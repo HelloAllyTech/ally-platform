@@ -1,0 +1,48 @@
+/* UX2 (§3): Your answers. */
+.ally-answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ally-answers__item {
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ally-answers__ask {
+  margin: 0;
+  font-weight: 600;
+  font-size: 16px;
+}
+.ally-answers__text {
+  display: block;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--ally-surface-2);
+  border-left: 3px solid var(--ally-line-strong);
+  quotes: none;
+  font-size: 15px;
+  color: var(--ally-ink-2);
+  align-self: stretch;
+}
+.ally-answers__became {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ally-good);
+}
+.ally-answers__became--warn {
+  color: var(--ally-warn);
+}
+.ally-answers .ally-answers__link {
+  height: auto;
+  padding: 0;
+  display: inline;
+  font-size: 14px;
+}

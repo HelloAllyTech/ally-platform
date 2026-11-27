@@ -5,6 +5,7 @@ import { TEMPLATE_KNOWLEDGE_TAG } from '../../knowledge-base/constants/template-
 import { isDefaultName } from '../name-placeholders';
 import { TemplateRegistryService } from '../templates/template-registry.service';
 import { TemplateService } from '../templates/template.service';
+import { answersView, AnswerView } from './answers';
 import { buildChecklist, Checklist } from './checklist';
 
 /**
@@ -127,5 +128,29 @@ export class ChecklistService {
       people: Number(people?.n ?? 0),
       conversations: Number(chats?.n ?? 0),
     });
+  }
+
+  /**
+   * UX2 (§3): the example's questions with the owner's answers, as typed, and what each became.
+   * Empty when no example was used.
+   */
+  async answers(
+    chatbotId: string,
+  ): Promise<{ template: string | null; answers: AnswerView[] }> {
+    const [install] = (await this.dataSource.query(
+      `SELECT template_id, setup_answers FROM chatbot_template_installs
+        WHERE chatbot_id = $1 ORDER BY installed_at ASC LIMIT 1`,
+      [chatbotId],
+    )) as { template_id: string; setup_answers: Record<string, unknown> }[];
+    if (!install) return { template: null, answers: [] };
+    const found = await this.registry.byId(install.template_id);
+    if (!found) return { template: null, answers: [] };
+    return {
+      template: found.template.name,
+      answers: answersView(
+        found.template,
+        (install.setup_answers ?? {}) as Parameters<typeof answersView>[1],
+      ),
+    };
   }
 }

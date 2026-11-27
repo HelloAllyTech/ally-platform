@@ -1,0 +1,98 @@
+/* UX2 (§4): What it reads from. */
+.ally-reads__summary {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ally-ink);
+}
+.ally-reads__reading {
+  color: var(--ally-accent);
+  font-weight: 500;
+}
+.ally-reads__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ally-line);
+}
+.ally-reads__rows > li {
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-reads__rows > li:last-child {
+  border-bottom: 0;
+}
+.ally-reads__rows summary {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.ally-reads__rows summary::-webkit-details-marker {
+  display: none;
+}
+.ally-reads__rows summary:hover {
+  background: var(--ally-surface-2);
+}
+.ally-reads__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 6px;
+  background: var(--ally-good);
+}
+li[data-status="reading"] .ally-reads__dot {
+  background: var(--ally-accent);
+  animation: ally-reads-pulse 1.2s ease-in-out infinite;
+}
+li[data-status="held"] .ally-reads__dot,
+li[data-status="partly"] .ally-reads__dot {
+  background: var(--ally-warn);
+}
+li[data-status="failed"] .ally-reads__dot {
+  background: var(--ally-danger);
+}
+li[data-status="removed"] .ally-reads__dot {
+  background: var(--ally-line-strong);
+}
+li[data-status="removed"] .ally-reads__name {
+  opacity: 0.6;
+}
+@keyframes ally-reads-pulse {
+  50% {
+    transform: scale(1.5);
+    opacity: 0.5;
+  }
+}
+.ally-reads__name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ally-reads__why {
+  font-size: 14px;
+  color: var(--ally-warn);
+}
+li[data-status="failed"] .ally-reads__why {
+  color: var(--ally-danger);
+}
+.ally-reads__facts {
+  padding: 0 16px 14px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ally-reads__facts ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 15px;
+  color: var(--ally-ink-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  li[data-status="reading"] .ally-reads__dot {
+    animation: none;
+  }
+}

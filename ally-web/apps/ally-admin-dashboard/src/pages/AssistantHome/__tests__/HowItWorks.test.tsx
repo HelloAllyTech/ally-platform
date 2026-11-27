@@ -35,6 +35,7 @@ vi.mock("@api", async importOriginal => ({
   useUndoChangeMutation: () => [unwrapped(h.undoChange), { isLoading: false }],
   useSaveHomeFieldMutation: () => [unwrapped(h.save)],
   useGetAssistantChecklistQuery: () => ({ data: undefined }),
+  useGetAssistantAnswersQuery: () => ({ data: undefined }),
   useGetAssistantHomeQuery: () => ({ data: null }),
 }));
 vi.mock("react-redux", async importOriginal => ({

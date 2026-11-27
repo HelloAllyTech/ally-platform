@@ -175,6 +175,15 @@ export const chatbotsApi = baseAPI.injectEndpoints({
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` }],
     }),
 
+    /** UX2 (§3): Your answers. */
+    getAssistantAnswers: builder.query<
+      { template: string | null; answers: AssistantAnswer[] },
+      string
+    >({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.ANSWERS(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` }],
+    }),
+
     getAssistantHome: builder.query<AssistantHomeView, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.HOME(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:home` }],
@@ -437,6 +446,7 @@ export const chatbotsApi = baseAPI.injectEndpoints({
 export const {
   useGetAssistantHomeQuery,
   useGetAssistantChecklistQuery,
+  useGetAssistantAnswersQuery,
   useSaveHomeFieldMutation,
   useChangeOwnRuleMutation,
   useChangeSafetyPackMutation,
@@ -499,4 +509,24 @@ export interface AssistantChecklist {
   total: number;
   next: ChecklistItemId | null;
   ready: boolean;
+}
+
+/** UX2 (§3): ally-be `bot-draft/home/answers.ts`. */
+export type AnswerBecame =
+  | { kind: "entries"; list: string; listName: string; n: number }
+  | { kind: "not_turned"; list: string; listName: string }
+  | { kind: "fact" }
+  | { kind: "options"; list: string; listName: string; n: number }
+  | { kind: "field"; list: string; listName: string }
+  | { kind: "helpline" }
+  | { kind: "pack" }
+  | { kind: "languages"; languages: string[] }
+  | { kind: "list"; list: string; listName: string };
+
+export interface AssistantAnswer {
+  key: string;
+  ask: string;
+  kind: string;
+  answer: string | boolean | string[] | null;
+  became: AnswerBecame[];
 }

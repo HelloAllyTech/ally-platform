@@ -280,6 +280,17 @@ export class AssistantHomeController {
     return this.checklist.get(id);
   }
 
+  @Get(':id/answers')
+  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      "UX2: the example's questions, the owner's answers as typed, and what each became",
+  })
+  getAnswers(@Param('id', ParseUUIDPipe) id: string) {
+    return this.checklist.answers(id);
+  }
+
   @Get(':id/home')
   @ChatbotRole(ChatbotMemberRole.VIEWER)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)

@@ -216,3 +216,24 @@ All new: shown after an example is chosen in New assistant.
 | Chat bubble note | Only people on your Who may chat list can chat in the bubble. | Only people you add can chat in the bubble. |
 | Samples left (also `T1-TEMPLATE-TEXTS.md`) | 1 example entries are still in Volunteer shifts. | Samples to replace in Volunteer shifts: 1. |
 
+
+## What it reads from (§4, P6)
+
+| Where | Now |
+|---|---|
+| Group title | What it reads from |
+| Summary | Learned from {n} web pages and {n} documents · {n} facts (1 web page / 1 document / 1 fact) · Still reading… (only while something is) / Nothing to read from yet. Add your website or a document. |
+| A row | {title} · Web page / Document · Ready / Reading… / Check before use / Couldn't read / Partly read / Not used any more · {n} facts |
+| Couldn't read | {the reason ally-be gives} Try a Word file, or paste the important parts into your notes. |
+| Partly read (it failed but its facts were used) | Its facts were taken, but it can't be searched. Try adding it again. |
+| Check before use | Check it below before your assistant uses it. |
+| Opened | Open the page ↗ · the facts taken from it / No facts taken yet |
+
+## Your answers (§3, P5)
+
+| Where | Now |
+|---|---|
+| Group | Your answers · What you told us when you set it up from {example}, kept as you wrote it. |
+| Each | the question · the answer as written (or Skipped) · Change it / Answer it |
+| What it became | → {n} entries in {list} (→ 1 entry in {list}) · → added to What it knows · → {n} choices in {list} · → used in {list} · → given in crisis replies, once you confirm it in Settings · → extra safety rules turned on · → replies in {languages} · → {list} added |
+| No row made from it | Not turned into {list} yet. Add them now |
