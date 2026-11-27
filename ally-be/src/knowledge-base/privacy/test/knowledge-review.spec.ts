@@ -353,7 +353,7 @@ describe('what was found, in its words (UX2, P15)', () => {
     const { service, query } = setup({
       decline: 'Call our desk on 98000 11223.',
     });
-    query.mockImplementation(async (sql: string) => {
+    (query as jest.Mock).mockImplementation(async (sql: string) => {
       if (sql.includes('FROM chatbots'))
         return [
           {

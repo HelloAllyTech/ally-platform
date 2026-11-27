@@ -143,3 +143,17 @@ Places are shown only while they are checked (see the notes: with credit enforce
 | Buttons | Approve / Leave out | It's fine, use it / Don't use this file |
 | Not an author | Only an author can approve a source. | Only an author can say a file is fine to use. |
 | A source's status while held | Waiting for you: check it for personal details below | Check before use: see below |
+
+## Team invites need a login (stop 3, decided 27 Nov)
+
+| Where | Was | Now |
+|---|---|---|
+| Team → Invite someone, hint | We email them a link that works only for their address. It lasts 7 days. | They need an Ally login already. We email them a link that works only for their address, for 7 days. |
+| Inviting an email with no login | (a login was made) | There's no Ally login for this email yet. Ask your Ally contact to add them, then invite them again. |
+| Accepting an older invite with no login | (a login was made) | There's no Ally login for this email yet. Ask the person who invited you to ask Ally to add you. |
+
+## Organisation branding
+
+| Where | Was | Now |
+|---|---|---|
+| After uploading the organisation logo | (nothing until Save) | Logo updated |

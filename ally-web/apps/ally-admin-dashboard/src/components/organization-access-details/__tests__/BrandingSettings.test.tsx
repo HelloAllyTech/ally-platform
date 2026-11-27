@@ -294,7 +294,8 @@ describe("BrandingSettings — editor", () => {
     );
   });
 
-  it("uploads a new logo through the presign route and persists it with the org edit on Save", async () => {
+  it("uploads a new logo and saves it at once, like the favicon, replacing the old file", async () => {
+    const { toast } = await import("sonner");
     mockPostLogoUrl.mockResolvedValue({
       presignedUrl: "https://s3/put",
       logoUrl: "https://x/new.png",
@@ -303,9 +304,7 @@ describe("BrandingSettings — editor", () => {
     const file = new File(["png"], "logo.png", { type: "image/png" });
     fireEvent.change(screen.getByTestId("logo-input"), { target: { files: [file] } });
     await waitFor(() => expect(mockPostLogoUrl).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByText("Save")).toBeEnabled());
-
-    fireEvent.click(screen.getByText("Save"));
+    // No Save needed: a logo waiting for Save looked as if the upload hadn't worked.
     await waitFor(() =>
       expect(mockUpdateTenant).toHaveBeenCalledWith({
         id: "t1",
@@ -313,7 +312,7 @@ describe("BrandingSettings — editor", () => {
       }),
     );
     expect(mockDeleteLogo).toHaveBeenCalledWith({ logoUrl: "https://x/logo.png" });
-    expect(mockUpdateBranding).toHaveBeenCalled();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Logo updated"));
   });
 
   it("refuses an SVG favicon client-side and never asks for a presign", async () => {

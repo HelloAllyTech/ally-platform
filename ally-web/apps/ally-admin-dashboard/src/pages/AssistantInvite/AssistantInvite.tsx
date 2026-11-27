@@ -35,6 +35,7 @@ const failureText = (failure: unknown): string => {
   const { code } = errorInfo(failure);
   if (code === "invite_wrong_email") return t.wrongEmail;
   if (code === "invite_platform_admin") return t.platformAdmin;
+  if (code === "invite_no_account") return t.noAccount;
   if (code === "invite_not_found") return t.gone;
   return t.failed;
 };

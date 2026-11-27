@@ -27,6 +27,11 @@ export const INVITE_COPY = {
   notFound: 'This invite has expired or was withdrawn. Ask for a new one.',
   wrongEmail:
     'This invite was sent to a different email address. Sign in with that address to accept it.',
+  // UX2 stop 3 (decided 27 Nov): only Ally admins create logins, so a team invite needs one.
+  noAccount:
+    "There's no Ally login for this email yet. Ask your Ally contact to add them, then invite them again.",
+  noAccountAccept:
+    "There's no Ally login for this email yet. Ask the person who invited you to ask Ally to add you.",
 } as const;
 
 /**

@@ -727,7 +727,7 @@ export class TenantService {
     const region = this.configService.aws.region;
     return {
       presignedUrl,
-      faviconUrl: `https://${bucket}.s3.${region}.amazonaws.com/${storageKey}`,
+      faviconUrl: this.s3Service.publicObjectUrl(bucket, storageKey, region),
     };
   }
 
@@ -765,7 +765,7 @@ export class TenantService {
     });
 
     const region = this.configService.aws.region;
-    const logoUrl = `https://${bucket}.s3.${region}.amazonaws.com/${storageKey}`;
+    const logoUrl = this.s3Service.publicObjectUrl(bucket, storageKey, region);
 
     return { presignedUrl, logoUrl };
   }
@@ -789,7 +789,14 @@ export class TenantService {
     const s3LogoUrlPattern =
       /^https:\/\/[^.]+\.s3\.[^.]+\.amazonaws\.com\/(.+)$/;
     const logoUrlMatch = logoUrl.match(s3LogoUrlPattern);
-    const storageKey = logoUrlMatch ? logoUrlMatch[1] : null;
+    // A local upload's URL is `<endpoint>/<bucket>/<key>` (S3Service.publicObjectUrl).
+    const local = process.env.AWS_S3_PRESIGN_ENDPOINT_URL?.replace(/\/+$/, '');
+    const localPrefix = local ? `${local}/${bucket}/` : null;
+    const storageKey = logoUrlMatch
+      ? logoUrlMatch[1]
+      : localPrefix && logoUrl.startsWith(localPrefix)
+        ? logoUrl.slice(localPrefix.length)
+        : null;
     if (!storageKey) {
       this.logger.warn(`Invalid or unrecognized S3 URL: ${logoUrl}`);
       return { success: false };

@@ -57,7 +57,8 @@ export const PEOPLE = {
   },
   invite: {
     title: "Invite someone",
-    hint: "We email them a link that works only for their address. It lasts 7 days.",
+    // UX2 stop 3: only Ally admins create logins, so a team invite needs one already.
+    hint: "They need an Ally login already. We email them a link that works only for their address, for 7 days.",
     emailLabel: "Their email address",
     rolesLabel: "What they can do",
     /** UX2: no role is chosen for them; the button waits for a choice. */
@@ -79,6 +80,8 @@ export const PEOPLE = {
       already_member: "They already help run this assistant.",
       too_many_invites: "Too many invites are waiting. Withdraw some first.",
       invalid_roles: "Choose what they can do.",
+      invite_no_account:
+        "There's no Ally login for this email yet. Ask your Ally contact to add them, then invite them again.",
     },
   },
   invitePage: {
@@ -101,6 +104,8 @@ export const PEOPLE = {
     wrongEmail:
       "This invite was sent to a different email address. Sign in with that address to accept it.",
     platformAdmin: "That's an Ally staff account. Staff can't be invited to a chatbot.",
+    noAccount:
+      "There's no Ally login for this email yet. Ask the person who invited you to ask Ally to add you.",
     failed: "Couldn't accept the invite. Try again.",
   },
   agreement: {

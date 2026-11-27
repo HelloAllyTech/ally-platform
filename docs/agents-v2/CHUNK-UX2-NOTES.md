@@ -1,0 +1,99 @@
+# Chunk UX2 notes: one clear path, nothing hidden, nothing lost
+
+Branch `feat/agents-v2-ux2` from master `62fa84790`. Brief: `chunk-ux2.md`. Review: `UX-REVIEW-CREATE.md`.
+New wording, for stop 1: `TEXTS-UX2.md`. **In progress**: this file grows with each milestone.
+
+## Progress
+
+| Milestone | State | Commit |
+|---|---|---|
+| 1. Quick wins | Done | `9dd6193e3` |
+| 2. Design check-in | Mock and screenshots in `screenshots/ux2-design/` (open `mock.html`; 11 PNGs) | this commit |
+| 3. Home and checklist, Your answers, What it reads from | Next, with the new order (below) | |
+| 4–6 | Not started | |
+
+## The product rule (Shehbaz, 27 Nov)
+
+**Make an assistant in minutes; master it for as long as you like. And it must be extremely easy
+for a 40-year-old who isn't comfortable with technology.** The way in asks for the least
+that gives a working assistant (what to read, then only the gaps, all skippable), and Try it answers
+as soon as something is read. Everything else (lists, tests, tone, people, look) is refinement on
+the home's checklist: it guides, it never blocks, except the safety rules before people can chat.
+
+## Decisions and findings
+
+### Stop 3 (§6b): team invites need an existing login (decided 27 Nov: option b). Built
+
+Accepting a team invite for an email with no account used to create one (`createMemberAccount`: a
+user in the inviter's organisation with `ASSISTANT_MEMBER`), which contradicted §1 (only Ally admins
+create logins). Shehbaz chose (b): a team invite only goes to an email that already has a login.
+Now `ChatbotInvitesService.create` refuses an email with no account (`invite_no_account`, "There's
+no Ally login for this email yet. Ask your Ally contact to add them, then invite them again."), and
+`accept` refuses one too, so an invite sent before the rule never makes an account.
+`createMemberAccount` is gone. The Postgres spec that asserted the old behaviour now asserts the new
+one (run with `CHATBOT_STORE_TEST_DB` on `ally_ux2_fresh`: 7 passed).
+
+### Seats (P16): the two lines were both true, depending on the plan; and seats aren't always checked
+
+- "Each person you invite… uses a seat" holds when the plan's `seatsRequired` is on; "People you invite
+  don't need a seat" when it's off. Settings showed the first as the group hint **always** and added
+  the second when off. Now exactly one line shows.
+- **Seats, and each seat's monthly messages, are checked only by the CR1 limits**
+  (`LimitsService.legacyCheckTurn`), which run while credit enforcement is **off**. With credit
+  enforcement on (`global_settings.assistant_credits.enforcement`), nobody is stopped for want of a
+  seat or for a seat's allowance. So places are shown only while they're checked: a new
+  `seatsEnforced` (plan requires seats AND credit enforcement is off) on both plan views; otherwise one
+  line says people you add use nothing up. Production's switch decides which an owner sees.
+- The allowance is said once on Plan and usage when every place has the same one; places that differ
+  (Basic 500, Premium 3,000) each say their own.
+
+### Team (P17): one role, saved as that role
+
+The API keeps a role set. Roles are strictly nested in `ROLE_CAPABILITIES` (Author ⊃ Editor ⊃
+Responder ⊃ Viewer), so a choice is saved as `[that role]` and a member holding several is shown at
+the highest: nothing they could do is lost. One edge: Responder alone is "responder only", which the
+responder agreement gates for reading; that only happens when the owner picks Responder.
+
+### Names (P4)
+
+New drafts are "Untitled assistant". Drafts are still created at the click (the split view needs a
+test assistant), but untouched ones are invisible and cleaned up after 24 h (existing). The chat name
+(`persona.displayName`, `assistantName`) now gives way to the real name for every default, which is
+what put "Your new Ally Chatbot 2711261:" into Try it's replies. One existing test changed with this
+(`blank-chatbot.service.spec.ts`: the name a blank starts with), as the brief asks.
+
+### Personal details (P15)
+
+Shown in their words: the review list works out each finding's text and its sentence from the
+document's own stored text when it's read, and stores nothing new (the scan still keeps only masked
+samples). Names are the model's finding and aren't kept, so a name still shows masked. A phone before
+"(10 am" was read as "…(10": fixed. The contact the owner typed for "when it doesn't know" counts as
+the assistant's own and is never flagged.
+
+### A fresh database
+
+Only `1700000000000-AddDialogueLengthToScenarioStates` blocked it (it updates `scenarios`, created
+later). It now skips when the table isn't there, which changes nothing on any database that already
+ran it. All 835 migrations then apply to an empty database (`ally_ux2_fresh`, kept for the persona
+re-run).
+
+### Shehbaz, 27 Nov: documents first, then only what's missing
+
+The template asked its questions on blank fields before reading anything. New order for the build:
+1 · What should it read about you? (website, documents, or "I don't have one") → reading, live →
+2 · We found N answers, M are missing (each found answer with its source; only the gaps asked) →
+3 · Set it up → the home with its checklist. Questions are structured (`SetupQuestion.fills`), so the
+answers can be filled from the learned facts. Mock screens `00a`, `00b`.
+
+### Company logo upload (reported 27 Nov)
+
+- The assistant's logo (Share → Look and feel) works end to end in the real UI (upload, saved, shown).
+- The **organisation** logo stored a hard-coded `https://<bucket>.s3.<region>.amazonaws.com/…` URL
+  while the file went to LocalStack, so locally it never loaded (the favicon had the same bug).
+  `S3Service.publicObjectUrl` now uses the browser-facing endpoint when one is set
+  (`AWS_S3_PRESIGN_ENDPOINT_URL`, local only); production keeps the S3 address. Deleting a local
+  logo now finds its file too.
+- The organisation logo also waited for Save while the favicon beside it saved on upload, so it looked
+  as if nothing had happened. It now saves on upload, through the same steps as Save (the org edit
+  route, then the replaced file is deleted), with "Logo updated".
+- Verified live on the local stack: upload URL, PUT 200, the saved URL loads (image/png).

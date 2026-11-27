@@ -53,6 +53,7 @@ export const INVITE_ERROR = {
   ALREADY_MEMBER: 'already_member',
   TOO_MANY: 'too_many_invites',
   INVALID_ROLES: 'invalid_roles',
+  NO_ACCOUNT: 'invite_no_account',
 } as const;
 
 export interface ChatbotInviteView {
@@ -101,7 +102,8 @@ export function maskEmail(email: string): string {
  *
  * - The email has an account: access is added to it, in whatever organisation it is in, unless
  *   it is a platform admin (refused).
- * - No account: one is made in the inviter's organisation with the ASSISTANT_MEMBER role.
+ * - No account: refused, at invite and at acceptance (UX2 stop 3, decided 27 Nov 2026: only Ally
+ *   admins create logins). It used to make one in the inviter's organisation with ASSISTANT_MEMBER.
  */
 @Injectable()
 export class ChatbotInvitesService {
@@ -136,6 +138,12 @@ export class ChatbotInvitesService {
       });
     }
     const existing = await this.accountByEmail(this.dataSource.manager, email);
+    if (!existing) {
+      throw new BadRequestException({
+        errorCode: INVITE_ERROR.NO_ACCOUNT,
+        message: INVITE_COPY.noAccount,
+      });
+    }
     if (existing && (await this.access.isPlatformAdmin(existing.id))) {
       throw new BadRequestException({
         errorCode: INVITE_ERROR.PLATFORM_ADMIN,
@@ -295,17 +303,20 @@ export class ChatbotInvitesService {
       );
       if (!bot || bot.archived_at) throw notFound();
 
-      let account = await this.accountByEmail(m, invite.email);
-      let accountCreated = false;
-      if (account && (await this.access.isPlatformAdmin(account.id))) {
+      const account = await this.accountByEmail(m, invite.email);
+      // Never made here any more (UX2 stop 3); an invite sent before that rule is refused kindly.
+      const accountCreated = false;
+      if (!account) {
+        throw new ForbiddenException({
+          errorCode: INVITE_ERROR.NO_ACCOUNT,
+          message: INVITE_COPY.noAccountAccept,
+        });
+      }
+      if (await this.access.isPlatformAdmin(account.id)) {
         throw new ForbiddenException({
           errorCode: INVITE_ERROR.PLATFORM_ADMIN,
           message: INVITE_COPY.platformAdmin,
         });
-      }
-      if (!account) {
-        account = await this.createMemberAccount(m, invite);
-        accountCreated = true;
       }
       await this.ensurePortalLogin(m, account.id);
       const roles = await this.members.grant(
@@ -377,29 +388,6 @@ export class ChatbotInvitesService {
       [email],
     );
     return row ? { id: Number(row.id), tenant_id: row.tenant_id } : null;
-  }
-
-  /** A new limited account in the inviter's organisation (D9). */
-  private async createMemberAccount(
-    m: EntityManager,
-    invite: InviteRow,
-  ): Promise<{ id: number; tenant_id: string }> {
-    const [inviter] = await m.query<{ tenant_id: string }[]>(
-      `SELECT tenant_id FROM users WHERE id = $1`,
-      [invite.invited_by],
-    );
-    if (!inviter?.tenant_id) throw notFound();
-    const [created] = await m.query<{ id: number }[]>(
-      `INSERT INTO users (email, name, username, status, tenant_id, "profileCompleted", metadata)
-       VALUES ($1, '', $1, 'ACTIVE', $2, false, $3::jsonb)
-       RETURNING id`,
-      [
-        invite.email,
-        inviter.tenant_id,
-        JSON.stringify({ source: 'chatbot-invite', inviteId: invite.id }),
-      ],
-    );
-    return { id: Number(created.id), tenant_id: inviter.tenant_id };
   }
 
   /** Give ASSISTANT_MEMBER to an account that can't otherwise sign in to the admin portal. */

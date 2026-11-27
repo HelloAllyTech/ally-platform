@@ -215,6 +215,21 @@ describe("invites", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("They already help run this assistant.");
   });
 
+  it("an email with no Ally login is refused, and says what to do (UX2 stop 3)", async () => {
+    createInvite.mockReturnValue(refused("invite_no_account", 400));
+    render(<TeamList botId="bot-1" canManage myUserId={7} />);
+    fireEvent.change(screen.getByLabelText("Their email address"), {
+      target: { value: "new@clinic.test" },
+    });
+    fireEvent.click(
+      within(screen.getByTestId("team-invites")).getByRole("radio", { name: /Viewer/ }),
+    );
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send invite" })));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "There's no Ally login for this email yet. Ask your Ally contact to add them",
+    );
+  });
+
   it("lists what is waiting and revokes one", async () => {
     revokeInvite.mockReturnValue(ok());
     render(<TeamList botId="bot-1" canManage myUserId={7} />);

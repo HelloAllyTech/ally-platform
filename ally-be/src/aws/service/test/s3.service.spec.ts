@@ -961,3 +961,33 @@ describe('S3Service', () => {
     });
   });
 });
+
+describe('S3Service.publicObjectUrl (an organisation logo that loads)', () => {
+  const before = process.env.AWS_S3_PRESIGN_ENDPOINT_URL;
+  afterEach(() => {
+    if (before === undefined) delete process.env.AWS_S3_PRESIGN_ENDPOINT_URL;
+    else process.env.AWS_S3_PRESIGN_ENDPOINT_URL = before;
+  });
+
+  it('is the S3 address in production', () => {
+    delete process.env.AWS_S3_PRESIGN_ENDPOINT_URL;
+    expect(
+      S3Service.prototype.publicObjectUrl(
+        'assets',
+        'org-logos/a.png',
+        'ap-south-1',
+      ),
+    ).toBe('https://assets.s3.ap-south-1.amazonaws.com/org-logos/a.png');
+  });
+
+  it('is the browser-facing endpoint where the file was uploaded, locally', () => {
+    process.env.AWS_S3_PRESIGN_ENDPOINT_URL = 'http://localhost:4566/';
+    expect(
+      S3Service.prototype.publicObjectUrl(
+        'assets',
+        'org-logos/a.png',
+        'us-east-1',
+      ),
+    ).toBe('http://localhost:4566/assets/org-logos/a.png');
+  });
+});
