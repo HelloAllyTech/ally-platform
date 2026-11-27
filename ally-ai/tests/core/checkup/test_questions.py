@@ -94,3 +94,21 @@ async def test_suggestions_never_repeat_a_question_the_checkup_asks(monkeypatch)
     result = await questions.write_questions(request)
     assert [q.question for q in result.questions] == ["Are you open on Sunday?"]
     assert result.dropped == 1
+
+
+@pytest.mark.asyncio
+async def test_the_language_is_named_never_a_bare_code(monkeypatch):
+    # UX2: "Use the business's language: hi." gave English questions starting "hi,".
+    fake = FakeLLM({"questions": []})
+    monkeypatch.setattr(questions, "generate_structured", fake)
+    await questions.write_questions(REQUEST.model_copy(update={"language": "hi"}))
+    assert "Use the business's language: Hindi." in fake.prompts[0]
+    assert "language: hi." not in fake.prompts[0]
+
+
+def test_prompt_language_names():
+    assert questions.prompt_language("hi-IN") == "Hindi"
+    assert questions.prompt_language("mr") == "Marathi"
+    assert questions.prompt_language(None) == "English"
+    assert questions.prompt_language("hi-Latn").startswith("Hinglish")
+    assert questions.prompt_language("bn") == "Bengali"

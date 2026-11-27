@@ -92,29 +92,17 @@ describe('BlankChatbotService', () => {
       );
     });
 
-    it("names it 'Your new Ally Chatbot DDMMYY' and a number, counting the builder's day", async () => {
-      jest.useFakeTimers().setSystemTime(new Date('2025-11-25T09:00:00Z'));
-      try {
-        const h = harness({
-          taken: [
-            { name: 'Your new Ally Chatbot 2511251' },
-            { name: 'Your new Ally Chatbot 2511252' },
-          ],
-        });
-        await h.service.createOrReuse();
-        expect(h.drafts.create).toHaveBeenCalledWith({
-          name: 'Your new Ally Chatbot 2511253',
-          blank: true,
-        });
-        const first = harness();
-        await first.service.createOrReuse();
-        expect(first.drafts.create).toHaveBeenCalledWith({
-          name: 'Your new Ally Chatbot 2511251',
-          blank: true,
-        });
-      } finally {
-        jest.useRealTimers();
-      }
+    it("names it 'Untitled assistant' until it is named (UX2)", async () => {
+      // Was "Your new Ally Chatbot DDMMYY" and a count: the same name on every owner's draft, and
+      // in Try it's replies.
+      const h = harness({
+        taken: [{ name: 'Your new Ally Chatbot 2511251' }],
+      });
+      await h.service.createOrReuse();
+      expect(h.drafts.create).toHaveBeenCalledWith({
+        name: 'Untitled assistant',
+        blank: true,
+      });
     });
 
     it('reuses the newest untouched blank: a double click makes one', async () => {

@@ -71,13 +71,14 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByRole("link", { name: "Plan and credits" })).not.toBeInTheDocument();
   });
 
-  it("gives a creator four tabs: About first, with their plan line, then Plan and credits, Seats and plan and Change log", () => {
+  it("gives a creator four tabs: About first, with their plan line, then Plan and credits, Plan and usage and Change log", () => {
     renderAt("/assistants");
     openMenu();
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
       "About",
       "Plan and credits",
-      "Seats and plan",
+      // UX2 (P16): one name for the page and the menu.
+      "Plan and usage",
       "Change log",
     ]);
     expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
@@ -104,12 +105,12 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
   });
 
-  it("draws Seats and plan in the drawer on its own tab, and the credits tab no longer links to it", async () => {
+  it("draws Plan and usage in the drawer on its own tab, and the credits tab no longer links to it", async () => {
     renderAt("/assistants");
     openMenu();
     await openPlanTab();
     expect(screen.getByTestId("credits-panel-stub")).toHaveAttribute("data-hide-plan-link", "true");
-    fireEvent.click(screen.getByRole("tab", { name: "Seats and plan" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Plan and usage" }));
     expect(await screen.findByTestId("seats-panel-stub")).toBeInTheDocument();
     expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowLeft" });

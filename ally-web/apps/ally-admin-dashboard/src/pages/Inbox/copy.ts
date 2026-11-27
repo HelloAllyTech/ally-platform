@@ -4,22 +4,24 @@ export const INBOX = {
   allAssistants: "All assistants",
   back: "Back to chats",
   filters: {
-    needs_person: "Needs a person",
-    live: "Live now",
+    needs_person: "Waiting for you",
+    live: "Chatting now",
     all: "All",
   },
   channels: {
-    all: "All channels",
+    all: "All",
     whatsapp: "WhatsApp",
-    web: "Bot page",
+    web: "Chat page",
     widget: "Website",
   },
-  takeOver: "Take over",
-  handBack: "Hand back to assistant",
+  /** UX2: the channel chips' group name, for screen readers. */
+  channelsLabel: "Where they chat",
+  takeOver: "Reply yourself",
+  handBack: "Hand back",
   takenOver: "You're replying. Your assistant is paused in this chat.",
   someoneElse: "{name} is replying in this chat.",
   safety: "Safety",
-  needsPerson: "Needs a person",
+  needsPerson: "Waiting for you",
   assistant: "Your assistant",
   replying: "{name} is replying",
   reasons: {
@@ -35,7 +37,10 @@ export const INBOX = {
     "WhatsApp only lets you reply within 24 hours of their last message. You can reply again when they next write.",
   empty: "No conversations yet. They'll appear here as people chat.",
   pickChat: "Pick a chat to read it.",
-  nobodyWaiting: "Nobody is waiting for a person.",
+  nobodyWaiting: "Nobody needs you right now.",
+  /** UX2: under "Nobody needs you right now", when there are chats to see. */
+  seeAll: "See all {n} chats",
+  seeOne: "See the 1 chat",
   soundOn: "Sound on",
   soundOff: "Sound off",
   /** The sound toggle's name and tooltip (chunk 20d-2, deck §25). */
@@ -48,7 +53,7 @@ export const INBOX = {
   helpful: "Helpful",
   notHelpful: "Not helpful",
   turnOnNotifications: "Turn on notifications",
-  notifyNeedsPerson: "{business}: someone needs a person",
+  notifyNeedsPerson: "{business}: someone is waiting for you",
   notifySafety: "{business}: a safety message",
   /** What the assistant remembers about the person in a chat (chunk 8a, deck §28). */
   memory: {

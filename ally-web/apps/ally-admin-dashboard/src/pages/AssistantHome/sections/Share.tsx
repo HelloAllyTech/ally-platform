@@ -115,7 +115,8 @@ export const TeamGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMana
       </Group>
 
       {/* CR1 §C3: who holds this assistant's seats, and this month's counts. Never dollars. */}
-      <Group title={PLAN.seats.title} hint={PLAN.seats.hint} testId="share-seats-group">
+      {/* UX2: the hint is the block's own, and only while places are checked. */}
+      <Group title={PLAN.seats.title} testId="share-seats-group">
         <AssistantSeats botId={bot.id} canManage={canManage} />
       </Group>
     </>

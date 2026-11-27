@@ -12,10 +12,10 @@ export const TF1_COPY = {
   },
   goLive: {
     /** S2: replies are paid from the assistant's budget; going live sets aside a starting one. */
-    budgetAdded:
-      "We set aside ${amount} of your free credits so it can answer people. Change this in Settings, under Budget.",
+    // UX2: no dollar amounts to owners; the budget stays in Settings for those who look.
+    budgetAdded: "Uses your free credits. You won't be charged.",
     budgetNone:
-      "It can't answer anyone yet: no credits are set aside for it. Add some in Settings, under Budget.",
+      "It can't answer anyone yet: no free credits are set aside for it. Ask your Ally contact for more.",
   },
   helpline: {
     /** S4: a template-written helpline number waits for the owner's confirmation. */
@@ -43,7 +43,7 @@ export const TF1_COPY = {
   },
   sources: {
     /** F4: a file held for personal details, where it was added (was a raw "needs_review"). */
-    held: "Waiting for you: check it for personal details below",
+    held: "Check before use: see below",
   },
   list: {
     /** F5: a card for an assistant still in setup also opens its home. */

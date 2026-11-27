@@ -18,6 +18,8 @@ vi.mock("@api", async importOriginal => ({
   useAddAccessEntriesMutation: () => [vi.fn(), { isLoading: false }],
   useRemoveAccessEntryMutation: () => [vi.fn()],
   useUpdateChatbotMutation: () => [h.update],
+  useGetAssistantSeatsQuery: () => ({ data: undefined }),
+  useGetBotPageQuery: () => ({ data: undefined }),
   useSaveHomeFieldMutation: () => [
     (args: unknown) => ({ unwrap: () => Promise.resolve(h.save(args) ?? {}) }),
   ],
@@ -40,21 +42,19 @@ const props = (pageAccess: string) =>
   }) as never;
 
 describe("Who may chat: the public choice", () => {
-  it("shows Public, switched off, beside Invite only", () => {
+  it("hides Public until it exists (UX2)", () => {
     render(<WhoMayChat {...props("invite")} />);
-    const pub = screen.getByRole("radio", { name: TF1_COPY.access.publicChoiceLabel });
-    expect(pub).toBeDisabled();
-    expect(pub).not.toBeChecked();
-    expect(screen.getByLabelText(/Invite only/)).toBeChecked();
+    expect(screen.queryByRole("radio", { name: TF1_COPY.access.publicChoiceLabel })).toBeNull();
+    expect(screen.getByLabelText(/Only people I add/)).toBeChecked();
   });
 
   it("a public page shows the truth, and Invite only switches it", () => {
     render(<WhoMayChat {...props("public")} />);
     expect(screen.getByRole("radio", { name: TF1_COPY.access.publicChoiceLabel })).toBeChecked();
-    expect(screen.getByLabelText(/Invite only/)).not.toBeChecked();
+    expect(screen.getByLabelText(/Only people I add/)).not.toBeChecked();
     expect(screen.getByTestId("who-can-chat-line").textContent).toBe(TF1_COPY.access.public);
     expect(screen.getByTestId("access-empty").textContent).toBe(TF1_COPY.access.emptyWhilePublic);
-    fireEvent.click(screen.getByLabelText(/Invite only/));
-    expect(screen.getByLabelText(/Invite only/)).toBeChecked();
+    fireEvent.click(screen.getByLabelText(/Only people I add/));
+    expect(screen.getByLabelText(/Only people I add/)).toBeChecked();
   });
 });

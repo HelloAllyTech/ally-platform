@@ -109,14 +109,18 @@ describe("Plan and usage", () => {
     expect(screen.getByText("Free · 2 of 3 assistants published")).toBeTruthy();
     expect(screen.queryByTestId("plan-tokens")).toBeNull();
     expect(container.textContent).not.toMatch(/tokens/i);
-    expect(screen.getAllByText("Basic · 500 messages a month")).toHaveLength(3);
-    expect(screen.getByText("Premium · 3,000 messages a month")).toBeTruthy();
+    // UX2: places, numbered; these differ, so each says its own allowance.
+    expect(screen.getByText("Place 1 · Basic · 500 messages a month")).toBeTruthy();
+    expect(screen.getByText("Place 4 · Premium · 3,000 messages a month")).toBeTruthy();
+    expect(screen.getByTestId("plan-places-line").textContent).toContain(
+      "Each person you add to Who can use it uses one of your places.",
+    );
     expect(screen.getByTestId("plan-owner-runs").textContent).toContain("84 of 100");
     expect(screen.getByTestId("plan-customers").textContent).toContain("312 of 1,000");
     expect(screen.getByTestId("plan-alerts").textContent).toContain("84% used");
     expect(screen.getAllByTestId("seat-row")).toHaveLength(4);
     fireEvent.click(screen.getByTestId("plan-upgrade"));
-    expect(screen.getByRole("note").textContent).toContain("ask your contact at Ally");
+    expect(screen.getByRole("note").textContent).toContain("ask your Ally contact");
     noDollars(container);
   });
 
@@ -197,8 +201,9 @@ describe("Share → People → Seats", () => {
     const { container } = render(
       <SeatsBlock view={SEATS_VIEW} canManage busy={false} error={null} onAssign={onAssign} />,
     );
-    expect(screen.getByTestId("seat-summary").textContent).toContain(
-      "3 included · 1 extra Premium · 1 seat not given to anyone",
+    // UX2 (P16): a seat is a place for an invited person, counted plainly.
+    expect(screen.getByTestId("seat-summary").textContent).toBe(
+      "Places for invited people: 3 of 4 used",
     );
     fireEvent.click(screen.getByTestId("give-seat"));
     expect(onAssign).toHaveBeenCalledWith("s3", "kiran@sunrise.example");
@@ -221,6 +226,31 @@ describe("Share → People → Seats", () => {
     );
     expect(screen.queryByTestId("give-seat")).toBeNull();
     expect(screen.queryByTestId("seat-assign-s1")).toBeNull();
+  });
+
+  it("one allowance for every place is said once, not on each (UX2)", () => {
+    const same = SEATS.map(s => ({ ...s, messages: bar(10, 500) }));
+    render(
+      <MemoryRouter>
+        <MyPlanBody
+          plan={{ ...PLAN_VIEW, assistants: [{ ...PLAN_VIEW.assistants![0], seats: same }] }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("plan-places-line").textContent).toContain(
+      "Each place includes 500 messages a month for that person.",
+    );
+    expect(screen.getByText("Place 1")).toBeTruthy();
+  });
+
+  it("shows no places while they aren't checked (UX2)", () => {
+    render(
+      <MemoryRouter>
+        <MyPlanBody plan={{ ...PLAN_VIEW, seatsEnforced: false }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryAllByTestId("seat-row")).toHaveLength(0);
+    expect(screen.getByTestId("plan-places-line").textContent).toContain("don't use anything up");
   });
 
   it("says invited people need no seat on Ally's internal plan", () => {

@@ -1,0 +1,145 @@
+# UX2: new and changed wording, for one approval
+
+Every line an owner or a person can see that UX2 adds or changes (stop 1 in `chunk-ux2.md`).
+"Was" is the text it replaces; blank means new. The same lines are in `ONBOARDING-COPY.md` §32,
+which the copy tests check against.
+
+**Status: not yet approved.**
+
+## Inbox (P13, §6)
+
+| Where | Was | Now |
+|---|---|---|
+| Inbox view tab | Needs a person | Waiting for you |
+| Inbox view tab | Live now | Chatting now |
+| Inbox row badge | Needs a person | Waiting for you |
+| Inbox channel chip | All channels | All |
+| Inbox channel chip | Bot page | Chat page |
+| Inbox channel chips, for screen readers | | Where they chat |
+| Inbox chat, the button | Take over | Reply yourself |
+| Inbox chat, the button | Hand back to assistant | Hand back |
+| Inbox, nothing waiting | Nobody is waiting for a person. | Nobody needs you right now. |
+| the same, its link (when there are chats) | | See all {n} chats / See the 1 chat |
+| browser notification | {business}: someone needs a person | {business}: someone is waiting for you |
+
+## Assistant home, section names (P3, glossary)
+
+| Where | Was | Now |
+|---|---|---|
+| Home's section list | Overview · Build · Conversations · Channels · Knowledge · Settings | Home · Edit · Inbox · Share · What it knows · Settings |
+| Edit's two parts | Personality · Check-up | How it answers · Test it |
+| What it knows, first part | What it knows | What it learned |
+| Section subtitles | "…your chatbot…" | "…your assistant…" (Edit: "How your assistant introduces itself and answers, and a test that it answers well."; Share: "Where people reach your assistant, and who can use it."; What it knows: "What your assistant learned, where it came from, and your own lists.") |
+| Settings → archived | What an archived chatbot says / This chatbot is no longer available. | What an archived assistant says / This assistant is no longer available. |
+
+## Making it: start, builder, Tell Ally (P1, P8, glossary)
+
+| Where | Was | Now |
+|---|---|---|
+| New assistant page title | New chatbot | New assistant |
+| Start | Start from template / Start from scratch | Start from an example / Start with my own information |
+| Start | A ready chatbot for a common use… | A ready assistant for a common use… |
+| Start, "Answer a few questions" hint | Copilot asks, you answer. | Ally asks, you answer. |
+| Examples list | Use this template / All templates / Loading templates… | Use this example / All examples / Loading examples… |
+| After an example is set up | Set up from the {name} template. | Set up from the {name} example. |
+| Two ways to set it up | Copilot · Build by talking / Form · Edit each setting directly | Tell Ally in your words · Say what you want; Ally makes the change / Fill in a form · Change each part yourself |
+| Form sections | Sources · Identity · Instructions · Go live · Who may chat | What it reads from · Name · How it should answer · Turn it on · Who can use it |
+| Form fields | Chatbot name / Name it uses in chat / Instructions | Your organisation's name / Name shown in the chat / How it should answer |
+| Form, sources | {n} pages read / No sources yet. Add your website or a document. | Read {n} pages / Nothing to read from yet. Add your website or a document. |
+| After it's on, a saved field | In your test chatbot. Customers get it when you apply. / Not applied | Saved as a draft. People get it when you press Publish changes. / Not published yet |
+| The draft bar | 1 change waits for Apply. Your test chatbot already uses it; customers don't yet. | 1 change is saved as a draft. Try it uses it; people don't yet. |
+| The draft bar, button | Apply / Checking and applying… / Applied. Customers get these changes now. | Publish changes / Checking and publishing… / Published. People get these changes now. |
+| Out of credits | This needs AI credits / Testing, Copilot and new sources use AI. Contact Ally… | Your free credits have run out / Trying it, Tell Ally in your words and reading new things use credits. Ask your Ally contact for more. You can still change the name and greeting. |
+| Tell Ally | Message Copilot / Hi! I'll help you build this chatbot… | Message Ally / I'll help you set up your assistant. Paste your website, attach documents, or tell me about your organisation. |
+| Tell Ally, a change | Here's the change / Apply / Discard | Here's what I'd change / Make this change / Don't change |
+| Tell Ally, done | Done. The form and your test chatbot use it now. | Done. The form and Try it use it now. |
+
+## Turning it on (P10, P12)
+
+| Where | Was | Now |
+|---|---|---|
+| Section and button | Go live / Going live… / Go live anyway / Before going live | Turn it on / Turning it on… / Turn it on anyway / Before you turn it on |
+| Once on (one message) | Live. Edits now wait for Apply before customers get them. + We set aside ${amount} of your free credits… + Nobody can chat yet: add people under Who may chat. | **It's on.** Only people you add can use it. **Add people** · Uses your free credits. You won't be charged. · From now on, changes are saved as a draft until you press Publish changes. · Open its chat page |
+| the same, when people are already on the list | | **It's on.** Only the people you added can use it. |
+| Once on, no credits set aside | It can't answer anyone yet: no credits are set aside for it. Add some in Settings, under Budget. | It can't answer anyone yet: no free credits are set aside for it. Ask your Ally contact for more. |
+| Safety test | Crisis check by language / Run the crisis check / Checking every language… | Safety test, in each language / Run the safety test / Testing every language… |
+| Safety test, a language | Failed, turned off for customers / Not checked yet / No crisis check for this language yet | Didn't pass. People can't chat in this language until it does. / Not tested yet / No safety test for this language yet |
+| Terms | Read the safety terms / I accept the safety terms / Only an author can accept the safety terms. | Read what we promise each other / I agree / Only an author can agree to this. |
+| Before it's on, nobody listed | Nobody can chat yet: add people under Who may chat. | Nobody can chat yet: add people under Who can use it. |
+| Test it | Ten likely questions / Asks ten questions people are likely to ask and flags replies worth a look. / Advanced: saved tests | Test with 10 common questions / Asks 10 questions people often ask and shows which answers to check. / My test questions |
+
+## Who can use it (P9, §6)
+
+| Where | Was | Now |
+|---|---|---|
+| Section title | Who may chat | Who can use it |
+| The one choice | Invite only | Only people I add |
+| Public choice | Public (off for now) · Anyone with the link can chat, with no sign-in. Off for now. | Hidden until it exists (still shown, and true, on a page that is public already) |
+| The add box | Add phone numbers or emails / +919812345678 or name@example.com… / Phone numbers need the country code… | Add their email / name@example.com, one per line or separated by commas / They sign in on the chat page with this email. |
+| The add button | Add to list | Add |
+| A phone number typed in | | For now, add their email. Inviting by phone number is coming soon. |
+| A bad entry | "{value}" is not a phone number with a country code or an email. | "{value}" doesn't look like an email. |
+| Nothing typed | Type at least one phone number or email. | Type at least one email. |
+| Added | Added {n}, {skipped} already on the list. | Added {n}, {skipped} already on the list. Send them the link. |
+| Next to the list | | Copy link / Link copied · Share on WhatsApp |
+| Share on WhatsApp, the message in the owner's own WhatsApp | | Hi, you can now chat with {assistant}: {link} |
+| List column | Kind | How they sign in |
+| A phone already on the list | Phone | Phone · WhatsApp only |
+| Status, not signed in yet | Invited | Can chat · send them the link |
+| Under the list (pointer to the team) | | To let someone help run this assistant, go to Settings → People who help run this assistant. |
+| WhatsApp note | …through this chatbot's own WhatsApp number. Connect one under Channels if you haven't. | …through this assistant's own WhatsApp number. |
+
+## Plan and places (P16, §6b)
+
+Places are shown only while they are checked (see the notes: with credit enforcement on, no seat is checked); otherwise the one line "People you add to Who can use it don't use anything up on your plan."
+
+| Where | Was | Now |
+|---|---|---|
+| ☰ menu tab, credits page link | Seats and plan | Plan and usage |
+| Settings section title | People and seats | People who help run this assistant |
+| Plan and usage, intro | Your plan, your seats and this month's use. Ally sets plans and seats for now. | Your plan and this month's use. Ally sets plans and places for now. |
+| Ask Ally to upgrade, the note | Plans and seats are set by Ally for now. To upgrade or add seats, ask your contact at Ally. | To add places, ask your Ally contact. |
+| Block title | Seats | Places for invited people |
+| Count (Settings, Plan and usage, next to "Add their email") | 3 included · 1 extra Premium | Places for invited people: {used} of {total} used |
+| The rule, said once (contradiction removed) | Each person you invite to chat with the assistant uses a seat. Public and WhatsApp customers don't. + People you invite don't need a seat on your plan. | Each person you add to Who can use it uses one of your {n} places. People chatting on WhatsApp or a public link don't. **or**, when places aren't checked: People you add to Who can use it don't use anything up on your plan. |
+| The allowance, once on Plan and usage (when every place has the same) | Basic · 500 messages a month (on every seat) | Each place includes {n} messages a month for that person. |
+| Each place | Basic · 500 messages a month | Place {n} (or, when places differ: Place {n} · {type} · {n} messages a month) |
+| A place's dates | Renews {day} / Lapsed | Renews on {day} / Ended / Ended on {day} |
+| Not given | {n} seats not given to anyone | {n} places not given to anyone |
+| Someone without one | No seat · Give them a seat | Can't chat yet: no place left · Give them a place (or Ask Ally for more) |
+| Adding would use the last place | | This uses your last place. To add more, ask your Ally contact. |
+| All used | | All your places are used. To add more, ask your Ally contact. |
+| Under the block | Only the assistant's authors can give or move seats. | To add places, ask your Ally contact. (authors) / Only the assistant's authors can give or move places. (others) |
+| No places yet | No seats yet. They're added when the assistant is published. | No places yet. They're added when the assistant is turned on. |
+
+## People who help run this assistant (P17, §6b)
+
+| Where | Was | Now |
+|---|---|---|
+| Panel title and hint | Team · People who can change this assistant. | People who help run this assistant · To let people chat with it, go to Share → Who can use it. |
+| Roles | four checkboxes, any mix | one choice (radio buttons), most to least access, the chosen one explained under it |
+| Author | Manages the team, channels and removal. | Runs everything, including the team and removing the assistant. |
+| Responder | Reads conversations and replies to people. | Reads chats and replies to people. |
+| Viewer | Looks at it and tries it. Changes nothing. | Can look and try it. Changes nothing. |
+| A new invite | Viewer ticked | Nothing chosen; Send invite waits. "Choose what they can do, then send the invite." |
+| Your own row | × and "Leave this chatbot" | no ×; one action: Leave this assistant |
+| You're the only author | (Leave, then refused) | You're the only author. Make someone else the author before you leave. |
+| Chip | Created this chatbot | Made this assistant |
+| Hand over | Hand over authorship · You created this chatbot. Choose who takes it over… · Who takes over · Hand over · Handed over to {name}. | Make someone else the author · They'll be able to change everything, including removing you. · Who becomes the author · Make them the author · {name} is now the author. |
+| Refusals | …Make someone else an author first. / You created this chatbot. Hand it over to another author… / They're already on this chatbot's team. | …Make someone else the author first. / You made this assistant. Make someone else the author before you leave. / They already help run this assistant. |
+
+## Checking a file for private details (P15, §4)
+
+| Where | Was | Now |
+|---|---|---|
+| Panel title | Sources to review | Check before use |
+| Panel hint | These may contain personal details, so they are held back until an author approves them. | These may have private details in them, so your assistant doesn't use them until you check. |
+| Nothing held | Nothing is waiting for review. | Nothing to check. |
+| What was found | Found: phone (1) 98********10 | We found a phone number: **98000 11223** + the sentence it's in, e.g. "Desk volunteer Meera: call 98000 11223 (10 am to 2 pm) to sign up." |
+| Kinds | phone / email / id_number / name | a phone number / an email address / an ID number / a person's name |
+| A name (the model's finding; its text isn't kept) | Found: name (1) Me********ni | We found what may be a person's name (Me********ni). |
+| More of the same | | {n} more like this in the same file. |
+| The ask | | If it's fine for the public to see, use it. Otherwise don't use this file. |
+| Buttons | Approve / Leave out | It's fine, use it / Don't use this file |
+| Not an author | Only an author can approve a source. | Only an author can say a file is fine to use. |
+| A source's status while held | Waiting for you: check it for personal details below | Check before use: see below |

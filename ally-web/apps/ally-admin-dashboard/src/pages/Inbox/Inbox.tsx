@@ -33,10 +33,15 @@ import "../../components/v2/v2.css";
 import "./inbox.css";
 import "../AssistantHome/ui/scale.css";
 
-const VIEWS: InboxView[] = ["needs_person", "live", "all"];
-// Land on the chats that are waiting for a person, not on a wall of every chat. "All" is one
-// click away and is kept in the URL (?view=all) so a shared link still opens where it was sent.
-const DEFAULT_VIEW: InboxView = "needs_person";
+const VIEWS: InboxView[] = ["all", "needs_person", "live"];
+const CHANNELS: InboxChannelFilter[] = ["whatsapp", "web", "widget"];
+
+/**
+ * UX2: open on the chats waiting for you only while someone is; otherwise on All, so a first chat
+ * is never hidden behind "nobody is waiting". A chosen view is kept in the URL (?view=…).
+ */
+export const defaultView = (needsPerson: number | undefined): InboxView =>
+  needsPerson && needsPerson > 0 ? "needs_person" : "all";
 
 /** A 403 from ally-be: for Ally staff, the owner's grant has ended (or was taken back). */
 export const isForbidden = (error: unknown): boolean =>
@@ -64,21 +69,27 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
 }) => {
   const readOnly = useReadOnly();
   const [params, setParams] = useSearchParams();
-  const view = (params.get("view") as InboxView) || DEFAULT_VIEW;
   const channel = (params.get("channel") as InboxChannelFilter) || undefined;
   const chatbotId = locked ?? (params.get("assistant") || undefined);
   const selected = params.get("conversation");
+  // Counts are the caller's own assistants (or the one the Inbox is held to); staff are on none,
+  // so they'd only mislead.
+  const { data: counts, isLoading: countsLoading } = useGetInboxCountsQuery(
+    chatbotId ? { chatbotId } : undefined,
+    { skip: readOnly },
+  );
+  const view = (params.get("view") as InboxView) || defaultView(readOnly ? 0 : counts?.needsPerson);
   const {
     data: items = [],
     isLoading,
     error: listError,
-  } = useGetInboxQuery({ view, channel, chatbotId });
+  } = useGetInboxQuery(
+    { view, channel, chatbotId },
+    // Wait for the counts before choosing the default view, so it doesn't flip after a moment.
+    { skip: !readOnly && !params.get("view") && countsLoading },
+  );
   const { data: bots } = useGetChatbotsQuery();
-  // Counts are the caller's own assistants (or the one the Inbox is held to); staff are on none,
-  // so they'd only mislead.
-  const { data: counts } = useGetInboxCountsQuery(chatbotId ? { chatbotId } : undefined, {
-    skip: readOnly,
-  });
+  const people = counts?.people;
   const { user } = useUser();
   const [sound, setSoundState] = useState(soundOn());
   const [askNotify, setAskNotify] = useState(canAskForNotifications());
@@ -173,6 +184,33 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
             </div>
           )}
         </header>
+        {/* UX2: where they chat, as chips with counts. Only filters what is shown, so it stays
+            usable in the staff read-only frame. */}
+        <div
+          className="ally-inbox__channels"
+          role="group"
+          aria-label={INBOX.channelsLabel}
+          data-read-only-keep=""
+        >
+          {[undefined, ...CHANNELS].map(c => {
+            const n = people ? (c ? people[c] : people.all) : undefined;
+            return (
+              <Button
+                key={c ?? "all"}
+                type="button"
+                variant={ButtonVariant.TEXT}
+                size="sm"
+                className="ally-inbox__tab ally-inbox__channel"
+                data-read-only-keep=""
+                aria-pressed={channel === c}
+                onClick={() => set("channel", c ?? null)}
+              >
+                {c ? INBOX.channels[c] : INBOX.channels.all}
+                {n !== undefined && <span className="ally-inbox__tab-count"> {n}</span>}
+              </Button>
+            );
+          })}
+        </div>
         <div className="ally-inbox__controls">
           <div className="ally-inbox__filters" role="group" aria-label={INBOX.nav}>
             {VIEWS.map(v => (
@@ -181,33 +219,20 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                 type="button"
                 className="ally-inbox__tab"
                 aria-pressed={view === v}
-                onClick={() => set("view", v === DEFAULT_VIEW ? null : v)}
+                onClick={() => set("view", v)}
               >
                 {INBOX.filters[v]}
                 {v === "needs_person" && counts && counts.needsPerson > 0 ? (
                   <span className="ally-inbox__tab-count"> ({counts.needsPerson})</span>
                 ) : null}
+                {v === "live" && people && people.live > 0 ? (
+                  <span className="ally-inbox__tab-count"> ({people.live})</span>
+                ) : null}
               </button>
             ))}
           </div>
-          <div className="ally-inbox__selects">
-            <label className="sr-only" htmlFor="inbox-channel">
-              {INBOX.channels.all}
-            </label>
-            <select
-              id="inbox-channel"
-              className="ally-input"
-              // Only filters what is shown: stays usable in the staff read-only frame.
-              data-read-only-keep=""
-              value={channel ?? ""}
-              onChange={event => set("channel", event.target.value || null)}
-            >
-              <option value="">{INBOX.channels.all}</option>
-              <option value="whatsapp">{INBOX.channels.whatsapp}</option>
-              <option value="web">{INBOX.channels.web}</option>
-              <option value="widget">{INBOX.channels.widget}</option>
-            </select>
-            {!locked && (
+          {!locked && (
+            <div className="ally-inbox__selects">
               <>
                 <label className="sr-only" htmlFor="inbox-assistant">
                   {INBOX.allAssistants}
@@ -226,13 +251,33 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                   ))}
                 </select>
               </>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         {!isLoading && items.length === 0 && (
-          <p className="ally-empty">
-            {view === "needs_person" ? INBOX.nobodyWaiting : INBOX.empty}
-          </p>
+          <div className="ally-empty" data-testid="inbox-empty">
+            {view === "needs_person" ? (
+              <p>
+                {INBOX.nobodyWaiting}
+                {people && people.all > 0 && (
+                  <>
+                    {" · "}
+                    <Button
+                      type="button"
+                      variant={ButtonVariant.TEXT}
+                      size="sm"
+                      className="ally-link ally-inbox__see-all"
+                      onClick={() => set("view", "all")}
+                    >
+                      {people.all === 1 ? INBOX.seeOne : fill(INBOX.seeAll, { n: people.all })}
+                    </Button>
+                  </>
+                )}
+              </p>
+            ) : (
+              <p>{INBOX.empty}</p>
+            )}
+          </div>
         )}
         <ul className="ally-inbox__list" data-testid="inbox-list">
           {items.map(item => (

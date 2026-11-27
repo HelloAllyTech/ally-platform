@@ -296,6 +296,7 @@ describe("Staff read-only conversations", () => {
     show();
     const root = screen.getByTestId("staff-conversations");
     disableEditable(root);
-    expect(screen.getByRole("combobox")).not.toBeDisabled();
+    // UX2: the channel filter is chips now.
+    expect(screen.getByRole("button", { name: /^WhatsApp/ })).not.toBeDisabled();
   });
 });

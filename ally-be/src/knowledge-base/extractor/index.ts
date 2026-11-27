@@ -138,14 +138,18 @@ function extractPastedText(
  * trusted, and extractors are documented to hand back text already free of \r.
  */
 function normalise(extracted: ExtractedDocument): ExtractedDocument {
-  if (!extracted.text.includes('\r')) return extracted;
+  const hasNul = extracted.text.includes('\u0000');
+  if (!extracted.text.includes('\r') && !hasNul) return extracted;
 
-  // A \r removal would shift every offset, so rather than patch spans we drop them: a chunk with
-  // no page or section is merely less precisely citable, whereas a chunk with the WRONG page is a
-  // citation that points a worker at text that does not say what was claimed.
+  // A \r or NUL removal would shift every offset, so rather than patch spans we drop them: a chunk
+  // with no page or section is merely less precisely citable, whereas a chunk with the WRONG page
+  // is a citation that points a worker at text that does not say what was claimed. NUL must go
+  // whatever the format: Postgres refuses it in text, and the whole document fails (UX2, a Hindi
+  // PDF). The PDF extractor drops it per text item first, so its pages survive.
   return {
     ...extracted,
-    text: extracted.text.replace(/\r\n?/g, '\n'),
+
+    text: extracted.text.replace(/\r\n?/g, '\n').replace(/\u0000/g, ''),
     pages: [],
     sections: [],
   };

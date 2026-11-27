@@ -83,14 +83,8 @@ describe("AssistantHome sections", () => {
     const labels = [...screen.getByTestId("home-nav").querySelectorAll("button")].map(b =>
       b.textContent?.trim(),
     );
-    expect(labels).toEqual([
-      "Overview",
-      "Build",
-      "Conversations",
-      "Channels",
-      "Knowledge",
-      "Settings",
-    ]);
+    // UX2: the glossary's words.
+    expect(labels).toEqual(["Home", "Edit", "Inbox", "Share", "What it knows", "Settings"]);
   });
 
   it("opens Overview by default", () => {

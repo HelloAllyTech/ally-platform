@@ -95,6 +95,26 @@ describe("GoLiveSection", () => {
     ).toBe(true);
   });
 
+  it("says it's on in one calm message, with no dollars (UX2, P12)", async () => {
+    h.publish = vi.fn().mockResolvedValue({
+      link: "https://ally.example/chat/x",
+      budget: { setAsideUsd: 2, added: true },
+    });
+    const props = { draftId: "draft-1", chatbotId: "bot-1", onCreditsOut: vi.fn() };
+    const onLive = vi.fn();
+    const { rerender } = render(<GoLiveSection {...props} live={false} onLive={onLive} />);
+    fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.goLive.publish }));
+    await waitFor(() => expect(onLive).toHaveBeenCalled());
+    rerender(<GoLiveSection {...props} live onLive={onLive} />);
+    const on = screen.getByTestId("golive-on");
+    expect(on.textContent).toContain("It's on.");
+    expect(on.textContent).toContain(BUILD_COPY.goLive.liveWho);
+    expect(on.textContent).toContain(BUILD_COPY.goLive.liveDraft);
+    expect(on.textContent).not.toMatch(/\$|customers/);
+    expect(screen.getByTestId("golive-add-people").getAttribute("href")).toBe("#build-access");
+    expect(screen.queryByTestId("golive-nobody-yet")).toBeNull();
+  });
+
   // TF1 S2: it went live into "answers nobody" without a word about the budget.
   it.each([
     [{ setAsideUsd: 2, added: true }, TF1_COPY.goLive.budgetAdded.replace("{amount}", "2.00")],

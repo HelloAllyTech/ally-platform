@@ -48,6 +48,9 @@ export function normaliseUrl(raw: string, base?: string): string | null {
     if (TRACKING.test(key)) url.searchParams.delete(key);
   }
   url.searchParams.sort();
+  // `/index.html` is the same page as `/`: counted twice, it read "5 pages" for a 4-page site and
+  // asked the owner to check the home page twice (UX2).
+  url.pathname = url.pathname.replace(/\/index\.(html?|php)$/i, '/');
   if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
     url.pathname = url.pathname.replace(/\/+$/, '');
   }

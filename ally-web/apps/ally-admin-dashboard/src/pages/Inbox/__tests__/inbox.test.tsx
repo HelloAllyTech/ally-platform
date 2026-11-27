@@ -17,6 +17,10 @@ const h = vi.hoisted(() => ({
   reply: vi.fn(),
   attach: vi.fn(),
   addCase: vi.fn(),
+  counts: {
+    current: { unread: 3, needsPerson: 2, safety: 0 } as Record<string, unknown>,
+  },
+  listArgs: [] as unknown[],
 }));
 
 const unwrapped = (fn: (args: unknown) => unknown) => (args: unknown) => ({
@@ -25,8 +29,11 @@ const unwrapped = (fn: (args: unknown) => unknown) => (args: unknown) => ({
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetInboxCountsQuery: () => ({ data: { unread: 3, needsPerson: 2, safety: 0 } }),
-  useGetInboxQuery: () => ({ data: h.items.current, isLoading: false }),
+  useGetInboxCountsQuery: () => ({ data: h.counts.current, isLoading: false }),
+  useGetInboxQuery: (args: unknown) => {
+    h.listArgs.push(args);
+    return { data: h.items.current, isLoading: false };
+  },
   useGetChatbotsQuery: () => ({
     data: { chatbots: [{ id: "b1", name: "Sunrise Mind", myRole: "editor" }] },
   }),
@@ -116,6 +123,8 @@ const open = (path = "/inbox") =>
 describe("Inbox", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    h.counts.current = { unread: 3, needsPerson: 2, safety: 0 };
+    h.listArgs.length = 0;
     h.items.current = [
       item(),
       item({
@@ -131,14 +140,40 @@ describe("Inbox", () => {
     h.thread.current = thread();
   });
 
+  it("opens on Waiting for you only while someone is waiting, else on All (UX2)", () => {
+    open();
+    expect((h.listArgs.at(-1) as { view: string }).view).toBe("needs_person");
+    h.counts.current = { unread: 0, needsPerson: 0, safety: 0 };
+    h.listArgs.length = 0;
+    open();
+    expect((h.listArgs.at(-1) as { view: string }).view).toBe("all");
+  });
+
+  it("says nobody needs you and links to every chat, and counts by channel (UX2)", () => {
+    h.counts.current = {
+      unread: 0,
+      needsPerson: 0,
+      safety: 0,
+      people: { all: 3, whatsapp: 2, web: 1, widget: 0, live: 1 },
+    };
+    h.items.current = [];
+    open("/inbox?view=needs_person");
+    expect(screen.getByTestId("inbox-empty").textContent).toContain(INBOX.nobodyWaiting);
+    fireEvent.click(screen.getByRole("button", { name: "See all 3 chats" }));
+    expect((h.listArgs.at(-1) as { view: string }).view).toBe("all");
+    expect(screen.getByRole("button", { name: "WhatsApp 2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Chat page 1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Chatting now/ }).textContent).toContain("(1)");
+  });
+
   it("words every line as the deck does", () => {
     for (const line of strings(INBOX)) expect(DECK).toContain(line);
   });
 
-  it("lists chats with Safety, Needs a person and unread counts", () => {
+  it("lists chats with Safety, Waiting for you and unread counts", () => {
     open();
     expect(screen.getByText("Asha")).toBeTruthy();
-    expect(screen.getByText("Needs a person · Asked for a person")).toBeTruthy();
+    expect(screen.getByText("Waiting for you · Asked for a person")).toBeTruthy();
     expect(screen.getByText(INBOX.safety)).toBeTruthy();
     expect(screen.getByLabelText("2 unread")).toBeTruthy();
     // No chat open yet: the other side says what to do.
@@ -148,7 +183,7 @@ describe("Inbox", () => {
   it("names a chat the assistant passed on (chunk 3b)", () => {
     h.items.current = [item({ needsPersonReason: "assistant" })];
     open();
-    expect(screen.getByText("Needs a person · Your assistant passed it on")).toBeTruthy();
+    expect(screen.getByText("Waiting for you · Your assistant passed it on")).toBeTruthy();
   });
 
   it("takes a chat over, replies, and hands it back", async () => {
@@ -210,7 +245,7 @@ describe("Inbox", () => {
     });
     open("/inbox?conversation=c1&bot=b1");
     expect(screen.getByTestId("inbox-chats").textContent).toBe("2 chats");
-    expect(screen.getByText(`Needs a person · ${TF1_COPY.inbox.crisisReason}`)).toBeTruthy();
+    expect(screen.getByText(`Waiting for you · ${TF1_COPY.inbox.crisisReason}`)).toBeTruthy();
     expect(screen.getByTestId("inbox-other-chats")).toBeTruthy();
     expect(screen.getByTestId("inbox-newer-chat").textContent).toContain(TF1_COPY.inbox.newerChat);
     expect(screen.queryByPlaceholderText(INBOX.replyPlaceholder)).toBeNull();
@@ -244,7 +279,7 @@ describe("Inbox", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByLabelText(INBOX.allAssistants)).toBeNull();
-    expect(screen.getByLabelText(INBOX.channels.all)).toBeTruthy();
+    expect(screen.getByRole("group", { name: INBOX.channelsLabel })).toBeTruthy();
   });
 
   it("an open chat has a way back to the list (for phones)", () => {
@@ -260,7 +295,7 @@ describe("Inbox", () => {
     ];
     open();
     expect(screen.getAllByText(/· Website$/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("option", { name: INBOX.channels.widget })).toBeTruthy();
+    expect(screen.getByRole("button", { name: INBOX.channels.widget })).toBeTruthy();
   });
 
   it("shows the date once a day and groups one sender's messages within 2 minutes (20d-2)", () => {

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The team (Stage 1b): roles are checkboxes (any mix, never none), refusals are explained from
+ * The team (Stage 1b; UX2): one role each (radio buttons), refusals are explained from
  * their error codes, the creator can hand over, anyone can leave, owners invite by email and
  * revoke what is waiting.
  */
@@ -74,66 +74,67 @@ beforeEach(() => {
   ];
 });
 
-describe("role checkboxes", () => {
-  it("shows the whole set and saves a change with every member's roles", async () => {
+describe("one role each (UX2, P17)", () => {
+  it("shows each person at their highest role, and saves a choice as that one role", async () => {
     setMembers.mockReturnValue(ok());
     render(<TeamList botId="bot-1" canManage myUserId={7} />);
     const meera = screen.getByRole("group", { name: "Roles for Meera" });
-    const boxes = within(meera)
-      .getAllByRole("checkbox")
+    const radios = within(meera)
+      .getAllByRole("radio")
       .map(box => (box as HTMLInputElement).checked);
-    // Owner, Editor, Responder, Viewer
-    expect(boxes).toEqual([false, true, true, false]);
+    // Author, Editor, Responder, Viewer: Editor already includes Responder.
+    expect(radios).toEqual([false, true, false, false]);
+    // The chosen one's description is shown under it.
+    expect(meera).toHaveTextContent("Changes what it knows and how it answers.");
 
-    await act(async () => fireEvent.click(screen.getAllByRole("checkbox", { name: "Viewer" })[1]));
+    await act(async () => fireEvent.click(within(meera).getByRole("radio", { name: /Viewer/ })));
     expect(setMembers).toHaveBeenCalledWith({
       id: "bot-1",
       members: [
         { userId: 7, roles: ["owner"] },
-        { userId: 8, roles: ["editor", "responder", "viewer"] },
+        { userId: 8, roles: ["viewer"] },
       ],
     });
   });
 
-  it("never lets the last role go", async () => {
-    render(<TeamList botId="bot-1" canManage myUserId={7} />);
-    const owner = screen.getByRole("group", { name: "Roles for Shehbaz" });
-    fireEvent.click(within(owner).getByRole("checkbox", { checked: true }));
-    expect(setMembers).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("Keep at least one role");
-  });
-
   it("explains a refused change as the last author", async () => {
-    members = [
-      { ...(members[0] as object), role: "owner", roles: ["owner", "editor"] },
-      members[1],
-    ];
     setMembers.mockReturnValue(refused("last_owner"));
     render(<TeamList botId="bot-1" canManage myUserId={8} />);
     const owner = screen.getByRole("group", { name: "Roles for Shehbaz" });
-    await act(async () => fireEvent.click(within(owner).getAllByRole("checkbox")[0]));
+    await act(async () => fireEvent.click(within(owner).getByRole("radio", { name: /Editor/ })));
     expect(setMembers).toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "This is the only author. Make someone else an author first.",
+      "This is the only author. Make someone else the author first.",
     );
   });
 
   it("is read-only for someone who can't manage", () => {
     render(<TeamList botId="bot-1" canManage={false} myUserId={8} />);
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.getByText("Only an author can change the team.")).toBeInTheDocument();
     expect(screen.queryByTestId("team-invites")).toBeNull();
   });
 });
 
-describe("remove, leave and hand over", () => {
+describe("remove, leave and make someone else the author", () => {
+  it("your own row has no ×, and the only author is told why they can't leave", () => {
+    render(<TeamList botId="bot-1" canManage myUserId={7} />);
+    expect(screen.queryByRole("button", { name: "Remove Shehbaz" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove Meera" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Leave this assistant" })).toBeNull();
+    expect(screen.getByTestId("team-only-author")).toHaveTextContent(
+      "You're the only author. Make someone else the author before you leave.",
+    );
+  });
+
   it("explains a creator who tries to leave", async () => {
+    members = [members[0], { ...(members[1] as object), role: "owner", roles: ["owner"] }];
     leave.mockReturnValue(refused("creator_must_transfer"));
     render(<TeamList botId="bot-1" canManage myUserId={7} />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave this chatbot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave this assistant" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Leave" })));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "You created this chatbot. Hand it over to another author before you leave.",
+      "You made this assistant. Make someone else the author before you leave.",
     );
   });
 
@@ -141,7 +142,7 @@ describe("remove, leave and hand over", () => {
     leave.mockReturnValue(ok());
     const onLeft = vi.fn();
     render(<TeamList botId="bot-1" canManage={false} myUserId={8} onLeft={onLeft} />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave this chatbot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave this assistant" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Leave" })));
     expect(leave).toHaveBeenCalledWith({ id: "bot-1" });
     expect(onLeft).toHaveBeenCalled();
@@ -154,39 +155,49 @@ describe("remove, leave and hand over", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove" })));
     expect(removeMember).toHaveBeenCalledWith({ id: "bot-1", userId: 7 });
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "This person created the chatbot. They need to hand it over to another author first.",
+      "This person made the assistant. They need to make someone else the author first.",
     );
   });
 
-  it("offers the hand over to the creator only, and sends the chosen member", async () => {
+  it("offers it to the creator only, says what it means, and sends the chosen member", async () => {
     transfer.mockReturnValue(ok());
     const { unmount } = render(<TeamList botId="bot-1" canManage myUserId={8} />);
     expect(screen.queryByTestId("team-transfer")).toBeNull();
     unmount();
     render(<TeamList botId="bot-1" canManage myUserId={7} />);
-    fireEvent.change(screen.getByLabelText("Who takes over"), { target: { value: "8" } });
-    fireEvent.click(screen.getByRole("button", { name: "Hand over authorship" }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Hand over" })));
+    expect(screen.getByTestId("team-transfer")).toHaveTextContent(
+      "They'll be able to change everything, including removing you.",
+    );
+    fireEvent.change(screen.getByLabelText("Who becomes the author"), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Make someone else the author" }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Make them the author" })),
+    );
     expect(transfer).toHaveBeenCalledWith({ id: "bot-1", userId: 8 });
-    expect(screen.getByText("Handed over to Meera.")).toBeInTheDocument();
+    expect(screen.getByText("Meera is now the author.")).toBeInTheDocument();
   });
 });
 
 describe("invites", () => {
-  it("invites by email with the roles ticked", async () => {
+  it("invites by email with the one role chosen; none is chosen for them", async () => {
     createInvite.mockReturnValue(ok({ emailSent: true }));
     render(<TeamList botId="bot-1" canManage myUserId={7} />);
     const form = screen.getByTestId("team-invites");
     fireEvent.change(screen.getByLabelText("Their email address"), {
       target: { value: "new@clinic.test" },
     });
-    const responder = within(form).getAllByRole("checkbox")[2];
-    fireEvent.click(responder);
+    expect(
+      within(form)
+        .getAllByRole("radio")
+        .some(r => (r as HTMLInputElement).checked),
+    ).toBe(false);
+    expect(screen.getByRole("button", { name: "Send invite" })).toBeDisabled();
+    fireEvent.click(within(form).getByRole("radio", { name: /Responder/ }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send invite" })));
     expect(createInvite).toHaveBeenCalledWith({
       id: "bot-1",
       email: "new@clinic.test",
-      roles: ["responder", "viewer"],
+      roles: ["responder"],
     });
     expect(screen.getByRole("status")).toHaveTextContent("Invite sent to new@clinic.test.");
   });
@@ -197,8 +208,11 @@ describe("invites", () => {
     fireEvent.change(screen.getByLabelText("Their email address"), {
       target: { value: "m@clinic.test" },
     });
+    fireEvent.click(
+      within(screen.getByTestId("team-invites")).getByRole("radio", { name: /Editor/ }),
+    );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send invite" })));
-    expect(screen.getByRole("alert")).toHaveTextContent("already on this chatbot's team");
+    expect(screen.getByRole("alert")).toHaveTextContent("They already help run this assistant.");
   });
 
   it("lists what is waiting and revokes one", async () => {

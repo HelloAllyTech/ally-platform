@@ -57,8 +57,34 @@
 }
 .ally-inbox__selects {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
+}
+/* UX2: where they chat, as chips at the top of the list (the shared Button, shaped as a pill). */
+.ally-inbox__channels {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.ally-inbox__channels .ally-inbox__tab {
+  height: auto;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.ally-inbox__channels .ally-inbox__tab[aria-pressed="true"] {
+  border-color: var(--ally-accent);
+  color: var(--ally-accent);
+}
+.ally-empty .ally-inbox__see-all {
+  display: inline;
+  height: auto;
+  padding: 0;
 }
 .ally-inbox__list {
   list-style: none;

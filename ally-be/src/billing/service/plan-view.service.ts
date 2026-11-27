@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { CounterSubject, SeatKind } from '../enum/billing.enum';
 import { BillingAuditService } from './billing-audit.service';
+import { LedgerService } from './ledger.service';
 import { PlanService, dayString, periodFor } from './plan.service';
 import { microsToUsd } from '../util/pricing.util';
 import { SpendCapService } from './spend-cap.service';
@@ -26,7 +27,23 @@ export class PlanViewService {
     private readonly plans: PlanService,
     private readonly spend: SpendCapService,
     private readonly audit: BillingAuditService,
+    // UX2: whether seats are checked at all (only while credit enforcement is off). Optional for specs.
+    @Optional() private readonly ledger?: LedgerService,
   ) {}
+
+  /**
+   * UX2 (P16): seats, and each seat's monthly messages, are checked only by the CR1 limits, which
+   * run while credit enforcement is off (`LimitsService.legacyCheckTurn`). With it on, nobody is
+   * stopped for want of a seat, so the owner isn't shown places that don't do anything.
+   */
+  private async seatsChecked(): Promise<boolean> {
+    if (!this.ledger) return true;
+    try {
+      return !(await this.ledger.switches()).enforcement;
+    } catch {
+      return true;
+    }
+  }
 
   /** The creator's plan and usage (account menu). */
   async forUser(userId: number) {
@@ -83,6 +100,8 @@ export class PlanViewService {
     }
     return {
       isCreator: true,
+      // UX2: places for invited people are shown only while they are checked.
+      seatsEnforced: plan.seatsRequired && (await this.seatsChecked()),
       plan: {
         key: plan.key,
         name: plan.name,
@@ -137,6 +156,7 @@ export class PlanViewService {
       name: bot.name,
       published: bot.status === 'live',
       seatsRequired: plan.seatsRequired,
+      seatsEnforced: plan.seatsRequired && (await this.seatsChecked()),
       ...usage,
       people: people.map((person) => ({
         email: person.email,

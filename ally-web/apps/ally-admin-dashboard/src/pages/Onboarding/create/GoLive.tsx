@@ -252,21 +252,30 @@ export const GoLiveSection: React.FC<{
         </p>
       )}
       {live ? (
-        <p className="ally-small" role="status">
-          {G.live}{" "}
+        // UX2 (P12): one calm message, not three. Who can use it, what it costs (nothing), and how
+        // changes reach people from now on.
+        <div className="ally-build__live" role="status" data-testid="golive-on">
+          <p className="ally-body">
+            <strong>{G.live}</strong>{" "}
+            {accessList.data && accessList.data.length > 0 ? G.liveWhoAdded : G.liveWho}{" "}
+            {accessList.data && accessList.data.length === 0 && (
+              <a className="ally-link" href="#build-access" data-testid="golive-add-people">
+                {G.addPeople}
+              </a>
+            )}
+          </p>
+          {budget && (
+            <p className="ally-small" data-testid="golive-budget">
+              {budget.setAsideUsd > 0 ? TF1_COPY.goLive.budgetAdded : TF1_COPY.goLive.budgetNone}
+            </p>
+          )}
+          <p className="ally-small">{G.liveDraft}</p>
           {link && (
             <a className="ally-link" href={link} target="_blank" rel="noreferrer">
               {G.link}
             </a>
           )}
-        </p>
-      ) : null}
-      {live && budget ? (
-        <p className="ally-small" role="status" data-testid="golive-budget">
-          {budget.setAsideUsd > 0
-            ? TF1_COPY.goLive.budgetAdded.replace("{amount}", budget.setAsideUsd.toFixed(2))
-            : TF1_COPY.goLive.budgetNone}
-        </p>
+        </div>
       ) : null}
       {live ? null : (
         <>
@@ -293,7 +302,7 @@ export const GoLiveSection: React.FC<{
           )}
         </>
       )}
-      {accessList.data && accessList.data.length === 0 && (
+      {!live && accessList.data && accessList.data.length === 0 && (
         <p className="ally-small" data-testid="golive-nobody-yet">
           {GO_LIVE_ACCESS_COPY.nobodyYet}
         </p>

@@ -1307,3 +1307,19 @@ Hindi for all of the bot page's lines is in `botPage/copy/hi.ts`, marked "needs 
 - Helpline numbers confirmed
 - Checkup card, the time label for screen readers (B-8): Time to answer
 - Settings → Safety, the pack in use in the chooser (Sahyog P2): In use now
+
+## 32. UX2: one clear path (needs approval)
+
+Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Assistant** everywhere; the glossary is `UX-REVIEW-CREATE.md` §4 with the choices in `chunk-ux2.md` (Words).
+
+**Inbox:**
+- Views: All / Waiting for you / Chatting now. The badge on a row: Waiting for you
+- Where they chat (chips, with counts): All · WhatsApp · Chat page · Website
+- Reply yourself / Hand back
+- Nobody needs you right now. · See all {n} chats / See the 1 chat
+- Notification: {business}: someone is waiting for you
+
+
+**The team (Settings):**
+- People who help run this assistant
+- To let people chat with it, go to Share → Who can use it.

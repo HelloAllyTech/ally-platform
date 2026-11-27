@@ -95,6 +95,6 @@ describe("AssistantHome readOnly (staff support view)", () => {
     const labels = [...screen.getByTestId("home-nav").querySelectorAll("button")].map(b =>
       b.textContent?.trim(),
     );
-    expect(labels.some(label => label?.startsWith("Conversations"))).toBe(true);
+    expect(labels.some(label => label?.startsWith("Inbox"))).toBe(true);
   });
 });

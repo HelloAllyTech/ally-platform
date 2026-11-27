@@ -1600,3 +1600,32 @@ button.ally-home__part:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* UX2: "Add their email" with the places count beside it. */
+.ally-access__add-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* UX2 (P15): what was found, in its words. */
+.ally-review__found {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ally-review__context {
+  display: block;
+  margin-top: 2px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--ally-warn, #9a3412);
+  background: var(--ally-warn-bg, #fdf0e7);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ally-ink-2, #3c3b42);
+}

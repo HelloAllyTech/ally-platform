@@ -20,9 +20,11 @@ import {
 import { KbIngestProducer } from '../producer/kb-ingest.producer';
 import {
   contactValuesIn,
+  examplesOf,
   inPublicRole,
   maskValue,
   onlyOrganisationContacts,
+  PiiExample,
   PiiFinding,
   scanForPii,
 } from './pii-scan';
@@ -60,6 +62,8 @@ export interface ReviewItem {
   id: string;
   title: string;
   findings: PiiFinding[];
+  /** UX2 (P15): what was found and the words around it, worked out now and never stored. */
+  examples: PiiExample[];
   status: string;
 }
 
@@ -217,13 +221,23 @@ export class KnowledgeReviewService {
    * and the numbers in `settings.helplineNumbers`.
    */
   private async publicContacts(chatbotId: string): Promise<string[]> {
+    // UX2 (P15): also the contact the owner typed while setting it up (where to send people when
+    // it doesn't know), before it is in the live settings: the assistant's own number is never
+    // flagged.
     const [row] = (await this.dataSource.query(
-      `SELECT settings->'knowledgePublicContacts' AS v,
-              settings->'humanContact' AS hc,
-              settings->>'helplineNumbers' AS hn
-         FROM chatbots WHERE id = $1`,
+      `SELECT c.settings->'knowledgePublicContacts' AS v,
+              c.settings->'humanContact' AS hc,
+              c.settings->>'helplineNumbers' AS hn,
+              (SELECT d.draft_config->>'declineText' FROM bot_drafts d
+                WHERE d.chatbot_id = c.id ORDER BY d."updatedAt" DESC LIMIT 1) AS decline
+         FROM chatbots c WHERE c.id = $1`,
       [chatbotId],
-    )) as { v: unknown; hc: unknown; hn: string | null }[];
+    )) as {
+      v: unknown;
+      hc: unknown;
+      hn: string | null;
+      decline: string | null;
+    }[];
     const marked = Array.isArray(row?.v)
       ? row.v.filter((x): x is string => typeof x === 'string')
       : [];
@@ -233,13 +247,18 @@ export class KnowledgeReviewService {
             .filter((x): x is string => typeof x === 'string')
             .flatMap((x) => contactValuesIn(x))
         : [];
-    return [...marked, ...human, ...contactValuesIn(row?.hn)];
+    return [
+      ...marked,
+      ...human,
+      ...contactValuesIn(row?.hn),
+      ...contactValuesIn(row?.decline),
+    ];
   }
 
   /** The chatbot's documents waiting for review. */
   async listForReview(chatbotId: string): Promise<ReviewItem[]> {
     const rows = (await this.dataSource.query(
-      `SELECT id, title, status, pii_findings FROM kb_documents
+      `SELECT id, title, status, pii_findings, raw_text FROM kb_documents
         WHERE owner_chatbot_id = $1 AND pii_review = 'needs_review' AND archived_at IS NULL
         ORDER BY "updatedAt" DESC`,
       [chatbotId],
@@ -248,12 +267,17 @@ export class KnowledgeReviewService {
       title: string;
       status: string;
       pii_findings: { findings?: PiiFinding[] } | null;
+      raw_text: string | null;
     }[];
+    const publicValues = rows.length
+      ? await this.publicContacts(chatbotId).catch(() => [] as string[])
+      : [];
     return rows.map((r) => ({
       id: r.id,
       title: r.title,
       status: r.status,
       findings: r.pii_findings?.findings ?? [],
+      examples: examplesOf(r.raw_text ?? '', publicValues),
     }));
   }
 

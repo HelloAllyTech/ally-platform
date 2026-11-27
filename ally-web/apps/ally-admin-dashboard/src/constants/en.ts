@@ -1833,7 +1833,7 @@ export const en = {
       loading: "Loading…",
       tabsLabel: "Account sections",
       planAndCredits: "Plan and credits",
-      seatsAndPlan: "Seats and plan",
+      seatsAndPlan: "Plan and usage",
       changeLog: "Change log",
       signedInAs: "Signed in as",
       /** The Change log tab: the public change log, narrowed to Ally Chatbots. */

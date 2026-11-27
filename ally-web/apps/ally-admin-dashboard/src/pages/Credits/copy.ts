@@ -85,7 +85,7 @@ export const CREDITS_COPY = {
     >,
     ally: "Ally",
   },
-  planLink: "Seats and plan",
+  planLink: "Plan and usage",
 } as const;
 
 /** A chatbot's Settings -> Budget and limits. // COPY: needs approval */
@@ -229,36 +229,51 @@ export const STAFF_CREDITS_COPY = {
 
 /** Channels -> Who may chat. // COPY: needs approval */
 export const ACCESS_COPY = {
-  title: "Who may chat",
-  hint: "Only the people you add here can chat with this chatbot. Removing someone takes effect at once.",
+  // UX2 (§6): "Who can use it", emails only for now; phone numbers come back with WhatsApp sign-in.
+  title: "Who can use it",
+  hint: "Only the people you add here can chat with this assistant. Removing someone takes effect at once.",
+  /** UX2: the pointer to the other list of people (P17). */
+  teamPointer:
+    "To let someone help run this assistant, go to Settings → People who help run this assistant.",
   mode: {
     label: "Who can chat",
-    listed: "Invite only",
+    listed: "Only people I add",
     listedHint: "Only people on this list.",
-    note: "Invite only is the one option for now.",
+    note: "Only people you add can chat for now.",
   },
   add: {
-    label: "Add phone numbers or emails",
-    placeholder: "+919812345678 or name@example.com, one per line or separated by commas",
-    hint: "Phone numbers need the country code, like +91 98123 45678. We save them as +919812345678.",
-    action: "Add to list",
-    nothing: "Type at least one phone number or email.",
-    invalid: (value: string) => `"${value}" is not a phone number with a country code or an email.`,
+    label: "Add their email",
+    placeholder: "name@example.com, one per line or separated by commas",
+    hint: "They sign in on the chat page with this email.",
+    action: "Add",
+    nothing: "Type at least one email.",
+    invalid: (value: string) => `"${value}" doesn't look like an email.`,
+    phone: "For now, add their email. Inviting by phone number is coming soon.",
     added: (n: number, skipped: number) =>
-      `Added ${n}${skipped > 0 ? `, ${skipped} already on the list` : ""}.`,
+      `Added ${n}${skipped > 0 ? `, ${skipped} already on the list` : ""}. Send them the link.`,
     failed: "Couldn't add them. Try again.",
   },
+  share: {
+    copy: "Copy link",
+    copied: "Link copied",
+    whatsapp: "Share on WhatsApp",
+    /** The message the owner's own WhatsApp opens with. */
+    message: (name: string, link: string) => `Hi, you can now chat with ${name}: ${link}`,
+  },
   whatsappNote:
-    "People added by phone number only can reach you on WhatsApp, and only through this chatbot's own WhatsApp number. Connect one under Channels if you haven't.",
+    "People added by phone number only can reach you on WhatsApp, and only through this assistant's own WhatsApp number.",
   list: {
     empty: "Nobody is on the list yet. Until you add someone, nobody can chat.",
-    columns: { who: "Who", kind: "Kind", status: "Status" },
-    kinds: { phone: "Phone", email: "Email", user: "Ally user", organisation: "Organisation" },
-    // COPY: needs approval (TF1 round 2). Signed in: they proved this email or number to the
-    // assistant. Invited: on the list, not seen yet.
+    columns: { who: "Who", kind: "How they sign in", status: "Status" },
+    kinds: {
+      phone: "Phone · WhatsApp only",
+      email: "Email",
+      user: "Ally user",
+      organisation: "Organisation",
+    },
+    // Signed in: they proved this email or number to the assistant. Can chat: on the list, not seen yet.
     matched: "Signed in",
-    never: "Invited",
-    // COPY: needs approval (TF1 round 2)
+    never: "Can chat · send them the link",
     removeConfirm: (who: string) => `Remove ${who}? They can't chat any more.`,
     removeYes: "Remove",
     removeCancel: "Cancel",

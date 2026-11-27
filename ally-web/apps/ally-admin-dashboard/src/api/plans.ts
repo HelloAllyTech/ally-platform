@@ -68,6 +68,8 @@ export interface CreatorPlanLine {
 /** `GET v1/me/plan`. A user who has never created a chatbot has no plan. */
 export interface MyPlan {
   isCreator: boolean;
+  /** UX2: places for invited people are checked (an older ally-be leaves it out: shown). */
+  seatsEnforced?: boolean;
   /** The monthly usage allowance is used up: assistants give the "not available" reply. */
   capReached?: boolean;
   /** This month's usage against its allowance, **in US dollars**. Null: no allowance set. */
@@ -86,6 +88,11 @@ export interface AssistantSeatsView {
   published: boolean;
   /** False on Ally's internal plan: invited people need no seat. */
   seatsRequired: boolean;
+  /**
+   * UX2: the plan requires seats AND they are checked (only while credit enforcement is off).
+   * Absent from an older ally-be: read as `seatsRequired`.
+   */
+  seatsEnforced?: boolean;
   seats: PlanSeat[];
   seatSummary: string;
   unassigned: number;

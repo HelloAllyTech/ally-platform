@@ -5,14 +5,14 @@
  */
 export const PLAN = {
   title: "Plan and usage",
-  intro: "Your plan, your seats and this month's use. Ally sets plans and seats for now.",
+  intro: "Your plan and this month's use. Ally sets plans and places for now.",
   loading: "Loading…",
   loadFailed: "Couldn't load your plan. Refresh to try again.",
   notCreator: "You don't have a plan. Plans belong to the person who creates assistants.",
   menuItem: "Plan and usage",
   upgrade: {
     action: "Ask Ally to upgrade",
-    how: "Plans and seats are set by Ally for now. To upgrade or add seats, ask your contact at Ally.",
+    how: "To add places, ask your Ally contact.",
   },
   status: {
     active: "",
@@ -44,34 +44,51 @@ export const PLAN = {
     draft: "Not published",
     open: "Open Share",
   },
+  /**
+   * UX2 (P16): a seat is shown to owners as a place for an invited person. Shown only while places
+   * are checked (`seatsEnforced`); otherwise one line says they use nothing.
+   */
   seats: {
-    title: "Seats",
-    hint: "Each person you invite to chat with the assistant uses a seat. Public and WhatsApp customers don't.",
+    title: "Places for invited people",
+    summary: (used: number, total: number) => `Places for invited people: ${used} of ${total} used`,
+    hint: "Each person you add to Who can use it uses one of your places. People chatting on WhatsApp or a public link don't.",
+    hintCount: (n: number) =>
+      `Each person you add to Who can use it uses one of your ${n} place${n === 1 ? "" : "s"}. People chatting on WhatsApp or a public link don't.`,
+    /** The allowance, said once on Plan and usage. */
+    allowanceOnce: (messages: string) =>
+      `Each place includes ${messages} messages a month for that person.`,
     included: "Included",
     extra: "Extra",
-    unassigned: (n: number) => `${n} seat${n === 1 ? "" : "s"} not given to anyone`,
+    unassigned: (n: number) => `${n} place${n === 1 ? "" : "s"} not given to anyone`,
     free: "Not given to anyone",
-    renews: (day: string) => `Renews ${day}`,
+    renews: (day: string) => `Renews on ${day}`,
     since: (day: string) => `Since ${day}`,
-    messages: "Messages",
-    /** "Basic · 500 messages a month": what the seat type gives, in words. */
-    allowance: (type: string, messages: string) => `${type} · ${messages} messages a month`,
+    ended: (day: string) => `Ended on ${day}`,
+    messages: "Messages this month",
+    place: (n: number) => `Place ${n}`,
+    /** When places differ, each says its own allowance. */
+    placeWith: (n: number, type: string, messages: string) =>
+      `Place ${n} · ${type} · ${messages} messages a month`,
     status: {
       active: "",
       expiring: "Renews soon",
-      lapsed: "Lapsed",
+      lapsed: "Ended",
       cancelled: "Cancelled",
     } as Record<string, string>,
-    noSeats: "No seats yet. They're added when the assistant is published.",
-    notRequired: "People you invite don't need a seat on your plan.",
-    giveSeat: "Give them a seat",
+    noSeats: "No places yet. They're added when the assistant is turned on.",
+    notRequired: "People you add to Who can use it don't use anything up on your plan.",
+    giveSeat: "Give them a place",
     holder: "Who has it",
-    holderLabel: (seat: string) => `Who has seat ${seat}`,
+    holderLabel: (seat: string) => `Who has place ${seat}`,
     nobody: "Nobody",
-    ownerOnly: "Only the assistant's authors can give or move seats.",
-    saved: "Seat updated.",
-    failed: "That seat didn't change. Try again.",
-    noSeatBadge: "No seat",
+    ownerOnly: "Only the assistant's authors can give or move places.",
+    saved: "Place updated.",
+    failed: "That place didn't change. Try again.",
+    noSeatBadge: "Can't chat yet: no place left",
+    askForMore: "Ask Ally for more",
+    lastPlace: "This uses your last place. To add more, ask your Ally contact.",
+    full: "All your places are used. To add more, ask your Ally contact.",
+    toAdd: "To add places, ask your Ally contact.",
   },
   alerts: {
     title: "Close to a limit",

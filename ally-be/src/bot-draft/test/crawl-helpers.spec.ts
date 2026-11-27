@@ -57,6 +57,16 @@ describe('url scope', () => {
       normaliseUrl('https://Www.S.example/About/?utm_source=x&b=2&a=1#team'),
     ).toBe('https://www.s.example/About?a=1&b=2');
     expect(normaliseUrl('mailto:hi@s.example')).toBeNull();
+    // UX2: the home page is one page, however it's linked.
+    expect(normaliseUrl('https://s.example/index.html')).toBe(
+      normaliseUrl('https://s.example/'),
+    );
+    expect(normaliseUrl('/about/index.htm', 'https://s.example/')).toBe(
+      'https://s.example/about',
+    );
+    expect(normaliseUrl('https://s.example/index.html.bak')).toBe(
+      'https://s.example/index.html.bak',
+    );
     expect(startUrlFrom('sunrisemind.example')).toBe(
       'https://sunrisemind.example/',
     );

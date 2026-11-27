@@ -316,8 +316,9 @@ export const HOME = {
     onWhatsAppHint: "Numbers that can message your assistant on WhatsApp.",
     whatsAppMessages: "Messages on WhatsApp",
     numbers: "WhatsApp numbers",
-    team: "Team",
-    teamHint: "People who can change this assistant.",
+    // UX2 (P17): the panel says who it's for, and points to the other list.
+    team: "People who help run this assistant",
+    teamHint: "To let people chat with it, go to Share → Who can use it.",
   },
   /** The field names the deck lists for WhatsApp's messages. */
   whatsApp: {
