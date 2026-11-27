@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { BotTemplateCard } from "@api";
 import { Button, PrimaryButton } from "@components/v2";
-import type { TemplateAnswers } from "@types";
+import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { BUILD_COPY } from "./copy";
 import { TemplateCatalog } from "./TemplateCatalog";
@@ -36,6 +36,8 @@ export const StartPanel: React.FC<{
    * draft: purpose, pack, instructions, languages, lists, checkup questions and the answers.
    */
   onUseCase?: (templateId: string, answers: TemplateAnswers) => void;
+  /** UX2: an example was chosen; the caller reads first, then asks only what's missing. */
+  onChooseExample?: (template: TemplateCard) => void;
   onWebsite: (address: string) => void;
   onDocuments: (files: File[]) => void;
   onInterview: () => void;
@@ -46,6 +48,7 @@ export const StartPanel: React.FC<{
   templatesOffered,
   onTemplate,
   onUseCase,
+  onChooseExample,
   onWebsite,
   onDocuments,
   onInterview,
@@ -77,6 +80,7 @@ export const StartPanel: React.FC<{
           error={problem}
           onBack={() => setView("choose")}
           onSubmit={(template, answers) => onUseCase(template.id, answers)}
+          onChoose={onChooseExample}
         />
         <button type="button" className="ally-link ally-small" onClick={() => setView("library")}>
           {TF1_COPY.create.moreStartingPoints}

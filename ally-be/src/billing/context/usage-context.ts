@@ -90,6 +90,7 @@ export const ENDPOINT_USAGE_KIND: Record<string, UsageKind | 'run'> = {
   'api/v1/agent/instructions': UsageKind.INSTRUCTIONS,
   'api/v1/builder/step/stream': UsageKind.SETUP,
   'api/v1/builder/extract': UsageKind.SITE_READING,
+  'api/v1/builder/setup-answers': UsageKind.SETUP,
   'api/v1/builder/change': UsageKind.CHANGE_BY_CHAT,
   'api/v1/checkup/questions': UsageKind.CHECKUP,
   'api/v1/checkup/grade': UsageKind.JUDGE,

@@ -80,7 +80,7 @@ describe("Run 10 likely questions", () => {
       }),
     );
     expect(screen.queryByText(L.running)).toBeNull();
-    expect(screen.getByText("1 of 2 look right")).toBeTruthy();
+    expect(screen.getByText("1 answer looks right · 1 to check")).toBeTruthy();
     expect(screen.getByRole("img", { name: L.ok })).toBeTruthy();
     expect(screen.getByRole("img", { name: L.check })).toBeTruthy();
     // One line of the reply while collapsed.

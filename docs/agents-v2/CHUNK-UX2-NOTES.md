@@ -77,6 +77,24 @@ later). It now skips when the table isn't there, which changes nothing on any da
 ran it. All 835 migrations then apply to an empty database (`ally_ux2_fresh`, kept for the persona
 re-run).
 
+### Built: documents first, then only what's missing
+
+- ally-ai `POST /api/v1/builder/setup-answers` (`app/core/builder/tasks.py` `setup_answers`, prompt
+  `builder/setup_answers.txt`, contract `BuilderSetupAnswersInputs`): the example's setup questions
+  answered from the facts read, each citing facts; code drops an uncited answer and a yes/no, choice
+  or phone that isn't one. Tried once with the real model on Meera's facts: 5 of 6 answered with the
+  right sources; shift times, which nothing read gave, left for the owner.
+- ally-be `POST /v1/bot-drafts/:id/use-case/answers` (`templates/setup-answers.service.ts`): answers
+  with their sources (title, address), saves nothing; any failure (ally-ai's builder off, a timeout)
+  returns no answers, so every question is asked. AI task registry row `onboarding-setup-answers`.
+- ally-web `pages/Onboarding/create/ReadThenAsk.tsx`: after an example is chosen, 1 · What should
+  it read about you? (website, file, or "I don't have one"), read live with what it learned; 2 · We
+  found N answers, M still needed (the name first while it's a placeholder; found answers tinted,
+  with "From {source}", editable; all skippable) → Set it up installs the example as before.
+- **Deploy note:** the local ally-ai container is an older image without the endpoint, so locally
+  the look-up returns nothing and every question is asked (checked live). It needs the ally-ai
+  release before the answers appear.
+
 ### Shehbaz, 27 Nov: documents first, then only what's missing
 
 The template asked its questions on blank fields before reading anything. New order for the build:
@@ -97,3 +115,11 @@ answers can be filled from the learned facts. Mock screens `00a`, `00b`.
   as if nothing had happened. It now saves on upload, through the same steps as Save (the org edit
   route, then the replaced file is deleted), with "Logo updated".
 - Verified live on the local stack: upload URL, PUT 200, the saved URL loads (image/png).
+
+## Skills Store prompts to publish
+
+| Prompt code | What | Order |
+|---|---|---|
+| `ally_ai_builder_setup_answers` | New (UX2): answers an example's setup questions from what was read | New prompt: deploy ally-ai with its default, then publish (nothing to remove) |
+| `ally_ai_checkup_questions` | Unchanged text; code now fills `{language}` with a name ("Hindi"), not a code | None needed |
+

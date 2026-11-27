@@ -88,6 +88,8 @@ export const ENDPOINTS = {
   /** Onboarding builder (chunk 20a). 404 while ally-ai's BUILDER__ENABLED is off. */
   BUILDER_STEP_STREAM: 'api/v1/builder/step/stream',
   BUILDER_EXTRACT: 'api/v1/builder/extract',
+  /** UX2: a template's setup questions answered from what was read. */
+  BUILDER_SETUP_ANSWERS: 'api/v1/builder/setup-answers',
   /** Change by chat on the assistant home (chunk 20a-2). */
   BUILDER_CHANGE: 'api/v1/builder/change',
   /** The checkup grader (chunk 20a-2): one verdict per question. */

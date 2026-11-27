@@ -24,7 +24,7 @@
 | Card button | "Use this template" |
 | What a card lists | "Sets up: {lists}" · "Safety: {pack}" · "Asks you {n} questions" |
 | Setup questions title | "A few questions to make it yours" |
-| Under each question | "Skip for now" · "We'll add examples you can replace later." |
+| Under each question | "Skip for now" · "Leave it blank and we'll put in a sample you replace before turning it on." |
 | Tools, third choice | **Add from a template** · "Add a whole use case: lists, what your assistant may do, and checkup questions." |
 | Tools, before installing | "This adds to your assistant. Nothing you already have is changed." |
 | Result, added | "Added: {lists}." |

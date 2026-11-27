@@ -7,7 +7,7 @@ step by the shared fixture `ally-be/src/bot-draft/test/bot-draft.contract.json`.
 """
 
 from enum import Enum
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -327,3 +327,53 @@ class ExtractResponse(BaseModel):
     # The business's name as the pages write it ("" if they don't), for a draft the
     # owner hasn't named yet.
     business_name: str = ""
+
+
+# --- setup answers (UX2) -----------------------------------------------------
+
+
+class SetupQuestionIn(BaseModel):
+    """One of a template's setup questions, as ally-be sends it."""
+
+    key: str = Field(..., min_length=1, max_length=60)
+    ask: str = Field(..., min_length=1, max_length=300)
+    kind: Literal["text", "long_text", "yes_no", "choices", "phone"] = "text"
+    choices: List[str] = Field(default_factory=list, max_length=30)
+
+
+class SetupFactIn(BaseModel):
+    id: str = Field(..., min_length=1, max_length=80)
+    text: str = Field(..., min_length=1, max_length=1000)
+
+
+class SetupAnswersRequest(BaseModel):
+    """Answer a template's setup questions from what was read (UX2)."""
+
+    draft_id: Optional[str] = Field(None, max_length=200)
+    business: str = Field("", max_length=200)
+    questions: List[SetupQuestionIn] = Field(..., min_length=1, max_length=20)
+    facts: List[SetupFactIn] = Field(default_factory=list, max_length=200)
+    prompts: Optional[Dict[str, Any]] = None
+
+
+class SetupAnswerOut(BaseModel):
+    key: str = ""
+    answer: str = ""
+    fact_ids: List[str] = Field(default_factory=list)
+
+
+class SetupAnswersOut(BaseModel):
+    answers: List[SetupAnswerOut] = Field(default_factory=list)
+
+
+class SetupAnswer(BaseModel):
+    key: str
+    # yes_no: "yes" / "no"; choices: the chosen choices; otherwise the text.
+    answer: Union[str, List[str]]
+    fact_ids: List[str]
+
+
+class SetupAnswersResponse(BaseModel):
+    answers: List[SetupAnswer] = Field(default_factory=list)
+    # Answers the model gave that code refused (no known detail, not a valid choice).
+    dropped: int = 0

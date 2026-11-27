@@ -32,7 +32,24 @@ export const TemplateSetup: React.FC<{
   note?: string;
   onSubmit: (template: TemplateCard, answers: TemplateAnswers, name: string) => void;
   onBack?: () => void;
-}> = ({ catalogue, loading, failed, onRetry, askName, busy, error, note, onSubmit, onBack }) => {
+  /**
+   * UX2: the caller takes over once a card is chosen (setup reads the website or documents
+   * first, then asks only what's missing). Without it, the questions follow here as before.
+   */
+  onChoose?: (template: TemplateCard) => void;
+}> = ({
+  catalogue,
+  loading,
+  failed,
+  onRetry,
+  askName,
+  busy,
+  error,
+  note,
+  onSubmit,
+  onBack,
+  onChoose,
+}) => {
   const [chosen, setChosen] = useState<TemplateCard | null>(null);
   const [answers, setAnswers] = useState<TemplateAnswers>({});
   const [name, setName] = useState("");
@@ -113,7 +130,7 @@ export const TemplateSetup: React.FC<{
           <ul className="ally-templates__cards" data-testid={`template-group-${group.id}`}>
             {group.templates.map(card => (
               <li key={card.id}>
-                <Card card={card} onChoose={() => setChosen(card)} />
+                <Card card={card} onChoose={() => (onChoose ? onChoose(card) : setChosen(card))} />
               </li>
             ))}
           </ul>
@@ -166,14 +183,16 @@ const Card: React.FC<{ card: TemplateCard; onChoose: () => void }> = ({ card, on
   );
 };
 
-const SetupQuestion: React.FC<{
+export const SetupQuestion: React.FC<{
   ask: string;
   hint?: string;
   kind: TemplateCard["setup"][number]["kind"];
   choices?: string[];
   value: TemplateAnswers[string] | undefined;
   onChange: (value: TemplateAnswers[string] | undefined) => void;
-}> = ({ ask, hint, kind, choices, value, onChange }) => {
+  /** UX2: the skip note is the caller's (the read-first setup says it once). */
+  hideSkipNote?: boolean;
+}> = ({ ask, hint, kind, choices, value, onChange, hideSkipNote }) => {
   const id = useMemo(() => `t-${Math.random().toString(36).slice(2, 9)}`, []);
   const skipped = value === undefined || value === "" || (Array.isArray(value) && !value.length);
   return (
@@ -249,7 +268,9 @@ const SetupQuestion: React.FC<{
           onChange={event => onChange(event.target.value)}
         />
       )}
-      {skipped && <span className="ally-small ally-templates__skip">{C.skipNote}</span>}
+      {skipped && !hideSkipNote && (
+        <span className="ally-small ally-templates__skip">{C.skipNote}</span>
+      )}
     </fieldset>
   );
 };

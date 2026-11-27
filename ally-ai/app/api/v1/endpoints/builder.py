@@ -18,6 +18,8 @@ from app.schemas.builder import (
     BuilderStepResponse,
     ExtractRequest,
     ExtractResponse,
+    SetupAnswersRequest,
+    SetupAnswersResponse,
 )
 
 
@@ -74,6 +76,16 @@ async def extract(payload: ExtractRequest):
     """
     with knowledge_errors("Unexpected error extracting facts"):
         return await tasks.extract(payload)
+
+
+@router.post("/setup-answers", response_model=SetupAnswersResponse, tags=["builder"])
+async def setup_answers(payload: SetupAnswersRequest):
+    """
+    UX2: a template's setup questions answered from what was read, each answer with
+    the details it came from. Only what is left is asked of the owner.
+    """
+    with knowledge_errors("Unexpected error answering setup questions"):
+        return await tasks.setup_answers(payload)
 
 
 @router.post("/change", response_model=ChangeResponse, tags=["builder"])

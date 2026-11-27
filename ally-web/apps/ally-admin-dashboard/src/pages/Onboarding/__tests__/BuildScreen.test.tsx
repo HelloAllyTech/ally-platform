@@ -98,6 +98,7 @@ vi.mock("@api", async importOriginal => ({
   useGetBotTemplatesQuery: () => ({ data: h.templates, isLoading: false, isError: false }),
   useGetTemplateCatalogueQuery: () => ({ data: USE_CASES, isLoading: false, isError: false }),
   useApplyDraftTemplateMutation: mutation(() => h.useCase),
+  useGetUseCaseAnswersMutation: mutation(() => vi.fn().mockResolvedValue({ answers: [], read: 0 })),
 }));
 vi.mock("../create/useDraftEvents", () => ({ useDraftEvents: () => undefined }));
 vi.mock("../DraftTestPane", () => ({
@@ -552,11 +553,16 @@ describe("Create and Build: a new, blank chatbot", () => {
     renderScreen();
     fireEvent.click(screen.getByTestId("start-template"));
     fireEvent.click(screen.getByTestId("template-card-helpline"));
+    // UX2: the example reads the website or documents first; with neither, every question is asked.
+    expect(screen.getByTestId("read-first")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "I don't have a website or document" }));
+    });
     fireEvent.change(screen.getByRole("textbox", { name: "What’s your helpline number?" }), {
       target: { value: "1800-200-3000" },
     });
     await act(async () => {
-      fireEvent.click(screen.getByTestId("template-set-up"));
+      fireEvent.click(screen.getByTestId("read-first-set-up"));
     });
     expect(h.useCase).toHaveBeenCalledWith({
       draftId: "d1",

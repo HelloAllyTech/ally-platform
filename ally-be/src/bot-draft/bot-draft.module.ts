@@ -5,6 +5,7 @@ import { TemplateAdminController } from './templates/template-admin.controller';
 import { TemplateAdminService } from './templates/template-admin.service';
 import { TemplateRegistryService } from './templates/template-registry.service';
 import { AssistantTemplate } from './entity/assistant-template.entity';
+import { SetupAnswersService } from './templates/setup-answers.service';
 import { TemplateService } from './templates/template.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChatbotModule } from '../chatbot/chatbot.module';
@@ -122,6 +123,7 @@ import { BotDraftService } from './service/bot-draft.service';
     // Use-case templates (T1).
     TemplateService,
     TemplateRegistryService,
+    SetupAnswersService,
     TemplateAdminService,
     // Stage 3: Create and Build.
     WorkingCopyService,

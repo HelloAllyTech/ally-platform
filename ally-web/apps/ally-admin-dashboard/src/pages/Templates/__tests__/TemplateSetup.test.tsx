@@ -91,7 +91,11 @@ describe("TemplateSetup", () => {
     render(<TemplateSetup catalogue={CATALOGUE} askName onSubmit={onSubmit} />);
     fireEvent.click(screen.getByTestId("template-card-helpline"));
     expect(screen.getByText("A few questions to make it yours")).toBeTruthy();
-    expect(screen.getAllByText("We'll add examples you can replace later.")).toHaveLength(3);
+    expect(
+      screen.getAllByText(
+        "Leave it blank and we'll put in a sample you replace before turning it on.",
+      ),
+    ).toHaveLength(3);
 
     fireEvent.change(screen.getByRole("textbox", { name: "What's it called?" }), {
       target: { value: "Hope Line" },

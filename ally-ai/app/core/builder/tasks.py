@@ -9,7 +9,7 @@ never says what a purpose will do (that is fixed in the catalogue).
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Type, TypeVar
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Type, TypeVar, Union
 
 from pydantic import BaseModel
 
@@ -51,6 +51,11 @@ from app.schemas.builder import (
     Industry,
     LearnedSection,
     PurposeId,
+    SetupAnswer,
+    SetupAnswersOut,
+    SetupAnswersRequest,
+    SetupAnswersResponse,
+    SetupQuestionIn,
 )
 from app.utils.logger import get_logger
 
@@ -565,3 +570,76 @@ async def converse(
         pending=pending or "(none)",
         message=message or "(no message)",
     )
+
+
+# --- setup answers (UX2) -----------------------------------------------------
+
+SETUP_ANSWER_CHARS = 600
+
+
+def _setup_answer(
+    question: SetupQuestionIn, raw: str
+) -> Optional[Union[str, List[str]]]:
+    """The model's answer in the shape the question takes, or None to ask the owner."""
+    text = " ".join(raw.split()).strip()
+    if not text:
+        return None
+    if question.kind == "yes_no":
+        word = text.lower().rstrip(".")
+        return word if word in ("yes", "no") else None
+    if question.kind == "choices":
+        offered = {c.strip().lower(): c for c in question.choices}
+        picked = [
+            offered[part.strip().lower()]
+            for part in re.split(r"\s*\|\s*|\s*,\s*", text)
+            if part.strip().lower() in offered
+        ]
+        return list(dict.fromkeys(picked)) or None
+    if question.kind == "phone":
+        digits = re.sub(r"\D", "", text)
+        return text[:40] if 7 <= len(digits) <= 15 else None
+    if clinical_advice(text):
+        return None
+    return text[:SETUP_ANSWER_CHARS]
+
+
+async def setup_answers(
+    request: SetupAnswersRequest, timeout: Optional[float] = None
+) -> SetupAnswersResponse:
+    """A template's setup questions, answered from what was read (UX2: read first, then
+    ask only what is missing). Code keeps an answer only when it cites a detail we sent
+    and fits its question's kind; everything else is left for the owner."""
+    if not request.facts:
+        return SetupAnswersResponse(answers=[], dropped=0)
+    out = await call(
+        "setup_answers",
+        SetupAnswersOut,
+        LLMTask.ONBOARDING_SETUP_ANSWERS,
+        prompts=request.prompts,
+        timeout=timeout,
+        business=request.business or "(not named yet)",
+        facts="\n".join(
+            f"- [{fact.id}] {' '.join(fact.text.split())}" for fact in request.facts
+        ),
+        questions="\n".join(
+            f"{q.key} ({q.kind}): {q.ask}"
+            + (f" choices: {' | '.join(q.choices)}" if q.choices else "")
+            for q in request.questions
+        ),
+    )
+    known = {fact.id for fact in request.facts}
+    by_key = {q.key: q for q in request.questions}
+    answers: List[SetupAnswer] = []
+    dropped = 0
+    for item in out.answers:
+        question = by_key.get(item.key)
+        ids = [i for i in dict.fromkeys(item.fact_ids) if i in known][:3]
+        if not question or not ids or any(a.key == item.key for a in answers):
+            dropped += 1 if item.answer.strip() else 0
+            continue
+        answer = _setup_answer(question, item.answer)
+        if answer is None:
+            dropped += 1
+            continue
+        answers.append(SetupAnswer(key=item.key, answer=answer, fact_ids=ids))
+    return SetupAnswersResponse(answers=answers, dropped=dropped)

@@ -1531,6 +1531,21 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     promptOverride: 'ally_ai_builder_gaps',
   },
   {
+    id: 'onboarding-setup-answers',
+    task: LlmTask.ONBOARDING_SETUP_ANSWERS,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An owner picks an example (template) after adding their website or documents',
+    detail:
+      "UX2: one call per example chosen: answers the example's setup questions from the facts read, each answer citing the facts it came from, so only what's missing is asked. Code drops an uncited answer and a yes/no or choice that isn't one. Nothing is saved until the owner presses Set it up.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
+    promptOverride: 'ally_ai_builder_setup_answers',
+  },
+  {
     id: 'onboarding-purposes',
     task: LlmTask.ONBOARDING_PURPOSES,
     runtime: LlmRuntime.ALLY_AI,

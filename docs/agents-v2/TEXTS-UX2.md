@@ -157,3 +157,41 @@ Places are shown only while they are checked (see the notes: with credit enforce
 | Where | Was | Now |
 |---|---|---|
 | After uploading the organisation logo | (nothing until Save) | Logo updated |
+
+## Read first, then ask only what's missing (Shehbaz, 27 Nov)
+
+All new: shown after an example is chosen in New assistant.
+
+| Where | Now |
+|---|---|
+| Step 1 | Step 1 of 2 · What should it read about you? · Add your website or a document. We read it, fill in what we can, and only ask you what's missing. |
+| Website | Your website · yourorganisation.org · Read it |
+| Documents | Add a PDF or Word file · A leaflet, a handbook or a list of services. Up to 20 MB each. Hindi and other languages are fine. · Choose a file |
+| Reading, live | Reading {domain}… {n} pages so far / Read {n} pages from {domain} / Couldn't read {domain}. You can add a document instead. / {file} · Reading… / Read / Couldn't read it. Try a Word file, or skip it for now. |
+| Learned | {n} things learned so far / 1 thing learned so far |
+| Buttons | Next: check what we found (Next: check what we found so far, while still reading) · I don't have a website or document · Back to the examples |
+| Step 2 | Step 2 of 2 · Looking for your answers in what we read… |
+| Step 2 title | We found {found} answers. {missing} still needed. / We found all {found} answers. Check them. / A few questions about you |
+| Step 2 lede | Check what we found and fill in the rest. You can skip any question and change everything later. |
+| Groups | Still needed · Found in what it read |
+| First question while the name is a placeholder | What's your organisation called? |
+| Under a found answer | From {source} (or "Changed by you" once edited) |
+| Under the questions | Skip any you're not sure about. We'll put in a sample you replace before turning it on. |
+| Buttons | Set it up / Setting it up… · Back |
+
+| Where | Was | Now |
+|---|---|---|
+| Example questions, under an empty one (Tools → Add from a template) | We'll add examples you can replace later. | Leave it blank and we'll put in a sample you replace before turning it on. (also changed in `T1-TEMPLATE-TEXTS.md`) |
+
+## The New assistant screen's frame (glossary)
+
+| Where | Was | Now |
+|---|---|---|
+| Top bar, the way back | Back to Ally Chatbots | Assistants |
+| Rename button | Rename this chatbot | Rename this assistant |
+| Left half's heading | Configure your chatbot | Set up your assistant |
+| Right half's heading | Try your chatbot | Try it |
+| How it looks | Bot page · WhatsApp · Widget | Chat page · WhatsApp · Chat bubble |
+| Test button | Run 10 likely questions / Checking likely questions… / Likely questions | Test with 10 common questions / Asking common questions… / Common questions |
+| Its result | {n} of {total} look right / Worth a look | {n} answers look right · {checks} to check (1 answer looks right · …) / Check this |
+| Nothing to ask yet / failed | …before I can guess likely questions. / I couldn't check likely questions this time. Try again. | …before I can guess common questions. / I couldn't ask the common questions this time. Try again. |

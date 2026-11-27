@@ -344,3 +344,52 @@ export const pausedKindOf = (message: string | null | undefined): PausedKind | n
 /** The document status message the backend sets while indexing waits (any credits reason). */
 export const isPausedMessage = (message: string | null | undefined): boolean =>
   pausedKindOf(message) !== null;
+
+/**
+ * UX2 (Shehbaz, 27 Nov): after an example is chosen, read the website or documents first, then ask
+ * only what they don't answer. Every line is new wording (TEXTS-UX2.md). // COPY: needs approval
+ */
+export const READ_FIRST_COPY = {
+  read: {
+    step: "Step 1 of 2",
+    title: "What should it read about you?",
+    lede: "Add your website or a document. We read it, fill in what we can, and only ask you what's missing.",
+    websiteLabel: "Your website",
+    websitePlaceholder: "yourorganisation.org",
+    readIt: "Read it",
+    filesTitle: "Add a PDF or Word file",
+    filesHint:
+      "A leaflet, a handbook or a list of services. Up to 20 MB each. Hindi and other languages are fine.",
+    chooseFile: "Choose a file",
+    readingSite: "Reading {domain}… {n} pages so far",
+    readSite: "Read {n} pages from {domain}",
+    siteFailed: "Couldn't read {domain}. You can add a document instead.",
+    readingFile: "Reading…",
+    readFile: "Read",
+    fileFailed: "Couldn't read it. Try a Word file, or skip it for now.",
+    learned: "{n} things learned so far",
+    learnedOne: "1 thing learned so far",
+    next: "Next: check what we found",
+    nextWhileReading: "Next: check what we found so far",
+    none: "I don't have a website or document",
+    back: "Back to the examples",
+  },
+  found: {
+    step: "Step 2 of 2",
+    looking: "Looking for your answers in what we read…",
+    titleSome: "We found {found} answers. {missing} still needed.",
+    titleAll: "We found all {found} answers. Check them.",
+    titleNone: "A few questions about you",
+    lede: "Check what we found and fill in the rest. You can skip any question and change everything later.",
+    name: "What's your organisation called?",
+    missing: "Still needed",
+    foundHeading: "Found in what it read",
+    from: "From {title}",
+    changed: "Changed by you",
+    skipNote:
+      "Skip any you're not sure about. We'll put in a sample you replace before turning it on.",
+    setUp: "Set it up",
+    settingUp: "Setting it up…",
+    back: "Back",
+  },
+} as const;
