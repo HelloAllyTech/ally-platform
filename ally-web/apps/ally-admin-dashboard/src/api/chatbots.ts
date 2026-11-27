@@ -169,6 +169,12 @@ export const chatbotsApi = baseAPI.injectEndpoints({
 
     // ── assistant home (chunk 20d) ───────────────────────────────────────
 
+    /** UX2: the assistant's checklist, the spine of its home. */
+    getAssistantChecklist: builder.query<AssistantChecklist, string>({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.CHECKLIST(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` }],
+    }),
+
     getAssistantHome: builder.query<AssistantHomeView, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.HOME(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:home` }],
@@ -430,6 +436,7 @@ export const chatbotsApi = baseAPI.injectEndpoints({
 
 export const {
   useGetAssistantHomeQuery,
+  useGetAssistantChecklistQuery,
   useSaveHomeFieldMutation,
   useChangeOwnRuleMutation,
   useChangeSafetyPackMutation,
@@ -462,3 +469,34 @@ export const {
   useRemoveBotImageMutation,
   useRestoreBotImageMutation,
 } = chatbotsApi;
+
+/** UX2: ally-be `bot-draft/home/checklist.ts`. */
+export type ChecklistState = "done" | "needs" | "todo" | "failed" | "busy";
+export type ChecklistStage = "about" | "understood" | "safe" | "practise" | "on";
+export type ChecklistItemId =
+  | "name"
+  | "answers"
+  | "sources"
+  | "learned"
+  | "lists"
+  | "safety"
+  | "safety_test"
+  | "try_it"
+  | "common_questions"
+  | "turn_on"
+  | "who"
+  | "share"
+  | "first_chat";
+
+export interface AssistantChecklist {
+  items: {
+    id: ChecklistItemId;
+    stage: ChecklistStage;
+    state: ChecklistState;
+    counts: Record<string, number | string[]>;
+  }[];
+  done: number;
+  total: number;
+  next: ChecklistItemId | null;
+  ready: boolean;
+}

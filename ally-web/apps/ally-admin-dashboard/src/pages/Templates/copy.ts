@@ -41,7 +41,7 @@ export const TEMPLATE_COPY = {
     done: "Done",
   },
   origin: "Set up from: {template}",
-  examplesLeft: "{n} example entries are still in {list}.",
+  examplesLeft: "Samples to replace in {list}: {n}.",
   replaceExamples: "Replace the examples",
   example: "Example",
   publishWarning:

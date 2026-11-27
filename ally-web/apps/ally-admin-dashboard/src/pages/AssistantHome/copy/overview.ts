@@ -54,8 +54,9 @@ export const OVERVIEW_COPY = {
 
 // COPY: needs approval. The live line of an invite-only assistant: who can chat, with a link to Channels.
 export const LIVE_ACCESS_COPY = {
-  live: "Your assistant is live for the people on its Who may chat list.",
-  nobody: "Nobody can chat yet: add people under Who may chat in Channels.",
-  link: "Open Channels",
-  widgetNote: "Only people on your Who may chat list can chat in the bubble.",
+  // UX2: the glossary's words (Who can use it, Share).
+  live: "It's on. Only people you add can use it.",
+  nobody: "Nobody can chat yet: add people under Share → Who can use it.",
+  link: "Who can use it",
+  widgetNote: "Only people you add can chat in the bubble.",
 };

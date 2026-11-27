@@ -1,3 +1,4 @@
+import { ChecklistService } from './home/checklist.service';
 import { Module } from '@nestjs/common';
 import { ChatbotTemplateInstall } from './entity/chatbot-template-install.entity';
 import { TemplateController } from './templates/template.controller';
@@ -124,6 +125,7 @@ import { BotDraftService } from './service/bot-draft.service';
     TemplateService,
     TemplateRegistryService,
     SetupAnswersService,
+    ChecklistService,
     TemplateAdminService,
     // Stage 3: Create and Build.
     WorkingCopyService,

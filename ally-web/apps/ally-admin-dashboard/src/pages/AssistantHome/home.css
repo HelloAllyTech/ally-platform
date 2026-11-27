@@ -79,12 +79,19 @@
 
 .ally-home__body {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 32px;
   padding-top: 24px;
 }
 .ally-home__body--panel {
-  grid-template-columns: 200px minmax(0, 1fr) 380px;
+  grid-template-columns: 280px minmax(0, 1fr) 380px;
+}
+/* UX2: the checklist above the sections, in the left column. */
+.ally-home__left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
 .ally-home__nav ul {
@@ -415,7 +422,7 @@
 
 @media (max-width: 1279px) {
   .ally-home__body--panel {
-    grid-template-columns: 180px minmax(0, 1fr) 340px;
+    grid-template-columns: 240px minmax(0, 1fr) 340px;
   }
 }
 

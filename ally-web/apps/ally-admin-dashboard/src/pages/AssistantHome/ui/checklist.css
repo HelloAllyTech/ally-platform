@@ -1,0 +1,231 @@
+/* UX2 (§2): the home's checklist. Admin skin tokens (`.ally-v2`). */
+.ally-check {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 14px;
+  background: var(--ally-surface-2);
+  border: 1px solid var(--ally-line);
+}
+.ally-check__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ally-check__ring {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+.ally-check__ring circle {
+  fill: none;
+  stroke-width: 3.6;
+}
+.ally-check__ring-track {
+  stroke: var(--ally-line);
+}
+.ally-check__ring-fill {
+  stroke: var(--ally-accent);
+  transition: stroke-dasharray 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ally-check__count {
+  display: block;
+  font-size: 17px;
+}
+.ally-check__next-line {
+  display: block;
+  line-height: 1.35;
+}
+.ally-check__stage-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ally-muted);
+}
+.ally-check__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ally-check .ally-check__item {
+  width: 100%;
+  height: auto;
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  align-items: start;
+  justify-content: stretch;
+  padding: 7px 8px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--ally-ink);
+  text-align: left;
+  white-space: normal;
+  font-size: 15px;
+}
+.ally-check .ally-check__item:hover {
+  background: var(--ally-surface);
+}
+.ally-check .ally-check__item[data-next] {
+  background: var(--ally-surface);
+  border-left-color: var(--ally-accent);
+}
+.ally-check__icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 1px;
+  border: 1.5px solid var(--ally-line-strong);
+  color: #fff;
+}
+.ally-check__item[data-state="done"] .ally-check__icon {
+  background: var(--ally-good);
+  border-color: var(--ally-good);
+}
+.ally-check__item[data-state="needs"] .ally-check__icon {
+  background: var(--ally-warn-bg);
+  border-color: var(--ally-warn);
+  color: var(--ally-warn);
+}
+.ally-check__item[data-state="failed"] .ally-check__icon {
+  background: var(--ally-danger);
+  border-color: var(--ally-danger);
+}
+.ally-check__item[data-state="busy"] .ally-check__icon {
+  border-color: var(--ally-accent-soft);
+  border-top-color: var(--ally-accent);
+  animation: ally-check-spin 1s linear infinite;
+}
+@keyframes ally-check-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ally-check__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ally-check__label {
+  line-height: 1.3;
+}
+.ally-check__line {
+  font-size: 13px;
+  color: var(--ally-muted);
+  line-height: 1.35;
+}
+.ally-check__item[data-next] .ally-check__line,
+.ally-check__item[data-state="needs"] .ally-check__line {
+  color: var(--ally-warn);
+}
+.ally-check__item[data-state="failed"] .ally-check__line {
+  color: var(--ally-danger);
+}
+.ally-check .ally-check__toggle {
+  height: auto;
+  padding: 2px 4px;
+  margin-left: auto;
+  font-size: 14px;
+}
+.ally-check--ready {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--ally-good-bg);
+  border-color: color-mix(in srgb, var(--ally-good) 35%, transparent);
+}
+.ally-check__ready-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ally-good);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.ally-check__ready-text {
+  font-weight: 600;
+  color: var(--ally-good);
+}
+
+/* The Home section's next step. */
+.ally-check-next {
+  border: 2px solid var(--ally-accent);
+  background: var(--ally-surface);
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ally-check-next[data-state="failed"] {
+  border-color: var(--ally-danger);
+}
+.ally-check-next__eyebrow {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ally-accent);
+}
+.ally-check-next__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.ally-check-next__line {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ally-warn);
+}
+.ally-check-next__why {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ally-ink-2);
+  max-width: 560px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ally-check__item[data-state="busy"] .ally-check__icon {
+    animation: none;
+  }
+  .ally-check__ring-fill {
+    transition: none;
+  }
+}
+
+/* Full width, left-aligned: the shared Button centres its content by default. */
+.ally-check__stage,
+.ally-check__items,
+.ally-check__items li,
+.ally-check__stage-title {
+  width: 100%;
+  align-self: stretch;
+}
+.ally-check__stage-title {
+  gap: 8px;
+}
+.ally-check .ally-check__item {
+  margin: 0;
+  justify-items: start;
+  justify-content: start;
+  font-family: inherit;
+}
+.ally-check__head {
+  align-self: stretch;
+}

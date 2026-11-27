@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { useGetAssistantHomeQuery, useGetBotPageQuery, useGetChatbotQuery } from "@api";
+import {
+  useGetAssistantChecklistQuery,
+  useGetAssistantHomeQuery,
+  useGetBotPageQuery,
+  useGetChatbotQuery,
+} from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { Toast } from "@components/v2";
@@ -32,6 +37,7 @@ import { OverviewSection } from "./sections/Overview";
 import { SettingsSection } from "./sections/Settings";
 import { TryIt } from "./TryIt";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
+import { CHECKLIST_TARGET, ChecklistRail, NextStepCard } from "./ui/ChecklistRail";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
@@ -87,6 +93,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   } = useGetChatbotQuery(botId, { skip: !botId });
   const home = useGetAssistantHomeQuery(botId, { skip: !botId });
   const { data: page } = useGetBotPageQuery(botId, { skip: !botId });
+  // UX2 (§2): the checklist, the home's spine; refreshed while something is being read.
+  const [checkPoll, setCheckPoll] = useState(0);
+  const { data: checklist } = useGetAssistantChecklistQuery(botId, {
+    skip: !botId || readOnly,
+    pollingInterval: checkPoll,
+  });
+  useEffect(() => {
+    setCheckPoll(checklist?.items.some(i => i.state === "busy") ? 6000 : 0);
+  }, [checklist]);
   const { restore, restoring } = useRestoreAssistant();
 
   const fromUrl = sectionFromUrl(params);
@@ -192,6 +207,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const tryIt = (question?: string) => {
     setTryQuestion(question);
     setPanel("try");
+  };
+  const openItem = (id: keyof typeof CHECKLIST_TARGET) => {
+    const target = CHECKLIST_TARGET[id];
+    if (target === "try") {
+      if (!readOnly) tryIt();
+      return;
+    }
+    go(target.section, target.part);
   };
   const props = {
     bot,
@@ -403,37 +426,45 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               </header>
 
               <div className={`ally-home__body${panel ? " ally-home__body--panel" : ""}`}>
-                <nav
-                  className="ally-home__nav"
-                  aria-label={bot.name}
-                  hidden={shown.length < 2}
-                  data-testid="home-nav"
-                >
-                  <ul>
-                    {shown.map(id => (
-                      <li key={id}>
-                        <button
-                          type="button"
-                          className="ally-home__nav-item"
-                          aria-current={id === section ? "page" : undefined}
-                          onClick={() => go(id)}
-                        >
-                          {STRUCTURE.sections[id]}
-                          {id === "knowledge" && bot.stats.openUnanswered > 0 && (
-                            <span className="ally-home__count">{bot.stats.openUnanswered}</span>
-                          )}
-                          {id === "conversations" && (bot.waitingForPerson ?? 0) > 0 && (
-                            <span className="ally-home__count" data-testid="waiting-count">
-                              {bot.waitingForPerson}
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
+                <div className="ally-home__left">
+                  {checklist && !archived && !access.responderOnly && (
+                    <ChecklistRail checklist={checklist} onOpen={openItem} />
+                  )}
+                  <nav
+                    className="ally-home__nav"
+                    aria-label={bot.name}
+                    hidden={shown.length < 2}
+                    data-testid="home-nav"
+                  >
+                    <ul>
+                      {shown.map(id => (
+                        <li key={id}>
+                          <button
+                            type="button"
+                            className="ally-home__nav-item"
+                            aria-current={id === section ? "page" : undefined}
+                            onClick={() => go(id)}
+                          >
+                            {STRUCTURE.sections[id]}
+                            {id === "knowledge" && bot.stats.openUnanswered > 0 && (
+                              <span className="ally-home__count">{bot.stats.openUnanswered}</span>
+                            )}
+                            {id === "conversations" && (bot.waitingForPerson ?? 0) > 0 && (
+                              <span className="ally-home__count" data-testid="waiting-count">
+                                {bot.waitingForPerson}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
+                </div>
 
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
+                  {section === "overview" && checklist && canEdit && (
+                    <NextStepCard checklist={checklist} onOpen={openItem} />
+                  )}
                   {render(section)}
                 </main>
 

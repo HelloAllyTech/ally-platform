@@ -34,7 +34,7 @@
 | Result, pack raised | "Safety is now {pack}. You can see what that means in Safety." |
 | Result, checkup | "{n} checkup questions added. **Run the checkup**" |
 | Overview and How it works | "Set up from: {template}" |
-| Overview, while examples remain | "{n} example entries are still in {list}. **Replace the examples**" |
+| Overview, while examples remain | "Samples to replace in {list}: {n}. **Replace the examples**" |
 | An example entry in a list | "Example" (pill) |
 | Before publishing, while examples remain | "Some lists still have example entries. Your assistant may share them as if they were yours. **Replace them** or **Publish anyway**" |
 | Installing never publishes | (no text; the assistant stays a draft or as it was) |

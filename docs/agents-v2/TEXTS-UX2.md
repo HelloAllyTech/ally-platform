@@ -195,3 +195,24 @@ All new: shown after an example is chosen in New assistant.
 | Test button | Run 10 likely questions / Checking likely questions… / Likely questions | Test with 10 common questions / Asking common questions… / Common questions |
 | Its result | {n} of {total} look right / Worth a look | {n} answers look right · {checks} to check (1 answer looks right · …) / Check this |
 | Nothing to ask yet / failed | …before I can guess likely questions. / I couldn't check likely questions this time. Try again. | …before I can guess common questions. / I couldn't ask the common questions this time. Try again. |
+
+## The home's checklist (§2)
+
+| Where | Now |
+|---|---|
+| Rail | Your checklist · {done} of {total} done · Next: {item} / All done · Ready · {done} of {total} · Show the checklist / Hide |
+| Stages | Tell it about you · Check it understood · Keep people safe · Practise · Switch it on and watch |
+| Items | Name and greeting · Your answers · What it reads from · What it learned · Its lists · Safety settings · Safety test · Try it · Test with common questions · Turn it on · Who can use it · Share the link · First conversation |
+| Item lines | {answered} of {total} answered · {pages} web pages · {documents} documents (1 web page / 1 document) · Reading… · A file couldn't be read · A file to check before use · {n} facts · {n} samples to replace (1 sample to replace) · Didn't pass: {languages} · Not tested yet: {languages} · {n} people (1 person) · {n} chats (1 chat) · Paused |
+| States, for screen readers | Done · Needs you · Not started · Didn't work · In progress |
+| Home's Next card | Next · {item} · {line} · the why and one action per item (see `copy/checklist.ts`: e.g. "Replace the sample rows, so nobody is offered something that doesn't exist." · Replace the samples) |
+
+| Where | Was | Now |
+|---|---|---|
+| Home section title / subtitle | Overview / How your assistant is doing, and what needs you. | Home / What to do next, and how your assistant is doing. |
+| Status pill | Live / Not live yet | On / Not on yet |
+| Home, the live line | Your assistant is live for the people on its Who may chat list. · Open Channels | It's on. Only people you add can use it. · Who can use it |
+| Home, nobody listed | Nobody can chat yet: add people under Who may chat in Channels. | Nobody can chat yet: add people under Share → Who can use it. |
+| Chat bubble note | Only people on your Who may chat list can chat in the bubble. | Only people you add can chat in the bubble. |
+| Samples left (also `T1-TEMPLATE-TEXTS.md`) | 1 example entries are still in Volunteer shifts. | Samples to replace in Volunteer shifts: 1. |
+

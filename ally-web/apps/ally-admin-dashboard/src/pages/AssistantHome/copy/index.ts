@@ -26,9 +26,9 @@ export const HOME = {
   },
   tryIt: "Try it",
   openPage: "Open page",
-  status: { live: "Live", paused: "Paused", draft: "Not live yet" },
+  status: { live: "On", paused: "Paused", draft: "Not on yet" },
   sections: {
-    overview: "Overview",
+    overview: "Home",
     knows: "What it knows",
     lists: "Tools",
     personality: "Personality",
@@ -40,7 +40,7 @@ export const HOME = {
     share: "Share",
   },
   subtitles: {
-    overview: "How your assistant is doing, and what needs you.",
+    overview: "What to do next, and how your assistant is doing.",
     knows: "Everything your assistant answers from.",
     lists:
       "Everything your assistant can use: your pages, its memory, your team, and your own lists.",

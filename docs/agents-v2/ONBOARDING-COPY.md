@@ -1323,3 +1323,8 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Assistant** 
 **The team (Settings):**
 - People who help run this assistant
 - To let people chat with it, go to Share → Who can use it.
+
+**The assistant's home (UX2):**
+- Sections: Home · Edit · Inbox · Share · What it knows · Settings. Home's subtitle: What to do next, and how your assistant is doing.
+- Status: On / Paused / Not on yet
+

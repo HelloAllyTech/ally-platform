@@ -14,6 +14,7 @@ let mockBot: Partial<Chatbot>;
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotQuery: () => ({ data: mockBot, isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
   useGetAssistantHomeQuery: () => ({
     data: { canEdit: true, fields: {}, safety: {} },
     isLoading: false,

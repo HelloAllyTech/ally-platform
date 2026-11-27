@@ -1,3 +1,4 @@
+import { ChecklistService } from './checklist.service';
 import {
   Body,
   Controller,
@@ -65,6 +66,7 @@ export class AssistantHomeController {
     private readonly changes: ChangeService,
     private readonly sources: SourcesService,
     private readonly lists: HomeListsService,
+    private readonly checklist: ChecklistService,
   ) {}
 
   // Quick replies first: their own permissions, and `:list` below would match them otherwise.
@@ -265,6 +267,17 @@ export class AssistantHomeController {
     @Param('eventId', ParseUUIDPipe) eventId: string,
   ) {
     return this.home.revertEdit(id, eventId, 'after');
+  }
+
+  @Get(':id/checklist')
+  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      "UX2: the assistant's checklist, five stages, each item's state and counts, and what's next",
+  })
+  getChecklist(@Param('id', ParseUUIDPipe) id: string) {
+    return this.checklist.get(id);
   }
 
   @Get(':id/home')

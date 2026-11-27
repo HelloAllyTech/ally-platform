@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 
 import {
   useApplyBotTemplateMutation,
@@ -13,6 +14,7 @@ import {
 import type { BotTemplateCard, BuildMode, StartPath } from "@api";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
 import { Button, Orb, SplitBuild } from "@components/v2";
+import { ROUTES } from "@constants";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { BuildBreadcrumb } from "./BuildBreadcrumb";
@@ -86,6 +88,7 @@ export const BuildScreen: React.FC<{
   const copy = useWorkingCopy(draftId);
   const wc = copy.wc;
   const draft = useGetBotDraftQuery(draftId);
+  const navigate = useNavigate();
   const [narration, setNarration] = useState<Narration[]>([]);
   // TF1 round 2 (Saathi B-7): after Go live the section stays, with "It's live", the link and the
   // budget set aside, instead of vanishing with no confirmation.
@@ -403,7 +406,11 @@ export const BuildScreen: React.FC<{
           onSetUp={(answers, name) =>
             void (async () => {
               if (name) await copy.commit("name", name);
-              if (await onUseCaseAsync(example.id, answers)) setExample(null);
+              if (await onUseCaseAsync(example.id, answers)) {
+                setExample(null);
+                // UX2 (§2): Set it up lands on the assistant's home, with its checklist.
+                if (wc.chatbotId) navigate(ROUTES.CHATBOT_DETAIL.replace(":botId", wc.chatbotId));
+              }
             })()
           }
         />

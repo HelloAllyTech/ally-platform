@@ -1,0 +1,131 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
+import { TEMPLATE_KNOWLEDGE_TAG } from '../../knowledge-base/constants/template-knowledge';
+import { isDefaultName } from '../name-placeholders';
+import { TemplateRegistryService } from '../templates/template-registry.service';
+import { TemplateService } from '../templates/template.service';
+import { buildChecklist, Checklist } from './checklist';
+
+/**
+ * UX2 (§2): gathers what the checklist reads, from what's already stored: the working copy (name,
+ * greeting, what was read and learned), the example's answers, documents, sample rows, the go-live
+ * gate, Try it, the common-questions test, the access list and real conversations.
+ */
+@Injectable()
+export class ChecklistService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly gate: GoLiveGateService,
+    private readonly templates: TemplateService,
+    private readonly registry: TemplateRegistryService,
+  ) {}
+
+  async get(chatbotId: string): Promise<Checklist> {
+    const q = <T>(sql: string): Promise<T[]> =>
+      this.dataSource.query(sql, [chatbotId]) as Promise<T[]>;
+    const [
+      [bot],
+      [draft],
+      [install],
+      [docs],
+      [runs],
+      [people],
+      [chats],
+      gate,
+      samples,
+    ] = await Promise.all([
+      q<{ status: string; last_tested_at: Date | null }>(
+        `SELECT status, last_tested_at FROM chatbots WHERE id = $1`,
+      ),
+      q<{
+        name: string | null;
+        intro: string | null;
+        pages: number | null;
+        crawl: string | null;
+        facts: number | null;
+      }>(
+        `SELECT draft_config->>'name' AS name, draft_config->>'introduction' AS intro,
+                (crawl->>'pagesRead')::int AS pages, crawl->>'status' AS crawl,
+                jsonb_array_length(COALESCE(learned->'facts', '[]'::jsonb)) AS facts
+           FROM bot_drafts WHERE chatbot_id = $1 AND status <> 'abandoned'
+          ORDER BY "updatedAt" DESC LIMIT 1`,
+      ),
+      q<{ template_id: string; setup_answers: Record<string, unknown> }>(
+        `SELECT template_id, setup_answers FROM chatbot_template_installs
+          WHERE chatbot_id = $1 ORDER BY installed_at ASC LIMIT 1`,
+      ),
+      // What it reads from: crawled pages (stored with their address) and uploaded files. The
+      // owner's typed notes and "What we learned" are documents too, but not something it reads.
+      q<{
+        pages: number;
+        ready: number;
+        reading: number;
+        failed: number;
+        held: number;
+      }>(
+        `SELECT count(*) FILTER (WHERE source_url IS NOT NULL AND status = 'indexed')::int AS pages,
+                count(*) FILTER (WHERE source_url IS NULL AND status = 'indexed')::int AS ready,
+                count(*) FILTER (WHERE status NOT IN ('indexed', 'failed', 'needs_review'))::int AS reading,
+                count(*) FILTER (WHERE status = 'failed')::int AS failed,
+                count(*) FILTER (WHERE status = 'needs_review')::int AS held
+           FROM kb_documents
+          WHERE owner_chatbot_id = $1 AND archived_at IS NULL
+            AND (source_url IS NOT NULL OR source_type <> 'paste')
+            AND NOT (COALESCE(tags, '{}') && ARRAY['${TEMPLATE_KNOWLEDGE_TAG}', 'owner-notes', 'learned-facts']::text[])`,
+      ),
+      q<{ n: number }>(
+        `SELECT count(*)::int AS n FROM chatbot_checkup_runs WHERE chatbot_id = $1`,
+      ),
+      q<{ n: number }>(
+        `SELECT count(*)::int AS n FROM chatbot_audience WHERE chatbot_id = $1`,
+      ),
+      q<{ n: number }>(
+        `SELECT count(*)::int AS n FROM chatbot_conversations WHERE chatbot_id = $1`,
+      ),
+      this.gate.checklist(chatbotId),
+      this.templates.examplesLeft(chatbotId),
+    ]);
+    let answers: { answered: number; total: number } | null = null;
+    if (install) {
+      const found = await this.registry.byId(install.template_id);
+      const total = found?.template.setup.length ?? 0;
+      const given = install.setup_answers ?? {};
+      const answered = (found?.template.setup ?? []).filter((s) => {
+        const v = given[s.key];
+        return Array.isArray(v) ? v.length > 0 : v !== undefined && v !== '';
+      }).length;
+      if (total) answers = { answered, total };
+    }
+    const name = (draft?.name ?? '').trim();
+    return buildChecklist({
+      live: bot?.status === 'live',
+      paused: bot?.status === 'paused',
+      nameIsReal: Boolean(name) && !isDefaultName(name),
+      hasGreeting: Boolean((draft?.intro ?? '').trim()),
+      answers,
+      pagesRead: Number(docs?.pages ?? 0),
+      crawlRunning: draft?.crawl === 'running',
+      crawlFailed: draft?.crawl === 'failed',
+      documents: {
+        ready: Number(docs?.ready ?? 0),
+        reading: Number(docs?.reading ?? 0),
+        failed: Number(docs?.failed ?? 0),
+        held: Number(docs?.held ?? 0),
+      },
+      facts: Number(draft?.facts ?? 0),
+      samplesLeft: samples.total,
+      safetySettingsDone: gate.items
+        .filter((i) => i.item !== 'crisis_check')
+        .every((i) => i.done),
+      languages: gate.languages.map((l) => ({
+        language: l.language,
+        status: l.status,
+      })),
+      tested: Boolean(bot?.last_tested_at),
+      checkupRuns: Number(runs?.n ?? 0),
+      people: Number(people?.n ?? 0),
+      conversations: Number(chats?.n ?? 0),
+    });
+  }
+}
