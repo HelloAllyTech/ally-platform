@@ -18,10 +18,11 @@ import {
 import { ShipActions } from "./ReleaseDialog";
 import { usePlanPrdHandlers } from "./usePlanPrdHandlers";
 import { IdeaAgentFindingsForItem } from "../drafts/IdeaAgentFindings";
-import { PlanPanel } from "../session/PlanPanel";
+import { PlanPanel, usePlanState } from "../session/PlanPanel";
 import { SimilarLine } from "../triage/TriageSummary";
 import { IdeaPanelTab, shortDate, usd } from "../utils/copy";
 import { outcomeLine } from "../utils/delight";
+import { designPrdReady, prdTabReadiness } from "../utils/planReadiness";
 import { whyRanksLine } from "../utils/whyRanks";
 
 const noopSave = async () => undefined;
@@ -160,6 +161,9 @@ export const PrdPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSess
 }) => {
   const copy = en.roadmapV2.idea;
   const handlers = usePlanPrdHandlers(item.sessionId);
+  // US-02: the tab's verdict is the plan's one readiness answer, not Builder's rubric alone (which
+  // can read ready while the measure, a review or the design is still open).
+  const planReadiness = usePlanState(item).data?.readiness;
   if (!item.sessionId || !session?.prd || !session.readiness) {
     return <p className="text-sm text-typography-secondary">{copy.prdNone}</p>;
   }
@@ -176,7 +180,7 @@ export const PrdPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSess
       )}
       <PrdDocPanel
         prd={session.prd}
-        readiness={session.readiness}
+        readiness={prdTabReadiness(session.readiness, planReadiness)}
         versionNumber={session.prdVersionNumber}
         editable={works}
         lockedReason=""
@@ -196,6 +200,8 @@ export const DesignPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderS
 }) => {
   const copy = en.roadmapV2.idea;
   const state = item.design?.state ?? "none";
+  // US-02: "PRD ready" is the plan readiness's PRD row when the server sends it.
+  const planReadiness = usePlanState(item).data?.readiness;
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm font-medium text-typography-primary">{copy.designStates[state]}</p>
@@ -205,7 +211,7 @@ export const DesignPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderS
             sessionId={item.sessionId}
             design={session.prd?.technicalDesign ?? null}
             designReadiness={session.designReadiness}
-            prdReady={!!session.readiness?.ready}
+            prdReady={designPrdReady(session.readiness?.ready, planReadiness)}
             // Drafting (the planner) and approving (the lead or an Owner); for everyone else the
             // buttons are absent.
             readOnly={!item.can?.approveDesign && !item.can?.editPrd}

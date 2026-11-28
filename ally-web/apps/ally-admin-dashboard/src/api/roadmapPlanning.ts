@@ -4,6 +4,7 @@ import { baseAPI } from "./baseApi";
 
 import type { BuilderBriefResponse } from "../types/builder";
 import type { RoadmapItemDetail } from "../types/roadmapV2";
+import type { RoadmapReadiness } from "../types/roadmapV2Flow";
 
 /** One thing standing between a plan and Close plan (ally-be plan-close-readiness.util). */
 export interface RoadmapCloseBlocker {
@@ -16,6 +17,8 @@ export interface RoadmapCloseReadiness {
   ready: boolean;
   prdEmpty: boolean;
   blockers: RoadmapCloseBlocker[];
+  /** US-02: the same readiness object the plan panel reads. Older servers omit it. */
+  readiness?: RoadmapPlanReadiness;
 }
 
 /** One specialist-review finding (ally-be plan-panel.util). */
@@ -58,7 +61,18 @@ export interface RoadmapPlanReadinessItem {
   met: boolean;
   who: "agent" | "planner" | "owner";
   where: "conversation" | "measure" | "checks" | "design" | "answers";
+  /** What to do and where, when not met (US-02). Older servers omit it. */
+  fix?: string | null;
 }
+
+/**
+ * The plan's one readiness answer (US-02): the shared readiness shape with subject 'plan'. Older
+ * servers send only items, summary and ready.
+ */
+export type RoadmapPlanReadiness = Pick<RoadmapReadiness, "ready" | "summary"> &
+  Partial<Pick<RoadmapReadiness, "subject" | "metCount" | "total" | "blocker">> & {
+    items: RoadmapPlanReadinessItem[];
+  };
 
 /** GET items/:code/plan-state. */
 export interface RoadmapPlanState {
@@ -68,7 +82,7 @@ export interface RoadmapPlanState {
   measureFrozen: boolean;
   agentWorking: boolean;
   spend: { spentUsd: number; ceilingUsd: number; reviewersUsd: number; exceeded: boolean } | null;
-  readiness: { items: RoadmapPlanReadinessItem[]; summary: string; ready: boolean } | null;
+  readiness: RoadmapPlanReadiness | null;
   can: {
     resolveFindings: boolean;
     runChecks: boolean;

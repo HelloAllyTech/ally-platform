@@ -97,7 +97,10 @@ export const ClosePlanDialog: React.FC<{
         {data && !data.ready && (
           <>
             {data.prdEmpty && <p className="m-0 font-semibold">{copy.prdEmpty}</p>}
-            <p className="m-0">{copy.notReadyIntro(blockers.length)}</p>
+            <p className="m-0">
+              {/* US-02: the same sentence the plan panel shows, when the server sends it. */}
+              {data.readiness?.summary ?? copy.notReadyIntro(blockers.length)}
+            </p>
             <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="close-plan-blockers">
               {blockers.map(b => (
                 <li key={`${b.kind}:${b.text}`} className="flex gap-2">

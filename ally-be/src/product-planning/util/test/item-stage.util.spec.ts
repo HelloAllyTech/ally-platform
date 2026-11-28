@@ -294,7 +294,7 @@ describe('deriveItemStage', () => {
       expect(
         derive({
           plan: {
-            ...plan({ leadUserId: 7, designApproved: true }),
+            ...plan({ leadUserId: 7, designApproved: true, prdReady: true }),
             buildMode: 'builder_agent',
           },
           build: external({}),
@@ -521,6 +521,24 @@ describe('deriveItemStage', () => {
           .shownStage,
       ).toBe('accepted');
     });
+  });
+});
+
+describe('US-02: an approved design is not READY while the PRD is not ready', () => {
+  it('reads the PRD step until the PRD is ready again', () => {
+    expect(
+      derive({
+        plan: { ...plan({ designApproved: true }), planningStarted: true },
+      }).statusParts,
+    ).toMatchObject({ stage: 'planning', step: 'prd' });
+    expect(
+      derive({
+        plan: {
+          ...plan({ designApproved: true, prdReady: true }),
+          planningStarted: true,
+        },
+      }).statusParts,
+    ).toMatchObject({ stage: 'planning', step: 'ready' });
   });
 });
 

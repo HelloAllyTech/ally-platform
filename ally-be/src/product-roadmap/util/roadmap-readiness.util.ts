@@ -1,21 +1,30 @@
 /**
  * One shape for "what is still missing before this can move on" (roadmap flow fixes, US-02/US-07).
  *
- * A draft's readiness is the first user of it; plan readiness is meant to adopt the same shape so
- * the card, the panel, the Submit button and a list row all read ONE server-built answer instead
- * of each working it out. Pure: no I/O, no framework.
+ * Two subjects use it (US-02): a draft (`roadmap-draft.util` → the checks panel, Submit, the
+ * phone bar, My drafts) and a plan (`plan-panel.util#planReadinessView` → the plan panel, the
+ * PRD tab's verdict, the Design tab's "PRD ready", and the Plan is ready dialog via
+ * close-readiness). Each surface reads ONE server-built answer instead of working it out.
+ * Pure: no I/O, no framework.
  *
  * Nothing here knows what is being checked. A subject builds its `ReadinessItem`s, names who can
  * fix each missing one and where, and hands them to `buildReadiness`.
  */
 
-/** Who can put an unmet item right. */
+/**
+ * Who can put an unmet item right. A draft names `author`/`idea_agent`/`owner`/`builder`/`system`;
+ * a plan names `agent` (the plan agent, through the conversation) or `planner` (whoever works the
+ * plan: an Owner, the interview's holder, or the assigned builder), values the deployed bundle
+ * already reads on the plan panel.
+ */
 export type ReadinessWho =
   | 'author'
   | 'idea_agent'
   | 'owner'
   | 'builder'
-  | 'system';
+  | 'system'
+  | 'agent'
+  | 'planner';
 
 /**
  * Where in the UI the fix lives. Free-form ids the client maps to a place on the page

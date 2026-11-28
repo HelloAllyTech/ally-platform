@@ -110,7 +110,15 @@ export interface RoadmapGoalRef {
 }
 
 /** Who can put a missing item right (US-02, US-07). */
-export type RoadmapReadinessWho = "author" | "idea_agent" | "owner" | "builder" | "system";
+export type RoadmapReadinessWho =
+  | "author"
+  | "idea_agent"
+  | "owner"
+  | "builder"
+  | "system"
+  /** A plan's items: the plan agent, or whoever works the plan. */
+  | "agent"
+  | "planner";
 
 export interface RoadmapReadinessItem {
   id: string;
@@ -123,8 +131,9 @@ export interface RoadmapReadinessItem {
 }
 
 /**
- * The server's one answer to "what is still missing". The checks panel, the Submit button, the
- * phone bar and My drafts all read this; the same shape is meant to carry plan readiness later.
+ * The server's one answer to "what is still missing" (US-02). For a draft: the checks panel, the
+ * Submit button, the phone bar and My drafts. For a plan: the plan panel, the PRD tab's verdict,
+ * the Design tab's "PRD ready" and the Plan is ready dialog.
  */
 export interface RoadmapReadiness {
   subject: "draft" | "plan";

@@ -506,7 +506,10 @@ export const PlanReadinessList: React.FC<{ state: RoadmapPlanState }> = ({ state
               {i.label}
             </span>
             {!i.met && (
-              <span className="ml-auto shrink-0 text-xs text-typography-secondary">
+              <span
+                className="ml-auto shrink-0 text-xs text-typography-secondary"
+                title={i.fix ?? undefined}
+              >
                 {copy.who[i.who] ?? i.who}
               </span>
             )}

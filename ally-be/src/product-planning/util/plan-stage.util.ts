@@ -38,7 +38,7 @@ export interface PlanStageFacts {
  * - After release: LAUNCHING until the checklist is done, then MEASURING until
  *   every scheduled outcome review has run, then LEARNED.
  * - Before release: BUILDING once any build exists, READY once the design is
- *   approved, DESIGN once the PRD is ready, PRD once planning has started
+ *   approved and the PRD is ready, DESIGN once the PRD is ready, PRD once planning has started
  *   (or a lead holds it), FILED otherwise.
  */
 export function derivePlanStage(facts: PlanStageFacts): PlanStage {
@@ -52,7 +52,9 @@ export function derivePlanStage(facts: PlanStageFacts): PlanStage {
     return PlanStage.MEASURING;
   }
   if (facts.buildStarted) return PlanStage.BUILDING;
-  if (facts.designApproved) return PlanStage.READY;
+  // US-02: ready means the whole plan is ready. An approved design on a PRD that no longer
+  // reads ready (it changed, or a review found something) is not READY: the PRD comes first.
+  if (facts.designApproved && facts.prdReady) return PlanStage.READY;
   if (facts.prdReady) return PlanStage.DESIGN;
   if (facts.leadUserId || facts.planningStarted === true) return PlanStage.PRD;
   return PlanStage.FILED;

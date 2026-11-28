@@ -145,7 +145,16 @@ describe('the plan panel util', () => {
       { ...fullMeasure, metric: '' } as never,
     );
     expect(view.ready).toBe(false);
-    expect(view.summary).toBe('1 of 5 in place');
+    // US-02: one Readiness object, a sentence that names the next step, who and where.
+    expect(view.subject).toBe('plan');
+    expect(view.metCount).toBe(1);
+    expect(view.total).toBe(5);
+    expect(view.summary).toMatch(/^1 of 5 in place\. Next: /);
+    expect(view.blocker).toMatchObject({ code: 'prd', who: 'agent' });
+    expect(view.items.find((i) => i.id === 'design')?.fix).toMatch(
+      /Approve the technical design\..*Design tab/,
+    );
+    expect(view.items.find((i) => i.id === 'answers')?.fix).toBeNull();
     expect(
       Object.fromEntries(view.items.map((i) => [i.id, [i.met, i.where]])),
     ).toEqual({

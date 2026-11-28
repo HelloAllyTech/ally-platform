@@ -6,6 +6,11 @@ import type {
 import type { PlanCloseReadiness } from 'src/product-planning/util/plan-close-readiness.util';
 import { successMeasureGaps } from 'src/product-planning/util/plan-readiness.util';
 import type { PlanSuccessMeasure } from 'src/product-planning/type/plan-record.type';
+import {
+  buildReadiness,
+  Readiness,
+  ReadinessItem,
+} from '../util/roadmap-readiness.util';
 
 /**
  * The idea page's plan panel (US-21..28): the specialist checks with their findings, the
@@ -87,24 +92,22 @@ export function panelCheck(row: PlanCheck, now = new Date()): PanelCheck {
 /** Who can clear a readiness item. */
 export type PlanReadinessWho = 'agent' | 'planner' | 'owner';
 
-export interface PlanReadinessItem {
+export interface PlanReadinessItem extends ReadinessItem {
   id: 'prd' | 'measure' | 'checks' | 'design' | 'answers';
-  label: string;
-  met: boolean;
   who: PlanReadinessWho;
   /** The part of the idea page where it is cleared. */
   where: 'conversation' | 'measure' | 'checks' | 'design' | 'answers';
 }
 
 /**
- * One readiness answer for a plan, in the shape the draft readiness uses
- * (`{ items: [{ id, label, met, who, where }], summary, ready }`) so the foundation pass can
- * merge the two. Built from the close gate's blockers: nothing here decides readiness itself.
+ * The ONE readiness answer for a plan (US-02): the shared `Readiness` shape with subject 'plan',
+ * so the plan panel, the PRD tab's verdict, the Design tab's "PRD ready" and the Plan is ready
+ * dialog all read the same object. Built from the close gate's blockers: nothing here decides
+ * readiness itself. `items`, `summary` and `ready` keep the fields the deployed bundle reads.
  */
-export interface PlanReadinessView {
+export interface PlanReadinessView extends Readiness {
+  subject: 'plan';
   items: PlanReadinessItem[];
-  summary: string;
-  ready: boolean;
 }
 
 const CHECK_BLOCKER = /\bcheck\b/i;
@@ -142,6 +145,7 @@ export function planReadinessView(
     met: open.length === 0,
     who,
     where,
+    fix: open.length ? `${open[0]} ${FIX_WHERE[where]}` : null,
   });
   const items: PlanReadinessItem[] = [
     row('prd', 'PRD complete', prd, 'agent', 'conversation'),
@@ -150,13 +154,27 @@ export function planReadinessView(
     row('design', 'Design approved', design, 'planner', 'design'),
     row('answers', 'Answers agree', answers, 'planner', 'answers'),
   ];
-  const met = items.filter((i) => i.met).length;
-  const ready = met === items.length;
-  return {
+  const readiness = buildReadiness({
+    subject: 'plan',
     items,
-    ready,
-    summary: ready
-      ? 'Everything is in place: the plan is ready.'
-      : `${met} of ${items.length} in place`,
+    readySummary: 'Everything is in place: the plan is ready.',
+  });
+  return {
+    ...readiness,
+    subject: 'plan',
+    items,
+    // A sentence, never a bare count: what is in place and what comes first.
+    summary: readiness.ready
+      ? readiness.summary
+      : `${readiness.metCount} of ${readiness.total} in place. Next: ${readiness.blocker?.message ?? ''}`.trim(),
   };
 }
+
+/** Where each item is cleared, appended to its fix so it names the place as well as the task. */
+const FIX_WHERE: Record<PlanReadinessItem['where'], string> = {
+  conversation: '(Ask the plan agent in the conversation.)',
+  measure: '(Set it in the Success measure section of the PRD tab.)',
+  checks: '(Clear it in the Reviews section of the PRD tab.)',
+  design: '(Do it in the Design tab.)',
+  answers: '(Choose in the conversation.)',
+};
