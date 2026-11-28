@@ -315,3 +315,9 @@ Fixed from the run: the header "more" menu's dots were squeezed into a dash (but
 `padding: 0`; existed before UX2); "Kitchen · … · Kitchen" in the entries preview now shows a
 repeated detail once. Seen: replies run ~130 words, which backs the "shorter first replies"
 follow-up.
+- **Share crashed** on an assistant whose chat page isn't saved yet (empty link →
+  `new URL("")` in the website snippet; existed before UX2). Guarded, with a test.
+- **Glossary scan** over every owner screen: the review's old words were left in nine places
+  (Credits, Settings, What it knows, the assistant card, Share); all replaced (TEXTS-UX2, last
+  section). Left on purpose: "Back to Ally admin" (Ally staff only) and assistants' stored names
+  from before UX2 ("Your new Ally Chatbot 2711263").

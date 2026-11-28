@@ -363,3 +363,25 @@ Shown once per assistant, the first time Try it answers from the owner's own sou
 | Highlight | It answered from page {page} of {title}. · It answered from {title}. |
 | After it | That's your own information at work. |
 | Button | OK |
+
+## Old words found by the end-to-end scan (glossary, §Words), 29 Nov
+
+Replacements from the review's own glossary (UX-REVIEW-CREATE §4).
+
+| Where | Was | Now |
+|---|---|---|
+| Assistant card link | Knowledge, lists and settings | Open |
+| What it knows → Lists, hint | Everything your assistant can use: your pages, its memory, your team, and your own lists. | Lists your assistant reads from and adds to. |
+| Settings → Safety and privacy, hint | Who uses this chatbot, … | Who uses this assistant, … |
+| What it knows → copy documents | Copy from another chatbot | Copy from another assistant |
+| Credits | Kept for your customers' conversations, chatbot by chatbot. | Kept for people's conversations, assistant by assistant. |
+| Settings → Budget | Credits you set aside pay for your customers' conversations with this chatbot. | Credits you set aside pay for people's conversations with this assistant. |
+
+Kept: "Back to Ally admin" shows only to Ally staff (people with other admin pages), never to an owner.
+Assistants named before UX2 ("Your new Ally Chatbot 2711263") keep their stored name; new ones are "Untitled assistant".
+| Share → your page | Turn it on or pause it from Overview. · Go to Overview | Turn it on or pause it from Home. · Go to Home |
+| What it knows → copy documents | Only chatbots you can edit are listed. · Choose a chatbot | Only assistants you can edit are listed. · Choose an assistant |
+| Settings → Budget | people who message this chatbot see … | people who message this assistant see … |
+| Settings → Turn off replies | Unpublishing it from Overview does the same. | Pausing it from Home does the same. |
+| What it knows → library | Each one is copied to this chatbot. | Each one is copied to this assistant. |
+| Settings → limit per person | … of this chatbot's budget. … | … of this assistant's budget. … |

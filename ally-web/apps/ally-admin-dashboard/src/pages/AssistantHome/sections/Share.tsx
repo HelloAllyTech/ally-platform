@@ -56,7 +56,7 @@ export const ShareGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMan
 
   return (
     <>
-      {page && (
+      {page?.saved && page.link && (
         <WebsiteGroup
           field={widget}
           slug={page.publicId ?? page.slug}

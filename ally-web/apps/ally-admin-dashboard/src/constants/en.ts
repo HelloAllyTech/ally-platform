@@ -2293,8 +2293,7 @@ export const en = {
       groupAdvanced: "Advanced",
       advancedHint: "Rarely needed. Ask Ally before changing these.",
       enabledLabel: "Answer messages",
-      enabledHelp:
-        "Turn off to stop this assistant replying. Unpublishing it from Overview does the same.",
+      enabledHelp: "Turn off to stop this assistant replying. Pausing it from Home does the same.",
       showTypingLabel: "Show typing on WhatsApp",
       showTypingHelp:
         "Shows the typing dots while the assistant works on a reply. WhatsApp also marks the person's message as read (blue ticks). Only Ally admins can change this.",

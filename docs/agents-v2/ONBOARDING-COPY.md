@@ -494,7 +494,7 @@ says when a save can't be made. More lines for the home's sections are added her
   - At risk: When someone may be at risk · What it says before pointing people to help.
 - **Page:**
   - Business name: Business name · Shown at the top of your page.
-  - Page status (no switch of its own; it follows the assistant's in Overview): Your page is on · Your page is off · It's on whenever your assistant is live. Turn it on or pause it from Overview. · Your assistant is paused, so people who open it see a note that it's away. · Go to Overview
+  - Page status (no switch of its own; it follows the assistant's in Overview): Your page is on · Your page is off · It's on whenever your assistant is live. Turn it on or pause it from Home. · Your assistant is paused, so people who open it see a note that it's away. · Go to Home
   - Questions before the chat: Questions before the chat · Asked one at a time before the chat starts. Up to 8. · Question {n} · Add a question · Required
   - Question types: Short answer · Email · Phone · Choice · Date · Agreement
   - Options: Options, one per line
@@ -1200,7 +1200,7 @@ says when a save can't be made. More lines for the home's sections are added her
 **The section:**
 
 - Tools
-- Everything your assistant can use: your pages, its memory, your team, and your own lists.
+- Lists your assistant reads from and adds to.
 - Each tool is something your assistant can use. Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.
 - Your tools
 - Add a tool

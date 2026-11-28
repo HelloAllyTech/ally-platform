@@ -42,8 +42,7 @@ export const HOME = {
   subtitles: {
     overview: "What to do next, and how your assistant is doing.",
     knows: "Everything your assistant answers from.",
-    lists:
-      "Everything your assistant can use: your pages, its memory, your team, and your own lists.",
+    lists: "Lists your assistant reads from and adds to.",
     personality: "How it introduces itself and how it talks.",
     safety: "Rules your assistant always follows.",
     how: "Everything your assistant follows, and the parts you can change.",
@@ -280,9 +279,9 @@ export const HOME = {
     turnOn: "Turn on",
     turnOff: "Turn off",
     /** One switch: the page follows the assistant's own, in Overview. */
-    followsLive: "It's on whenever your assistant is live. Turn it on or pause it from Overview.",
+    followsLive: "It's on whenever your assistant is live. Turn it on or pause it from Home.",
     pausedNote: "Your assistant is paused, so people who open it see a note that it's away.",
-    toOverview: "Go to Overview",
+    toOverview: "Go to Home",
     prechat: "Questions before the chat",
     prechatHint: "Asked one at a time before the chat starts. Up to 8.",
     question: "Question {n}",

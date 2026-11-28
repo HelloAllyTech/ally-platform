@@ -15,7 +15,7 @@ export const CREDITS_COPY = {
     free: "Free balance",
     freeHint: "Pays for building and testing. Never touches what is set aside for customers.",
     setAside: "Set aside for chatbots",
-    setAsideHint: "Kept for your customers' conversations, chatbot by chatbot.",
+    setAsideHint: "Kept for people's conversations, assistant by assistant.",
   },
   low: {
     title: "Your free balance is low",
@@ -91,7 +91,7 @@ export const CREDITS_COPY = {
 /** A chatbot's Settings -> Budget and limits. // COPY: needs approval */
 export const BUDGET_COPY = {
   title: "Budget and limits",
-  hint: "Credits you set aside pay for your customers' conversations with this chatbot. Building and testing use your free balance instead.",
+  hint: "Credits you set aside pay for people's conversations with this assistant. Building and testing use your free balance instead.",
   loadFailed: "Couldn't load the budget. Refresh to try again.",
   current: {
     setAside: "Set aside",
@@ -104,7 +104,7 @@ export const BUDGET_COPY = {
   },
   noBudget: {
     title: "No budget yet",
-    body: "Until you set something aside, people who message this chatbot see a fixed notification with crisis information instead of an answer. Set aside some credits to let it answer.",
+    body: "Until you set something aside, people who message this assistant see a fixed notification with crisis information instead of an answer. Set aside some credits to let it answer.",
   },
   out: {
     title: "Out of credits",
@@ -131,7 +131,7 @@ export const BUDGET_COPY = {
   failed: "Couldn't save. Try again.",
   limits: {
     title: "Limit per person",
-    hint: "The most one person can use of this chatbot's budget. Leave empty for no limit. Someone who reaches a limit sees the fixed notification until the period ends.",
+    hint: "The most one person can use of this assistant's budget. Leave empty for no limit. Someone who reaches a limit sees the fixed notification until the period ends.",
     daily: "Per day ($)",
     weekly: "Per week ($)",
     monthly: "Per month ($)",

@@ -39,6 +39,11 @@ function setup(over: Partial<HomeField<WidgetSettings>> = {}, publicAllowed = fa
 }
 
 describe("On your website (chunk 13)", () => {
+  // UX2 (run, 29 Nov): an assistant whose page isn't saved has no link; Share crashed.
+  it("doesn't throw for a page with no link yet", () => {
+    expect(() => widgetSnippet("", "sunrise-mind")).not.toThrow();
+  });
+
   it("gives the one line to paste, from the bot page's own address", () => {
     setup();
     expect(widgetSnippet("https://chat.ally.test/b/sunrise-mind", "sunrise-mind")).toBe(

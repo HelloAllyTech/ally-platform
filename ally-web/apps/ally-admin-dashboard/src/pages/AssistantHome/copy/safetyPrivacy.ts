@@ -6,7 +6,7 @@
 // COPY: needs approval
 export const SAFETY_PRIVACY_COPY = {
   title: "Safety and privacy",
-  hint: "Who uses this chatbot, how long chats are kept, and how your team hears about someone who may be at risk.",
+  hint: "Who uses this assistant, how long chats are kept, and how your team hears about someone who may be at risk.",
   saved: "Saved.",
   saveFailed: "That didn't save. Try again.",
   ownerOnly: "Only an author can make this setting less strict.",
@@ -102,13 +102,14 @@ export const SAFETY_PRIVACY_COPY = {
     readChanged: "It changed, so it is being learned again.",
     readSame: "Nothing changed.",
     readFailed: "It didn't read. Try again.",
-    copyTitle: "Copy from another chatbot",
-    copyHint: "Makes private copies of its documents here. Only chatbots you can edit are listed.",
-    copyPick: "Choose a chatbot",
+    copyTitle: "Copy from another assistant",
+    copyHint:
+      "Makes private copies of its documents here. Only assistants you can edit are listed.",
+    copyPick: "Choose an assistant",
     copyAction: "Copy documents",
     copied: "Copied {n} documents. {skipped} skipped.",
     poolTitle: "Add from Ally's library",
-    poolHint: "Documents Ally has prepared. Each one is copied to this chatbot.",
+    poolHint: "Documents Ally has prepared. Each one is copied to this assistant.",
     poolEmpty: "Nothing in the library yet.",
     poolAdd: "Add",
     poolAdded: "Added.",

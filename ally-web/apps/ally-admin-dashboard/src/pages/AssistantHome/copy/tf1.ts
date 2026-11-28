@@ -47,7 +47,7 @@ export const TF1_COPY = {
   },
   list: {
     /** F5: a card for an assistant still in setup also opens its home. */
-    openHome: "Knowledge, lists and settings",
+    openHome: "Open",
   },
   access: {
     /** B2: who can chat, in one plain line, in Channels (the cover says the same to visitors). */
