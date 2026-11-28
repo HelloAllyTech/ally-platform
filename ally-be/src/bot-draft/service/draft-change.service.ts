@@ -1,4 +1,10 @@
 import {
+  asksWhatItKnows,
+  knowsSummary,
+  looksLikeAFact,
+  refusalFor,
+} from './change-intent';
+import {
   BadRequestException,
   ConflictException,
   Inject,
@@ -22,7 +28,6 @@ import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.servi
 import type { BotDraftEntity } from '../entity/bot-draft.entity';
 import { BotDraftActor, BotDraftStatus } from '../enum/bot-draft.enum';
 import { packFor } from '../safety-pack/safety-packs';
-import { SafetyLockedError } from '../safety-pack/safety-lock';
 import type { PatchOp } from '../type/bot-draft.type';
 import { BotDraftService } from './bot-draft.service';
 import type { Proposal, ProposedChange } from '../home/change.service';
@@ -41,7 +46,6 @@ const SCALAR_PATHS: Record<string, string> = {
 };
 
 /** The one fixed refusal (same words as the home flow). */
-const REFUSAL = new SafetyLockedError('change by chat').message;
 
 const CHANGE_PROMPT_CODES = ['ally_ai_builder_change'] as const;
 
@@ -81,6 +85,24 @@ export class DraftChangeService {
       draft.chatbotId!,
       ChatbotMemberRole.EDITOR,
     );
+    // UX2 (§5, P8): a question about what it knows gets an answer, never a change, and no model.
+    if (asksWhatItKnows(request)) {
+      const message = knowsSummary(draft.learned?.facts ?? []);
+      await this.drafts
+        .appendTranscriptLines(draft.id, [
+          { role: 'owner', text: request, kind: 'copilot' },
+          { role: 'builder', text: message, kind: 'copilot' },
+        ])
+        .catch(() => undefined);
+      return {
+        refused: false,
+        answered: 'knows',
+        message,
+        changes: [],
+        version: draft.version,
+        fieldVersions: {},
+      };
+    }
     if (
       this.credits &&
       !(await this.credits.creditsAvailable(chatbot.createdBy))
@@ -131,15 +153,16 @@ export class DraftChangeService {
         { role: 'owner', text: request, kind: 'copilot' },
         {
           role: 'builder',
-          text: out.refused ? REFUSAL : out.reply,
+          text: out.refused ? refusalFor(request) : out.reply,
           kind: 'copilot',
         },
       ])
       .catch(() => undefined);
     if (out.refused) {
+      // UX2 (§5): the refusal names the rule it protects and what can still change.
       return {
         refused: true,
-        message: REFUSAL,
+        message: refusalFor(request),
         changes: [],
         version: draft.version,
         fieldVersions: {},
@@ -151,6 +174,10 @@ export class DraftChangeService {
       refused: false,
       message: out.reply,
       changes,
+      // UX2 (§5): a plain fact with nothing to change can be kept in What it knows.
+      ...(!changes.length && looksLikeAFact(request)
+        ? { fact: request.trim() }
+        : {}),
       version: draft.version,
       // Stage 3: the version of each field the proposal touches, so Apply checks only those (a
       // pending edit to another field never makes the proposal stale).

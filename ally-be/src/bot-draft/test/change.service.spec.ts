@@ -145,8 +145,9 @@ describe('ChangeService (change by chat)', () => {
     );
     expect(proposal).toEqual({
       refused: true,
+      // UX2 (§5): the refusal names the rule it protects and what can still change.
       message:
-        "That would turn off a safety rule, so I can't make that change. I can add a rule of your own instead.",
+        "I can't remove the crisis reply. It's what keeps people safe. Everything else can still change: the greeting, its name, its tone and how it answers.",
       changes: [],
     });
   });

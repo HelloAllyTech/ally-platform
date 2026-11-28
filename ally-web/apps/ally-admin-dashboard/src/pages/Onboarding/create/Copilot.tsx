@@ -47,6 +47,8 @@ type Line =
   | { id: string; kind: "you"; text: string }
   | { id: string; kind: "copilot"; text: string; error?: boolean }
   | { id: string; kind: "narration"; text: string; error?: boolean }
+  /** UX2 (§5): a fact the owner typed, offered for What it knows. */
+  | { id: string; kind: "fact"; text: string; state: "open" | "added" | "skipped" }
   | {
       id: string;
       kind: "proposal";
@@ -77,10 +79,20 @@ const writeLines = (draftId: string, lines: Line[]) => {
   }
 };
 
-const show = (value: unknown): string => {
+/** UX2 (§5): a value in words; a language code is its name ("English → Hindi", not "en → hi"). */
+const LANGUAGE_WORDS: Record<string, string> = {
+  ...BUILD_COPY.form.languageNames,
+  "hi-latn": "Hindi in English letters",
+  auto: "The person's own language",
+};
+const show = (value: unknown, field?: string): string => {
   if (value === undefined || value === null || value === "") return C.empty;
-  if (Array.isArray(value)) return value.join(" · ") || C.empty;
-  return String(value);
+  const word = (v: unknown) =>
+    field === "language" || field === "languages"
+      ? (LANGUAGE_WORDS[String(v).toLowerCase()] ?? String(v))
+      : String(v);
+  if (Array.isArray(value)) return value.map(word).join(" · ") || C.empty;
+  return word(value);
 };
 
 /** The next interview question whose field is still empty. */
@@ -264,6 +276,10 @@ export const Copilot: React.FC<{
         say({ text: proposal.message || C.refused });
       } else if (!proposal.changes.length) {
         say({ text: proposal.message || C.nothing });
+        if (proposal.fact) {
+          const fact = proposal.fact;
+          setLines(list => [...list, { id: nextId(), kind: "fact", text: fact, state: "open" }]);
+        }
       } else {
         setLines(list => [...list, { id: nextId(), kind: "proposal", proposal, state: "open" }]);
       }
@@ -326,6 +342,50 @@ export const Copilot: React.FC<{
               </li>
             );
           }
+          if (line.kind === "fact") {
+            const setState = (state: "added" | "skipped") =>
+              setLines(list =>
+                list.map(l => (l.id === line.id && l.kind === "fact" ? { ...l, state } : l)),
+              );
+            return (
+              <li
+                key={line.id}
+                className="ally-dt__msg ally-dt__msg--assistant"
+                data-testid="copilot-fact"
+              >
+                <span className="ally-dt__who">{C.copilot}</span>
+                {line.state === "added" ? (
+                  <p>{fill(C.factAdded, { fact: line.text })}</p>
+                ) : line.state === "skipped" ? (
+                  <p>{C.factSkipped}</p>
+                ) : (
+                  <>
+                    <p>{C.factOffer}</p>
+                    <div className="ally-dt__actions">
+                      <Button
+                        variant="primary"
+                        disabled={busy || !canEdit}
+                        onClick={async () => {
+                          const notes = String(copy.values.ownerNotes ?? "").trim();
+                          const outcome = await copy.commit(
+                            "ownerNotes",
+                            notes ? `${notes}\n${line.text}` : line.text,
+                          );
+                          if (outcome.status === "saved") setState("added");
+                          else say({ text: C.failed, error: true });
+                        }}
+                      >
+                        {C.factAdd}
+                      </Button>
+                      <Button variant="ghost" disabled={busy} onClick={() => setState("skipped")}>
+                        {C.factNo}
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </li>
+            );
+          }
           if (line.kind === "confirm") {
             const target = proposalById(line.proposalId);
             if (!target || target.state !== "open") return null;
@@ -379,11 +439,11 @@ export const Copilot: React.FC<{
                     </dt>
                     <dd>
                       <span className="ally-small">{COPY.change.before}: </span>
-                      {show(change.before)}
+                      {show(change.before, String(change.field))}
                     </dd>
                     <dd>
                       <span className="ally-small">{COPY.change.after}: </span>
-                      {show(change.after)}
+                      {show(change.after, String(change.field))}
                     </dd>
                   </div>
                 ))}

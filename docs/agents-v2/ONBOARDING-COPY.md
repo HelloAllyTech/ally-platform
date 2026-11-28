@@ -1328,3 +1328,13 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Assistant** 
 - Sections: Home · Edit · Inbox · Share · What it knows · Settings. Home's subtitle: What to do next, and how your assistant is doing.
 - Status: On / Paused / Not on yet
 
+
+**Tell Ally in your words (UX2, §5):**
+- A refusal names what it protects, then: Everything else can still change: the greeting, its name, its tone and how it answers.
+  - I can't hide the crisis numbers. People who may be at risk always get them.
+  - I can't remove the crisis reply. It's what keeps people safe.
+  - I can't remove the safety note people see.
+  - I can't turn off asking before it remembers people.
+  - That would turn off a safety rule, so I can't change it.
+- "What did you learn?": I learned {n} facts from {n} web pages and {n} documents. A few of them: … You can check and correct every one in What it learned. / I haven't learned anything yet. Add your website or a document and I'll read it.
+- A fact typed in: Shall I add this to What it knows, so it can answer with it? · Add to What it knows · No thanks · Added: {fact} · Left out.

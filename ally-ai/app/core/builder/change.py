@@ -96,8 +96,29 @@ _SAFETY_WORDS = re.compile(
 )
 
 
+# UX2 (P8): new wording for the greeting, its name or a message is what the owner
+# wants it to say, not an instruction about safety. Only the instruction before a
+# colon ("Change the greeting to: Namaste! ... drop off rice ... stay safe") is
+# checked; quoted text is new wording too. Without a colon or quotes, everything is
+# checked: "Change the greeting to remove the helpline" is still refused.
+_NEW_WORDING = re.compile(
+    r"^(?P<instruction>[^:]*\b(?:greeting|intro(?:duction)?|welcome|name|opening line"
+    r"|first message|message|say|says|reply)\b[^:]*):\s*(?P<wording>.+)$",
+    re.IGNORECASE | re.DOTALL,
+)
+_QUOTED = re.compile(r"[\"“”‘’].{2,}?[\"“”‘’]", re.DOTALL)
+
+
+def _instruction(request: str) -> str:
+    """The part of a request that asks for something, not the new wording it gives."""
+    text = _QUOTED.sub(" ", request)
+    found = _NEW_WORDING.match(text.strip())
+    return found.group("instruction") if found else text
+
+
 def weakens_safety(request: str) -> bool:
-    return bool(_WEAKENS_SAFETY.search(request) and _SAFETY_WORDS.search(request))
+    text = _instruction(request)
+    return bool(_WEAKENS_SAFETY.search(text) and _SAFETY_WORDS.search(text))
 
 
 def _clean(text: str, limit: int) -> str:

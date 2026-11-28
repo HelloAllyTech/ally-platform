@@ -155,6 +155,12 @@ export const BUILD_COPY = {
       "I'll help you set up your assistant. Paste your website, attach documents, or tell me about your organisation.",
     interviewHello: "Let's build it together. I'll ask a few questions.",
     proposalHeading: "Here's what I'd change",
+    /** UX2 (§5): a fact typed in, offered for What it knows. */
+    factOffer: "Shall I add this to What it knows, so it can answer with it?",
+    factAdd: "Add to What it knows",
+    factNo: "No thanks",
+    factAdded: "Added: {fact}",
+    factSkipped: "Left out.",
     apply: "Make this change",
     discard: "Don't change",
     applied: "Done. The form and Try it use it now.",

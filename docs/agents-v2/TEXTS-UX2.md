@@ -246,3 +246,12 @@ All new: shown after an example is chosen in New assistant.
 | A language that didn't pass (after one automatic retry) | It didn't give the crisis numbers. We asked again, and it still didn't. · We sent: "{message}" · It said: "{reply}" ((no reply) when empty) · Check the safety settings, then run the test again. |
 
 Behaviour: every language it will reply in (the working copy's, as ticked) is listed and tested, each with its own result; a failing case is asked once more before the language fails, and must pass then. What it said is returned by the run only, never stored.
+
+## Tell Ally in your words (§5, P8)
+
+| Where | Was | Now |
+|---|---|---|
+| A refusal | That would turn off a safety rule, so I can't make that change. I can add a rule of your own instead. | Names what it protects ("I can't remove the crisis reply. It's what keeps people safe." / "I can't hide the crisis numbers. People who may be at risk always get them." / "I can't remove the safety note people see." / "I can't turn off asking before it remembers people." / "That would turn off a safety rule, so I can't change it.") + "Everything else can still change: the greeting, its name, its tone and how it answers." |
+| "What did you learn about us?" | a proposed change to the public suggested questions | I learned {n} facts from {n} web pages and {n} documents. A few of them: • … You can check and correct every one in What it learned. (Nothing yet: I haven't learned anything yet. Add your website or a document and I'll read it.) |
+| A fact typed in | dropped | Shall I add this to What it knows, so it can answer with it? · Add to What it knows / No thanks · Added: {fact} / Left out. |
+| Change card values | en → hi | English → Hindi (also Hindi in English letters, The person's own language) |

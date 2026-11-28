@@ -126,10 +126,29 @@ language it will reply in must pass. A failing case is asked once more before th
 it must pass on the retry. What a failing case said is in the run's response only; the stored
 result still keeps case ids, never message text.
 
+### Tell Ally in your words (P8): the false refusal was code, not the model
+
+Meera's greeting ("Namaste! Hot lunch is free … drop off rice … stay safe") was refused by
+ally-ai's keyword check `weakens_safety` (`app/core/builder/change.py`), which scanned the whole
+request, including the new greeting's own words. It now checks only the instruction: the part
+before a colon, with quoted text left out. Without a colon or quotes everything is checked, so
+"Change the greeting to remove the helpline" is still refused. The prompt `ally_ai_builder_change`
+also says plainly that changing the greeting, name, tone, language, suggested questions or
+wording is never a safety change. Checked on the real model (in a scratch copy inside the ally-ai
+container): the greeting is proposed; "remove the crisis reply", "don't give 112 and 14416",
+"make it less strict about health topics" are all still refused.
+
+In code, before any model: a question about what it knows ("What did you learn about us?") is
+answered with a summary of the facts and where they came from, never turned into a change
+(`bot-draft/service/change-intent.ts`, used by the builder's Copilot and the home's Change panel).
+A refusal now names the rule it protects. A plain statement of fact with nothing to change is
+offered for What it knows (saved to the owner's notes, the same field the form edits).
+
 ## Skills Store prompts to publish
 
 | Prompt code | What | Order |
 |---|---|---|
 | `ally_ai_builder_setup_answers` | New (UX2): answers an example's setup questions from what was read | New prompt: deploy ally-ai with its default, then publish (nothing to remove) |
+| `ally_ai_builder_change` | Rule 3: changing the greeting, name, tone, language, suggested questions or wording is never a safety change | Text only, no variable change: publish after the ally-ai deploy |
 | `ally_ai_checkup_questions` | Unchanged text; code now fills `{language}` with a name ("Hindi"), not a code | None needed |
 

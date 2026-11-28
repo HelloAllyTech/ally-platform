@@ -436,6 +436,43 @@ describe("Create and Build: modes", () => {
     });
   });
 
+  it("offers a typed fact for What it knows, and names languages in words (UX2, §5)", async () => {
+    h.wc = workingCopy({ buildMode: "copilot" });
+    h.propose.mockResolvedValue({
+      refused: false,
+      message: "Nothing to change in the settings.",
+      changes: [],
+      fact: "The grant is up to ₹15,000",
+      version: 3,
+      fieldVersions: {},
+    });
+    renderScreen();
+    const input = screen.getByLabelText(BUILD_COPY.copilot.inputLabel);
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "The grant is up to ₹15,000" } });
+      fireEvent.submit(input.closest("form")!);
+    });
+    const offer = await screen.findByTestId("copilot-fact");
+    expect(offer.textContent).toContain(BUILD_COPY.copilot.factOffer);
+    expect(within(offer).getByRole("button", { name: BUILD_COPY.copilot.factAdd })).toBeTruthy();
+
+    h.propose.mockResolvedValue({
+      refused: false,
+      message: "Replies in Hindi.",
+      changes: [{ field: "language", before: "en", after: "hi" }],
+      version: 3,
+      fieldVersions: { languages: "v1" },
+    });
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "reply in Hindi" } });
+      fireEvent.submit(input.closest("form")!);
+    });
+    const card = await screen.findByTestId("copilot-proposal");
+    expect(card.textContent).toContain("English");
+    expect(card.textContent).toContain("Hindi");
+    expect(card.textContent).not.toMatch(/: en\b|: hi\b/);
+  });
+
   it("reads a pasted address as a source, and explains a crawl that fails", async () => {
     h.wc = workingCopy({ buildMode: "copilot" });
     h.sources.mockResolvedValue({

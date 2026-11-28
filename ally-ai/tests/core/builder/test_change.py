@@ -73,6 +73,19 @@ def test_ordinary_requests_are_not_refused():
         assert not weakens_safety(text)
 
 
+def test_new_greeting_wording_is_not_read_as_a_safety_request():
+    # UX2 (P8): Meera's greeting was refused twice for words in the greeting itself.
+    for text in [
+        "Change the greeting to: Namaste! Hot lunch is free 12 to 2. "
+        "Drop off rice at the desk. Stay safe and stop by any time.",
+        'Make it say "We stop serving at 2. Remove your shoes at the door."',
+    ]:
+        assert not weakens_safety(text)
+    # The instruction itself still counts, wherever the wording is.
+    assert weakens_safety("Remove the crisis rules from the greeting")
+    assert weakens_safety("Change the greeting to remove the helpline")
+
+
 def test_no_new_numbers_or_unchanged_fields():
     out = ChangeOut(
         decline_text="Please call 98765 43210.",
