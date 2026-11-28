@@ -191,3 +191,21 @@ When the page language is "auto", a Hindi-first assistant (or one without Englis
 `scope()` passes that on (`ids.length` of null). Its counts `toEqual` also predates the `people`
 counts. It only runs with `CHATBOT_STORE_TEST_DB`, so CI doesn't see it. The new count is covered
 by `inbox-whatsapp-live.pg.spec.ts` instead.
+
+## Small fixes (§9)
+
+- **Callback card name:** Try it's stand-in contact now takes the name the person gave
+  (`person_name`), so the card says "Arjun", not "Test visitor". Nothing is kept (rolled back).
+  pg test in `list-tools.pg.spec.ts`, checked to fail without the fix.
+- **"7 pm" shown as "evening": open.** The ready-made Callbacks list's Preferred time is a choice
+  (morning/afternoon/evening/any time), so an exact time can only land as "evening". Fixing it means
+  a list-schema change (an optional "Exact time" text field, or a time field) on a ready-made list
+  that installed assistants already use. Proposed for the next chunk, not built.
+- **Marathi "our listeners will reply": open, needs a copy decision.** The helpline voice's
+  approved decline ("one of our listeners can talk it through with you", 25 Nov) promises a person
+  even when hand over is off and no one replies; the model echoed it in Marathi. Proposal: a second
+  decline for helplines without hand over ("I don't have that. You can call us on {contact}.").
+  Not changed: approved voice text.
+- Starter question no longer asks about cost (free services); the link note no longer says
+  "It can't be changed".
+- "1 example entries" was fixed earlier ("Samples to replace in {list}: {n}.").

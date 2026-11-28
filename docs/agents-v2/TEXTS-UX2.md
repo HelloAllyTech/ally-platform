@@ -294,3 +294,10 @@ The home's header shows the assistant's initial in the organisation's colour, it
 | Next step heading | Next |
 | Next step, nobody added yet (a link to the access list) | Add the people who may use it. |
 | Next step, people added | Send them the link, or show them the QR code. |
+
+## Small fixes (§9)
+
+| Where | Was | Now |
+|---|---|---|
+| Suggested question when it found what you offer | What do you offer, and what does it cost? | What do you offer, and how do I get it? |
+| Share → link note | Ally gives every assistant its own short address. It can't be changed, and old links still open it. | This is your assistant's own address. It stays the same, so links you've shared keep working. |

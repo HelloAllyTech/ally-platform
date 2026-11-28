@@ -385,6 +385,25 @@ describePg('List tools through the gateway (Postgres)', () => {
     expect(nobody.result!.total).toBe(0);
   });
 
+  // UX2 (§9): Try it's card said "Test visitor" although the person had typed "Arjun".
+  it('Preview books under the name the person gave, and keeps nothing', async () => {
+    const [slot] = await freeSlots(1);
+    const preview = await write(
+      'create_appointments',
+      { slot: slot.record_id, person_name: 'Arjun' },
+      { contactId: null, conversationId: 'preview-arjun' },
+    );
+    expect(preview.ok).toBe(true);
+    const shown = JSON.stringify(preview.result);
+    expect(shown).toContain('Arjun');
+    expect(shown).not.toContain('Test visitor');
+    expect(
+      await ds.query(
+        `SELECT 1 FROM chatbot_contacts WHERE display_name = 'Arjun'`,
+      ),
+    ).toEqual([]);
+  });
+
   describe('consent (chunk H1)', () => {
     it('saves nothing without a yes, and asks a question naming the slot and the person', async () => {
       const [slot] = await freeSlots(1);

@@ -518,6 +518,10 @@ export class ListToolsService {
       const record = await this.write(ctx, def, list, actor, data, current, {
         dryRun,
         personList,
+        // UX2 (§9): Try it's card shows the name the person gave, not "Test visitor".
+        personName: isRealName(String(personName ?? ''))
+          ? String(personName).trim()
+          : undefined,
       });
       await this.consent?.consume(ctx.chatbotId, ctx.conversationId);
       if (!dryRun && ctx.contactId && isRealName(String(personName ?? ''))) {
@@ -742,12 +746,18 @@ export class ListToolsService {
     actor: ListActor,
     data: Record<string, unknown>,
     current: ListRecordView | null,
-    opts: { dryRun: boolean; personList: boolean },
+    opts: { dryRun: boolean; personList: boolean; personName?: string },
   ): Promise<ListRecordView> {
     const scope = { contactId: ctx.contactId };
     if (def.kind === 'create') {
       if (opts.dryRun && !ctx.contactId && opts.personList) {
-        return this.previewCreate(ctx.chatbotId, list.key, actor, data);
+        return this.previewCreate(
+          ctx.chatbotId,
+          list.key,
+          actor,
+          data,
+          opts.personName,
+        );
       }
       return (
         await this.records.create(ctx.chatbotId, list.key, actor, data, {
@@ -892,6 +902,7 @@ export class ListToolsService {
     listKey: string,
     actor: ListActor,
     data: Record<string, unknown>,
+    personName?: string,
   ): Promise<ListRecordView> {
     let record: ListRecordView | undefined;
     try {
@@ -906,7 +917,11 @@ export class ListToolsService {
         )?.[1] as string | undefined;
         const [{ id }] = (await m.query(
           `INSERT INTO chatbot_contacts (chatbot_id, display_name) VALUES ($1, $2) RETURNING id`,
-          [chatbotId, given?.trim().slice(0, 120) || 'Test visitor'],
+          [
+            chatbotId,
+            (given?.trim() || personName?.trim())?.slice(0, 120) ||
+              'Test visitor',
+          ],
         )) as { id: string }[];
         ({ record } = await this.records.create(
           chatbotId,

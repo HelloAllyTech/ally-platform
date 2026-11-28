@@ -16,7 +16,7 @@ export const STARTER_COPY = {
   /** One chip per kind of detail found, in this order. Only kinds with a fact behind them. */
   questions: [
     [LearnedSection.ABOUT, 'What do you do?'],
-    [LearnedSection.SERVICES, 'What do you offer, and what does it cost?'],
+    [LearnedSection.SERVICES, 'What do you offer, and how do I get it?'],
     [LearnedSection.HOURS, 'What are your opening hours?'],
     [LearnedSection.LOCATION, 'Where are you?'],
     [LearnedSection.TEAM, 'Who is on your team?'],

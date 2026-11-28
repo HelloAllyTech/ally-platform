@@ -12,7 +12,7 @@ export const CHANNELS_COPY = {
     lookNote: "Your page shows your name, your logo, one colour and this welcome line.",
   },
   address: {
-    note: "Ally gives every assistant its own short address. It can't be changed, and old links still open it.",
+    note: "This is your assistant's own address. It stays the same, so links you've shared keep working.",
   },
   limits: {
     perVisitorDay: "Messages per person per day",
