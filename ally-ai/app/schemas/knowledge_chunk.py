@@ -5,7 +5,7 @@ Weaviate object UUID is kb_document_chunks.id, so every write is idempotent by
 construction.
 """
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
@@ -64,6 +64,25 @@ class KnowledgeChunkItem(BaseModel):
     )
     token_count: int = Field(
         0, ge=0, description="Tokens in `text`, so the agent can budget context"
+    )
+    # ── Assistant book (P2) ──
+    chapter_id: str = Field(
+        "", description="ally-be kb_chapters.id; empty when the chunk has no chapter"
+    )
+    chapter_title: str = Field(
+        "",
+        description=(
+            "Embedded before the text and searched by keyword. Empty embeds the bare "
+            "text, exactly as before the book"
+        ),
+    )
+    chunk_version: int = Field(0, ge=0, description="kb_document_chunks.chunk_version")
+    state: Literal["live", "staged", "retired"] = Field(
+        "live",
+        description=(
+            "Defaults OPEN (live): ally-ai ships before ally-be, and a closed default "
+            "would hide every document indexed by an older ally-be"
+        ),
     )
 
 
@@ -226,3 +245,53 @@ class KnowledgeChunkIdsResponse(BaseModel):
             "Pass as `after` to fetch the next page; None means this was the last"
         ),
     )
+
+
+class KnowledgeChunkStateRequest(BaseModel):
+    """Activate or retire one document's chunks (optionally one version of them)."""
+
+    state: Literal["live", "staged", "retired"]
+    chunk_version: Optional[int] = Field(
+        None, ge=0, description="Only this version; None means every version"
+    )
+
+
+class KnowledgeChunkStateResponse(BaseModel):
+    document_id: UUID
+    updated: int = Field(..., description="Chunks written. 0 is legitimate")
+
+
+class KnowledgeChunkSingleDeleteResponse(BaseModel):
+    chunk_id: UUID
+    deleted: bool = Field(..., description="False when it was not in the index")
+
+
+class KnowledgeChunkSearchRequest(BaseModel):
+    """
+    The owner's search and the retrieval tester (assistant book P2, K7/K8).
+
+    Scoped to `document_ids`, which is REQUIRED and non-empty: this route searches
+    one assistant's own documents, and an omitted scope must never mean "the whole
+    corpus". Only live chunks are returned, like every search.
+    """
+
+    query: str = Field(..., min_length=1, max_length=2000)
+    document_ids: List[UUID] = Field(..., min_length=1, max_length=2000)
+    limit: int = Field(20, ge=1, le=50)
+    min_similarity: float = Field(0.0, ge=0.0, le=1.0)
+
+
+class KnowledgeChunkSearchHit(BaseModel):
+    chunk_id: str
+    document_id: str
+    document_title: str = ""
+    chapter_id: str = ""
+    chapter_title: str = ""
+    chunk_index: int = 0
+    text: str = ""
+    section_path: str = ""
+    similarity: float = 0.0
+
+
+class KnowledgeChunkSearchResponse(BaseModel):
+    hits: List[KnowledgeChunkSearchHit] = Field(default_factory=list)

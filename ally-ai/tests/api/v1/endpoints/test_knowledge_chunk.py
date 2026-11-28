@@ -341,3 +341,87 @@ class TestRetiredCollectionEndpoint(_ResolvedKeyAPITest):
             )
 
         assert response.status_code == 503
+
+
+class TestKnowledgeBookEndpoints(_ResolvedKeyAPITest):
+    """Assistant book (P2): state, single delete and the owner's search."""
+
+    def test_bulk_upsert_accepts_book_fields(self, client: TestClient):
+        item = chunk_payload(
+            chapter_id="ch-1", chapter_title="Hours", chunk_version=2, state="staged"
+        )
+        with patch(
+            f"{SERVICE}.bulk_upsert", return_value={"succeeded": [], "failed": []}
+        ) as upsert:
+            response = client.post(
+                "/api/v1/knowledge-chunks/bulk-upsert", json={"items": [item]}
+            )
+        assert response.status_code == 200
+        sent = upsert.call_args.args[0][0]
+        assert sent["chapter_title"] == "Hours" and sent["state"] == "staged"
+
+    def test_bulk_upsert_state_defaults_to_live(self, client: TestClient):
+        with patch(
+            f"{SERVICE}.bulk_upsert", return_value={"succeeded": [], "failed": []}
+        ) as upsert:
+            client.post(
+                "/api/v1/knowledge-chunks/bulk-upsert",
+                json={"items": [chunk_payload()]},
+            )
+        assert upsert.call_args.args[0][0]["state"] == "live"
+
+    def test_bulk_upsert_rejects_an_unknown_state(self, client: TestClient):
+        response = client.post(
+            "/api/v1/knowledge-chunks/bulk-upsert",
+            json={"items": [chunk_payload(state="not live")]},
+        )
+        assert response.status_code == 422
+
+    def test_set_state(self, client: TestClient):
+        doc = uuid4()
+        with patch(f"{SERVICE}.set_document_state", return_value=3) as setter:
+            response = client.put(
+                f"/api/v1/knowledge-chunks/document/{doc}/state",
+                json={"state": "retired", "chunk_version": 1},
+            )
+        assert response.status_code == 200
+        assert response.json()["updated"] == 3
+        assert setter.call_args.args == (str(doc), "retired", 1)
+
+    def test_set_state_failure_is_503(self, client: TestClient):
+        with patch(
+            f"{SERVICE}.set_document_state",
+            side_effect=VectorDBUpdateFailedException("down"),
+        ):
+            response = client.put(
+                f"/api/v1/knowledge-chunks/document/{uuid4()}/state",
+                json={"state": "live"},
+            )
+        assert response.status_code == 503
+
+    def test_delete_one_chunk(self, client: TestClient):
+        chunk = uuid4()
+        with patch(f"{SERVICE}.delete_chunk", return_value=True) as delete:
+            response = client.delete(f"/api/v1/knowledge-chunks/{chunk}")
+        assert response.status_code == 200
+        assert response.json() == {"chunk_id": str(chunk), "deleted": True}
+        delete.assert_called_once_with(str(chunk))
+
+    def test_search_requires_a_scope(self, client: TestClient):
+        """No scope must never mean the whole corpus."""
+        for body in ({"query": "hours"}, {"query": "hours", "document_ids": []}):
+            response = client.post("/api/v1/knowledge-chunks/search", json=body)
+            assert response.status_code == 422
+
+    def test_search_is_scoped_and_skips_neighbours(self, client: TestClient):
+        doc = uuid4()
+        hit = {"chunk_id": str(uuid4()), "document_id": str(doc), "text": "x"}
+        with patch(f"{SERVICE}.search", return_value=[hit]) as search:
+            response = client.post(
+                "/api/v1/knowledge-chunks/search",
+                json={"query": "hours", "document_ids": [str(doc)]},
+            )
+        assert response.status_code == 200
+        assert response.json()["hits"][0]["chunk_id"] == hit["chunk_id"]
+        assert search.call_args.kwargs["document_ids"] == [str(doc)]
+        assert search.call_args.kwargs["neighbours"] is False
