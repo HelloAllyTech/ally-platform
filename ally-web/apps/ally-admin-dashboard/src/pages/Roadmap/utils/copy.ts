@@ -348,6 +348,10 @@ export const timelineLabel = (entry: RoadmapTimelineEntry): string | null => {
       return w.planReopened(who);
     case "lead_assigned": {
       const from = personName(d.from);
+      // US-29: an Owner took the builder off it.
+      if (d.removed === true) {
+        return from ? w.builderRemoved(who, from) : null;
+      }
       const to = personName(d.to) ?? t().idea.unknownPerson;
       return from ? w.builderChanged(who, from, to) : w.builderAssigned(who, to);
     }

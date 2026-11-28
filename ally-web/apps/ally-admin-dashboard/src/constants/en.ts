@@ -9412,6 +9412,40 @@ export const en = {
    * and Settings tabs, Build ▾ and the build brief, Release, the Roadmap role radio, switch day and
    * the earned moments. Words follow the §4.9 list.
    */
+  // Roadmap flow fixes, hand over to release (US-29, US-35, US-39).
+  roadmapHandover: {
+    removeBuilder: "Remove builder",
+    removeBuilderConfirm: (name: string) => `Remove ${name}?`,
+    removeBuilderHelp:
+      "Takes the builder off this idea. Their build mode and any running Builder agent run stop, and they're told.",
+    builderRemoved: "Builder removed.",
+    removeBuilderFailed: "Couldn't remove the builder.",
+    linkPr: "Link a PR",
+    linkPrLabel: "Pull request link or number",
+    linkPrPlaceholder: "https://github.com/…/pull/123 or #123",
+    linkPrHelp:
+      "For work whose PR title doesn't carry the idea's code. Linking never releases the idea: its builder marks it released.",
+    linkPrSave: "Link",
+    linkPrCancel: "Cancel",
+    prLinked: "Pull request linked.",
+    linkPrFailed: "Couldn't link that pull request.",
+    unlinkPr: "Not this idea's work",
+    unlinkPrLabel: (number: number) => `Unlink #${number}: not this idea's work`,
+    prUnlinked: "Unlinked. It won't be linked again by its code.",
+    unlinkPrFailed: "Couldn't unlink that pull request.",
+    prClosedTitle: "A pull request was closed",
+    prClosed: (numbers: string) =>
+      `${numbers} closed without merging. Link the PR that replaces it, or choose how it's built.`,
+    outcomeTitle: "Record the outcome",
+    outcomeIntro: (date: string, metric: string | null) =>
+      metric
+        ? `The outcome review for ${date} is due. What happened to "${metric}"?`
+        : `The outcome review for ${date} is due. What did you see?`,
+    outcomeLabel: "What you observed",
+    outcomeSave: "Record outcome",
+    outcomeRecorded: "Outcome recorded.",
+    outcomeFailed: "Couldn't record the outcome.",
+  },
   roadmapV2Tools: {
     tabs: {
       queue: "Queue",
@@ -9839,6 +9873,7 @@ export const en = {
         settleAnswer: "Answers waiting for you to choose",
         startBuild: "Ready for you to build",
         unblock: "A build is waiting on you",
+        markReleased: "Live in production. Mark it released",
       } as Record<string, string>,
       waitingDays: (days: number) =>
         days <= 0
@@ -10568,6 +10603,7 @@ export const en = {
         builderAssigned: (by: string, to: string) => `${by} assigned ${to} to build it`,
         builderChanged: (by: string, from: string, to: string) =>
           `${by} handed it from ${from} to ${to}`,
+        builderRemoved: (by: string, from: string) => `${by} took ${from} off building it`,
         handedBack: (name: string) => `${name} handed it back`,
         designApproved: (name: string) => `${name} approved the design`,
         buildStarted: (name: string) => `${name} started the build`,

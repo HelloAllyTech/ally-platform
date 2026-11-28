@@ -657,6 +657,8 @@ export class RoadmapItemReadService {
           ? {
               from: person(e.detail?.from as number | null),
               to: person(e.detail?.to as number | null),
+              // US-29: an Owner took the builder off it (no one in their place).
+              ...(e.detail?.to == null ? { removed: true } : {}),
             }
           : e.detail;
       timeline.push({

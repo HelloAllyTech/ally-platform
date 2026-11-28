@@ -9,6 +9,12 @@ import { en } from "@constants";
 import type { BuilderSessionDetail, RoadmapItemDetail } from "@types";
 
 import { CodeText } from "./CodeChip";
+import {
+  ClosedPrNotice,
+  LinkPrControl,
+  RecordOutcomeForm,
+  UnlinkPrButton,
+} from "./HandoverControls";
 import { ShipActions } from "./ReleaseDialog";
 import { usePlanPrdHandlers } from "./usePlanPrdHandlers";
 import { IdeaAgentFindingsForItem } from "../drafts/IdeaAgentFindings";
@@ -222,6 +228,7 @@ export const BuildPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSe
   const ciWords = en.roadmapV2.status.ciWords;
   return (
     <div className="flex flex-col gap-4">
+      <ClosedPrNotice item={item} />
       {/* Absent for Viewers and for an idea with no session: then nothing is said about money. */}
       {item.spend && (
         <div className="flex flex-col gap-0.5">
@@ -256,11 +263,13 @@ export const BuildPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSe
                   {pr.state}
                   {pr.ci ? ` · CI ${ciWords[pr.ci] ?? pr.ci}` : ""}
                 </span>
+                <UnlinkPrButton item={item} pr={pr} />
               </li>
             ))}
           </ul>
         </div>
       )}
+      <LinkPrControl item={item} />
       {runs.length > 0 && (
         <div className="flex flex-col gap-1">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-typography-secondary">
@@ -338,6 +347,7 @@ export const ShipPanel: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
           </ul>
         )}
       </div>
+      <RecordOutcomeForm item={item} />
       {outcomeLine(item.outcome?.review) && (
         <div className="flex flex-col gap-1">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-typography-secondary">

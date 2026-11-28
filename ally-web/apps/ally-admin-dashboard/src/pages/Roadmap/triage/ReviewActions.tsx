@@ -252,10 +252,12 @@ export const PlanClosedButton: React.FC<{
  * Mark released: the builder's (or an Owner's) click, and the only way an idea reaches Released.
  * One-way, so the first click asks and the second confirms.
  */
-export const MarkReleasedButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean }> = ({
-  item,
-  fullWidth,
-}) => {
+export const MarkReleasedButton: React.FC<{
+  item: RoadmapItemDetail;
+  fullWidth?: boolean;
+  /** Beside another primary step (Build, Merge, Release): a secondary button (US-32). */
+  secondary?: boolean;
+}> = ({ item, fullWidth, secondary }) => {
   const copy = en.roadmapV2.session;
   const [mark, { isLoading }] = useMarkRoadmapReleasedMutation();
   const [confirming, setConfirming] = useState(false);
@@ -267,7 +269,7 @@ export const MarkReleasedButton: React.FC<{ item: RoadmapItemDetail; fullWidth?:
   return (
     <span className={`inline-flex items-center gap-1 ${fullWidth ? "w-full" : ""}`}>
       <Button
-        kind={confirming ? "danger" : "primary"}
+        kind={confirming ? "danger" : secondary ? "secondary" : "primary"}
         size={fullWidth ? "lg" : "md"}
         className={fullWidth ? "w-full max-w-none" : ""}
         disabled={isLoading}

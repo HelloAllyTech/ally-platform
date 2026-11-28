@@ -8,6 +8,7 @@ import { en } from "@constants";
 import { ROADMAP_ITEM_SIZES } from "@types";
 import type { RoadmapItemDetail, RoadmapItemPatch, RoadmapItemSize } from "@types";
 
+import { RemoveBuilderButton } from "./HandoverControls";
 import { RoadmapDropdown } from "./RoadmapDropdown";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { LeadPicker } from "../triage/LeadPicker";
@@ -156,6 +157,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
           />
         </>
       ) : null}
+      <RemoveBuilderButton item={item} />
 
       {item.can?.editMonth ? (
         <SelectField

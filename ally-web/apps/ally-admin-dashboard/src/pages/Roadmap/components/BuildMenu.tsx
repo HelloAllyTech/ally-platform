@@ -13,8 +13,9 @@ import {
 } from "@api";
 import { StartBuildDialog, designBuildBlock } from "@components/builder";
 import { en } from "@constants";
-import type { RoadmapBuildBrief, RoadmapItemDetail } from "@types";
+import type { RoadmapBuildBrief, RoadmapBuildMode, RoadmapItemDetail } from "@types";
 
+import { buildModeOf } from "./BuildModeControl";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import {
@@ -40,15 +41,18 @@ export type BuildMenuAction =
 /**
  * What Build ▾ offers this person on this device (§4.5b, D18, D21). Build here needs `startBuild`;
  * the brief needs `exportBrief`. On a phone, Open in Claude Code is replaced by a hint.
+ * US-31: the options follow the build mode. Outside drops Build here; the Builder agent drops
+ * Open in Claude Code. Copy, Download and Preview brief stay either way; switching the mode brings
+ * the other option back.
  */
 export const buildMenuActions = (
   can: RoadmapItemDetail["can"],
-  opts: { phone: boolean; hasFolder: boolean },
+  opts: { phone: boolean; hasFolder: boolean; mode?: RoadmapBuildMode | null },
 ): BuildMenuAction[] => {
   const actions: BuildMenuAction[] = [];
-  if (can?.startBuild) actions.push("buildHere");
+  if (can?.startBuild && opts.mode !== "outside") actions.push("buildHere");
   if (can?.exportBrief) {
-    if (!opts.phone) actions.push("openInClaudeCode");
+    if (!opts.phone && opts.mode !== "builder_agent") actions.push("openInClaudeCode");
     actions.push("copyBrief", "downloadBrief", "previewBrief");
     if (!opts.phone && opts.hasFolder) actions.push("changeFolder");
   }
@@ -183,7 +187,11 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({ item, phone = false, fullW
   const buildsPaused = settings?.enabled === false;
   const external = externalBuildOf(item);
 
-  const actions = buildMenuActions(item.can, { phone, hasFolder: !!folder });
+  const actions = buildMenuActions(item.can, {
+    phone,
+    hasFolder: !!folder,
+    mode: buildModeOf(item),
+  });
 
   // P8 (§4.16): Ready to build in front of someone who can send the brief starts "brief to Claude
   // Code"; Open in Claude Code opening the app ends it. Once a brief went, it isn't timed again.

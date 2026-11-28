@@ -14,7 +14,12 @@ import { BuildModeControl, buildModeOf } from "./BuildModeControl";
 import { ShipActions } from "./ReleaseDialog";
 import { VoteControl } from "./VoteControl";
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
-import { DeclineButton, IdeaFlowAction, hasIdeaFlowAction } from "../triage/ReviewActions";
+import {
+  DeclineButton,
+  IdeaFlowAction,
+  MarkReleasedButton,
+  hasIdeaFlowAction,
+} from "../triage/ReviewActions";
 import { quietLine } from "../utils/copy";
 import { PRIMARY_ACTIONS_BUILT, primaryActionFor } from "../utils/primaryAction";
 
@@ -305,6 +310,24 @@ export const PrimaryAction: React.FC<{
   );
 };
 
+/**
+ * US-32: Mark released stays reachable wherever the server allows it, so beside Build, Merge or
+ * Release it sits as a secondary button rather than waiting for its own turn.
+ */
+const withMarkReleased = (
+  item: RoadmapItemDetail,
+  fullWidth: boolean | undefined,
+  action: React.ReactNode,
+): React.ReactNode =>
+  item.can?.markReleased ? (
+    <div className={`flex flex-wrap items-center gap-2 ${fullWidth ? "w-full" : ""}`}>
+      <MarkReleasedButton item={item} secondary />
+      {action}
+    </div>
+  ) : (
+    action
+  );
+
 const PrimaryActionSlot: React.FC<{
   item: RoadmapItemDetail;
   onApproveDesign: () => void;
@@ -328,17 +351,23 @@ const PrimaryActionSlot: React.FC<{
         // Rendered by IdeaFlowAction above.
         return null;
       case "build":
-        return <BuildMenu item={item} phone={phone} fullWidth={fullWidth} />;
+        return withMarkReleased(
+          item,
+          fullWidth,
+          <BuildMenu item={item} phone={phone} fullWidth={fullWidth} />,
+        );
       case "merge":
       case "release":
-        return (
+        return withMarkReleased(
+          item,
+          fullWidth,
           <ShipActions
             item={item}
             kind={action}
             phone={phone}
             fullWidth={fullWidth}
             onOpenBuild={onOpenDetails ? () => onOpenDetails("build") : undefined}
-          />
+          />,
         );
       default:
         return null;

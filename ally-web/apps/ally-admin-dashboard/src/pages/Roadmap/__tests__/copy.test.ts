@@ -341,4 +341,15 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
     expect(anchors.get("m2")?.map(e => e.kind)).toEqual(["plan_closed"]);
     expect(anchors.get(null)?.map(e => e.kind)).toEqual(["marked_released"]);
   });
+
+  it("US-29: names an Owner taking the builder off an idea", () => {
+    expect(
+      timelineLabel({
+        at: "x",
+        kind: "lead_assigned",
+        actor: { id: 1, name: "Sandeep", role: "owner" },
+        detail: { from: { id: 2, name: "Ravi", role: "builder" }, to: null, removed: true },
+      } as never),
+    ).toBe(en.roadmapV2.idea.timeline.builderRemoved("Sandeep", "Ravi"));
+  });
 });

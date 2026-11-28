@@ -35,7 +35,7 @@ export const primaryActionFor = (
     case "accepted":
       if (can.startPlanning) return "startPlanning";
       // An idea given a builder before plans closed: the Owner can still change the builder.
-      return null;
+      return can.markReleased ? "markReleased" : null;
     case "planning":
       // US-28: the button follows the plan: Continue planning, then Approve design, then Plan is
       // ready (closePlan) once the design is approved; Pick a builder after that.
@@ -50,6 +50,8 @@ export const primaryActionFor = (
       // Build ▾ holds Build here (startBuild) and the brief (exportBrief): either one is enough,
       // so a paused agent still leaves Open in Claude Code (§4.7). Only once a builder is assigned.
       if (item.lead && (can.startBuild || can.exportBrief)) return "build";
+      // US-32: Mark released follows the server, wherever it allows it.
+      if (can.markReleased) return "markReleased";
       return null;
     case "building":
       if (p.heldReason && can.release) return "release";
@@ -57,7 +59,8 @@ export const primaryActionFor = (
       if (can.markReleased) return "markReleased";
       return null;
     default:
-      return null;
+      // US-32: any other open stage the server allows it in (an idea given a builder early).
+      return can.markReleased ? "markReleased" : null;
   }
 };
 

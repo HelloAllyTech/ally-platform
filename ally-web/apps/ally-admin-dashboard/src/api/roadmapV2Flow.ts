@@ -355,6 +355,39 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, code) => [itemTag(code), listTag],
     }),
 
+    /** US-35: link pull requests by hand (the builder or an Owner). Linking never releases it. */
+    linkRoadmapPrs: builder.mutation<unknown, { code: string; prs: string[] }>({
+      query: ({ code, prs }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.LINKED_PRS(code),
+        method: HttpMethod.POST,
+        body: { prs },
+      }),
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+    }),
+
+    /** US-35: unlink a pull request that isn't the idea's work; it isn't linked again by its code. */
+    unlinkRoadmapPr: builder.mutation<unknown, { code: string; pr: string }>({
+      query: ({ code, pr }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.UNLINK_PR(code),
+        method: HttpMethod.POST,
+        body: { pr },
+      }),
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+    }),
+
+    /** US-39: record what was observed for a released idea's manual success measure. */
+    recordRoadmapOutcome: builder.mutation<
+      RoadmapItemDetail,
+      { code: string; dueDate: string; observed: string }
+    >({
+      query: ({ code, dueDate, observed }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.OUTCOME(code),
+        method: HttpMethod.POST,
+        body: { dueDate, observed },
+      }),
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+    }),
+
     // ── P3b: answers, comments, settling ────────────────────────────────────────────────────────
     getRoadmapSessionAnswers: builder.query<RoadmapSessionAnswers, string>({
       query: sessionId => ({
@@ -489,6 +522,9 @@ export const {
   useOpenRoadmapConversationMutation,
   useSetRoadmapBuildModeMutation,
   useMarkRoadmapReleasedMutation,
+  useLinkRoadmapPrsMutation,
+  useUnlinkRoadmapPrMutation,
+  useRecordRoadmapOutcomeMutation,
   useGetRoadmapSessionAnswersQuery,
   usePostRoadmapAnswerMutation,
   usePostRoadmapCommentMutation,
