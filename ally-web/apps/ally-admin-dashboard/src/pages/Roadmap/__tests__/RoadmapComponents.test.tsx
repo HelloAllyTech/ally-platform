@@ -388,6 +388,19 @@ describe("QueueRow", () => {
   });
 });
 
+describe("Tracker markup", () => {
+  it("draws a terminal stage without putting a block inside a paragraph", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { container } = render(<Tracker stage="not_pursuing" />);
+    expect(container.querySelector("p")).toBeNull();
+    expect(screen.getByRole("group", { name: en.roadmapV2.trackerLabel })).toBeInTheDocument();
+    expect(
+      errors.mock.calls.filter(call => String(call[0]).includes("validateDOMNesting")),
+    ).toEqual([]);
+    errors.mockRestore();
+  });
+});
+
 describe("reduced motion lands on the same final state", () => {
   afterEach(() => {
     setReduceMotionSwitch(false);

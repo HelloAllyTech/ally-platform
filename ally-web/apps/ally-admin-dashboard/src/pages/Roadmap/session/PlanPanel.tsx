@@ -174,6 +174,7 @@ export const PlanChecksPanel: React.FC<{ code: string; state: RoadmapPlanState }
   const gateCopy = en.roadmapV2.planGate;
   const [run, { isLoading }] = useRunRoadmapItemChecksMutation();
   const watching = useRef(false);
+  const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     if (!watching.current) return;
     const outcome = reviewOutcome(state.checks);
@@ -187,9 +188,13 @@ export const PlanChecksPanel: React.FC<{ code: string; state: RoadmapPlanState }
     try {
       const out = await run({ code }).unwrap();
       if (!out.started.length) {
-        toast.message(gateCopy.reviewsNothing);
+        // Nothing ran: say why, in the panel (a toast alone is easy to miss) and as a toast.
+        const why = out.checks.length === 0 ? gateCopy.reviewsNoneApply : gateCopy.reviewsNothing;
+        setNotice(why);
+        toast.message(why);
         return;
       }
+      setNotice(null);
       watching.current = true;
       toast.message(gateCopy.runChecksStarted);
     } catch (error) {
@@ -220,6 +225,11 @@ export const PlanChecksPanel: React.FC<{ code: string; state: RoadmapPlanState }
           </Button>
         )}
       </div>
+      {notice && (
+        <p className="m-0 text-sm text-typography-secondary" role="status">
+          {notice}
+        </p>
+      )}
       {state.checks.length === 0 && (
         <p className="m-0 text-sm text-typography-secondary">{copy.checksNone}</p>
       )}
@@ -431,10 +441,17 @@ export const SuccessMeasureEditor: React.FC<{ code: string; state: RoadmapPlanSt
             <legend className="text-xs text-typography-secondary">{copy.method}</legend>
             <div className="flex gap-3 text-sm">
               {(["manual", "analytics_question"] as const).map(kind => (
-                <label key={kind} className="inline-flex items-center gap-1">
+                <label
+                  key={kind}
+                  htmlFor={`measure-method-${code}-${kind}`}
+                  className="inline-flex items-center gap-1"
+                >
                   <input
+                    id={`measure-method-${code}-${kind}`}
                     type="radio"
                     name={`measure-method-${code}`}
+                    value={kind}
+                    aria-label={copy.methodKinds[kind]}
                     checked={form.methodKind === kind}
                     onChange={() => set("methodKind", kind)}
                   />

@@ -147,6 +147,17 @@ describe("the plan panel (US-22, US-23)", () => {
     );
   });
 
+  it('gives each How-it\'s-measured radio its own name, never just "on"', () => {
+    state = base();
+    render(<PlanPanel item={item} />);
+    fireEvent.click(screen.getByRole("button", { name: copy.edit }));
+    const manual = screen.getByRole("radio", { name: copy.methodKinds.manual });
+    const analytics = screen.getByRole("radio", { name: copy.methodKinds.analytics_question });
+    expect(manual).toBeChecked();
+    expect(analytics).not.toBeChecked();
+    expect(manual).toHaveAttribute("value", "manual");
+  });
+
   it("round-trips a measure through the editor's text form", () => {
     expect(formToMeasure(measureToForm(measure))).toEqual(measure);
   });
@@ -164,6 +175,16 @@ describe("Run reviews reports real results (US-25)", () => {
       done: true,
       failed: 1,
     });
+  });
+
+  it("says plainly when no review applies yet, in the panel and as a toast", async () => {
+    run.mockReturnValueOnce({ unwrap: async () => ({ started: [], checks: [] }) });
+    render(<PlanChecksPanel code="OPP-9" state={base({ checks: [] })} />);
+    fireEvent.click(screen.getByRole("button", { name: copy.runChecks }));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(en.roadmapV2.planGate.reviewsNoneApply),
+    );
+    expect(toastSpy.message).toHaveBeenCalledWith(en.roadmapV2.planGate.reviewsNoneApply);
   });
 
   it("never says finished when a reviewer failed", async () => {

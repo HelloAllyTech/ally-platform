@@ -40,6 +40,7 @@ import { Tracker } from "./Tracker";
 import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, paneVariants, useReducedMotionPreference } from "../../../motion";
 import { DraftView } from "../drafts/DraftView";
+import { useKnownDraft } from "../hooks/useKnownDraft";
 import { RoadmapBreakpoint, sidePanelMode } from "../hooks/useRoadmapBreakpoint";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import { PresenceEntry } from "../hooks/useRoadmapRealtime";
@@ -142,6 +143,8 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
   const { user } = useUser();
+  // A draft we already hold is not an idea yet: skip the idea request (it only 404s) until Submit.
+  const knownDraft = useKnownDraft(code);
   const {
     data: item,
     isLoading,
@@ -149,7 +152,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     error,
     refetch,
     isFetching,
-  } = useGetRoadmapItemQuery(code);
+  } = useGetRoadmapItemQuery(code, { skip: knownDraft });
   const sessionId = item?.sessionId;
   const {
     data: session,
@@ -268,6 +271,9 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     [copy.idea.tabs],
   );
 
+  if (knownDraft) {
+    return <DraftView code={code} breakpoint={breakpoint} headingRef={headingRef} />;
+  }
   if (isLoading) return <IdeaSkeleton />;
   // Not an idea (yet): the contract says try it as one of your drafts (§4.2: the same page for life).
   if (isError && notFound(error)) {

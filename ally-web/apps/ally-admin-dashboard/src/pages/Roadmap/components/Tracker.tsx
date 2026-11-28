@@ -32,11 +32,12 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false }) => {
 
   if (model.kind === "terminal") {
     return (
-      <p className="m-0" aria-label={copy.trackerLabel}>
+      // A div, not a p: the Carbon Tag draws a div, which a paragraph cannot hold.
+      <div className="m-0" role="group" aria-label={copy.trackerLabel}>
         <Tag type={model.stage === "not_pursuing" ? "red" : "gray"} size="sm" className="!m-0">
           {model.label}
         </Tag>
-      </p>
+      </div>
     );
   }
 

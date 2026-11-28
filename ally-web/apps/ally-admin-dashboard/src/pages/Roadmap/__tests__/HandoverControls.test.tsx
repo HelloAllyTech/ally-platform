@@ -5,6 +5,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "sonner";
+
 import { en } from "@constants";
 import { store } from "@store";
 import type { RoadmapCan, RoadmapItemDetail } from "@types";
@@ -94,6 +96,20 @@ describe("hand over and release controls", () => {
         pr: "https://github.com/o/r/pull/9",
       }),
     );
+  });
+
+  it("shows the server's own sentence when GitHub isn't configured (503), not a generic toast", async () => {
+    mockLink.mockImplementation(() => {
+      throw { status: 503, data: { message: "GitHub is not configured on this environment." } };
+    });
+    wrap(<LinkPrControl item={item({ linkPr: true })} />);
+    fireEvent.click(screen.getByRole("button", { name: copy.linkPr }));
+    fireEvent.change(screen.getByLabelText(copy.linkPrLabel), { target: { value: "#77" } });
+    fireEvent.click(screen.getByRole("button", { name: copy.linkPrSave }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("GitHub is not configured on this environment."),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(copy.linkPrFailed);
   });
 
   it("US-39: records the observed outcome for the due review", async () => {

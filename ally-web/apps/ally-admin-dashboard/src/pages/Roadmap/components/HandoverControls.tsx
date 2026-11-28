@@ -71,7 +71,8 @@ export const LinkPrControl: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =
       setValue("");
       setOpen(false);
     } catch (error) {
-      toast.error(errorMessage(error) ?? copy.linkPrFailed);
+      // 503 here is the server saying GitHub isn't configured: its sentence, not a generic one.
+      toast.error(errorMessage(error, [503]) ?? copy.linkPrFailed);
     }
   };
   return (

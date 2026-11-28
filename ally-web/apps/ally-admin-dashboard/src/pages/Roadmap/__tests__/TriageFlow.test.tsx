@@ -340,6 +340,30 @@ describe("the decline box", () => {
   });
 });
 
+describe("the decline box markup", () => {
+  it("keeps its reason chips as plain buttons, with nothing interactive inside a button", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    wrap(
+      <DeclineDialog
+        open
+        targets={[{ code: "OPP-414", title: "Course reminders" }]}
+        onClose={vi.fn()}
+        onDecline={vi.fn()}
+        sheet
+      />,
+    );
+    const chip = await screen.findByRole("button", {
+      name: en.roadmapV2.review.templates.overlaps("OPP-212"),
+    });
+    expect(chip.querySelector("button, [role='button']")).toBeNull();
+    const nesting = errors.mock.calls.filter(call =>
+      String(call[0]).includes("validateDOMNesting"),
+    );
+    expect(nesting).toEqual([]);
+    errors.mockRestore();
+  });
+});
+
 describe("the lead picker", () => {
   it("lists the suggested Builder first, pre-selected, with why", async () => {
     const onPick = vi.fn().mockResolvedValue(true);

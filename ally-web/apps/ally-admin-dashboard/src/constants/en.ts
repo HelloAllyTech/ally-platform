@@ -10489,6 +10489,8 @@ export const en = {
           ? "1 review failed. See its error below."
           : `${n} reviews failed. See the errors below.`,
       reviewsNothing: "Nothing to run: every review already judged this PRD.",
+      /** No reviewer applies to this PRD yet, so there is nothing to run. */
+      reviewsNoneApply: "Nothing to review yet. Add impact tags first.",
     },
     // US-21..28: the plan panel on the idea page.
     planPanel: {
