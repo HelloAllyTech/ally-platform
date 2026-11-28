@@ -1,0 +1,419 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+
+import { useDispatch } from "react-redux";
+
+import { Button, InlineNotification, SkeletonText } from "@ally-ui-mono/ui-shared";
+import {
+  useAnswerAssistantCopilotConfirmationMutation,
+  useGetAssistantCopilotThreadQuery,
+  useLazyGetAssistantCopilotCatchUpQuery,
+  useUndoAssistantChangeMutation,
+} from "@api";
+import {
+  AgentAnswerPayload,
+  AgentReceipt,
+  ChatComposer,
+  ChatMessage,
+} from "@components/agent-chat";
+import { en } from "@constants";
+import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
+import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
+import {
+  AssistantCopilotCatchUp,
+  AssistantCopilotChange,
+  AssistantCopilotConfirmation,
+  AssistantCopilotContext,
+  AssistantCopilotFeedItem,
+  AssistantCopilotOpenStep,
+  AssistantCopilotThread,
+} from "@types";
+
+const S = en.assistantCopilot;
+
+export interface AssistantCopilotPanelProps {
+  chatbotId: string;
+  /** Where the person is (C2), sent with each message. */
+  context?: AssistantCopilotContext;
+  /** "Try it": the test pane runs this question (it uses a little credit; the note says so). */
+  onTryIt?: (question: string) => void;
+  /** Opens a go-live step's screen. */
+  onOpenStep?: (item: string) => void;
+  /** After a change lands or is undone: the form and preview reload their values. */
+  onConfigChanged?: () => void;
+  /** Shown instead of the panel when the copilot is switched off (the browser-only Copilot). */
+  fallback?: React.ReactNode;
+}
+
+const show = (value: unknown): string => {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "string") return value;
+  return JSON.stringify(value);
+};
+
+const ChangeCard: React.FC<{
+  change: AssistantCopilotChange;
+  onUndo: (change: AssistantCopilotChange) => void;
+  busy: boolean;
+}> = ({ change, onUndo, busy }) => (
+  <div
+    className="rounded border border-border-subtle-01 p-3 text-sm"
+    data-testid="copilot-change"
+    role="group"
+    aria-label={change.summary}
+  >
+    <p className="font-medium">
+      {change.summary}{" "}
+      <span className="text-typography-600">
+        · {change.undone ? S.change.undone : change.staged ? S.change.waiting : S.change.liveNow}
+      </span>
+    </p>
+    <p className="mt-1 break-words">
+      <span className="text-typography-600">{S.change.from}: </span>
+      {show(change.before)}
+    </p>
+    <p className="break-words">
+      <span className="text-typography-600">{S.change.to}: </span>
+      {show(change.after)}
+    </p>
+    {change.costNote && <p className="mt-1">{change.costNote}</p>}
+    {!change.undone && (
+      <Button
+        kind="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={() => onUndo(change)}
+        aria-label={`${S.change.undo}: ${change.summary}`}
+      >
+        {S.change.undo}
+      </Button>
+    )}
+  </div>
+);
+
+const ConfirmCard: React.FC<{
+  card: AssistantCopilotConfirmation;
+  onAnswer: (card: AssistantCopilotConfirmation, accept: boolean) => void;
+  busy: boolean;
+  readOnly: boolean;
+}> = ({ card, onAnswer, busy, readOnly }) => {
+  const headingId = `copilot-confirm-${card.id}`;
+  return (
+    <div
+      className="rounded border border-border-strong-01 p-3 text-sm"
+      role="group"
+      aria-labelledby={headingId}
+      data-testid="copilot-confirm"
+    >
+      <p id={headingId} className="font-medium">
+        {S.confirm.heading(card.label)}
+      </p>
+      <p className="mt-1 break-words">
+        <span className="text-typography-600">{S.change.from}: </span>
+        {show(card.before)}
+      </p>
+      <p className="break-words">
+        <span className="text-typography-600">{S.change.to}: </span>
+        {show(card.after)}
+      </p>
+      {card.reason && <p className="mt-1 text-typography-600">{card.reason}</p>}
+      {card.answer ? (
+        <p className="mt-2 font-medium">
+          {card.answer === "confirmed" ? S.confirm.confirmed : S.confirm.declined}
+        </p>
+      ) : (
+        !readOnly && (
+          <div className="mt-2 flex gap-2">
+            <Button kind="primary" size="sm" disabled={busy} onClick={() => onAnswer(card, true)}>
+              {S.confirm.confirm}
+            </Button>
+            <Button
+              kind="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => onAnswer(card, false)}
+            >
+              {S.confirm.decline}
+            </Button>
+          </div>
+        )
+      )}
+    </div>
+  );
+};
+
+/**
+ * The assistant copilot panel (book plan P4): the one saved thread of this assistant, shared by
+ * its Authors and Editors, on the shared agent-chat components (message, question card, receipt,
+ * composer). Changes show their before and after with Undo; safety and access changes come as
+ * confirm cards that only a click applies; "Try it" hands a question to the test pane.
+ *
+ * Accessibility (X6): the feed is a `log` region, so a screen reader hears each new reply once;
+ * every action is a native button in reading order; nothing is said by colour alone (each state is
+ * also a word).
+ */
+export const AssistantCopilotPanel: React.FC<AssistantCopilotPanelProps> = props => {
+  const threadQuery = useGetAssistantCopilotThreadQuery(props.chatbotId);
+  const { fallback } = props;
+  const thread = threadQuery.data;
+  // Until the server says the copilot is on, the screen keeps what it had (the browser-only
+  // Copilot): the saved copilot ships dark, and a failed read must not take the panel away.
+  if (threadQuery.isLoading) {
+    return fallback ? (
+      <>{fallback}</>
+    ) : (
+      <div aria-busy="true" aria-label={S.loading}>
+        <SkeletonText paragraph lineCount={3} />
+      </div>
+    );
+  }
+  if (threadQuery.isError || !thread) {
+    return fallback ? (
+      <>{fallback}</>
+    ) : (
+      <InlineNotification kind="error" lowContrast hideCloseButton title={S.loadFailed} />
+    );
+  }
+  if (!thread.enabled) return <>{fallback ?? null}</>;
+  return <AssistantCopilotThreadView {...props} thread={thread} refetch={threadQuery.refetch} />;
+};
+
+const AssistantCopilotThreadView: React.FC<
+  AssistantCopilotPanelProps & { thread: AssistantCopilotThread; refetch: () => unknown }
+> = ({ chatbotId, context, onTryIt, onOpenStep, onConfigChanged, thread, refetch }) => {
+  const dispatch = useDispatch();
+  const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
+  const [undoChange, undoState] = useUndoAssistantChangeMutation();
+  const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
+  const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+
+  const stream = useAssistantCopilotStream(chatbotId, () => {
+    refetch();
+    onConfigChanged?.();
+  });
+  const { hydrate, messages, isStreaming } = stream;
+
+  useEffect(() => {
+    if (thread.messages) hydrate(thread.messages);
+  }, [thread, hydrate]);
+
+  // A first visit offers the catch-up card at once (C1, C12).
+  const offered = useRef(false);
+  useEffect(() => {
+    if (thread.firstVisit && thread.enabled && !offered.current && thread.messages.length) {
+      offered.current = true;
+      void loadCatchUp(chatbotId)
+        .unwrap()
+        .then(setCatchUp)
+        .catch(() => undefined);
+    }
+  }, [thread, chatbotId, loadCatchUp]);
+
+  const lastReply = messages.filter(m => m.role === "assistant" && !m.isStreaming).length;
+  const replies = useRef(lastReply);
+  useEffect(() => {
+    if (lastReply > replies.current) setAnnouncement(S.announce.replied);
+    replies.current = lastReply;
+  }, [lastReply]);
+
+  const send = useCallback(
+    (text: string) => void stream.send(text, { context }),
+    [stream, context],
+  );
+
+  const answer = useCallback(
+    async (payload: AgentAnswerPayload) =>
+      stream.send(payload.message, {
+        questionId: payload.questionId,
+        answer: payload.answer,
+        context,
+      }),
+    [stream, context],
+  );
+
+  const onUndo = useCallback(
+    async (change: AssistantCopilotChange) => {
+      setNotice(null);
+      try {
+        await undoChange({ chatbotId, eventId: change.eventId }).unwrap();
+        dispatch(actions.markUndone({ chatbotId, eventId: change.eventId }));
+        onConfigChanged?.();
+      } catch {
+        setNotice(S.change.undoFailed);
+      }
+    },
+    [chatbotId, dispatch, onConfigChanged, undoChange],
+  );
+
+  const onConfirm = useCallback(
+    async (card: AssistantCopilotConfirmation, accept: boolean) => {
+      setNotice(null);
+      try {
+        const result = await answerConfirmation({
+          chatbotId,
+          confirmationId: card.id,
+          accept,
+        }).unwrap();
+        dispatch(
+          actions.settleConfirmation({
+            chatbotId,
+            confirmationId: card.id,
+            answer: accept ? "confirmed" : "declined",
+            change: result.change,
+          }),
+        );
+        if (result.change) {
+          setAnnouncement(S.announce.changed(result.change.summary));
+          onConfigChanged?.();
+        }
+      } catch {
+        setNotice(S.confirm.failed);
+      }
+    },
+    [answerConfirmation, chatbotId, dispatch, onConfigChanged],
+  );
+
+  const readOnly = thread.readOnly;
+  const busy = isStreaming || confirmState.isLoading || undoState.isLoading;
+
+  const renderExtras = (message: AssistantCopilotFeedItem) => (
+    <div className="flex flex-col gap-2">
+      {(message.changes ?? []).map(change => (
+        <ChangeCard key={change.eventId} change={change} onUndo={onUndo} busy={busy || readOnly} />
+      ))}
+      {(message.confirmations ?? []).map(card => (
+        <ConfirmCard
+          key={card.id}
+          card={card}
+          onAnswer={onConfirm}
+          busy={busy}
+          readOnly={readOnly}
+        />
+      ))}
+      {(message.tryIts ?? []).map(tryIt => (
+        <div key={tryIt.id} className="text-sm" data-testid="copilot-try-it">
+          <Button
+            kind="tertiary"
+            size="sm"
+            disabled={!onTryIt || readOnly}
+            onClick={() => onTryIt?.(tryIt.question)}
+            aria-describedby={`try-note-${tryIt.id}`}
+          >
+            {S.tryIt.button}: {tryIt.question}
+          </Button>
+          <p id={`try-note-${tryIt.id}`} className="text-typography-600">
+            {S.tryIt.note}
+          </p>
+        </div>
+      ))}
+      {(message.openSteps ?? []).map((step: AssistantCopilotOpenStep) => (
+        <Button
+          key={step.item}
+          kind="ghost"
+          size="sm"
+          disabled={!onOpenStep}
+          onClick={() => onOpenStep?.(step.item)}
+        >
+          {S.openStep}: {step.message}
+        </Button>
+      ))}
+      {message.role === "assistant" && !message.isStreaming && Boolean(message.receipt) && (
+        <AgentReceipt receipt={message.receipt} />
+      )}
+    </div>
+  );
+
+  return (
+    <section
+      className="flex h-full flex-col gap-3"
+      aria-label={S.title}
+      data-testid="assistant-copilot"
+    >
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold">{S.title}</h2>
+        <Button
+          kind="ghost"
+          size="sm"
+          disabled={catchUpState.isFetching}
+          onClick={() =>
+            void loadCatchUp(chatbotId)
+              .unwrap()
+              .then(setCatchUp)
+              .catch(() => setNotice(S.catchUp.failed))
+          }
+        >
+          {S.catchUp.button}
+        </Button>
+      </div>
+
+      {catchUp && (
+        <div
+          className="rounded border border-border-subtle-01 p-3 text-sm"
+          role="region"
+          aria-label={S.catchUp.heading}
+        >
+          <p className="font-medium">{S.catchUp.heading}</p>
+          <ul className="list-disc pl-4">
+            {catchUp.lines.map((line, index) => (
+              <li key={`${line.text}-${index}`}>{line.text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {notice && (
+        <InlineNotification
+          kind="warning"
+          lowContrast
+          title={notice}
+          onCloseButtonClick={() => setNotice(null)}
+        />
+      )}
+
+      <div
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
+        role="log"
+        aria-label={S.region}
+        aria-live="polite"
+        aria-relevant="additions"
+      >
+        {messages.length === 0 && <p className="text-typography-600">{S.empty}</p>}
+        {messages.map(message => (
+          <div key={message.id} className="flex flex-col gap-1">
+            {message.role === "user" && (
+              <p className="text-xs text-typography-600">{message.author ?? S.you}</p>
+            )}
+            {message.deleted ? (
+              <p className="text-sm italic text-typography-600">{S.deleted}</p>
+            ) : (
+              <ChatMessage
+                message={message}
+                onAnswerQuestion={answer}
+                onRetry={() => void stream.retry()}
+                disabled={busy || readOnly}
+                compactQuestions
+              />
+            )}
+            {renderExtras(message)}
+          </div>
+        ))}
+      </div>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
+
+      {readOnly ? (
+        <p className="text-sm text-typography-600">{S.readOnly}</p>
+      ) : (
+        <ChatComposer
+          onSend={send}
+          onStop={stream.stop}
+          isStreaming={isStreaming}
+          placeholder={S.placeholder}
+        />
+      )}
+    </section>
+  );
+};

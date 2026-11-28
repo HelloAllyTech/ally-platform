@@ -1,0 +1,217 @@
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+
+import type {
+  AgentQuestionEvent,
+  AssistantCopilotChange,
+  AssistantCopilotConfirmation,
+  AssistantCopilotFeedItem,
+  AssistantCopilotOpenStep,
+  AssistantCopilotServerMessage,
+  AssistantCopilotTryIt,
+} from "@types";
+
+/**
+ * The copilot thread on the client (book plan P4): one feed per assistant, keyed by chatbot id,
+ * so switching assistants never shows another's thread. The server holds the thread; this slice
+ * is what the panel draws between a hydrate and the next one, including the turn streaming now.
+ */
+export interface AssistantCopilotThreadState {
+  messages: AssistantCopilotFeedItem[];
+  isStreaming: boolean;
+  /** The id of the assistant bubble the current turn writes into. */
+  currentId: string | null;
+}
+
+export interface AssistantCopilotState {
+  threads: Record<string, AssistantCopilotThreadState>;
+}
+
+const initialState: AssistantCopilotState = { threads: {} };
+
+const empty = (): AssistantCopilotThreadState => ({
+  messages: [],
+  isStreaming: false,
+  currentId: null,
+});
+
+const threadOf = (state: AssistantCopilotState, chatbotId: string) => {
+  state.threads[chatbotId] ??= empty();
+  return state.threads[chatbotId];
+};
+
+const current = (thread: AssistantCopilotThreadState) =>
+  thread.messages.find(m => m.id === thread.currentId);
+
+/**
+ * Server rows as feed items. Answered question cards are locked with the answer that followed
+ * them, as on reload in every agent chat. Pure; exported for tests.
+ */
+export const mapCopilotRowsToFeed = (
+  rows: AssistantCopilotServerMessage[],
+): AssistantCopilotFeedItem[] => {
+  const safe = Array.isArray(rows) ? rows : [];
+  const answers = new Map<string, string>();
+  for (const row of safe) {
+    const match = /^\[answers question ([^\]]+)\]\s*(.*)$/s.exec(row.content ?? "");
+    if (row.role === "user" && match) answers.set(match[1], match[2]);
+  }
+  const feed: AssistantCopilotFeedItem[] = [];
+  for (const row of safe) {
+    const base = `srv_${row.id}`;
+    const text = (row.content ?? "").replace(/^\[answers question [^\]]+\]\s*/, "");
+    if (row.role === "user") {
+      feed.push({
+        id: base,
+        serverId: row.id,
+        role: "user",
+        content: row.deleted ? "" : text,
+        author: row.author,
+        deleted: row.deleted,
+      });
+      continue;
+    }
+    const questions: AgentQuestionEvent[] = Array.isArray(row.questions) ? row.questions : [];
+    feed.push({
+      id: base,
+      serverId: row.id,
+      role: "assistant",
+      content: row.deleted ? "" : (row.content ?? ""),
+      deleted: row.deleted,
+      isStreaming: row.streaming,
+      error: row.error?.message,
+      changes: row.changes ?? [],
+      confirmations: row.confirmations ?? [],
+      tryIts: row.tryIts ?? [],
+      openSteps: row.openSteps ?? [],
+      receipt: row.receipt,
+      ...(questions[0]
+        ? { question: questions[0], answeredWith: answers.get(questions[0].id) }
+        : {}),
+    });
+  }
+  return feed;
+};
+
+const slice = createSlice({
+  name: "assistantCopilot",
+  initialState,
+  reducers: {
+    hydrate(
+      state,
+      action: PayloadAction<{ chatbotId: string; rows: AssistantCopilotServerMessage[] }>,
+    ) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      if (thread.isStreaming) return;
+      thread.messages = mapCopilotRowsToFeed(action.payload.rows);
+    },
+    startTurn(
+      state,
+      action: PayloadAction<{
+        chatbotId: string;
+        userId: string | null;
+        assistantId: string;
+        text: string;
+        questionId?: string;
+      }>,
+    ) {
+      const { chatbotId, userId, assistantId, text, questionId } = action.payload;
+      const thread = threadOf(state, chatbotId);
+      if (questionId) {
+        const card = [...thread.messages].reverse().find(m => m.question?.id === questionId);
+        if (card) card.answeredWith = text;
+      }
+      if (userId) thread.messages.push({ id: userId, role: "user", content: text });
+      thread.messages.push({ id: assistantId, role: "assistant", content: "", isStreaming: true });
+      thread.isStreaming = true;
+      thread.currentId = assistantId;
+    },
+    appendText(state, action: PayloadAction<{ chatbotId: string; delta: string }>) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.content += action.payload.delta;
+    },
+    addToolNote(state, action: PayloadAction<{ chatbotId: string; note: string }>) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.toolNotes = [...(row.toolNotes ?? []), action.payload.note];
+    },
+    addQuestion(state, action: PayloadAction<{ chatbotId: string; question: AgentQuestionEvent }>) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.question = action.payload.question;
+    },
+    addChange(state, action: PayloadAction<{ chatbotId: string; change: AssistantCopilotChange }>) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.changes = [...(row.changes ?? []), action.payload.change];
+    },
+    addConfirmation(
+      state,
+      action: PayloadAction<{ chatbotId: string; confirmation: AssistantCopilotConfirmation }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.confirmations = [...(row.confirmations ?? []), action.payload.confirmation];
+    },
+    addTryIt(state, action: PayloadAction<{ chatbotId: string; tryIt: AssistantCopilotTryIt }>) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.tryIts = [...(row.tryIts ?? []), action.payload.tryIt];
+    },
+    addOpenStep(
+      state,
+      action: PayloadAction<{ chatbotId: string; step: AssistantCopilotOpenStep }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.openSteps = [...(row.openSteps ?? []), action.payload.step];
+    },
+    setReceipt(state, action: PayloadAction<{ chatbotId: string; receipt: unknown }>) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) row.receipt = action.payload.receipt;
+    },
+    failTurn(
+      state,
+      action: PayloadAction<{ chatbotId: string; message: string; retryable?: boolean }>,
+    ) {
+      const row = current(threadOf(state, action.payload.chatbotId));
+      if (row) {
+        row.error = action.payload.message;
+        row.retryable = action.payload.retryable;
+      }
+    },
+    endTurn(state, action: PayloadAction<{ chatbotId: string; interrupted?: boolean }>) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      const row = current(thread);
+      if (row) {
+        row.isStreaming = false;
+        if (action.payload.interrupted) row.interrupted = true;
+      }
+      thread.isStreaming = false;
+      thread.currentId = null;
+    },
+    settleConfirmation(
+      state,
+      action: PayloadAction<{
+        chatbotId: string;
+        confirmationId: string;
+        answer: "confirmed" | "declined";
+        change?: AssistantCopilotChange | null;
+      }>,
+    ) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      for (const message of thread.messages) {
+        const card = message.confirmations?.find(c => c.id === action.payload.confirmationId);
+        if (!card) continue;
+        card.answer = action.payload.answer;
+        if (action.payload.change) {
+          message.changes = [...(message.changes ?? []), action.payload.change];
+        }
+      }
+    },
+    markUndone(state, action: PayloadAction<{ chatbotId: string; eventId: string }>) {
+      const thread = threadOf(state, action.payload.chatbotId);
+      for (const message of thread.messages) {
+        for (const change of message.changes ?? []) {
+          if (change.eventId === action.payload.eventId) change.undone = true;
+        }
+      }
+    },
+  },
+});
+
+export const assistantCopilotActions = slice.actions;
+export default slice;

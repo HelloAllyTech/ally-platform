@@ -11,6 +11,7 @@ import {
   useSetBuildModeMutation,
 } from "@api";
 import type { BotTemplateCard, BuildMode, StartPath } from "@api";
+import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
 import { Button, Orb, SplitBuild } from "@components/v2";
 import type { TemplateAnswers } from "@types";
@@ -393,16 +394,33 @@ export const BuildScreen: React.FC<{
       ) : (
         <>
           <div hidden={currentMode !== "copilot"}>
-            <Copilot
-              copy={copy}
-              draftId={draftId}
-              canEdit={canEdit}
-              interview={startedPath === "interview"}
-              narration={narration}
-              suggestions={suggestions}
-              addAddress={sources.addAddress}
-              addFiles={sources.addFiles}
-            />
+            {(() => {
+              const browserCopilot = (
+                <Copilot
+                  copy={copy}
+                  draftId={draftId}
+                  canEdit={canEdit}
+                  interview={startedPath === "interview"}
+                  narration={narration}
+                  suggestions={suggestions}
+                  addAddress={sources.addAddress}
+                  addFiles={sources.addFiles}
+                />
+              );
+              // Book plan P4: the saved copilot replaces the browser-only one wherever the server
+              // has it switched on; while it is off (the default) the old Copilot stays.
+              return wc.chatbotId ? (
+                <AssistantCopilotPanel
+                  chatbotId={wc.chatbotId}
+                  context={{ screen: "build" }}
+                  onTryIt={question => bridge.ask(question)}
+                  onConfigChanged={refreshAll}
+                  fallback={browserCopilot}
+                />
+              ) : (
+                browserCopilot
+              );
+            })()}
           </div>
           <div hidden={currentMode !== "form"}>
             <DirectForm

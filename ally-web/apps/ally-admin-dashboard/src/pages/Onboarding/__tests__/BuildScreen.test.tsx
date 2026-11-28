@@ -98,6 +98,12 @@ vi.mock("@api", async importOriginal => ({
   useGetBotTemplatesQuery: () => ({ data: h.templates, isLoading: false, isError: false }),
   useGetTemplateCatalogueQuery: () => ({ data: USE_CASES, isLoading: false, isError: false }),
   useApplyDraftTemplateMutation: mutation(() => h.useCase),
+  // The saved copilot ships dark: off here, so the browser-only Copilot stays.
+  useGetAssistantCopilotThreadQuery: () => ({
+    data: { enabled: false, messages: [] },
+    isLoading: false,
+    isError: false,
+  }),
 }));
 vi.mock("../create/useDraftEvents", () => ({ useDraftEvents: () => undefined }));
 vi.mock("../DraftTestPane", () => ({

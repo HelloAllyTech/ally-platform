@@ -6403,6 +6403,55 @@ export const en = {
   // The shared agent chat (`components/agent-chat/`) — feed rows, question cards and the composer
   // that Builder, Course Copilot and the character interview all render. A feature whose wording
   // differs passes its own through the components' `strings` prop (see `characterInterview`).
+  // The assistant copilot (book plan P4). Copy is a first draft for the P0 design sessions.
+  assistantCopilot: {
+    title: "Copilot",
+    region: "Copilot conversation",
+    placeholder: "Ask the copilot, or tell it what to change…",
+    empty:
+      "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
+    readOnly: "You are reading this thread for a support case. You can't send messages.",
+    loading: "Loading the conversation…",
+    loadFailed: "The conversation didn't load. Try again.",
+    failed: "The copilot couldn't answer just now. Nothing was lost.",
+    you: "You",
+    copilot: "Copilot",
+    deleted: "Message deleted",
+    deleteMessage: "Delete message",
+    change: {
+      waiting: "Waiting to go live",
+      liveNow: "Applied",
+      undo: "Undo",
+      undone: "Undone",
+      undoFailed: "That couldn't be undone. It may have changed since.",
+      from: "Was",
+      to: "Now",
+    },
+    confirm: {
+      heading: (label: string) => `Change ${label.toLowerCase()}?`,
+      confirm: "Confirm",
+      decline: "Not now",
+      confirmed: "Confirmed",
+      declined: "Not changed",
+      failed: "That change couldn't be made.",
+    },
+    tryIt: {
+      button: "Try it",
+      note: "Sends this question to the test pane. Uses a little credit.",
+    },
+    openStep: "Open",
+    catchUp: {
+      button: "Catch me up",
+      heading: "Catch me up",
+      since: "Since you last looked",
+      nothing: "Nothing new since you last looked.",
+      failed: "The catch-up didn't load.",
+    },
+    announce: {
+      replied: "The copilot replied.",
+      changed: (summary: string) => `${summary}. Undo is available.`,
+    },
+  },
   agentChat: {
     chat: {
       placeholder: "Answer, or tell me something I haven't asked about…",

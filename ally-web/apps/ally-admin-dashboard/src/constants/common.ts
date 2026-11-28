@@ -1027,6 +1027,23 @@ export const ApiEndpoints = {
     EVAL_RUN_BY_ID: (id: string) => `/v1/builder/eval/runs/${id}`,
     EVAL_PROMPT_CANDIDATES: "/v1/builder/eval/prompt-candidates",
   },
+  // The assistant copilot (book plan P4): one saved thread per assistant.
+  ASSISTANT_COPILOT: {
+    THREAD: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot`,
+    // SSE — driven by useAssistantCopilotStream (fetch + getReader), not RTK Query.
+    STREAM: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/messages/stream`,
+    MESSAGE: (chatbotId: string, messageId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}`,
+    CONFIRMATION: (chatbotId: string, confirmationId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/confirmations/${confirmationId}`,
+    CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
+    HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
+    UNDO: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/undo`,
+    RESTORE: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/restore`,
+  },
   COURSE_COPILOT: {
     SESSIONS: "/v1/course-copilot/sessions",
     SESSION_BY_ID: (id: string) => `/v1/course-copilot/sessions/${id}`,
@@ -1875,6 +1892,9 @@ export const TAG_TYPES = {
   BUILDER_HISTORY: "builderHistory",
   BUILDER_RULES: "builderRules",
   BUILDER_THREAD: "builderThread",
+  // The assistant copilot. Also registered in baseApi.ts's `tagTypes`.
+  ASSISTANT_COPILOT_THREAD: "assistantCopilotThread",
+  ASSISTANT_CHANGE_HISTORY: "assistantChangeHistory",
   // Course Copilot. Also registered in baseApi.ts's `tagTypes`.
   COURSE_COPILOT_SESSIONS: "courseCopilotSessions",
   COURSE_COPILOT_SESSION: "courseCopilotSession",

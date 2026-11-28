@@ -11,11 +11,16 @@ export interface SplitBridge {
   /** The pane registers how it opens its list of them (null when it goes away). */
   setOpener: (open: (() => void) | null) => void;
   openUnanswered: () => void;
+  /** The pane registers how it asks a question (null when it goes away): the copilot's "Try it". */
+  setAsker: (ask: ((question: string) => void) | null) => void;
+  /** Ask the pane a question; false when no pane is listening. */
+  ask: (question: string) => boolean;
 }
 
 export const createSplitBridge = (): SplitBridge => {
   let unanswered = 0;
   let opener: (() => void) | null = null;
+  let asker: ((question: string) => void) | null = null;
   const listeners = new Set<() => void>();
   return {
     get: () => unanswered,
@@ -32,5 +37,13 @@ export const createSplitBridge = (): SplitBridge => {
       opener = open;
     },
     openUnanswered: () => opener?.(),
+    setAsker: ask => {
+      asker = ask;
+    },
+    ask: question => {
+      if (!asker) return false;
+      asker(question);
+      return true;
+    },
   };
 };

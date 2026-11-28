@@ -1,0 +1,155 @@
+import { AgentChatMessage, AgentQuestionEvent, AgentStructuredAnswer } from "./agentChat";
+
+/**
+ * The assistant copilot (book plan P4): one saved thread per assistant, on the server. Shapes
+ * mirror ally-be `src/assistant-copilot`.
+ */
+
+/** A change the copilot made, with what the toast and History need. */
+export interface AssistantCopilotChange {
+  eventId: string;
+  field: string;
+  label: string;
+  before: unknown;
+  after: unknown;
+  version?: string;
+  /** On a live assistant: waiting for Apply. */
+  staged: boolean;
+  costNote: string | null;
+  /** The change affects answers: offer "Try it". */
+  tryIt: boolean;
+  summary: string;
+  /** Set on the client after Undo. */
+  undone?: boolean;
+}
+
+/** A change the person must confirm (safety, access …). */
+export interface AssistantCopilotConfirmation {
+  id: string;
+  field: string;
+  label: string;
+  before: unknown;
+  after: unknown;
+  reason: string | null;
+  live: boolean;
+  answer?: "confirmed" | "declined";
+}
+
+export interface AssistantCopilotTryIt {
+  id: string;
+  question: string;
+  field: string | null;
+}
+
+export interface AssistantCopilotOpenStep {
+  item: string;
+  message: string;
+  done: boolean;
+}
+
+/** One row of the copilot feed. */
+export interface AssistantCopilotFeedItem extends AgentChatMessage {
+  /** Who wrote a person's message (C1). */
+  author?: string | null;
+  changes?: AssistantCopilotChange[];
+  confirmations?: AssistantCopilotConfirmation[];
+  tryIts?: AssistantCopilotTryIt[];
+  openSteps?: AssistantCopilotOpenStep[];
+  receipt?: unknown;
+  deleted?: boolean;
+  /** The server row id, once known (for delete). */
+  serverId?: string;
+}
+
+/** A transcript row as `GET v1/chatbots/:id/copilot` returns it. */
+export interface AssistantCopilotServerMessage {
+  id: string;
+  seq: number;
+  role: "user" | "assistant";
+  content: string | null;
+  author: string | null;
+  createdBy: number | null;
+  at: string;
+  deleted: boolean;
+  streaming: boolean;
+  questions: AgentQuestionEvent[];
+  confirmations: AssistantCopilotConfirmation[];
+  tryIts: AssistantCopilotTryIt[];
+  openSteps: AssistantCopilotOpenStep[];
+  changes: AssistantCopilotChange[];
+  receipt: unknown;
+  error: { code: string; message: string } | null;
+}
+
+export interface AssistantCopilotThread {
+  sessionId: string;
+  chatbotId: string;
+  enabled: boolean;
+  readOnly: boolean;
+  isAuthor: boolean;
+  costLocked: boolean;
+  firstVisit: boolean;
+  lastVisitAt: string | null;
+  messages: AssistantCopilotServerMessage[];
+}
+
+export interface AssistantCopilotCatchUpLine {
+  text: string;
+  source: { kind: "note" | "change" | "todo"; id: string } | null;
+}
+
+export interface AssistantCopilotCatchUp {
+  kind: "catch_up" | "since_last_visit";
+  lines: AssistantCopilotCatchUpLine[];
+  reused: boolean;
+  builtAt: string | null;
+}
+
+/** A row of the unified History (C7). */
+export interface AssistantChangeHistoryRow {
+  id: string;
+  at: string;
+  area: "setting" | "knowledge" | "activity" | "access";
+  origin: "form" | "copilot" | "upload" | "system";
+  actor: "person" | "copilot" | "system";
+  who: string | null;
+  field: string | null;
+  label: string | null;
+  before: unknown;
+  after: unknown;
+  summary: string;
+  reason: string | null;
+  costNote: string | null;
+  state: "live" | "waiting" | "discarded" | "applied";
+  badge: "live_now" | "waiting" | null;
+  undone: boolean;
+  action: "undo" | "restore" | null;
+}
+
+/** Where the person is when they ask (C2). */
+export interface AssistantCopilotContext {
+  screen?: string;
+  field?: string;
+}
+
+export interface AssistantCopilotSendOptions {
+  questionId?: string;
+  answer?: AgentStructuredAnswer;
+  context?: AssistantCopilotContext;
+}
+
+export type AssistantCopilotStreamEvent =
+  | { type: "token"; data: { delta: string } }
+  | { type: "tool_call"; data: { name: string; input: Record<string, unknown> } }
+  | { type: "tool_result"; data: { name: string; summary: string; ok?: boolean } }
+  | { type: "question"; data: AgentQuestionEvent }
+  | { type: "confirm"; data: AssistantCopilotConfirmation }
+  | { type: "change"; data: AssistantCopilotChange }
+  | { type: "try_it"; data: AssistantCopilotTryIt }
+  | { type: "open_step"; data: AssistantCopilotOpenStep }
+  | { type: "decision_note"; data: { id: string; text: string; reason: string | null } }
+  | { type: "catch_up"; data: AssistantCopilotCatchUp }
+  | { type: "receipt"; data: unknown }
+  | { type: "error"; data: { code: string; message: string } }
+  | { type: "ping"; data: { at: number } }
+  | { type: "done"; data: { messageSeq: number | null; messageId?: string } };
