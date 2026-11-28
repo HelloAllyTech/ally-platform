@@ -1,5 +1,7 @@
 # UX2: new and changed wording, for one approval
 
+> **Approved 29 Nov 2026 (Shehbaz):** every text in this file, stop 1 of the UX2 brief.
+
 Every line an owner or a person can see that UX2 adds or changes (stop 1 in `chunk-ux2.md`).
 "Was" is the text it replaces; blank means new. The same lines are in `ONBOARDING-COPY.md` §32,
 which the copy tests check against.
@@ -351,3 +353,13 @@ Under Your answers, for an answer that describes shifts, slots, tables or classe
 | Buttons | Add these {n} · Add this one · Adding… · Not now |
 | Nothing made | We couldn't turn this into {list}. It's kept in What it knows, and you can add them yourself. |
 | Error | That didn't work. Try again. |
+
+## Moment of proof in Try it (§7), added after the 29 Nov approval
+
+Shown once per assistant, the first time Try it answers from the owner's own sources.
+
+| Where | Text |
+|---|---|
+| Highlight | It answered from page {page} of {title}. · It answered from {title}. |
+| After it | That's your own information at work. |
+| Button | OK |

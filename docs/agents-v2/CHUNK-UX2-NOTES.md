@@ -271,10 +271,22 @@ full block for helplines and on error screens, never hidden. Building it.
   Sat 5 Dec 9:00 (time guessed), kitchen every day 30 Nov–6 Dec 10:30, pickups Sat 5 and Sun 6
   9:00 (time guessed). Nothing left over.
 
-**Needs a decision (not changed): "copied into every row".** The brief says an answer goes only
+**Decided (29 Nov, Shehbaz): (a) keep it.** "Copied into every row": The brief says an answer goes only
 into the rows it applies to. Today, when an answer for a per-entry detail (Ways to give → Tax
 exemption, Services → Documents to bring) names no entry, it is copied into every row. That is
 deliberate and pinned by an existing test (TF1 N-4, "falls back to the whole text when it names no
 service"), and right when it does apply to all ("A photo ID" for every service). Options: (a) keep
 it; (b) never copy, keep it only as a fact; (c) copy only into rows made from the owner's answers,
 never into samples. Recommend (c).
+
+
+## Stop 1 decision (29 Nov, Shehbaz): all new texts approved
+
+Every text in `TEXTS-UX2.md` as of commit ed22f9886 is approved. The `// COPY: needs approval`
+markers in code stay until the texts move into the approved copy deck.
+
+## Moment of proof (§7)
+
+Try it: the first answer from the owner's own sources shows "It answered from page 2 of
+Ghar-Ki-Roti.pdf. That's your own information at work." once per assistant (remembered in the
+browser). These three lines came after the texts approval; listed at the end of TEXTS-UX2.
