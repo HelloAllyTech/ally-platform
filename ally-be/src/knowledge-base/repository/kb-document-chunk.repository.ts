@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, In, Not, Repository } from 'typeorm';
 import { KbDocumentChunk } from '../entity/kb-document-chunk.entity';
-import { KbChunkUploadStatus } from '../enum/knowledge-base.enum';
+import { KbChunkState, KbChunkUploadStatus } from '../enum/knowledge-base.enum';
 
 @Injectable()
 export class KbDocumentChunkRepository extends Repository<KbDocumentChunk> {
@@ -70,6 +70,38 @@ export class KbDocumentChunkRepository extends Repository<KbDocumentChunk> {
         uploadStatus: KbChunkUploadStatus.SUCCESS,
       },
     });
+  }
+
+  /**
+   * Assistant book (K3 re-reading, D2): after a re-cut writes `newVersion`, a new passage whose
+   * text is the same as one an author already edited or deleted keeps that decision, instead of
+   * the original text coming back beside the edit. Matched by `text_hash` on the document's
+   * other versions. Returns how many rows it carried over.
+   */
+  async carryOverHandChanges(
+    documentId: string,
+    newVersion: number,
+  ): Promise<number> {
+    const result: [unknown, number] | unknown[] = await this.query(
+      `UPDATE kb_document_chunks n
+          SET state = o.state, superseded_by = o.superseded_by
+         FROM kb_document_chunks o
+        WHERE n.document_id = $1 AND n.chunk_version = $2
+          AND o.document_id = $1 AND o.chunk_version <> $2
+          AND o.text_hash = n.text_hash
+          AND o.state IN ($3, $4)
+          AND n.state = $5`,
+      [
+        documentId,
+        newVersion,
+        KbChunkState.SUPERSEDED,
+        KbChunkState.DELETED,
+        KbChunkState.LIVE,
+      ],
+    );
+    return Array.isArray(result) && typeof result[1] === 'number'
+      ? result[1]
+      : 0;
   }
 
   /**

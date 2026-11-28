@@ -94,6 +94,9 @@ export const ENDPOINT_USAGE_KIND: Record<string, UsageKind | 'run'> = {
   'api/v1/checkup/questions': UsageKind.CHECKUP,
   'api/v1/checkup/grade': UsageKind.JUDGE,
   'api/v1/knowledge-chunks/bulk-upsert': UsageKind.INDEXING,
+  // Assistant book (P2): the owner's knowledge search embeds the query. Recorded as indexing,
+  // the owner-side knowledge kind (D3 reuses kinds rather than adding one).
+  'api/v1/knowledge-chunks/search': UsageKind.INDEXING,
 };
 
 const ENDPOINT_KEYS = Object.keys(ENDPOINT_USAGE_KIND).sort(

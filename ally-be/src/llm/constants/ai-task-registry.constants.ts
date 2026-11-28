@@ -2712,18 +2712,38 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      "An assistant's uploaded file or crawled page is read for indexing (assistants stage 5)",
+      "An assistant's uploaded file or crawled page is read for indexing (assistants stage 5), or any source is chaptered into a knowledge book (assistant book P2)",
     detail:
       'One call per read of a document whose text is new or changed: lists names of private individuals in the first ' +
       '12,000 characters, after a free regex pass for phones, emails and ID numbers. Any finding holds the document at ' +
       "`needs_review` until the owner approves or excludes it; nothing is indexed meanwhile. Not run for the builder's own " +
       'typed text (Owner notes, learned facts, pasted text with no source address), Ally template knowledge, approved ' +
       'unchanged text, or with ASSISTANT_KNOWLEDGE_PII_REVIEW_ENABLED=false. A failed call is logged ' +
-      'and the regex result alone decides. KnowledgeReviewService.',
+      'and the regex result alone decides. Assistant book (P2): also run once per chaptered document, typed text ' +
+      'included, to mask names before the chaptering model and to refuse a title carrying one. KnowledgeReviewService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-4o-mini',
     configuredBy: 'LLM_FAST_MODEL (tier default)',
+  },
+  {
+    id: 'knowledge-book-chaptering',
+    task: LlmTask.KNOWLEDGE_BOOK_CHAPTERING,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A source is read into an assistant that has the knowledge book on (assistant book P2: upload, crawl, paste or re-sync)',
+    detail:
+      'One call per document (per 40 passages on long ones, a retry when over 10% of passages are left out): names ' +
+      "and describes chapters in the document's language, reusing the book's existing chapter map. Input is masked " +
+      '(regex patterns plus the names scan) and passages are cut to 500 characters. Code assigns every passage, merges ' +
+      'small chapters and refuses titles carrying personal data. Not run without the per-assistant knowledge_book ' +
+      'flag. A failed call files the document under one chapter. KbChapteringService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'knowledge_book_chaptering_system',
   },
   {
     id: 'knowledge-conflict-judge',

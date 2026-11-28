@@ -84,6 +84,12 @@ export enum KbDocumentSourceType {
   DOCX = 'docx',
   EPUB = 'epub',
   URL = 'url',
+  /**
+   * Assistant book (P2): the assistant's "typed by hand" source. One per assistant; it holds the
+   * chunks an author typed and the edits of other chunks. Re-chunking never touches it: it has no
+   * text to re-cut, so `KbIngestService.run` skips it.
+   */
+  MANUAL = 'manual',
 }
 
 /**
@@ -119,6 +125,41 @@ export enum KbDocumentStatus {
 export enum KbChunkUploadStatus {
   PENDING = 'pending',
   SUCCESS = 'success',
+  FAILED = 'failed',
+  /** Assistant book (X3): saved, waiting for credits to be indexed. The retry sweep picks it up. */
+  PAUSED = 'paused',
+}
+
+/** Assistant book (P2): where a chunk's text came from. */
+export enum KbChunkOrigin {
+  /** Cut from a source by the chunker. */
+  SYSTEM = 'system',
+  /** Typed by hand by an author. */
+  AUTHOR = 'author',
+  /** A hand edit of another chunk; that chunk is superseded by this one. */
+  EDITED = 'edited',
+}
+
+/**
+ * Assistant book (P2): whether a chunk row answers. Only LIVE rows are indexed or searched. The
+ * other rows stay so a recorded citation still resolves to the words that were quoted.
+ */
+export enum KbChunkState {
+  LIVE = 'live',
+  /** Replaced by an edit (`superseded_by`). */
+  SUPERSEDED = 'superseded',
+  /** Deleted by hand. */
+  DELETED = 'deleted',
+  /** Website footer or navigation, repeated across the assistant's pages: not an answer. */
+  BOILERPLATE = 'boilerplate',
+}
+
+/** Assistant book (K1, K3): the plain step a person sees while a source is read. */
+export enum KbIngestStep {
+  READING = 'reading',
+  CHAPTERING = 'chaptering',
+  INDEXING = 'indexing',
+  READY = 'ready',
   FAILED = 'failed',
 }
 

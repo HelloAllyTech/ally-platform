@@ -24,6 +24,12 @@ import { KbIngestService } from './service/kb-ingest.service';
 import { KnowledgeBaseService } from './service/knowledge-base.service';
 import { LlmAgentModule } from '../llm-agent/llm-agent.module';
 import { KnowledgeReviewService } from './privacy/knowledge-review.service';
+import { KbChapter } from './entity/kb-chapter.entity';
+import { KbChangeEvent } from './entity/kb-change-event.entity';
+import { KbChapteringService } from './book/kb-chaptering.service';
+import { KbChangeLogService } from './book/kb-change-log.service';
+import { KbBookService } from './book/kb-book.service';
+import { PromptModule } from '../prompt/prompt.module';
 
 /**
  * The knowledge corpora — the WhatsApp Q&A bot's, and the character library's.
@@ -44,6 +50,9 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
       KbRetrievalJudgment,
       KbRetrievalPassageJudgment,
       KbDocumentTenant,
+      // Assistant book (P2).
+      KbChapter,
+      KbChangeEvent,
       // Registered for one existence check when a document is targeted at organisations —
       // cheaper than importing the tenant module, which would couple two modules that
       // otherwise share nothing.
@@ -53,6 +62,8 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
     AiModule,
     // Stage 5: the personal-data names scan.
     LlmAgentModule,
+    // Assistant book (P2): the chaptering prompt from the Skills Store.
+    PromptModule,
   ],
   controllers: [KnowledgeBaseController],
   providers: [
@@ -66,6 +77,9 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
     KbIngestConsumer,
     KbIngestDlqConsumer,
     KnowledgeReviewService,
+    KbChapteringService,
+    KbChangeLogService,
+    KbBookService,
   ],
   // KbIngestService: onboarding (chunk 20a) reads an upload's pages for "What we learned".
   exports: [
@@ -75,6 +89,8 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
     // Stage 5: the owner's approve/exclude endpoints on a chatbot.
     KnowledgeReviewService,
     KbIngestProducer,
+    // Assistant book (P2): the chatbot module's knowledge-book routes.
+    KbBookService,
   ],
 })
 export class KnowledgeBaseModule {}

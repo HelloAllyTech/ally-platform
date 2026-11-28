@@ -111,6 +111,13 @@ export class Chatbot extends BaseWithoutTenantEntity {
   /** Assistants stage 5 (copy, not share): the chatbot this one was duplicated from. */
   @Column({ type: 'uuid', name: 'copied_from_chatbot_id', nullable: true })
   copiedFromChatbotId?: string | null;
+
+  /**
+   * Assistant book (P2): knowledge as Assistant → Chapters → Chunks, with chapter-titled
+   * embeddings, hand editing and search. Off by default; set per assistant while it is dark.
+   */
+  @Column({ name: 'knowledge_book', type: 'boolean', default: false })
+  knowledgeBook!: boolean;
 }
 
 /** The owner's change of an assistant's safety pack (Q3-fast Part 1). */

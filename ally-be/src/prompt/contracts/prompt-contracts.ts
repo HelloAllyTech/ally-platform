@@ -2346,3 +2346,17 @@ export const BLOG_REVIEW_SKILL = definePrompt(
     runtimes: ['ally-be'],
   },
 );
+
+/** src/prompts/knowledge_book/chaptering_system.txt */
+export const KNOWLEDGE_BOOK_CHAPTERING_SYSTEM = definePrompt(
+  'knowledge_book_chaptering_system',
+  { language: 'required', existing_chapters: 'optional' },
+  {
+    name: 'Knowledge book - Chaptering',
+    description:
+      "Names and describes the chapters of one document added to an assistant's knowledge book, reusing the book's existing chapters where they fit. Code assigns every passage and checks titles carry no personal details.",
+    category: 'Knowledge',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);

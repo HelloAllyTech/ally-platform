@@ -277,6 +277,30 @@ export class LimitsService {
     return { ok: false, paused: true, reason };
   }
 
+  /**
+   * Assistant book (K7): may an owner-side lookup that costs a model call run now? A plain
+   * yes or no, for work that has a free fallback (search falls back to exact words): nothing is
+   * paused or counted. Credits off: yes. A ledger error: no (the fallback is free).
+   */
+  async ownerCanSpend(input: {
+    chatbotId: string;
+    creatorUserId: number | null | undefined;
+  }): Promise<boolean> {
+    if (!(await this.creditsOn().catch(() => true))) return true;
+    try {
+      const ledger = this.ledger!;
+      const accountId = await ledger.builderPayer({
+        chatbotId: input.chatbotId,
+        draftId: null,
+        creatorUserId: input.creatorUserId,
+      });
+      if (!accountId || (await ledger.feedBlocksSpend())) return false;
+      return (await ledger.freeBalanceOf(accountId)) > 0;
+    } catch {
+      return false;
+    }
+  }
+
   /** Resume a paused background job kind once its builder has credits again (the ledger's sweep). */
   onResume(kind: string, handler: (job: PausedJob) => Promise<void>): void {
     this.ledger?.registerResumer(kind, handler);
