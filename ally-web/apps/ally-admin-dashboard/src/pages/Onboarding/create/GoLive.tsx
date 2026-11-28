@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import {
   useAcceptSafetyTermsMutation,
   useGetAccessListQuery,
+  useGetBotPageQuery,
   useGetGoLiveChecklistQuery,
   useGetSafetyTermsQuery,
   usePublishBotDraftMutation,
@@ -18,6 +19,10 @@ import { SAFETY_PRIVACY_COPY } from "../../AssistantHome/copy/safetyPrivacy";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
 import { AudienceAgeField, HumanContactField } from "../../AssistantHome/safety/SafetyFields";
 import { useSafetySettings } from "../../AssistantHome/safety/useSafetySettings";
+import { copyToClipboard } from "../../WhatsAppBot/shared";
+import { Qr } from "../screens/Live";
+
+import "./turnedOn.css";
 
 import type { FieldCommon } from "./Fields";
 import type { PublishResult } from "../types";
@@ -195,6 +200,10 @@ export const GoLiveSection: React.FC<{
   const [ask, setAsk] = useState<{ message: string; belowGate: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  // UX2 (§7): on a revisit, the link comes from the saved page.
+  const { data: page } = useGetBotPageQuery(chatbotId ?? "", { skip: !chatbotId || !live });
+  const pageLink = link ?? (page?.saved ? page.link : null);
   const [budget, setBudget] = useState<PublishResult["budget"]>(null);
   const [missing, setMissing] = useState<Missing>({});
   const safety = useSafetySettings(chatbotId ?? "");
@@ -283,27 +292,68 @@ export const GoLiveSection: React.FC<{
       {live ? (
         // UX2 (P12): one calm message, not three. Who can use it, what it costs (nothing), and how
         // changes reach people from now on.
-        <div className="ally-build__live" role="status" data-testid="golive-on">
-          <p className="ally-body">
+        <div className="ally-build__live ally-on" role="status" data-testid="golive-on">
+          <p className="ally-body ally-on__lead">
+            <span className="ally-on__tick" aria-hidden="true">
+              ✓
+            </span>
             <strong>{G.live}</strong>{" "}
-            {accessList.data && accessList.data.length > 0 ? G.liveWhoAdded : G.liveWho}{" "}
-            {accessList.data && accessList.data.length === 0 && (
-              <a className="ally-link" href="#build-access" data-testid="golive-add-people">
-                {G.addPeople}
-              </a>
-            )}
+            {accessList.data && accessList.data.length > 0 ? G.liveWhoAdded : G.liveWho}
           </p>
+          {pageLink && (
+            <div className="ally-on__share" data-testid="golive-share">
+              <div className="ally-on__qr">
+                <Qr link={pageLink} />
+              </div>
+              <div className="ally-on__link">
+                <p className="ally-small ally-on__label">{G.linkTitle}</p>
+                <a
+                  className="ally-link ally-on__url"
+                  href={pageLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="golive-link"
+                >
+                  {pageLink}
+                </a>
+                <div className="ally-on__actions">
+                  <Button
+                    variant="primary"
+                    onClick={() =>
+                      void copyToClipboard(pageLink).then(() => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 2000);
+                      })
+                    }
+                  >
+                    {copied ? G.copied : G.copyLink}
+                  </Button>
+                  <a className="ally-link" href={pageLink} target="_blank" rel="noreferrer">
+                    {G.link}
+                  </a>
+                </div>
+                <p className="ally-small ally-muted">{G.qrHint}</p>
+              </div>
+            </div>
+          )}
+          <div className="ally-on__next" data-testid="golive-next">
+            <p className="ally-small ally-on__label">{G.nextTitle}</p>
+            {accessList.data && accessList.data.length === 0 ? (
+              <p className="ally-body">
+                <a className="ally-link" href="#build-access" data-testid="golive-add-people">
+                  {G.nextAddPeople}
+                </a>
+              </p>
+            ) : (
+              <p className="ally-body">{G.nextSendLink}</p>
+            )}
+          </div>
           {budget && (
             <p className="ally-small" data-testid="golive-budget">
               {budget.setAsideUsd > 0 ? TF1_COPY.goLive.budgetAdded : TF1_COPY.goLive.budgetNone}
             </p>
           )}
-          <p className="ally-small">{G.liveDraft}</p>
-          {link && (
-            <a className="ally-link" href={link} target="_blank" rel="noreferrer">
-              {G.link}
-            </a>
-          )}
+          <p className="ally-small ally-muted">{G.liveDraft}</p>
         </div>
       ) : null}
       {live ? null : (

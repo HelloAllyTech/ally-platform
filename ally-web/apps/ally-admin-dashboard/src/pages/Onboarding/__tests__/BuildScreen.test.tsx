@@ -86,6 +86,7 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotDocumentsQuery: () => ({ data: [], refetch: vi.fn() }),
   useGetGoLiveChecklistQuery: () => ({ data: undefined, isError: true, refetch: vi.fn() }),
   useGetAccessListQuery: () => ({ data: undefined }),
+  useGetBotPageQuery: () => ({ data: undefined }),
   useGetSafetyTermsQuery: () => ({ data: undefined }),
   useGetChatbotSettingsQuery: () => ({ data: { overrides: {} }, isError: false }),
   useUpdateChatbotSettingsMutation: mutation(() => vi.fn()),

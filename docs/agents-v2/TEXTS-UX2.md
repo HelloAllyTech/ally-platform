@@ -283,3 +283,14 @@ The home's header shows the assistant's initial in the organisation's colour, it
 | Inbox tab, green dot (read aloud and on hover) | {n} chatting now |
 | Share → WhatsApp, link to its chats | See WhatsApp chats ({n}) |
 | …after it, when someone wrote in the last 15 minutes | · {n} live now |
+
+## Turned on (§7, moments of proof)
+
+| Where | Text |
+|---|---|
+| Above the link | Its link |
+| Button | Copy link · Copied |
+| Under the QR code | People can scan this with their phone camera. |
+| Next step heading | Next |
+| Next step, nobody added yet (a link to the access list) | Add the people who may use it. |
+| Next step, people added | Send them the link, or show them the QR code. |

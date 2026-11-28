@@ -18,6 +18,7 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetGoLiveChecklistQuery: () => ({ data: h.checklist, refetch: vi.fn() }),
   useGetAccessListQuery: () => ({ data: h.list }),
+  useGetBotPageQuery: () => ({ data: undefined }),
   useGetSafetyTermsQuery: () => ({ data: undefined }),
   useGetChatbotSettingsQuery: () => ({ data: { overrides: {} }, isError: false }),
   useUpdateChatbotSettingsMutation: () => [vi.fn(), { isLoading: false }],
@@ -151,6 +152,14 @@ describe("GoLiveSection", () => {
     expect(on.textContent).not.toMatch(/\$|customers/);
     expect(screen.getByTestId("golive-add-people").getAttribute("href")).toBe("#build-access");
     expect(screen.queryByTestId("golive-nobody-yet")).toBeNull();
+    // UX2 (§7): the link, its QR and Copy, and one next step.
+    expect(screen.getByTestId("golive-link").getAttribute("href")).toBe(
+      "https://ally.example/chat/x",
+    );
+    expect(screen.getByRole("button", { name: BUILD_COPY.goLive.copyLink })).toBeTruthy();
+    expect(screen.getByTestId("golive-next").textContent).toContain(
+      BUILD_COPY.goLive.nextAddPeople,
+    );
   });
 
   // TF1 S2: it went live into "answers nobody" without a word about the budget.
