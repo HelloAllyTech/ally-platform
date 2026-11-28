@@ -462,6 +462,7 @@ export class PmAgentFilingService {
         detail: {
           stage: view?.stage ?? null,
           shownStage: view?.shownStage ?? null,
+          ideaStage: view?.ideaStage ?? null,
           deleted: view ? view.deleted : true,
         },
       },

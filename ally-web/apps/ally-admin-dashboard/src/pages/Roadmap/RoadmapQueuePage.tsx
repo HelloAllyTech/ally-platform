@@ -49,6 +49,7 @@ import { queueKeyAction, stepSelection } from "./utils/keyboard";
 import { ROADMAP_PREF_KEYS, readPref, writePref } from "./utils/prefs";
 import {
   DEFAULT_VIEWS,
+  BEFORE_BUILDING,
   DEFAULT_VIEW_IDS,
   DefaultViewId,
   QueueFilters,
@@ -104,11 +105,11 @@ export const RoadmapQueuePage: React.FC = () => {
   const currentSort: RoadmapQueueSort =
     chosenSort ?? defaultSortFor(state.savedViewId ? "saved" : state.view);
   const queryState = useMemo(() => ({ ...state, sort: chosenSort }), [state, chosenSort]);
-  // To do is where an Owner triages: its own list and tools, on a default view only.
+  // Before building is where an Owner triages: its own list and tools, on a default view only.
   const triageMode = state.view === "todo" && !state.savedViewId && !!can.review;
 
   const [cursor, setCursor] = useState<string | undefined>();
-  // To do shows the whole Backlog (the triage list has no pages), the rest a page at a time.
+  // Before building shows every idea in it (the triage list has no pages), the rest a page at a time.
   const baseQuery = useMemo(
     () => ({ ...toItemsQuery(queryState), ...(triageMode ? { limit: "200" } : {}) }),
     [queryState, triageMode],
@@ -119,8 +120,11 @@ export const RoadmapQueuePage: React.FC = () => {
   const { data, currentData, isLoading, isFetching, isError, refetch } =
     useGetRoadmapItemsQuery(query);
 
-  // The To do count on its tab: how many ideas are in the Backlog.
-  const { data: backlog } = useGetRoadmapItemsQuery({ view: "all", stage: "backlog" });
+  // The count on the Before building tab: Drafted, Planning and Planned ideas (US-01).
+  const { data: backlog } = useGetRoadmapItemsQuery({
+    view: "all",
+    stage: BEFORE_BUILDING.join(","),
+  });
   const todoCount = backlog && "total" in backlog ? backlog.total : undefined;
 
   const rows = useMemo(() => rowsOfItemsResponse(data), [data]);

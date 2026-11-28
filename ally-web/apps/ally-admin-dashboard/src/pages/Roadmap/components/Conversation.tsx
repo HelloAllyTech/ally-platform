@@ -26,7 +26,13 @@ import { PlanComposer } from "../session/PlanComposer";
 import { QuestionCard } from "../session/QuestionCard";
 import { commentAnchors, isPlanPost, planStartFeedIndex } from "../session/sessionFeed";
 import { useSessionAnswers } from "../session/useSessionAnswers";
-import { personLabel, shortDate, stageWord, timelineAnchors, timelineLabel } from "../utils/copy";
+import {
+  ideaStageWord,
+  personLabel,
+  shortDate,
+  timelineAnchors,
+  timelineLabel,
+} from "../utils/copy";
 
 const noop = () => undefined;
 
@@ -163,7 +169,7 @@ export const Conversation: React.FC<ConversationProps> = ({
       return at ? new Date(at).getTime() >= stageSince : false;
     });
   }, [feed, meta, stageSince, item.shownStage]);
-  const currentMarker = copy.phaseMarker(stageWord(item.shownStage), shortDate(item.stageSince));
+  const currentMarker = copy.phaseMarker(ideaStageWord(item), shortDate(item.stageSince));
   const submittedMarker = copy.phases.submitted(item.author?.name ?? copy.unknownPerson);
 
   // The idea's one history (lifecycle 2026-11-18): each milestone is a dated marker placed by

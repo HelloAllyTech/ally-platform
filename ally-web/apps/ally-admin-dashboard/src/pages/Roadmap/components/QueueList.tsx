@@ -10,13 +10,13 @@ import type {
   RoadmapItemRow,
   RoadmapItemsResponse,
   RoadmapQueueView,
-  RoadmapSimpleStage,
+  RoadmapIdeaStage,
 } from "@types";
 
 import { NewIdeaButton } from "./NewIdeaButton";
 import { QueueRow, QueueRowActions } from "./QueueRow";
 import { motionTransition, popVariants, useReducedMotionPreference } from "../../../motion";
-import { simpleStageOfShown } from "../utils/copy";
+import { ideaStageOf } from "../utils/copy";
 import { DisplayRow, freezeOrder, liveRows } from "../utils/frozenOrder";
 
 /** A titled group of rows. `key` doubles as the copy key in en.roadmapV2.sections / stages. */
@@ -28,7 +28,15 @@ export interface QueueSection {
 
 const FOR_YOU_SECTIONS = ["needsYou", "yourIdeas", "recentlyShipped"];
 const TRIAGE_SECTIONS = ["backlog"];
-const LEADING_STAGE_ORDER: RoadmapSimpleStage[] = ["being_built", "shipped", "backlog", "declined"];
+/** Leading (ideas I build), grouped by the one stage (US-01). */
+const LEADING_STAGE_ORDER: RoadmapIdeaStage[] = [
+  "building",
+  "planned",
+  "planning",
+  "released",
+  "drafted",
+  "not_pursuing",
+];
 
 /**
  * The response as sections (§4.3): For you and To triage come in the server's own sections, in a
@@ -56,7 +64,7 @@ export const sectionsFor = (
     return LEADING_STAGE_ORDER.map(stage => ({
       key: stage,
       label: copy.stages[stage],
-      rows: rows.filter(row => (row.stage ?? simpleStageOfShown(row.shownStage)) === stage),
+      rows: rows.filter(row => ideaStageOf(row) === stage),
     })).filter(section => section.rows.length > 0);
   }
   if (view === "to-triage") return [{ key: "backlog", label: copy.sections.backlog, rows }];

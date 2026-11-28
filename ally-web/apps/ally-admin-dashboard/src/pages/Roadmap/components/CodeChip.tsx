@@ -7,7 +7,7 @@ import { useGetRoadmapItemQuery } from "@api";
 import { ROUTES, en } from "@constants";
 
 import { motionTransition, popVariants, useReducedMotionPreference } from "../../../motion";
-import { stageWord } from "../utils/copy";
+import { ideaStageWord } from "../utils/copy";
 
 /** An idea code written in prose: OPP-388. */
 export const IDEA_CODE_RE = /\bOPP-\d+\b/g;
@@ -69,7 +69,7 @@ export const CodeChip: React.FC<{ code: string }> = ({ code }) => {
           >
             <span className="block font-semibold text-typography-primary">{data.title}</span>
             <span className="block text-typography-secondary">
-              {stageWord(data.shownStage)}
+              {ideaStageWord(data)}
               {data.lead?.name ? ` · ${en.roadmapV2.people.leads(data.lead.name)}` : ""}
             </span>
           </motion.span>

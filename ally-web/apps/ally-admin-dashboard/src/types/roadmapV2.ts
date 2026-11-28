@@ -18,8 +18,21 @@ export type RoadmapShownStage =
   | "declined"
   | "closed";
 
-/** The stage in five words: what rows, filters and the tracker say. `shownStage` keeps the detail. */
+/** The older five-value stage. Still sent for the previous bundle; read `ideaStage` instead. */
 export type RoadmapSimpleStage = "draft" | "backlog" | "being_built" | "shipped" | "declined";
+
+/**
+ * The one stage every surface shows (US-01): Rough idea, Drafted, Planning, Planned, Building,
+ * Released, Not pursuing. The server derives it; `shownStage` and `statusParts` keep the detail.
+ */
+export type RoadmapIdeaStage =
+  | "rough_idea"
+  | "drafted"
+  | "planning"
+  | "planned"
+  | "building"
+  | "released"
+  | "not_pursuing";
 
 export type RoadmapWatchLevel = "all" | "milestones" | "none";
 
@@ -204,8 +217,10 @@ export interface RoadmapItemRow {
   code: string;
   title: string;
   shownStage: RoadmapShownStage;
-  /** Draft, Backlog, Being built, Shipped or Declined. */
+  /** The older five-value stage; rows, filters and the stepper read `ideaStage`. */
   stage: RoadmapSimpleStage;
+  /** The one stage shown (US-01). Older servers omit it; `ideaStageOf` derives it then. */
+  ideaStage?: RoadmapIdeaStage;
   statusParts: RoadmapStatusParts | Record<string, unknown>;
   author: RoadmapPersonRef;
   /** Where the idea came from: staff, consumer, pm_agent, debrief or migrated_builder_session. */

@@ -268,6 +268,13 @@ export interface PmRoadmapDelivery {
   code: string | null;
   /** The roadmap stage: new | prioritised | released | archived; null when unreadable. */
   stage: string | null;
+  /** The finer stage the Roadmap shows (submitted … closed); null when unreadable. */
+  shownStage?: string | null;
+  /**
+   * The one stage word the Roadmap shows (US-01): rough_idea | drafted | planning | planned |
+   * building | released | not_pursuing. What the Tracking stepper and label read.
+   */
+  ideaStage?: string | null;
   /** Removed from the roadmap (soft-deleted). */
   removed: boolean;
 }

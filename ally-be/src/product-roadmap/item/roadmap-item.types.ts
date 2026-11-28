@@ -1,5 +1,6 @@
 import type {
   ItemStatusParts,
+  IdeaStage,
   ShownStage,
   SimpleStage,
 } from 'src/product-planning/util/plan-stage.util';
@@ -85,8 +86,13 @@ export interface ItemRow {
   code: string;
   title: string;
   shownStage: ShownStage;
-  /** The stage in five words (Draft, Backlog, Being built, Shipped, Declined): what rows, filters and the tracker say. */
+  /** The older five-value stage. Kept on the wire for the deployed bundle; new surfaces read `ideaStage`. */
   stage: SimpleStage;
+  /**
+   * The one stage every surface shows (US-01): Rough idea, Drafted, Planning, Planned, Building,
+   * Released or Not pursuing. Rows, filters, tabs and the stepper read this.
+   */
+  ideaStage: IdeaStage;
   statusParts: ItemStatusParts;
   author: PersonRef;
   /** Where the idea came from (US-51): staff | consumer | pm_agent | debrief | migrated_builder_session. */

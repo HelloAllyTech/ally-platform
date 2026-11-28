@@ -249,27 +249,14 @@ export const copy = {
       other: "Not pursued and other",
     },
     emptyGroup: "Nothing here.",
-    steps: ["Accepted", "Drafted", "Planning", "Building", "Released"],
+    /** The stepper's first step; the rest are the Roadmap's own stage words (en.roadmapV2.stages). */
+    filingStep: "Filing",
     stepsLabel: "Roadmap progress",
     notPursuing: "Not pursuing",
     notPursuingLabel: "The Roadmap is not pursuing this idea",
-    // The stage the Roadmap shows (its words), then the old opportunity stages for an older backend.
-    stage: {
-      submitted: "Drafted, awaiting review",
-      accepted: "Planning",
-      planning: "Planning",
-      building: "Building",
-      shipped: "Released",
-      declined: "Not pursuing",
-      closed: "Not pursuing",
-      new: "Drafted",
-      prioritised: "Planning",
-      released: "Released",
-      archived: "Not pursuing",
-    } as Record<string, string>,
-    opportunityFallback: "Roadmap opportunity",
+    opportunityFallback: "Roadmap idea",
     removedFromRoadmap: (code: string | null) =>
-      `${code ?? "The opportunity"} was removed from the roadmap.`,
+      `${code ?? "The idea"} was removed from the Roadmap.`,
     stepDone: "done",
     stepCurrent: "current step",
     stepNext: "not reached",
@@ -406,7 +393,7 @@ export const copy = {
     metrics: {
       acceptRate7d: "Accept rate, 7 days",
       acceptRate30d: "Accept rate, 30 days",
-      shippedRate: "Shipped rate",
+      shippedRate: "Released rate",
       costPerAcceptedCardUsd: "Cost per accepted card",
       repeatedRejectionRate: "Repeated rejection rate",
       impactMeasuredCount: "Changes with measured impact",
@@ -423,7 +410,7 @@ export const copy = {
       repeatedRejectionRate:
         "Share of rejections on ideas close to ones you rejected before. Lower is better.",
       impactMeasuredCount:
-        "Shipped changes whose metric the agent has read at least once after release.",
+        "Released changes whose metric the agent has read at least once after release.",
       impactImprovedRate: "Share of measured changes whose metric moved the right way.",
       activeLessons: "Lessons the agent is following now.",
       proposedLessons: "Lessons that need your confirmation before the agent follows them.",

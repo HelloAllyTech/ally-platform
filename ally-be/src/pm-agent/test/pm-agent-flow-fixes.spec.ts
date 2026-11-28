@@ -5,7 +5,7 @@ import { PmAgentBudgetService } from '../service/pm-agent-budget.service';
 import { PmAgentRoadmapPort } from '../service/pm-agent-roadmap-port.service';
 import { PmAgentStateService } from '../service/pm-agent-state.service';
 import { PmAgentSettingsService } from '../service/pm-agent-settings.service';
-import { pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
+import { pmIdeaStageOf, pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
 import { buildRunFunnel, plainDropReason } from '../util/pm-run-funnel.util';
 import {
   PM_MANUAL_RUN_COOLDOWN_MS,
@@ -113,6 +113,30 @@ describe('pmRoadmapStageOf (US-20)', () => {
     [{ reviewState: 'declined', sessionPlanStage: 'prd' }, 'declined'],
   ])('%j → %s', (over, expected) => {
     expect(pmRoadmapStageOf({ ...base, ...over } as never)).toBe(expected);
+  });
+});
+
+describe("pmIdeaStageOf (US-01): the card reads the Roadmap's one stage word", () => {
+  const base = {
+    reviewState: 'accepted',
+    opportunityStage: 'new',
+    sessionPlanStage: null,
+    planningStarted: false,
+  };
+  it.each([
+    [{ reviewState: 'pending' }, 'drafted'],
+    [{ reviewState: null }, 'planning'],
+    [{ planningStarted: true }, 'planning'],
+    [{ planningStarted: true, planClosed: true }, 'planned'],
+    [{ sessionPlanStage: 'ready' }, 'planned'],
+    [{ planningStarted: true, outsideWork: true }, 'building'],
+    [{ sessionPlanStage: 'building' }, 'building'],
+    [{ opportunityStage: 'released' }, 'released'],
+    [{ reviewState: 'declined' }, 'not_pursuing'],
+    [{ sessionPlanStage: 'closed' }, 'not_pursuing'],
+    [{ opportunityStage: 'archived' }, 'not_pursuing'],
+  ])('%j → %s', (over, expected) => {
+    expect(pmIdeaStageOf({ ...base, ...over } as never)).toBe(expected);
   });
 });
 

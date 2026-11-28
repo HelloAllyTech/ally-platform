@@ -1,6 +1,9 @@
 import {
+  IDEA_STAGES,
   SIMPLE_STAGES,
+  ideaStageOf,
   simpleStageOf,
+  type IdeaStage,
   type ShownStage,
   type SimpleStage,
 } from 'src/product-planning/util/plan-stage.util';
@@ -48,9 +51,20 @@ const LEGACY_STAGE: Record<string, SimpleStage> = {
   closed: 'declined',
   archived: 'declined',
 };
+const isIdeaStage = (v: string): v is IdeaStage =>
+  (IDEA_STAGES as string[]).includes(v);
+/**
+ * The seven stage words (US-01) in the same `stage` param. `planning` and `building` used to be
+ * finer legacy values read as Being built; they now mean the Planning and Building stages, which
+ * narrow to the ideas the words name.
+ */
+const toIdeaStages = (value: unknown): IdeaStage[] => [
+  ...new Set(list(value).filter(isIdeaStage)),
+];
 const toSimpleStages = (value: unknown): SimpleStage[] => [
   ...new Set(
     list(value)
+      .filter((v) => !isIdeaStage(v))
       .map((v) =>
         (SIMPLE_STAGES as string[]).includes(v)
           ? (v as SimpleStage)
@@ -75,7 +89,10 @@ export const ITEM_PAGE_MAX = 200;
 
 export interface ItemFilters {
   q?: string;
+  /** The older five-value stages, as the deployed bundle sends them. */
   stage?: SimpleStage[];
+  /** The seven stage words (US-01). With `stage` too, an idea matching either passes. */
+  ideaStage?: IdeaStage[];
   review?: ReviewState[];
   goal?: string[];
   author?: number[];
@@ -109,6 +126,8 @@ export interface ItemQueryFacts {
   title: string;
   authorName: string;
   shownStage: ShownStage;
+  /** The one stage shown (US-01); absent in test builders, derived from `shownStage`. */
+  ideaStage?: IdeaStage;
   reviewState: ReviewState;
   goalId: string | null;
   authorId: number;
@@ -178,6 +197,7 @@ export function parseItemQuery(raw: RawQuery): ItemQuery {
   const filters: ItemFilters = {
     q,
     stage: nonEmpty(toSimpleStages(raw.stage)),
+    ideaStage: nonEmpty(toIdeaStages(raw.stage)),
     review: nonEmpty(oneOf(REVIEW_STATES, raw.review)),
     goal: nonEmpty(list(raw.goal)),
     author: nonEmpty(ids(raw.author)),
@@ -227,8 +247,14 @@ export function matchesFilters(row: ItemQueryFacts, f: ItemFilters): boolean {
       (digits !== null && codeDigits(row.code) === digits);
     if (!hit) return false;
   }
-  if (f.stage && !f.stage.includes(simpleStageOf(row.shownStage, row.leadId)))
-    return false;
+  if (f.stage || f.ideaStage) {
+    const simpleHit =
+      !!f.stage && f.stage.includes(simpleStageOf(row.shownStage, row.leadId));
+    const ideaHit =
+      !!f.ideaStage &&
+      f.ideaStage.includes(row.ideaStage ?? ideaStageOf(row.shownStage));
+    if (!simpleHit && !ideaHit) return false;
+  }
   if (f.review && !f.review.includes(row.reviewState)) return false;
   if (f.goal && !(row.goalId && f.goal.includes(row.goalId))) return false;
   if (f.author && !f.author.includes(row.authorId)) return false;

@@ -17,6 +17,7 @@ import { ROADMAP_VOTE_BALANCE_EXCEEDED_MARKER } from '../constants/product-roadm
 import { currentPeriodKey } from '../util/roadmap-period.util';
 import { roundPoints } from '../util/roadmap-multiplier.util';
 import {
+  VOTE_LOCK_WORDS,
   VoteLockReason,
   voteLockReason,
   votesWithdrawable,
@@ -108,7 +109,7 @@ export class RoadmapAllocationService {
         const locked = await this.lockedReason(manager, opportunity);
         if (locked && !(delta < 0 && votesWithdrawable(locked))) {
           throw new ConflictException(
-            `Votes can only be added while an idea is in To do; this one is ${locked}. ` +
+            `Votes can only be added before an idea is built; this one is ${VOTE_LOCK_WORDS[locked]}. ` +
               `Existing votes are kept.`,
           );
         }

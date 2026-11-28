@@ -129,7 +129,9 @@ export class RoadmapSweepService {
 
   private async assertOwner(userId: number): Promise<void> {
     if (!globalCapabilities(await this.roles.roleOf(userId)).review) {
-      throw new ForbiddenException('Only an Owner can sweep To do.');
+      throw new ForbiddenException(
+        'Only an Owner can sweep ideas before building.',
+      );
     }
   }
 }

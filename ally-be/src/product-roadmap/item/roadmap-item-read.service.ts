@@ -1355,6 +1355,7 @@ export class RoadmapItemReadService {
         source: row.source ?? RoadmapOpportunitySource.STAFF,
         acceptedById,
         shownStage: stage.shownStage,
+        ideaStage: stage.ideaStage,
         reviewState: (opp.reviewState ?? 'accepted') as
           | 'pending'
           | 'accepted'
@@ -1604,6 +1605,7 @@ export class RoadmapItemReadService {
         title: c.title,
         shownStage: c.shownStage,
         stage: simpleStageOf(c.shownStage, c.leadId),
+        ideaStage: c.stage.ideaStage,
         statusParts: c.stage.statusParts,
         author: this.authorRef(c, person),
         source: c.source ?? RoadmapOpportunitySource.STAFF,

@@ -1,3 +1,4 @@
+import { IDEA_STAGE_WORDS } from "./ideaStages";
 import ORGANISATION_USE_CASES from "./organisationUseCases.json";
 
 /**
@@ -4675,13 +4676,13 @@ export const en = {
       principles: {
         heading: "Principles",
         tooltip:
-          "The principles Builder was given for this plan. Each one is marked applied, in the section that cites it, or not relevant, with the reason, before the plan closes.",
+          "The principles Builder was given for this plan. Each one is marked applied, in the section that cites it, or not relevant, with the reason, before the plan is ready.",
         applied: "Applied",
         notRelevant: "Not relevant",
         unmarked: "Not marked",
         inSection: (section: string) => `In ${section}`,
         noneRetrieved:
-          "No principles were retrieved for this plan, so none could guide it. Check the Context Library is reachable before closing the plan.",
+          "No principles were retrieved for this plan, so none could guide it. Check the Context Library is reachable before saying Plan is ready.",
         off: "Principles are off for this plan.",
       },
       acceptanceCriteria: "Acceptance criteria",
@@ -5397,7 +5398,8 @@ export const en = {
         putOneBack: (code: string) => `Put one back to start ${code}`,
         seeAll: "See all",
         empty: "Nothing prioritised on the roadmap.",
-        fromRoadmap: "Ideas are built from the Roadmap. Once a plan is ready, an Owner picks the builder there.",
+        fromRoadmap:
+          "Ideas are built from the Roadmap. Once a plan is ready, an Owner picks the builder there.",
         openRoadmap: "Prioritise on the Roadmap",
         sheetTitle: (count: number) => `Up next · ${count} prioritised`,
         sheetBody: "In the roadmap's own order.",
@@ -9512,7 +9514,7 @@ export const en = {
       },
       builders: {
         label: "Admins who can build ideas",
-        hint: "A builder is picked on an idea once its plan is closed. They approve its design, start the build and merge its pull requests, so choose people you trust with code.",
+        hint: "A builder is picked on an idea once its plan is ready. They approve its design, start the build and merge its pull requests, so choose people you trust with code.",
         placeholder: "Choose Ally admins",
         loadFailed: "Couldn't load the Ally admins.",
         empty: "There are no Ally admins to choose from.",
@@ -9578,9 +9580,9 @@ export const en = {
         "A release touching any of these waits for someone to press Release. One pattern per line; ** crosses folders. Empty restores the defaults (migrations, auth and permissions, payments and billing).",
       heldPathsDefault: "Using the defaults",
       limits: "Limits",
-      inProgressLimit: "Ideas one lead can have open",
-      inProgressLimitHelp: "Pick a lead counts free slots against this.",
-      maxLeadCeiling: "Most a lead can raise an idea's ceiling to (USD)",
+      inProgressLimit: "Ideas one builder can have open",
+      inProgressLimitHelp: "Pick a builder counts free slots against this.",
+      maxLeadCeiling: "Most a builder can raise an idea's ceiling to (USD)",
       maxLeadCeilingHelp: "An Owner can set any amount.",
       amberDays: "Working days before a review wait turns amber",
       amberDaysHelp: "In To triage, and the author sees how long it has waited.",
@@ -9608,7 +9610,7 @@ export const en = {
         builder:
           "Also builds the ideas an Owner assigns: chooses Builder agent or outside, builds, and marks them released.",
         owner:
-          "Also the only one who edits submitted ideas, plans them, closes plans, assigns builders, declines, stars and changes settings.",
+          "Also the only one who edits submitted ideas, plans them, says Plan is ready, assigns builders, declines, stars and changes settings.",
       } as Record<string, string>,
       restricted: "Restricted to organisations, so a Viewer whatever is picked here.",
       column: "Roadmap role",
@@ -9688,7 +9690,7 @@ export const en = {
       heldIntro: "These need someone to press Release:",
       unknown: (why: string) => `Couldn't read everything this release would ship (${why}).`,
       breakerOpen: "Auto-release paused after 2 failures. Release still works.",
-      cannotRelease: "Only an Owner, or the lead of an idea in this release, can release it.",
+      cannotRelease: "Only an Owner, or the builder of an idea in this release, can release it.",
       confirm: "Release",
       slide: "Slide to release",
       slideDone: "Releasing…",
@@ -9737,7 +9739,7 @@ export const en = {
       shortcutsShow: "Show shortcuts",
     },
     shipped: {
-      title: "Shipped!",
+      title: "Released",
       liveSince: (date: string) => `Live since ${date}`,
       inApps: (apps: string) => `in ${apps}`,
       backers: (count: number) =>
@@ -9749,7 +9751,7 @@ export const en = {
       >,
     },
     people: {
-      ideasShipped: (count: number) => `ideas shipped: ${count}`,
+      ideasShipped: (count: number) => `ideas released: ${count}`,
       label: "People on this idea",
       submittedBy: "Submitted by",
       builder: "Builder:",
@@ -9767,18 +9769,20 @@ export const en = {
     title: "Roadmap",
     views: {
       // The five default views; they can't be removed.
+      // The view ids stay (saved links use them); the words are the stage words (US-01).
       all: "All",
-      todo: "To do",
+      todo: "Before building",
       building: "Building",
       released: "Released",
-      declined: "Not building",
+      declined: "Not pursuing",
     } as Record<string, string>,
     viewsHelp: {
       all: "Every idea, in every stage.",
-      todo: "To do: submitted ideas with no builder yet. An Owner plans each, closes the plan, then assigns a builder.",
-      building: "Ideas an Owner has assigned to a builder.",
+      todo: "Drafted, Planning and Planned: ideas waiting for review, being planned, or planned with no work started yet.",
+      building:
+        "Ideas with real work under way: a Builder agent run, a pull request, or a build outside the Builder agent.",
       released: "Ideas their builder or an Owner has marked released.",
-      declined: "Ideas that won't be built.",
+      declined: "Ideas nobody is pursuing.",
     } as Record<string, string>,
     viewsLabel: "Views",
     moreViews: "More",
@@ -9786,26 +9790,16 @@ export const en = {
       needsYou: "Needs you",
       yourIdeas: "Your ideas",
       watching: "Watching",
-      recentlyShipped: "Recently shipped",
-      backlog: "Backlog",
+      recentlyShipped: "Recently released",
+      backlog: "Before building",
     } as Record<string, string>,
     sectionCount: (label: string, count: number) => `${label} · ${count}`,
-    stages: {
-      // The five stages people see. The finer ones (submitted, accepted, planning, building,
-      // closed) read as the stage they fall in; their detail lives in the status line.
-      // Lifecycle 2026-11-18: To do until an Owner assigns a builder, Building from then until
-      // a person marks it Released.
-      draft: "Draft",
-      backlog: "To do",
-      being_built: "Building",
-      shipped: "Released",
-      declined: "Not building",
-      submitted: "To do",
-      accepted: "To do",
-      planning: "To do",
-      building: "Building",
-      closed: "Not building",
-    } as Record<string, string>,
+    /**
+     * The ONE set of stage words (US-01), keyed by the server's `ideaStage`. Every surface reads
+     * these: rows, filters, tabs, the stepper, empty states, toasts, the timeline and Suggested
+     * drafts. The finer detail lives in the status line.
+     */
+    stages: IDEA_STAGE_WORDS,
     trackerLabel: "Where this idea is",
     trackerStep: (index: number, total: number, label: string) =>
       `Stage ${index} of ${total}: ${label}`,
@@ -9816,10 +9810,10 @@ export const en = {
       waitingForReview: (since: string) => `Waiting for review since ${since}`,
       submittedNoDate: "Waiting for review",
       votes: (count: number) => `▲${count}`,
-      needsLead: "Needs planning",
+      needsLead: "Waiting for planning to start",
       leads: (name: string) => `${name} builds it`,
       planningNotStarted: "planning not started",
-      planClosed: "Plan closed · needs a builder",
+      planClosed: "Plan is ready · needs a builder",
       planning: "Being planned",
       buildMode: {
         builder_agent: "Builder agent",
@@ -9830,7 +9824,7 @@ export const en = {
       questions: (count: number) => (count === 1 ? "1 question" : `${count} questions`),
       designWaiting: "Design waiting for approval",
       designDrafting: "Drafting the design",
-      readyToBuild: "Ready to build",
+      readyToBuild: "Planned",
       building: (repos: string) => `Building ${repos}`,
       buildingHere: "Building",
       pr: (number: number, ci: string) => `PR #${number} CI ${ci}`,
@@ -9848,10 +9842,10 @@ export const en = {
       outcomeReview: (date: string) => `outcome review ${date}`,
       hitTarget: "Hit target",
       missedTarget: "Missed target",
-      declined: "Not building",
-      declinedBy: (name: string, reason: string) => `Declined by ${name}: ${reason}`,
+      declined: "Not pursuing",
+      declinedBy: (name: string, reason: string) => `Not pursuing (${name}): ${reason}`,
       notPursuing: "Not pursuing",
-      archived: "Closed",
+      archived: "Not pursuing",
       spend: (spent: string, ceiling: string) => `${spent} of ${ceiling}`,
     },
     why: {
@@ -9872,10 +9866,10 @@ export const en = {
         days <= 0
           ? "Waiting for review since today"
           : `Waiting ${days} ${days === 1 ? "day" : "days"} for review`,
-      needsLeadSince: (date: string) => `In To do since ${date}`,
-      reassign: (days: number) => `Lead idle ${days} days · Reassign?`,
+      needsLeadSince: (date: string) => `Planned since ${date}`,
+      reassign: (days: number) => `Builder idle ${days} days · Reassign?`,
       progress: "Moved since you last looked",
-      shipped: (date: string) => `Shipped ${date}`,
+      shipped: (date: string) => `Released ${date}`,
     },
     origin: {
       pmAgent: "PM Agent",
@@ -9908,10 +9902,10 @@ export const en = {
       leadDecides: (name: string) =>
         `${name} builds this idea and marks it released when it ships.`,
       ownerReviews: "An Owner expands every submitted idea into a plan, or declines it.",
-      ownerPicksLead: "An Owner plans this idea, closes the plan, then assigns a builder.",
+      ownerPicksLead: "An Owner plans this idea, says Plan is ready, then assigns a builder.",
       ownerPlanning:
-        "An Owner is planning this idea. A builder is assigned once the plan is closed.",
-      ownerAssigns: "The plan is closed. An Owner assigns a builder next.",
+        "An Owner is planning this idea. A builder is assigned once the plan is ready.",
+      ownerAssigns: "The plan is ready. An Owner assigns a builder next.",
       nothingToDo: "Nothing here needs you.",
     },
     unread: "Unread",
@@ -9919,7 +9913,7 @@ export const en = {
       open: (code: string, title: string) => `Open ${code}: ${title}`,
       openUnread: (code: string, title: string) => `Open ${code}: ${title}. Unread`,
       actions: (code: string) => `Actions for ${code}`,
-      votesLocked: "Voting is open only while an idea is in the Backlog. The votes it has stay.",
+      votesLocked: "Voting is open only before an idea is built. The votes it has stay.",
       // US-16: the vote control follows the server's capability.
       votesClosed: "Votes are open until a builder is assigned. The votes it has stay.",
       votesWithdrawOnly: "Nobody will build this idea, so you can take your votes back.",
@@ -9945,9 +9939,9 @@ export const en = {
       stage: "Stage",
       review: "Review",
       reviewStates: {
-        pending: "Awaiting review",
-        accepted: "Accepted",
-        declined: "Not building",
+        pending: "Drafted",
+        accepted: "Past review",
+        declined: "Not pursuing",
       } as Record<string, string>,
       goal: "Goal",
       author: "Submitted by",
@@ -9963,7 +9957,7 @@ export const en = {
       starred: "Starred",
       openQuestion: "Has an open question",
       votedByMe: "Voted by me",
-      ledByMe: "Led by me",
+      ledByMe: "I build",
       wroteByMe: "Submitted by me",
       needsYou: "Needs you",
       month: "Planned month",
@@ -10033,12 +10027,12 @@ export const en = {
       needsYou: "Nothing needs you right now.",
       noMatches: "No ideas match these filters",
       allCaughtUp: "All caught up.",
-      noIdeasTitle: "Every idea moves through five stages",
+      noIdeasTitle: "Every idea moves through the same stages",
       noIdeasBody:
-        "Submitted, Accepted, Planning, Building, Shipped. Ideas you write, lead or watch show up here.",
+        "Rough idea, Drafted, Planning, Planned, Building, Released. Ideas you write, build or watch show up here.",
       seeAllIdeas: "See all ideas",
       section: "Nothing here yet.",
-      leading: "You don't lead any ideas yet.",
+      leading: "You aren't building any ideas yet.",
       all: "No ideas yet.",
     },
     loadError: "Couldn't load the queue.",
@@ -10332,7 +10326,7 @@ export const en = {
       declineTitle: (code: string) => `Decline ${code}`,
       declineTitleMany: (count: number) => `Decline ${count} ideas`,
       declineIntro:
-        "Only the author sees this reason. Write what would make the idea stronger; everyone else sees only that it is Not building.",
+        "Only the author sees this reason. Write what would make the idea stronger; everyone else sees only that it is Not pursuing.",
       declineReason: "Reason",
       declineTemplates: "Start from",
       templates: {
@@ -10373,11 +10367,11 @@ export const en = {
       keysHint: "L next step (plan, or pick a builder) · D decline · J/K move · U undo",
       nextStep: {
         plan: "Start planning",
-        closePlan: "Open to close the plan",
+        closePlan: "Open to say Plan is ready",
         pickBuilder: "Pick a builder",
       } as Record<string, string>,
       closePlanFirst: (code: string) =>
-        `Open ${code} and close its plan before assigning a builder.`,
+        `Open ${code} and say Plan is ready before assigning a builder.`,
       summaryFirst: "Summary",
       checks: "Checks",
       similar: "Similar",
@@ -10402,13 +10396,13 @@ export const en = {
       by: (name: string) => `${name}`,
       open: "Open the idea",
       shortcuts: {
-        lead: "Next step: start planning, or pick a builder once the plan is closed",
+        lead: "Next step: start planning, or pick a builder once the plan is ready",
         decline: "Decline, with a reason",
         select: "Select or unselect the idea",
         undo: "Undo the last review",
       },
     },
-    /** Planning from the idea page, and Close plan's one definition of ready (audit 2026-11-19). */
+    /** Planning from the idea page, and Plan is ready's one definition of ready (audit 2026-11-19). */
     planGate: {
       composerLabel: "Message the plan agent",
       composerHelp:
@@ -10424,7 +10418,7 @@ export const en = {
         "The plan agent hasn't said anything on this idea yet. This asks it to look into what exists and send its situation brief.",
       dialogTitle: "Plan is ready",
       checking: "Checking what the plan still needs…",
-      checkFailed: "Couldn't check the plan. You can still close it with a reason.",
+      checkFailed: "Couldn't check the plan. You can still mark it ready with a reason.",
       ready:
         "Everything the plan needs is in place. Once it's marked ready you can pick a builder.",
       notReadyIntro: (n: number) =>
@@ -10528,14 +10522,14 @@ export const en = {
     session: {
       startPlanning: "Start planning",
       startPlanningHelp:
-        "Expands this idea into a plan, in its conversation. An Owner starting it also accepts the idea if it was waiting. Only one person runs the interview at a time, and you can hand it over part-way. Nobody builds it until an Owner closes the plan and assigns a builder.",
+        "Expands this idea into a plan, in its conversation. An Owner starting it also accepts the idea if it was waiting. Only one person runs the interview at a time, and you can hand it over part-way. Nobody builds it until an Owner says Plan is ready and assigns a builder.",
       planningStarted: "Planning started.",
       startPlanningFailed: "Couldn't start planning.",
       // US-13: planning already started while the idea waited for review.
       acceptPlanning: "Accept",
       acceptPlanningHelp:
         "Planning already started on this idea. Accept it so the plan can be finished and take a builder.",
-      planningAccepted: "Accepted. Planning carries on.",
+      planningAccepted: "Now Planning. The plan carries on.",
       planningUnchanged: "Nothing changed: planning had already started.",
       planInterview: {
         offerTitle: "Want to expand this idea into a plan?",
@@ -10628,12 +10622,12 @@ export const en = {
       conversationLoadError: "Couldn't load the conversation.",
       phaseMarker: (label: string, date: string) => (date ? `${label} · ${date}` : label),
       phases: {
-        submitted: (name: string) => `Submitted by ${name}`,
-        accepted: "Accepted",
-        declined: "Not building",
-        leadAssigned: (name: string) => `${name} leads`,
-        planning: "Planning started",
-        building: "Build started",
+        submitted: (name: string) => `Drafted by ${name}`,
+        accepted: "Planning",
+        declined: "Not pursuing",
+        leadAssigned: (name: string) => `${name} builds it`,
+        planning: "Planning",
+        building: "Building",
         shipped: "Released",
       },
       /** The idea's one history (lifecycle 2026-11-18), each milestone as a dated marker. */
@@ -10642,9 +10636,9 @@ export const en = {
         byVoice: " by voice",
         typed: "",
         roughIdea: "The rough idea, as first written",
-        submitted: (name: string) => `Submitted by ${name}`,
-        accepted: (name: string) => `Accepted by ${name}`,
-        declined: (name: string) => `Declined by ${name}`,
+        submitted: (name: string) => `${name} submitted it: Drafted`,
+        accepted: (name: string) => `${name} accepted it: Planning`,
+        declined: (name: string) => `${name} marked it Not pursuing`,
         reopened: (name: string) => `Reopened by ${name}`,
         undone: (name: string) => `Undone by ${name}`,
         planningStarted: (name: string) => `${name} started planning`,
@@ -10653,7 +10647,7 @@ export const en = {
           byAuthor
             ? `${name} handed the plan interview to the Owners`
             : `${name} handed the plan interview back`,
-        planClosed: (name: string) => `${name} closed the plan`,
+        planClosed: (name: string) => `${name} said Plan is ready: Planned`,
         planReopened: (name: string) => `${name} reopened the plan`,
         builderAssigned: (by: string, to: string) => `${by} assigned ${to} to build it`,
         builderChanged: (by: string, from: string, to: string) =>
@@ -10665,8 +10659,8 @@ export const en = {
         briefSent: (name: string) => `${name} sent the brief to Claude Code`,
         buildMode: (name: string, mode: string) => `${name}: built with ${mode}`,
         releaseLive: (service: string) => `${service} is live in production`,
-        markedReleased: (name: string) => `${name} marked it released`,
-        closed: (name: string) => `${name} closed it as not pursuing`,
+        markedReleased: (name: string) => `${name} marked it Released`,
+        closed: (name: string) => `${name} marked it Not pursuing`,
         edited: (name: string, field: string) => `${name} edited the ${field}`,
         answerSettled: (name: string) => `${name} chose an answer`,
         fields: {
@@ -10745,7 +10739,7 @@ export const en = {
       watchLevels: { all: "All", milestones: "Milestones", none: "None" } as Record<string, string>,
       watchHelp: {
         all: "Questions and milestones",
-        milestones: "Accepted, declined and shipped only",
+        milestones: "Stage changes only: Planning, Planned, Building, Released, Not pursuing",
         none: "Nothing about this idea",
       } as Record<string, string>,
       watchFailed: "Couldn't change your watch level.",
@@ -10899,15 +10893,15 @@ export const en = {
       progress: {
         accepted: "Planning started",
         planReady: "The plan is ready to read",
-        planClosed: "Plan closed",
+        planClosed: "Plan is ready",
         comment: "New comments",
       } as Record<string, string>,
     },
     /** One line per notice kind, for anywhere a notice is shown. */
     notices: {
-      accepted: (code: string) => `${code} is accepted and being planned`,
+      accepted: (code: string) => `${code} is now Planning`,
       plan_ready: (code: string) => `The plan for ${code} is ready to read`,
-      plan_closed: (code: string) => `The plan for ${code} is closed. It waits for a builder`,
+      plan_closed: (code: string) => `${code} is Planned. It waits for a builder`,
       plan_offered: (code: string) =>
         `${code} is filed. Want to expand it into a plan, or ask the product owner to?`,
       plan_handed_over: (code: string) =>
@@ -10924,13 +10918,13 @@ export const en = {
     groups: {
       review: "Review",
       planNext: "Plan next",
-      planning: "Planning in progress",
-      planClosed: "Plan closed",
+      planning: "Planning",
+      planClosed: "Planned",
       later: "Later",
     } as Record<string, string>,
     waitingFor: (days: number) => `Waiting ${days} working days`,
     whyRanks: {
-      rank: (n: number) => `#${n} in To do`,
+      rank: (n: number) => `#${n} before building`,
       votes: (votes: number, voters: number) =>
         `${votes} ${votes === 1 ? "vote" : "votes"} from ${voters} ${voters === 1 ? "person" : "people"}`,
       goals: (helped: number, assessed: number) => `helps ${helped} of ${assessed} goals`,
@@ -10938,24 +10932,24 @@ export const en = {
     },
     waits: {
       title: "Waits after review",
-      help: "Where accepted ideas wait: for planning to start, and for the plan to close. Times are over the moves that finished in this range.",
-      acceptedUnplanned: "Accepted, not planned",
-      planningNow: "Being planned now",
+      help: "Where accepted ideas wait: for planning to start, and for Plan is ready. Times are over the moves that finished in this range.",
+      acceptedUnplanned: "Accepted, planning not started",
+      planningNow: "Planning now",
       toPlanning: "Filed to Start planning",
-      toClosed: "Start planning to Close plan",
+      toClosed: "Start planning to Plan is ready",
       median: "median",
       p75: (value: string) => `3 in 4 within ${value}`,
       over: (n: number) => (n === 1 ? "over 1 idea" : `over ${n} ideas`),
-      authorLooked: "Authors who opened the plan before it closed",
+      authorLooked: "Authors who opened the plan before it was ready",
       authorLookedValue: (opened: number, closed: number) => `${opened} of ${closed}`,
-      authorLookedNote: "Plans closed in this range, not counting ones the author planned.",
+      authorLookedNote: "Plans made ready in this range, not counting ones the author planned.",
     },
   },
   roadmapV2Measures: {
     tab: "Measures",
     title: "Measures",
     intro:
-      "How ideas move from capture to shipped, from the Roadmap's own records. Only Owners see this.",
+      "How ideas move from capture to released, from the Roadmap's own records. Only Owners see this.",
     rangeLabel: "Range",
     ranges: {
       "7": "Last 7 days",
@@ -10973,10 +10967,10 @@ export const en = {
       title: "Funnel",
       help: "Ideas captured (drafts started) in this range, and how far each one has got so far.",
       steps: {
-        captured: "Captured",
-        submitted: "Submitted",
-        accepted: "Accepted",
-        shipped: "Shipped",
+        captured: "Rough idea",
+        submitted: "Drafted",
+        accepted: "Planning",
+        shipped: "Released",
         measured: "Measured",
       } as Record<string, string>,
       share: (pct: number) => `${pct}% of captured`,
@@ -10993,15 +10987,15 @@ export const en = {
       p75: "3 in 4 within",
       ideas: "Ideas",
       names: {
-        submitted_accepted: "Submitted → Accepted",
-        accepted_planning: "Accepted → Planning",
+        submitted_accepted: "Drafted → accepted",
+        accepted_planning: "Accepted → planning started",
         planning_building: "Planning → Building",
-        building_shipped: "Building → Shipped",
+        building_shipped: "Building → Released",
       } as Record<string, string>,
     },
     review: {
       title: "Waiting for the Owner's review",
-      help: "From Submitted to Accept or Decline, for reviews done in this range. Waiting now is as of today.",
+      help: "From Drafted to Accept or Decline, for reviews done in this range. Waiting now is as of today.",
       median: "Median wait",
       p75: "3 in 4 within",
       reviewed: (n: number) => (n === 1 ? "1 review in this range" : `${n} reviews in this range`),
@@ -11019,9 +11013,9 @@ export const en = {
       heldShadow: (n: number) => `${n} of them in shadow mode (would have been held)`,
       failed: "Failed or unhealthy",
       failingNow: "Ideas whose release is failing now",
-      idleLeads: "Leads released for being idle",
+      idleLeads: "Builders handed back for being idle",
       idleLeadsHelp:
-        "Nothing releases a lead automatically: an idle lead shows in To triage as Reassign?. Above 0 means the older idle sweep ran.",
+        "Nothing hands a builder back automatically: an idle builder shows in To triage as Reassign?. Above 0 means the older idle sweep ran.",
       unknown: "Not recorded",
       byService: "By service",
       services: {
@@ -11069,7 +11063,7 @@ export const en = {
         },
         {
           job: "draft_to_submitted",
-          name: "Get from draft to Submitted",
+          name: "Get from Rough idea to Drafted",
           who: "Idea",
           target: "≤ 3 min",
         },
@@ -11093,7 +11087,7 @@ export const en = {
         },
         {
           job: "brief_to_claude_code",
-          name: "From Ready to build to a brief in Claude Code",
+          name: "From Planned to a brief in Claude Code",
           who: "Lead",
           target: "≤ 20 s",
         },

@@ -139,6 +139,80 @@ export function simpleStageOf(
   }
 }
 
+/**
+ * US-01 (owner, 2026-11-28): the ONE stage every surface shows, in seven words: Rough idea,
+ * Drafted, Planning, Planned, Building, Released, Not pursuing. Rows, filters, tabs, the idea
+ * page's stepper, empty states, toasts, notifications, the timeline and the PM Agent's Suggested
+ * drafts all read this value; `ShownStage` and `SimpleStage` stay on the wire (the deployed admin
+ * bundle reads them) and keep the finer detail for the status line and the actions.
+ *
+ * - rough_idea: a private draft its author is still writing.
+ * - drafted: submitted, waiting for an Owner's review.
+ * - planning: accepted, and being planned.
+ * - planned: Plan is ready (with or without a builder chosen); no work has started.
+ * - building: real work exists: a Builder agent run, a linked pull request, outside mode, or the
+ *   brief was sent.
+ * - released: a person marked it released.
+ * - not_pursuing: declined, closed or archived.
+ */
+export type IdeaStage =
+  | 'rough_idea'
+  | 'drafted'
+  | 'planning'
+  | 'planned'
+  | 'building'
+  | 'released'
+  | 'not_pursuing';
+
+export const IDEA_STAGES: IdeaStage[] = [
+  'rough_idea',
+  'drafted',
+  'planning',
+  'planned',
+  'building',
+  'released',
+  'not_pursuing',
+];
+
+/** The stepper's steps, in order: every stage but Not pursuing, which replaces it. */
+export const IDEA_STEPPER: IdeaStage[] = IDEA_STAGES.filter(
+  (s) => s !== 'not_pursuing',
+);
+
+/**
+ * Pure. The shown stage read as one of the seven words. `statusParts` decides Planning vs
+ * Planned: the plan is ready once an Owner pressed Plan is ready (`planClosed`) or the plan
+ * itself reached its ready step, which is also what lets a build start (US-33). A brief sent to
+ * Claude Code is work, so it reads Building even before a pull request exists.
+ */
+export function ideaStageOf(
+  shown: ShownStage,
+  parts?: ItemStatusParts | null,
+): IdeaStage {
+  switch (shown) {
+    case 'draft':
+      return 'rough_idea';
+    case 'submitted':
+      return 'drafted';
+    case 'accepted':
+      return 'planning';
+    case 'planning': {
+      if (parts?.stage !== 'planning') return 'planning';
+      if (parts.externalBuild) return 'building';
+      return parts.planClosed || parts.step === 'ready'
+        ? 'planned'
+        : 'planning';
+    }
+    case 'building':
+      return 'building';
+    case 'shipped':
+      return 'released';
+    case 'declined':
+    case 'closed':
+      return 'not_pursuing';
+  }
+}
+
 /** The tracker's five steps, in order (§4.9). */
 export const ITEM_TRACKER: ShownStage[] = [
   'submitted',
@@ -302,6 +376,8 @@ export type ItemStatusParts =
 export interface ItemStage {
   shownStage: ShownStage;
   statusParts: ItemStatusParts;
+  /** The one stage every surface shows (US-01). */
+  ideaStage: IdeaStage;
 }
 
 const PLANNING_STEP: Partial<Record<PlanStage, 'prd' | 'design' | 'ready'>> = {
@@ -337,6 +413,14 @@ const SHIPPED_STEP: Partial<
  * PlanStageService stays the only writer of the stage mirrors.
  */
 export function deriveItemStage(facts: ItemStageFacts): ItemStage {
+  const stage = deriveShownStage(facts);
+  return {
+    ...stage,
+    ideaStage: ideaStageOf(stage.shownStage, stage.statusParts),
+  };
+}
+
+function deriveShownStage(facts: ItemStageFacts): Omit<ItemStage, 'ideaStage'> {
   const { opportunity, plan } = facts;
   const leadUserId = plan?.leadUserId ?? null;
 

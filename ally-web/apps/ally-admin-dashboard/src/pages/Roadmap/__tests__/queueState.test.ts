@@ -27,10 +27,11 @@ describe("the five default views", () => {
 
   it("split every idea into exactly one stage view, and All has no filter", () => {
     expect(DEFAULT_VIEWS.all.filters).toEqual({});
-    expect(DEFAULT_VIEWS.todo.filters).toEqual({ stage: ["backlog"] });
-    expect(DEFAULT_VIEWS.building.filters).toEqual({ stage: ["being_built"] });
-    expect(DEFAULT_VIEWS.released.filters).toEqual({ stage: ["shipped"] });
-    expect(DEFAULT_VIEWS.declined.filters).toEqual({ stage: ["declined"] });
+    // US-01: Before building (id todo) holds Drafted, Planning and Planned.
+    expect(DEFAULT_VIEWS.todo.filters).toEqual({ stage: ["drafted", "planning", "planned"] });
+    expect(DEFAULT_VIEWS.building.filters).toEqual({ stage: ["building"] });
+    expect(DEFAULT_VIEWS.released.filters).toEqual({ stage: ["released"] });
+    expect(DEFAULT_VIEWS.declined.filters).toEqual({ stage: ["not_pursuing"] });
   });
 
   it("each open on the sort that fits it", () => {
@@ -47,7 +48,7 @@ describe("the five default views", () => {
       effectiveFilters({ view: "todo", filters: { goal: ["g1"], stage: ["shipped"] } }),
     ).toEqual({
       goal: ["g1"],
-      stage: ["backlog"],
+      stage: ["drafted", "planning", "planned"],
     });
     expect(effectiveFilters({ view: "all", filters: { stage: ["shipped"] } })).toEqual({
       stage: ["shipped"],
@@ -174,12 +175,12 @@ describe("toItemsQuery", () => {
   it("is always the one list: the view's own filters go in as filters", () => {
     expect(toItemsQuery({ view: "todo", filters: {} })).toEqual({
       view: "all",
-      stage: "backlog",
+      stage: "drafted,planned,planning",
       sort: "rank",
     });
     expect(toItemsQuery({ view: "released", filters: {} })).toMatchObject({
       view: "all",
-      stage: "shipped",
+      stage: "released",
       sort: "stageNewest",
     });
   });
@@ -218,12 +219,12 @@ describe("saved views", () => {
       view: "todo",
       filters: { goal: ["g1"] },
     });
-    expect(payload).toEqual({ view: "all", stage: "backlog", goal: "g1" });
+    expect(payload).toEqual({ view: "all", stage: "drafted,planned,planning", goal: "g1" });
   });
 
   it("reads an old saved view's For you / Leading / To triage as the filters they mean", () => {
     expect(stateFromSavedView({ view: "to-triage" }, "v1").filters).toEqual({
-      stage: ["backlog"],
+      stage: ["drafted", "planned", "planning"],
     });
     expect(stateFromSavedView({ view: "leading" }, "v2").filters).toEqual({
       ledByMe: true,

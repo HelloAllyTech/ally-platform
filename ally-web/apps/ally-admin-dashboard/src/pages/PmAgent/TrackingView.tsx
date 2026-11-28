@@ -13,18 +13,29 @@ import type { PmCard, PmImpactCheck, PmImpactSummary } from "@types";
 
 import { usePmAgentAccess } from "./access";
 import { copy } from "./copy";
-import { absoluteTime, formatMetricValue, formatUsd, relativeTime, stepIndex } from "./format";
+import {
+  absoluteTime,
+  cardIdeaStage,
+  formatMetricValue,
+  formatUsd,
+  relativeTime,
+  ROADMAP_STEPS,
+  stepIndex,
+} from "./format";
 import { NeedsYouPanel } from "./NeedsYouPanel";
 import { InfoTip } from "../../components/ally-guide/InfoTip";
 import { ROUTES } from "../../constants/common";
+import { IDEA_STAGE_WORDS } from "../../constants/ideaStages";
+import { displayCode } from "../Roadmap/utils/ideaCode";
 
-/** Four steps. Done, current and not-reached are words (hidden visually) as well as marks. */
+const stageWord = (stage: string | null): string => (stage && IDEA_STAGE_WORDS[stage]) || "";
+
+/**
+ * Filing, then the Roadmap's stage words (US-01). Done, current and not-reached are words (hidden
+ * visually) as well as marks.
+ */
 export const Stepper: React.FC<{ card: PmCard }> = ({ card }) => {
-  const at = stepIndex(
-    card.status,
-    card.delivery?.roadmap?.stage,
-    card.delivery?.roadmap?.shownStage,
-  );
+  const at = stepIndex(card.status, card.delivery?.roadmap);
   if (at < 0) {
     // Declined, closed or archived on the Roadmap: say so, in the Roadmap's words.
     return card.status === "roadmap_archived" ? (
@@ -40,7 +51,7 @@ export const Stepper: React.FC<{ card: PmCard }> = ({ card }) => {
   const stuck = card.status === "needs_attention";
   return (
     <ol aria-label={copy.tracking.stepsLabel} className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-      {copy.tracking.steps.map((label, i) => {
+      {[copy.tracking.filingStep, ...ROADMAP_STEPS.map(stageWord)].map((label, i) => {
         const state = i < at ? "done" : i === at ? "current" : "next";
         return (
           <li
@@ -177,7 +188,7 @@ const Row: React.FC<{
         {roadmap && (
           <span>
             {roadmap.removed ? (
-              copy.tracking.removedFromRoadmap(roadmap.code)
+              copy.tracking.removedFromRoadmap(displayCode(roadmap.code))
             ) : (
               <>
                 <a
@@ -186,11 +197,9 @@ const Row: React.FC<{
                   rel="noreferrer noopener"
                   className="text-primary-700 underline"
                 >
-                  {roadmap.code ?? copy.tracking.opportunityFallback}
+                  {displayCode(roadmap.code) ?? copy.tracking.opportunityFallback}
                 </a>
-                {roadmap.shownStage || roadmap.stage
-                  ? ` · ${copy.tracking.stage[(roadmap.shownStage ?? roadmap.stage) as string] ?? ""}`
-                  : ""}
+                {stageWord(cardIdeaStage(roadmap)) ? ` · ${stageWord(cardIdeaStage(roadmap))}` : ""}
               </>
             )}
           </span>

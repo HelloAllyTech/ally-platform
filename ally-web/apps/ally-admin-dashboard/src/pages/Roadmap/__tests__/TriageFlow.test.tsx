@@ -227,7 +227,7 @@ describe("To triage (§4.6)", () => {
       },
     });
     expect(screen.getByText("Review")).toBeInTheDocument();
-    expect(screen.getByText("Planning in progress")).toBeInTheDocument();
+    expect(screen.getAllByText("Planning").length).toBeGreaterThan(0);
     expect(screen.queryByText("Later")).not.toBeInTheDocument();
   });
 

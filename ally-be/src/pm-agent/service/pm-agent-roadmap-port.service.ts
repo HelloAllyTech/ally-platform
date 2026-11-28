@@ -11,7 +11,8 @@ import {
 } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
 import { landAgentIdeaInReview } from 'src/product-roadmap/util/agent-idea-review.util';
-import { pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
+import { pmIdeaStageOf, pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
+import type { IdeaStage } from 'src/product-planning/util/plan-stage.util';
 
 export interface PmRoadmapOpportunityView {
   id: string;
@@ -23,6 +24,8 @@ export interface PmRoadmapOpportunityView {
    * opportunity stages (US-20).
    */
   shownStage: string;
+  /** The one stage word the Roadmap shows (US-01): what the Tracking stepper and label read. */
+  ideaStage: IdeaStage;
   releasedAt: Date | null;
   /**
    * When the change went live (the latest item release's deploy time), or null when no release
@@ -237,11 +240,18 @@ export class PmAgentRoadmapPort {
       reviewState: string | null;
       sessionPlanStage: string | null;
       planningStarted: boolean | null;
+      planClosed: boolean | null;
+      outsideWork: boolean | null;
       liveAt: Date | null;
     }[] = await this.dataSource.query(
       `SELECT o.id, o.code, o.stage, o."releasedAt", o."deletedAt", o."reviewState",
               s."planStage" AS "sessionPlanStage",
               (s.plan->>'planningStarted' = 'true') AS "planningStarted",
+              (jsonb_typeof(s.plan->'planClosed') = 'object') AS "planClosed",
+              (s.plan->'buildMode'->>'mode' = 'outside'
+                OR (jsonb_typeof(s.plan->'externalBuild') = 'object'
+                    AND COALESCE(s.plan->'buildMode'->>'mode', '') <> 'builder_agent')
+              ) AS "outsideWork",
               (SELECT max(r."releasedAt") FROM "item_releases" r
                 WHERE r."opportunityId" = o.id AND r.state = 'live') AS "liveAt"
          FROM "roadmap_opportunities" o
@@ -262,6 +272,14 @@ export class PmAgentRoadmapPort {
             opportunityStage: row.stage,
             sessionPlanStage: row.sessionPlanStage,
             planningStarted: row.planningStarted === true,
+          }),
+          ideaStage: pmIdeaStageOf({
+            reviewState: row.reviewState,
+            opportunityStage: row.stage,
+            sessionPlanStage: row.sessionPlanStage,
+            planningStarted: row.planningStarted === true,
+            planClosed: row.planClosed === true,
+            outsideWork: row.outsideWork === true,
           }),
           releasedAt: row.releasedAt ?? null,
           liveAt: row.liveAt ?? null,

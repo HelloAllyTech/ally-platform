@@ -149,6 +149,8 @@ export interface PmRoadmapDelivery {
    * shipped | declined | closed). Absent on an older backend.
    */
   shownStage?: string | null;
+  /** The one Roadmap stage (US-01): rough_idea … not_pursuing. Absent on an older backend. */
+  ideaStage?: string | null;
   removed: boolean;
 }
 

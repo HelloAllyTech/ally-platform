@@ -10,8 +10,16 @@ import type { RoadmapItemsQuery, RoadmapQueueSort, RoadmapQueueView } from "@typ
 
 /**
  * The Queue is one list. What used to be separate views are filters: five default views (they can't
- * be removed) and the saved views a person makes. Every idea is in All, and in exactly one of the
- * other four: To do (Backlog: nobody leads it), Building, Released, Declined.
+ * be removed) and the saved views a person makes. Every idea on the board is in All, and in exactly
+ * one of the other four, read from its one stage (US-01):
+ *
+ * - Before building (id `todo`, kept for saved links): Drafted, Planning and Planned. The seven
+ *   stages fold into three tabs on purpose (2026-11-28 redesign): the three steps before any work
+ *   starts are one queue the Owner works from the top, and the stepper and tag on each row say
+ *   which of the three it is.
+ * - Building, Released, and Not pursuing (id `declined`).
+ *
+ * Rough idea never reaches the board: drafts are private to their author (My drafts).
  */
 export type DefaultViewId = "all" | "todo" | "building" | "released" | "declined";
 export const DEFAULT_VIEW_IDS: DefaultViewId[] = [
@@ -70,7 +78,7 @@ export interface QueueFilters {
   starred?: boolean;
   openQuestion?: boolean;
   votedByMe?: boolean;
-  /** Ideas I lead. */
+  /** Ideas I build. */
   ledByMe?: boolean;
   /** Ideas I wrote. */
   wroteByMe?: boolean;
@@ -97,17 +105,20 @@ export const PAGE_KEYS = { open: "open", savedView: "sv" } as const;
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+/** The stages the Before building tab holds (US-01). */
+export const BEFORE_BUILDING = ["drafted", "planning", "planned"] as const;
+
 /** What each default view is: the filters it implies, and the sort it opens on. */
 export const DEFAULT_VIEWS: Record<
   DefaultViewId,
   { filters: QueueFilters; sort: RoadmapQueueSort }
 > = {
   all: { filters: {}, sort: "rank" },
-  // Backlog: nobody leads it yet. Ranked, so the Owner picks from the top.
-  todo: { filters: { stage: ["backlog"] }, sort: "rank" },
-  building: { filters: { stage: ["being_built"] }, sort: "activity" },
-  released: { filters: { stage: ["shipped"] }, sort: "stageNewest" },
-  declined: { filters: { stage: ["declined"] }, sort: "stageNewest" },
+  // Before building: ranked, so the Owner picks from the top.
+  todo: { filters: { stage: [...BEFORE_BUILDING] }, sort: "rank" },
+  building: { filters: { stage: ["building"] }, sort: "activity" },
+  released: { filters: { stage: ["released"] }, sort: "stageNewest" },
+  declined: { filters: { stage: ["not_pursuing"] }, sort: "stageNewest" },
 };
 
 /** A saved view that names no sort opens on Rank. */

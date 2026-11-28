@@ -14,7 +14,7 @@ import { RoadmapIconButton } from "./RoadmapIconButton";
 import { dialogVariants, motionTransition, useReducedMotionPreference } from "../../../motion";
 import { useCanFileIdeas } from "../hooks/useCanFileIdeas";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { stageWord } from "../utils/copy";
+import { ideaStageWord } from "../utils/copy";
 
 type Entry =
   | { kind: "newIdea"; label: string }
@@ -210,7 +210,7 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
                           </span>
                           <span className="min-w-0 flex-1 truncate">{entry.row.title}</span>
                           <span className="shrink-0 text-xs text-typography-secondary">
-                            {stageWord(entry.row.stage ?? entry.row.shownStage)}
+                            {ideaStageWord(entry.row)}
                           </span>
                         </span>
                       ) : entry.kind === "view" ? (

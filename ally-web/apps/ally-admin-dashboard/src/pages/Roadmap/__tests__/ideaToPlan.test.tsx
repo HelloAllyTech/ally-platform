@@ -45,7 +45,9 @@ describe("whyRanksLine", () => {
         starred: true,
         rating: "strong",
       }),
-    ).toBe("#4 in To do · 12 votes from 3 people · helps 2 of 3 goals · starred by an Owner");
+    ).toBe(
+      "#4 before building · 12 votes from 3 people · helps 2 of 3 goals · starred by an Owner",
+    );
   });
 
   it("says nothing it has no facts for, and keeps plain text", () => {
@@ -90,7 +92,7 @@ describe("why-here lines for the new notices", () => {
     expect(whyHereLine({ kind: "notice", notice: "planHandedOver", since: "" })).toBe(
       "A plan interview is waiting for an Owner",
     );
-    expect(whyHereLine({ kind: "progress", notice: "planClosed" })).toBe("Plan closed");
+    expect(whyHereLine({ kind: "progress", notice: "planClosed" })).toBe("Plan is ready");
     expect(whyHereLine({ kind: "progress" })).toBe("Moved since you last looked");
   });
 });

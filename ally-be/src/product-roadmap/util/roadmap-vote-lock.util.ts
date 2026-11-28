@@ -15,6 +15,14 @@ export interface VoteLockFacts {
 
 export type VoteLockReason = 'declined' | 'released' | 'closed' | 'being built';
 
+/** The reason in the stage words people see (US-01), for the refusal message. */
+export const VOTE_LOCK_WORDS: Record<VoteLockReason, string> = {
+  declined: 'Not pursuing',
+  closed: 'Not pursuing',
+  released: 'Released',
+  'being built': 'assigned to a builder',
+};
+
 /**
  * Why votes on this idea are locked, or null while they are open. Votes are open in To do and
  * lock once a builder is assigned (lifecycle 2026-11-18). Pure.

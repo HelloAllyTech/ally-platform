@@ -103,7 +103,7 @@ describe('RoadmapItemController', () => {
     });
     expect(reader.list).toHaveBeenCalledWith(5, {
       view: 'leading',
-      filters: { stage: ['being_built'], starred: true },
+      filters: { ideaStage: ['planning', 'building'], starred: true },
       sort: 'votes',
       offset: 0,
       limit: 50,

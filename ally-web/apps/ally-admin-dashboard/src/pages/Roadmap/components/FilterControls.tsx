@@ -32,7 +32,8 @@ import {
 /** What FilterDropdown edits: one string list per section. Flags and month ride as lists too. */
 type FilterDropdownState = Record<string, string[]>;
 
-const STAGE_OPTIONS = ["backlog", "being_built", "shipped", "declined"];
+/** The stage words (US-01). Rough idea is left out: drafts are private and never on the board. */
+const STAGE_OPTIONS = ["drafted", "planning", "planned", "building", "released", "not_pursuing"];
 const SERVICE_OPTIONS = ["be", "ai", "learn", "frontend", "mobile"];
 const SOURCE_OPTIONS = ["staff", "pm_agent", "debrief"];
 

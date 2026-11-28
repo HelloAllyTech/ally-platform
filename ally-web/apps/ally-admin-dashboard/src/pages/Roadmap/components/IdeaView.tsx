@@ -49,6 +49,8 @@ import { useSessionAnswers } from "../session/useSessionAnswers";
 import {
   IDEA_PANEL_TABS,
   IdeaPanelTab,
+  ideaStageOf,
+  ideaStageWord,
   panelTabForStage,
   peopleLine,
   statusLine,
@@ -629,7 +631,7 @@ const PhoneHeader: React.FC<{
     <header className="flex flex-col">
       <div
         className={`sticky top-0 z-[3] flex min-h-12 items-start gap-1 border-b px-1 ${
-          BANNER_TONE[item.stage ?? "draft"] ?? BANNER_TONE.draft
+          BANNER_TONE[ideaStageOf(item)] ?? BANNER_TONE.rough_idea
         }`}
       >
         <Link
@@ -669,9 +671,9 @@ const PhoneHeader: React.FC<{
             className="text-xl font-semibold text-typography-primary"
           />
         </motion.div>
-        <Tracker stage={item.stage ?? item.shownStage} compact />
+        <Tracker stage={ideaStageOf(item)} compact />
         <p className="m-0 text-sm text-typography-secondary">
-          {copy.stages[item.stage ?? item.shownStage]} · {status}
+          {ideaStageWord(item)} · {status}
         </p>
         <IdeaBannerControls item={item} />
         <div className="flex items-center gap-2">

@@ -4,6 +4,8 @@ import { DefinitionTooltip } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapPersonRef } from "@types";
 
+import { ideaStageOf } from "../utils/copy";
+
 /**
  * A person's name as a chip. Hover or focus (a tap on a phone focuses it) shows "ideas shipped: 3"
  * (§4.14). Credit is positive only [FP-1019, FP-0992]: nothing shows for zero, and no declined
@@ -34,7 +36,8 @@ export const PersonChip: React.FC<{ person: RoadmapPersonRef; prefix?: string }>
  * "No builder yet", while the idea can still get one (not once Released or Not building).
  */
 export const PeopleChips: React.FC<{
-  item: Pick<RoadmapItemRow, "author" | "lead"> & Partial<Pick<RoadmapItemRow, "stage">>;
+  item: Pick<RoadmapItemRow, "author" | "lead"> &
+    Partial<Pick<RoadmapItemRow, "stage" | "ideaStage" | "shownStage" | "statusParts">>;
 }> = ({ item }) => {
   const p = en.roadmapV2Tools.people;
   const parts: React.ReactNode[] = [];
@@ -53,7 +56,10 @@ export const PeopleChips: React.FC<{
         <PersonChip person={item.lead} />
       </span>,
     );
-  } else if (item.stage && item.stage !== "shipped" && item.stage !== "declined") {
+  } else if (
+    (item.ideaStage || item.shownStage) &&
+    !["rough_idea", "released", "not_pursuing"].includes(ideaStageOf(item))
+  ) {
     parts.push(
       <span key="lead" className="text-xs text-typography-600">
         {p.noBuilder}

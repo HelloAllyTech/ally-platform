@@ -223,13 +223,13 @@ describe("RoadmapMeasuresPage", () => {
     renderPage();
 
     const funnel = screen.getByRole("region", { name: copy.funnel.title });
-    const submitted = within(funnel).getByRole("row", { name: /Submitted/ });
+    const submitted = within(funnel).getByRole("row", { name: /Drafted/ });
     expect(submitted).toHaveTextContent("8");
     expect(submitted).toHaveTextContent(copy.funnel.share(80));
     expect(within(funnel).getByText(copy.funnel.withoutDraft(3))).toBeInTheDocument();
 
     const stages = screen.getByRole("region", { name: copy.stages.title });
-    expect(within(stages).getByRole("row", { name: /Submitted → Accepted/ })).toHaveTextContent(
+    expect(within(stages).getByRole("row", { name: /Drafted → accepted/ })).toHaveTextContent(
       "2.0 d",
     );
     expect(within(stages).getByRole("row", { name: /Planning → Building/ })).toHaveTextContent(

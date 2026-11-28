@@ -143,13 +143,13 @@ describe("the people line", () => {
     expect(screen.getByText("Priya")).toBeInTheDocument();
   });
 
-  it("says No builder yet until one is assigned, but not once it is Not building", () => {
+  it("says No builder yet until one is assigned, but not once it is Not pursuing", () => {
     const { unmount } = wrap(
-      <PeopleChips item={item({}, { stage: "backlog", lead: undefined })} />,
+      <PeopleChips item={item({}, { ideaStage: "planned", lead: undefined })} />,
     );
     expect(screen.getByText("No builder yet")).toBeInTheDocument();
     unmount();
-    wrap(<PeopleChips item={item({}, { stage: "declined", lead: undefined })} />);
+    wrap(<PeopleChips item={item({}, { ideaStage: "not_pursuing", lead: undefined })} />);
     expect(screen.queryByText("No builder yet")).toBeNull();
   });
 });
@@ -157,11 +157,19 @@ describe("the people line", () => {
 describe("the banner's colour", () => {
   it("says the stage at a glance", () => {
     expect(Object.keys(BANNER_TONE).sort()).toEqual(
-      ["backlog", "being_built", "declined", "draft", "shipped"].sort(),
+      [
+        "rough_idea",
+        "drafted",
+        "planning",
+        "planned",
+        "building",
+        "released",
+        "not_pursuing",
+      ].sort(),
     );
     wrap(
       <OpportunityHeader
-        item={item({}, { stage: "shipped" })}
+        item={item({}, { stage: "shipped", ideaStage: "released" })}
         as="h2"
         controls={<span>facts</span>}
       />,

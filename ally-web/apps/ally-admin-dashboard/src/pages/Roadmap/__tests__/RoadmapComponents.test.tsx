@@ -496,18 +496,20 @@ describe("QueueList", () => {
     expect(screen.getByRole("button", { name: en.roadmapV2.updatedPill })).toBeInTheDocument();
   });
 
-  it("groups Leading by the five stages: anything with a builder is Building", () => {
+  it("groups Leading by the one stage (US-01), Building first", () => {
     const sections = sectionsFor("leading", {
       rows: [
-        row({ code: "OPP-1", stage: "being_built" }),
-        row({ code: "OPP-2", shownStage: "building", stage: "being_built" }),
-        row({ code: "OPP-3", shownStage: "shipped", stage: "shipped" }),
+        row({ code: "OPP-1", ideaStage: "building" }),
+        row({ code: "OPP-2", shownStage: "building", ideaStage: "building" }),
+        row({ code: "OPP-4", ideaStage: "planned" }),
+        row({ code: "OPP-3", shownStage: "shipped", ideaStage: "released" }),
       ],
-      total: 3,
+      total: 4,
     });
-    expect(sections.map(s => s.key)).toEqual(["being_built", "shipped"]);
+    expect(sections.map(s => s.key)).toEqual(["building", "planned", "released"]);
     expect(sections[0].rows.map(r => r.code)).toEqual(["OPP-1", "OPP-2"]);
     expect(sections[0].label).toBe("Building");
+    expect(sections[1].label).toBe("Planned");
   });
 });
 

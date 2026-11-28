@@ -280,7 +280,7 @@ describe("Shipped card (§4.14, §4.18)", () => {
     await flush();
     expect(mockConfetti).not.toHaveBeenCalled();
     const card = screen.getByTestId("roadmap-shipped-card");
-    expect(card).toHaveTextContent("Shipped!");
+    expect(card).toHaveTextContent("Released");
     expect(card).toHaveTextContent("Live since 3 Nov in Backend");
     expect(card).toHaveTextContent("▲23 people backed this");
     expect(card).toHaveTextContent("Hit target: Next-day return went from 41% to 52%");
@@ -303,7 +303,7 @@ describe("people chips and slide to confirm", () => {
       <PersonChip person={{ id: 1, name: "Ravi", role: "idea", ideasShipped: 3 }} />,
     );
     const chip = screen.getByRole("button", { name: "Ravi" });
-    expect(chip).toHaveAccessibleDescription("ideas shipped: 3");
+    expect(chip).toHaveAccessibleDescription("ideas released: 3");
     rerender(<PersonChip person={{ id: 2, name: "Ana", role: "idea", ideasShipped: 0 }} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getByText("Ana")).toBeInTheDocument();

@@ -36,7 +36,7 @@ describe("OpportunityHeader — the card's grounding strip", () => {
     wrap(<OpportunityHeader item={item(LONG)} as="h1" />);
     expect(screen.getByText("OPP-0206")).toBeInTheDocument();
     // The stage lives in the tracker row and the banner colour, not in a chip beside the code.
-    expect(screen.queryByText(en.roadmapV2.stages.accepted)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.roadmapV2.stages.planning)).not.toBeInTheDocument();
     const heading = screen.getByRole("heading", { level: 1, name: LONG });
     expect(heading).not.toHaveClass("truncate");
     expect(heading.querySelector(".truncate")).toBeNull();
