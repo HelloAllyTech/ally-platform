@@ -18,6 +18,8 @@ import {
   IdeaRow,
   isChange,
   toDebriefChange,
+  handoffNeed,
+  type HandoffNeed,
 } from '../util/debrief-changes.util';
 import {
   sliceScore,
@@ -168,6 +170,14 @@ export class DebriefChangesService implements OnModuleInit {
         (!opts.can ||
           (c.kindKey === 'budget' ? opts.can.budgets : opts.can.changes)),
     );
+    // Hand-offs waiting for a Builder or Owner, or whose filing failed, need a person too
+    // (US-58): they used to be left out, so a stuck one was invisible.
+    const handoffNeeds = ideas
+      .map((idea) => ({ idea, need: handoffNeed(idea) }))
+      .filter(
+        (row): row is { idea: IdeaRow; need: HandoffNeed } =>
+          !!row.need && (!opts.can || opts.can.changes),
+      );
     const weekAgo = now.getTime() - 7 * DAY_MS;
     const within = (v: unknown) =>
       !!v && new Date(v as string).getTime() >= weekAgo;
@@ -179,13 +189,20 @@ export class DebriefChangesService implements OnModuleInit {
         score: score.current,
         lastWeekScore: score.previous,
         debriefs: score.debriefs,
-        needsYou: needsYou.length,
+        needsYou: needsYou.length + handoffNeeds.length,
       },
-      needsYou: needsYou.map(({ c }) => ({
-        changeId: c.id,
-        title: c.title,
-        why: c.waitsBecause ?? c.why,
-      })),
+      needsYou: [
+        ...needsYou.map(({ c }) => ({
+          changeId: c.id,
+          title: c.title,
+          why: c.waitsBecause ?? c.why,
+        })),
+        ...handoffNeeds.map(({ idea, need }) => ({
+          changeId: idea.id,
+          title: String(idea.text),
+          why: need.why,
+        })),
+      ],
       thisWeek: {
         score: score.current,
         wentLive: changes.filter(({ idea }) =>
@@ -357,6 +374,45 @@ export class DebriefChangesService implements OnModuleInit {
     return this.get(id);
   }
 
+  /** Waiting hand-offs older than this are nudged to the Debrief owners, once. */
+  private static readonly HANDOFF_NUDGE_AFTER_MS = 2 * DAY_MS;
+
+  private async nudgeStaleHandoffs(now: Date): Promise<number> {
+    const rows: IdeaRow[] = await this.dataSource.query(
+      `SELECT id, status, text, change, evidence, "createdAt", "updatedAt", "releaseId"
+         FROM agent_lessons
+        WHERE "agentKey" = $1 AND status = 'proposed'
+          AND change->>'ideaKind' IN ('needs_code','defect')
+          AND evidence->'handoff'->>'status' = 'waiting'
+          AND NOT (evidence ? 'stopped')
+          AND NOT (evidence->'handoff' ? 'nudgedAt')`,
+      [DEBRIEF_AGENT_KEY],
+    );
+    let nudged = 0;
+    for (const idea of rows) {
+      const since = new Date(
+        (idea.evidence?.handoff?.at as string) ?? idea.createdAt,
+      ).getTime();
+      if (
+        now.getTime() - since <
+        DebriefChangesService.HANDOFF_NUDGE_AFTER_MS
+      ) {
+        continue;
+      }
+      await this.notifier?.owner({
+        title: 'Debriefs: a hand-off is waiting for a Builder or Owner',
+        body: `“${String(idea.text).slice(0, 120)}” has waited more than 2 days. Approving it files it on the Roadmap for review.`,
+        data: { ideaId: idea.id },
+      });
+      await this.pmAgent.writeEvidence(idea.id, 'handoff', {
+        ...(idea.evidence?.handoff ?? {}),
+        nudgedAt: now.toISOString(),
+      });
+      nudged++;
+    }
+    return nudged;
+  }
+
   // --- The watch job ------------------------------------------------------------------
 
   /**
@@ -372,21 +428,15 @@ export class DebriefChangesService implements OnModuleInit {
   }> {
     const safety = (await this.slack?.sweepSafety().catch(() => 0)) ?? 0;
     let moved = 0;
-    // Autonomy by default: nothing sits untested waiting for a person.
-    // Hand-offs proposed before they started on their own start now.
-    const handoffs: Array<{ id: string }> = await this.dataSource.query(
-      `SELECT id FROM agent_lessons
-        WHERE "agentKey" = $1 AND status = 'proposed'
-          AND change->>'ideaKind' IN ('needs_code','defect')
-          AND NOT (evidence ? 'handoff') AND NOT (evidence ? 'stopped')`,
-      [DEBRIEF_AGENT_KEY],
+    // Autonomy by default: nothing sits untested waiting for a person. (Hand-offs are not part
+    // of it: they never start on their own, US-59.)
+    // A hand-off left waiting for a Builder or Owner is nudged once, so it does not sit
+    // unseen (US-58). Nothing is started: hand-offs never start on their own.
+    await this.nudgeStaleHandoffs(now).catch((e) =>
+      this.logger.warn(
+        `[changes] hand-off nudge failed: ${(e as Error).message}`,
+      ),
     );
-    for (const r of handoffs) {
-      const res = await this.pmAgent
-        .autoStartHandoff(r.id)
-        .catch(() => ({ started: false }));
-      if (res.started) moved++;
-    }
     // One untested drafted change starts its first test each run (the
     // learning budget pays; the quick check refuses when it is spent).
     const [untested]: Array<{ id: string }> = await this.dataSource.query(

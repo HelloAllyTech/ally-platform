@@ -2,6 +2,7 @@ import { ADVISORY_CHECKS, DebriefCheckCode } from '../util/debrief-cards.util';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   OnModuleInit,
@@ -73,7 +74,6 @@ import {
   withPinnedPrompts,
 } from '../util/debrief-releases.util';
 import { alwaysAsk } from '../util/debrief-always-ask.util';
-import { DEBRIEF_PM_AGENT_REQUESTER } from '../../builder/util/builder-requesters.registry';
 import {
   DebriefTestSet,
   DebriefTestSetsService,
@@ -800,6 +800,7 @@ export class DebriefPmAgentService implements OnModuleInit {
       | 'review'
       | 'undone'
       | 'retried'
+      // Retired (US-59): hand-offs no longer start on their own; old records keep it.
       | 'autoStart',
     value: Record<string, unknown>,
   ): Promise<void> {
@@ -825,7 +826,7 @@ export class DebriefPmAgentService implements OnModuleInit {
     opts: { answerer?: BuilderAnswerer } = {},
   ): Promise<
     | { releaseId: string; version: number; stage: 'canary' | 'promoted' }
-    | { stage: 'builder' | 'bug_hunter' | 'answered'; id: string | null }
+    | { stage: HandoffStage; id: string | null; code?: string | null }
   > {
     const idea = await this.getIdea(ideaId);
     if (userId == null) {
@@ -860,7 +861,27 @@ export class DebriefPmAgentService implements OnModuleInit {
       if (userId == null) {
         throw new ConflictException('this change waits for a person');
       }
-      return this.approveHandoff(idea, userId, note, opts.answerer);
+      if (kind !== 'needs_person') await this.assertMayApproveHandoff(userId);
+      try {
+        return await this.approveHandoff(idea, userId, note);
+      } catch (error) {
+        // A filing that failed is kept on the hand-off, so Needs you shows it and a person can
+        // try again (US-58). A refusal (409/403) is the caller's to see, not a failed filing.
+        if (
+          !(error instanceof ConflictException) &&
+          !(error instanceof ForbiddenException) &&
+          idea.evidence?.handoff
+        ) {
+          await this.writeEvidence(idea.id, 'handoff', {
+            ...idea.evidence.handoff,
+            lastError: {
+              message: (error as Error).message.slice(0, 300),
+              at: new Date().toISOString(),
+            },
+          }).catch(() => undefined);
+        }
+        throw error;
+      }
     }
     if (kind === 'release' && idea.change?.budgetOnly) {
       if (userId == null) {
@@ -1219,32 +1240,91 @@ export class DebriefPmAgentService implements OnModuleInit {
   }
 
   /**
-   * Routes B, C and D, approved by a person (spec C3, FR-63): Builder gets a
-   * session whose hand-off context is the agent's brief (quotes already
-   * stripped by the gateway), Bug Hunter a reported bug with the summary and
-   * run ids, a person's question is marked answered. The approver is the
-   * actor, so the Builder session and the bug report carry a real person.
-   * Resolved lazily (ModuleRef): Builder and the roadmap import far more than
-   * the debrief needs, and the debrief is imported by modules they reach.
+   * Who may approve a hand-off (US-56): a Builder or an Owner on the Roadmap. A hand-off is
+   * work for the build flow, so the Debrief console's platform tier alone is not enough.
+   * Resolved lazily (ModuleRef), like the roadmap services below.
+   */
+  async assertMayApproveHandoff(userId: number): Promise<void> {
+    const [{ RoadmapRoleService }, { roleAtLeast }] = await Promise.all([
+      import('../../product-planning/service/roadmap-role.service'),
+      import('../../product-planning/util/roadmap-role.util'),
+    ]);
+    const role = await this.moduleRef
+      .get(RoadmapRoleService, { strict: false })
+      .roleOf(userId);
+    if (!roleAtLeast(role, 'builder')) {
+      throw new ForbiddenException(
+        'Approving a hand-off needs the Builder or Owner role on the Roadmap.',
+      );
+    }
+  }
+
+  /**
+   * Roadmap ideas that look like this hand-off (the roadmap's own duplicate detection: vector
+   * search and a model confirmation). Degrades to none on any failure, so a down ally-ai never
+   * blocks a hand-off.
+   */
+  async roadmapDuplicates(
+    text: string,
+    productGoal: string,
+  ): Promise<{ id: string; code: string | null; reason: string }[]> {
+    try {
+      const { RoadmapAiService } =
+        await import('../../product-roadmap/service/roadmap-ai.service');
+      const { matches } = await this.moduleRef
+        .get(RoadmapAiService, { strict: false })
+        .findDuplicates(text, productGoal);
+      if (!matches.length) return [];
+      const rows: { id: string; code: string }[] = await this.dataSource.query(
+        `SELECT id, code FROM roadmap_opportunities WHERE id = ANY($1::uuid[])`,
+        [matches.map((m) => m.id)],
+      );
+      const codes = new Map(rows.map((r) => [r.id, r.code]));
+      return matches.map((m) => ({
+        id: m.id,
+        code: codes.get(m.id) ?? null,
+        reason: String(m.reason ?? '').slice(0, 300),
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  /** The product goal a hand-off is filed under: the agent's, if it names a real one, else the first. */
+  async handoffGoal(named?: unknown): Promise<string | null> {
+    const rows: { name: string }[] = await this.dataSource.query(
+      `SELECT name FROM roadmap_product_goals ORDER BY "createdAt" ASC`,
+    );
+    if (typeof named === 'string' && rows.some((r) => r.name === named)) {
+      return named;
+    }
+    return rows[0]?.name ?? null;
+  }
+
+  /**
+   * Routes B, C and D, approved by a Builder or an Owner (spec C3, FR-63; US-56).
    *
-   * "Hand to Builder" (R2-20, plan §11.5): the session is requested for the PM
-   * agent (`requestedBy`, the idea id as `requestRef`) and its interview starts
-   * at once. With `answerer: 'pm_agent'` the PM agent answers Builder's
-   * questions from this brief and leaves what it can't for the person who
-   * clicked (DebriefBuilderRequesterService); with `'person'` they answer all.
+   * Needs-code no longer opens a Builder session. It files an IDEA on the Roadmap, source
+   * `debrief`, in review (`reviewState = 'pending'`, so the Owners are told and decide), after
+   * the roadmap's duplicate check: a hand-off that matches an existing idea is not filed, and
+   * says which one. No code work starts from here; the brief (quotes already stripped by the
+   * gateway) is the idea's description. A defect becomes a bug report for Bug Hunter with the
+   * summary and run ids; a person's question is marked answered. The approver is the actor.
+   * Roadmap services are resolved lazily (ModuleRef): they import far more than the debrief
+   * needs, and the debrief is imported by modules they reach.
+   *
+   * The request's `answerer` (a Builder interview option) is accepted and ignored: there is no
+   * Builder session to answer for.
    */
   async approveHandoff(
     idea: Record<string, any>,
     userId: number,
     note?: string,
-    answerer: BuilderAnswerer = 'person',
-    /** V2_AUTONOMY A8: started on its own; `userId` is only the session's owner of record. */
-    auto = false,
   ): Promise<{
-    stage: 'builder' | 'bug_hunter' | 'answered';
+    stage: HandoffStage;
     id: string | null;
+    code?: string | null;
   }> {
-    const decidedBy = auto ? null : userId;
     const h = idea.evidence?.handoff;
     const kind = idea.change?.ideaKind;
     if (!h || h.status !== 'waiting') {
@@ -1252,45 +1332,63 @@ export class DebriefPmAgentService implements OnModuleInit {
         'the Debrief PM agent has not written its hand-off yet',
       );
     }
-    let stage: 'builder' | 'bug_hunter' | 'answered' = 'answered';
+    let stage: HandoffStage = 'answered';
     let id: string | null = null;
+    let code: string | null = null;
+    let duplicateOf: { id: string; code: string | null } | null = null;
     if (kind === 'needs_code') {
-      const { BuilderSessionService } =
-        await import('../../builder/service/builder-session.service');
-      const builder = this.moduleRef.get(BuilderSessionService, {
-        strict: false,
-      });
-      const session = await builder.createSession(userId, {
-        title: String(idea.text).slice(0, 120),
-        handoffContext: builderHandoffText(idea),
-        requestedBy: DEBRIEF_PM_AGENT_REQUESTER,
-        requestRef: idea.id,
-      });
-      stage = 'builder';
-      id = session.id;
-      // Recorded before the first turn starts, so the requester knows who
-      // answers when that turn ends.
-      await this.writeEvidence(idea.id, 'handoff', {
-        ...h,
-        status: 'filed',
-        filedId: id,
-        answerer,
-        decidedBy,
-        ...(auto ? { startedOnItsOwn: true } : {}),
-        decidedAt: new Date().toISOString(),
-        note: note ?? null,
-      });
-      try {
-        const { BuilderDecisionService } =
-          await import('../../builder/service/builder-decision.service');
-        await this.moduleRef
-          .get(BuilderDecisionService, { strict: false })
-          .startBackgroundTurn(session.id, builderSeedMessage(idea), userId);
-      } catch (e) {
-        // The session exists and is linked; opening it starts the interview.
-        this.logger.warn(
-          `[pm-agent] Builder session ${session.id} opened but its first turn did not start: ${(e as Error).message}`,
+      const goal = await this.handoffGoal(h.productGoal);
+      if (!goal) {
+        throw new ConflictException(
+          'the Roadmap has no product goal to file this idea under',
         );
+      }
+      const description = roadmapIdeaText(idea);
+      const duplicates = await this.roadmapDuplicates(description, goal);
+      if (duplicates.length) {
+        stage = 'roadmap_duplicate';
+        duplicateOf = duplicates[0];
+        id = duplicates[0].id;
+        code = duplicates[0].code;
+      } else {
+        const [{ RoadmapOpportunityService }, { landAgentIdeaInReview }] =
+          await Promise.all([
+            import('../../product-roadmap/service/roadmap-opportunity.service'),
+            import('../../product-roadmap/util/agent-idea-review.util'),
+          ]);
+        const { RoadmapOpportunitySource, RoadmapOpportunityType } =
+          await import('../../product-roadmap/enum/roadmap-opportunity.enum');
+        const created = await this.moduleRef
+          .get(RoadmapOpportunityService, { strict: false })
+          .create(
+            userId,
+            {
+              title: String(idea.text)
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 120),
+              description,
+              type: RoadmapOpportunityType.IDEA,
+              productGoal: goal,
+            } as never,
+            {
+              source: RoadmapOpportunitySource.DEBRIEF,
+              reporterContext: { debriefIdeaId: idea.id },
+            },
+          );
+        await landAgentIdeaInReview(
+          { moduleRef: this.moduleRef, dataSource: this.dataSource },
+          {
+            itemId: created.id,
+            code: created.code,
+            description: `${String(idea.text).slice(0, 120)}\n\n${description}`,
+            source: RoadmapOpportunitySource.DEBRIEF,
+            acceptedBy: userId,
+          },
+        );
+        stage = 'roadmap';
+        id = created.id;
+        code = created.code;
       }
     } else if (kind === 'defect') {
       const { RoadmapOpportunityService } =
@@ -1307,126 +1405,45 @@ export class DebriefPmAgentService implements OnModuleInit {
     }
     await this.writeEvidence(idea.id, 'handoff', {
       ...h,
-      status: stage === 'answered' ? 'answered' : 'filed',
+      status:
+        stage === 'answered'
+          ? 'answered'
+          : stage === 'roadmap_duplicate'
+            ? 'duplicate'
+            : 'filed',
       filedId: id,
-      ...(stage === 'builder' ? { answerer } : {}),
-      decidedBy,
-      ...(auto ? { startedOnItsOwn: true } : {}),
+      ...(code ? { filedCode: code } : {}),
+      ...(duplicateOf ? { duplicateOf } : {}),
+      decidedBy: userId,
       decidedAt: new Date().toISOString(),
       note: note ?? null,
     });
     await this.dataSource.query(
       `UPDATE agent_lessons SET status = 'approved', "decidedBy" = $2, "decidedAt" = now(),
               "updatedAt" = now() WHERE id = $1`,
-      [idea.id, decidedBy],
+      [idea.id, userId],
     );
-    await this.audit('approved', idea.id, decidedBy, {
+    await this.audit('approved', idea.id, userId, {
       stage,
       id,
+      code,
       note: note ?? null,
-      ...(auto ? { startedOnItsOwn: true, ownerOfRecord: userId } : {}),
     });
-    if (stage !== 'answered') {
+    if (stage === 'roadmap' || stage === 'bug_hunter') {
       await this.notifier?.owner({
         title:
-          stage === 'builder'
-            ? 'Debriefs: a Builder session was filed'
+          stage === 'roadmap'
+            ? `Debriefs: an idea ${code ?? ''} is waiting for review on the Roadmap`.replace(
+                '  ',
+                ' ',
+              )
             : 'Debriefs: a bug was filed for Bug Hunter',
-        body: auto
-          ? `Started on its own from Debrief PM agent idea “${idea.text}”.${stage === 'builder' ? ' Its pull request still waits for an engineer.' : ''}`
-          : `From Debrief PM agent idea “${idea.text}”.`,
+        body: `From Debrief PM agent idea “${idea.text}”.`,
         data: { ideaId: idea.id, filedId: id },
-        excludeUserId: auto ? undefined : userId,
+        excludeUserId: userId,
       });
     }
-    return { stage, id };
-  }
-
-  /**
-   * V2_AUTONOMY A8: a Builder or Bug Hunter hand-off starts on its own as soon
-   * as the PM agent writes it; nobody approves it. A Builder pull request still
-   * waits for an engineer to merge. Builder needs a person to own the session:
-   * the Debrief owner is its owner of record (the hand-off itself records no
-   * decider), and the PM agent answers Builder's questions. Left waiting, with
-   * the reason on `evidence.autoStart`, while code changes are paused or when
-   * there is no owner to hold the session.
-   */
-  async autoStartHandoff(ideaId: string): Promise<{
-    started: boolean;
-    reason?: string;
-    stage?: string;
-    id?: string | null;
-  }> {
-    const idea = await this.getIdea(ideaId);
-    const kind = idea.change?.ideaKind;
-    if (kind !== 'needs_code' && kind !== 'defect') {
-      return {
-        started: false,
-        reason: 'only Builder and Bug Hunter hand-offs start on their own',
-      };
-    }
-    const at = new Date().toISOString();
-    const paused = await this.holds?.pausedUntil('code').catch(() => null);
-    if (paused) {
-      const reason = `code changes are paused until ${paused.toISOString().slice(0, 10)}`;
-      await this.writeEvidence(ideaId, 'autoStart', {
-        status: 'paused',
-        reason,
-        at,
-      });
-      return { started: false, reason };
-    }
-    const actor = await this.ownerOfRecord();
-    if (actor == null) {
-      const reason = 'there is no Debrief owner to hold the Builder session';
-      await this.writeEvidence(ideaId, 'autoStart', {
-        status: 'waiting',
-        reason,
-        at,
-      });
-      return { started: false, reason };
-    }
-    try {
-      const out = await this.approveHandoff(
-        idea,
-        actor,
-        'Started on its own (Debrief v2: hand-offs need no approval)',
-        'pm_agent',
-        true,
-      );
-      await this.writeEvidence(ideaId, 'autoStart', {
-        status: 'started',
-        at,
-        ownerOfRecord: actor,
-        stage: out.stage,
-        filedId: out.id,
-      });
-      return { started: true, stage: out.stage, id: out.id };
-    } catch (e) {
-      const reason = (e as Error).message.slice(0, 300);
-      this.logger.warn(
-        `[pm-agent] hand-off ${ideaId} did not start: ${reason}`,
-      );
-      await this.writeEvidence(ideaId, 'autoStart', {
-        status: 'failed',
-        reason,
-        at,
-      });
-      return { started: false, reason };
-    }
-  }
-
-  /** The Debrief owner who holds an automatically started Builder session (lowest user id). */
-  async ownerOfRecord(): Promise<number | null> {
-    const [row] = await this.dataSource.query(
-      `SELECT min(u.id)::int AS id
-         FROM users u
-         JOIN user_groups ug ON ug."userId" = u.id
-         JOIN group_permissions gp ON gp."groupId" = ug."groupId"
-         JOIN permissions p ON p.id = gp."permissionId"
-        WHERE p.name = 'manage:admin:debrief-settings'`,
-    );
-    return row?.id != null ? Number(row.id) : null;
+    return { stage, id, code };
   }
 
   // --- Approvals: questions, expiry (plan §11.7) ----------------------
@@ -1829,6 +1846,36 @@ export function forecastOutcome(
   };
 }
 
+/** Where an approved hand-off went (US-56). `builder` is only read from records made before 2026-11. */
+export type HandoffStage =
+  | 'roadmap'
+  | 'roadmap_duplicate'
+  | 'bug_hunter'
+  | 'answered'
+  | 'builder';
+
+/**
+ * The text of the Roadmap idea a needs-code hand-off becomes: the agent's brief, in the shape
+ * the idea page reads (a problem first), within the idea summary's limit. Quotes are already
+ * stripped by the gateway.
+ */
+export function roadmapIdeaText(idea: Record<string, any>): string {
+  const h = idea.evidence?.handoff ?? {};
+  const lines = [
+    `Problem: ${h.problem ?? idea.text}`,
+    h.evidenceSummary ? `Evidence: ${h.evidenceSummary}` : '',
+    h.expectedEffect ? `Expected effect: ${h.expectedEffect}` : '',
+    ...(((h.acceptanceChecks ?? []) as string[]).length
+      ? [
+          'Acceptance checks:',
+          ...((h.acceptanceChecks ?? []) as string[]).map((c) => `- ${c}`),
+        ]
+      : []),
+    'Filed from a Debrief PM agent hand-off.',
+  ].filter(Boolean);
+  return lines.join('\n').slice(0, 1000);
+}
+
 /** Builder's hand-off context: the agent's brief (quotes already stripped by the gateway). */
 export function builderHandoffText(idea: Record<string, any>): string {
   const h = idea.evidence?.handoff ?? {};
@@ -1840,14 +1887,6 @@ export function builderHandoffText(idea: Record<string, any>): string {
     'Acceptance checks:',
     ...((h.acceptanceChecks ?? []) as string[]).map((c) => `- ${c}`),
   ].join('\n');
-}
-
-/** Builder's first interview turn, sent as the person who clicked "Hand to Builder". */
-export function builderSeedMessage(idea: Record<string, any>): string {
-  return [
-    'This is an idea from the Debrief PM agent. Interview me into a PRD for it.',
-    builderHandoffText(idea),
-  ].join('\n\n');
 }
 
 /** Bug Hunter's report: the summary and the debrief run ids. */

@@ -170,7 +170,7 @@ export class DebriefConsolePmAgentController {
   @DebriefAct('pmAgent')
   @ApiOperation({
     summary:
-      'Approve an idea: route A starts its canary or promotes it; B opens a Builder session; C files a bug for Bug Hunter; D marks the question answered',
+      'Approve an idea: route A starts its canary or promotes it; B (Builder or Owner role) files it on the Roadmap as an idea in review, after a duplicate check; C (Builder or Owner role) files a bug for Bug Hunter; D marks the question answered',
   })
   async approve(
     @Param('id', ParseUUIDPipe) id: string,

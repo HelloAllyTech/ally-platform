@@ -298,7 +298,7 @@ export class DebriefPmReportsService {
         ) as Promise<Array<{ n: number; passed: number }>>,
         this.dataSource.query(
           `SELECT count(*)::int AS n FROM agent_lesson_audit
-            WHERE "agentKey" = $1 AND action = 'approved' AND detail->>'stage' = 'builder'
+            WHERE "agentKey" = $1 AND action = 'approved' AND detail->>'stage' IN ('builder', 'roadmap')
               AND "createdAt" >= $2::timestamptz AND "createdAt" < $3::timestamptz`,
           range,
         ) as Promise<Array<{ n: number }>>,

@@ -8,9 +8,9 @@ import {
   RoadmapOpportunitySource,
   RoadmapOpportunityStage,
   RoadmapOpportunityType,
-  RoadmapReviewState,
 } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
+import { landAgentIdeaInReview } from 'src/product-roadmap/util/agent-idea-review.util';
 import { pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
 
 export interface PmRoadmapOpportunityView {
@@ -180,14 +180,16 @@ export class PmAgentRoadmapPort {
         enforceReadiness: true,
       },
     );
-    await this.opportunities.update(
-      { id: created.id },
+    await landAgentIdeaInReview(
+      { moduleRef: this.moduleRef, dataSource: this.dataSource },
       {
-        reviewState: RoadmapReviewState.PENDING,
+        itemId: created.id,
+        code: created.code,
+        description,
+        source: RoadmapOpportunitySource.PM_AGENT,
         acceptedBy: input.userId,
       },
     );
-    await this.notifyOwners(created.id, created.code, description);
     return { id: created.id, code: created.code };
   }
 
@@ -215,34 +217,6 @@ export class PmAgentRoadmapPort {
         directRecipientIds: owners,
         onlyDirect: true,
         payload: { source: 'pm_agent', sourceKind, message },
-      });
-    } catch {
-      // Best effort.
-    }
-  }
-
-  /**
-   * Tell the Owners an idea is waiting for review: the same SUBMITTED notice a person's submit
-   * sends. No actor is named, so an Owner who accepted the card is told too. Best effort:
-   * `deliver` never throws, and a missing service must not undo a committed filing.
-   */
-  private async notifyOwners(
-    itemId: string,
-    code: string,
-    description: string,
-  ): Promise<void> {
-    try {
-      const { RoadmapInboxService } =
-        await import('../../product-planning/service/roadmap-inbox.service');
-      const inbox = this.moduleRef.get(RoadmapInboxService, { strict: false });
-      await inbox.deliver({
-        kind: RoadmapNotificationKind.SUBMITTED,
-        itemId,
-        payload: {
-          code,
-          title: description.split(/\n/)[0].slice(0, 120),
-          source: RoadmapOpportunitySource.PM_AGENT,
-        },
       });
     } catch {
       // Best effort.

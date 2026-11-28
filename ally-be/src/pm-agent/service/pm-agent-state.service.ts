@@ -121,7 +121,7 @@ export class PmAgentStateService {
     });
     const stopReason =
       agentState === PmAgentState.IDLE && last?.stopReason
-        ? last.stopReason
+        ? (plainStopReason(last.stopReason) ?? last.stopReason)
         : STOP_REASON_TEXT[agentState];
     return {
       agentState,

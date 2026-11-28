@@ -43,7 +43,7 @@ describe('PmAgentAccessService (US-52): rights follow the Roadmap role', () => {
 
 describe('PmAgentRoadmapPort.file (US-11, US-51)', () => {
   it('lands the idea in review, records the accepter apart from the author, and tells the Owners', async () => {
-    const update = jest.fn().mockResolvedValue(undefined);
+    const query = jest.fn().mockResolvedValue(undefined);
     const deliver = jest.fn().mockResolvedValue([9]);
     const create = jest
       .fn()
@@ -54,9 +54,9 @@ describe('PmAgentRoadmapPort.file (US-11, US-51)', () => {
     };
     const port = new PmAgentRoadmapPort(
       moduleRef as never,
-      { update } as never,
       {} as never,
       {} as never,
+      { query } as never,
     );
     services.set('RoadmapOpportunityService', { create });
     services.set('RoadmapReadinessTokenService', { issue: () => 'token' });
@@ -76,9 +76,9 @@ describe('PmAgentRoadmapPort.file (US-11, US-51)', () => {
       expect.anything(),
       expect.objectContaining({ source: 'pm_agent' }),
     );
-    expect(update).toHaveBeenCalledWith(
-      { id: 'opp-1' },
-      { reviewState: 'pending', acceptedBy: 7 },
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('"reviewState" = $2, "acceptedBy" = $3'),
+      ['opp-1', 'pending', 7],
     );
     // No actor: an Owner who accepted the card is told too.
     expect(deliver).toHaveBeenCalledWith(
