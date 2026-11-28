@@ -630,6 +630,32 @@ describe('the plan interview has one holder at a time', () => {
     expect(accepted.closePlan).toBe(true);
   });
 
+  it('US-11 with US-13/14: an agent-filed idea in review (no human author) can be accepted by an Owner and planned', () => {
+    // A PM Agent or Debrief idea lands as reviewState=pending with authorId 0, so the admin
+    // who approved the card or hand-off is a stranger to it, never its author.
+    const inReview = { shownStage: 'submitted', hasPlan: false } as const;
+    const owner = can('owner', stranger, inReview);
+    expect(owner.review).toBe(true);
+    expect(owner.startPlanning).toBe(true);
+    expect(owner.decline).toBe(true);
+    for (const role of ['idea', 'builder'] as RoadmapRole[]) {
+      const c = can(role, stranger, inReview);
+      expect([c.startPlanning, c.askOwnerToPlan, c.workPlan]).toEqual([
+        false,
+        false,
+        false,
+      ]);
+    }
+    // Start planning accepted it and the Owner holds the interview: they work the plan.
+    const planning = can(
+      'owner',
+      { ...stranger, holdsPlanClaim: true },
+      { shownStage: 'planning', planningStarted: true, planClaimed: true },
+    );
+    expect(planning.workPlan).toBe(true);
+    expect(planning.closePlan).toBe(true);
+  });
+
   it('never offers it to a stranger without the Owner role', () => {
     for (const role of ['viewer', 'idea', 'builder'] as RoadmapRole[]) {
       const c = can(role, stranger, { shownStage: 'submitted' });

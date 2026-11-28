@@ -472,6 +472,36 @@ describe('PmAgentFilingService', () => {
       },
     );
 
+    it('brings a declined card back to filed when the Owner reopens or undoes the decline (US-15 with US-20)', async () => {
+      const card = filed({ status: PmCardStatus.ROADMAP_ARCHIVED });
+      roadmap.getOpportunities.mockResolvedValue(
+        view({ shownStage: 'submitted' }),
+      );
+
+      expect(await service.reconcile()).toBe(1);
+
+      expect(cards.get(card.id).status).toBe(PmCardStatus.FILED);
+      expect(outcomes.flag).toHaveBeenCalledWith(card.id, {
+        roadmapArchived: false,
+      });
+    });
+
+    it.each([
+      ['still declined', view({ shownStage: 'declined' })],
+      ['removed', view({ deleted: true })],
+      ['gone', new Map()],
+    ])(
+      'leaves an archived card archived while its idea is %s',
+      async (_l, rows) => {
+        const card = filed({ status: PmCardStatus.ROADMAP_ARCHIVED });
+        roadmap.getOpportunities.mockResolvedValue(rows);
+
+        expect(await service.reconcile()).toBe(0);
+        expect(cards.get(card.id).status).toBe(PmCardStatus.ROADMAP_ARCHIVED);
+        expect(outcomes.flag).not.toHaveBeenCalled();
+      },
+    );
+
     it('visits every filed card, not only the first page (US-53)', async () => {
       for (let i = 0; i < 205; i++) {
         cards.add(

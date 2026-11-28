@@ -445,7 +445,12 @@ export class PmAgentFilingService {
     card: PmAgentCard,
     view: PmRoadmapOpportunityView | null,
   ): Promise<boolean> {
-    const next = PmAgentFilingService.deriveStatus(view);
+    const derived = PmAgentFilingService.deriveStatus(view);
+    // A card archived by a decline whose idea is moving again (an Owner reopened it, or undid
+    // the decline, US-15) goes back to filed: the decline it recorded no longer stands.
+    const restored =
+      !derived && card.status === PmCardStatus.ROADMAP_ARCHIVED && !!view;
+    const next = restored ? PmCardStatus.FILED : derived;
     if (!next || next === card.status) return false;
     const moved = await this.cards.transition({
       cardId: card.id,
@@ -478,6 +483,9 @@ export class PmAgentFilingService {
       );
     } else if (next === PmCardStatus.ROADMAP_ARCHIVED) {
       await this.outcomes.flag(card.id, { roadmapArchived: true });
+    } else if (restored) {
+      // The one flag that moves back: a reversed decline is not a soft negative for learning.
+      await this.outcomes.flag(card.id, { roadmapArchived: false });
     }
     return true;
   }

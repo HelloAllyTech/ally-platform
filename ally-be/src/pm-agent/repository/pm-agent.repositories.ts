@@ -335,7 +335,10 @@ export class PmAgentOutcomeRepository extends Repository<PmAgentOutcome> {
       .execute();
   }
 
-  /** Outcome flags only move forward (false → true); never cleared by a later tick. */
+  /**
+   * Outcome flags only move forward (false → true); never cleared by a later tick, except
+   * `roadmapArchived` when an Owner reopens or undoes the decline that set it (US-15).
+   */
   async flag(
     cardId: string,
     flags: Partial<

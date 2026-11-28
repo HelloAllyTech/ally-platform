@@ -60,8 +60,15 @@ export const PM_NEEDS_YOU_STATUSES: PmCardStatus[] = [
   PmCardStatus.MERGED_NOT_RELEASED,
 ];
 
-/** Statuses the reconcile job re-reads from the roadmap: a filed card follows its opportunity. */
-export const PM_RECONCILED_STATUSES: PmCardStatus[] = [PmCardStatus.FILED];
+/**
+ * Statuses the reconcile job re-reads from the roadmap: a filed card follows its opportunity.
+ * A card archived by a decline is re-read too, so an Owner's Reopen or Undo of that decline
+ * (US-15) brings the card back to filed instead of leaving it not pursued.
+ */
+export const PM_RECONCILED_STATUSES: PmCardStatus[] = [
+  PmCardStatus.FILED,
+  PmCardStatus.ROADMAP_ARCHIVED,
+];
 
 /** Filed cards read per page by the reconcile tick (US-53: it pages through all of them). */
 export const PM_RECONCILE_PAGE = 200;
