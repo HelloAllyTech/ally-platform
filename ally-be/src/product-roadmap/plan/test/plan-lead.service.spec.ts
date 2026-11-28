@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { BuilderSessionVisibility } from 'src/builder/enum/builder.enum';
 import { PLAN_CLAIM_IDLE_DAYS, PlanLeadService } from '../plan-lead.service';
 
@@ -74,102 +74,18 @@ function build(
     deps.store,
     deps.view,
     deps.stage,
-    deps.readiness,
     deps.checks,
     deps.builderSessions,
-    deps.messages,
     deps.access,
     deps.events,
     deps.notifications,
     deps.settings,
-    deps.spend,
     deps.dataSource,
   );
   return { service, deps, plan: () => plan };
 }
 
 describe('PlanLeadService', () => {
-  it('takes a plan on with one atomic claim and tells the author', async () => {
-    const { service, deps } = build();
-    await service.takeOn('p1', 4);
-    expect(deps.store.repository.update).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'p1' }),
-      { leadUserId: 4, updatedBy: 4 },
-    );
-    expect(deps.notifications.notify).toHaveBeenCalledWith(
-      7,
-      'p1',
-      'taken_on',
-      expect.any(String),
-    );
-    expect(deps.stage.sync).toHaveBeenCalled();
-  });
-
-  it('tells the loser of a take-on race who won', async () => {
-    const { service, deps } = build({ leadUserId: 9 });
-    deps.store.repository.update.mockResolvedValueOnce({ affected: 0 });
-    await expect(service.takeOn('p1', 4)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
-  });
-
-  it('closes directly as not pursuing (an Owner)', async () => {
-    const { service, deps, plan } = build({ leadUserId: 4 });
-    await service.close(
-      'p1',
-      4,
-      'Overlaps with the re-entry work already planned.',
-    );
-    expect(plan().plan.closed).toMatchObject({
-      pendingConfirmation: false,
-      by: 4,
-    });
-    expect(deps.notifications.notify).toHaveBeenCalledWith(
-      7,
-      'p1',
-      'closed',
-      expect.stringMatching(/Overlaps/),
-    );
-  });
-
-  it('closes above the vote threshold with no second person: only an Owner closes now', async () => {
-    const { service, deps, plan } = build(
-      { leadUserId: 4 },
-      {
-        dataSource: {
-          query: jest.fn(async () => [{ opportunityId: 'opp1', votes: '25' }]),
-        },
-      },
-    );
-    await service.close(
-      'p1',
-      4,
-      'Overlaps with the re-entry work already planned.',
-    );
-    expect(plan().plan.closed.pendingConfirmation).toBe(false);
-    expect(deps.events.record).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'closed' }),
-    );
-  });
-
-  it('refuses take-on, close and reopen to anyone but an Owner', async () => {
-    const { service, deps } = build({ leadUserId: null });
-    deps.access.assertOwner.mockRejectedValue(new ForbiddenException('no'));
-    await expect(service.takeOn('p1', 4)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    await expect(
-      service.close(
-        'p1',
-        4,
-        'Overlaps with the re-entry work already planned.',
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.reopen('p1', 4)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-  });
-
   it('nudges after 7 quiet days and hands back after 14, never during a live build', async () => {
     const now = new Date('2026-05-01T00:00:00Z');
     const quiet8 = {
@@ -296,40 +212,6 @@ describe('PlanLeadService', () => {
     deps.settings.getRoadmapV2.mockResolvedValue({ enabled: false });
     expect(await service.sweepLeads()).toEqual({ nudged: 0, released: 0 });
     expect(deps.notifications.notify).not.toHaveBeenCalled();
-  });
-
-  it('lets only the author answer, and only a question that was asked', async () => {
-    const { service, deps } = build({ leadUserId: 4 });
-    await expect(
-      service.answerAuthorQuestion('p1', 4, 'q1', 'x'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    deps.messages.listBySession.mockResolvedValue([
-      { metadata: { askAuthor: { questionId: 'q1' } } },
-    ]);
-    await service.answerAuthorQuestion('p1', 7, 'q1', 'Learners on mobile.');
-    expect(deps.messages.appendMessage).toHaveBeenCalledWith(
-      'p1',
-      expect.objectContaining({
-        content: 'The author answered: Learners on mobile.',
-      }),
-    );
-  });
-
-  it('keeps code tags whatever the lead sends', async () => {
-    const { service, plan } = build({
-      leadUserId: 4,
-      plan: {
-        opportunityId: 'opp1',
-        impactTags: [
-          { id: 'crisis_or_helpline_path', source: 'code', at: 'x' },
-        ],
-      },
-    });
-    await service.setImpactTags('p1', 4, ['mobile']);
-    expect(plan().plan.impactTags.map((t: any) => t.id)).toEqual([
-      'crisis_or_helpline_path',
-      'mobile',
-    ]);
   });
 
   it('refuses to change a frozen success measure without a reason', async () => {

@@ -1,16 +1,12 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, IsNull } from 'typeorm';
-import { randomUUID } from 'crypto';
-import { BuilderMessageRepository } from 'src/builder/repository/builder-message.repository';
+import { DataSource } from 'typeorm';
 import { BuilderSessionService } from 'src/builder/service/builder-session.service';
 import {
-  BuilderMessageRole,
   BuilderSessionKind,
   BuilderSessionStatus,
   BuilderSessionVisibility,
@@ -19,23 +15,16 @@ import { PlanAccessService } from 'src/product-planning/service/plan-access.serv
 import { PlanEventService } from 'src/product-planning/service/plan-event.service';
 import { PlanNotificationService } from 'src/product-planning/service/plan-notification.service';
 import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
-import { PlanSpendService } from 'src/product-planning/service/plan-spend.service';
 import {
   PlanEventKind,
   PlanNotificationKind,
 } from 'src/product-planning/enum/product-planning.enum';
-import type {
-  PlanImpactTagId,
-  PlanSuccessMeasure,
-} from 'src/product-planning/type/plan-record.type';
-import { mergeImpactTags } from 'src/product-planning/util/plan-impact.util';
-import { requiredChecks } from 'src/product-planning/util/plan-readiness.util';
-import { checkFactsHash, PlanCheckService } from './plan-check.service';
+import type { PlanSuccessMeasure } from 'src/product-planning/type/plan-record.type';
+import { PlanCheckService } from './plan-check.service';
 import type { PlanCheck } from 'src/product-planning/entity/plan-check.entity';
 import type { PlanCheckKind } from 'src/product-planning/util/plan-readiness.util';
 import { PlanSession, PlanSessionStore } from './plan-session.store';
 import { PlanStageService } from './plan-stage.service';
-import { PlanReadinessService } from './plan-readiness.service';
 import { PlanView, PlanViewService } from './plan-view.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -67,41 +56,13 @@ export function planHolderId(plan: Pick<PlanSession, 'plan'>): number | null {
   return Number.isFinite(id) && id > 0 ? id : null;
 }
 
-/** A row of the Needs a lead queue. */
-export interface PlanQueueItem {
-  id: string;
-  title: string;
-  opportunityId: string | null;
-  authorUserId: number;
-  votes: number;
-  filedAt: string | null;
-  /** True when a close is waiting on a second Lead. */
-  awaitingCloseConfirmation: boolean;
-}
-
-/** What a new lead reads first (rev 5.2 §B.5 Handover). Built by code, never a model. */
-export interface PlanCatchUp {
-  stage: string | null;
-  readiness: { ready: boolean; blockers: string[] };
-  successMeasure: PlanSuccessMeasure | null;
-  measureFrozen: boolean;
-  impactTags: { id: string; source: string; reason?: string }[];
-  requiredChecks: string[];
-  openFindings: { check: string; severity: string; title: string }[];
-  lastAnswers: { content: string; createdBy: number | null; at: string }[];
-  handBackNote: string | null;
-  spendUsd: number;
-}
-
 /**
- * Everything a Lead does after filing (rev 5.2 §B.5, P3): the queue, taking a
- * plan on and handing it back, closing it as not pursuing, asking the author,
- * and the PRD-stage facts that make it measurable (impact tags, success
- * measure). The PRD itself is written in the plan's Builder session, which a
- * Lead reaches through the Lead toggle (see BuilderSessionVisibilityInterceptor).
+ * What is left of the first plan flow's Lead service (US-45 clean-up, 2026-11-28): the daily
+ * builder nudge and idle-claim sweeps, and the plan's own work the Owner-led flow still calls
+ * (the success measure, specialist checks run, started and resolved). Taking a plan on, handing
+ * it back, closing, reopening, asking the author and the Lead queue went with the first flow:
+ * the Roadmap's review, plan and builder services do those now.
  */
-const OWNER_ONLY_ASSIGN = 'Only an Owner assigns who builds an idea.';
-const OWNER_ONLY_CLOSE = 'Only an Owner closes, confirms or reopens an idea.';
 
 @Injectable()
 export class PlanLeadService {
@@ -109,108 +70,14 @@ export class PlanLeadService {
     private readonly store: PlanSessionStore,
     private readonly view: PlanViewService,
     private readonly stage: PlanStageService,
-    private readonly readiness: PlanReadinessService,
     private readonly checks: PlanCheckService,
     private readonly builderSessions: BuilderSessionService,
-    private readonly messages: BuilderMessageRepository,
     private readonly access: PlanAccessService,
     private readonly events: PlanEventService,
     private readonly notifications: PlanNotificationService,
     private readonly settings: PlanSettingsService,
-    private readonly spend: PlanSpendService,
     private readonly dataSource: DataSource,
   ) {}
-
-  /** Filed plans nobody leads, most-voted first, then oldest. */
-  async queue(userId: number): Promise<PlanQueueItem[]> {
-    await this.settings.assertEnabled();
-    await this.access.assertLead(userId);
-    const rows = await this.store.repository
-      .createQueryBuilder('s')
-      .addSelect('s.plan')
-      .where('s.kind = :kind', { kind: BuilderSessionKind.PLAN })
-      .andWhere('s.visibility = :v', { v: BuilderSessionVisibility.SHARED })
-      .andWhere('s.archivedAt IS NULL')
-      .andWhere(
-        "(s.leadUserId IS NULL OR (s.plan->'closed'->>'pendingConfirmation') = 'true')",
-      )
-      .andWhere("(s.planStage IS NULL OR s.planStage <> 'closed')")
-      .take(500)
-      .getMany();
-    const votes = await this.votesFor(
-      rows.map((r) => r.plan?.opportunityId).filter((id): id is string => !!id),
-    );
-    return rows
-      .map((s) => ({
-        id: s.id,
-        title: s.title,
-        opportunityId: s.plan?.opportunityId ?? null,
-        authorUserId: s.createdBy,
-        votes: votes.get(s.plan?.opportunityId ?? '') ?? 0,
-        filedAt: s.plan?.filedAt ?? null,
-        awaitingCloseConfirmation: !!s.plan?.closed?.pendingConfirmation,
-      }))
-      .sort(
-        (a, b) =>
-          b.votes - a.votes ||
-          String(a.filedAt ?? '').localeCompare(String(b.filedAt ?? '')),
-      );
-  }
-
-  /**
-   * Take this on: one atomic claim; the loser is told who won. Only an Owner
-   * (lifecycle 2026-11-18): Builders don't claim ideas, an Owner assigns them.
-   */
-  async takeOn(sessionId: string, userId: number): Promise<PlanView> {
-    await this.settings.assertEnabled();
-    await this.access.assertOwner(userId, OWNER_ONLY_ASSIGN);
-    const plan = await this.sharedPlan(sessionId);
-    if (plan.plan.closed)
-      throw new BadRequestException('Reopen this plan before taking it on.');
-    // IsNull(), not a literal null: TypeORM compiles `= NULL`, which never matches.
-    const claimed = await this.store.repository.update(
-      { id: sessionId, leadUserId: IsNull() },
-      { leadUserId: userId, updatedBy: userId },
-    );
-    if (!claimed.affected) {
-      const current = await this.store.get(sessionId);
-      if (current.leadUserId === userId)
-        return this.view.render(current, userId);
-      throw new ConflictException(
-        `Someone else took this on a moment ago (user ${current.leadUserId}).`,
-      );
-    }
-    await this.store.patchPlan(sessionId, {
-      nudgedAt: null,
-      handBackNote: plan.plan.handBackNote ?? null,
-    });
-    await this.events.record({
-      sessionId,
-      kind: PlanEventKind.TAKEN_ON,
-      actorUserId: userId,
-    });
-    await this.notifications.notify(
-      plan.createdBy,
-      sessionId,
-      PlanNotificationKind.TAKEN_ON,
-      `Your idea "${plan.title}" has been taken on. You'll hear when its PRD is ready.`,
-    );
-    await this.stage.sync(sessionId, userId);
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  async handBack(
-    sessionId: string,
-    userId: number,
-    note?: string,
-  ): Promise<PlanView> {
-    await this.settings.assertEnabled();
-    const plan = await this.sharedPlan(sessionId);
-    if (plan.leadUserId !== userId)
-      throw new ForbiddenException('Only this plan’s lead can hand it back.');
-    await this.release(plan, userId, PlanEventKind.HANDED_BACK, note ?? null);
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
 
   /**
    * Daily: nudge a lead after 7 quiet days, hand the plan back after 14, and
@@ -361,167 +228,6 @@ export class PlanLeadService {
   }
 
   /**
-   * Close as not pursuing (an Owner). The old rule that a second Lead confirms
-   * above the vote threshold (rev 5.2 decision 4) is gone: only an Owner
-   * closes now. confirmClose stays for closes already waiting.
-   */
-  async close(
-    sessionId: string,
-    userId: number,
-    reason: string,
-  ): Promise<PlanView> {
-    await this.settings.assertEnabled();
-    // Closing as not pursuing is declining it: the Owner's call only.
-    await this.access.assertOwner(userId, OWNER_ONLY_CLOSE);
-    const plan = await this.sharedPlan(sessionId);
-    if (plan.plan.closed && !plan.plan.closed.pendingConfirmation) {
-      return this.view.render(plan, userId);
-    }
-    const text = (reason ?? '').trim();
-    if (text.length < 10)
-      throw new BadRequestException(
-        'Say why, in a sentence the author will read.',
-      );
-    // Only an Owner closes now, and today there is one Owner: a second-person
-    // confirmation above the vote threshold would leave the close pending
-    // forever. The Owner's decision stands on its own, as a decline does.
-    const needsSecond = false;
-    await this.store.patchPlan(sessionId, {
-      closed: {
-        at: new Date().toISOString(),
-        by: userId,
-        reason: text,
-        pendingConfirmation: needsSecond,
-        confirmedBy: null,
-      },
-    });
-    if (!needsSecond) await this.finishClose(plan, userId, text);
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  async confirmClose(sessionId: string, userId: number): Promise<PlanView> {
-    await this.settings.assertEnabled();
-    await this.access.assertOwner(userId, OWNER_ONLY_CLOSE);
-    const plan = await this.sharedPlan(sessionId);
-    const closed = plan.plan.closed;
-    if (!closed?.pendingConfirmation)
-      throw new BadRequestException('Nothing is waiting for confirmation.');
-    await this.store.patchPlan(sessionId, {
-      closed: { ...closed, pendingConfirmation: false, confirmedBy: userId },
-    });
-    await this.finishClose(plan, userId, closed.reason);
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  async reopen(sessionId: string, userId: number): Promise<PlanView> {
-    await this.settings.assertEnabled();
-    await this.access.assertOwner(userId, OWNER_ONLY_CLOSE);
-    const plan = await this.sharedPlan(sessionId);
-    if (!plan.plan.closed) return this.view.render(plan, userId);
-    await this.store.patchPlan(sessionId, { closed: null });
-    await this.events.record({
-      sessionId,
-      kind: PlanEventKind.REOPENED,
-      actorUserId: userId,
-    });
-    await this.stage.sync(sessionId, userId);
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  /** The lead asks the author something; the author answers in the plan. */
-  async askAuthor(
-    sessionId: string,
-    userId: number,
-    question: string,
-  ): Promise<PlanView> {
-    const plan = await this.ledBy(sessionId, userId);
-    const questionId = randomUUID();
-    await this.messages.appendMessage(sessionId, {
-      role: BuilderMessageRole.USER,
-      content: `Question for the author: ${question.trim()}`,
-      metadata: { askAuthor: { questionId, open: true } },
-      createdBy: userId,
-    });
-    await this.events.record({
-      sessionId,
-      kind: PlanEventKind.AUTHOR_ASKED,
-      actorUserId: userId,
-      detail: { questionId },
-    });
-    await this.notifications.notify(
-      plan.createdBy,
-      sessionId,
-      PlanNotificationKind.AUTHOR_QUESTION,
-      `The lead of "${plan.title}" has a question for you.`,
-    );
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  /**
-   * The author's one write after filing. Lands in the transcript as the
-   * author's words for the lead's next turn; it never edits the PRD itself.
-   */
-  async answerAuthorQuestion(
-    sessionId: string,
-    userId: number,
-    questionId: string,
-    answer: string,
-  ): Promise<PlanView> {
-    await this.settings.assertEnabled();
-    const plan = await this.sharedPlan(sessionId);
-    if (plan.createdBy !== userId)
-      throw new ForbiddenException('Only the author can answer this.');
-    const asked = (await this.messages.listBySession(sessionId)).find(
-      (m) => m.metadata?.askAuthor?.questionId === questionId,
-    );
-    if (!asked) throw new NotFoundException('Question not found');
-    await this.messages.appendMessage(sessionId, {
-      role: BuilderMessageRole.USER,
-      content: `The author answered: ${answer.trim()}`,
-      metadata: { authorAnswer: { questionId } },
-      createdBy: userId,
-    });
-    await this.notifications.notify(
-      plan.leadUserId,
-      sessionId,
-      PlanNotificationKind.AUTHOR_ANSWERED,
-      `The author of "${plan.title}" answered your question.`,
-    );
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  /** The lead's choice of what the plan touches; code tags always stay. */
-  async setImpactTags(
-    sessionId: string,
-    userId: number,
-    tags: PlanImpactTagId[],
-  ): Promise<PlanView> {
-    const plan = await this.planWork(sessionId, userId);
-    const merged = mergeImpactTags(
-      plan.plan.impactTags ?? [],
-      tags,
-      [],
-      userId,
-    );
-    await this.store.patchPlan(sessionId, { impactTags: merged });
-    const before = new Set(
-      requiredChecks((plan.plan.impactTags ?? []).map((t) => t.id)),
-    );
-    for (const kind of requiredChecks(merged.map((t) => t.id))) {
-      if (!before.has(kind)) {
-        await this.events.record({
-          sessionId,
-          kind: PlanEventKind.CHECK_REQUIRED,
-          actorUserId: userId,
-          detail: { check: kind },
-        });
-      }
-    }
-    await this.stage.sync(sessionId, userId);
-    return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  /**
    * Set the success measure. Frozen once the design is approved: a later
    * change needs a reason and is recorded, so goalposts never move silently.
    */
@@ -555,64 +261,6 @@ export class PlanLeadService {
     }
     await this.stage.sync(sessionId, userId);
     return this.view.render(await this.store.get(sessionId), userId);
-  }
-
-  async catchUp(sessionId: string, userId: number): Promise<PlanCatchUp> {
-    await this.settings.assertEnabled();
-    await this.access.assertLead(userId);
-    const plan = await this.sharedPlan(sessionId);
-    const detail = await this.builderSessions.getSessionDetail(
-      sessionId,
-      plan.createdBy,
-    );
-    const readiness = await this.readiness.assess(
-      plan,
-      detail.readiness,
-      checkFactsHash(detail.prd),
-    );
-    const checkRows = await this.checks.list(sessionId);
-    const lastAnswers = (await this.messages.listBySession(sessionId))
-      .filter(
-        (m) =>
-          m.role === BuilderMessageRole.USER &&
-          m.content &&
-          m.metadata?.planStage !== 'idea',
-      )
-      .slice(-5)
-      .map((m) => ({
-        content: m.content as string,
-        createdBy: m.createdBy ?? null,
-        at:
-          (m as unknown as { createdAt: Date }).createdAt?.toISOString?.() ??
-          '',
-      }));
-    const summary = await this.spend.summarize(sessionId);
-    return {
-      stage: plan.planStage ?? null,
-      readiness: { ready: readiness.ready, blockers: readiness.blockers },
-      successMeasure: plan.plan.successMeasure ?? null,
-      measureFrozen: !!plan.plan.measureFrozenAt,
-      impactTags: (plan.plan.impactTags ?? []).map((t) => ({
-        id: t.id,
-        source: t.source,
-        reason: t.reason,
-      })),
-      requiredChecks: requiredChecks(
-        (plan.plan.impactTags ?? []).map((t) => t.id),
-      ),
-      openFindings: checkRows.flatMap((c) =>
-        c.findings
-          .filter((f) => !f.resolution)
-          .map((f) => ({
-            check: c.kind,
-            severity: f.severity,
-            title: f.title,
-          })),
-      ),
-      lastAnswers,
-      handBackNote: plan.plan.handBackNote ?? null,
-      spendUsd: summary.totalUsd,
-    };
   }
 
   /** Run the checks the plan's tags require (or one), adding code's tags first. */
@@ -676,34 +324,6 @@ export class PlanLeadService {
     return this.checks.list(sessionId);
   }
 
-  async listChecks(sessionId: string, userId: number): Promise<PlanCheck[]> {
-    await this.assertPlanWorkOn();
-    const plan = await this.sharedPlan(sessionId);
-    if (!(await this.access.canRead(plan, userId)))
-      throw new NotFoundException('Plan not found');
-    return this.checks.list(sessionId);
-  }
-
-  private async finishClose(
-    plan: PlanSession,
-    userId: number,
-    reason: string,
-  ): Promise<void> {
-    await this.events.record({
-      sessionId: plan.id,
-      kind: PlanEventKind.CLOSED,
-      actorUserId: userId,
-      detail: { reason },
-    });
-    await this.notifications.notify(
-      plan.createdBy,
-      plan.id,
-      PlanNotificationKind.CLOSED,
-      `"${plan.title}" is not being pursued for now. The reason: ${reason}`,
-    );
-    await this.stage.sync(plan.id, userId);
-  }
-
   private async release(
     plan: PlanSession,
     actorUserId: number | null,
@@ -748,23 +368,6 @@ export class PlanLeadService {
   }
 
   /**
-   * The plan's own work (impact tags, the success measure, asking the author,
-   * checks): its assigned builder, or an Owner, who plans it before anyone is
-   * assigned (lifecycle 2026-11-18).
-   */
-  private async ledBy(sessionId: string, userId: number): Promise<PlanSession> {
-    await this.settings.assertEnabled();
-    await this.access.assertLead(userId);
-    const plan = await this.sharedPlan(sessionId);
-    if (plan.leadUserId !== userId && !(await this.access.isOwner(userId))) {
-      throw new ForbiddenException(
-        'Only an Owner or the builder assigned to this idea can do that.',
-      );
-    }
-    return plan;
-  }
-
-  /**
    * The plan's success measure, impact tags and specialist checks, which the
    * Owner-led flow needs (audit 2026-11-19, rec 2): reachable while either
    * the old planning flag or `roadmap_v2` is on, so turning the Owner-led
@@ -797,19 +400,5 @@ export class PlanLeadService {
   private async assertPlanWorkOn(): Promise<void> {
     if ((await this.settings.get()).enabled) return;
     await this.settings.assertRoadmapV2();
-  }
-
-  private async votesFor(
-    opportunityIds: string[],
-  ): Promise<Map<string, number>> {
-    if (!opportunityIds.length) return new Map();
-    const rows: { opportunityId: string; votes: string }[] =
-      await this.dataSource.query(
-        `SELECT "opportunityId", COALESCE(SUM(votes), 0) AS votes
-         FROM "roadmap_allocations" WHERE "opportunityId" = ANY($1)
-        GROUP BY "opportunityId"`,
-        [opportunityIds],
-      );
-    return new Map(rows.map((r) => [r.opportunityId, Number(r.votes)]));
   }
 }
