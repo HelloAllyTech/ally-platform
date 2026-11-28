@@ -136,6 +136,8 @@ export const en = {
       title: "Go to a page",
       placeholder: "Go to a page…",
       empty: "No page matches that.",
+      // UX2 (§1): offered beside Assistants, for the people who can make one.
+      newAssistant: "New assistant",
       recent: "Recent",
       allPages: "Pages",
       hint: "↑↓ to move, Enter to open, Esc to close",
@@ -450,6 +452,8 @@ export const en = {
     verify: "Verify",
     helloAllyUrl: "helloally.ai",
     failedToGenerateOTP: "Failed to generate OTP. Please try again.",
+    // UX2 (§1): an unknown email is told what to do; there's no self sign-up.
+    noAccount: "We don't have an account for this email. Ask your Ally contact to add you.",
     failedToVerifyOTP: "Failed to verify OTP. Please try again.",
     invalidEmailError: "Please enter a valid email address",
     profileSettings: "Profile settings",

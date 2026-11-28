@@ -138,8 +138,11 @@ const Ring: React.FC<{ done: number; total: number }> = ({ done, total }) => {
 export const ChecklistRail: React.FC<{
   checklist: AssistantChecklist;
   onOpen: (id: ChecklistItemId) => void;
-}> = ({ checklist, onOpen }) => {
+  /** On a phone: starts folded to the count and what's next, opened with a tap. */
+  compact?: boolean;
+}> = ({ checklist, onOpen, compact = false }) => {
   const [open, setOpen] = useState(false);
+  const [unfolded, setUnfolded] = useState(false);
   const nextLabel = checklist.next ? C.items[checklist.next] : null;
 
   if (checklist.ready && !open) {
@@ -161,6 +164,34 @@ export const ChecklistRail: React.FC<{
           {C.show}
         </Button>
       </div>
+    );
+  }
+
+  if (compact && !unfolded) {
+    return (
+      <section className="ally-check" aria-label={C.label} data-testid="checklist">
+        <div className="ally-check__head">
+          <Ring done={checklist.done} total={checklist.total} />
+          <div>
+            <strong className="ally-check__count" data-testid="checklist-progress">
+              {fill(C.progress, { done: checklist.done, total: checklist.total })}
+            </strong>
+            <span className="ally-small ally-check__next-line">
+              {nextLabel ? fill(C.next, { item: nextLabel.toLowerCase() }) : C.allDone}
+            </span>
+          </div>
+          <Button
+            variant={ButtonVariant.TEXT}
+            size="sm"
+            type="button"
+            className="ally-check__toggle"
+            aria-expanded={false}
+            onClick={() => setUnfolded(true)}
+          >
+            {C.show}
+          </Button>
+        </div>
+      </section>
     );
   }
 

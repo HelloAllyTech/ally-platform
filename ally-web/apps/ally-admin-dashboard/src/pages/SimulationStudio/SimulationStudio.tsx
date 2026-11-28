@@ -291,6 +291,13 @@ export const SimulationStudio: React.FC = () => {
         icon: <WandStars className="w-5 h-5" />,
         onClick: () => navigate(ROUTES.COURSE_COPILOT_NEW),
       },
+      // UX2 (§1): a new assistant from the same menu, for the people who can make one.
+      {
+        id: "New assistant",
+        label: en.nav.palette.newAssistant,
+        icon: <WandStars className="w-5 h-5" />,
+        onClick: () => navigate(ROUTES.CHATBOT_NEW),
+      },
     ],
     [handleNewSimulation, handleNewPathway, handleNewCase, handleNewTrack, navigate],
   );
@@ -311,6 +318,9 @@ export const SimulationStudio: React.FC = () => {
       if (option.id === "New Course") {
         return hasContentAccess && canAuthorCourses;
       }
+      if (option.id === "New assistant") {
+        return hasFeature(features, FeatureToggleKey.WHATSAPP_BOT);
+      }
       if (option.id === "Course with Copilot") {
         // Already includes Create Courses.
         return canUseCourseCopilot;
@@ -319,6 +329,7 @@ export const SimulationStudio: React.FC = () => {
     });
   }, [
     createOptions,
+    features,
     hasContentAccess,
     canUseCourseCopilot,
     canAuthorRoleplays,

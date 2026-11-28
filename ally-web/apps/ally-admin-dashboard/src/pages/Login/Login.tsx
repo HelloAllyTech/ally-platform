@@ -127,7 +127,9 @@ export const Login: React.FC = () => {
     if (generateOTPError) {
       const error = generateOTPError as any;
       const errorData = error.data as { message: string } | undefined;
-      const errorMessage = errorData?.message ?? en.auth.failedToGenerateOTP;
+      const errorMessage = /no account found/i.test(errorData?.message ?? "")
+        ? en.auth.noAccount
+        : (errorData?.message ?? en.auth.failedToGenerateOTP);
       toast.error(errorMessage);
     } else if (isGenerateOTPSuccess && generateOTPData) {
       setLoginSection(LoginSection.OTP);

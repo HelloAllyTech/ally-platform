@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { en } from "@constants";
+import { en, ROUTES, SIDEBAR_ITEMS } from "@constants";
 import { useUser } from "@hooks";
 import { groupNavigationItems, isNavItemActive } from "@utils/navigation";
 
@@ -21,6 +21,9 @@ interface Row {
   group: string;
   keywords: string[];
 }
+
+/** UX2 (§1): what people type when they look for their assistants. */
+const ASSISTANT_WORDS = ["assistant", "chatbot", "chat bot", "bot", "whatsapp", "helper"];
 
 const LIST_ID = "command-palette-list";
 const optionId = (id: string) => `command-palette-option-${id}`;
@@ -44,13 +47,29 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ recents, onChoos
   const rows: Row[] = useMemo(() => {
     const sections = groupNavigationItems(filteredNavigationItems);
     return sections.flatMap(section =>
-      section.items.map(item => ({
-        id: item.id,
-        label: item.label,
-        path: item.path,
-        group: section.label,
-        keywords: [section.label],
-      })),
+      section.items.flatMap((item): Row[] => {
+        const row: Row = {
+          id: item.id,
+          label: item.label,
+          path: item.path,
+          group: section.label,
+          keywords: [section.label],
+        };
+        // UX2 (§1): the assistants are found by the words people use, and "New assistant" is
+        // offered next to them. Gated exactly like the Assistants item it comes from.
+        if (item.id !== SIDEBAR_ITEMS.WHATSAPP_BOT) return [row];
+        const words = [section.label, ...ASSISTANT_WORDS];
+        return [
+          { ...row, keywords: words },
+          {
+            id: `${item.id}:new`,
+            label: en.nav.palette.newAssistant,
+            path: ROUTES.CHATBOT_NEW,
+            group: section.label,
+            keywords: [...words, "create", "make", "new"],
+          },
+        ];
+      }),
     );
   }, [filteredNavigationItems]);
 

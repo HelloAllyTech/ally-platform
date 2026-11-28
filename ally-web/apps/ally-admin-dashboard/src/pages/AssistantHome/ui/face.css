@@ -1,0 +1,46 @@
+/* UX2 (§7): the assistant's face on its home. */
+.ally-face__avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1;
+}
+.ally-face__avatar--logo {
+  object-fit: contain;
+  background: var(--ally-surface);
+  border: 1px solid var(--ally-line);
+}
+.ally-face__greeting {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--ally-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 640px;
+}
+/* The home's top band, tinted with the organisation's colour (`--ally-org`), full width
+   without widening the page (box-shadow plus clip-path: no sideways scroll). */
+.ally-home .ally-home__top.ally-home__top--face {
+  --ally-org-tint: color-mix(in srgb, var(--ally-org, transparent) 7%, var(--ally-bg, #fff));
+  background: var(--ally-org-tint);
+  box-shadow: 0 0 0 100vmax var(--ally-org-tint);
+  clip-path: inset(0 -100vmax);
+  border-bottom: 3px solid color-mix(in srgb, var(--ally-org, transparent) 55%, transparent);
+}
+.ally-home__identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.ally-home__identity-text {
+  min-width: 0;
+}
+@media (max-width: 959px) {
+  .ally-face__greeting {
+    white-space: normal;
+  }
+}

@@ -127,6 +127,27 @@ describe("CommandPalette", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("finds Assistants by everyday words, with New assistant beside it (UX2)", () => {
+    nav.items.push({
+      id: "whatsapp-bot",
+      label: "Assistants",
+      path: "/assistants",
+      section: "product",
+    });
+    try {
+      renderAt();
+      openWithShortcut();
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "chatbot" } });
+      const found = screen.getAllByRole("option").map(o => o.textContent ?? "");
+      expect(found.some(t => t.startsWith("Assistants"))).toBe(true);
+      expect(found.some(t => t.startsWith("New assistant"))).toBe(true);
+      fireEvent.click(screen.getByRole("option", { name: /^New assistant/ }));
+      expect(screen.getByTestId("where")).toHaveTextContent("/assistants/new");
+    } finally {
+      nav.items.pop();
+    }
+  });
+
   it("opens a page that lives on a query string (Conversation Drift)", () => {
     renderAt();
     openWithShortcut();

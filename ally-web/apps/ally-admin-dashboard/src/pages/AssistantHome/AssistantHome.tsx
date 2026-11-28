@@ -36,6 +36,7 @@ import { KnowledgeSection } from "./sections/Knowledge";
 import { OverviewSection } from "./sections/Overview";
 import { SettingsSection } from "./sections/Settings";
 import { TryIt } from "./TryIt";
+import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
 import { CHECKLIST_TARGET, ChecklistRail, NextStepCard } from "./ui/ChecklistRail";
 import { MoreMenu } from "./ui/Menu";
@@ -204,6 +205,13 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const archived = Boolean(bot.archivedAt);
   const canEdit = !readOnly && !archived && access.build && home.data.canEdit;
   const canManage = !readOnly && !archived && access.manage;
+  const brand = (
+    page?.settings as { brand?: { accent?: string; accentContrast?: string } } | undefined
+  )?.brand;
+  const orgColour = brand?.accentContrast ?? brand?.accent ?? null;
+  const greeting = (home.data.fields as Record<string, { value?: unknown }>).introduction?.value as
+    | string
+    | undefined;
   const tryIt = (question?: string) => {
     setTryQuestion(question);
     setPanel("try");
@@ -308,7 +316,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               data-section={section}
               data-part={part ?? undefined}
             >
-              <header className="ally-home__top">
+              <header
+                className="ally-home__top ally-home__top--face"
+                style={
+                  {
+                    "--ally-org": orgColour ?? "var(--ally-accent)",
+                  } as React.CSSProperties
+                }
+              >
                 <nav className="ally-home__crumb ally-small" aria-label="Breadcrumb">
                   <Link
                     to={archived ? `${ROUTES.WHATSAPP_BOT}?archived=1` : ROUTES.WHATSAPP_BOT}
@@ -320,7 +335,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   <span aria-current="page">{bot.name}</span>
                 </nav>
                 <div className="ally-home__title-row">
-                  <h1 className="ally-home__title">{bot.name}</h1>
+                  {/* UX2 (§7): the assistant's face: its initial in the organisation's colour,
+                      its name and its greeting. */}
+                  <div className="ally-home__identity">
+                    <AssistantAvatar name={bot.name} colour={orgColour} />
+                    <div className="ally-home__identity-text">
+                      <h1 className="ally-home__title">{bot.name}</h1>
+                      <AssistantGreeting text={greeting} />
+                    </div>
+                  </div>
                   {!readOnly && <AssistantSwitcher bot={bot} section={section} phone={phone} />}
                   <StatusPill bot={bot} />
                   <span className="ally-small ally-home__saving" aria-live="polite">
@@ -428,7 +451,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               <div className={`ally-home__body${panel ? " ally-home__body--panel" : ""}`}>
                 <div className="ally-home__left">
                   {checklist && !archived && !access.responderOnly && (
-                    <ChecklistRail checklist={checklist} onOpen={openItem} />
+                    <ChecklistRail checklist={checklist} onOpen={openItem} compact={phone} />
                   )}
                   <nav
                     className="ally-home__nav"

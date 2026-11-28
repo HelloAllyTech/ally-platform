@@ -255,3 +255,22 @@ Behaviour: every language it will reply in (the working copy's, as ticked) is li
 | "What did you learn about us?" | a proposed change to the public suggested questions | I learned {n} facts from {n} web pages and {n} documents. A few of them: • … You can check and correct every one in What it learned. (Nothing yet: I haven't learned anything yet. Add your website or a document and I'll read it.) |
 | A fact typed in | dropped | Shall I add this to What it knows, so it can answer with it? · Add to What it knows / No thanks · Added: {fact} / Left out. |
 | Change card values | en → hi | English → Hindi (also Hindi in English letters, The person's own language) |
+
+## The way in (§1, P1, P2)
+
+| Where | Was | Now |
+|---|---|---|
+| Admin login, an unknown email | No account found associated with this email | We don't have an account for this email. Ask your Ally contact to add you. (admin dashboard only; the helpline and mobile apps keep theirs) |
+| The assistants list's title | Your Ally Chatbots | Assistants |
+| Its button | Create new chatbot | New assistant (on a phone: New assistant · on a computer, not the main action) |
+| Nothing yet, can build | No Ally Chatbots here 😮 · Create your first Ally chatbot and change the world 🚀 | You don't have any assistants yet. · An assistant answers people's questions from your own documents and website. · Make your first assistant |
+| Nothing yet, can't build | You haven't been added to a chatbot yet. Ask its author to add you. | Ask your Ally contact to let you make assistants. |
+| Tapping New assistant on a phone | Open this on a laptop to create a chatbot. Creating a chatbot needs a wider screen… | Making an assistant needs a computer. Open Ally on a laptop or desktop to make one. Everything else works here, on your phone. |
+| Others | Show chatbots / Back to your chatbots / Could not load your chatbots. | Show assistants / Back to your assistants / Could not load your assistants. |
+| Page search and + Create (for people who can build) | | New assistant (search also finds Assistants by "chatbot", "bot", "WhatsApp") |
+
+Order: newest assistant first.
+
+## The home's face (§7)
+
+The home's header shows the assistant's initial in the organisation's colour, its name and its greeting ("Namaste! …"), on a band lightly tinted with that colour. On a phone the checklist starts folded ("12 of 13 done · Next: its lists · Show the checklist").
