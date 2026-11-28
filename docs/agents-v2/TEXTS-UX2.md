@@ -324,3 +324,14 @@ The question's wording is unchanged (D7). New: the card's two buttons, in the re
 | | en | hi | Hinglish |
 |---|---|---|---|
 | Buttons | Yes · No | हाँ · नहीं | Haan · Nahin |
+
+## Empty states that teach (§7)
+
+| Where | Was | Now |
+|---|---|---|
+| Home → How it's doing, before any chat | Nobody has chatted yet. Numbers show up here after the first conversations. | (same) + button **Share its link** (opens Share) |
+| How it works, an empty part | Nothing here yet. | Nothing here yet. What you add in Edit shows up here. |
+| Change panel → History, empty | Nothing has changed yet. | Nothing has changed yet. Tell me below what you'd like to change. |
+| Share → Sites it has loaded on, empty | The bubble hasn't appeared on any website yet. | The bubble hasn't appeared on any website yet. Add it to your website under On your website, and it shows here once it loads. |
+
+Also (§7): reading text on the home and the builder is 16px (notes, list titles, subheads, section titles, what it's reading); hints 14px; empty states 16px in the muted colour.

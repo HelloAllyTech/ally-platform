@@ -176,9 +176,13 @@ describe("how it's doing", () => {
       data: { ...DATA, conversations: 0, people: 0, days: [] },
       isError: false,
     });
-    view();
+    const go = vi.fn();
+    view({}, { go });
     expect(screen.getByText(o.empty)).toBeTruthy();
     expect(screen.queryByTestId("overview-cards")).toBeNull();
+    // UX2 (§7): an empty state gives the one action that fills it.
+    fireEvent.click(screen.getByRole("button", { name: o.emptyAction }));
+    expect(go).toHaveBeenCalledWith("channels");
   });
 
   it("offers a retry when the numbers fail to load", () => {

@@ -23,7 +23,7 @@ export const CHANGE_CONTROLS = {
   },
   afterApply: "You changed your assistant. Run a checkup to see the effect.",
   runCheckup: "Run checkup",
-  historyEmpty: "Nothing has changed yet.",
+  historyEmpty: "Nothing has changed yet. Tell me below what you'd like to change.",
   fromPanel: "From the Change panel",
   byHand: "Edited by hand",
   // COPY: needs approval (TF1 round 2)

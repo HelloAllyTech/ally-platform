@@ -12,6 +12,8 @@ export const OVERVIEW_COPY = {
   loadFailed: "Couldn't load these numbers.",
   retry: "Try again",
   empty: "Nobody has chatted yet. Numbers show up here after the first conversations.",
+  /** UX2 (§7): the empty state's one action. */
+  emptyAction: "Share its link",
   conversations: "Conversations",
   people: "People",
   overTime: "Over time",

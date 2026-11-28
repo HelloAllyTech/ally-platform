@@ -321,3 +321,12 @@
 .ally-build__failed-test p {
   margin: 2px 0;
 }
+
+/* UX2 (§7): reading text 16px on the builder; hints 14px. Labels, tags and the crumb keep theirs. */
+.ally-build .ally-build__section-title {
+  font-size: 16px;
+}
+.ally-build .ally-small,
+.ally-readfirst .ally-small {
+  font-size: 14px;
+}

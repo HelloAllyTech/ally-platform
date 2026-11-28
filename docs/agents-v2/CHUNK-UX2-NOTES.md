@@ -246,3 +246,11 @@ full block for helplines and on error screens, never hidden. Building it.
   as text; it is now the button's accessible name.
 - Still open in §8: first replies ~60 words with "Tell me more" (needs a use-case-suite run to show
   accuracy doesn't drop, so it is not changed blind).
+
+## Readable text and empty states (§7)
+
+- 16px reading text, scoped to the home (`ui/scale.css`) and the builder (`create/build.css`,
+  `readFirst.css`); hints 14px; the shared `core.css` is untouched, so the rest of the dashboard
+  doesn't move.
+- Empty states read at 16px in the muted colour; How it's doing's empty state has one action
+  (Share its link). Three others now say what goes there (TEXTS-UX2 §Empty states).
