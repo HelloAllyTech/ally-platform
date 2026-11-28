@@ -10,6 +10,8 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { BuilderSessionService } from 'src/builder/service/builder-session.service';
+import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
+import { roleAtLeast } from 'src/product-planning/util/roadmap-role.util';
 
 import { RoadmapOpportunityStage } from '../enum/roadmap-opportunity.enum';
 import { RoadmapOpportunityRepository } from '../repository/roadmap-opportunity.repository';
@@ -58,6 +60,7 @@ export class RoadmapBuilderService {
     private readonly permissionsService: PermissionsService,
     private readonly featureToggleService: FeatureToggleService,
     private readonly itemReleaseService: ItemReleaseService,
+    private readonly roadmapRoleService: RoadmapRoleService,
   ) {}
 
   /**
@@ -280,18 +283,26 @@ export class RoadmapBuilderService {
     return firstLine.slice(0, BUILDER_SEED_TITLE_MAX);
   }
 
+  /**
+   * Builder access, or the Roadmap Owner role (US-43). An Owner is the Manage toggle plus edit
+   * Roadmap, which is separate from the Builder toggle plus edit Builder; the Roadmap shows an
+   * Owner this button, so it must work for them. Everyone below Owner still needs Builder access
+   * itself (a Roadmap Builder holds it by definition), and a Viewer or someone with no Roadmap role
+   * gets neither way in.
+   */
   private async assertBuilderAccess(userId: number): Promise<void> {
     const [permissions, hasToggle] = await Promise.all([
       this.permissionsService.getUserPermissions(userId),
       this.featureToggleService.hasToggle(userId, FeatureToggleKey.BUILDER),
     ]);
-    if (!hasToggle || !permissions.includes(PERMISSIONS.EDIT_BUILDER)) {
-      throw new ForbiddenException(
-        'Builder is not available for this account. It needs the Builder feature ' +
-          'toggle and the Builder edit permission, which are granted separately from ' +
-          'the roadmap.',
-      );
+    if (hasToggle && permissions.includes(PERMISSIONS.EDIT_BUILDER)) return;
+    if (roleAtLeast(await this.roadmapRoleService.roleOf(userId), 'owner')) {
+      return;
     }
+    throw new ForbiddenException(
+      'Builder is not available for this account. It needs the Roadmap Owner role, or the ' +
+        'Builder feature toggle and the Builder edit permission.',
+    );
   }
 
   /**

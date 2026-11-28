@@ -26,6 +26,7 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { RequireBuilderOrPlanRead } from '../guard/builder-plan-read.guard';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { RequireBuilderOrRoadmapRole } from '../guard/builder-or-roadmap-role.guard';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
@@ -375,8 +376,9 @@ export class BuilderController {
   }
 
   @Get('repo-maps')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary: 'Repo knowledge packs with their freshness (staleness display)',
@@ -668,8 +670,9 @@ export class BuilderController {
   }
 
   @Get('scoreboard')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary:
@@ -680,8 +683,9 @@ export class BuilderController {
   }
 
   @Get('pipeline-health')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary:
@@ -692,8 +696,9 @@ export class BuilderController {
   }
 
   @Get('exemplars')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'Past builds and how they turned out' })
   listExemplars() {
@@ -701,8 +706,9 @@ export class BuilderController {
   }
 
   @Get('settings')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary: 'The kill switch, concurrency ceiling and defaults',
@@ -732,8 +738,9 @@ export class BuilderController {
   }
 
   @Patch('settings')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Update Builder settings' })
   async updateSettings(
