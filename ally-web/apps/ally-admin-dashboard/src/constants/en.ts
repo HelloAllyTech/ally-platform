@@ -9710,7 +9710,9 @@ export const en = {
     moved: {
       from: { productRoadmap: "Product Roadmap", builder: "Builder" } as Record<string, string>,
       landed: {
-        forYou: "For you",
+        needsYou: "Needs you",
+        // Older router state: the For you view became Needs you (US-40).
+        forYou: "Needs you",
         allIdeas: "All ideas",
         idea: "this idea",
         bugs: "Bugs",

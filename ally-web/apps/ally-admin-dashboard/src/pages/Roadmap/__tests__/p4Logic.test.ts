@@ -90,12 +90,12 @@ describe("redirect mapping (§5.7)", () => {
     });
   });
 
-  it("sends /builder and /builder/decisions to For you", () => {
+  it("sends /builder and /builder/decisions to Needs you, not the removed For you", () => {
     for (const path of ["/builder", "/builder/", "/builder/decisions"]) {
       expect(builderTarget(path, "builder")).toEqual({
-        to: `${ROUTES.ROADMAP}?view=for-you`,
+        to: `${ROUTES.ROADMAP}?view=needs-you`,
         from: "builder",
-        landed: "forYou",
+        landed: "needsYou",
       });
     }
   });
@@ -144,8 +144,12 @@ describe("redirect mapping (§5.7)", () => {
     expect(movedStateOf({ roadmapMoved: { from: "elsewhere", landed: "x" } })).toBeNull();
     expect(movedStateOf(null)).toBeNull();
     const copy = en.roadmapV2Tools.moved;
+    expect(copy.banner(copy.from.builder, copy.landed.needsYou)).toBe(
+      "Builder is now Roadmap → Needs you",
+    );
+    // A banner from older router state names the view it opens now.
     expect(copy.banner(copy.from.builder, copy.landed.forYou)).toBe(
-      "Builder is now Roadmap → For you",
+      "Builder is now Roadmap → Needs you",
     );
   });
 

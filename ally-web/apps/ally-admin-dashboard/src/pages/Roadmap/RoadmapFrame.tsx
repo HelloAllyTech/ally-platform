@@ -32,7 +32,7 @@ const RoadmapFrameContext = createContext<RoadmapFrameValue>({
 
 export const useRoadmapFrame = (): RoadmapFrameValue => useContext(RoadmapFrameContext);
 
-/** "Builder is now Roadmap → For you", for a page an old link landed on (§4.15). */
+/** "Builder is now Roadmap → Needs you", for a page an old link landed on (§4.15). */
 export const MovedBanner: React.FC<{ moved: MovedState; onDismiss: () => void }> = ({
   moved,
   onDismiss,
