@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { DebriefPmAgentService } from '../service/debrief-pm-agent.service';
 import { DebriefBuilderRequesterService } from '../service/debrief-builder-requester.service';
-import { builderProgressStage } from '../util/debrief-builder-progress.util';
 import {
   builderRequesters,
   DEBRIEF_PM_AGENT_REQUESTER,
@@ -209,33 +208,6 @@ describe('approving a hand-off needs the Builder or Owner role (US-56)', () => {
       status: 'waiting',
       lastError: { message: 'Roadmap is down' },
     });
-  });
-});
-
-describe('builderProgressStage', () => {
-  it.each([
-    ['INTERVIEWING', [], 'interviewing'],
-    ['PRD_READY', [], 'interviewing'],
-    ['BUILDING', [], 'building'],
-    ['WAITING_FOR_INPUT', [], 'building'],
-    ['BUILDING', [{ state: 'open', merged: false }], 'pr_open'],
-    ['COMPLETED', [{ state: 'open', merged: false }], 'pr_open'],
-    ['COMPLETED', [{ state: 'closed', merged: true }], 'merged'],
-    [
-      'COMPLETED',
-      [
-        { state: 'closed', merged: true },
-        { state: 'open', merged: false },
-      ],
-      'pr_open',
-    ],
-    ['COMPLETED', [{ state: 'closed', merged: false }], 'closed'],
-    ['COMPLETED', [], 'closed'],
-    ['FAILED', [], 'closed'],
-    ['CANCELLED', [], 'closed'],
-    [null, [], 'closed'],
-  ])('%s with %j → %s', (status, prs, stage) => {
-    expect(builderProgressStage(status as any, prs as any)).toBe(stage);
   });
 });
 
@@ -498,102 +470,3 @@ describe('DebriefBuilderRequesterService: the Debrief PM agent answers Builder',
 });
 
 /** The idea card shows Builder's own options and answers in the feed's shape. */
-describe('the idea card answers Builder with its options', () => {
-  const question = {
-    id: 'q1',
-    prompt: 'Should the tool write anything?',
-    kind: 'singleSelect',
-    options: [
-      {
-        id: 'ro',
-        label: 'Read-only',
-        description: 'Safest',
-        recommended: true,
-      },
-      { id: 'rw', label: 'Read and write' },
-    ],
-  };
-  function setup() {
-    const current = {
-      ...idea({ status: 'approved' }),
-      evidence: {
-        handoff: handoff({
-          status: 'filed',
-          filedId: SESSION,
-          answerer: 'person',
-          decidedBy: 7,
-        }),
-      },
-    };
-    const decisions = {
-      pendingInterview: jest.fn(async () => ({
-        questions: [question],
-        brief: false,
-      })),
-      answer: jest.fn(async () => ({ ok: true, outcome: 'turn_started' })),
-    };
-    const query = jest.fn(async (sql: string) =>
-      sql.includes('FROM builder_sessions') ? [{ status: 'INTERVIEWING' }] : [],
-    );
-    const svc = new DebriefBuilderRequesterService(
-      { query } as any,
-      {} as any,
-      { getIdea: jest.fn(async () => current) } as any,
-      {} as any,
-      {} as any,
-      { get: jest.fn(() => decisions) } as any,
-    );
-    return { svc, decisions };
-  }
-
-  it("carries Builder's options, selection and free-text rule in the progress payload", async () => {
-    const { svc } = setup();
-    const view = await svc.progress(IDEA);
-    expect(view.waiting).toEqual({
-      kind: 'question',
-      questionId: 'q1',
-      prompt: question.prompt,
-      options: question.options,
-      selection: 'single',
-      minSelections: null,
-      allowCustom: true,
-      customPlaceholder: 'Your own answer…',
-      reason: null,
-    });
-  });
-
-  it('sends a picked option exactly as the Builder feed does', async () => {
-    const { svc, decisions } = setup();
-    await svc.answerAsPerson(IDEA, 7, 'q1', { selectedOptionIds: ['ro'] });
-    expect(decisions.answer).toHaveBeenCalledWith(
-      `question:${SESSION}:q1`,
-      { selectedOptionIds: ['ro'] },
-      7,
-      { surface: 'session' },
-    );
-  });
-
-  it('sends "Something else" words as the feed does, and the old text form as message', async () => {
-    const { svc, decisions } = setup();
-    await svc.answerAsPerson(IDEA, 7, 'q1', {
-      customValues: ['Read-only, but log it'],
-      message: 'Read-only, but log it',
-    });
-    expect(decisions.answer).toHaveBeenLastCalledWith(
-      `question:${SESSION}:q1`,
-      {
-        customValues: ['Read-only, but log it'],
-        message: 'Read-only, but log it',
-      },
-      7,
-      { surface: 'session' },
-    );
-    await svc.answerAsPerson(IDEA, 7, 'q1', { message: '  Just read  ' });
-    expect(decisions.answer).toHaveBeenLastCalledWith(
-      `question:${SESSION}:q1`,
-      { message: 'Just read' },
-      7,
-      { surface: 'session' },
-    );
-  });
-});

@@ -1,7 +1,6 @@
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import {
   AgentLogsView,
-  AnswerBuilderDecisionRequest,
   DebriefMetricsFilter,
   DebriefMetricsView,
   DebriefSettingsView,
@@ -16,7 +15,6 @@ import {
   PmReportKind,
   PmReportListItem,
   PmAgentBuilderAnswerer,
-  PmAgentBuilderProgress,
   DebriefAnalyticsView,
   DebriefNightlyRow,
   DebriefAttention,
@@ -157,25 +155,6 @@ export const debriefConsoleAPI = baseAPI.injectEndpoints({
         url: ApiEndpoints.DEBRIEF_CONSOLE.IDEA_ACTION(id, decision),
         method: HttpMethod.POST,
         body: { ...(reason ? { reason } : {}), ...(answerer ? { answerer } : {}) },
-      }),
-      invalidatesTags: [TAG_TYPES.DEBRIEF_CONSOLE],
-    }),
-    getIdeaBuilderProgress: builder.query<PmAgentBuilderProgress, string>({
-      query: id => ({ url: ApiEndpoints.DEBRIEF_CONSOLE.IDEA_BUILDER(id), method: HttpMethod.GET }),
-      providesTags: [TAG_TYPES.DEBRIEF_CONSOLE],
-    }),
-    answerIdeaBuilderQuestion: builder.mutation<
-      { ok: true },
-      // The Builder feed's answer shape: option ids, the person's own words, or both.
-      {
-        id: string;
-        questionId: string;
-      } & Pick<AnswerBuilderDecisionRequest, "selectedOptionIds" | "customValues" | "message">
-    >({
-      query: ({ id, ...body }) => ({
-        url: ApiEndpoints.DEBRIEF_CONSOLE.IDEA_BUILDER_ANSWER(id),
-        method: HttpMethod.POST,
-        body,
       }),
       invalidatesTags: [TAG_TYPES.DEBRIEF_CONSOLE],
     }),
@@ -634,8 +613,6 @@ export const {
   useRunPmAgentMutation,
   useScreenIdeaMutation,
   useDecideIdeaMutation,
-  useGetIdeaBuilderProgressQuery,
-  useAnswerIdeaBuilderQuestionMutation,
   useRollbackDebriefReleaseMutation,
   useBuildDebriefTestSetsMutation,
   useGetDebriefTenantsQuery,
