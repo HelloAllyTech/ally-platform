@@ -21,7 +21,6 @@ import type {
   RoadmapQuestionAnswers,
   RoadmapReviewRequest,
   RoadmapReviewResult,
-  RoadmapSelfCheck,
   RoadmapSessionAnswers,
   RoadmapSimilarIdea,
   RoadmapSubmitChoice,
@@ -163,19 +162,6 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       }),
       invalidatesTags: [draftsTag],
       onQueryStarted: (code, api) => writeDraft(code, api),
-    }),
-
-    selfCheckRoadmapDraft: builder.mutation<
-      RoadmapDraftDetail,
-      { code: string; fields: RoadmapSelfCheck }
-    >({
-      query: ({ code, fields }) => ({
-        url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_SELF_CHECK(code),
-        method: HttpMethod.PUT,
-        body: fields,
-      }),
-      invalidatesTags: [draftsTag],
-      onQueryStarted: (arg, api) => writeDraft(arg.code, api),
     }),
 
     getRoadmapDraftSimilar: builder.query<
@@ -501,7 +487,6 @@ export const {
   useRoadmapDraftTurnMutation,
   useReopenRoadmapDraftCheckMutation,
   useSplitRoadmapDraftMutation,
-  useSelfCheckRoadmapDraftMutation,
   useGetRoadmapDraftSimilarQuery,
   useAddRoadmapDraftToMutation,
   useSubmitRoadmapDraftMutation,

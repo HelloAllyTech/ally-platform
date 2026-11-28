@@ -1642,10 +1642,10 @@ export const en = {
       comfortAudio: "Comfort Audio",
       turnDetection: "Turn Detection",
       aiModels: "AI Models",
-      roadmap: "Roadmap",
+      roadmap: "Public roadmap",
     },
     roadmapDescription:
-      "The cards on the public product roadmap at app.helloally.ai/blog/roadmap. A change is live as soon as you save it — hide a card to keep it off the page while you prepare it. The headline, the two categories and the five stages are fixed in code.",
+      "A separate, hand-made page, not the team's Roadmap of ideas: the cards on the public product roadmap at app.helloally.ai/blog/roadmap. A change is live as soon as you save it — hide a card to keep it off the page while you prepare it. The headline, the two categories and the five stages are fixed in code.",
     roadmap: {
       addCard: "Add card",
       viewPublicPage: "View public page",
@@ -9737,10 +9737,6 @@ export const en = {
       building: "Building",
       released: "Released",
       declined: "Not building",
-      // Old names (links, saved views) keep a label.
-      "for-you": "For you",
-      leading: "Leading",
-      "to-triage": "To do",
     } as Record<string, string>,
     viewsHelp: {
       all: "Every idea, in every stage.",
@@ -10224,21 +10220,6 @@ export const en = {
       submitted: "Submitted.",
       firstSubmitNote:
         "Submitted. Everyone with Roadmap access can see it now. You'll hear when it's reviewed.",
-      selfCheckOffer: "The idea agent isn't answering. You can fill in the five checks yourself.",
-      selfCheckOpen: "Fill it in yourself",
-      selfCheckTitle: "Fill it in yourself",
-      selfCheckIntro:
-        "One short line for each. Your idea will show as self-checked, so the Owner knows the agent didn't check it.",
-      selfCheckFields: {
-        who: "Who it's for",
-        pain: "The pain",
-        why: "Why it matters",
-        goal: "The goal (before any solution)",
-        outcome: "How we'd know it worked",
-      } as Record<string, string>,
-      selfCheckSave: "Save the checks",
-      selfCheckCancel: "Cancel",
-      selfCheckFailed: "Couldn't save the checks.",
       selfChecked: "Self-checked",
       similarTitle: "Similar ideas",
       similarLine: (code: string, title: string) => `${code} “${title}”`,

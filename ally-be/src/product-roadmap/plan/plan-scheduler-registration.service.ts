@@ -5,11 +5,15 @@ import { PlanIdeaService } from './plan-idea.service';
 import { PlanLeadService } from './plan-lead.service';
 
 /**
- * The plan flow's clocks. Every job is a no-op while planning is switched off.
+ * The plan flow's clocks. The Roadmap flag (`roadmap_v2`) decides whether the daily sweeps run;
+ * `planningEnabled` (the first flow's switch, off in production) only matters while `roadmap_v2` is
+ * off.
  *
- * - 15 min: stage reconcile, so a build finishing or a release landing moves
- *   the plan without anyone opening it.
- * - daily: draft expiry (archive 30 / purge 90), lead nudges and auto-release.
+ * - 15 min: stage reconcile, so a build finishing or a release landing moves the plan without
+ *   anyone opening it. It reads live plans only and does not look at either flag.
+ * - daily: draft expiry (archive 30 / purge 90) and builder nudges. With `roadmap_v2` on, a
+ *   builder idle for a week gets a nudge and nobody is ever handed back automatically: the Owner
+ *   reassigns. Only with `roadmap_v2` off does the old idle hand-back (14 days) still run.
  *
  * The outcome-review sweep and the weekly signal scout are no longer scheduled: the routes
  * that read what they produce (outcomes, signals) went with the old Product Roadmap, so

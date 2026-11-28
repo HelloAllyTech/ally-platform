@@ -306,20 +306,21 @@ export class RoadmapBuilderService {
   }
 
   /**
-   * Move opportunities whose work has shipped to `released`.
+   * Track which ideas' work is live in production. It does NOT move anything to `released`:
+   * Released is a person's click, the assigned builder's or an Owner's (lifecycle 2026-11-18).
    *
    * Since Roadmap v2 P1 this is release tracking (`ItemReleaseService`): an
-   * opportunity is released when every service touched by every merged pull
+   * idea's work is live when every service touched by every merged pull
    * request linked to it — its Builder session's, any naming its code, any
    * linked as "Built elsewhere" — is an ancestor of that service's newest
-   * successful production release tag.
+   * successful production release tag. The idea page then prompts the builder to mark it.
    *
    * It used to read `builder_pull_requests.releaseState`, which was wrong two
    * ways: the column stays null while Builder's auto-release is off (the
    * default), so Builder work never reached Released; and `skipped` counted as
    * delivered, so work could reach it without being deployed.
    *
-   * Still never downgrades and never touches a released or archived row.
+   * Never downgrades and never touches a released or archived row.
    */
   async reconcileShippedOpportunities(): Promise<void> {
     await this.itemReleaseService.reconcile();

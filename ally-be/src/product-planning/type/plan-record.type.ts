@@ -218,9 +218,9 @@ export interface PlanIdeaState {
   suggestedGoal?: string | null;
   /** Checks the author reopened with "Not quite"; cleared by the next turn. */
   reopened?: string[];
-  /** "Fill it in yourself": the author's own five answers, keyed by check id. */
+  /** Retired "Fill it in yourself": a draft that still carries the author's five answers, keyed by check id. */
   selfCheck?: Record<string, string> | null;
-  /** Failed copilot turns in a row; two offer Fill it in yourself. */
+  /** Failed copilot turns in a row; the draft shows the idea agent as unavailable at two. */
   turnFailures?: number;
   /**
    * When the closing turn ran (US-06): the one turn past the interview's wrap-up point, which

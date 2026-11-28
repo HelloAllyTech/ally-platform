@@ -10,7 +10,7 @@ import { motionTransition, useReducedMotionPreference } from "../../../motion";
  * a single sheen across a button.
  */
 
-/** "3 of 5" rolls to "4 of 5": the number slides up out, the new one slides up in (fast). */
+/** "3 of 8" rolls to "4 of 8": the number slides up out, the new one slides up in (fast). */
 export const RollingNumber: React.FC<{ value: number; className?: string }> = ({
   value,
   className = "",
@@ -73,7 +73,7 @@ export const DrawnCheck: React.FC<{ met: boolean; size?: number; className?: str
 };
 
 /**
- * The border of a panel filling in a full ring once (5 of 5: celebratory · expressive). Absolute:
+ * The border of a panel filling in a full ring once (every check met: celebratory · expressive). Absolute:
  * the parent must be `relative`. Renders nothing under reduced motion; the solid border the caller
  * switches to carries the state.
  */
@@ -103,7 +103,7 @@ export const RingOnce: React.FC<{ play: boolean; radius?: number }> = ({ play, r
   );
 };
 
-/** One soft sheen across a button (Submit turning primary at 5 of 5). Removed under reduced motion. */
+/** One soft sheen across a button (Submit turning primary once every check is met). Removed under reduced motion. */
 export const SheenOnce: React.FC<{ play: boolean }> = ({ play }) => {
   const reduced = useReducedMotionPreference();
   if (!play || reduced) return null;

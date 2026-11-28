@@ -237,7 +237,7 @@ describe('RoadmapDraftService', () => {
     });
   });
 
-  it('Submit refuses anything short of 5 of 5', async () => {
+  it('Submit refuses until every check is met', async () => {
     const { service, deps } = build();
     const error = await service
       .submit(ME, 'OPP-0900', { title: 'A title' })

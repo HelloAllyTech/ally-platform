@@ -144,7 +144,7 @@ export class ItemReleaseService {
   // ── Entry points ───────────────────────────────────────────────────────────
 
   /**
-   * The full pass: link, resolve, evaluate, release. Every 15 minutes, and
+   * The full pass: link, resolve, evaluate, count what is live (nothing is marked Released). Every 15 minutes, and
    * after a "Built elsewhere" link. Skipped (null) when another pass holds the
    * lock — the scheduler's 5- and 15-minute ticks fire together on the
    * quarter hour, under different scheduler locks.
@@ -191,8 +191,8 @@ export class ItemReleaseService {
 
   /**
    * The quick check, every 5 minutes: re-evaluate waiting rows against the
-   * newest successful releases, so an opportunity shows Released within
-   * minutes of its release workflow finishing. ally-be receives no GitHub
+   * newest successful releases, so an idea shows "live in production" within
+   * minutes of its release workflow finishing (a person then marks it Released). ally-be receives no GitHub
    * webhooks, so "on release completion" is this poll. Costs nothing while
    * nothing waits; a pending row is only compared again once its service's
    * newest release has moved (`checkedRef`).

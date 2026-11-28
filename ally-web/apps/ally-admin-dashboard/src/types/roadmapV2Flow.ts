@@ -175,8 +175,6 @@ export interface RoadmapDraftDetail {
   /** The title and summary Submit will file, shown before Submit. */
   filing?: RoadmapDraftFiling;
   selfChecked: boolean;
-  /** The agent failed twice in a row: offer Fill it in yourself. */
-  selfCheckOffered: boolean;
   checkedAt: string | null;
   conversation: RoadmapDraftMessage[];
   /** Bumps on every save; sent back as baseVersion. */
@@ -272,15 +270,6 @@ export interface RoadmapDraftPatchResult {
   checksTotal: number;
   /** Worked out again after the edit. Older servers omit it. */
   readiness?: RoadmapReadiness;
-}
-
-/** "Fill it in yourself": one short field per check (1..200 characters each). */
-export interface RoadmapSelfCheck {
-  who: string;
-  pain: string;
-  why: string;
-  goal: string;
-  outcome: string;
 }
 
 export interface RoadmapSubmitResult {

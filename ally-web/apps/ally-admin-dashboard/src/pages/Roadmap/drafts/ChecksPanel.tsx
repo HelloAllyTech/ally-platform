@@ -39,7 +39,7 @@ interface ChecksPanelProps {
  * "Ready to submit?" (§4.2, §4.13): the checks (eight), each ticked one quoting the words that met
  * it, Not quite to reopen it, and Submit, which unlocks when all are met and the idea clears the
  * quality bar. Motion (§4.18): a check's circle
- * draws into a ✓; the counter rolls; at 5 of 5 the panel's border fills in a ring once and Submit
+ * draws into a ✓; the counter rolls; with every check met the panel's border fills in a ring once and Submit
  * turns primary with one sheen; Not quite un-draws the ✓.
  */
 export const ChecksPanel: React.FC<ChecksPanelProps> = ({
@@ -64,7 +64,7 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
   // quality bar, size and goal. The panel never celebrates while Submit is still locked (US-07).
   const complete = ready ?? (total > 0 && met >= total);
 
-  // The ring and the sheen play once, on the turn that reaches 5 of 5 — not on load.
+  // The ring and the sheen play once, on the turn that meets the last check — not on load.
   const wasComplete = useRef(complete);
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => {
