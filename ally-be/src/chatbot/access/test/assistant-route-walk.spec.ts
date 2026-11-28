@@ -32,7 +32,7 @@ import {
  */
 
 const SRC = path.resolve(__dirname, '../../..');
-const DIRS = ['chatbot', 'bot-draft', 'whatsapp'];
+const DIRS = ['chatbot', 'bot-draft', 'whatsapp', 'assistant-copilot'];
 /** Not assistant routes: their own access (public pages, the agent gateway, Meta's webhook), or
  * platform data that is not an assistant (the WhatsApp numbers list, WA-NUMBERS-REPORT.md). */
 const NOT_ASSISTANT = [
@@ -40,6 +40,8 @@ const NOT_ASSISTANT = [
   /^v1\/internal\//,
   /^v1\/webhook\//,
   /^v1\/whatsapp\/phone-mappings$/,
+  // Ally staff reading a copilot thread under an Author's support grant (platform admins only).
+  /^v1\/support\/assistant-copilot/,
 ];
 
 interface Route {
@@ -263,16 +265,19 @@ describe('Assistant routes: owners only (A1 route walk)', () => {
       .map((r) => `${r.method} ${r.path}`)
       .sort();
     expect(owners).toEqual([
+      'DELETE v1/chatbots/:id/copilot/support-access/:grantId',
       'DELETE v1/chatbots/:id/invites/:inviteId',
       // Stage 1b: removing one person, invites and handing the chatbot over.
       'DELETE v1/chatbots/:id/members/:userId',
       // Stage 8: an owner's permission for Ally staff to read conversations, and who looked.
       'DELETE v1/chatbots/:id/staff-access/:grantId',
+      'GET v1/chatbots/:id/copilot/support-access',
       'GET v1/chatbots/:id/invites',
       'GET v1/chatbots/:id/staff-access',
       'GET v1/chatbots/:id/staff-views',
       'POST v1/chatbots/:id/archive',
       'POST v1/chatbots/:id/checkup/suites',
+      'POST v1/chatbots/:id/copilot/support-access',
       'POST v1/chatbots/:id/invites',
       // Stage 5: only an owner lets a source with personal details be indexed.
       'POST v1/chatbots/:id/knowledge/:documentId/approve',
@@ -282,6 +287,7 @@ describe('Assistant routes: owners only (A1 route walk)', () => {
       // T1: a template can raise the safety pack and turn hand-over on, both owners' switches.
       'POST v1/chatbots/:id/templates/:templateId',
       'POST v1/chatbots/:id/transfer',
+      'PUT v1/chatbots/:id/copilot/cost-lock',
       'PUT v1/chatbots/:id/members',
       // Q3-fast Part 1: the owner corrects the pack, with a reason when it's less strict.
       'PUT v1/chatbots/:id/safety-pack',

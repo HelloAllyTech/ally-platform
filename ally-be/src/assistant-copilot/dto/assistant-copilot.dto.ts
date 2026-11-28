@@ -1,0 +1,160 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
+import { ChangeArea, ChangeOrigin } from '../enum/assistant-copilot.enum';
+
+export class CopilotAnswerDto {
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  selectedOptionIds?: string[];
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  customValues?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  none?: boolean;
+}
+
+export class CopilotContextDto {
+  @ApiPropertyOptional({ description: 'The screen the person is on (C2).' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  screen?: string;
+
+  @ApiPropertyOptional({
+    description: 'The form field they are on, when there is one.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  field?: string;
+}
+
+export class CopilotMessageDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(ASSISTANT_COPILOT_LIMITS.messageChars)
+  message?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  questionId?: string;
+
+  @ApiPropertyOptional({ type: CopilotAnswerDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CopilotAnswerDto)
+  answer?: CopilotAnswerDto;
+
+  @ApiPropertyOptional({ type: CopilotContextDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CopilotContextDto)
+  context?: CopilotContextDto;
+}
+
+export class AnswerConfirmationDto {
+  @ApiProperty({ description: 'True applies the change; false declines it.' })
+  @IsBoolean()
+  accept!: boolean;
+}
+
+export class DecisionNoteDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(600)
+  text!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  reason?: string | null;
+}
+
+export class UpdateDecisionNoteDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  text?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  reason?: string | null;
+}
+
+export class SupportGrantDto {
+  @ApiProperty({ description: 'The Ally staff member to give read access.' })
+  @IsInt()
+  staffUserId!: number;
+
+  @ApiProperty({ minimum: 1, maximum: ASSISTANT_COPILOT_LIMITS.grantMaxHours })
+  @IsInt()
+  @Min(1)
+  @Max(ASSISTANT_COPILOT_LIMITS.grantMaxHours)
+  hours!: number;
+
+  @ApiProperty({ description: 'The support case, for the History.' })
+  @IsString()
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class CostLockDto {
+  @ApiProperty()
+  @IsBoolean()
+  locked!: boolean;
+}
+
+export class ChangeHistoryQueryDto {
+  @ApiPropertyOptional({ enum: ChangeOrigin })
+  @IsOptional()
+  @IsIn(Object.values(ChangeOrigin))
+  origin?: ChangeOrigin;
+
+  @ApiPropertyOptional({ enum: ChangeArea })
+  @IsOptional()
+  @IsIn(Object.values(ChangeArea))
+  area?: ChangeArea;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit?: number;
+}
+
+export class RestoreChangeDto {
+  @ApiPropertyOptional({ enum: ['after', 'before'] })
+  @IsOptional()
+  @IsIn(['after', 'before'])
+  to?: 'after' | 'before';
+}

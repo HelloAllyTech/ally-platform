@@ -1,0 +1,225 @@
+import { ValidatedEndingVocabulary } from 'src/llm-agent/runtime/agent-turn-tools.util';
+import {
+  AgentReceiptCall,
+  AgentReceiptVocabulary,
+  clipText,
+  plural,
+} from 'src/llm-agent/runtime/agent-turn-receipt.util';
+import { AgentReplyProblem } from 'src/llm-agent/runtime/agent-turn.types';
+import { ASSISTANT_COPILOT_LIMITS } from '../constants/assistant-copilot.constants';
+import { configField } from '../config/config-fields';
+
+/**
+ * What the assistant copilot's validated turns need to know about its tools: which only read,
+ * which change something, how each reads on the receipt, and the reply checks that carry its
+ * voice (C3: about three plain sentences, ending in one next step).
+ */
+
+export const ASSISTANT_COPILOT_TURN_VOCABULARY: ValidatedEndingVocabulary = {
+  userNoun: 'author',
+  changeNoun: "the assistant's settings or decision notes",
+  askingTool: 'ask_author',
+  closingTool: 'finish_turn',
+  unchangedField: 'unchangedBecause',
+};
+
+export const ASSISTANT_COPILOT_FINISH_WHEN =
+  'after a change the author asked for, after a tool put something in front of them ' +
+  '(a confirm card), or when you are answering their question';
+
+/** The copilot's own lines in the turn protocol. */
+export const ASSISTANT_COPILOT_TURN_RULES = [
+  'Read a setting with `read_config` before you change it or say what it is.',
+  'A change that `change_setting` reports as needing a confirm is NOT made: say you have put ' +
+    'it in front of them to confirm, never that it is done.',
+  'Never go live and never say the assistant is live because of you: only the author presses ' +
+    'Go live. You may open a go-live step with `open_go_live_step`.',
+  'After a change that affects answers, offer one fitting test question with `offer_try_it`.',
+];
+
+export const ASSISTANT_COPILOT_LOOKUP_TOOLS = new Set([
+  'read_config',
+  'list_knowledge',
+  'read_knowledge',
+  'research_knowledge',
+  'read_decision_notes',
+  'read_go_live_checklist',
+  'read_history',
+  'catch_up',
+]);
+
+export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
+  'change_setting',
+  'record_decision',
+]);
+
+export const ASSISTANT_COPILOT_ENDING_TOOLS = new Set([
+  'ask_author',
+  'finish_turn',
+]);
+
+export const isAssistantCopilotLookup = (name: string): boolean =>
+  ASSISTANT_COPILOT_LOOKUP_TOOLS.has(name);
+
+export const isAssistantCopilotEdit = (name: string): boolean =>
+  ASSISTANT_COPILOT_EDIT_TOOLS.has(name);
+
+const labelOf = (field: unknown): string =>
+  configField(String(field ?? ''))?.label ?? String(field ?? 'a setting');
+
+/** What a call set out to do, in the author's terms. */
+export function describeAssistantCopilotAttempt(
+  name: string,
+  input: Record<string, any> = {},
+): string {
+  switch (name) {
+    case 'read_config':
+      return Array.isArray(input.fields) && input.fields.length
+        ? `Settings: ${input.fields.map(labelOf).join(', ')}`
+        : 'All settings';
+    case 'list_knowledge':
+      return 'Knowledge sources';
+    case 'read_knowledge':
+      return 'A knowledge passage';
+    case 'research_knowledge':
+      return `Knowledge search "${clipText(input.question, 80)}"`;
+    case 'read_decision_notes':
+      return 'Decision notes';
+    case 'read_go_live_checklist':
+      return 'Go-live checklist';
+    case 'read_history':
+      return 'Change history';
+    case 'catch_up':
+      return 'Catch-up summary';
+    case 'change_setting':
+      return `Change ${labelOf(input.field).toLowerCase()}`;
+    case 'record_decision':
+      return 'Decision note';
+    case 'offer_try_it':
+      return 'Try-it question';
+    case 'open_go_live_step':
+      return 'Open a go-live step';
+    default:
+      return name.replace(/_/g, ' ');
+  }
+}
+
+export const ASSISTANT_COPILOT_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
+  isEnding: (name) => ASSISTANT_COPILOT_ENDING_TOOLS.has(name),
+  isResearch: isAssistantCopilotLookup,
+  describeAttempt: describeAssistantCopilotAttempt,
+  describeRead: (call: AgentReceiptCall) => {
+    if (call.name === 'read_knowledge') {
+      const title = call.result?.passage?.sourceTitle;
+      return [title ? `Passage from "${clipText(title, 60)}"` : 'A passage'];
+    }
+    if (call.name === 'research_knowledge') return null;
+    return [describeAssistantCopilotAttempt(call.name, call.input)];
+  },
+  describeFound: (call: AgentReceiptCall) =>
+    plural(
+      Array.isArray(call.result?.passages) ? call.result!.passages.length : 0,
+      'passage',
+    ),
+};
+
+/** Prose that tells the author something changed. Narrow on purpose (Builder's rule). */
+const CLAIMS_A_CHANGE =
+  /\b(I'?ve|I have|I)\s+(just\s+)?(updated|changed|set|switched|added|removed|renamed|rewrote|rewritten|saved|turned (on|off)|recorded|noted|lowered|raised)\b|\b(tone|greeting|instructions|name|model|languages?|rules?|settings?)\s+(is|are|has been|have been|was|were)\s+(now\s+)?(updated|changed|set|saved)\b/i;
+
+export function claimsAssistantChange(
+  text: string | null | undefined,
+): boolean {
+  return CLAIMS_A_CHANGE.test(String(text ?? ''));
+}
+
+/** Prose that says the assistant went live, or that the copilot will put it live. */
+const CLAIMS_GO_LIVE =
+  /\b(I'?ve|I have|I'?ll|I will|I)\s+(just\s+)?(publish(ed)?|put (it|your assistant) live|made (it|your assistant) live|go(ne)? live|launch(ed)?)\b/i;
+
+export function claimsWentLive(text: string | null | undefined): boolean {
+  return CLAIMS_GO_LIVE.test(String(text ?? ''));
+}
+
+/** An open-ended close the voice guide rules out (C3): "anything else?", "let me know". */
+const OPEN_ENDED_CLOSE =
+  /(anything else( I can help with)?\??|let me know if (you need|there'?s) anything|how else can I help\??|is there anything else\??)\s*$/i;
+
+/**
+ * The voice checks (C3, story "replies are about three plain sentences ending in one next
+ * step"): each holds a reply back once, then goes out with a warning on the receipt.
+ */
+export function assistantCopilotVoiceProblems(ending: {
+  name: string;
+  input: Record<string, any>;
+  message: string;
+}): AgentReplyProblem[] {
+  const limits = ASSISTANT_COPILOT_LIMITS;
+  const problems: AgentReplyProblem[] = [];
+  const message = String(ending.message ?? '').trim();
+
+  if (message.length > limits.replyChars) {
+    problems.push({
+      key: 'reply_too_long',
+      toModel:
+        `Your message is ${message.length} characters. Keep it to about three plain sentences ` +
+        `(under ${limits.replyChars} characters) and end with one next step.`,
+      toUser: 'The copilot wrote more than it needed to.',
+    });
+  }
+  if (OPEN_ENDED_CLOSE.test(message)) {
+    problems.push({
+      key: 'open_ended_close',
+      toModel:
+        'Do not end with "anything else?" or "let me know". End with one concrete next step ' +
+        'the author can take, such as "Want me to try a pricing question?".',
+      toUser: 'The copilot ended without a clear next step.',
+    });
+  }
+  if (claimsWentLive(message)) {
+    problems.push({
+      key: 'claims_go_live',
+      toModel:
+        'You cannot publish or put the assistant live. Only the author presses Go live. Say ' +
+        'what is left on the go-live list, or offer to open a step.',
+      toUser:
+        'The copilot talked as if it could put the assistant live; only you can.',
+    });
+  }
+
+  if (ending.name === 'ask_author') {
+    const input = ending.input ?? {};
+    const kind = String(input.kind ?? 'freeText');
+    const options = Array.isArray(input.options) ? input.options : [];
+    const prompt = String(input.prompt ?? '').trim();
+    if (kind !== 'freeText') {
+      if (options.length > limits.maxOptions) {
+        problems.push({
+          key: 'too_many_options',
+          toModel: `Offer ${limits.minOptions} to ${limits.maxOptions} options, not ${options.length}.`,
+          toUser: 'The copilot offered more options than fit on one card.',
+        });
+      }
+      const recommended = options.filter(
+        (option: any) =>
+          option && typeof option === 'object' && option.recommended,
+      ).length;
+      if (kind === 'singleSelect' && options.length && recommended !== 1) {
+        problems.push({
+          key: 'one_recommended',
+          toModel:
+            'Mark exactly one option recommended:true, with a one-line reason in its description.',
+          toUser: 'The copilot did not mark one option as recommended.',
+        });
+      }
+    }
+    if (prompt.length > limits.questionChars) {
+      problems.push({
+        key: 'question_too_long',
+        toModel: `Ask in under ${limits.questionChars} characters: one thing, plainly.`,
+        toUser: 'The copilot asked a long question.',
+      });
+    }
+  }
+  return problems;
+}

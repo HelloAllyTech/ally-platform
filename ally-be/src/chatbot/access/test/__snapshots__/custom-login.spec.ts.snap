@@ -4,6 +4,8 @@ exports[`Custom logins: a platform admin with only Chatbots (A1) lists what it c
 [
   "DELETE v1/whatsapp/phone-mappings/:id",
   "GET v1/connectors/types",
+  "GET v1/support/assistant-copilot/:chatbotId",
+  "GET v1/support/assistant-copilot/:chatbotId/notes",
   "GET v1/whatsapp/phone-mappings",
   "GET v1/whatsapp/settings",
   "GET v1/whatsapp/settings/provider-health",

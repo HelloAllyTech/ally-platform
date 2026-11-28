@@ -65,6 +65,7 @@ import { KnowledgeBaseModule } from './knowledge-base/knowledge-base.module';
 import { WhatsAppModule } from './whatsapp/whatsapp.module';
 import { BotPageModule } from './chatbot/bot-page/bot-page.module';
 import { BotDraftModule } from './bot-draft/bot-draft.module';
+import { AssistantCopilotModule } from './assistant-copilot/assistant-copilot.module';
 import { ScenarioReportModule } from './scenario-report/scenario-report.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
 import { AppVersionModule } from './app-version/app-version.module';
@@ -160,6 +161,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     WhatsAppModule,
     BotPageModule,
     BotDraftModule,
+    AssistantCopilotModule,
     ScenarioReportModule,
     SchedulerModule,
     BillingModule,
