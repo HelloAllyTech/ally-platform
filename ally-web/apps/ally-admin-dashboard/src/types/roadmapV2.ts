@@ -36,6 +36,10 @@ export interface RoadmapPersonRef {
 
 export type RoadmapCapability =
   | "vote"
+  /** US-16: take back votes on a declined or closed idea (shown to someone holding votes on it). */
+  | "withdrawVote"
+  /** US-15: an Owner reopens a declined idea, back to the review state it was declined from. */
+  | "reopen"
   | "comment"
   | "answer"
   /** P0 returns it; the contract's list omits it. Absent: follow `answer` (Viewers have neither). */
@@ -81,7 +85,17 @@ export type RoadmapCapability =
    * Audit 2026-11-19: an Owner (or the assigned builder) works the plan from the idea page while it
    * is being planned: messages the plan agent, edits the PRD, dismisses findings, drafts the design.
    */
-  | "workPlan";
+  | "workPlan"
+  /** US-27: edit the PRD and draft the design in place (an Owner, or the assigned builder). */
+  | "editPrd"
+  /** US-27: an Owner takes over a plan interview someone else holds. */
+  | "takeOverPlanning"
+  /** US-29: an Owner takes the builder off the idea, any time before Released. */
+  | "unassignLead"
+  /** US-35: link a pull request by hand, or unlink one that isn't the idea's work. */
+  | "linkPr"
+  /** US-39: record what was observed for a released idea's manual success measure. */
+  | "recordOutcome";
 
 /** How the assigned builder builds it. */
 export type RoadmapBuildMode = "builder_agent" | "outside";
@@ -152,7 +166,9 @@ export type RoadmapDecisionKind =
   | "settleAnswer"
   | "startBuild"
   /** A stopped build, or a PR handed to a person. */
-  | "unblock";
+  | "unblock"
+  /** US-38: its work is live in production; the builder marks it Released. */
+  | "markReleased";
 
 /** What moved on an idea you follow, when an unread notice says. */
 export type RoadmapProgressNotice = "accepted" | "planReady" | "planClosed" | "comment";
@@ -262,7 +278,11 @@ export interface RoadmapItemDetail extends RoadmapItemRow {
   prs: RoadmapItemPr[];
   /** P1's `item_releases`. Empty (or absent) where P1 isn't deployed. */
   releases: RoadmapItemRelease[];
-  outcome?: { review?: unknown };
+  outcome?: {
+    review?: unknown;
+    /** US-39: the outcome review waiting for someone to record what they observed. */
+    due?: { dueDate: string; metric: string | null };
+  };
   /** Absent for Viewers (D2) and for an idea with no session. */
   spend?: { spentUsd: number; ceilingUsd: number };
   people: RoadmapPersonRef[];

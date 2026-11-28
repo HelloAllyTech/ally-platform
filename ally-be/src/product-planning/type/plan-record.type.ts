@@ -62,7 +62,12 @@ export interface PlanRecord {
   launch?: PlanLaunchState | null;
 
   /** Review dates and how many reviews are done (P8). */
-  reviews?: { dueDates: string[]; done: number } | null;
+  reviews?: {
+    dueDates: string[];
+    done: number;
+    /** Due dates whose "record what you observed" reminder went out (US-39: once per date). */
+    reminded?: string[];
+  } | null;
 
   /**
    * This plan's own spend ceiling in USD, once a lead or an Owner raised it

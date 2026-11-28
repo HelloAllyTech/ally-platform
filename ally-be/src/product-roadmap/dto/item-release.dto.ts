@@ -35,6 +35,17 @@ export class LinkPullRequestsDto {
   prs!: string[];
 }
 
+export class UnlinkPullRequestDto {
+  @ApiProperty({
+    description:
+      'The pull request to unlink: a GitHub link, or a bare number (#123 or 123) for the monorepo.',
+    example: 'https://github.com/HelloAllyTech/ally-platform/pull/123',
+  })
+  @IsString()
+  @MaxLength(300)
+  pr!: string;
+}
+
 export class ItemReleaseRowDto {
   @ApiProperty({ description: 'be | ai | learn | frontend | mobile | none' })
   service!: string;

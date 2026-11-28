@@ -40,6 +40,7 @@ import {
 import { RoadmapItemLookupService } from './roadmap-item-lookup.service';
 import {
   ciState,
+  heldReasonFor,
   itemStageFacts,
   latest,
   mergePrs,
@@ -110,6 +111,8 @@ const DECISION_WHY: Partial<Record<string, WhyHereDecision>> = {
   pr_needs_human: 'unblock',
   build_failed: 'unblock',
 };
+/** The release policy's latest decision per service is shared across requests this long (US-36). */
+const POLICY_TTL_MS = 60_000;
 const QUESTION_KINDS = ['question', 'brief'];
 
 /** The unread notices a For you progress row names (newest wins). */
@@ -248,6 +251,17 @@ export class RoadmapItemReadService {
   private readonly logger = LoggerService.getInstance(
     RoadmapItemReadService.name,
   );
+  private policyCache: {
+    at: number;
+    rows: Promise<
+      {
+        service: string | null;
+        decision: string | null;
+        opportunityIds: string[] | null;
+        heldReasons: { rule?: string }[] | null;
+      }[]
+    >;
+  } | null = null;
   private decisionsCache: {
     at: number;
     value: Promise<BuilderDecision[]>;
@@ -442,6 +456,8 @@ export class RoadmapItemReadService {
             session?.planningStarted === true ||
             (core.shownStage !== 'submitted' && core.shownStage !== 'accepted'),
           planClosed: !!session?.planClosed?.at,
+          planClosedNotReady:
+            !!session?.planClosed?.at && !!session.planClosed.notReady,
           planClaimed: planHolderId !== null,
           authorPassed: session?.authorPassed === true,
           designAwaitingApproval:
@@ -451,7 +467,10 @@ export class RoadmapItemReadService {
             core.stage.statusParts.stage === 'planning' &&
             core.stage.statusParts.step === 'ready',
           awaitingMerge: core.decisions.some((d) => d.kind === 'pr_merge'),
-          releaseHeld: false,
+          // US-36: the release policy holds this idea's release; whoever leads it releases it.
+          releaseHeld:
+            core.stage.statusParts.stage === 'building' &&
+            !!core.stage.statusParts.heldReason,
           answersConflict: (session?.openConflicts ?? 0) > 0,
         },
       ),
@@ -465,7 +484,7 @@ export class RoadmapItemReadService {
       session && !viewer ? this.runs(session.id) : Promise.resolve([]),
       session && !viewer ? this.spend(session) : Promise.resolve(undefined),
       session && !viewer
-        ? this.outcome(session.id)
+        ? this.outcome(session.id, core.shownStage === 'shipped')
         : Promise.resolve(undefined),
       this.people(core),
       this.history(core, session?.id ?? null),
@@ -575,22 +594,25 @@ export class RoadmapItemReadService {
     core: ItemCore,
     sessionId: string | null,
   ): Promise<{ origin: ItemOrigin | null; timeline: ItemTimelineEntry[] }> {
-    const [sessionRows, eventRows] = sessionId
-      ? await Promise.all([
-          this.dataSource.query(
+    // The session's events and the idea's own (US-19: review decisions are stored against the
+    // idea, so one with no session still has its history).
+    const [sessionRows, eventRows] = await Promise.all([
+      sessionId
+        ? (this.dataSource.query(
             `SELECT "createdAt", "createdBy", plan->>'captureMode' AS "captureMode",
                     plan->>'draftText' AS "draftText"
                FROM "builder_sessions" WHERE id = $1`,
             [sessionId],
-          ) as Promise<Record<string, unknown>[]>,
-          this.dataSource.query(
-            `SELECT kind, "actorUserId", detail, "at" FROM "plan_events"
-              WHERE "sessionId" = $1 AND kind = ANY($2::varchar[])
-              ORDER BY "at" ASC, id ASC`,
-            [sessionId, TIMELINE_EVENT_KINDS],
-          ) as Promise<Record<string, unknown>[]>,
-        ])
-      : [[], []];
+          ) as Promise<Record<string, unknown>[]>)
+        : Promise.resolve([] as Record<string, unknown>[]),
+      this.dataSource.query(
+        `SELECT kind, "actorUserId", detail, "at" FROM "plan_events"
+          WHERE ("sessionId" = $1 OR "opportunityId" = $2)
+            AND kind = ANY($3::varchar[])
+          ORDER BY "at" ASC, id ASC`,
+        [sessionId, core.id, TIMELINE_EVENT_KINDS],
+      ) as Promise<Record<string, unknown>[]>,
+    ]);
     const origin = sessionRows[0] ?? null;
     const events = eventRows.map((e) => ({
       at: toIso(e.at) ?? '',
@@ -644,6 +666,8 @@ export class RoadmapItemReadService {
           ? {
               from: person(e.detail?.from as number | null),
               to: person(e.detail?.to as number | null),
+              // US-29: an Owner took the builder off it (no one in their place).
+              ...(e.detail?.to == null ? { removed: true } : {}),
             }
           : e.detail;
       timeline.push({
@@ -771,6 +795,9 @@ export class RoadmapItemReadService {
    *    answered the planner's question.
    * 5. For an Owner, every idea still awaiting review, so new submissions
    *    move the badge.
+   *
+   * US-38: right after the lead's decisions, work that is live in production
+   * and not yet marked Released asks its builder to mark it.
    */
   private needsYouWhy(loaded: Loaded, c: ItemCore): WhyHere | undefined {
     const { userId } = loaded;
@@ -784,6 +811,20 @@ export class RoadmapItemReadService {
           return { kind: 'decision', decision, since: d.waitingSince };
         }
       }
+    }
+    // US-38: its work is live in production and nobody has marked it Released: the builder's
+    // next step (an Owner's while nobody is assigned).
+    const parts = c.stage.statusParts;
+    if (
+      parts.stage === 'building' &&
+      parts.workLive &&
+      (c.leadId === userId || (c.leadId === null && loaded.role === 'owner'))
+    ) {
+      return {
+        kind: 'decision',
+        decision: 'markReleased',
+        since: latest(...c.releases.map((r) => r.releasedAt), c.stageSince),
+      };
     }
     const phase = c.session?.planStage === 'idea' ? 'idea' : 'plan';
     const question = c.decisions.find((d) => QUESTION_KINDS.includes(d.kind));
@@ -861,14 +902,15 @@ export class RoadmapItemReadService {
           : {}),
       };
     }
-    // After submitting: the author may expand the idea into a plan themselves. Only while that is
-    // still theirs to do — nobody has started it, and they have not passed it to the Owners.
+    // After submitting: the author may expand the idea into a plan themselves once an Owner has
+    // accepted it (US-14). Only while that is still theirs to do — nobody has started it, and
+    // they have not passed it to the Owners.
     const offered = unread(RoadmapNotificationKind.PLAN_OFFERED);
     if (
       offered &&
       isAuthor &&
       c.leadId === null &&
-      (c.shownStage === 'submitted' || c.shownStage === 'accepted') &&
+      c.shownStage === 'accepted' &&
       c.session?.planningStarted !== true &&
       c.session?.authorPassed !== true &&
       planHolderOf(c.session, c.plannerId) === null
@@ -1014,6 +1056,9 @@ export class RoadmapItemReadService {
               s.plan->'planClosed' AS "planClosedStamp",
               s.plan->'buildMode' AS "buildMode",
               s.plan->>'openConflicts' AS "openConflicts",
+              (SELECT r.verdict FROM "plan_outcome_reviews" r
+                WHERE r."sessionId" = s.id
+                ORDER BY r."createdAt" DESC LIMIT 1) AS "outcomeVerdict",
               w.level AS "watchLevel",
               r."lastSeenAt",
               EXISTS (SELECT 1 FROM "roadmap_allocations" a
@@ -1035,7 +1080,7 @@ export class RoadmapItemReadService {
       .map((f) => f.sessionId)
       .filter((id): id is string => typeof id === 'string');
 
-    const [builderPrs, linkedPrs, releases, asks, notices, names] =
+    const [builderPrs, linkedPrs, releases, asks, notices, names, policy] =
       await Promise.all([
         sessionIds.length
           ? this.dataSource.query(
@@ -1082,6 +1127,7 @@ export class RoadmapItemReadService {
           `SELECT id, name FROM "users" WHERE id = ANY($1::int[])`,
           [[...new Set(base.map((row) => Number(row.createdBy)))]],
         ),
+        this.policyDecisions(),
       ]);
 
     const group = <T extends Record<string, unknown>>(
@@ -1149,6 +1195,7 @@ export class RoadmapItemReadService {
             openConflicts: num(f.openConflicts),
             totalCostUsd: num(f.totalCostUsd),
             budgetUsd: f.budgetUsd == null ? null : num(f.budgetUsd),
+            outcomeVerdict: (f.outcomeVerdict as string | null) ?? null,
           }
         : null;
 
@@ -1232,7 +1279,8 @@ export class RoadmapItemReadService {
       };
 
       const planFacts =
-        detail && session?.kind === 'plan'
+        // A linked Builder interview is the idea's plan too (US-21).
+        detail && (session?.kind === 'plan' || session?.kind === 'build')
           ? await this.planFactsFor(session.id, detail)
           : null;
       const stage = deriveItemStage(
@@ -1243,6 +1291,8 @@ export class RoadmapItemReadService {
           planning,
           prs,
           releases: itemReleases,
+          heldReason: heldReasonFor(row.id, itemReleases, policy),
+          outcomeVerdict: session?.outcomeVerdict ?? null,
         }),
       );
 
@@ -1431,25 +1481,87 @@ export class RoadmapItemReadService {
 
   private async outcome(
     sessionId: string,
+    shipped = false,
   ): Promise<ItemDetail['outcome'] | undefined> {
     const rows: Record<string, unknown>[] = await this.dataSource.query(
       `SELECT "dueDate", verdict, observed, reasons, "nextSteps", "createdAt"
          FROM "plan_outcome_reviews" WHERE "sessionId" = $1
-        ORDER BY "createdAt" DESC LIMIT 1`,
+        ORDER BY "createdAt" DESC`,
       [sessionId],
     );
     const r = rows[0];
-    if (!r) return undefined;
+    const due = shipped
+      ? await this.dueOutcome(
+          sessionId,
+          rows.map((row) => String(row.dueDate)),
+        )
+      : null;
+    if (!r && !due) return undefined;
     return {
-      review: {
-        dueDate: r.dueDate,
-        verdict: r.verdict,
-        observed: r.observed,
-        reasons: r.reasons,
-        nextSteps: Array.isArray(r.nextSteps) ? r.nextSteps : [],
-        at: toIso(r.createdAt),
-      },
+      ...(r
+        ? {
+            review: {
+              dueDate: r.dueDate,
+              verdict: r.verdict,
+              observed: r.observed,
+              reasons: r.reasons,
+              nextSteps: Array.isArray(r.nextSteps) ? r.nextSteps : [],
+              at: toIso(r.createdAt),
+            },
+          }
+        : {}),
+      ...(due ? { due } : {}),
     };
+  }
+
+  /**
+   * US-39: the oldest outcome review that is due and waits for a person to record what they
+   * observed (a manual measure: anything but an analytics question). Null when none waits.
+   */
+  private async dueOutcome(
+    sessionId: string,
+    recorded: string[],
+  ): Promise<{ dueDate: string; metric: string | null } | null> {
+    try {
+      const plan = await this.planStore.find(sessionId);
+      const measure = plan?.plan?.successMeasure;
+      if (!measure || measure.method?.kind === 'analytics_question')
+        return null;
+      const today = new Date().toISOString().slice(0, 10);
+      const done = new Set(recorded.map((d) => d.slice(0, 10)));
+      const dueDate = (plan?.plan?.reviews?.dueDates ?? []).find(
+        (d) => d <= today && !done.has(d),
+      );
+      return dueDate ? { dueDate, metric: measure.metric ?? null } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The release policy's latest decision for each service (US-36), cached briefly. */
+  private policyDecisions() {
+    const now = Date.now();
+    if (this.policyCache && now - this.policyCache.at < POLICY_TTL_MS) {
+      return this.policyCache.rows;
+    }
+    const rows = this.dataSource
+      .query(
+        `SELECT DISTINCT ON (service) service, decision, "opportunityIds", "heldReasons"
+           FROM "release_policy_log"
+          WHERE kind = 'decision' AND service IS NOT NULL
+          ORDER BY service, "createdAt" DESC`,
+      )
+      .then((list: Record<string, unknown>[]) =>
+        (Array.isArray(list) ? list : []).map((row) => ({
+          service: (row.service as string | null) ?? null,
+          decision: (row.decision as string | null) ?? null,
+          opportunityIds: asJson<string[]>(row.opportunityIds) ?? [],
+          heldReasons: asJson<{ rule?: string }[]>(row.heldReasons) ?? [],
+        })),
+      )
+      .catch(() => []);
+    this.policyCache = { at: now, rows };
+    return rows;
   }
 
   // ── Rows and people ────────────────────────────────────────────────────────

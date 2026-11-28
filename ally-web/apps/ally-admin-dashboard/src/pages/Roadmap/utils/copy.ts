@@ -333,6 +333,8 @@ export const timelineLabel = (entry: RoadmapTimelineEntry): string | null => {
     case "reviewed":
       if (d.decision === "decline") return w.declined(who);
       if (d.decision === "reopen") return w.reopened(who);
+      // US-19: an undo is its own entry, never "Accepted by".
+      if (d.decision === "undo") return w.undone(who);
       return w.accepted(who);
     case "planning_started":
       return w.planningStarted(who);
@@ -346,6 +348,10 @@ export const timelineLabel = (entry: RoadmapTimelineEntry): string | null => {
       return w.planReopened(who);
     case "lead_assigned": {
       const from = personName(d.from);
+      // US-29: an Owner took the builder off it.
+      if (d.removed === true) {
+        return from ? w.builderRemoved(who, from) : null;
+      }
       const to = personName(d.to) ?? t().idea.unknownPerson;
       return from ? w.builderChanged(who, from, to) : w.builderAssigned(who, to);
     }

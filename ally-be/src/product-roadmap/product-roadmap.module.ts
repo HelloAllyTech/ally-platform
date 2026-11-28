@@ -119,7 +119,10 @@ import { RoadmapReviewController } from './review/roadmap-review.controller';
 import { RoadmapPlanGateController } from './plan/roadmap-plan-gate.controller';
 import { PlanCloseReadinessService } from './plan/plan-close-readiness.service';
 import { PlanTurnService } from './plan/plan-turn.service';
+import { PlanPanelService } from './plan/plan-panel.service';
 import { RoadmapReviewService } from './review/roadmap-review.service';
+import { RoadmapHeldNoticeService } from './review/roadmap-held-notice.service';
+import { RoadmapIdeaBuildGateService } from './item/roadmap-idea-build-gate.service';
 import { RoadmapSweepController } from './review/roadmap-sweep.controller';
 import { RoadmapSweepService } from './review/roadmap-sweep.service';
 import { RoadmapMetricsController } from './metrics/roadmap-metrics.controller';
@@ -254,6 +257,10 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapDraftService,
     RoadmapDictationService,
     RoadmapReviewService,
+    // S2-13: review notices held through the undo window, durably (swept every minute).
+    RoadmapHeldNoticeService,
+    // US-33: Builder asks the Roadmap before building an idea's session.
+    RoadmapIdeaBuildGateService,
     RoadmapSweepService,
     RoadmapMetricsService,
     RoadmapItemBuildService,
@@ -268,6 +275,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     PlanCheckService,
     PlanCloseReadinessService,
     PlanTurnService,
+    PlanPanelService,
     PlanAiService,
     PlanOutcomeService,
     PlanDiscoveryService,

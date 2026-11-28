@@ -8,6 +8,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PlanCeilingService } from 'src/product-planning/service/plan-ceiling.service';
+import { ideaBuildGateRegistry } from 'src/product-planning/service/idea-build-gate.registry';
 import { In, IsNull, Like, MoreThanOrEqual, Not } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { AppConfigService } from 'src/config/config.service';
@@ -214,6 +215,9 @@ export class BuilderBuildService {
         'GITHUB_TOKEN is not configured on this environment, so builds cannot be dispatched.',
       );
     }
+    // US-33: an idea's session builds only for its assigned builder or an Owner, once the plan
+    // is ready and while the idea is live (the Roadmap decides; a no-op for other sessions).
+    await ideaBuildGateRegistry.assertCanStartBuild(session.id, userId);
     // Before the session is touched: a refused start leaves it as it was.
     await this.planCeiling?.assertWithinCeiling(session.id, 'build_dispatch');
     // CANCELLED is startable, and leaving it out made stop a one-way door.
@@ -1117,6 +1121,9 @@ export class BuilderBuildService {
     });
     if (!session) return null;
     if (await this.breakerTripped(session)) return null;
+    // US-33: no review run for an idea that is declined or closed.
+    if (!(await ideaBuildGateRegistry.allowsAutomation(session.id)))
+      return null;
 
     if (await this.runRepository.countBlockingRuns(session.id)) {
       this.logger.info(
@@ -1400,6 +1407,14 @@ export class BuilderBuildService {
     // Only the session is needed here — everything else in `params` is passed
     // straight through to `dispatchRunLocked`, which does the destructuring.
     const { session } = params;
+
+    // US-33: nothing restarts work on an idea that is declined or closed, whatever asked for
+    // it (a next milestone, a retry from a decision, a design run).
+    if (!(await ideaBuildGateRegistry.allowsAutomation(session.id))) {
+      throw new BadRequestException(
+        'This idea is declined or closed, so the Builder agent does not work on it.',
+      );
+    }
 
     // The backstop for every dispatch, including the next milestone of a
     // chain (advanceEpic), which has no start call of its own to check in.

@@ -145,11 +145,28 @@ describe("controls follow can{} — absent, never greyed out (§4.0 #14)", () =>
     expect(onApprove).toHaveBeenCalled();
   });
 
-  it("locks voting once the idea leaves the Backlog: the count stays, the control goes", () => {
-    wrap(<IdeaVotes item={detail({ vote: true }, { stage: "being_built" })} />);
+  it("locks voting when the server says so: the count stays, the control goes (US-16)", () => {
+    wrap(<IdeaVotes item={detail({ vote: false }, { stage: "backlog" })} />);
     expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
     expect(screen.getByText(en.roadmapV2.row.votes(23))).toBeInTheDocument();
-    expect(screen.getByTitle(en.roadmapV2.row.votesLocked)).toBeInTheDocument();
+    expect(screen.getByTitle(en.roadmapV2.row.votesClosed)).toBeInTheDocument();
+  });
+
+  it("follows the capability, not the legacy stage: open votes on any stage the server allows", () => {
+    wrap(<IdeaVotes item={detail({ vote: true }, { stage: "being_built" })} />);
+    expect(screen.getByRole("button", { name: "vote-button" })).toBeInTheDocument();
+  });
+
+  it("lets a voter take votes back from a declined idea, and nobody else (US-16)", () => {
+    const voted = wrap(
+      <IdeaVotes item={detail({ withdrawVote: true }, { stage: "declined", votedByMe: true })} />,
+    );
+    expect(screen.getByRole("button", { name: "vote-button" })).toBeInTheDocument();
+    voted.unmount();
+    wrap(
+      <IdeaVotes item={detail({ withdrawVote: true }, { stage: "declined", votedByMe: false })} />,
+    );
+    expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
   });
 
   it("gives the idea page the real VoteButton, keyed by the opportunity id", () => {
@@ -177,6 +194,59 @@ describe("controls follow can{} — absent, never greyed out (§4.0 #14)", () =>
       "aria-pressed",
       "false",
     );
+  });
+});
+
+describe("primaryActionFor follows the plan (US-28)", () => {
+  const parts = (over: Record<string, unknown>) => ({
+    stage: "planning" as const,
+    step: "prd" as const,
+    leadUserId: null,
+    prdPercent: 40,
+    openQuestions: 0,
+    designAwaitingApproval: false,
+    planClosed: null,
+    ...over,
+  });
+  const unled = { shownStage: "planning" as const, lead: undefined };
+  const owner = { closePlan: true, workPlan: true, approveDesign: true, pickLead: false };
+
+  it("reads Continue planning, then Approve design, then Plan is ready", () => {
+    expect(primaryActionFor(detail(owner, { ...unled, statusParts: parts({}) as never }))).toBe(
+      "continuePlanning",
+    );
+    expect(
+      primaryActionFor(
+        detail(owner, {
+          ...unled,
+          statusParts: parts({ step: "design", designAwaitingApproval: true }) as never,
+        }),
+      ),
+    ).toBe("approveDesign");
+    expect(
+      primaryActionFor(detail(owner, { ...unled, statusParts: parts({ step: "ready" }) as never })),
+    ).toBe("closePlan");
+  });
+
+  it("never offers Pick a builder before the plan is ready, and only it after", () => {
+    expect(
+      primaryActionFor(
+        detail(
+          { ...owner, closePlan: false, pickLead: true },
+          {
+            ...unled,
+            statusParts: parts({
+              planClosed: { byUserId: 1, at: "2026-11-18T10:00:00Z" },
+            }) as never,
+          },
+        ),
+      ),
+    ).toBe("pickLead");
+  });
+
+  it("labels Plan is ready with the new wording", () => {
+    expect(en.roadmapV2.session.closePlan).toBe("Plan is ready");
+    expect(en.roadmapV2.actions.continuePlanning).toBe("Continue planning");
   });
 });
 

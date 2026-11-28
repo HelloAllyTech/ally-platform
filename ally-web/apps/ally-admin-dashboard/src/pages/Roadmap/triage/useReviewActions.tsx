@@ -15,6 +15,7 @@ import {
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
 import { errorCode, errorMessage, errorStatus } from "../drafts/draftUtils";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
+import { startPlanningToast } from "../utils/startPlanning";
 
 import type { RoadmapBatchReviewItem } from "../../../types/roadmapV2Flow";
 
@@ -124,12 +125,18 @@ export const useReviewActions = () => {
 
   /** Start planning: an Owner expands the idea into a plan (accepting it if it was waiting). */
   const startPlanning = useCallback(
-    async (code: string) => {
+    async (code: string, before?: Parameters<typeof startPlanningToast>[0]) => {
       try {
-        await start(code).unwrap();
+        const after = await start(code).unwrap();
+        // US-13: never report success when the idea was not taken on.
+        const outcome = startPlanningToast(before, after);
+        if (!outcome.ok) {
+          toast.error(outcome.message);
+          return false;
+        }
         haptic(10);
         completeJob("triage_one", { itemId: code });
-        toast.success(en.roadmapV2.session.planningStarted);
+        toast.success(outcome.message);
         return true;
       } catch (error) {
         toast.error(errorMessage(error) ?? en.roadmapV2.session.startPlanningFailed);

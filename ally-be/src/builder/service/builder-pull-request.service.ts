@@ -1,3 +1,4 @@
+import { ideaBuildGateRegistry } from 'src/product-planning/service/idea-build-gate.registry';
 import { BuilderBuildRun } from '../entity/builder-build-run.entity';
 import {
   BadRequestException,
@@ -712,6 +713,11 @@ export class BuilderPullRequestService {
       if (remote.merged) await this.considerRelease(pullRequest);
       return;
     }
+
+    // US-33: an idea that is declined or closed gets no more automatic work (review runs, fix
+    // requests, branch updates, approval or auto-merge). Its state above is still recorded.
+    if (!(await ideaBuildGateRegistry.allowsAutomation(pullRequest.sessionId)))
+      return;
 
     await this.ingestFeedback(pullRequest, remote.headSha, rollup);
 

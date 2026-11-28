@@ -6,6 +6,7 @@ import { ROUTES, en } from "@constants";
 import type { RoadmapBuildBrief, RoadmapItemDetail } from "@types";
 
 import { buildMenuActions } from "../components/BuildMenu";
+import { closedOnlyPrs } from "../components/HandoverControls";
 import { releasableServices } from "../components/ReleaseDialog";
 import { builderSessionIdOf } from "../RoadmapLegacyRedirect";
 import {
@@ -251,6 +252,42 @@ describe("Build ▾ (§4.5b, D21)", () => {
     expect(buildMenuActions({}, { phone: false, hasFolder: false })).toEqual([]);
   });
 
+  it("US-31: follows the build mode: Outside drops Build here, the Builder agent drops Claude Code", () => {
+    const can = { startBuild: true, exportBrief: true };
+    const outside = buildMenuActions(can, { phone: false, hasFolder: false, mode: "outside" });
+    expect(outside).not.toContain("buildHere");
+    expect(outside).toContain("openInClaudeCode");
+    const agent = buildMenuActions(can, { phone: false, hasFolder: false, mode: "builder_agent" });
+    expect(agent).toContain("buildHere");
+    expect(agent).not.toContain("openInClaudeCode");
+    expect(agent).toContain("copyBrief");
+  });
+
+  it("US-32: Mark released follows the server wherever it allows it", () => {
+    const planningWithBuilder = {
+      shownStage: "planning" as const,
+      statusParts: { stage: "planning", step: "prd", leadUserId: 2, planClosed: null },
+      lead: { id: 2, name: "Priya", role: "builder" as const },
+    } as unknown as RoadmapItemDetail;
+    expect(primaryActionFor({ ...planningWithBuilder, can: { markReleased: true } })).toBe(
+      "markReleased",
+    );
+    expect(primaryActionFor({ ...planningWithBuilder, can: {} })).toBeNull();
+    const building = {
+      shownStage: "building" as const,
+      statusParts: { stage: "building", workLive: true, heldReason: null },
+    } as unknown as RoadmapItemDetail;
+    expect(primaryActionFor({ ...building, can: { markReleased: true } })).toBe("markReleased");
+    // A held release goes first; Mark released then sits beside it.
+    expect(
+      primaryActionFor({
+        ...building,
+        statusParts: { stage: "building", heldReason: "src/database/migrations/**" },
+        can: { markReleased: true, release: true },
+      } as unknown as RoadmapItemDetail),
+    ).toBe("release");
+  });
+
   it("replaces Open in Claude Code with the hint on a phone", () => {
     const actions = buildMenuActions(
       { startBuild: true, exportBrief: true },
@@ -415,5 +452,19 @@ describe("switch day and delight (§4.14, §4.15)", () => {
     expect(isAuthorOf(item, "7")).toBe(true);
     expect(isAuthorOf(item, 8)).toBe(false);
     expect(isAuthorOf(item, undefined)).toBe(false);
+  });
+});
+
+describe("US-35: a closed PR is said, not silent", () => {
+  const pr = (number: number, state: "open" | "merged" | "closed") => ({
+    repo: "HelloAllyTech/ally-platform",
+    number,
+    url: "",
+    state,
+  });
+  it("names the closed PRs when nothing open or merged replaces them", () => {
+    expect(closedOnlyPrs({ prs: [pr(9, "closed"), pr(10, "closed")] })).toEqual([9, 10]);
+    expect(closedOnlyPrs({ prs: [pr(9, "closed"), pr(11, "open")] })).toEqual([]);
+    expect(closedOnlyPrs({ prs: [] })).toEqual([]);
   });
 });

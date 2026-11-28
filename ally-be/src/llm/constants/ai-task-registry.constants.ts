@@ -2490,11 +2490,12 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'A roadmap plan runs a review-board check (on its own the first time the PRD reads ready, or when the planner asks), reviews an outcome, or the weekly signal scout runs',
+      'A roadmap plan runs a review-board check (on its own the first time the PRD reads ready, or when the planner asks), reviews an outcome (a daily sweep re-asks a due analytics measure, or the builder or an Owner records a manual observation on the idea page), or the weekly signal scout runs',
     detail:
       'The planning_* prompts: the safety, privacy and AI-quality reviewers (cold, from the PRD and ' +
-      'design only), the outcome reviewer (scheduled after release) and the weekly signal scout ' +
-      '(both only while the first plan flow is switched on). The launch and research planners ' +
+      'design only), the outcome reviewer (planning_outcome_review: the daily plan-outcome-sweep ' +
+      'while the Roadmap is on, one call per due review date, and POST /v1/roadmap/items/:code/outcome ' +
+      'for a manual measure) and the weekly signal scout (unscheduled while it has no reader). The launch and research planners ' +
       "went with that flow's routes. Every call is priced into the plan's " +
       'spend ledger (plan_spend_entries). Nothing they write leaves Ally without a person ' +
       'publishing it.',
@@ -2755,7 +2756,7 @@ const BUILDER_TASKS: AiTaskEntry[] = [
     task: LlmTask.BUILDER_INTERVIEW,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      'An admin talks to Builder about what to build, or an Owner starts planning an idea or writes to its planning agent',
+      'An admin talks to Builder about what to build, or an Owner starts planning an idea or writes to its planning agent, or someone answers the agent on an idea (the holder, or once every open question is answered)',
     detail:
       'PRD interview, tool loop capped at 16 round-trips. With builder_settings.validatedTurns ' +
       '(default on) a turn ends only through ask_admin / finish_turn, checked before it is shown: ' +
@@ -2772,7 +2773,11 @@ const BUILDER_TASKS: AiTaskEntry[] = [
       'Conflicting answers are withheld until the settler chooses. ' +
       'Start planning queues the opening turn in the background, and the planner (an Owner or ' +
       "the assigned builder) starts a turn from the idea page's composer (PlanTurnService): one " +
-      'turn per press, the same call. A plan turn also reads what its Close plan gate still lists ' +
+      'turn per press, the same call. An answer to the agent starts a turn too when the interview holder answers or ' +
+      "every question of the agent's latest turn has an answer (US-26, BuilderPlanConversationService). " +
+      "An idea planned in an older Builder interview (kind 'build') runs as that idea's plan (US-21). " +
+      'A turn refused or failed before it ran writes a system note into the transcript, kept out of the model history (US-24). ' +
+      'A plan turn also reads what its Close plan gate still lists ' +
       '(design, success measure, checks, conflicts), may set the success measure with ' +
       'set_success_measure (no model call), and a "ready" claim is sent back while that gate is open. ' +
       "A plan session's hand-off opens with a dated block of the idea as it stands at Start planning (votes, " +

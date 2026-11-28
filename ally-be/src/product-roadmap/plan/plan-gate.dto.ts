@@ -1,6 +1,9 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsIn,
+  IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -46,4 +49,40 @@ export class RoadmapPlanMessageDto {
   @ValidateNested()
   @Type(() => BuilderBriefResponseDto)
   briefResponse?: BuilderBriefResponseDto;
+}
+
+/** Fix or Dismiss one specialist-review finding (US-22). The reason is always required. */
+export class RoadmapResolveFindingDto {
+  @ApiProperty({ enum: ['fixed', 'dismissed'] })
+  @IsIn(['fixed', 'dismissed'])
+  resolution!: 'fixed' | 'dismissed';
+
+  @ApiProperty({ maxLength: 2000 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  reason!: string;
+}
+
+/**
+ * The success measure's six parts (US-23): metric, baseline, target, guardrails, how it is
+ * measured and the review days. Validated by normaliseSuccessMeasure, the agent tool's rule.
+ */
+export class RoadmapSuccessMeasureDto {
+  @ApiProperty({
+    description:
+      '{ metric, baseline (null = none yet), target, guardrails[], method: { kind, spec }, reviewAfterDays[] }',
+  })
+  @IsObject()
+  measure!: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description:
+      'Required once the measure is frozen (design approved); recorded.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
 }

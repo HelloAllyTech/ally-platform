@@ -302,6 +302,62 @@ describe('RoadmapAllocationService', () => {
       );
     });
 
+    describe('votes on an idea nobody will build can be taken back (US-16)', () => {
+      const declinedWith = (
+        votes: number,
+        over: Record<string, unknown> = {},
+      ) =>
+        manager.findOne.mockImplementation(async (entity: unknown) =>
+          entity === RoadmapOpportunity
+            ? {
+                id: OPP_ID,
+                stage: RoadmapOpportunityStage.NEW,
+                type: RoadmapOpportunityType.IDEA,
+                reviewState: 'declined',
+                ...over,
+              }
+            : { id: 'alloc-1', votes, weightedVotes: String(votes) },
+        );
+
+      it('withdraws votes from a declined idea and refunds them', async () => {
+        declinedWith(3);
+        await expect(service.setVotes(USER, OPP_ID, 0)).resolves.toMatchObject({
+          votes: 0,
+        });
+        expect(manager.remove).toHaveBeenCalled();
+        expect(grantRepository.refund).toHaveBeenCalledWith(manager, USER, 3);
+      });
+
+      it('withdraws from an archived (closed) idea too', async () => {
+        declinedWith(2, {
+          reviewState: 'accepted',
+          stage: RoadmapOpportunityStage.ARCHIVED,
+        });
+        await expect(service.setVotes(USER, OPP_ID, 1)).resolves.toMatchObject({
+          votes: 1,
+        });
+        expect(grantRepository.refund).toHaveBeenCalledWith(manager, USER, 1);
+      });
+
+      it('still refuses adding votes to it', async () => {
+        declinedWith(3);
+        await expect(service.setVotes(USER, OPP_ID, 4)).rejects.toBeInstanceOf(
+          ConflictException,
+        );
+        expect(grantRepository.consume).not.toHaveBeenCalled();
+      });
+
+      it('keeps votes on a released idea: they are the record of what got it there', async () => {
+        declinedWith(3, {
+          reviewState: 'accepted',
+          stage: RoadmapOpportunityStage.RELEASED,
+        });
+        await expect(service.setVotes(USER, OPP_ID, 0)).rejects.toBeInstanceOf(
+          ConflictException,
+        );
+      });
+    });
+
     it('locks an idea once a lead holds it, and one whose plan is closed', async () => {
       manager.findOne.mockImplementation(async (entity: unknown) =>
         entity === RoadmapOpportunity

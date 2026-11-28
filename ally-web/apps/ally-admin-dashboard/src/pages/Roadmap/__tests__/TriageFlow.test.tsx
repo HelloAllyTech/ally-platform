@@ -556,6 +556,24 @@ describe("the idea page's primary action (P3 / P3b)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("an Owner gets Reopen on a declined idea, even one they wrote (US-15)", () => {
+    wrap(
+      <PrimaryAction
+        item={detail("OPP-9", {
+          shownStage: "declined" as const,
+          statusParts: { stage: "declined" as const, byUserId: 9, at: null },
+          can: { reopen: true },
+          declineReason: "Needs evidence",
+        })}
+        onApproveDesign={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: en.roadmapV2.review.reopen })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en.roadmapV2.newIdea.button }),
+    ).not.toBeInTheDocument();
+  });
+
   it("reduced motion: triage rows render the same rows and actions", () => {
     const full = renderTriage();
     const count = full.container.querySelectorAll("[data-code]").length;

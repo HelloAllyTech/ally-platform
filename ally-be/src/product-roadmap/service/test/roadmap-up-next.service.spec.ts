@@ -71,6 +71,9 @@ describe('RoadmapUpNextService', () => {
       decisionService as never,
       historyService as never,
       liveService as never,
+      {
+        getRoadmapV2: jest.fn(async () => ({ enabled: !!over.roadmapOn })),
+      } as never,
     );
     return {
       service,
@@ -132,6 +135,18 @@ describe('RoadmapUpNextService', () => {
     expect(historyService.record).toHaveBeenCalledWith(
       expect.objectContaining({ entryType: 'start', surface: 'now' }),
     );
+  });
+
+  it('US-33: with the Roadmap on, Up next offers nothing and Start refuses (ideas build from the Roadmap)', async () => {
+    const { service, roadmapBuilderService } = build({
+      roadmapOn: true,
+      items: [opportunity({ builderSessionId: null })],
+    });
+    await expect(service.upNext(1)).resolves.toMatchObject({ items: [] });
+    await expect(service.start(1, 'opp-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(roadmapBuilderService.openSession).not.toHaveBeenCalled();
   });
 
   it('refuses Start at the limit instead of queueing', async () => {

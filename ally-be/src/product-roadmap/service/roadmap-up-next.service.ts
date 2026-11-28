@@ -3,7 +3,9 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { In } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { BuilderSessionService } from 'src/builder/service/builder-session.service';
@@ -76,7 +78,18 @@ export class RoadmapUpNextService {
     private readonly decisionService: BuilderDecisionService,
     private readonly historyService: BuilderHistoryService,
     private readonly liveService: BuilderLiveService,
+    /** US-33: with the Roadmap on, ideas are planned and built from it. Optional for fixtures. */
+    @Optional() private readonly planSettings?: PlanSettingsService,
   ) {}
+
+  /** The Roadmap (v2) is on: ideas go through the Owner-led lifecycle, not Up next. */
+  private async roadmapOn(): Promise<boolean> {
+    try {
+      return (await this.planSettings?.getRoadmapV2())?.enabled === true;
+    } catch {
+      return false;
+    }
+  }
 
   /**
    * Prioritised opportunities with no Builder session, in the roadmap's own
@@ -84,6 +97,11 @@ export class RoadmapUpNextService {
    * them, because a bug goes to Bug Hunter.
    */
   async upNext(userId: number): Promise<UpNextResponse> {
+    // US-33: with the Roadmap on, an idea is built once its plan is ready and an Owner assigns a
+    // builder, from the idea page. Up next offers nothing that would skip that.
+    if (await this.roadmapOn()) {
+      return { items: [], ...(await this.nowService.inProgressCount()) };
+    }
     const [list, count] = await Promise.all([
       this.opportunityService.list(userId, {
         stage: [RoadmapOpportunityStage.PRIORITISED],
@@ -133,6 +151,11 @@ export class RoadmapUpNextService {
     userId: number,
     opportunityId: string,
   ): Promise<{ sessionId: string; created: boolean }> {
+    if (await this.roadmapOn()) {
+      throw new ConflictException(
+        'Ideas are planned and built from the Roadmap now: open the idea there. Its builder starts the build once the plan is ready.',
+      );
+    }
     const { inProgress, limit } = await this.nowService.inProgressCount();
     if (inProgress >= limit) {
       throw new ConflictException(

@@ -606,6 +606,15 @@ describe('BuilderSessionService', () => {
       expect(buildService.cancelRun).toHaveBeenCalledWith({ id: 'run-7' }, 1);
     });
 
+    it('stopActiveRun stops the run and leaves the session as it is (Roadmap decline)', async () => {
+      buildService.findCancellableRun.mockResolvedValue({ id: 'run-7' });
+      await expect(service.stopActiveRun('session-1', 1)).resolves.toBe(true);
+      expect(buildService.cancelRun).toHaveBeenCalledWith({ id: 'run-7' }, 1);
+      expect(sessionRepository.update).not.toHaveBeenCalled();
+      buildService.findCancellableRun.mockResolvedValue(null);
+      await expect(service.stopActiveRun('session-1', 1)).resolves.toBe(false);
+    });
+
     it('still cancels the session when stopping the run fails', async () => {
       // The session is already CANCELLED in the DB by then; a GitHub hiccup
       // must not turn a successful cancel into a 500 for the admin.

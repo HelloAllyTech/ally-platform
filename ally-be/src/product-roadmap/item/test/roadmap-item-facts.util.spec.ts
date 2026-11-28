@@ -1,5 +1,7 @@
 import { deriveItemStage } from 'src/product-planning/util/plan-stage.util';
 import {
+  heldReasonFor,
+  outcomeOf,
   buildStarted,
   ciState,
   itemStageFacts,
@@ -126,6 +128,54 @@ describe('itemStageFacts → deriveItemStage (rows read the stage mirror)', () =
       stageOf(opp(), session({ kind: 'build', status: 'COMPLETED' }))
         .shownStage,
     ).toBe('building');
+  });
+
+  describe('US-21: an idea planned in a Builder interview behaves like a plan', () => {
+    const closedStamp = { byUserId: 9, at: '2026-11-20T00:00:00.000Z' };
+
+    it('carries planClosed on the status once the Owner closes the plan (Pick a builder follows it)', () => {
+      const stage = stageOf(
+        opp(),
+        session({ kind: 'build', planStage: null, planClosed: closedStamp }),
+      );
+      expect(stage.shownStage).toBe('planning');
+      expect(stage.statusParts).toMatchObject({ planClosed: closedStamp });
+    });
+
+    it('shows the real plan step from the plan facts on the idea page', () => {
+      const stage = stageOf(
+        opp(),
+        session({ kind: 'build', planStage: null }),
+        {
+          planFacts: {
+            private: false,
+            closed: false,
+            leadUserId: null,
+            prdReady: true,
+            designApproved: true,
+            buildStarted: false,
+            shipped: false,
+            launched: false,
+            reviewsDue: 0,
+            reviewsDone: 0,
+            planningStarted: true,
+          },
+        },
+      );
+      expect(stage.statusParts).toMatchObject({
+        stage: 'planning',
+        step: 'ready',
+      });
+    });
+
+    it('keeps an idea still awaiting review as Submitted', () => {
+      expect(
+        stageOf(
+          opp({ reviewState: 'pending' }),
+          session({ kind: 'build', planStage: null }),
+        ).shownStage,
+      ).toBe('submitted');
+    });
   });
 
   it('marks it releasing while a merged PR waits for its service release', () => {
@@ -301,5 +351,48 @@ describe('buildStarted', () => {
       }),
     );
     expect(stage.statusParts).not.toMatchObject({ stage: 'building' });
+  });
+});
+
+describe('US-36/US-39: held releases and the outcome on the row', () => {
+  it('reads the held rule from the latest policy decision naming the idea, for a service it waits on', () => {
+    const decisions = [
+      {
+        service: 'be',
+        decision: 'held',
+        opportunityIds: ['o-1'],
+        heldReasons: [{ rule: 'src/database/migrations/**' }],
+      },
+      {
+        service: 'frontend',
+        decision: 'release',
+        opportunityIds: ['o-1'],
+        heldReasons: [],
+      },
+    ];
+    expect(
+      heldReasonFor('o-1', [{ service: 'be', state: 'pending' }], decisions),
+    ).toBe('src/database/migrations/**');
+    // Its backend work is already live: the hold is someone else's.
+    expect(
+      heldReasonFor(
+        'o-1',
+        [
+          { service: 'be', state: 'live' },
+          { service: 'frontend', state: 'pending' },
+        ],
+        decisions,
+      ),
+    ).toBeNull();
+    // Another idea's hold.
+    expect(heldReasonFor('o-2', [], decisions)).toBeNull();
+  });
+
+  it('turns the latest verdict into hit or missed, and nothing it cannot judge', () => {
+    expect(outcomeOf('hit')).toEqual({ hitTarget: true });
+    expect(outcomeOf('miss')).toEqual({ hitTarget: false });
+    expect(outcomeOf('partial')).toEqual({ hitTarget: false });
+    expect(outcomeOf('too_early')).toEqual({ hitTarget: null });
+    expect(outcomeOf(null)).toBeNull();
   });
 });

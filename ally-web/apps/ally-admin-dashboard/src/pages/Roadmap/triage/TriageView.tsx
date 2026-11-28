@@ -135,7 +135,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
       const toClose = list.filter(r => todoNextStep(r) === "closePlan");
       for (const r of toPlan) {
         markLeaving([r.code], "assign");
-        if (!(await actions.startPlanning(r.code))) unmark([r.code]);
+        if (!(await actions.startPlanning(r.code, r))) unmark([r.code]);
       }
       if (toAssign.length) setLeadFor(toAssign);
       else if (toClose.length) {

@@ -238,7 +238,8 @@ describe('deriveItemStage', () => {
           releasing: false,
           heldReason: null,
           workLive: false,
-          buildMode: null,
+          // US-31: a run here is the Builder agent, whatever was chosen.
+          buildMode: 'builder_agent',
         },
       });
     });
@@ -256,26 +257,60 @@ describe('deriveItemStage', () => {
       heldReason: null,
     });
 
-    it('stays Ready to build, "Brief sent to Claude Code", until a PR exists', () => {
+    it('US-32: a sent brief is Building outside, "Brief sent to Claude Code", waiting for a PR', () => {
       expect(
         derive({
           plan: plan({ leadUserId: 7, designApproved: true, prdReady: true }),
           build: external({}),
-        }),
-      ).toEqual({
-        shownStage: 'planning',
-        statusParts: {
-          stage: 'planning',
-          step: 'ready',
-          leadUserId: 7,
-          prdPercent: null,
-          openQuestions: 0,
-          designAwaitingApproval: false,
-          externalBuild: sent,
-          planClosed: null,
-          buildMode: null,
-        },
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'building',
+        where: 'claude_code',
+        buildMode: 'outside',
+        externalBuild: sent,
+        waitingForPr: true,
       });
+    });
+
+    it('US-32: choosing Outside is Building, with no brief and no PR yet', () => {
+      expect(
+        derive({
+          plan: {
+            ...plan({ leadUserId: 7, designApproved: true }),
+            buildMode: 'outside',
+          },
+          build: { ...external({}), externalBuild: null },
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'building',
+        buildMode: 'outside',
+        waitingForPr: true,
+      });
+    });
+
+    it('US-31: a sent brief then a switch to the Builder agent is Ready to build again', () => {
+      expect(
+        derive({
+          plan: {
+            ...plan({ leadUserId: 7, designApproved: true }),
+            buildMode: 'builder_agent',
+          },
+          build: external({}),
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'planning',
+        step: 'ready',
+        buildMode: 'builder_agent',
+      });
+    });
+
+    it('US-32: a closed PR alone is not work: the idea stays where it was', () => {
+      expect(
+        derive({
+          plan: plan({ leadUserId: 7, designApproved: true }),
+          build: { ...external({}), externalBuild: null },
+        }).shownStage,
+      ).toBe('planning');
     });
 
     it('is Building in Claude Code once a PR carrying the code appears', () => {
@@ -296,7 +331,7 @@ describe('deriveItemStage', () => {
         releasing: false,
         heldReason: null,
         workLive: false,
-        buildMode: null,
+        buildMode: 'outside',
       });
       expect(
         derive({
@@ -306,13 +341,17 @@ describe('deriveItemStage', () => {
       ).toMatchObject({ stage: 'building', where: 'claude_code' });
     });
 
-    it('a PR without a sent brief does not make an idea Building', () => {
+    it('US-32: any linked PR makes an idea Building, brief sent or not', () => {
       expect(
         derive({
           plan: plan({ leadUserId: 7, designApproved: true }),
           build: { ...external({ openPrs: [9] }), externalBuild: null },
-        }).shownStage,
-      ).toBe('planning');
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'building',
+        buildMode: 'outside',
+        waitingForPr: false,
+      });
     });
 
     it('a run here wins over Claude Code', () => {

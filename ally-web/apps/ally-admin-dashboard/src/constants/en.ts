@@ -9412,6 +9412,40 @@ export const en = {
    * and Settings tabs, Build ▾ and the build brief, Release, the Roadmap role radio, switch day and
    * the earned moments. Words follow the §4.9 list.
    */
+  // Roadmap flow fixes, hand over to release (US-29, US-35, US-39).
+  roadmapHandover: {
+    removeBuilder: "Remove builder",
+    removeBuilderConfirm: (name: string) => `Remove ${name}?`,
+    removeBuilderHelp:
+      "Takes the builder off this idea. Their build mode and any running Builder agent run stop, and they're told.",
+    builderRemoved: "Builder removed.",
+    removeBuilderFailed: "Couldn't remove the builder.",
+    linkPr: "Link a PR",
+    linkPrLabel: "Pull request link or number",
+    linkPrPlaceholder: "https://github.com/…/pull/123 or #123",
+    linkPrHelp:
+      "For work whose PR title doesn't carry the idea's code. Linking never releases the idea: its builder marks it released.",
+    linkPrSave: "Link",
+    linkPrCancel: "Cancel",
+    prLinked: "Pull request linked.",
+    linkPrFailed: "Couldn't link that pull request.",
+    unlinkPr: "Not this idea's work",
+    unlinkPrLabel: (number: number) => `Unlink #${number}: not this idea's work`,
+    prUnlinked: "Unlinked. It won't be linked again by its code.",
+    unlinkPrFailed: "Couldn't unlink that pull request.",
+    prClosedTitle: "A pull request was closed",
+    prClosed: (numbers: string) =>
+      `${numbers} closed without merging. Link the PR that replaces it, or choose how it's built.`,
+    outcomeTitle: "Record the outcome",
+    outcomeIntro: (date: string, metric: string | null) =>
+      metric
+        ? `The outcome review for ${date} is due. What happened to "${metric}"?`
+        : `The outcome review for ${date} is due. What did you see?`,
+    outcomeLabel: "What you observed",
+    outcomeSave: "Record outcome",
+    outcomeRecorded: "Outcome recorded.",
+    outcomeFailed: "Couldn't record the outcome.",
+  },
   roadmapV2Tools: {
     tabs: {
       queue: "Queue",
@@ -9839,6 +9873,7 @@ export const en = {
         settleAnswer: "Answers waiting for you to choose",
         startBuild: "Ready for you to build",
         unblock: "A build is waiting on you",
+        markReleased: "Live in production. Mark it released",
       } as Record<string, string>,
       waitingDays: (days: number) =>
         days <= 0
@@ -9892,6 +9927,9 @@ export const en = {
       openUnread: (code: string, title: string) => `Open ${code}: ${title}. Unread`,
       actions: (code: string) => `Actions for ${code}`,
       votesLocked: "Voting is open only while an idea is in the Backlog. The votes it has stay.",
+      // US-16: the vote control follows the server's capability.
+      votesClosed: "Votes are open until a builder is assigned. The votes it has stay.",
+      votesWithdrawOnly: "Nobody will build this idea, so you can take your votes back.",
       rankLabel: (n: number) => `Rank ${n}`,
       rankHelp: (n: number) =>
         `Rank ${n} of every idea that isn't released yet. The order is votes, voters, effort, goals helped and a director's star.`,
@@ -10406,28 +10444,108 @@ export const en = {
       startAgent: "Start the plan agent",
       startAgentHelp:
         "The plan agent hasn't said anything on this idea yet. This asks it to look into what exists and send its situation brief.",
-      dialogTitle: "Close plan",
+      dialogTitle: "Plan is ready",
       checking: "Checking what the plan still needs…",
       checkFailed: "Couldn't check the plan. You can still close it with a reason.",
-      ready: "Everything the plan needs is in place. Once it's closed you can assign a builder.",
+      ready:
+        "Everything the plan needs is in place. Once it's marked ready you can pick a builder.",
       notReadyIntro: (n: number) =>
         n === 1 ? "1 thing is still open:" : `${n} things are still open:`,
       prdEmpty: "The PRD has no requirements yet.",
       kinds: { prd: "PRD", design: "Design", answers: "Answers" } as Record<string, string>,
-      reasonLabel: "Why close it anyway?",
+      reasonLabel: "Why mark it ready anyway?",
       reasonHelp:
         "Required while anything is open. It's saved with the plan and printed at the top of the build brief, so the builder reads it first.",
       reasonPlaceholder: "What the builder should know about what's left open…",
       reasonTooShort: (min: number) => `At least ${min} characters.`,
-      closeAnyway: "Close plan anyway",
-      confirm: "Close plan",
+      closeAnyway: "Mark ready anyway",
+      confirm: "Plan is ready",
       cancel: "Cancel",
       close: "Close",
       runChecks: "Run the reviews",
       runChecksHelp:
         "Runs the safety, privacy and AI-quality reviewers this PRD's paths call for. They run on their own the first time the PRD reads ready.",
-      runChecksStarted: "Reviews finished.",
+      runChecksStarted: "Reviews started. Results show here as each one finishes.",
       runChecksFailed: "Couldn't run the reviews.",
+      // US-25: never "finished" when a reviewer failed.
+      reviewsDone: "Reviews finished.",
+      reviewsFailed: (n: number) =>
+        n === 1
+          ? "1 review failed. See its error below."
+          : `${n} reviews failed. See the errors below.`,
+      reviewsNothing: "Nothing to run: every review already judged this PRD.",
+    },
+    // US-21..28: the plan panel on the idea page.
+    planPanel: {
+      title: "Plan",
+      readinessTitle: "Before the plan is ready",
+      who: { agent: "The agent", planner: "The planner", owner: "An Owner" } as Record<
+        string,
+        string
+      >,
+      checksTitle: "Reviews",
+      checksHelp:
+        "Safety, privacy and AI-quality reviewers read the PRD when its paths call for them. A new reviewer only advises; after its first 10 plans its open findings must be fixed or dismissed before the plan is ready.",
+      checksNone: "No reviews yet. They run on their own the first time the PRD reads ready.",
+      runChecks: "Run reviews",
+      running: "Running…",
+      advisory: "Advises only",
+      blocking: "Must be cleared",
+      status: {
+        running: "Running",
+        findings: "Has findings",
+        resolved: "Clear",
+        failed: "Failed",
+      } as Record<string, string>,
+      severity: { low: "Low", medium: "Medium", high: "High" } as Record<string, string>,
+      fix: "Fixed",
+      dismiss: "Dismiss",
+      fixedBy: (reason: string) => `Fixed: ${reason}`,
+      dismissedBy: (reason: string) => `Dismissed: ${reason}`,
+      reasonFix: "How was it fixed?",
+      reasonDismiss: "Why doesn't it apply?",
+      reasonHigh: "A high-severity finding needs a sentence or two.",
+      save: "Save",
+      cancel: "Cancel",
+      resolveFailed: "Couldn't save that.",
+      reviewersSpend: (usd: string) => `Reviews have cost ${usd} so far.`,
+      measureTitle: "Success measure",
+      measureHelp:
+        "How you'll know it worked. Six parts: the metric, where it is now, the target, guardrails that must not get worse, how it's measured, and when to review it after release.",
+      measureNone: "No success measure yet.",
+      measureFrozen:
+        "Frozen since the design was approved. A change needs a reason, which is kept.",
+      edit: "Edit",
+      metric: "Metric",
+      baseline: "Where it is now",
+      baselineHint: "Leave empty if there's no number yet.",
+      target: "Target",
+      guardrails: "Guardrails",
+      guardrailsHint: "One per line: metrics that must not get worse.",
+      method: "How it's measured",
+      methodKinds: { manual: "By hand", analytics_question: "An analytics question" } as Record<
+        string,
+        string
+      >,
+      reviewDays: "Review after (days)",
+      reviewDaysHint: "Comma-separated, e.g. 14, 30.",
+      changeReason: "Why change it?",
+      measureSaved: "Success measure saved.",
+      measureFailed: "Couldn't save the success measure.",
+      none: "Not set",
+      agentWorking: "The agent is working on its reply…",
+      ceilingReached: (spent: string, cap: string) =>
+        `This idea has spent ${spent} of its ${cap} ceiling, so the agent is paused.`,
+      raiseCeiling: "Raise ceiling",
+      raiseCeilingHelp: "Set a new spend ceiling for this idea, above what it has spent.",
+      raiseCeilingLabel: "New ceiling (USD)",
+      ceilingRaised: "Ceiling raised. The agent can carry on.",
+      ceilingFailed: "Couldn't raise the ceiling.",
+      takeOver: "Take over",
+      takeOverHelp:
+        "Takes the plan interview from whoever is running it, so you can carry on. It's recorded on the idea. Plans with no activity for 7 days are handed back on their own.",
+      takenOver: "You're running the plan interview now.",
+      takeOverFailed: "Couldn't take over the plan.",
     },
     session: {
       startPlanning: "Start planning",
@@ -10435,6 +10553,12 @@ export const en = {
         "Expands this idea into a plan, in its conversation. An Owner starting it also accepts the idea if it was waiting. Only one person runs the interview at a time, and you can hand it over part-way. Nobody builds it until an Owner closes the plan and assigns a builder.",
       planningStarted: "Planning started.",
       startPlanningFailed: "Couldn't start planning.",
+      // US-13: planning already started while the idea waited for review.
+      acceptPlanning: "Accept",
+      acceptPlanningHelp:
+        "Planning already started on this idea. Accept it so the plan can be finished and take a builder.",
+      planningAccepted: "Accepted. Planning carries on.",
+      planningUnchanged: "Nothing changed: planning had already started.",
       planInterview: {
         offerTitle: "Want to expand this idea into a plan?",
         offerBody:
@@ -10462,10 +10586,10 @@ export const en = {
       openConversationHelp:
         "This idea was filed before ideas had a conversation. Opening one lets everyone comment; it changes nothing else.",
       openConversationFailed: "Couldn't open the conversation.",
-      closePlan: "Close plan",
+      closePlan: "Plan is ready",
       closePlanHelp:
-        "Planning is done. Once the plan is closed you can assign a builder, which moves the idea to Building. You can reopen the plan until a builder is assigned.",
-      planClosedToast: "Plan closed. Assign a builder next.",
+        "Planning is done. Once the plan is ready you can pick a builder. You can reopen the plan until a builder is picked.",
+      planClosedToast: "Plan is ready. Pick a builder next.",
       reopenPlan: "Reopen plan",
       planReopened: "Plan reopened.",
       planFailed: "Couldn't change the plan.",
@@ -10544,6 +10668,7 @@ export const en = {
         accepted: (name: string) => `Accepted by ${name}`,
         declined: (name: string) => `Declined by ${name}`,
         reopened: (name: string) => `Reopened by ${name}`,
+        undone: (name: string) => `Undone by ${name}`,
         planningStarted: (name: string) => `${name} started planning`,
         planClaimed: (name: string) => `${name} took up the plan interview`,
         planReleased: (name: string, byAuthor: boolean) =>
@@ -10555,6 +10680,7 @@ export const en = {
         builderAssigned: (by: string, to: string) => `${by} assigned ${to} to build it`,
         builderChanged: (by: string, from: string, to: string) =>
           `${by} handed it from ${from} to ${to}`,
+        builderRemoved: (by: string, from: string) => `${by} took ${from} off building it`,
         handedBack: (name: string) => `${name} handed it back`,
         designApproved: (name: string) => `${name} approved the design`,
         buildStarted: (name: string) => `${name} started the build`,
@@ -10669,6 +10795,8 @@ export const en = {
         saved: "Saved",
       },
       approveDesign: "Approve design",
+      // US-28: the first step of a plan that isn't ready yet.
+      continuePlanning: "Continue planning",
       openFull: "Open the full page",
       back: "Back to the queue",
       vote: "Vote",

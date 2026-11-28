@@ -140,13 +140,26 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
     }
   });
 
-  it('makes Declined and Closed read-only for everyone (§4.7)', () => {
+  it('makes Declined and Closed read-only for everyone (§4.7), but votes can be taken back and an Owner can reopen a decline', () => {
     for (const [rel, it] of everyCase()) {
       if (it.shownStage !== 'declined' && it.shownStage !== 'closed') continue;
       for (const role of ROLES) {
         const caps = capabilitiesFor(role, rel, it);
+        // US-16: votes are never trapped on it. US-15: an Owner can reopen a declined idea.
+        expect(caps.withdrawVote).toBe(role !== 'none');
+        expect(caps.reopen).toBe(
+          role === 'owner' && it.shownStage === 'declined',
+        );
         const acting = KEYS.filter(
-          (k) => caps[k] && !['watch', 'configure', 'pinView'].includes(k),
+          (k) =>
+            caps[k] &&
+            ![
+              'watch',
+              'configure',
+              'pinView',
+              'withdrawVote',
+              'reopen',
+            ].includes(k),
         );
         expect([role, it.shownStage, acting]).toEqual([
           role,
@@ -174,9 +187,9 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
   });
 
   describe('Viewer', () => {
-    it('sees, votes and comments; nothing else (D12, D17)', () => {
+    it('sees and votes; nothing else (D12, D17), and no comment box (US-17)', () => {
       const caps = can('viewer', stranger, { shownStage: 'submitted' });
-      expect(KEYS.filter((k) => caps[k])).toEqual(['vote', 'comment']);
+      expect(KEYS.filter((k) => caps[k])).toEqual(['vote']);
     });
   });
 
@@ -189,7 +202,8 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
         'building',
       ] as ShownStage[]) {
         expect(can('idea', stranger, { shownStage })).toMatchObject({
-          vote: shownStage !== 'building',
+          // Votes lock with a builder, not with the stage (US-17).
+          vote: true,
           comment: true,
           answer: true,
           watch: true,
@@ -379,7 +393,7 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
       ).toBe(false);
     });
 
-    it('closes the plan while planning with no builder, and reopens it until one is assigned', () => {
+    it('closes the plan while planning, and reopens it (US-30: with a builder still assigned, until work starts)', () => {
       expect(can('owner', stranger, { shownStage: 'planning' })).toMatchObject({
         closePlan: true,
         reopenPlan: false,
@@ -393,7 +407,76 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
           planClosed: true,
           hasLead: true,
         }),
-      ).toMatchObject({ closePlan: false, reopenPlan: false });
+      ).toMatchObject({ closePlan: false, reopenPlan: true });
+      // Reopened with the builder still assigned: the Owner can mark it ready again.
+      expect(
+        can('owner', stranger, { shownStage: 'planning', hasLead: true }),
+      ).toMatchObject({ closePlan: true });
+      // Work has started: no reopening.
+      expect(
+        can('owner', stranger, {
+          shownStage: 'building',
+          planClosed: true,
+          hasLead: true,
+        }).reopenPlan,
+      ).toBe(false);
+      expect(
+        can('builder', lead, {
+          shownStage: 'planning',
+          planClosed: true,
+          hasLead: true,
+        }).reopenPlan,
+      ).toBe(false);
+    });
+
+    it('US-30: a plan closed with blockers open stays workable for the builder or an Owner only', () => {
+      const closedNotReady = {
+        shownStage: 'planning' as const,
+        planningStarted: true,
+        planClosed: true,
+        planClosedNotReady: true,
+        hasLead: true,
+      };
+      expect(can('builder', lead, closedNotReady)).toMatchObject({
+        workPlan: true,
+        editPrd: true,
+      });
+      expect(can('owner', stranger, closedNotReady).workPlan).toBe(true);
+      expect(can('builder', stranger, closedNotReady).workPlan).toBe(false);
+      expect(can('idea', author, closedNotReady).workPlan).toBe(false);
+      // Closed as ready: nothing left to work.
+      expect(
+        can('builder', lead, { ...closedNotReady, planClosedNotReady: false })
+          .workPlan,
+      ).toBe(false);
+    });
+
+    it('US-29/35/39: unassign, link a PR and record the outcome follow the builder or an Owner', () => {
+      const building = { shownStage: 'building' as const, hasLead: true };
+      expect(can('owner', stranger, building)).toMatchObject({
+        unassignLead: true,
+        linkPr: true,
+      });
+      expect(can('builder', lead, building)).toMatchObject({
+        unassignLead: false,
+        linkPr: true,
+      });
+      expect(can('builder', stranger, building).linkPr).toBe(false);
+      expect(
+        can('owner', stranger, { shownStage: 'shipped', hasLead: true }),
+      ).toMatchObject({
+        unassignLead: false,
+        linkPr: false,
+        recordOutcome: true,
+      });
+      expect(
+        can('builder', lead, { shownStage: 'shipped', hasLead: true })
+          .recordOutcome,
+      ).toBe(true);
+      expect(
+        can('idea', author, { shownStage: 'shipped', hasLead: true })
+          .recordOutcome,
+      ).toBe(false);
     });
 
     it('works the plan from the idea page: an Owner or the assigned builder, while planning and before Close plan', () => {
@@ -502,11 +585,49 @@ describe('the plan interview has one holder at a time', () => {
   const holder = { ...author, holdsPlanClaim: true };
   const started = { shownStage: 'planning', planningStarted: true } as const;
 
-  it('offers the author Start planning, and Ask the Owners, before it starts', () => {
-    const c = can('idea', author, { shownStage: 'submitted' });
+  it('offers the author Start planning once accepted, and Ask the Owners before it starts', () => {
+    const c = can('idea', author, { shownStage: 'accepted' });
     expect(c.startPlanning).toBe(true);
     expect(c.askOwnerToPlan).toBe(true);
     expect(c.takePlanning || c.releasePlanning || c.workPlan).toBe(false);
+  });
+
+  it('US-14: the author cannot plan an idea still awaiting review, only ask the Owners', () => {
+    const c = can('idea', author, { shownStage: 'submitted' });
+    expect(c.startPlanning).toBe(false);
+    expect(c.askOwnerToPlan).toBe(true);
+    // An interview the author started before this rule waits for the Owner: no spend meanwhile.
+    const stranded = can(
+      'idea',
+      { ...author, holdsPlanClaim: true },
+      { shownStage: 'submitted', planningStarted: true, planClaimed: true },
+    );
+    expect(stranded.workPlan).toBe(false);
+    expect(stranded.takePlanning).toBe(false);
+    expect(
+      can('idea', author, { shownStage: 'submitted', planningStarted: true })
+        .takePlanning,
+    ).toBe(false);
+  });
+
+  it('US-13: an Owner can always accept an idea whose author already started planning', () => {
+    for (const planClaimed of [false, true]) {
+      const c = can('owner', stranger, {
+        shownStage: 'submitted',
+        planningStarted: true,
+        planClaimed,
+      });
+      expect(c.startPlanning).toBe(true);
+      expect(c.takePlanning).toBe(false);
+      expect(c.decline).toBe(true);
+    }
+    // Once accepted it is Planning: the Owner can close the plan, then pick a builder.
+    const accepted = can('owner', stranger, {
+      shownStage: 'planning',
+      planningStarted: true,
+      planClaimed: true,
+    });
+    expect(accepted.closePlan).toBe(true);
   });
 
   it('never offers it to a stranger without the Owner role', () => {
@@ -664,5 +785,40 @@ describe('editCapabilitiesFor (§4.11)', () => {
         Boolean,
       ),
     ).toBe(false);
+  });
+});
+
+describe('US-27: taking over a plan, and only buttons the holder can use', () => {
+  const planning = {
+    shownStage: 'planning' as ShownStage,
+    planningStarted: true,
+    planClaimed: true,
+  };
+  const holder = { ...author, holdsPlanClaim: true };
+
+  it('lets an Owner who does not hold it take it over, and nobody else', () => {
+    expect(can('owner', stranger, planning).takeOverPlanning).toBe(true);
+    expect(
+      can('owner', { ...stranger, holdsPlanClaim: true }, planning)
+        .takeOverPlanning,
+    ).toBe(false);
+    expect(can('builder', stranger, planning).takeOverPlanning).toBe(false);
+    expect(
+      can('owner', stranger, { ...planning, planClaimed: false })
+        .takeOverPlanning,
+    ).toBe(false);
+    expect(
+      can('owner', stranger, { ...planning, planClosed: true })
+        .takeOverPlanning,
+    ).toBe(false);
+  });
+
+  it('gives an author holding the interview the plan work but not in-place PRD edits', () => {
+    const c = can('idea', holder, planning);
+    expect(c.workPlan).toBe(true);
+    expect(c.editPrd).toBe(false);
+    const owner = can('owner', { ...stranger, holdsPlanClaim: true }, planning);
+    expect(owner.workPlan).toBe(true);
+    expect(owner.editPrd).toBe(true);
   });
 });

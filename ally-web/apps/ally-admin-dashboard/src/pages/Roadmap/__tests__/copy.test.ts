@@ -1,4 +1,4 @@
-import "@constants";
+import { en } from "@constants";
 import { describe, expect, it } from "vitest";
 
 import type { RoadmapItemRow, RoadmapPersonRef } from "@types";
@@ -311,6 +311,15 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
       "Priya marked it released",
     );
     expect(timelineLabel({ at: "x", kind: "unheard_of" as never, actor: priya })).toBeNull();
+    // US-19: an undo has its own label, never "Accepted by".
+    expect(
+      timelineLabel({
+        at: "x",
+        kind: "reviewed",
+        actor: priya,
+        detail: { decision: "undo", to: "pending" },
+      }),
+    ).toBe(en.roadmapV2.idea.timeline.undone(priya.name));
   });
 
   it("places each milestone before the first message at or after it, the rest at the end", () => {
@@ -331,5 +340,16 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
     expect(anchors.get("m1")?.map(e => e.kind)).toEqual(["submitted"]);
     expect(anchors.get("m2")?.map(e => e.kind)).toEqual(["plan_closed"]);
     expect(anchors.get(null)?.map(e => e.kind)).toEqual(["marked_released"]);
+  });
+
+  it("US-29: names an Owner taking the builder off an idea", () => {
+    expect(
+      timelineLabel({
+        at: "x",
+        kind: "lead_assigned",
+        actor: { id: 1, name: "Sandeep", role: "owner" },
+        detail: { from: { id: 2, name: "Ravi", role: "builder" }, to: null, removed: true },
+      } as never),
+    ).toBe(en.roadmapV2.idea.timeline.builderRemoved("Sandeep", "Ravi"));
   });
 });
