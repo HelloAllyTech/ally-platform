@@ -74,7 +74,7 @@ describe('RoadmapInboxService', () => {
     expect(saved[0]).toMatchObject({ itemId: ITEM, kind: K.SHIPPED });
   });
 
-  it('gives the decline reason to the author only (D10)', async () => {
+  it('keeps the decline reason author-only unless the notice shares it (D10)', async () => {
     const { service, saved } = build();
     await service.deliver({
       kind: K.DECLINED,
@@ -88,6 +88,29 @@ describe('RoadmapInboxService', () => {
       reason: 'Overlaps another idea',
     });
     expect(voter.payload).toEqual({ byUserId: 3 });
+  });
+
+  it('shows a decline reason to watchers when the notice shares it (owner decision 2026-11-28)', async () => {
+    const { service, saved } = build();
+    await service.deliver({
+      kind: K.DECLINED,
+      itemId: ITEM,
+      payload: { byUserId: 3, reason: 'Overlaps another idea' },
+      sharedKeys: ['reason'],
+    });
+    for (const row of saved) {
+      expect(row.payload).toEqual({
+        byUserId: 3,
+        reason: 'Overlaps another idea',
+      });
+    }
+    // Only the key named is shared: the other author-only key still is not.
+    expect(
+      RoadmapInboxService.withoutAuthorOnly(
+        { reason: 'r', declineReason: 'd' },
+        ['reason'],
+      ),
+    ).toEqual({ reason: 'r' });
   });
 
   it('looks up Owners and voters only when the kind needs them', async () => {

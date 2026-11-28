@@ -1196,12 +1196,16 @@ export class RoadmapReviewService implements OnModuleDestroy {
         itemId: p.id,
         sessionId: p.sessionId,
         actorUserId,
-        // `reason` is an author-only key: the inbox strips it for everyone else.
+        // `reason` is an author-only key, which the inbox strips for everyone else, except on a
+        // decline: its watchers receive the reason too (owner decision 2026-11-28).
         payload: {
           code: p.code,
           ...(p.reason ? { reason: p.reason } : {}),
           ...(workStopped ? { workStopped: true } : {}),
         },
+        ...(kind === RoadmapNotificationKind.DECLINED
+          ? { sharedKeys: ['reason'] }
+          : {}),
         // The builder gets their own notice, below.
         ...(builder !== null ? { excludeRecipientIds: [builder] } : {}),
       });

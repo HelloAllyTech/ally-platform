@@ -151,7 +151,7 @@ describe('RoadmapReviewService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('decline needs a one-line reason, kept out of the event and given to the inbox as author-only', async () => {
+  it('decline needs a one-line reason, kept out of the event, and its notice shares it with watchers', async () => {
     const { service, deps, db } = build();
     db.state = 'declined';
     await expect(
@@ -185,6 +185,8 @@ describe('RoadmapReviewService', () => {
         payload: expect.objectContaining({
           reason: 'Overlaps OPP-0212; add your case there',
         }),
+        // Watchers receive the reason too (owner decision 2026-11-28).
+        sharedKeys: ['reason'],
       }),
     );
   });

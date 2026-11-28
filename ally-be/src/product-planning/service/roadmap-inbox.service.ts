@@ -33,6 +33,12 @@ export interface RoadmapInboxEvent {
   onlyDirect?: boolean;
   /** Never these people (e.g. those @mentioned, who get their own notice). */
   excludeRecipientIds?: number[];
+  /**
+   * Author-only payload keys this notice may show everyone it reaches. Only the DECLINED notice
+   * uses it: its watchers receive the decline reason (owner decision 2026-11-28, which narrows
+   * D10 / [FP-0992] for this one notice). The idea page's `declineReason` is unchanged.
+   */
+  sharedKeys?: string[];
 }
 
 /** One line in the inbox: every notice sharing a group key. */
@@ -50,7 +56,10 @@ export interface RoadmapInboxGroup {
   lastAt: string;
 }
 
-/** Payload keys only the idea's author may read (D10, [FP-0992]). */
+/**
+ * Payload keys only the idea's author may read (D10, [FP-0992]), unless an event names one in
+ * `sharedKeys`: the DECLINED notice's watchers receive the reason (owner decision 2026-11-28).
+ */
 const AUTHOR_ONLY_KEYS = ['reason', 'declineReason'];
 
 /**
@@ -107,7 +116,10 @@ export class RoadmapInboxService {
             payload:
               recipientUserId === facts.authorUserId
                 ? payload
-                : RoadmapInboxService.withoutAuthorOnly(payload),
+                : RoadmapInboxService.withoutAuthorOnly(
+                    payload,
+                    event.sharedKeys,
+                  ),
             groupKey,
           }),
         ),
@@ -365,10 +377,12 @@ export class RoadmapInboxService {
 
   static withoutAuthorOnly(
     payload: Record<string, unknown>,
+    sharedKeys: string[] = [],
   ): Record<string, unknown> {
-    if (!AUTHOR_ONLY_KEYS.some((key) => key in payload)) return payload;
+    const hidden = AUTHOR_ONLY_KEYS.filter((key) => !sharedKeys.includes(key));
+    if (!hidden.some((key) => key in payload)) return payload;
     const copy = { ...payload };
-    for (const key of AUTHOR_ONLY_KEYS) delete copy[key];
+    for (const key of hidden) delete copy[key];
     return copy;
   }
 
