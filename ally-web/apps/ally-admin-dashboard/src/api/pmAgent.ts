@@ -50,6 +50,7 @@ export const pmAgentAPI = baseAPI.injectEndpoints({
     /** The PM Agent card behind a Roadmap idea, with its impact verdict (null for other ideas). */
     getPmAgentIdeaCard: builder.query<{ card: PmIdeaCard | null }, string>({
       query: code => ({ url: ApiEndpoints.PM_AGENT.IDEA_CARD(code), method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.PM_AGENT_CARDS],
     }),
 
     getPmAgentCard: builder.query<PmCard, string>({
