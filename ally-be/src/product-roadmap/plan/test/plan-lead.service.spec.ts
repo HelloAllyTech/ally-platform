@@ -258,6 +258,46 @@ describe('PlanLeadService', () => {
     );
   });
 
+  it('nudges with roadmap_v2 on even while planningEnabled is off (the live flag decides)', async () => {
+    const now = new Date('2026-11-17T00:00:00Z');
+    const quiet = {
+      id: 'a',
+      title: 'A',
+      createdBy: 1,
+      leadUserId: 4,
+      status: 'PRD_READY',
+      updatedAt: new Date(now.getTime() - 8 * DAY),
+      plan: {},
+    };
+    const { service, deps } = build({}, { led: [quiet] });
+    deps.settings.get.mockResolvedValue({ enabled: false });
+    deps.settings.getRoadmapV2.mockResolvedValue({ enabled: true });
+    expect(await service.sweepLeads(now)).toEqual({ nudged: 1, released: 0 });
+    expect(deps.notifications.notify).toHaveBeenCalledWith(
+      4,
+      'a',
+      'nudge',
+      expect.stringContaining('another builder'),
+    );
+  });
+
+  it('does nothing when both roadmap_v2 and planning are off', async () => {
+    const quiet = {
+      id: 'a',
+      title: 'A',
+      createdBy: 1,
+      leadUserId: 4,
+      status: 'PRD_READY',
+      updatedAt: new Date(0),
+      plan: {},
+    };
+    const { service, deps } = build({}, { led: [quiet] });
+    deps.settings.get.mockResolvedValue({ enabled: false });
+    deps.settings.getRoadmapV2.mockResolvedValue({ enabled: false });
+    expect(await service.sweepLeads()).toEqual({ nudged: 0, released: 0 });
+    expect(deps.notifications.notify).not.toHaveBeenCalled();
+  });
+
   it('lets only the author answer, and only a question that was asked', async () => {
     const { service, deps } = build({ leadUserId: 4 });
     await expect(

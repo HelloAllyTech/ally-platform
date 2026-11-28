@@ -137,6 +137,7 @@ export interface DraftDetail {
    */
   submitWithoutAgentCheck?: { allowed: boolean };
   selfChecked: boolean;
+  /** Always false: Fill it in yourself is gone. Kept on the wire for bundles already deployed. */
   selfCheckOffered: boolean;
   checkedAt: string | null;
   conversation: DraftMessage[];
@@ -896,7 +897,7 @@ export class RoadmapDraftService {
   // ── Submit ─────────────────────────────────────────────────────────────────
 
   /**
-   * Submit (D3, D12): 5 of 5, then Submitted (`reviewState='pending'`), the
+   * Submit (D3, D12): every check met, then Submitted (`reviewState='pending'`), the
    * session shared, the Owners told. Keeps the draft's code. Idempotent
    * against a double click: the second one waits on nothing and answers 409.
    */

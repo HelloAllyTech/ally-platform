@@ -19,6 +19,7 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { RequireBuilderOrRoadmapRole } from '../../guard/builder-or-roadmap-role.guard';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { BUILDER_EVAL_GATED_PROMPT_CODES } from '../../constants/builder-eval-gate.constants';
 import { BuilderEvalFixtureService } from '../service/builder-eval-fixture.service';
@@ -64,8 +65,9 @@ export class BuilderEvalController {
   }
 
   @Get('fixtures')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'List eval fixtures' })
   listFixtures() {
@@ -74,8 +76,9 @@ export class BuilderEvalController {
 
   // Declared before `fixtures/:id` so the router does not read "export" as an id.
   @Get('fixtures/export')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary: 'Export fixtures (all, or ?ids=a,b) for another environment',
@@ -92,8 +95,9 @@ export class BuilderEvalController {
   }
 
   @Post('fixtures/import')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Import an export; fixtures are matched by name' })
   importFixtures(
@@ -104,8 +108,9 @@ export class BuilderEvalController {
   }
 
   @Post('fixtures/from-session/:sessionId')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Save a Builder session as an eval fixture' })
   fixtureFromSession(
@@ -117,8 +122,9 @@ export class BuilderEvalController {
   }
 
   @Post('fixtures/from-export')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({
     summary:
@@ -132,8 +138,9 @@ export class BuilderEvalController {
   }
 
   @Post('fixtures')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({
     summary: 'Create a fixture directly (e.g. a seeded-defect PRD)',
@@ -154,8 +161,9 @@ export class BuilderEvalController {
   }
 
   @Get('fixtures/:id')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'One fixture, with its payload' })
   getFixture(@Param('id', ParseUUIDPipe) id: string) {
@@ -163,8 +171,9 @@ export class BuilderEvalController {
   }
 
   @Patch('fixtures/:id')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({
     summary: 'Edit a fixture: its checklist, notes, name or active flag',
@@ -177,8 +186,9 @@ export class BuilderEvalController {
   }
 
   @Delete('fixtures/:id')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Delete a fixture and its runs' })
   async deleteFixture(@Param('id', ParseUUIDPipe) id: string) {
@@ -187,8 +197,9 @@ export class BuilderEvalController {
   }
 
   @Post('suites')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({
     summary: 'Run fixtures on the live settings; runs in the background',
@@ -215,8 +226,9 @@ export class BuilderEvalController {
   }
 
   @Get('suites')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'Recent suites, newest first' })
   listSuites(@Query('limit') limit?: string) {
@@ -224,8 +236,9 @@ export class BuilderEvalController {
   }
 
   @Get('suites/:id')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'A suite with its runs' })
   getSuite(@Param('id', ParseUUIDPipe) id: string) {
@@ -233,8 +246,9 @@ export class BuilderEvalController {
   }
 
   @Post('suites/:id/cancel')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({
     summary:
@@ -248,8 +262,9 @@ export class BuilderEvalController {
   }
 
   @Get('runs/:id')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary: 'One run: gates, metrics, judge and the replay transcript',

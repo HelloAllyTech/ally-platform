@@ -69,9 +69,9 @@ interface DraftViewProps {
  * New idea's page (§4.2, D3, D9): the same page the idea keeps for life, in its Draft state. A
  * dashed outline and "Draft · only you can see this" until it's submitted (§4.13). The text box
  * autosaves to the device and then the server; Check my idea ticks what the words already meet,
- * quoting them; the 🎤 turns speech into editable text; Submit unlocks at 5 of 5.
+ * quoting them; the 🎤 turns speech into editable text; Submit unlocks once every check is met.
  *
- * Widths (§4.17): a phone gets one column with a "3 of 5" pill that opens the checks sheet and a
+ * Widths (§4.17): a phone gets one column with a count pill ("3 of 8") that opens the checks sheet and a
  * sticky Submit; a tablet puts the checks in a side column; laptop and desktop are as the plan's
  * sketch.
  */

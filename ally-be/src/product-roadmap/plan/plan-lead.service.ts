@@ -220,12 +220,16 @@ export class PlanLeadService {
   async sweepLeads(
     now = new Date(),
   ): Promise<{ nudged: number; released: number }> {
-    const settings = await this.settings.get();
-    if (!settings.enabled) return { nudged: 0, released: 0 };
-    // Roadmap v2 (D11, plan §4.10): the Owner assigns the lead, so nothing is unassigned
-    // automatically. An idle lead shows as "Reassign?" in the Owner's To triage instead, and
-    // the old Lead toggle no longer decides who may lead (a Builder may not hold it).
+    // Roadmap v2 (D11, plan §4.10): the Owner assigns the builder, so nothing is unassigned
+    // automatically. An idle builder shows as "Reassign?" in the Owner's To triage instead, and
+    // the old Lead toggle no longer decides who may build (a Builder may not hold it).
     const ownerAssigns = (await this.settings.getRoadmapV2()).enabled;
+    // Which flag decides whether this runs (US-45): the live one. With Roadmap v2 on the sweep
+    // runs whatever `planningEnabled` says (production has it off, which used to switch the
+    // nudges off for good); only with v2 off does the old planning switch still gate it.
+    if (!ownerAssigns && !(await this.settings.get()).enabled) {
+      return { nudged: 0, released: 0 };
+    }
     const led = await this.store.repository
       .createQueryBuilder('s')
       .addSelect('s.plan')
@@ -268,7 +272,7 @@ export class PlanLeadService {
           plan.leadUserId,
           plan.id,
           PlanNotificationKind.NUDGE,
-          `No activity on "${plan.title}" for a week. Continue, or hand it back so someone else can take it on.`,
+          `No activity on "${plan.title}" for a week. Carry on, or hand it back to the Owner so another builder can take it on.`,
         );
         await this.store.patchPlan(plan.id, { nudgedAt: now.toISOString() });
         nudged++;

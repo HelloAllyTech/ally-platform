@@ -5,9 +5,13 @@ import type { PmCardCategory, PmReasonChip, PmRiskLevel } from "@types";
  * "please" or exclamation marks. Local to the page (the sidebar label lives in `en.pmAgent`).
  */
 export const copy = {
-  title: "PM Agent",
+  title: "Suggested drafts",
   subtitle:
-    "An AI product manager that proposes a few ideas a day. The ones you accept go on the roadmap.",
+    "Ideas from the PM Agent, an AI product manager that proposes a few a day. The ones you accept go on the Roadmap.",
+  /** Shown instead of the decision buttons to someone whose Roadmap role can read but not decide. */
+  readOnlyReview: "You can read these. Deciding on a suggestion needs the Idea role or above.",
+  /** Shown instead of the agent's controls to someone who is not an Owner. */
+  readOnlyAgent: "Only a Roadmap Owner can turn the agent on or off or change how it runs.",
   views: { review: "Review", tracking: "Tracking", agent: "Agent" },
   agentBadge: (n: number) => `Agent (${n})`,
   agentBadgeLabel: (n: number) =>

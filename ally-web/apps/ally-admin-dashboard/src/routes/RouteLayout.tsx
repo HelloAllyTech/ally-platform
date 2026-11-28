@@ -39,6 +39,7 @@ import {
   RoadmapBugsPage,
   RoadmapFrame,
   RoadmapGate,
+  RoadmapSuggestedPage,
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
@@ -69,7 +70,6 @@ import {
   DebriefSessionPage,
   AgentLogsPage,
   PmAgentPage,
-  PmAgentFeed,
   Contacts,
   DebriefSettingsPage,
   RoleplaySessionLogs,
@@ -88,6 +88,7 @@ import { AdminShell } from "./AdminShell";
 import { DebriefsPmAgentRedirect } from "./DebriefsPmAgentRedirect";
 import { DefaultRedirect } from "./DefaultRedirect";
 import { NotFound } from "./NotFound";
+import { PmAgentRedirect } from "./PmAgentRedirect";
 import { PrivateLayout } from "./PrivateLayout";
 import { PublicRoute } from "./PublicRoute";
 import { AssistantHome } from "../pages/AssistantHome";
@@ -973,11 +974,22 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
+          {/* The PM Agent is part of the Roadmap now: Suggested drafts. The old address lands there. */}
+          <Route path={ROUTES.PM_AGENT} element={<PmAgentRedirect />} />
           <Route
-            path={ROUTES.PM_AGENT}
+            path={ROUTES.ROADMAP_SUGGESTED}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.PM_AGENT}>
-                <PmAgentFeed />
+              <PrivateLayout
+                requiredPermissions={[Permissions.VIEW_PRODUCT_ROADMAP]}
+                requiredFeature={FeatureToggleKey.PM_AGENT}
+                alsoRequiredFeatures={[FeatureToggleKey.PRODUCT_ROADMAP]}
+                fullBleed
+              >
+                <RoadmapGate fallback={<NotFound />}>
+                  <RoadmapFrame>
+                    <RoadmapSuggestedPage />
+                  </RoadmapFrame>
+                </RoadmapGate>
               </PrivateLayout>
             }
           />

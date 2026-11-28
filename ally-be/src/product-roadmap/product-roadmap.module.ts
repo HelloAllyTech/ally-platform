@@ -5,6 +5,7 @@ import { AiModule } from 'src/ai/ai.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { User } from 'src/user/entity/user.entity';
+import { FeatureToggleGuard } from 'src/auth/guards/feature-toggle.guard';
 
 import { RoadmapAllocation } from './entity/roadmap-allocation.entity';
 import { RoadmapVoteGrant } from './entity/roadmap-vote-grant.entity';
@@ -305,6 +306,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapMultiplierService,
     RoadmapBuilderService,
     RoadmapUpNextService,
+    // US-43: BuilderOrRoadmapRoleGuard (the Up next routes) composes Builder's own toggle gate.
+    FeatureToggleGuard,
     RoadmapCommentService,
     RoadmapSavedViewService,
     RoadmapTaxonomyService,

@@ -30,6 +30,7 @@ import { BuilderNotification } from './entity/builder-notification.entity';
 import { BuilderRepoCatalog } from './entity/builder-repo-catalog.entity';
 import { BuilderEvidence } from './entity/builder-evidence.entity';
 import { BuilderPlanReadGuard } from './guard/builder-plan-read.guard';
+import { BuilderOrRoadmapRoleGuard } from './guard/builder-or-roadmap-role.guard';
 import { PermissionsGuard } from 'src/auth/guards/permissions.guard';
 import { FeatureToggleGuard } from 'src/auth/guards/feature-toggle.guard';
 import { BuilderController } from './controller/builder.controller';
@@ -205,6 +206,8 @@ import { BuilderPlanConversationService } from './service/builder-plan-conversat
   providers: [
     // Roadmap v2 D2: read-only way into a shared plan session for Idea people.
     BuilderPlanReadGuard,
+    // US-43: the Roadmap role is another way into the Builder agent tab and Settings routes.
+    BuilderOrRoadmapRoleGuard,
     PermissionsGuard,
     FeatureToggleGuard,
     BuilderPrinciplesService,

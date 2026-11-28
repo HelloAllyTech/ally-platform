@@ -17,8 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
-import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
-import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { RequireBuilderOrRoadmapRole } from '../guard/builder-or-roadmap-role.guard';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { BuilderHistoryService } from '../service/builder-history.service';
 import { BuilderNowService } from '../service/builder-now.service';
@@ -59,8 +58,9 @@ export class BuilderRoomController {
    * on, the decisions waiting on a person, and the in-progress limit.
    */
   @Get('now')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'The Builder tab: in progress, decisions, limit' })
   now() {
@@ -69,8 +69,9 @@ export class BuilderRoomController {
 
   /** Every decision, ask and tell, newest first. Read-only: corrections are rules, never edits. */
   @Get('history')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'Builder History, searched and filtered' })
   listHistory(
@@ -84,8 +85,9 @@ export class BuilderRoomController {
 
   /** A read-only question to one session. Takes no turn lock and changes nothing. */
   @Post('sessions/:sessionId/ask')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'Ask a session a read-only question' })
   ask(
@@ -98,8 +100,9 @@ export class BuilderRoomController {
 
   /** An instruction: to the interview now, or queued for the next run. */
   @Post('sessions/:sessionId/tell')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Tell a session to change something' })
   tell(
@@ -117,8 +120,9 @@ export class BuilderRoomController {
 
   /** A session's asks and tells, oldest first, for its thread. */
   @Get('sessions/:sessionId/thread')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: "A session's asks and tells" })
   thread(@Param('sessionId', ParseUUIDPipe) sessionId: string) {
@@ -127,8 +131,9 @@ export class BuilderRoomController {
 
   /** ⌘K → Ask about all work. Read-only. */
   @Post('ask')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: "Ask about all of Builder's work" })
   askAll(@Body() dto: AskBuilderDto, @CurrentUser() user: TokenUser) {
@@ -138,8 +143,9 @@ export class BuilderRoomController {
   /* ── Rules ─────────────────────────────────────────────────────────────── */
 
   @Get('rules')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'Every rule, with how often each applied' })
   listRules() {
@@ -147,8 +153,9 @@ export class BuilderRoomController {
   }
 
   @Post('rules/draft')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: "Builder's general rule from one of your answers" })
   draftRule(@Body() dto: DraftBuilderRuleDto) {
@@ -156,8 +163,9 @@ export class BuilderRoomController {
   }
 
   @Post('rules/preview')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary:
@@ -168,8 +176,9 @@ export class BuilderRoomController {
   }
 
   @Post('rules')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Save a rule (superseding any it replaces)' })
   createRule(
@@ -180,8 +189,9 @@ export class BuilderRoomController {
   }
 
   @Patch('rules/:ruleId')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Turn a rule on or off' })
   updateRule(
@@ -194,8 +204,9 @@ export class BuilderRoomController {
 
   /** "Shall I decide this for you?" — offered after ten agreements in a row. */
   @Get('rules/proposals')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'Decide-for-me proposals, earned from History' })
   proposals() {
@@ -203,8 +214,9 @@ export class BuilderRoomController {
   }
 
   @Delete('rules/proposals/:key')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: '"Not yet": hide a proposal for 30 days' })
   dismissProposal(@Param('key') key: string) {
@@ -214,8 +226,9 @@ export class BuilderRoomController {
   /* ── Scoreboard ────────────────────────────────────────────────────────── */
 
   @Get('partner-scoreboard')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary:

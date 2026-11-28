@@ -182,7 +182,7 @@ export interface ItemStageFacts {
         planningStarted?: boolean;
         closedBy?: number | null;
         closedAt?: string | null;
-        /** Draft readiness: the five checks. */
+        /** Draft readiness: the checks (`DRAFT_CHECK_ORDER`). */
         checksMet?: number;
         checksTotal?: number;
         /** The Owner closed the plan (lifecycle 2026-11-18). */

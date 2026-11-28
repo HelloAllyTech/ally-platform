@@ -109,7 +109,7 @@ export const en = {
       languageGlossary: "Glossary",
       builderSession: "Session",
       roadmapIdea: "Idea",
-      roadmapAgent: "Agent",
+      roadmapAgent: "Builder agent",
       roadmapSettings: "Settings",
       roadmapBugs: "Bugs",
       roadmapDrafts: "Drafts",
@@ -1642,10 +1642,10 @@ export const en = {
       comfortAudio: "Comfort Audio",
       turnDetection: "Turn Detection",
       aiModels: "AI Models",
-      roadmap: "Roadmap",
+      roadmap: "Public roadmap",
     },
     roadmapDescription:
-      "The cards on the public product roadmap at app.helloally.ai/blog/roadmap. A change is live as soon as you save it — hide a card to keep it off the page while you prepare it. The headline, the two categories and the five stages are fixed in code.",
+      "A separate, hand-made page, not the team's Roadmap of ideas: the cards on the public product roadmap at app.helloally.ai/blog/roadmap. A change is live as soon as you save it — hide a card to keep it off the page while you prepare it. The headline, the two categories and the five stages are fixed in code.",
     roadmap: {
       addCard: "Add card",
       viewPublicPage: "View public page",
@@ -4479,7 +4479,8 @@ export const en = {
   },
 
   pmAgent: {
-    tabLabel: "PM Agent",
+    /** The PM Agent lives inside the Roadmap now, as this tab (US-41). */
+    tabLabel: "Suggested drafts",
   },
   builder: {
     tabLabel: "Builder",
@@ -9447,9 +9448,14 @@ export const en = {
     outcomeFailed: "Couldn't record the outcome.",
   },
   roadmapV2Tools: {
+    /** What the Roadmap pages show while the server's roadmap_v2 flag is off (US-44). */
+    off: {
+      title: "The Roadmap is switched off",
+      body: "Nothing is lost: every idea, draft and setting is kept and comes back when it is switched on again. There is no switch in the app. Ask the platform team to turn it on.",
+    },
     tabs: {
       queue: "Queue",
-      agent: "Agent",
+      agent: "Builder agent",
       settings: "Settings",
       more: "More",
       moreTitle: "More in Roadmap",
@@ -9471,10 +9477,10 @@ export const en = {
         "Core concepts: what each part of Ally is, its code, and whether it's live. Opens the Developer Wiki in a new tab.",
     },
     agent: {
-      title: "Agent",
+      title: "Builder agent",
       intro: "What the Builder agent costs, how well it does, and the rules it follows.",
       readOnly: "You can read everything here. Owners change it.",
-      sectionsLabel: "Agent pages",
+      sectionsLabel: "Builder agent pages",
       sections: {
         pipeline: "Cost per run",
         scoreboard: "Scoreboard",
@@ -9495,7 +9501,7 @@ export const en = {
         emergency: "Emergency",
         roadmap: "Roadmap",
         builders: "Builders",
-        agent: "Agent",
+        agent: "Builder agent",
       },
       groupHelp: {
         emergency: "The two switches people reach for in an incident.",
@@ -9555,18 +9561,6 @@ export const en = {
       resumed: "Auto-release resumed.",
       resumeNothing: "Auto-release was already running.",
       resumeFailed: "Couldn't resume auto-release.",
-      roadmapFlag: "Roadmap (one tab for ideas and builds)",
-      roadmapFlagHelp:
-        "On, everyone with Roadmap access uses the new Roadmap, and old Product Roadmap and Builder links land on it. Off, they go back to the old pages.",
-      roadmapFlagOnTitle: "Switch everyone to the new Roadmap?",
-      roadmapFlagOnBody:
-        "Everyone with Roadmap access sees it the next time they load a page, and old links redirect to it.",
-      roadmapFlagOffTitle: "Switch everyone back to the old pages?",
-      roadmapFlagOffBody:
-        "The Roadmap disappears for everyone, including this page. Product Roadmap and Builder come back as they were.",
-      roadmapFlagConfirmOn: "Switch everyone",
-      roadmapFlagConfirmOff: "Switch back",
-      roadmapFlagFailed: "Couldn't change the Roadmap switch.",
       release: "Release policy",
       releaseWindow: "Release window",
       releaseWindowHelp:
@@ -9718,20 +9712,22 @@ export const en = {
         drafts: "My drafts",
         interviews: "User Interviews",
         settings: "Settings",
-        pipeline: "Agent",
-        scoreboard: "Agent · Scoreboard",
-        history: "Agent · History",
-        rules: "Agent · Rules",
-        knowledge: "Agent · Knowledge",
-        evals: "Agent · Evals",
+        pipeline: "Builder agent",
+        scoreboard: "Builder agent · Scoreboard",
+        history: "Builder agent · History",
+        rules: "Builder agent · Rules",
+        knowledge: "Builder agent · Knowledge",
+        evals: "Builder agent · Evals",
       } as Record<string, string>,
       banner: (from: string, landed: string) => `${from} is now Roadmap → ${landed}`,
       dismiss: "Dismiss",
       whatMovedTitle: "What moved",
       whatMovedLines: [
-        "Product Roadmap and Builder are now one tab: Roadmap.",
+        "Roadmap is the one place for ideas, plans and builds.",
         "Your drafts are in My drafts.",
-        "Builder's Now page is For you.",
+        "What needs you is the Needs you filter.",
+        "The Builder agent's pages are in the Builder agent tab.",
+        "The PM Agent's suggestions are in Suggested drafts.",
         "User Interviews has its own entry.",
       ],
       whatMovedLater: "You can open this again from ? → What moved.",
@@ -9775,10 +9771,6 @@ export const en = {
       building: "Building",
       released: "Released",
       declined: "Not building",
-      // Old names (links, saved views) keep a label.
-      "for-you": "For you",
-      leading: "Leading",
-      "to-triage": "To do",
     } as Record<string, string>,
     viewsHelp: {
       all: "Every idea, in every stage.",
@@ -10266,21 +10258,6 @@ export const en = {
       submitted: "Submitted.",
       firstSubmitNote:
         "Submitted. Everyone with Roadmap access can see it now. You'll hear when it's reviewed.",
-      selfCheckOffer: "The idea agent isn't answering. You can fill in the five checks yourself.",
-      selfCheckOpen: "Fill it in yourself",
-      selfCheckTitle: "Fill it in yourself",
-      selfCheckIntro:
-        "One short line for each. Your idea will show as self-checked, so the Owner knows the agent didn't check it.",
-      selfCheckFields: {
-        who: "Who it's for",
-        pain: "The pain",
-        why: "Why it matters",
-        goal: "The goal (before any solution)",
-        outcome: "How we'd know it worked",
-      } as Record<string, string>,
-      selfCheckSave: "Save the checks",
-      selfCheckCancel: "Cancel",
-      selfCheckFailed: "Couldn't save the checks.",
       selfChecked: "Self-checked",
       similarTitle: "Similar ideas",
       similarLine: (code: string, title: string) => `${code} “${title}”`,

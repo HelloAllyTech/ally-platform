@@ -25,7 +25,11 @@ export const DRAFT_CHECK_ORDER = [
 ] as const;
 export type DraftCheckId = (typeof DRAFT_CHECK_ORDER)[number];
 
-/** "Fill it in yourself" (§4.13): one short field per check. */
+/**
+ * "Fill it in yourself" (§4.13), retired: the app no longer offers it and `PUT drafts/:code/self-check`
+ * answers 410. Kept only so a draft that already carries a `selfCheck` still files with its five
+ * lines (`composeDescription`) and the 410 route's DTO still parses. Nothing writes it any more.
+ */
 export const SELF_CHECK_FIELDS: Record<
   'who' | 'pain' | 'why' | 'goal' | 'outcome',
   { check: DraftCheckId; label: string }
@@ -37,9 +41,6 @@ export const SELF_CHECK_FIELDS: Record<
   outcome: { check: 'outcome', label: "How we'd know it worked" },
 };
 export const SELF_CHECK_FIELD_MAX = 200;
-
-/** Two failed copilot turns in a row offer Fill it in yourself (§4.13). */
-export const SELF_CHECK_AFTER_FAILURES = 2;
 
 export interface DraftCheck {
   id: DraftCheckId;

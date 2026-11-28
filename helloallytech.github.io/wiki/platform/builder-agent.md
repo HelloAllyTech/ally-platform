@@ -261,15 +261,30 @@ that do not. An estimate from a published rate card, not a billed figure — but
 cannot be priced cannot be capped, and a ceiling that reads every run on one engine as
 free is not a ceiling.
 
-Opportunities on the product roadmap can be handed to Builder directly. Doing so marks the
-opportunity as under development, and a sweep moves it to released once every pull request
-the session opened has merged **and** deployed. "Shipped" is deliberately stricter than
-"merged": a merged pull request whose release failed is the one state a person most needs
-to see, rather than have quietly marked done.
+Ideas on the Roadmap reach Builder through the Roadmap's own steps: an Owner plans the idea,
+closes the plan and assigns a builder, which is what makes it Building; the builder then
+picks Builder agent or builds outside it. **Released is always a person's click**, the
+assigned builder's or an Owner's. Nothing marks it automatically: a release watcher only
+notices when every pull request the session opened has merged **and** deployed, and the idea
+page then says "Live in production, waiting to be marked released". "Live" is deliberately
+stricter than "merged": a merged pull request whose release failed is the one state a
+person most needs to see, rather than have quietly marked done.
+
+Two older paths still start an interview without any of that (no triage, no plan, no
+assignment): **Up next → Start** and the idea page's **Open session**. They are being
+retired in favour of the Roadmap's own steps, so do not build new flows on them.
 
 ---
 
 ## The Builder tab: Now, Rules, History
+
+> **Where it lives now.** There is one Roadmap in the admin console and no separate Builder
+> entry in the sidebar. This page's content is the Roadmap's **Builder agent** tab
+> (`/roadmap/agent/…`), and every `/builder/…` address redirects there, so old links work.
+> Who can open it follows the **Roadmap role**: a Builder or an Owner reads it, only an Owner
+> changes it. The Builder toggle plus the Builder edit permission still opens the same routes
+> for people who hold them, but an Owner no longer needs them (the routes accept either).
+> Settings, which holds the agent's switches, is the Owner's too.
 
 Everything above is Builder working. What bounds how much of it there can be is not the
 runner or the model but a person: every session stops where only a human can choose — a

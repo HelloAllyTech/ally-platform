@@ -25,6 +25,7 @@ describe('RoadmapBuilderService.reconcileShippedOpportunities', () => {
       {} as never,
       {} as never,
       { reconcile } as never,
+      {} as never,
     );
     return { service, getDeliveryState, reconcile, repo };
   };

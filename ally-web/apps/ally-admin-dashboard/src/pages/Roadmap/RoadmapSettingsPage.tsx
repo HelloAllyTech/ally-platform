@@ -147,55 +147,6 @@ export const EmergencyGroup: React.FC<{
   );
 };
 
-/** The `roadmap_v2` switch, behind a confirm both ways: it moves everyone at once (D8). */
-export const RoadmapFlagCard: React.FC<{ enabled: boolean }> = ({ enabled }) => {
-  const copy = t();
-  const [update, { isLoading }] = useUpdateRoadmapV2SettingsMutation();
-  const [confirm, setConfirm] = useState<null | boolean>(null);
-  return (
-    <div className="rounded-md border border-border-light bg-white p-4">
-      <CarbonToggle
-        id="roadmap-settings-v2-flag"
-        size="sm"
-        labelText={copy.roadmapFlag}
-        labelA=""
-        labelB=""
-        toggled={enabled}
-        disabled={isLoading}
-        onToggle={(on: boolean) => setConfirm(on)}
-      />
-      <p className="m-0 pt-1 text-xs text-typography-600">{copy.roadmapFlagHelp}</p>
-      <Modal
-        open={confirm !== null}
-        size="sm"
-        danger={confirm === false}
-        modalHeading={confirm ? copy.roadmapFlagOnTitle : copy.roadmapFlagOffTitle}
-        primaryButtonText={confirm ? copy.roadmapFlagConfirmOn : copy.roadmapFlagConfirmOff}
-        secondaryButtonText={en.roadmapV2Tools.ship.cancel}
-        onRequestClose={() => setConfirm(null)}
-        onRequestSubmit={async () => {
-          const next = confirm;
-          setConfirm(null);
-          if (next === null) return;
-          try {
-            const saved = (await update({ roadmapV2Enabled: next }).unwrap()) as
-              | { roadmapV2Off?: { message?: string } }
-              | undefined;
-            // Switching off is the rollback: the server says what was kept.
-            if (!next && saved?.roadmapV2Off?.message) toast.success(saved.roadmapV2Off.message);
-          } catch {
-            toast.error(copy.roadmapFlagFailed);
-          }
-        }}
-      >
-        <p className="text-sm text-typography-900">
-          {confirm ? copy.roadmapFlagOnBody : copy.roadmapFlagOffBody}
-        </p>
-      </Modal>
-    </div>
-  );
-};
-
 /** Release window, held paths and the limits P0 exposed. Saved together. */
 export const RoadmapPolicyCard: React.FC<{ settings: RoadmapV2SettingsFields | undefined }> = ({
   settings,
@@ -423,7 +374,6 @@ export const RoadmapSettingsPage: React.FC = () => {
               <SkeletonText paragraph lineCount={6} />
             ) : (
               <>
-                <RoadmapFlagCard enabled={!!settings?.roadmapV2Enabled} />
                 <h3 className="m-0 mt-2 text-base font-semibold text-typography-900">
                   {copy.release}
                 </h3>

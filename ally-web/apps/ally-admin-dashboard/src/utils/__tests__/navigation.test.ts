@@ -371,16 +371,18 @@ describe("deriveNavigationItems", () => {
     expect(oldToggle).not.toContain(SIDEBAR_ITEMS.BUG_HUNTER_V2);
   });
 
-  it("shows PM Agent only to a holder of the pm_agent toggle", () => {
-    const withToggle = deriveNavigationItems({
-      permissions: [],
-      features: [FeatureToggleKey.PM_AGENT],
+  // US-41: one Roadmap in the nav. The PM Agent is Suggested drafts and Builder is the Builder
+  // agent tab, both inside Roadmap, so neither has a sidebar entry of its own, whatever the toggles.
+  it("has no PM Agent or Builder entry of its own, for anyone", () => {
+    const everything = deriveNavigationItems({
+      permissions: Object.values(Permissions),
+      features: Object.values(FeatureToggleKey),
       savedOrder: undefined,
-    });
-    const item = withToggle.find(i => i.id === SIDEBAR_ITEMS.PM_AGENT);
-    expect(item?.path).toBe(ROUTES.PM_AGENT);
-    const without = deriveNavigationItems({ permissions: [], features: [], savedOrder: undefined });
-    expect(without.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.PM_AGENT);
+      roadmapV2: true,
+    }).map(i => i.id);
+    expect(everything).not.toContain(SIDEBAR_ITEMS.PM_AGENT);
+    expect(everything).not.toContain(SIDEBAR_ITEMS.BUILDER);
+    expect(everything).toContain(SIDEBAR_ITEMS.ROADMAP_V2);
   });
 
   it("shows Contacts only to a holder of the crm_contacts toggle", () => {
@@ -670,7 +672,7 @@ describe("sections", () => {
       ]),
     );
     expect(labelsOf("product")).toEqual(
-      expect.arrayContaining(["Roadmap", "Bug Hunter", "Builder", "Ally Console"]),
+      expect.arrayContaining(["Roadmap", "Bug Hunter", "Ally Console"]),
     );
     expect(labelsOf("settings-logs")).toEqual(["Settings", "Logs"]);
   });
@@ -755,7 +757,6 @@ describe("isNavItemActive", () => {
   });
 
   it("stays lit on a tab's detail routes, and only on its own segments", () => {
-    expect(isNavItemActive(find(SIDEBAR_ITEMS.BUILDER), "/builder/abc")).toBe(true);
     expect(isNavItemActive(find(SIDEBAR_ITEMS.ALLY_GUIDE), "/ally")).toBe(true);
     expect(isNavItemActive(find(SIDEBAR_ITEMS.ALLY_GUIDE), "/allyfoo")).toBe(false);
     expect(

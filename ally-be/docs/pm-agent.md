@@ -73,6 +73,12 @@ Reviewing and configuring are separate rights: a Builder who may accept cards ca
 agent off. `GET /v1/pm-agent/ideas/:code/card` is gated by the Roadmap alone (not the toggle): it returns the PM Agent
 card behind an idea (`{ card: { id, title, status, createdAt, impact } | null }`), for the idea page's impact verdict.
 
+**In the admin console** the PM Agent has no sidebar entry. It is **Suggested drafts**, a tab of the Roadmap
+(`/roadmap/suggested`, with the open-card count on the tab); the old `/pm-agent` address redirects there and keeps
+its query (`?view=tracking`). The UI reads the same Roadmap role and hides what the role cannot do instead of
+letting it answer 403: the decision buttons need Idea or above; Run now, the on/off switch, budget, mandate,
+memory and lesson edits and the lessons job show for an Owner only.
+
 ## REST (all under `/v1/pm-agent`, `@RequireFeatureToggle(FeatureToggleKey.PM_AGENT)`)
 
 | Method + path                              | Body / query                                                                                                                                                      | Returns                                                                                                                                                                                                     |

@@ -87,7 +87,9 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   productGoal!: string;
 
   /**
-   * LEGACY owner name. FK BY NAME to roadmap_opportunity_owners(name),
+   * LEGACY owner name. NOT shown anywhere in the Roadmap UI (US-45): the Roadmap's people are the
+   * author, the assigned builder and the Owners, all real accounts. Kept only for old saved views.
+   * FK BY NAME to roadmap_opportunity_owners(name),
    * ON UPDATE CASCADE ON DELETE SET NULL.
    *
    * Only authoritative while `ownerUserId` IS NULL — i.e. for rows migrated from the standalone

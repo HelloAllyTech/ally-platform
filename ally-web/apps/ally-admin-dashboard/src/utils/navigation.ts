@@ -158,8 +158,8 @@ const buildNavigationItems = (): NavigationItem[] => {
       path: ROUTES.BUG_HUNTER_V2,
       section: "product",
     },
-    { id: S.PM_AGENT, label: en.pmAgent.tabLabel, path: ROUTES.PM_AGENT, section: "product" },
-    { id: S.BUILDER, label: l.builder, path: ROUTES.BUILDER, section: "product" },
+    // No PM Agent or Builder entry: both live inside Roadmap (Suggested drafts, Builder agent), and
+    // their old addresses redirect there (US-41).
     {
       id: S.MOBILE_RELEASES,
       label: l.mobileReleases,

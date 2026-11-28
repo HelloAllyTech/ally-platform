@@ -504,7 +504,6 @@ export const ApiEndpoints = {
       `/v1/roadmap/drafts/${encodeURIComponent(code)}/checks/${encodeURIComponent(checkId)}/reopen`,
     DRAFT_SPLIT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/split`,
     DRAFT_IDEA_CAP: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/idea-cap`,
-    DRAFT_SELF_CHECK: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/self-check`,
     DRAFT_SIMILAR: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/similar`,
     DRAFT_ADD_TO: (code: string, target: string) =>
       `/v1/roadmap/drafts/${encodeURIComponent(code)}/add-to/${encodeURIComponent(target)}`,
@@ -569,11 +568,6 @@ export const ApiEndpoints = {
     RELEASE_PLAN: "/v1/roadmap/release/plan",
     RELEASE: "/v1/roadmap/release",
     RELEASE_RESUME: "/v1/roadmap/release/resume",
-  },
-  /** Roadmap v2 P6: Switch on Roadmap. Owner only; these two answer while the flag is off. */
-  ROADMAP_V2_CUTOVER: {
-    PREVIEW: "/v1/roadmap/cutover/preview",
-    RUN: "/v1/roadmap/cutover",
   },
   ROADMAP_V2: {
     ME_ROLE: "/v1/roadmap/me/role",
@@ -1604,7 +1598,10 @@ export const ROUTES = {
   /** One idea's page, by code (OPP-388). The read model also accepts the uuid. */
   ROADMAP_IDEA: (code: string) => `/roadmap/i/${code}`,
   BUG_HUNTER: "/bug-hunter",
+  /** Old address of the PM Agent; it redirects to the Roadmap's Suggested drafts (US-41). */
   PM_AGENT: "/pm-agent",
+  /** Roadmap → Suggested drafts: the PM Agent's cards, inside the Roadmap (US-41). */
+  ROADMAP_SUGGESTED: "/roadmap/suggested",
   BUG_HUNTER_V2: "/bug-hunter-v2",
   BUG_HUNTER_V2_REPORT: (id: string | number) => `/bug-hunter-v2/${id}`,
   BUILDER: "/builder",

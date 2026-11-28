@@ -11,6 +11,7 @@ import {
 } from "@api";
 import type { PmCard, PmImpactCheck, PmImpactSummary } from "@types";
 
+import { usePmAgentAccess } from "./access";
 import { copy } from "./copy";
 import { absoluteTime, formatMetricValue, formatUsd, relativeTime, stepIndex } from "./format";
 import { NeedsYouPanel } from "./NeedsYouPanel";
@@ -157,8 +158,9 @@ const Row: React.FC<{
   shipped?: boolean;
   onRetry: (id: string) => void;
   onDismiss: (id: string) => void;
+  readOnly?: boolean;
   onFileAnyway: (id: string) => void;
-}> = ({ card, needsYou, shipped, onRetry, onDismiss, onFileAnyway }) => {
+}> = ({ card, needsYou, shipped, readOnly, onRetry, onDismiss, onFileAnyway }) => {
   const when = card.decidedAt ?? card.createdAt;
   const prs = card.delivery?.prs ?? [];
   const roadmap = card.delivery?.roadmap;
@@ -213,6 +215,7 @@ const Row: React.FC<{
       {needsYou && (
         <NeedsYouPanel
           card={card}
+          readOnly={readOnly}
           onRetry={onRetry}
           onDismiss={onDismiss}
           onFileAnyway={onFileAnyway}
@@ -227,10 +230,11 @@ const Group: React.FC<{
   cards: PmCard[];
   needsYou?: boolean;
   shipped?: boolean;
+  readOnly?: boolean;
   onRetry: (id: string) => void;
   onDismiss: (id: string) => void;
   onFileAnyway: (id: string) => void;
-}> = ({ title, cards, needsYou, shipped, onRetry, onDismiss, onFileAnyway }) => (
+}> = ({ title, cards, needsYou, shipped, readOnly, onRetry, onDismiss, onFileAnyway }) => (
   <section aria-label={title} className="flex flex-col gap-2">
     <h3 className="text-sm font-semibold uppercase tracking-wide text-typography-600">
       {title} <span className="font-normal">({cards.length})</span>
@@ -245,6 +249,7 @@ const Group: React.FC<{
             card={c}
             needsYou={needsYou}
             shipped={shipped}
+            readOnly={readOnly}
             onRetry={onRetry}
             onDismiss={onDismiss}
             onFileAnyway={onFileAnyway}
@@ -260,6 +265,7 @@ export const TrackingView: React.FC = () => {
   const [retryCard] = useRetryPmAgentCardMutation();
   const [dismissCard] = useDismissPmAgentCardMutation();
   const [fileAnywayCard] = useFileAnywayPmAgentCardMutation();
+  const { canReview } = usePmAgentAccess();
 
   const act = async (run: () => Promise<unknown>, ok: string) => {
     try {
@@ -297,6 +303,7 @@ export const TrackingView: React.FC = () => {
             title={copy.tracking.groups.needsYou}
             cards={t.needsYou}
             needsYou
+            readOnly={!canReview}
             onRetry={onRetry}
             onDismiss={onDismiss}
             onFileAnyway={onFileAnyway}

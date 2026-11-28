@@ -107,7 +107,7 @@ export const TriageReviewMode: React.FC<TriageReviewModeProps> = ({
     >
       <header className="flex h-14 items-center justify-between border-b border-border-light bg-white px-4">
         <h2 className="m-0 text-base font-semibold text-typography-primary" aria-live="polite">
-          {current ? copy.reviewTitle(index, total) : en.roadmapV2.views["to-triage"]}
+          {current ? copy.reviewTitle(index, total) : en.roadmapV2.views.todo}
         </h2>
         <button
           ref={closeRef}

@@ -40,7 +40,6 @@ vi.mock("../../../api/roadmapV2Flow", async importOriginal => ({
   useCreateRoadmapDraftMutation: () => [unwrapOf(mockCreate)],
   useDiscardRoadmapDraftMutation: () => [unwrapOf(vi.fn())],
   useRestoreRoadmapDraftMutation: () => [unwrapOf(vi.fn())],
-  useSelfCheckRoadmapDraftMutation: () => [unwrapOf(vi.fn())],
   useAddRoadmapDraftToMutation: () => [unwrapOf(vi.fn())],
   useGetRoadmapDraftSimilarQuery: () => ({ data: undefined }),
   useRoadmapDictateMutation: () => [unwrapOf(vi.fn())],
@@ -95,7 +94,6 @@ const draft = (met: number, overrides: Partial<RoadmapDraftDetail> = {}): Roadma
     summary: { mine: "Streak for new learners", agent: overrides.proposal?.statement ?? null },
   },
   selfChecked: false,
-  selfCheckOffered: false,
   checkedAt: null,
   conversation: [],
   version: 3,
@@ -137,7 +135,7 @@ afterEach(() => {
 });
 
 describe("the draft page (§4.2)", () => {
-  it("says it's private and keeps Submit locked below 5 of 5", async () => {
+  it("says it's private and keeps Submit locked until every check is met", async () => {
     mockDraft = draft(3);
     renderDraft();
     expect(screen.getByText(en.roadmapV2.draft.privateBanner)).toBeInTheDocument();
@@ -151,7 +149,7 @@ describe("the draft page (§4.2)", () => {
     expect(screen.getAllByText(en.roadmapV2.draft.evidence("new learners")).length).toBe(3);
   });
 
-  it("at 5 of 5, Submit asks one confirm naming who will see it", async () => {
+  it("with every check met, Submit asks one confirm naming who will see it", async () => {
     mockDraft = draft(5);
     mockSubmit.mockReturnValue({ item: { code: "OPP-0042" }, firstSubmit: true });
     renderDraft();
@@ -229,7 +227,9 @@ describe("the draft page (§4.2)", () => {
     await screen.findByText(en.roadmapV2.draft.assistantUnavailable);
     fireEvent.click(button());
     await screen.findByText(en.roadmapV2.draft.assistantUnavailable);
-    expect(screen.queryByText(en.roadmapV2.draft.selfCheckOffer)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/fill (it|in the five checks) in yourself|fill it in yourself/i),
+    ).not.toBeInTheDocument();
   });
 
   it("autosaves typing to the server with the version it was written on", async () => {
@@ -253,7 +253,7 @@ describe("the draft page (§4.2)", () => {
     vi.useRealTimers();
   });
 
-  it("phone: a 3 of 5 pill opens the checks, and Submit sits in the sticky bar at 5 of 5", () => {
+  it("phone: a count pill opens the checks, and Submit sits in the sticky bar once every check is met", () => {
     mockDraft = draft(5);
     renderDraft("phone");
     expect(

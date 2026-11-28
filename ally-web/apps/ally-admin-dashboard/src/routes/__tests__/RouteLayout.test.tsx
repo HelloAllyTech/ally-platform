@@ -112,6 +112,7 @@ vi.mock("@pages", () => ({
   BugHunter: () => <div>BugHunterPage</div>,
   Builder: () => <div>BuilderPage</div>,
   PmAgentFeed: () => <div>PmAgentFeedPage</div>,
+  RoadmapSuggestedPage: () => <div>RoadmapSuggestedPage</div>,
   Contacts: () => <div>ContactsPage</div>,
   BuilderRoom: () => <div>BuilderRoomPage</div>,
   BuilderSession: () => <div>BuilderSessionPage</div>,
@@ -236,12 +237,25 @@ describe("RouteLayout", () => {
     expect(gate?.fullBleed).toBe(true);
   });
 
-  it("renders PM Agent at /pm-agent, gated on the pm_agent toggle", () => {
+  it("renders the PM Agent inside the Roadmap as Suggested drafts, gated on the pm_agent and Roadmap toggles", () => {
     privateLayoutCalls.props.length = 0;
-    window.history.pushState({}, "", ROUTES.PM_AGENT);
+    window.history.pushState({}, "", ROUTES.ROADMAP_SUGGESTED);
     render(<RouteLayout />);
-    expect(screen.getByText("PmAgentFeedPage")).toBeInTheDocument();
-    expect(privateLayoutCalls.props.at(-1)?.requiredFeature).toBe(FeatureToggleKey.PM_AGENT);
+    expect(screen.getByText("RoadmapSuggestedPage")).toBeInTheDocument();
+    const gate = privateLayoutCalls.props.at(-1) as {
+      requiredFeature?: string;
+      alsoRequiredFeatures?: string[];
+    };
+    expect(gate?.requiredFeature).toBe(FeatureToggleKey.PM_AGENT);
+    expect(gate?.alsoRequiredFeatures).toEqual([FeatureToggleKey.PRODUCT_ROADMAP]);
+  });
+
+  it("sends the old /pm-agent address to Suggested drafts and keeps the query", () => {
+    window.history.pushState({}, "", `${ROUTES.PM_AGENT}?view=tracking`);
+    render(<RouteLayout />);
+    expect(screen.getByText("RoadmapSuggestedPage")).toBeInTheDocument();
+    expect(window.location.pathname).toBe(ROUTES.ROADMAP_SUGGESTED);
+    expect(window.location.search).toBe("?view=tracking");
   });
 
   it("renders Contacts at /contacts, gated on the crm_contacts toggle", () => {
