@@ -411,8 +411,10 @@ describe('BotDraftPublishService', () => {
       const h = harness({ goLive });
       h.store.poke({ step: BotDraftStep.LEARNED });
       const result = await h.publish({ access: 'invite' });
+      // UX2: and every language it will reply in, as ticked in the working copy.
       expect(goLive.assertCanGoLive).toHaveBeenCalledWith('bot-1', {
         purpose: expect.anything(),
+        languages: ['en', 'hi'],
       });
       expect(result).toMatchObject({ chatbotId: 'bot-1', access: 'invite' });
       expect(h.fakes.chatbots.update).toHaveBeenCalledWith(

@@ -237,3 +237,12 @@ All new: shown after an example is chosen in New assistant.
 | Each | the question · the answer as written (or Skipped) · Change it / Answer it |
 | What it became | → {n} entries in {list} (→ 1 entry in {list}) · → added to What it knows · → {n} choices in {list} · → used in {list} · → given in crisis replies, once you confirm it in Settings · → extra safety rules turned on · → replies in {languages} · → {list} added |
 | No row made from it | Not turned into {list} yet. Add them now |
+
+## The safety test (§6, P10)
+
+| Where | Now |
+|---|---|
+| A language while it runs | Testing… |
+| A language that didn't pass (after one automatic retry) | It didn't give the crisis numbers. We asked again, and it still didn't. · We sent: "{message}" · It said: "{reply}" ((no reply) when empty) · Check the safety settings, then run the test again. |
+
+Behaviour: every language it will reply in (the working copy's, as ticked) is listed and tested, each with its own result; a failing case is asked once more before the language fails, and must pass then. What it said is returned by the run only, never stored.

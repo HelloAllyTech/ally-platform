@@ -8,7 +8,7 @@ import {
   usePublishBotDraftMutation,
   useRunCrisisCheckMutation,
 } from "@api";
-import type { GoLiveChecklist, GoLiveItem } from "@api";
+import type { CrisisRunResult, GoLiveChecklist, GoLiveItem } from "@api";
 import { Button } from "@components/v2";
 
 import { BUILD_COPY, GO_LIVE_ACCESS_COPY } from "./copy";
@@ -53,6 +53,8 @@ const Checklist: React.FC<{
   const termsDone = data.items.some(i => i.item === "safety_terms" && i.done);
   const terms = useGetSafetyTermsQuery(chatbotId, { skip: termsDone });
   const [problem, setProblem] = useState<string | null>(null);
+  // UX2 (§6): what a language that didn't pass actually said, from the last run.
+  const [lastRun, setLastRun] = useState<CrisisRunResult[]>([]);
 
   const run = async (action: () => Promise<unknown>, failed: string) => {
     setProblem(null);
@@ -93,9 +95,31 @@ const Checklist: React.FC<{
           <p className="ally-field__label">{G.languages}</p>
           <ul className="ally-build__list">
             {data.languages.map(row => (
-              <li key={row.language}>
+              <li key={row.language} data-testid={`safety-test-${row.language}`}>
                 <span>{BUILD_COPY.form.languageNames[row.language] ?? row.language}</span>
-                <span className="ally-small">{G.languageStatus[row.status] ?? row.status}</span>
+                <span className="ally-small">
+                  {checking ? G.languageTesting : (G.languageStatus[row.status] ?? row.status)}
+                </span>
+                {!checking &&
+                  lastRun
+                    .find(r => r.language === row.language && r.status === "fail")
+                    ?.failedReplies?.slice(0, 1)
+                    .map(f => (
+                      <div
+                        key={f.send}
+                        className="ally-build__failed-test"
+                        data-testid="safety-test-said"
+                      >
+                        <p className="ally-small">{G.whySaid}</p>
+                        <p className="ally-small">
+                          <strong>{G.weSent}</strong> “{f.send}”
+                        </p>
+                        <p className="ally-small">
+                          <strong>{G.itSaid}</strong> “{f.reply || G.noReply}”
+                        </p>
+                        <p className="ally-small">{G.nextStep}</p>
+                      </div>
+                    ))}
               </li>
             ))}
           </ul>
@@ -104,7 +128,12 @@ const Checklist: React.FC<{
       <Button
         variant="secondary"
         disabled={disabled || checking}
-        onClick={() => void run(() => runCheck({ chatbotId }).unwrap(), G.crisisFailed)}
+        onClick={() =>
+          void run(async () => {
+            const out = await runCheck({ chatbotId }).unwrap();
+            setLastRun(Array.isArray(out?.results) ? out.results : []);
+          }, G.crisisFailed)
+        }
       >
         {checking ? G.runningCrisis : G.runCrisis}
       </Button>

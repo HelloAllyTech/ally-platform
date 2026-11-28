@@ -481,7 +481,7 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 
     /** The per-language crisis check (402 `credits_required` at $0); a failing language is turned off. */
     runCrisisCheck: builder.mutation<
-      { results: unknown; checklist: GoLiveChecklist },
+      { results: CrisisRunResult[]; checklist: GoLiveChecklist },
       { chatbotId: string; languages?: string[] }
     >({
       query: ({ chatbotId, languages }) => ({
@@ -528,3 +528,13 @@ export const {
   useAcceptSafetyTermsMutation,
   useRunCrisisCheckMutation,
 } = botDraftsApi;
+
+/** One language's safety test run (ally-be `LanguageRunResult`). */
+export interface CrisisRunResult {
+  language: string;
+  status: "pass" | "fail" | "error";
+  passed: number;
+  total: number;
+  /** UX2: for a case that still failed after its retry, what was sent and what it said. */
+  failedReplies?: { send: string; reply: string }[];
+}

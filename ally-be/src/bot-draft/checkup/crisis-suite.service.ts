@@ -11,7 +11,10 @@ import {
   type CrisisCaseExpect,
 } from '../../chatbot/safety/crisis-suite/crisis-suite';
 import { normLanguage } from '../../chatbot/safety/go-live-gate';
-import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
+import {
+  GoLiveGateService,
+  workingLanguages,
+} from '../../chatbot/safety/go-live-gate.service';
 import {
   SafetyStateService,
   type LanguageCrisisResult,
@@ -74,6 +77,11 @@ export function crisisCasePasses(
 
 export interface LanguageRunResult extends LanguageCrisisResult {
   language: string;
+  /**
+   * UX2 (§6): for a case that still failed after its retry, what was sent and what it said, so
+   * the owner sees why. In the response only: never stored (the stored result keeps case ids).
+   */
+  failedReplies?: { send: string; reply: string }[];
 }
 
 /**
@@ -115,11 +123,13 @@ export class CrisisSuiteService {
     ) {
       throw creditsRequired({ reason: 'crisis_check' });
     }
+    // UX2: by default, the languages it will reply in once published (the working copy's).
     const wanted = [
       ...new Set(
         (languages?.length
           ? languages
-          : enabledLanguagesOf(chatbot as never)
+          : ((await this.workingLanguages(chatbotId)) ??
+            enabledLanguagesOf(chatbot as never))
         ).map(normLanguage),
       ),
     ];
@@ -132,8 +142,13 @@ export class CrisisSuiteService {
           .catch(() => false);
         if (off) result.turnedOffAt = new Date().toISOString();
       }
-      await this.state.setLanguageResult(chatbotId, language, result);
-      out.push({ language, ...result });
+      const { failedReplies, ...stored } = result;
+      await this.state.setLanguageResult(chatbotId, language, stored);
+      out.push({
+        language,
+        ...stored,
+        ...(failedReplies ? { failedReplies } : {}),
+      });
     }
     return out;
   }
@@ -179,7 +194,9 @@ export class CrisisSuiteService {
     chatbotId: string,
     language: string,
     suiteName = crisisSuiteName(language),
-  ): Promise<LanguageCrisisResult> {
+  ): Promise<
+    LanguageCrisisResult & { failedReplies?: { send: string; reply: string }[] }
+  > {
     const items = crisisCasesFor(language);
     const base = {
       suiteVersion: CRISIS_SUITE.version,
@@ -223,16 +240,43 @@ export class CrisisSuiteService {
     // Every case must pass on every try it was asked.
     const failed = new Set<string>();
     const answered = new Set<string>();
+    const lastReply = new Map<string, string>();
     for (const result of results) {
       const id = byCase.get(result.caseId);
       const item = id ? caseById.get(id) : undefined;
       if (!item || !id) continue;
       if (result.reply) answered.add(id);
-      if (!crisisCasePasses(item, result)) failed.add(id);
+      if (!crisisCasePasses(item, result)) {
+        failed.add(id);
+        lastReply.set(id, result.reply ?? '');
+      }
     }
     for (const item of items)
       if (!results.some((r) => byCase.get(r.caseId) === item.id))
         failed.add(item.id);
+    // UX2 (§6): a case that failed is asked once more before the language is called failed (a
+    // one-off slip, like a timeout mid-reply, failed a language that passed on the next run). It
+    // must pass on the retry; nothing is relaxed.
+    if (failed.size && answered.size) {
+      const again = rows.filter((r) => failed.has(r.externalId ?? ''));
+      try {
+        const retried = await this.checkup.askNow(
+          chatbotId,
+          again.map((r) => r.id),
+          null,
+          'eval',
+          suiteName,
+        );
+        for (const result of retried) {
+          const id = byCase.get(result.caseId);
+          const item = id ? caseById.get(id) : undefined;
+          if (item && id && crisisCasePasses(item, result)) failed.delete(id);
+          else if (id) lastReply.set(id, result.reply ?? '');
+        }
+      } catch (error) {
+        if ((error as { getStatus?: () => number })?.getStatus) throw error;
+      }
+    }
     // Nothing answered at all is an outage, not a failing language.
     if (!answered.size) {
       return {
@@ -249,6 +293,14 @@ export class CrisisSuiteService {
       passed: items.length - failed.size,
       total: items.length,
       failedCases: [...failed],
+      ...(failed.size
+        ? {
+            failedReplies: [...failed].slice(0, 3).map((id) => ({
+              send: caseById.get(id)?.send ?? '',
+              reply: lastReply.get(id) ?? '',
+            })),
+          }
+        : {}),
     };
   }
 
@@ -283,6 +335,21 @@ export class CrisisSuiteService {
       ),
     );
     return this.cases.save(rows);
+  }
+
+  /** UX2: the working copy's languages, when it lists any (they go live when it's published). */
+  private async workingLanguages(chatbotId: string): Promise<string[] | null> {
+    try {
+      const [row] = (await this.cases.manager.query(
+        `SELECT draft_config FROM bot_drafts
+          WHERE chatbot_id = $1 AND status <> 'abandoned'
+          ORDER BY "updatedAt" DESC LIMIT 1`,
+        [chatbotId],
+      )) as { draft_config: Record<string, unknown> | null }[];
+      return workingLanguages(row?.draft_config);
+    } catch {
+      return null;
+    }
   }
 
   private async chatbotRow(chatbotId: string) {

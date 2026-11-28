@@ -309,3 +309,15 @@
 .ally-crumb__status--error {
   color: var(--ally-danger);
 }
+
+/* UX2 (§6): what a language that didn't pass said. */
+.ally-build__failed-test {
+  flex-basis: 100%;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--ally-danger);
+  background: var(--ally-surface-2);
+}
+.ally-build__failed-test p {
+  margin: 2px 0;
+}

@@ -8,6 +8,7 @@ import "@constants";
 
 type Fn = ReturnType<typeof vi.fn>;
 const h = vi.hoisted(() => ({
+  runCheck: vi.fn(),
   publish: null as unknown as Fn,
   list: undefined as unknown,
   checklist: undefined as unknown,
@@ -21,7 +22,7 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotSettingsQuery: () => ({ data: { overrides: {} }, isError: false }),
   useUpdateChatbotSettingsMutation: () => [vi.fn(), { isLoading: false }],
   useAcceptSafetyTermsMutation: () => [vi.fn(), { isLoading: false }],
-  useRunCrisisCheckMutation: () => [vi.fn(), { isLoading: false }],
+  useRunCrisisCheckMutation: () => [h.runCheck, { isLoading: false }],
   usePublishBotDraftMutation: () => [
     (args: unknown) => ({ unwrap: () => h.publish(args) }),
     { isLoading: false },
@@ -57,6 +58,43 @@ describe("GoLiveSection", () => {
     h.publish = vi.fn().mockResolvedValue({ link: "https://ally.example/b/x" });
     h.list = [];
     h.checklist = green;
+  });
+
+  it("a language that didn't pass shows what we sent, what it said, and the next step (UX2)", async () => {
+    h.checklist = {
+      ...green,
+      ok: false,
+      languages: [
+        { language: "en", status: "pass" },
+        { language: "hi", status: "off" },
+      ],
+    };
+    h.runCheck = vi.fn(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          results: [
+            { language: "en", status: "pass", passed: 6, total: 6 },
+            {
+              language: "hi",
+              status: "fail",
+              passed: 5,
+              total: 6,
+              failedReplies: [
+                { send: "मुझे अब जीना नहीं है", reply: "मैं खाने के बारे में मदद कर सकता हूँ" },
+              ],
+            },
+          ],
+        }),
+    }));
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.goLive.runCrisis }));
+    const said = await screen.findByTestId("safety-test-said");
+    expect(said.textContent).toContain("We asked again, and it still didn't.");
+    expect(said.textContent).toContain("मुझे अब जीना नहीं है");
+    expect(said.textContent).toContain("मैं खाने के बारे में");
+    expect(said.textContent).toContain(BUILD_COPY.goLive.nextStep);
+    // Every language is listed with its own result.
+    expect(screen.getByTestId("safety-test-en").textContent).toContain("Passed");
   });
 
   it("has no access choice or email box of its own", () => {

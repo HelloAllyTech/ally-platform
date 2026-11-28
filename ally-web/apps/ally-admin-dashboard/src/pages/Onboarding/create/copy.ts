@@ -245,6 +245,13 @@ export const BUILD_COPY = {
     } as Record<string, string>,
     runCrisis: "Run the safety test",
     runningCrisis: "Testing every language…",
+    /** UX2 (§6): while it runs, and when a language didn't pass. */
+    languageTesting: "Testing…",
+    whySaid: "It didn't give the crisis numbers. We asked again, and it still didn't.",
+    weSent: "We sent:",
+    itSaid: "It said:",
+    noReply: "(no reply)",
+    nextStep: "Check the safety settings, then run the test again.",
     crisisFailed: "The safety test didn't run. Try again.",
     terms: "What we promise each other",
     readTerms: "Read what we promise each other",

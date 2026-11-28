@@ -143,6 +143,8 @@ export class BotDraftPublishService {
     // Stage 4: the go-live gate, read as the chatbot will be once the draft's purpose is written.
     await this.goLive?.assertCanGoLive(chatbot.id, {
       purpose: purposeOf(config),
+      // UX2: every language it will reply in must pass, as ticked in the working copy.
+      languages: config.languages ?? null,
     });
     // CR1: refused before anything is written ("Free publishes up to 3 assistants…").
     await this.plans?.assertCanPublish(chatbot.id);

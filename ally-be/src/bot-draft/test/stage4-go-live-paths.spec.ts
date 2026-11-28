@@ -101,8 +101,10 @@ describe.each(MISSING)('the go-live gate refuses without %s', (item) => {
       )
       .catch((e) => e);
     expect(error).toBeInstanceOf(ConflictException);
+    // UX2: with the working copy's languages, every one of which must pass.
     expect(goLive.assertCanGoLive).toHaveBeenCalledWith('bot-1', {
       purpose: 'answer',
+      languages: ['en'],
     });
     expect(chatbots.update).not.toHaveBeenCalled();
     expect(settings.updateChatbotSettings).not.toHaveBeenCalled();

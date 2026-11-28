@@ -135,11 +135,18 @@ export function evaluateGoLive(input: {
   };
   state: ChatbotSafetyState;
   enforced: boolean;
+  /**
+   * UX2: the working copy's languages, which go live when it's published. Without them, the
+   * chatbot's own (live) languages: a language ticked in setup was missing from the list.
+   */
+  languages?: string[] | null;
 }): GoLiveCheck {
   const { chatbot, state } = input;
   const safety = safetySettingsOf(chatbot.settings as never);
   const languages = languageRows(
-    enabledLanguagesOf(chatbot as never),
+    input.languages?.length
+      ? input.languages
+      : enabledLanguagesOf(chatbot as never),
     state.languageCrisisStatus ?? {},
   );
   const liveLanguages = languages

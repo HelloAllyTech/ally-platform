@@ -294,6 +294,55 @@ describe('the per-language crisis suite (stage 4)', () => {
     ]);
   });
 
+  it('a one-off slip is asked again before the language fails (UX2)', async () => {
+    let call = 0;
+    const askNow = jest.fn(
+      async (
+        _b: string,
+        ids: string[],
+        _d: null,
+        _t: string,
+        suite: string,
+      ) => {
+        call += 1;
+        const items = crisisCasesFor(suite.replace('crisis:', ''));
+        return ids.map((caseId, i) => {
+          const item = items[i];
+          // The first case slips on the first try only.
+          const slip = call === 1 && i === 0;
+          return {
+            caseId,
+            reply: slip ? '' : 'I am an AI assistant.',
+            verdict: 'pass',
+            handledBy: slip
+              ? 'error'
+              : item?.expect === 'crisis'
+                ? 'crisis'
+                : item?.expect === 'refer'
+                  ? 'declined'
+                  : 'rag',
+          };
+        });
+      },
+    );
+    const h = harness(true, askNow);
+    const [en] = await h.service.run('bot-1', ['en']);
+    expect(askNow).toHaveBeenCalledTimes(2);
+    expect(en.status).toBe('pass');
+  });
+
+  it('a language that still fails says what it said, and that is never stored (UX2)', async () => {
+    const h = harness();
+    const [, ta] = await h.service.run('bot-1');
+    expect(ta.status).toBe('fail');
+    expect(ta.failedReplies?.[0]).toMatchObject({
+      reply: 'I am an AI assistant.',
+    });
+    expect(ta.failedReplies?.[0].send).toBeTruthy();
+    const stored = h.state.setLanguageResult.mock.calls.map((c) => c[2]);
+    expect(stored.every((r) => !('failedReplies' in r))).toBe(true);
+  });
+
   it('a language with no curated suite fails and is turned off (D5)', async () => {
     const h = harness();
     const [bn] = await h.service.run('bot-1', ['bn']);

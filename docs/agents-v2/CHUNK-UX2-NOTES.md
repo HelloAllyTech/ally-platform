@@ -116,6 +116,16 @@ answers can be filled from the learned facts. Mock screens `00a`, `00b`.
   route, then the replaced file is deleted), with "Logo updated".
 - Verified live on the local stack: upload URL, PUT 200, the saved URL loads (image/png).
 
+### The safety test reads the working copy's languages (P10)
+
+The review saw English and Hindi ticked but only English listed before a run, and only Hindi after.
+The go-live gate and the safety test read the assistant's **live** languages, while the owner ticks
+them on the working copy, which is what Go live publishes. Both now read the working copy's
+languages (`workingLanguages`; publish passes them to the gate). This tightens the gate: every
+language it will reply in must pass. A failing case is asked once more before the language fails;
+it must pass on the retry. What a failing case said is in the run's response only; the stored
+result still keeps case ids, never message text.
+
 ## Skills Store prompts to publish
 
 | Prompt code | What | Order |
