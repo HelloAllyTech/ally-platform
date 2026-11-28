@@ -148,6 +148,11 @@ export interface ItemDetail extends ItemRow {
   planHolder?: { id: number; name: string; as: 'owner' | 'author' };
   watchLevel: RoadmapWatchLevel;
   reviewState?: 'pending' | 'accepted' | 'declined';
+  /**
+   * An Owner submitted the draft without the idea agent's check (US-05): its checks and quality
+   * bar were never graded. Present (true) only then.
+   */
+  notAgentChecked?: boolean;
   /** Present only for the author and Owners (D10, [FP-0992]). */
   declineReason?: string;
   /**

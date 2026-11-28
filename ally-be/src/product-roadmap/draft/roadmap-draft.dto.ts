@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  IsBoolean,
   IsArray,
   IsIn,
   IsInt,
@@ -125,6 +126,14 @@ export class SubmitRoadmapDraftDto {
   @IsString()
   @MaxLength(ROADMAP_LIMITS.DESCRIPTION_MAX)
   statement?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Owner only: file the draft as it stands when the idea agent cannot grade it. The idea carries a "not agent-checked" flag into review.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  skipAgentCheck?: boolean;
 }
 
 export class RoadmapDictationDto {

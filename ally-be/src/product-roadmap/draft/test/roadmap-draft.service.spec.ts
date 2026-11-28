@@ -210,6 +210,33 @@ describe('RoadmapDraftService', () => {
     expect(row().plan.idea.turnFailures).toBe(2);
   });
 
+  it('the page and the list read the same readiness (US-07)', async () => {
+    const { service, deps } = build({
+      row: draftRow({
+        draftGoalId: 'g1',
+        idea: {
+          gates: allGates,
+          quality: { ...passing, passed: false, score: 52 },
+          draft: { description: 'x', productGoal: 'Scribe', effort: 'm' },
+        },
+      }),
+    });
+    deps.dataSource.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM "roadmap_product_goals"')
+        ? [{ id: 'g1', name: 'Scribe' }]
+        : [],
+    );
+    const detail = await service.detail(ME, 'OPP-0900');
+    const [row] = await service.list(ME, false);
+    expect(detail.canSubmit).toBe(false);
+    expect(detail.readiness?.blocker?.code).toBe('quality_below_bar');
+    expect(row.readiness).toMatchObject({
+      ready: false,
+      blockerCode: 'quality_below_bar',
+      summary: detail.readiness?.summary,
+    });
+  });
+
   it('Submit refuses anything short of 5 of 5', async () => {
     const { service, deps } = build();
     const error = await service
@@ -263,6 +290,106 @@ describe('RoadmapDraftService', () => {
       expect.objectContaining({ kind: RoadmapNotificationKind.SUBMITTED }),
     );
     expect(result.firstSubmit).toBe(true);
+  });
+
+  describe('Submit without agent check (US-05)', () => {
+    const stuck = (role: string) =>
+      build({
+        role,
+        row: draftRow({
+          draftGoalId: 'g1',
+          idea: { turnFailures: 3 },
+        }),
+      });
+    const filing = (deps: any) =>
+      deps.dataSource.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM "roadmap_product_goals"'))
+          return [{ id: 'g1', name: 'Scribe' }];
+        if (sql.includes("jsonb_build_object('filingAt'"))
+          return [[{ id: SESSION }], 1];
+        if (sql.includes('count(*)')) return [{ n: 1 }];
+        return [];
+      });
+
+    it('an Owner files a draft the dead agent never graded, flagged not agent-checked, unsigned', async () => {
+      const { service, deps } = stuck('owner');
+      filing(deps);
+      await service.submit(ME, 'OPP-0900', {
+        title: 'Keep names',
+        skipAgentCheck: true,
+      });
+      expect(deps.opportunityService.create).toHaveBeenCalledWith(
+        ME,
+        expect.not.objectContaining({ readinessToken: expect.anything() }),
+        expect.objectContaining({ enforceReadiness: false }),
+      );
+      const pending = deps.dataSource.query.mock.calls.find(([sql]) =>
+        String(sql).includes(`"reviewState" = 'pending'`),
+      );
+      expect(pending?.[0]).toContain('"notAgentChecked" = $4');
+      expect(pending?.[1]).toEqual(['opp-1', false, SESSION, true]);
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.SUBMITTED,
+          payload: expect.objectContaining({ notAgentChecked: true }),
+        }),
+      );
+    });
+
+    it('nobody else can: the same request from a non-Owner is a 403 and files nothing', async () => {
+      const { service, deps } = stuck('builder');
+      filing(deps);
+      await expect(
+        service.submit(ME, 'OPP-0900', { title: 'x', skipAgentCheck: true }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(deps.opportunityService.create).not.toHaveBeenCalled();
+    });
+
+    it('without the flag an Owner is held to the same checks as anyone', async () => {
+      const { service } = stuck('owner');
+      const error = await service
+        .submit(ME, 'OPP-0900', { title: 'x' })
+        .catch((e) => e);
+      expect(error.getResponse()).toMatchObject({ code: 'checks_incomplete' });
+    });
+
+    it('a draft the agent already graded ready is filed normally, with no flag', async () => {
+      const { service, deps } = build({
+        role: 'owner',
+        row: draftRow({
+          draftGoalId: 'g1',
+          idea: {
+            gates: allGates,
+            quality: passing,
+            brief: { assessment: { rating: 'promising' } },
+            draft: { description: 'x', productGoal: 'Scribe', effort: 'm' },
+          },
+        }),
+      });
+      filing(deps);
+      await service.submit(ME, 'OPP-0900', {
+        title: 'x',
+        skipAgentCheck: true,
+      });
+      const pending = deps.dataSource.query.mock.calls.find(([sql]) =>
+        String(sql).includes(`"reviewState" = 'pending'`),
+      );
+      expect(pending?.[1]).toEqual(['opp-1', false, SESSION, false]);
+    });
+
+    it('the page tells an author the agent is down, and offers the Owner the way past', async () => {
+      const ownerSide = stuck('owner');
+      filing(ownerSide.deps);
+      const owner = await ownerSide.service.detail(ME, 'OPP-0900');
+      expect(owner.agent).toMatchObject({ unavailable: true, failures: 3 });
+      expect(owner.agent?.message).toContain('without the agent check');
+      expect(owner.submitWithoutAgentCheck).toEqual({ allowed: true });
+      const authorSide = stuck('idea');
+      filing(authorSide.deps);
+      const author = await authorSide.service.detail(ME, 'OPP-0900');
+      expect(author.agent?.message).toContain('ask an Owner');
+      expect(author.submitWithoutAgentCheck).toEqual({ allowed: false });
+    });
   });
 
   describe('What will be submitted (audit rec. 6) and the filing record (rec. 5)', () => {

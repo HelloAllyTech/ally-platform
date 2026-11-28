@@ -314,6 +314,14 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   selfChecked!: boolean;
 
   /**
+   * An Owner submitted this draft without the idea agent's check (it was down or off), so the
+   * eight checks and the quality bar were never graded. Shown as a flag from review onward so
+   * nobody reads it as agent-checked (US-05).
+   */
+  @Column({ type: 'boolean', default: false })
+  notAgentChecked!: boolean;
+
+  /**
    * Manual rank WITHIN a lane, ascending. Not globally meaningful — two cards in different
    * months routinely share a position.
    *

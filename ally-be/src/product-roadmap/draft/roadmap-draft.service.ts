@@ -61,6 +61,11 @@ import type { ItemDetail } from '../item/roadmap-item.types';
 import type { ShownStage } from 'src/product-planning/util/plan-stage.util';
 import type { RoadmapOpportunityBrief } from '../type/roadmap-brief.type';
 import {
+  Readiness,
+  ReadinessSummary,
+  readinessSummary,
+} from '../util/roadmap-readiness.util';
+import {
   normaliseFilingInterview,
   normaliseOpportunityBrief,
 } from '../util/roadmap-brief.util';
@@ -71,6 +76,7 @@ import {
   DRAFT_CHECK_ORDER,
   draftProposal,
   DraftProposal,
+  draftReadiness,
   firstLine,
   QuotableAnswer,
   submitBlock,
@@ -108,7 +114,23 @@ export interface DraftDetail {
   checks: DraftCheck[];
   checksMet: number;
   checksTotal: number;
+  /** Same as `readiness.ready`, kept for the bundle that reads only this. */
   canSubmit: boolean;
+  /**
+   * The one answer to "what is still missing": the checks panel, the Submit button, the phone bar
+   * and My drafts all read this (US-07). Optional for an older page.
+   */
+  readiness?: Readiness;
+  /**
+   * How the idea agent is doing for this draft (US-05): after a failed turn the author sees a
+   * plain status instead of a silent failure. Optional for an older page.
+   */
+  agent?: { unavailable: boolean; failures: number; message: string | null };
+  /**
+   * Owner only (US-05): file the draft as it stands, flagged "not agent-checked". `allowed` is
+   * true for an Owner whose draft has words and a goal but is not ready on the agent's grading.
+   */
+  submitWithoutAgentCheck?: { allowed: boolean };
   selfChecked: boolean;
   selfCheckOffered: boolean;
   checkedAt: string | null;
@@ -148,6 +170,8 @@ export interface DraftRow {
   archivedAt: string | null;
   archiveAt: string | null;
   purgeAt: string | null;
+  /** The same readiness as the draft page, compact (US-07). */
+  readiness?: ReadinessSummary;
 }
 
 export interface SimilarIdea {
@@ -267,6 +291,7 @@ export class RoadmapDraftService {
       .take(200)
       .getMany()) as PlanSession[];
     const answers = await this.answersBySession(rows.map((r) => r.id));
+    const goals = await this.goalIndex();
     return rows.map((s) => {
       const record = s.plan ?? {};
       const checks = draftChecks(
@@ -275,11 +300,21 @@ export class RoadmapDraftService {
         answers.get(s.id) ?? [],
       );
       const timing = this.timing(s);
+      const readiness = draftReadiness({
+        idea: record.idea,
+        text: record.draftText ?? '',
+        checks,
+        goalPicked:
+          (!!record.draftGoalId && goals.ids.has(String(record.draftGoalId))) ||
+          (!!record.idea?.suggestedGoal &&
+            goals.names.has(record.idea.suggestedGoal)),
+      });
       return {
         code: record.code as string,
         title: firstLine(record.draftText ?? s.title),
         checksMet: checks.filter((c) => c.met).length,
         checksTotal: checks.length,
+        readiness: readinessSummary(readiness),
         updatedAt: iso(s.updatedAt) as string,
         archivedAt: iso(s.archivedAt),
         archiveAt: timing.archiveAt,
@@ -786,6 +821,12 @@ export class RoadmapDraftService {
       /** Audit rec. 6: what the summary says. Absent (every older client) means `mine`. */
       use?: 'mine' | 'agent';
       statement?: string;
+      /**
+       * US-05, Owner only: file the draft as it stands when the idea agent cannot grade it. The
+       * idea is flagged `notAgentChecked`. Ignored (no flag) when the agent had in fact graded it
+       * ready, so the flag never claims less than is true.
+       */
+      skipAgentCheck?: boolean;
     },
   ): Promise<{ item: ItemDetail; firstSubmit: boolean }> {
     const draft = await this.editableDraft(userId, code);
@@ -794,24 +835,42 @@ export class RoadmapDraftService {
     const idea: PlanIdeaState = draft.plan.idea ?? {};
     const checks = draftChecks(idea, text, await this.authorAnswers(draft.id));
     const missing = checks.filter((c) => !c.met).map((c) => c.id);
-    if (!text || missing.length) {
-      throw coded(
-        HttpStatus.UNPROCESSABLE_ENTITY,
-        'checks_incomplete',
-        'Not ready to submit yet.',
-        { missing },
-      );
-    }
-    // The quality bar: every check met is the floor, not the bar. See wiki/product/idea-quality.md.
+    // The quality bar: every check met is the floor, not the bar.
     const block = submitBlock(idea);
-    if (block) {
-      throw coded(
-        HttpStatus.UNPROCESSABLE_ENTITY,
-        block.code,
-        block.message,
-        block.extra,
-      );
+    const agentReady = !!text && !missing.length && !block;
+    if (input.skipAgentCheck && !agentReady) {
+      // An Owner's way past a dead idea agent (US-05). Only an Owner, and only with words to file.
+      if ((await this.roles.roleOf(userId)) !== 'owner') {
+        throw new ForbiddenException(
+          'Only an Owner can submit without the idea agent check.',
+        );
+      }
+      if (!text) {
+        throw coded(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          'text_missing',
+          'Write the idea down first.',
+        );
+      }
+    } else {
+      if (!text || missing.length) {
+        throw coded(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          'checks_incomplete',
+          'Not ready to submit yet.',
+          { missing },
+        );
+      }
+      if (block) {
+        throw coded(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          block.code,
+          block.message,
+          block.extra,
+        );
+      }
     }
+    const notAgentChecked = !!input.skipAgentCheck && !agentReady;
     const goal = input.goalId
       ? await this.goalById(input.goalId)
       : await this.goalOf(draft, true);
@@ -884,7 +943,8 @@ export class RoadmapDraftService {
     try {
       const firstSubmit = await this.isFirstSubmit(userId);
       const effort = this.fileableEffort(idea.draft?.effort);
-      const brief = !selfChecked && idea.brief ? idea.brief : null;
+      const brief =
+        !selfChecked && !notAgentChecked && idea.brief ? idea.brief : null;
       const signed = !!(effort && brief);
       const transcript = (await this.ideaMessages(draft.id))
         .filter((m) => m.content)
@@ -934,9 +994,10 @@ export class RoadmapDraftService {
       await this.dataSource.query(
         `UPDATE "roadmap_opportunities"
             SET "reviewState" = 'pending', "selfChecked" = $2,
+                "notAgentChecked" = $4,
                 "builderSessionId" = COALESCE("builderSessionId", $3)
           WHERE id = $1`,
-        [created.id, selfChecked, draft.id],
+        [created.id, selfChecked, draft.id, notAgentChecked],
       );
       const filedAt = new Date().toISOString();
       await this.store.update(draft.id, {
@@ -963,7 +1024,12 @@ export class RoadmapDraftService {
         sessionId: draft.id,
         kind: PlanEventKind.FILED,
         actorUserId: userId,
-        detail: { opportunityId: created.id, selfChecked, submittedAs },
+        detail: {
+          opportunityId: created.id,
+          selfChecked,
+          submittedAs,
+          ...(notAgentChecked ? { notAgentChecked: true } : {}),
+        },
       });
       await this.events.record({
         sessionId: draft.id,
@@ -981,6 +1047,7 @@ export class RoadmapDraftService {
           code: draftCode,
           title: input.title,
           selfChecked,
+          ...(notAgentChecked ? { notAgentChecked: true } : {}),
         },
       });
       // The nudge: now it is filed, the author may expand it into a plan themselves or leave it
@@ -1123,6 +1190,21 @@ export class RoadmapDraftService {
       [name],
     );
     return goal ?? null;
+  }
+
+  /** Every goal's id and name, for rows that only need to know whether a goal exists. */
+  private async goalIndex(): Promise<{
+    ids: Set<string>;
+    names: Set<string>;
+  }> {
+    const rows: { id: string; name: string }[] =
+      (await this.dataSource.query(
+        `SELECT id::text AS id, name FROM "roadmap_product_goals"`,
+      )) ?? [];
+    return {
+      ids: new Set(rows.map((r) => r.id)),
+      names: new Set(rows.map((r) => r.name)),
+    };
   }
 
   /** The author's goal, else (when `suggested`) the copilot's suggestion. */
@@ -1269,6 +1351,18 @@ export class RoadmapDraftService {
       this.spend.checkCeiling(draft.id, PlanStage.IDEA),
     ]);
     const timing = this.timing(draft);
+    const goalPicked = !!(goal ?? suggestedGoal);
+    const readiness = draftReadiness({
+      idea: record.idea,
+      text,
+      checks,
+      goalPicked,
+    });
+    const failures = record.idea?.turnFailures ?? 0;
+    const isOwner =
+      (await this.roles
+        .roleOf(draft.createdBy as number)
+        .catch(() => 'none')) === 'owner';
     return {
       code: record.code as string,
       sessionId: draft.id,
@@ -1281,10 +1375,26 @@ export class RoadmapDraftService {
       checks,
       checksMet,
       checksTotal: checks.length,
-      canSubmit:
-        !!text.trim() &&
-        checksMet === checks.length &&
-        submitBlock(record.idea) === null,
+      canSubmit: readiness.ready,
+      readiness,
+      agent: {
+        unavailable: failures > 0,
+        failures,
+        message:
+          failures > 0
+            ? isOwner
+              ? "The idea agent isn't answering right now. Your words are saved. You can submit this idea without the agent check."
+              : "The idea agent isn't answering right now. Your words are saved. Try again later, or ask an Owner to submit it without the agent check."
+            : null,
+      },
+      submitWithoutAgentCheck: {
+        allowed:
+          isOwner &&
+          !!text.trim() &&
+          goalPicked &&
+          !readiness.ready &&
+          !record.idea?.splitInto?.length,
+      },
       selfChecked: checks.some((c) => c.source === 'self'),
       // "Fill it in yourself" was removed (lifecycle 2026-11-18): never offered.
       selfCheckOffered: false,

@@ -3,6 +3,7 @@ import {
   composeDescription,
   draftChecks,
   draftProposal,
+  draftReadiness,
   suggestTitle,
   DRAFT_CHECK_ORDER,
   locateQuote,
@@ -220,5 +221,90 @@ describe('submitBlock — the quality bar on a draft whose checks are all met', 
         splitInto: [{ code: 'OPP-0101', title: 'x' }],
       })?.code,
     ).toBe('already_split');
+  });
+});
+
+describe('draftReadiness (US-07: one answer for the panel, the button and the list)', () => {
+  const passed = {
+    score: 75,
+    passScore: 65,
+    scaleMax: 4,
+    passed: true,
+    weakest: null,
+    dimensions: [],
+  };
+  const sized = {
+    description: 'x',
+    title: null,
+    productGoal: null,
+    effort: 'm',
+  };
+  const text = 'Counsellors retype names between screens.';
+  const readyIdea = { gates: allMet, quality: passed, draft: sized };
+  const run = (idea: any, goalPicked = true, body = text) =>
+    draftReadiness({
+      idea,
+      text: body,
+      checks: draftChecks(idea, body, []),
+      goalPicked,
+    });
+
+  it('is ready only when the checks, the quality bar, the size and the goal all hold', () => {
+    const ready = run(readyIdea);
+    expect(ready.ready).toBe(true);
+    expect(ready.blocker).toBeNull();
+    expect(ready.summary).toBe('Ready to submit.');
+    expect(ready.items.every((i) => i.met)).toBe(true);
+  });
+
+  it('all eight checks met but the quality bar missed is NOT ready, and says why in a sentence', () => {
+    const r = run({
+      gates: allMet,
+      quality: { ...passed, passed: false, score: 52 },
+      draft: sized,
+    });
+    expect(r.ready).toBe(false);
+    expect(r.blocker).toMatchObject({
+      code: 'quality_below_bar',
+      who: 'author',
+      where: 'quality',
+    });
+    expect(r.summary).toBe('Not at the bar yet: 52 of 65 needed.');
+    expect(r.items.find((i) => i.id === 'who_it_affects')?.met).toBe(true);
+  });
+
+  it('a missing goal blocks, and names where to fix it (the goal is required)', () => {
+    const r = run(readyIdea, false);
+    expect(r.ready).toBe(false);
+    expect(r.blocker).toMatchObject({ code: 'goal_required', where: 'goal' });
+  });
+
+  it('unmet checks read as a sentence with the count in it, not "Unlocks at 8 of 8"', () => {
+    const r = run({ gates: allMet.slice(0, 3) });
+    expect(r.blocker?.code).toBe('checks_incomplete');
+    expect(r.summary).toBe(
+      "3 of 8 checks are met. Answer the idea agent's questions to meet the rest.",
+    );
+  });
+
+  it('empty text comes first; a split draft cannot be submitted', () => {
+    expect(run(readyIdea, true, '   ').blocker?.code).toBe('text_missing');
+    const split = run({
+      ...readyIdea,
+      splitInto: [{ code: 'OPP-0101', title: 'x' }],
+    });
+    expect(split.ready).toBe(false);
+    expect(split.blocker?.code).toBe('already_split');
+  });
+
+  it('agrees with submitBlock so the page and Submit itself cannot disagree', () => {
+    for (const idea of [
+      readyIdea,
+      { gates: allMet, draft: sized },
+      { gates: allMet, quality: passed, draft: null },
+      { gates: allMet, quality: passed, draft: { ...sized, effort: 'xl' } },
+    ]) {
+      expect(run(idea).ready).toBe(submitBlock(idea) === null);
+    }
   });
 });

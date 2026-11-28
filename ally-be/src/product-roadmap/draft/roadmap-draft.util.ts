@@ -1,5 +1,10 @@
 import { ROADMAP_READINESS_CRITERIA } from '../constants/product-roadmap.constants';
 import { isSingleIdeaEffort } from '../util/roadmap-quality.util';
+import {
+  buildReadiness,
+  Readiness,
+  ReadinessItem,
+} from '../util/roadmap-readiness.util';
 import type { PlanIdeaState } from 'src/product-planning/type/plan-record.type';
 
 /**
@@ -301,4 +306,128 @@ export function submitBlock(idea: PlanIdeaState | undefined | null): {
     };
   }
   return null;
+}
+
+/**
+ * Everything that stands between a draft and Submit, as one server-built answer (US-02, US-07).
+ * The draft page's Submit button, the checks panel's celebration, the phone bar and the My drafts
+ * list all read this and nothing else, so "ready" cannot mean one thing on the panel and another
+ * at the button. Pure.
+ *
+ * Items, in the order they must be fixed: the words, the eight checks, the quality bar, the size,
+ * the goal. `goalPicked` is whether a goal exists the server can file under (the author's own
+ * pick, else the agent's suggestion). The same shape is meant to carry plan readiness later
+ * (`subject: 'plan'`), so keep its consumers generic.
+ */
+export function draftReadiness(input: {
+  idea: PlanIdeaState | undefined | null;
+  text: string;
+  checks: DraftCheck[];
+  goalPicked: boolean;
+}): Readiness {
+  const { idea, checks } = input;
+  const hasText = !!input.text.trim();
+  const unmetChecks = checks.filter((c) => !c.met);
+  const checksMet = unmetChecks.length === 0;
+  const block = submitBlock(idea);
+  const splitDone = !!idea?.splitInto?.length;
+  const qualityMet = !!idea?.quality?.passed;
+  const sizeMet =
+    !splitDone && !!idea?.draft && isSingleIdeaEffort(idea.draft.effort);
+
+  const items: ReadinessItem[] = [
+    {
+      id: 'text',
+      label: 'The idea is written down',
+      met: hasText,
+      who: 'author',
+      where: 'text',
+      fix: 'Write your idea in the box first.',
+    },
+    ...checks.map(
+      (c): ReadinessItem => ({
+        id: c.id,
+        label: c.label,
+        met: c.met,
+        who: 'author',
+        where: 'checks',
+        fix: c.met
+          ? null
+          : (c.note ?? `Tell the idea agent more: ${c.label.toLowerCase()}.`),
+      }),
+    ),
+    {
+      id: 'quality_bar',
+      label: 'Reaches the quality bar',
+      met: qualityMet && !splitDone,
+      who: 'author',
+      where: 'quality',
+      fix:
+        !qualityMet && block?.code === 'quality_below_bar'
+          ? block.message
+          : splitDone
+            ? 'This idea was split. Submit the new drafts it was split into instead.'
+            : null,
+    },
+    {
+      id: 'size',
+      label: 'Small enough to be one idea',
+      met: sizeMet,
+      who: 'author',
+      where: 'size',
+      fix:
+        block && (block.code === 'needs_split' || block.code === 'not_sized')
+          ? block.message
+          : !sizeMet
+            ? 'The idea agent has not sized this yet.'
+            : null,
+    },
+    {
+      id: 'goal',
+      label: 'A goal is picked',
+      met: input.goalPicked,
+      who: 'author',
+      where: 'goal',
+      fix: 'Pick the goal this idea serves.',
+    },
+  ];
+
+  const checksTotal = checks.length;
+  let override: Parameters<typeof buildReadiness>[0]['blocker'];
+  if (!hasText) {
+    override = {
+      code: 'text_missing',
+      message: 'Write your idea in the box first.',
+      who: 'author',
+      where: 'text',
+    };
+  } else if (!checksMet) {
+    const met = checksTotal - unmetChecks.length;
+    override = {
+      code: 'checks_incomplete',
+      message: `${met} of ${checksTotal} checks are met. Answer the idea agent's questions to meet the rest.`,
+      who: 'author',
+      where: 'checks',
+    };
+  } else if (block) {
+    override = {
+      code: block.code,
+      message: block.message,
+      who: 'author',
+      where: block.code === 'quality_below_bar' ? 'quality' : 'size',
+    };
+  } else if (!input.goalPicked) {
+    override = {
+      code: 'goal_required',
+      message: 'Pick the goal this idea serves.',
+      who: 'author',
+      where: 'goal',
+    };
+  }
+  return buildReadiness({
+    subject: 'draft',
+    items,
+    readySummary: 'Ready to submit.',
+    blocker: override,
+  });
 }
