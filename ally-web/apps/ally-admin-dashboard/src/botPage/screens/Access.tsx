@@ -20,20 +20,29 @@ const RESEND_AFTER_SECONDS = 30;
  * about who is on the invite list: the invited line (TF1 F17) is the same for
  * everyone, and nothing here changes with the address typed.
  */
+/** The national numbers on the compact line (UX2 stop 2): emergency, and Tele-MANAS. */
+const URGENT_NUMBERS = ["112", "14416"];
+
 export function CrisisInfo({
   copy,
   crisis,
   invited = true,
+  full = false,
 }: {
   copy: BotPageCopy;
   crisis?: PublicBotPage["crisis"];
   /** The "if you were invited…" line: sign-in screens only. */
   invited?: boolean;
+  /** Always the full block (error screens), whatever the assistant is. */
+  full?: boolean;
 }) {
   const numbers = crisis?.numbers?.trim();
   const url = crisis?.helplineUrl?.trim() || copy.crisis.linkUrl;
-  return (
-    <aside className="bp-stack" aria-labelledby="bp-crisis-title" data-testid="bp-crisis-info">
+  // UX2 stop 2 (approved 28 Nov): assistants that aren't helplines show one compact line, with
+  // the full block one tap away; helplines and error screens show the full block. Never hidden.
+  const compact = !full && crisis?.compact === true;
+  const block = (
+    <>
       <p id="bp-crisis-title" className="ally-body" style={{ margin: 0, fontWeight: 600 }}>
         {copy.crisis.title}
       </p>
@@ -53,6 +62,38 @@ export function CrisisInfo({
           {copy.crisis.link}
         </a>
       </p>
+    </>
+  );
+  return (
+    <aside
+      className="bp-stack"
+      aria-label={copy.crisis.title}
+      data-testid="bp-crisis-info"
+      data-compact={compact ? "true" : undefined}
+    >
+      {compact ? (
+        <>
+          <p
+            className="ally-body bp-crisis-line"
+            style={{ margin: 0 }}
+            data-testid="bp-crisis-line"
+          >
+            <strong>{copy.crisis.urgent}</strong>{" "}
+            {URGENT_NUMBERS.map((n, i) => (
+              <span key={n}>
+                {i > 0 && " · "}
+                <a href={`tel:${n}`}>{n}</a>
+              </span>
+            ))}
+          </p>
+          <details className="bp-crisis-more" data-testid="bp-crisis-more">
+            <summary className="bp-small">{copy.crisis.moreHelp}</summary>
+            <div className="bp-stack">{block}</div>
+          </details>
+        </>
+      ) : (
+        block
+      )}
       {invited && (
         <p className="bp-small bp-muted" style={{ margin: 0 }} data-testid="bp-invited-line">
           {copy.crisis.invited}

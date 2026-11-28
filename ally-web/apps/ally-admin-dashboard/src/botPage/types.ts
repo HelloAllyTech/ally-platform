@@ -83,7 +83,12 @@ export interface PublicBotPage {
    * The chatbot's own crisis numbers, when the public view returns them (stage 6). The sign-in
    * screen always shows the findahelpline.com link; these come first when set.
    */
-  crisis?: { numbers?: string | null; helplineUrl?: string | null };
+  crisis?: {
+    numbers?: string | null;
+    helplineUrl?: string | null;
+    /** UX2 stop 2: not a helpline, so one compact line with the full block a tap away. */
+    compact?: boolean;
+  };
   /** The fixed notice that an AI and people may read this chat; shown at the start of every conversation. */
   notice?: string;
   /** The safety pack's required disclaimer, or null. The free-text `branding.disclaimer` stays retired. */

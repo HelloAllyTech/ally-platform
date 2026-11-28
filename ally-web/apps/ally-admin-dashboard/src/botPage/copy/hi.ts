@@ -99,6 +99,9 @@ export const hi: BotPageCopy = {
     // COPY: needs approval (TF1 round 2, Saathi B-9)
     emergency: "अगर आप खतरे में हैं, तो अपने यहाँ के आपातकालीन नंबर पर कॉल करें (भारत में 112)।",
     invited: "अगर आपको आमंत्रित किया गया था, तो वही ईमेल पता लिखें जो टीम ने आपके लिए जोड़ा था।",
+    // COPY: needs approval (UX2 stop 2)
+    urgent: "तुरंत मदद चाहिए?",
+    moreHelp: "और मदद",
   },
   blocked: {
     OUT_OF_CREDITS: "यह सहायक अभी जवाब नहीं दे सकता।",

@@ -7,6 +7,7 @@ export { withoutStopLine } from '../safety/chat-notice';
 import { ActionsService } from '../actions/actions.service';
 import { LANGUAGE_CHOICE } from '../actions/action-copy';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
+import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import {
   ActionPartsService,
   type ReplyParts,
@@ -138,7 +139,7 @@ export interface PublicBotPage {
    * any code is asked for, and under a blocked reply: the builder's own numbers first when set,
    * then the helpline link.
    */
-  crisis: { numbers: string | null; helplineUrl: string };
+  crisis: { numbers: string | null; helplineUrl: string; compact: boolean };
   /**
    * The fixed notice that an AI and people at the organisation may read the chat (stage 4), shown
    * on the page's first screen on every channel. Never empty: the owner's wording only when it
@@ -466,6 +467,9 @@ export class BotPagePublicService {
       crisis: {
         numbers: crisisHelplines(available.chatbot.settings) || null,
         helplineUrl: CRISIS_LINK,
+        // UX2 stop 2 (approved 28 Nov): a compact line for assistants without the Mental health
+        // pack; helplines keep the full block. Never hidden either way.
+        compact: !isHelplinePack(available.chatbot.safetyPack),
       },
       ...this.notices(available),
     };
@@ -1670,6 +1674,11 @@ function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
   if (at < 1) return '***';
   return `${email[0]}***${email.slice(at)}`;
+}
+
+/** UX2 stop 2: a helpline is an assistant on the Mental health safety pack. */
+export function isHelplinePack(pack: string | null | undefined): boolean {
+  return pack === SafetyPackId.MENTAL_HEALTH;
 }
 
 /**

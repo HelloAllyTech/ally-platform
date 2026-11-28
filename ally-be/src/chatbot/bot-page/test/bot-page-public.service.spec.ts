@@ -286,6 +286,8 @@ describe('BotPagePublicService', () => {
       expect(view.crisis).toEqual({
         numbers: null,
         helplineUrl: 'https://findahelpline.com',
+        // UX2 stop 2: not a helpline (no Mental health pack), so the compact line.
+        compact: true,
       });
     });
   });

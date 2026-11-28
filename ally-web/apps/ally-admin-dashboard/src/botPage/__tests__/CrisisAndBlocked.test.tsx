@@ -8,6 +8,7 @@ import { blockedNotice, crisisLine } from "../blocked";
 import { en } from "../copy/en";
 import { hi } from "../copy/hi";
 import { AccessEmail } from "../screens/Access";
+import { ErrorState } from "../screens/ErrorState";
 import type { PublicBotPage, PublicSession } from "../types";
 
 const PAGE: PublicBotPage = {
@@ -104,6 +105,63 @@ describe("sign-in screen crisis information", () => {
     await userEvent.setup().click(await screen.findByRole("button", { name: "Start" }));
     expect(await screen.findByTestId("bp-crisis-info")).toBeInTheDocument();
     expect(hi.crisis.invited).not.toBe("");
+  });
+});
+
+// UX2 stop 2 (approved 28 Nov): a compact line for assistants that aren't helplines.
+describe("crisis information: compact line or full block", () => {
+  it("shows one compact line with 112 and 14416, the full block a tap away", async () => {
+    render(
+      <AccessEmail
+        branding={PAGE.branding}
+        copy={en}
+        crisis={{ numbers: "1800-000-111", compact: true }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const line = screen.getByTestId("bp-crisis-line");
+    expect(line).toHaveTextContent("Need urgent help? 112 · 14416");
+    expect(screen.getByRole("link", { name: "112" })).toHaveAttribute("href", "tel:112");
+    expect(screen.getByRole("link", { name: "14416" })).toHaveAttribute("href", "tel:14416");
+    // The full block is still there, under "More help": the builder's numbers and the link.
+    const more = screen.getByTestId("bp-crisis-more");
+    expect(more).toHaveTextContent("1800-000-111");
+    expect(more).toHaveTextContent("findahelpline.com");
+    await userEvent.click(screen.getByText("More help"));
+    expect(more).toHaveAttribute("open");
+    // The invited line is not crisis information; it stays outside.
+    expect(screen.getByTestId("bp-invited-line")).toBeVisible();
+  });
+
+  it("keeps the full block for a helpline", () => {
+    render(
+      <AccessEmail
+        branding={PAGE.branding}
+        copy={en}
+        crisis={{ numbers: "1800-000-111", compact: false }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("bp-crisis-line")).toBeNull();
+    expect(screen.getByTestId("bp-crisis-numbers")).toHaveTextContent("1800-000-111");
+  });
+
+  it("keeps the full block on error screens, even for a compact assistant", () => {
+    render(<ErrorState copy={en} message="Something went wrong." crisis={{ compact: true }} />);
+    expect(screen.queryByTestId("bp-crisis-line")).toBeNull();
+    expect(screen.getByTestId("bp-crisis-emergency")).toBeInTheDocument();
+  });
+
+  it("says it in Hindi too", () => {
+    render(
+      <AccessEmail
+        branding={PAGE.branding}
+        copy={hi}
+        crisis={{ compact: true }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("bp-crisis-line")).toHaveTextContent("तुरंत मदद चाहिए? 112 · 14416");
   });
 });
 

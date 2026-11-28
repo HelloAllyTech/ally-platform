@@ -307,3 +307,12 @@ The home's header shows the assistant's initial in the organisation's colour, it
 | Change your assistant, suggestions for organisations' assistants | Make it more formal · Add Hindi · Don't discuss prices · Add our new branch | Make it warmer · Add Hindi · Use simpler words · Shorten the greeting |
 | Sign-in refusal (no admin access) | This account does not have the required role | This email can't sign in here. If you should have access, ask your Ally contact. |
 | Go live, Safety step: the alerts field's heading | Alerts when someone may be at risk | Who gets alerts |
+
+## Crisis line on the chat page (stop 2, approved 28 Nov)
+
+Assistants without the Mental health pack, on the sign-in screens. Helplines and every error screen keep the full block unchanged.
+
+| Where | en | hi |
+|---|---|---|
+| Compact line (numbers are tap-to-call) | Need urgent help? 112 · 14416 | तुरंत मदद चाहिए? 112 · 14416 |
+| Opens the full block | More help | और मदद |

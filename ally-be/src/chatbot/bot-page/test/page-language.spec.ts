@@ -1,4 +1,4 @@
-import { pageLanguageOf } from '../bot-page-public.service';
+import { isHelplinePack, pageLanguageOf } from '../bot-page-public.service';
 
 const bot = (languages: string[]) => ({
   settings: {},
@@ -24,5 +24,14 @@ describe('pageLanguageOf (UX2 §8: sign-in in the assistant language)', () => {
     expect(pageLanguageOf('auto', bot(['en', 'hi']))).toBe('auto');
     expect(pageLanguageOf('auto', bot(['en']))).toBe('auto');
     expect(pageLanguageOf('auto', bot(['ta']))).toBe('auto');
+  });
+});
+
+describe('isHelplinePack (UX2 stop 2: who keeps the full crisis block)', () => {
+  it('is a helpline only on the Mental health pack', () => {
+    expect(isHelplinePack('mental_health')).toBe(true);
+    expect(isHelplinePack('standard')).toBe(false);
+    expect(isHelplinePack('medical')).toBe(false);
+    expect(isHelplinePack(null)).toBe(false);
   });
 });

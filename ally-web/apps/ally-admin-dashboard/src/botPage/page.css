@@ -811,3 +811,22 @@ body {
   border-radius: 10px;
   border: 1px solid var(--brand-border, #d6d3d1);
 }
+
+/* UX2 stop 2: the compact crisis line, with the full block one tap away. */
+.bp-crisis-line a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bp-crisis-more > summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  width: fit-content;
+}
+.bp-crisis-more > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.bp-crisis-more[open] > .bp-stack {
+  margin-top: 8px;
+}

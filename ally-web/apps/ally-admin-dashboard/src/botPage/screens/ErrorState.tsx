@@ -38,7 +38,7 @@ export function ErrorState({
       )}
       {/* TF1 round 2 (Saathi B-9): every screen, a refusal or a bad link too, has a number to
           call. An off message already carries the assistant's own (F11). */}
-      {!message.includes("\n") && <CrisisInfo copy={copy} crisis={crisis} invited={false} />}
+      {!message.includes("\n") && <CrisisInfo copy={copy} crisis={crisis} invited={false} full />}
     </main>
   );
 }

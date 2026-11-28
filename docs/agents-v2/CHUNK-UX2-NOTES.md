@@ -222,3 +222,6 @@ by `inbox-whatsapp-live.pg.spec.ts` instead.
 
 Points 1–4 of the crisis proposal above are approved: compact line for non-helpline assistants,
 full block for helplines and on error screens, never hidden. Building it.
+- Built: `crisis.compact` in the public page view (`!isHelplinePack(safetyPack)`); `CrisisInfo`
+  shows the compact line with the full block under "More help"; `ErrorState` forces the full block.
+  Crisis replies are unchanged. Tests: `CrisisAndBlocked.test.tsx`, `page-language.spec.ts`.

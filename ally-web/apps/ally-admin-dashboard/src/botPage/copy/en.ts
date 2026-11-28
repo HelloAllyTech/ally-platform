@@ -152,6 +152,9 @@ export const en = {
     emergency: "If you're in danger, call your local emergency number (112 in India).",
     // COPY: needs approval (TF1 F17): no invitation email is sent; the owner shares the link.
     invited: "If you were invited, use the email address the team added for you.",
+    // COPY: needs approval (UX2 stop 2, approved in principle 28 Nov): the compact line.
+    urgent: "Need urgent help?",
+    moreHelp: "More help",
   },
   blocked: {
     OUT_OF_CREDITS: "This assistant can't reply right now.",
