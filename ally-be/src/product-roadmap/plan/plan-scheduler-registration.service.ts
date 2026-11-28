@@ -10,6 +10,7 @@ import { PlanLeadService } from './plan-lead.service';
  * - 15 min: stage reconcile, so a build finishing or a release landing moves
  *   the plan without anyone opening it.
  * - daily: draft expiry (archive 30 / purge 90), lead nudges and auto-release.
+ * - daily: idle plan-interview claims freed after PLAN_CLAIM_IDLE_DAYS (US-27; Roadmap on).
  *
  * The outcome-review sweep and the weekly signal scout are no longer scheduled: the routes
  * that read what they produce (outcomes, signals) went with the old Product Roadmap, so
@@ -34,6 +35,11 @@ export class PlanSchedulerRegistrationService implements OnModuleInit {
     scheduledTaskRegistry.register('daily', 'plan-daily', async () => {
       await this.ideas.sweepExpiry();
       await this.leads.sweepLeads();
+    });
+    // US-27: free plan interviews whose holder went quiet. Its own job: it runs while the
+    // Roadmap is on even with the old planning flag off, and a failure above must not skip it.
+    scheduledTaskRegistry.register('daily', 'plan-claim-idle', async () => {
+      await this.leads.sweepIdleClaims();
     });
   }
 }

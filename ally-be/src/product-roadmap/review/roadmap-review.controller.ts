@@ -134,6 +134,21 @@ export class RoadmapReviewController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('items/:code/take-over-planning')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'An Owner takes over the plan interview someone else holds (recorded as an event)',
+  })
+  async takeOverPlanning(
+    @Param('code') code: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    await this.settings.assertRoadmapV2();
+    return this.reviews.takeOverPlanning(user.id, code);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('items/:code/release-planning')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

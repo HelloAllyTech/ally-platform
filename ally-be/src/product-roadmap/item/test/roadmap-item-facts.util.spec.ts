@@ -128,6 +128,54 @@ describe('itemStageFacts → deriveItemStage (rows read the stage mirror)', () =
     ).toBe('building');
   });
 
+  describe('US-21: an idea planned in a Builder interview behaves like a plan', () => {
+    const closedStamp = { byUserId: 9, at: '2026-11-20T00:00:00.000Z' };
+
+    it('carries planClosed on the status once the Owner closes the plan (Pick a builder follows it)', () => {
+      const stage = stageOf(
+        opp(),
+        session({ kind: 'build', planStage: null, planClosed: closedStamp }),
+      );
+      expect(stage.shownStage).toBe('planning');
+      expect(stage.statusParts).toMatchObject({ planClosed: closedStamp });
+    });
+
+    it('shows the real plan step from the plan facts on the idea page', () => {
+      const stage = stageOf(
+        opp(),
+        session({ kind: 'build', planStage: null }),
+        {
+          planFacts: {
+            private: false,
+            closed: false,
+            leadUserId: null,
+            prdReady: true,
+            designApproved: true,
+            buildStarted: false,
+            shipped: false,
+            launched: false,
+            reviewsDue: 0,
+            reviewsDone: 0,
+            planningStarted: true,
+          },
+        },
+      );
+      expect(stage.statusParts).toMatchObject({
+        stage: 'planning',
+        step: 'ready',
+      });
+    });
+
+    it('keeps an idea still awaiting review as Submitted', () => {
+      expect(
+        stageOf(
+          opp({ reviewState: 'pending' }),
+          session({ kind: 'build', planStage: null }),
+        ).shownStage,
+      ).toBe('submitted');
+    });
+  });
+
   it('marks it releasing while a merged PR waits for its service release', () => {
     const stage = stageOf(
       opp(),

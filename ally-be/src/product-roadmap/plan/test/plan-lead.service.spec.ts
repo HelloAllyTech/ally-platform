@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { BuilderSessionVisibility } from 'src/builder/enum/builder.enum';
-import { PlanLeadService } from '../plan-lead.service';
+import { PLAN_CLAIM_IDLE_DAYS, PlanLeadService } from '../plan-lead.service';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -308,5 +308,93 @@ describe('PlanLeadService', () => {
     await expect(service.setSuccessMeasure('p1', 4, measure)).rejects.toThrow(
       /frozen/,
     );
+  });
+
+  describe('the holder works the plan whatever their role (US-27)', () => {
+    it('lets an author holding the interview resolve a finding without the Builder role', async () => {
+      const { service, deps } = build({
+        plan: {
+          opportunityId: 'opp1',
+          planClaim: { userId: 7, as: 'author', at: 'x' },
+        },
+      });
+      deps.access.assertLead.mockRejectedValue(new ForbiddenException('no'));
+      deps.access.isOwner.mockResolvedValue(false);
+      await service.resolveFinding('p1', 7, 'safety', 'f1', {
+        kind: 'dismissed',
+        reason: 'Not relevant here.',
+      });
+      expect(deps.checks.resolve).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'p1' }),
+        7,
+        'safety',
+        'f1',
+        { kind: 'dismissed', reason: 'Not relevant here.' },
+        { authorised: true },
+      );
+    });
+
+    it('still refuses someone who neither holds it, leads it nor owns', async () => {
+      const { service, deps } = build({
+        plan: {
+          opportunityId: 'opp1',
+          planClaim: { userId: 7, as: 'author', at: 'x' },
+        },
+      });
+      deps.access.isOwner.mockResolvedValue(false);
+      await expect(
+        service.resolveFinding('p1', 8, 'safety', 'f1', {
+          kind: 'fixed',
+          reason: 'Done.',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('idle plan claims are freed (US-27)', () => {
+    const now = new Date('2026-11-28T00:00:00.000Z');
+
+    it('frees a claim with no activity for PLAN_CLAIM_IDLE_DAYS, records it and tells the holder', async () => {
+      const { service, deps } = build();
+      deps.settings.getRoadmapV2.mockResolvedValue({ enabled: true });
+      deps.dataSource.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('UPDATE')) return [{ id: 'p1' }];
+        return [
+          {
+            id: 'p1',
+            title: 'Plan',
+            holder: '7',
+            lastActive: new Date(now.getTime() - 8 * DAY),
+          },
+          {
+            id: 'p2',
+            title: 'Busy plan',
+            holder: '9',
+            lastActive: new Date(now.getTime() - 2 * DAY),
+          },
+        ];
+      });
+      const out = await service.sweepIdleClaims(now);
+      expect(out).toEqual({ released: 1 });
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: 'p1',
+          kind: 'plan_released',
+          detail: { auto: true, idleDays: PLAN_CLAIM_IDLE_DAYS, from: 7 },
+        }),
+      );
+      expect(deps.notifications.notify).toHaveBeenCalledWith(
+        7,
+        'p1',
+        'auto_released',
+        expect.stringContaining('handed back'),
+      );
+    });
+
+    it('does nothing while the Roadmap is off', async () => {
+      const { service, deps } = build();
+      expect(await service.sweepIdleClaims(now)).toEqual({ released: 0 });
+      expect(deps.dataSource.query).not.toHaveBeenCalled();
+    });
   });
 });

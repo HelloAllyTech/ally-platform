@@ -585,6 +585,50 @@ export class RoadmapReviewService implements OnModuleDestroy {
   }
 
   /**
+   * US-27: an Owner takes over a plan interview someone else holds (a holder who went quiet).
+   * The claim moves to the Owner in one statement; the transcript and PRD are untouched. Recorded
+   * as plan_claimed with `takeover: true` and who held it.
+   */
+  async takeOverPlanning(userId: number, code: string): Promise<ItemDetail> {
+    const item = await this.reader.detail(userId, code);
+    if (!item.can.takeOverPlanning) {
+      throw new ForbiddenException(
+        'Only an Owner can take over a plan someone else is running.',
+      );
+    }
+    const ref = await this.lookup.get(code);
+    const session = await this.planSession(ref.builderSessionId);
+    const from = item.planHolder?.id ?? null;
+    const claim = JSON.stringify({
+      userId,
+      as: 'owner',
+      at: new Date().toISOString(),
+    });
+    await this.dataSource.query(
+      `UPDATE "builder_sessions"
+          SET "plan" = COALESCE("plan", '{}'::jsonb)
+                || jsonb_build_object('planClaim', $2::jsonb),
+              "updatedBy" = $3
+        WHERE id = $1 AND "deletedAt" IS NULL`,
+      [session.id, claim, userId],
+    );
+    await this.events.record({
+      sessionId: session.id,
+      opportunityId: ref.id,
+      kind: PlanEventKind.PLAN_CLAIMED,
+      actorUserId: userId,
+      detail: { as: 'owner', takeover: true, from },
+    });
+    this.broadcast.emit({
+      kind: 'ITEM_CHANGED',
+      actorId: userId,
+      code: ref.code,
+      fields: ['stage'],
+    });
+    return this.reader.detail(userId, code);
+  }
+
+  /**
    * Hand the plan interview back, part-way through. It stays as it is (transcript, PRD,
    * answers) and is free for an Owner to take. An author doing this hands it to the Owners
    * and cannot take it again; an Owner doing it just frees it.

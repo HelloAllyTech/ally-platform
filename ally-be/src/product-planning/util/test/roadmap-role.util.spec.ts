@@ -718,3 +718,38 @@ describe('editCapabilitiesFor (§4.11)', () => {
     ).toBe(false);
   });
 });
+
+describe('US-27: taking over a plan, and only buttons the holder can use', () => {
+  const planning = {
+    shownStage: 'planning' as ShownStage,
+    planningStarted: true,
+    planClaimed: true,
+  };
+  const holder = { ...author, holdsPlanClaim: true };
+
+  it('lets an Owner who does not hold it take it over, and nobody else', () => {
+    expect(can('owner', stranger, planning).takeOverPlanning).toBe(true);
+    expect(
+      can('owner', { ...stranger, holdsPlanClaim: true }, planning)
+        .takeOverPlanning,
+    ).toBe(false);
+    expect(can('builder', stranger, planning).takeOverPlanning).toBe(false);
+    expect(
+      can('owner', stranger, { ...planning, planClaimed: false })
+        .takeOverPlanning,
+    ).toBe(false);
+    expect(
+      can('owner', stranger, { ...planning, planClosed: true })
+        .takeOverPlanning,
+    ).toBe(false);
+  });
+
+  it('gives an author holding the interview the plan work but not in-place PRD edits', () => {
+    const c = can('idea', holder, planning);
+    expect(c.workPlan).toBe(true);
+    expect(c.editPrd).toBe(false);
+    const owner = can('owner', { ...stranger, holdsPlanClaim: true }, planning);
+    expect(owner.workPlan).toBe(true);
+    expect(owner.editPrd).toBe(true);
+  });
+});

@@ -1226,7 +1226,8 @@ export class RoadmapItemReadService {
       };
 
       const planFacts =
-        detail && session?.kind === 'plan'
+        // A linked Builder interview is the idea's plan too (US-21).
+        detail && (session?.kind === 'plan' || session?.kind === 'build')
           ? await this.planFactsFor(session.id, detail)
           : null;
       const stage = deriveItemStage(

@@ -183,7 +183,12 @@ export function itemStageFacts(input: {
 }): ItemStageFacts {
   const { opportunity: o, session } = input;
   const released = o.stage === 'released';
-  const isPlan = session?.kind === 'plan';
+  // US-21: an idea's linked Builder interview (`kind = 'build'`, ideas planned before plan
+  // sessions existed) is its plan, like a plan session: one stage rule, `planClosed` on the
+  // status, Pick a builder after close. Past review it reads as a started plan, the way the
+  // board already showed it (PlanSessionStore.adaptLinkedInterview says the same).
+  const legacyInterview = session?.kind === 'build';
+  const isPlan = session?.kind === 'plan' || legacyInterview;
   const reviewState =
     o.reviewState === 'pending' ||
     o.reviewState === 'accepted' ||
@@ -226,7 +231,9 @@ export function itemStageFacts(input: {
             ...(input.planFacts ?? mirrorPlanFacts(session, released)),
             ...(session.planningStarted !== null
               ? { planningStarted: session.planningStarted }
-              : {}),
+              : legacyInterview && reviewState !== 'pending'
+                ? { planningStarted: true }
+                : {}),
             closedBy: session.closed?.by ?? null,
             closedAt: iso(session.closed?.at),
             planClosed:

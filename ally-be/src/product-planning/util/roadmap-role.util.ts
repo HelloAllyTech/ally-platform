@@ -111,6 +111,17 @@ export interface RoadmapCapabilities {
   reopen: boolean;
   pickLead: boolean;
   startPlanning: boolean;
+  /**
+   * Take over a plan interview someone else holds (US-27, an Owner): for a holder who went quiet.
+   * Recorded as an event; the former holder is told.
+   */
+  takeOverPlanning: boolean;
+  /**
+   * Edit the PRD and draft the design in place (US-27): the planner who may also write through
+   * the session's own routes (an Owner, or the assigned builder). An author holding the
+   * interview works it through the agent, the answers, the checks and the success measure.
+   */
+  editPrd: boolean;
   /** Continue a started plan interview nobody holds now (an Owner, or the author who has not handed it over). */
   takePlanning: boolean;
   /** Hand the interview back — the holder, before or part-way through. */
@@ -158,6 +169,8 @@ export const NO_CAPABILITIES: RoadmapCapabilities = Object.freeze({
   reopen: false,
   pickLead: false,
   startPlanning: false,
+  takeOverPlanning: false,
+  editPrd: false,
   takePlanning: false,
   releasePlanning: false,
   askOwnerToPlan: false,
@@ -257,6 +270,15 @@ export function capabilitiesFor(
   // before US-14). The Owner's Start planning accepts it, whoever holds the interview.
   const acceptStarted =
     owner && stage === 'submitted' && item.planningStarted && planOpen;
+  // Closing the plan ends planning: reopen it to change the PRD again.
+  // Held by someone: only the holder works it. Not held (older plans): an Owner or the builder.
+  // Never while the idea awaits review (US-14): an interview an author started then waits
+  // for the Owner to accept it.
+  const workPlan =
+    stage === 'planning' &&
+    item.planningStarted &&
+    !item.planClosed &&
+    (claimed ? holds : leads);
 
   return {
     // Votes are open while it is in To do: once a builder is assigned they lock, and the votes
@@ -316,15 +338,15 @@ export function capabilitiesFor(
       open &&
       (stage === 'building' || item.hasLead) &&
       (owner || (builder && rel.isLead && item.hasLead)),
-    // Closing the plan ends planning: reopen it to change the PRD again.
-    // Held by someone: only the holder works it. Not held (older plans): an Owner or the builder.
-    // Never while the idea awaits review (US-14): an interview an author started then waits
-    // for the Owner to accept it.
-    workPlan:
-      stage === 'planning' &&
+    workPlan,
+    editPrd: workPlan && leads,
+    takeOverPlanning:
+      owner &&
+      claimed &&
+      !holds &&
+      planOpen &&
       item.planningStarted &&
-      !item.planClosed &&
-      (claimed ? holds : leads),
+      stage === 'planning',
   };
 }
 

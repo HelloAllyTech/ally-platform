@@ -2750,7 +2750,7 @@ const BUILDER_TASKS: AiTaskEntry[] = [
     task: LlmTask.BUILDER_INTERVIEW,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      'An admin talks to Builder about what to build, or an Owner starts planning an idea or writes to its planning agent',
+      'An admin talks to Builder about what to build, or an Owner starts planning an idea or writes to its planning agent, or someone answers the agent on an idea (the holder, or once every open question is answered)',
     detail:
       'PRD interview, tool loop capped at 16 round-trips. With builder_settings.validatedTurns ' +
       '(default on) a turn ends only through ask_admin / finish_turn, checked before it is shown: ' +
@@ -2767,7 +2767,11 @@ const BUILDER_TASKS: AiTaskEntry[] = [
       'Conflicting answers are withheld until the settler chooses. ' +
       'Start planning queues the opening turn in the background, and the planner (an Owner or ' +
       "the assigned builder) starts a turn from the idea page's composer (PlanTurnService): one " +
-      'turn per press, the same call. A plan turn also reads what its Close plan gate still lists ' +
+      'turn per press, the same call. An answer to the agent starts a turn too when the interview holder answers or ' +
+      "every question of the agent's latest turn has an answer (US-26, BuilderPlanConversationService). " +
+      "An idea planned in an older Builder interview (kind 'build') runs as that idea's plan (US-21). " +
+      'A turn refused or failed before it ran writes a system note into the transcript, kept out of the model history (US-24). ' +
+      'A plan turn also reads what its Close plan gate still lists ' +
       '(design, success measure, checks, conflicts), may set the success measure with ' +
       'set_success_measure (no model call), and a "ready" claim is sent back while that gate is open. ' +
       "A plan session's hand-off opens with a dated block of the idea as it stands at Start planning (votes, " +

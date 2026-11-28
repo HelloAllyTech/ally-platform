@@ -42,6 +42,8 @@ const GUARDED_ELSEWHERE: Partial<Record<keyof RoadmapCapabilities, string>> = {
   merge: 'merge is the Builder route (builder.controller)',
   release: 'a held release is the release route (roadmap-release.controller)',
   raiseCeiling: 'the ceiling route checks the lead or an Owner',
+  editPrd:
+    'PRD edits and design drafting are the Builder session routes (visibility interceptor: the lead or an Owner)',
   configure: 'Roadmap settings are Owner routes',
   pinView: 'pinned views are Owner routes (roadmap-collaboration.controller)',
   withdrawVote:

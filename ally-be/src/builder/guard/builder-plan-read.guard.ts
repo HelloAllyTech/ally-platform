@@ -94,15 +94,25 @@ export class BuilderPlanReadGuard implements CanActivate {
       }
       if (typeof sessionId !== 'string' || !UUID.test(sessionId)) return false;
       const facts = await this.sessions.findVisibilityFacts(sessionId);
-      return (
-        !!facts &&
-        facts.kind === BuilderSessionKind.PLAN &&
-        facts.visibility !== BuilderSessionVisibility.PRIVATE
-      );
+      if (!facts || facts.visibility === BuilderSessionVisibility.PRIVATE) {
+        return false;
+      }
+      if (facts.kind === BuilderSessionKind.PLAN) return true;
+      // US-21: a Builder interview an idea links to is that idea's plan, read like one.
+      return await this.linkedToIdea(sessionId);
     } catch {
       // Fail closed: a failed lookup keeps Builder's own refusal.
       return false;
     }
+  }
+
+  private async linkedToIdea(sessionId: string): Promise<boolean> {
+    const rows: unknown = await this.sessions.manager.query(
+      `SELECT 1 FROM "roadmap_opportunities"
+        WHERE "builderSessionId" = $1 AND "deletedAt" IS NULL LIMIT 1`,
+      [sessionId],
+    );
+    return Array.isArray(rows) && rows.length > 0;
   }
 }
 

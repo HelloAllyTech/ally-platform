@@ -1294,6 +1294,20 @@ export class BuilderDecisionService implements OnModuleInit, OnModuleDestroy {
                 frame.data?.message ?? 'error'
               }`,
             );
+            const code = String(frame.data?.code ?? '');
+            // Refused before anything was written (US-24): say so in the transcript, with the
+            // planner's own words, so silence never reads as "still thinking".
+            if (TURN_REFUSED_CODES.includes(code)) {
+              const spent = Number(frame.data?.spentUsd);
+              const cap = Number(frame.data?.ceilingUsd);
+              await this.writeTurnNote(sessionId, userId, dto, {
+                code,
+                message:
+                  Number.isFinite(spent) && Number.isFinite(cap)
+                    ? `this idea has spent $${spent.toFixed(2)} of its $${cap.toFixed(2)} ceiling.`
+                    : '',
+              });
+            }
           }
         }
       } catch (error) {
@@ -1302,6 +1316,10 @@ export class BuilderDecisionService implements OnModuleInit, OnModuleDestroy {
             error instanceof Error ? error.message : String(error)
           }`,
         );
+        await this.writeTurnNote(sessionId, userId, dto, {
+          code: 'turn_failed',
+          message: '',
+        });
       } finally {
         // The turn has ended: its question (or PRD) changed the feed.
         this.liveService?.changed('decisionsChanged', 'sessionsChanged');
@@ -1323,4 +1341,61 @@ export class BuilderDecisionService implements OnModuleInit, OnModuleDestroy {
     // turn is under way.
     void drain();
   }
+
+  /**
+   * A system note in the transcript for a turn that never ran or died outside the orchestrator
+   * (US-24): the ceiling, a misconfigured model, an unexpected failure. An assistant row marked
+   * `errored` (how the conversation already shows a failed turn) and `systemNote`, which keeps it
+   * out of what the model is sent. Never throws: a note that cannot be written is only logged.
+   */
+  private async writeTurnNote(
+    sessionId: string,
+    userId: number,
+    dto: CreateBuilderMessageDto,
+    failure: { code: string; message: string },
+  ): Promise<void> {
+    try {
+      await this.messageRepository.appendMessage(sessionId, {
+        role: BuilderMessageRole.ASSISTANT,
+        content: null,
+        metadata: {
+          errored: true,
+          errorMessage: turnNoteText(failure, dto.message),
+          systemNote: { kind: 'turn_not_run', code: failure.code },
+        },
+        createdBy: userId,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not write the turn note for session ${sessionId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+}
+
+/** Turn refusals the orchestrator raises before writing anything (US-24). */
+export const TURN_REFUSED_CODES = [
+  'plan_ceiling_reached',
+  'interview_misconfigured',
+];
+
+/** The transcript note for a turn that did not run (US-24). Pure. */
+export function turnNoteText(
+  failure: { code: string; message: string },
+  message?: string | null,
+): string {
+  const why =
+    failure.code === 'plan_ceiling_reached'
+      ? `The agent did not run: ${failure.message || 'this idea reached its spend ceiling.'} An Owner can raise the ceiling.`
+      : failure.code === 'interview_misconfigured'
+        ? 'The agent did not run: its model is not set up. Ask an admin to check the Builder settings.'
+        : 'The agent stopped before it could answer. Send your message again.';
+  const words = String(message ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!words) return why;
+  const clipped = words.length > 280 ? `${words.slice(0, 279)}…` : words;
+  return `${why} Your message: "${clipped}"`;
 }

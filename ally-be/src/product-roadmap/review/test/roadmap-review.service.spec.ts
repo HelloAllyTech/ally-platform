@@ -922,6 +922,44 @@ describe('RoadmapReviewService', () => {
     });
   });
 
+  describe('an Owner takes over an idle plan (US-27)', () => {
+    it('moves the claim to the Owner and records it with who held it', async () => {
+      const { service, deps } = build({
+        stage: 'planning',
+        can: { takeOverPlanning: true },
+      });
+      (deps.reader.detail as jest.Mock).mockResolvedValueOnce({
+        code: 'OPP-0001',
+        shownStage: 'planning',
+        can: { takeOverPlanning: true },
+        planHolder: { id: AUTHOR, name: 'Asha', as: 'author' },
+      });
+      await service.takeOverPlanning(OWNER, 'OPP-0001');
+      expect(deps.dataSource.query).toHaveBeenCalledWith(
+        expect.stringContaining(`'planClaim'`),
+        ['s-OPP-0001', expect.stringContaining('"as":"owner"'), OWNER],
+      );
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: PlanEventKind.PLAN_CLAIMED,
+          actorUserId: OWNER,
+          detail: { as: 'owner', takeover: true, from: AUTHOR },
+        }),
+      );
+    });
+
+    it('refuses anyone the capability does not allow', async () => {
+      const { service, deps } = build({
+        stage: 'planning',
+        can: { takeOverPlanning: false },
+      });
+      await expect(
+        service.takeOverPlanning(AUTHOR, 'OPP-0001'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(deps.events.record).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the plan interview has one holder', () => {
     it("an author's Start planning holds it as author, without accepting the idea", async () => {
       const { service, deps } = build({

@@ -118,6 +118,7 @@ import { RoadmapReviewController } from './review/roadmap-review.controller';
 import { RoadmapPlanGateController } from './plan/roadmap-plan-gate.controller';
 import { PlanCloseReadinessService } from './plan/plan-close-readiness.service';
 import { PlanTurnService } from './plan/plan-turn.service';
+import { PlanPanelService } from './plan/plan-panel.service';
 import { RoadmapReviewService } from './review/roadmap-review.service';
 import { RoadmapSweepController } from './review/roadmap-sweep.controller';
 import { RoadmapSweepService } from './review/roadmap-sweep.service';
@@ -267,6 +268,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     PlanCheckService,
     PlanCloseReadinessService,
     PlanTurnService,
+    PlanPanelService,
     PlanAiService,
     PlanOutcomeService,
     PlanDiscoveryService,
