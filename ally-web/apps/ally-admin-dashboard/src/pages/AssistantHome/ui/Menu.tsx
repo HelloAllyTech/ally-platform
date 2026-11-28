@@ -71,10 +71,11 @@ export const MoreMenu: React.FC<{ label: string; items: MenuItem[] }> = ({ label
         title={label}
         onClick={() => setOpen(o => !o)}
       >
-        <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
-          <circle cx="4" cy="10" r="1.6" fill="currentColor" />
-          <circle cx="10" cy="10" r="1.6" fill="currentColor" />
-          <circle cx="16" cy="10" r="1.6" fill="currentColor" />
+        {/* UX2 (§7): dots big enough to read as "more" (they looked like a dash at 1.6). */}
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
+          <circle cx="4" cy="10" r="2.2" fill="currentColor" />
+          <circle cx="10" cy="10" r="2.2" fill="currentColor" />
+          <circle cx="16" cy="10" r="2.2" fill="currentColor" />
         </svg>
       </button>
       {open && (

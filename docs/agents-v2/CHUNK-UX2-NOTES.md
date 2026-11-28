@@ -290,3 +290,28 @@ markers in code stay until the texts move into the approved copy deck.
 Try it: the first answer from the owner's own sources shows "It answered from page 2 of
 Ghar-Ki-Roti.pdf. That's your own information at work." once per assistant (remembered in the
 browser). These three lines came after the texts approval; listed at the end of TEXTS-UX2.
+
+## End-to-end run (29 Nov, local stack on this branch, real models)
+
+Five personas in a real browser (Playwright), desktop 1440 and phone 390, with axe on every new
+screen. Scripts and screenshots are kept out of the repo; results:
+
+- Meera (food bank, desktop): 15/15. List, home, Your answers; "Turn into Volunteer shifts" gave
+  12 correct entries from her exact sentence in 32 s; added; not offered again.
+- Sunita (Hindi, real chat page): 17/17. Cover and sign-in in Hindi with an English browser;
+  compact crisis line, tap-to-call; replies in Devanagari; memory card after the second message.
+  Memory was off on that assistant locally; turned on in the local database for the run.
+- Arjun (helpline, phone): 10/10. "New assistant · on a computer"; folded checklist; no sideways
+  scroll; the helpline keeps the full crisis block.
+- Owner sharing (live assistant): 12/12. It's on screen (link, QR, Copy, next step); Inbox "1"
+  waiting; live dot "2 chatting now"; Share → WhatsApp "See WhatsApp chats (1)" opens the Inbox on
+  WhatsApp.
+- Org admin: 5/5 run. Invites with and without a login; one plain toast on a refused sign-in.
+  **Not run:** the organisation logo upload: the page and its API are behind the "Users" feature,
+  off for both local accounts. Worth one look on staging.
+- axe: 0 serious or critical issues on every screen checked.
+
+Fixed from the run: the header "more" menu's dots were squeezed into a dash (button padding beat
+`padding: 0`; existed before UX2); "Kitchen · … · Kitchen" in the entries preview now shows a
+repeated detail once. Seen: replies run ~130 words, which backs the "shorter first replies"
+follow-up.

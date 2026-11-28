@@ -25,7 +25,7 @@ vi.mock("@api", async importOriginal => ({
 }));
 
 /* eslint-disable import/first */
-import { YourAnswers } from "../sections/YourAnswers";
+import { rowLine, YourAnswers } from "../sections/YourAnswers";
 /* eslint-enable import/first */
 
 describe("YourAnswers", () => {
@@ -148,5 +148,11 @@ describe("YourAnswers", () => {
     const preview = await screen.findByTestId("answer-rows-preview");
     expect(preview.textContent).toContain("We couldn't turn this into Volunteer shifts");
     expect(screen.queryByRole("button", { name: /Add these/ })).toBeNull();
+  });
+
+  it("shows a detail that repeats another once", () => {
+    expect(
+      rowLine({ name: "Kitchen", starts_at: "2026-11-30T10:30:00+05:30", place: "Kitchen" }),
+    ).toMatch(/^Kitchen · Mon, 30 Nov, 10:30 am$/);
   });
 });

@@ -309,6 +309,15 @@
   width: 44px;
   padding: 0;
 }
+/* UX2 (§7): the buttons' 16px side padding (above) won over `padding: 0` and squeezed the three
+   dots into a dash. The menu button keeps no padding, and its icon never shrinks. */
+.ally-more .ally-more__button {
+  padding: 0;
+  justify-content: center;
+}
+.ally-more__button svg {
+  flex: none;
+}
 .ally-more__menu {
   position: absolute;
   right: 0;

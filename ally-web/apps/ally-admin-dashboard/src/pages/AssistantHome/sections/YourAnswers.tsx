@@ -73,7 +73,8 @@ const whenText = (value: string): string => {
 
 /** One entry as a line: its time first, then its other details. */
 export const rowLine = (values: Record<string, unknown>): string => {
-  const parts = Object.values(values).map(String).filter(Boolean);
+  // A detail that repeats another ("Kitchen · … · Kitchen", the name and the place) shows once.
+  const parts = [...new Set(Object.values(values).map(v => String(v).trim()))].filter(Boolean);
   const times = parts.filter(p => ISO_TIME.test(p)).map(whenText);
   const rest = parts.filter(p => !ISO_TIME.test(p));
   return [...rest.slice(0, 1), ...times, ...rest.slice(1)].join(" · ");
