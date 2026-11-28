@@ -14930,7 +14930,7 @@ export const en = {
       problem: "Problem",
       evidenceComments: (n: number) => `${n} expert comment${n === 1 ? "" : "s"}`,
       handoff: {
-        builder: "Brief for Builder",
+        builder: "Brief for the Roadmap",
         bug_hunter: "Report for Bug Hunter",
         person: "Question",
         guidance: "Proposed Debrief Guidance entry",
@@ -14951,23 +14951,24 @@ export const en = {
         status: {
           waiting: "Waiting for you",
           filed: "Filed",
+          duplicate: "Already on the Roadmap",
           answered: "Answered",
         } as Record<string, string>,
         approve: {
-          builder: "Open a Builder session",
+          builder: "Send to Roadmap review",
           bug_hunter: "Send to Bug Hunter",
           person: "Mark answered",
           guidance: "Mark done",
         } as Record<string, string>,
         title: {
-          builder: "Open a Builder session for this?",
+          builder: "Send this to the Roadmap for review?",
           bug_hunter: "Send this to Bug Hunter?",
           person: "Mark this question answered?",
           guidance: "Mark this guidance proposal done?",
         } as Record<string, string>,
         body: {
           builder:
-            "Builder gets a new session with this brief as its starting context. You are its author; a person still reviews and merges whatever it builds.",
+            "This files the brief as an idea on the Roadmap for the Owners to review. Nothing is built from here, and if the Roadmap already has it, it is not filed twice. Needs the Builder or Owner role.",
           bug_hunter:
             "This files a bug report with this summary and the debrief run ids. Bug Hunter triages it like any other report.",
           person: "The Debrief PM agent will see the question as answered on its next run.",

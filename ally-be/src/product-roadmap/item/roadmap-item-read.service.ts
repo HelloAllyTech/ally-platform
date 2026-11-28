@@ -80,7 +80,8 @@ import {
 } from './roadmap-item.types';
 import type { RoadmapOpportunityEffort } from '../enum/roadmap-opportunity.enum';
 import {
-  PM_AGENT_AUTHOR_NAME,
+  AGENT_SOURCES,
+  agentAuthorName,
   RoadmapOpportunitySource,
 } from '../enum/roadmap-opportunity.enum';
 
@@ -1245,7 +1246,7 @@ export class RoadmapItemReadService {
       // A PM Agent idea's author is the agent, not the admin who accepted its card (US-51):
       // authorId 0 matches no one, so the accepter gets no author powers, no default watch and
       // no "Wrote by me" entry. `createdBy` stays on the row for audit; `acceptedBy` names them.
-      const fromPmAgent = row.source === RoadmapOpportunitySource.PM_AGENT;
+      const fromPmAgent = AGENT_SOURCES.includes(row.source);
       const authorId = fromPmAgent ? 0 : num(row.createdBy);
       const acceptedById = fromPmAgent
         ? num(row.acceptedBy ?? row.createdBy) || null
@@ -1296,7 +1297,7 @@ export class RoadmapItemReadService {
         title: titleOf(row.description),
         description: String(row.description ?? ''),
         authorName: fromPmAgent
-          ? PM_AGENT_AUTHOR_NAME
+          ? agentAuthorName(row.source)
           : (authorNames.get(authorId) ?? ''),
         source: row.source ?? RoadmapOpportunitySource.STAFF,
         acceptedById,
@@ -1524,10 +1525,10 @@ export class RoadmapItemReadService {
     c: ItemCore,
     person: (id: number, relation?: ItemRelation) => PersonRef,
   ): PersonRef {
-    return c.source === RoadmapOpportunitySource.PM_AGENT
+    return AGENT_SOURCES.includes(c.source as RoadmapOpportunitySource)
       ? {
           id: 0,
-          name: PM_AGENT_AUTHOR_NAME,
+          name: agentAuthorName(c.source),
           role: 'none' as RoadmapRole,
           ideasShipped: 0,
           relation: 'author',
@@ -1537,7 +1538,9 @@ export class RoadmapItemReadService {
 
   /** Everyone the idea page names, with their role: never "user 4" (§4.5c). */
   private async people(c: ItemCore): Promise<PersonRef[]> {
-    const fromPmAgent = c.source === RoadmapOpportunitySource.PM_AGENT;
+    const fromPmAgent = AGENT_SOURCES.includes(
+      c.source as RoadmapOpportunitySource,
+    );
     const entries: [number, ItemRelation | undefined][] = fromPmAgent
       ? []
       : [[c.authorId, 'author']];

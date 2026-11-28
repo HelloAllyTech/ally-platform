@@ -424,7 +424,7 @@ export class RoadmapInboxService {
     if (!itemId) return facts;
 
     const [row] = await this.dataSource.query(
-      `SELECT CASE WHEN o.source = 'pm_agent' THEN NULL ELSE o."createdBy" END AS "authorUserId",
+      `SELECT CASE WHEN o.source IN ('pm_agent', 'debrief') THEN NULL ELSE o."createdBy" END AS "authorUserId",
               s."leadUserId" AS "leadUserId",
               s.plan->>'planningStartedBy' AS "plannerUserId"
          FROM "roadmap_opportunities" o
