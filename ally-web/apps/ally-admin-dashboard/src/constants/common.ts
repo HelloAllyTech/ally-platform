@@ -420,6 +420,7 @@ export const ApiEndpoints = {
      * report arrive in Bug Hunter's findings table in identical shape.
      */
     BUG_REPORTS: "/v1/product-roadmap/bug-reports",
+    BUG_REPORTS_MINE: "/v1/product-roadmap/bug-reports/mine",
     OPPORTUNITY_BY_ID: (id: string) => `/v1/product-roadmap/opportunities/${id}`,
     OPPORTUNITY_SPLIT: (id: string) => `/v1/product-roadmap/opportunities/${id}/split`,
     OPPORTUNITY_MERGE: "/v1/product-roadmap/opportunities/merge",
@@ -502,6 +503,7 @@ export const ApiEndpoints = {
     DRAFT_REOPEN_CHECK: (code: string, checkId: string) =>
       `/v1/roadmap/drafts/${encodeURIComponent(code)}/checks/${encodeURIComponent(checkId)}/reopen`,
     DRAFT_SPLIT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/split`,
+    DRAFT_IDEA_CAP: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/idea-cap`,
     DRAFT_SELF_CHECK: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/self-check`,
     DRAFT_SIMILAR: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/similar`,
     DRAFT_ADD_TO: (code: string, target: string) =>

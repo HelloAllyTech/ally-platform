@@ -69,6 +69,12 @@ export interface PlanRecord {
    * (Roadmap v2, §5.6). Absent means the settings ceiling (planCeilingUsd).
    */
   ceilingUsd?: number | null;
+  /**
+   * This draft's own interview budget in USD once an Owner raised it from the draft (US-06).
+   * Absent means the settings value (builder_settings.planIdeaCeilingUsd). The interview wraps up
+   * at 80% of it. Dictation is never charged to it.
+   */
+  ideaCeilingUsd?: number | null;
 
   /**
    * Roadmap v2 (P3): the draft's code, allocated from the opportunity code
@@ -216,6 +222,12 @@ export interface PlanIdeaState {
   selfCheck?: Record<string, string> | null;
   /** Failed copilot turns in a row; two offer Fill it in yourself. */
   turnFailures?: number;
+  /**
+   * When the closing turn ran (US-06): the one turn past the interview's wrap-up point, which
+   * grades every open check on what the draft already says instead of asking more. Cleared when
+   * an Owner raises the draft's cap, so the raised budget gets a normal conversation again.
+   */
+  closingTurnAt?: string | null;
 }
 
 export type PlanImpactTagId =

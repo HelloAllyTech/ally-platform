@@ -216,6 +216,28 @@ export class BugReportResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty({ enum: RoadmapOpportunityStage })
   stage!: RoadmapOpportunityStage;
+  @ApiPropertyOptional({
+    description:
+      "True when Bug Hunter's queue already has the report. False means it is saved and will be retried within the hour.",
+  })
+  queued?: boolean;
+}
+
+/** One of the caller's own bug reports, with one plain status (US-12). */
+export class MyBugReportDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ description: 'The first line of what the reporter wrote' })
+  title!: string;
+  @ApiProperty() reportedAt!: string;
+  @ApiProperty({
+    description: "The reporter's status: key, label and what happens next",
+  })
+  status!: { key: string; label: string; detail: string };
+}
+
+export class MyBugReportsResponseDto {
+  @ApiProperty({ type: [MyBugReportDto] })
+  reports!: MyBugReportDto[];
 }
 
 export class GetOpportunitiesResponseDto {

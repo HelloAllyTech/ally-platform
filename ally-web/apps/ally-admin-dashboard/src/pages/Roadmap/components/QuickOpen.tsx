@@ -12,6 +12,7 @@ import type { RoadmapItemRow } from "@types";
 
 import { RoadmapIconButton } from "./RoadmapIconButton";
 import { dialogVariants, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { useCanFileIdeas } from "../hooks/useCanFileIdeas";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { stageWord } from "../utils/copy";
 
@@ -52,6 +53,9 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
   const openerRef = useRef<HTMLElement | null>(null);
   const listId = useId();
   const navigate = useNavigate();
+  // "New idea" is only offered to someone who can save one (US-10): a Viewer would type into a form
+  // that can only answer 403.
+  const canFile = useCanFileIdeas();
 
   const { data, isFetching } = useSearchRoadmapQuery(debounced.trim(), { skip: !open });
 
@@ -66,11 +70,11 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
       .map(row => ({ kind: "idea" as const, row }));
     const newIdeaLabel = en.roadmapV2.newIdea.button;
     const newIdea: Entry[] =
-      !q || newIdeaLabel.toLowerCase().includes(q)
+      canFile && (!q || newIdeaLabel.toLowerCase().includes(q))
         ? [{ kind: "newIdea", label: newIdeaLabel }]
         : [];
     return [...newIdea, ...viewEntries, ...ideaEntries];
-  }, [data, debounced, views]);
+  }, [data, debounced, views, canFile]);
 
   useEffect(() => setHighlight(0), [debounced]);
 

@@ -30,6 +30,7 @@ import { PlanSettingsService } from 'src/product-planning/service/plan-settings.
 import {
   CreateRoadmapDraftDto,
   PatchRoadmapDraftDto,
+  RaiseIdeaCapDto,
   RoadmapDictationDto,
   RoadmapDraftTurnDto,
   SubmitRoadmapDraftDto,
@@ -138,6 +139,22 @@ export class RoadmapDraftController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('drafts/:code/idea-cap')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Owner only: raise this draft's assistant allowance so the interview can carry on",
+  })
+  async raiseIdeaCap(
+    @Param('code') code: string,
+    @Body() dto: RaiseIdeaCapDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    await this.settings.assertRoadmapV2();
+    return this.drafts.raiseIdeaCap(user.id, code, dto.ideaCeilingUsd);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/split')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -202,7 +219,8 @@ export class RoadmapDraftController {
   @Post('drafts/:code/submit')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Submit at 5 of 5: Submitted, shared, Owners told; keeps its code',
+    summary:
+      'Submit once the draft is ready: pending review, shared, Owners told; keeps its code. An Owner can pass skipAgentCheck when the idea agent is down.',
   })
   async submit(
     @Param('code') code: string,

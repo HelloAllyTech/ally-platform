@@ -88,9 +88,11 @@ const atLeast = (role: RoadmapRole, floor: RoadmapRole): boolean =>
 /**
  * Whether this reader may file an idea at all: the guided interview and idea capture.
  *
- * The VOTE permission AND the Idea role (or above), the pair ally-be checks on every filing
- * door. An org-restricted admin, or one with no Roadmap role, sees no filing button rather than
- * one that answers 403. Viewing and voting are unaffected.
+ * ONE rule, the server's (US-10): the Roadmap role Idea or above. ally-be's draft endpoints, the
+ * bulb, Quick open's "New idea" and the New idea route all ask exactly this, so nobody is offered
+ * a button that can only answer 403. (The bulb used to ask for the VOTE permission too, which the
+ * server never checks for drafts.) An org-restricted admin, or one with no Roadmap role, sees no
+ * filing door. Viewing and voting are unaffected.
  *
  * Fails closed: an empty `features` (toggle fetch failed) hides the doors.
  */
@@ -98,9 +100,7 @@ export const canFileIdeas = (
   permissions: string[] | undefined,
   features: string[] | undefined,
   restricted = false,
-): boolean =>
-  !!permissions?.includes(Permissions.VOTE_PRODUCT_ROADMAP) &&
-  atLeast(roadmapRoleFor(permissions, features, restricted), "idea");
+): boolean => atLeast(roadmapRoleFor(permissions, features, restricted), "idea");
 
 /**
  * Whether this reader gets the planning lead's tabs (Needs a lead, Signals) and actions: the

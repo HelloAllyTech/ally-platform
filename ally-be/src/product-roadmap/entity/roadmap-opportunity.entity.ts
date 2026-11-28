@@ -314,6 +314,21 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   selfChecked!: boolean;
 
   /**
+   * An Owner submitted this draft without the idea agent's check (it was down or off), so the
+   * eight checks and the quality bar were never graded. Shown as a flag from review onward so
+   * nobody reads it as agent-checked (US-05).
+   */
+  @Column({ type: 'boolean', default: false })
+  notAgentChecked!: boolean;
+
+  /**
+   * A bug report: when Bug Hunter's queue confirmed it has this one (US-12). Null means not yet,
+   * and an hourly sweep re-queues it. Backfilled to `createdAt` for bugs filed before it existed.
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  bugHunterQueuedAt?: Date | null;
+
+  /**
    * Manual rank WITHIN a lane, ascending. Not globally meaningful — two cards in different
    * months routinely share a position.
    *

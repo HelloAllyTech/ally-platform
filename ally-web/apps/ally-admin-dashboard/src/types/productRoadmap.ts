@@ -72,10 +72,29 @@ export interface RoadmapBugReportBody {
   repo?: string;
 }
 
-/** One-time confirmation: there is deliberately no "my reports" list to link back to. */
+/** What filing a bug returns. `queued` false means saved, and retried into Bug Hunter within the hour. */
 export interface RoadmapBugReportResponse {
   id: string;
   stage: string;
+  queued?: boolean;
+}
+
+/** One plain status for a reporter, in their words (US-12). */
+export interface RoadmapMyBugReportStatus {
+  key: string;
+  label: string;
+  detail: string;
+}
+
+export interface RoadmapMyBugReport {
+  id: string;
+  title: string;
+  reportedAt: string;
+  status: RoadmapMyBugReportStatus;
+}
+
+export interface RoadmapMyBugReports {
+  reports: RoadmapMyBugReport[];
 }
 
 export interface RoadmapUserRef {

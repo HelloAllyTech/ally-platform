@@ -3,10 +3,11 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  IsBoolean,
   IsArray,
   IsIn,
   IsInt,
-  IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
@@ -78,6 +79,16 @@ export class RoadmapDraftTurnDto {
   idempotencyKey?: string;
 }
 
+export class RaiseIdeaCapDto {
+  @ApiProperty({
+    description: "The draft's new interview budget in US dollars (Owner only)",
+  })
+  @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0.01)
+  ideaCeilingUsd!: number;
+}
+
 export class RoadmapSelfCheckDto {
   @ApiProperty() @IsString() @Length(1, SELF_CHECK_FIELD_MAX) who!: string;
   @ApiProperty() @IsString() @Length(1, SELF_CHECK_FIELD_MAX) pain!: string;
@@ -87,17 +98,18 @@ export class RoadmapSelfCheckDto {
 }
 
 export class SubmitRoadmapDraftDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     maxLength: ROADMAP_LIMITS.TITLE_MAX,
-    description: 'One line naming the idea. Required to submit.',
+    description:
+      "One line naming the idea. Left out, it is the title the draft page previewed: the idea agent's suggestion, else the first line of the author's words.",
   })
+  @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value,
   )
   @IsString()
-  @IsNotEmpty({ message: 'An idea needs a title.' })
   @MaxLength(ROADMAP_LIMITS.TITLE_MAX)
-  title!: string;
+  title?: string;
 
   @ApiPropertyOptional({ description: 'roadmap_product_goals id' })
   @IsOptional()
@@ -125,6 +137,14 @@ export class SubmitRoadmapDraftDto {
   @IsString()
   @MaxLength(ROADMAP_LIMITS.DESCRIPTION_MAX)
   statement?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Owner only: file the draft as it stands when the idea agent cannot grade it. The idea carries a "not agent-checked" flag into review.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  skipAgentCheck?: boolean;
 }
 
 export class RoadmapDictationDto {

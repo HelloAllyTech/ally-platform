@@ -157,6 +157,7 @@ interface ItemCore extends ItemQueryFacts {
     updatedAt: string;
     planStageAt: string | null;
     declineReason: string | null;
+    notAgentChecked?: boolean;
     starredById: number | null;
     voterCount: number;
     goalsHelped: number;
@@ -546,6 +547,7 @@ export class RoadmapItemReadService {
         : {}),
       watchLevel: core.watchLevel,
       reviewState,
+      ...(core.opp.notAgentChecked ? { notAgentChecked: true } : {}),
       ...(core.shownStage === 'declined' &&
       core.opp.declineReason &&
       (isAuthor || role === 'owner')
@@ -982,7 +984,7 @@ export class RoadmapItemReadService {
     const facts: Record<string, unknown>[] = await this.dataSource.query(
       `SELECT o.id,
               o."reviewState", o."reviewedBy", o."reviewedAt", o."declineReason",
-              o."starredByUserId", o."planStageAt" AS "oppPlanStageAt",
+              o."notAgentChecked", o."starredByUserId", o."planStageAt" AS "oppPlanStageAt",
               g.id AS "goalId", g.name AS "goalName",
               s.id AS "sessionId", s.kind AS "sessionKind", s.status AS "sessionStatus",
               s.visibility AS "sessionVisibility", s."createdBy" AS "sessionCreatedBy",
@@ -1211,6 +1213,7 @@ export class RoadmapItemReadService {
         planStageAt: toIso(f.oppPlanStageAt),
         votes: Math.round(num(row.priorityScore) * 10) / 10,
         declineReason: (f.declineReason as string | null) ?? null,
+        notAgentChecked: f.notAgentChecked === true,
         starredById: f.starredByUserId == null ? null : num(f.starredByUserId),
         voterCount: num(row.voterCount),
         goalsHelped: num(row.goalsHelped),

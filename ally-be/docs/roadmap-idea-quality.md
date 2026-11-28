@@ -138,3 +138,44 @@ The agent (prompt `roadmap_opportunity_copilot`) is a coach, not a gatekeeper:
   prompt adds no variables, so the deploy-before-publish ordering rule does not bite.
 - **A live prompt row can pin a model** (see the note on `ROADMAP_PROMPT_CODES.OPPORTUNITY_COPILOT`); check
   the row after publishing.
+
+## 7. When the idea agent is down, and the spend cap
+
+A draft is finished by the idea agent's interview, so an outage or a spent budget must never leave a
+draft with no way forward. What the code does:
+
+- **One readiness answer.** `draftReadiness` (`roadmap-draft.util.ts`, built on the generic shape in
+  `util/roadmap-readiness.util.ts`) is the server's only answer to "what is still missing": the
+  words, the eight checks, the quality bar, the size and the goal, each with who can fix it and
+  where. The draft page's checks panel, its Submit button, the phone bar and My drafts all read it
+  (`readiness` on the draft, a compact `readiness` on each My drafts row), and `canSubmit` is the same
+  answer. Submit says why it is locked in a sentence, and the panel only celebrates when Submit is
+  open. The same shape is meant to carry plan readiness later (`subject: 'plan'`).
+- **Goal is required.** It counts as an item in the readiness, and defaults to the idea agent's
+  suggestion, so Submit never refuses for a goal after the panel turned green.
+- **What will be filed.** `filing` on the draft (`draftFiling`) is the title and the text under each
+  choice, the same functions Submit uses. The title defaults to the idea agent's own, else the first
+  line of the author's words; whatever the author types replaces it and is what is filed. Submit's
+  `title` is optional and, left out, is the previewed one.
+- **Owner: Submit without agent check.** `POST roadmap/drafts/:code/submit` with
+  `skipAgentCheck: true` files a draft that has words and a goal without the agent's grading, for an
+  Owner only (anyone else gets 403). The idea is stored unsigned, with `notAgentChecked = true`, and
+  the review surfaces show a "Not agent-checked" flag. If the agent had in fact graded the draft ready,
+  the request files normally with no flag. A failed turn shows the author a plain status
+  (`agent` on the draft) and tells them an Owner can submit it.
+- **The cap never strands a draft.** The interview wraps up at 80% of its budget
+  (`builder_settings.planIdeaCeilingUsd`, $1 by default). The first turn at that point is a **closing
+  turn**: the same copilot call with an instruction to grade every check and quality dimension on
+  what is already written and ask nothing new, so a long conversation ends with a real verdict. After
+  it (`idea.closingTurnAt`), further turns answer with a plain statement of where things stand. An
+  Owner can raise that one draft's budget from the draft (`POST roadmap/drafts/:code/idea-cap`, up to
+  $20, recorded as a `budget_changed` event), which clears the closing turn so the conversation can
+  carry on. **Dictation is not charged to the interview's budget** (`INTERVIEW_BUDGET_EXEMPT_TASK_IDS`):
+  it is still written to the plan ledger and `llm_usage`, so the plan's overall ceiling and the cost
+  reports see it.
+- **A retry never duplicates.** If Submit fails after filing the idea, the retry finds the idea under
+  the draft's code and carries on from it; steps after filing are logged, never thrown as a failed
+  submit. A second tab's stale autosave gets a 409 carrying the current draft and the client offers
+  the choice rather than overwriting.
+- **Who can file.** One rule, the server's: the Roadmap role Idea or above. The bulb, Quick open and
+  the New idea route ask the same question; a 403 on save is final and explained.

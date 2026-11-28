@@ -44,10 +44,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const COPILOT_SPEND_TASK = 'roadmap-opportunity-copilot';
 const IDEA_STAGE = { planStage: 'idea' } as const;
 
-/** The copilot's line when the private draft reaches its spend wrap-up point. */
+/**
+ * The copilot's line once the private draft's interview budget is used up and its closing turn has
+ * already graded what there was. It says what is true and what to do next: nothing here tells the
+ * author to fill the checks in themselves (that was removed 2026-11-18).
+ */
 export const IDEA_WRAP_UP_REPLY =
-  'I have enough to work with here. If the checklist shows everything is covered, file it now; ' +
-  'otherwise park it and come back with fresh eyes. Either way nothing is lost.';
+  "I've used this draft's assistant allowance, so I can't ask more questions. " +
+  'The checklist shows where it stands. If everything is covered, you can submit it. ' +
+  'If not, an Owner can raise the allowance, or you can come back to it later. Nothing is lost.';
 
 export interface PlanSummary {
   id: string;

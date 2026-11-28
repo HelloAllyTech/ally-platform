@@ -35,12 +35,14 @@ import {
   VoteBudgetDto,
   BreadthDto,
   BugReportResponseDto,
+  MyBugReportsResponseDto,
   OpportunityResponseDto,
   RoadmapFacetsDto,
   OpportunityBriefResponseDto,
   SetAllocationResponseDto,
 } from '../dto/roadmap-response.dto';
 import { RoadmapAiService } from '../service/roadmap-ai.service';
+import { RoadmapBugIntakeService } from '../service/roadmap-bug-intake.service';
 import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
 import { RoadmapMultiplierService } from '../service/roadmap-multiplier.service';
 import { RoadmapAllocationService } from '../service/roadmap-allocation.service';
@@ -65,6 +67,7 @@ export class RoadmapOpportunityController {
     private readonly allocationService: RoadmapAllocationService,
     private readonly multiplierService: RoadmapMultiplierService,
     private readonly roadmapAi: RoadmapAiService,
+    private readonly bugIntake: RoadmapBugIntakeService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, {
@@ -202,6 +205,26 @@ export class RoadmapOpportunityController {
       user.tenantId ?? null,
       dto,
     );
+  }
+
+  /**
+   * The caller's own bug reports and where each one stands (US-12). Same plain JwtAuthGuard as
+   * filing one, because consumers file through it too; it only ever returns the caller's own rows.
+   */
+  @UseGuards(JwtAuthGuard)
+  @Get('bug-reports/mine')
+  @ApiOperation({
+    summary: "The caller's own bug reports, each with one plain status",
+    description:
+      "Bug Hunter's internal states are translated into the reporter's words " +
+      '(Received, Being investigated, With the team, Fix in review, Fixed, Fixed and live, Closed). ' +
+      'Only reports the caller filed.',
+  })
+  @ApiResponse({ status: 200, type: MyBugReportsResponseDto })
+  async myBugReports(
+    @CurrentUser() user: TokenUser,
+  ): Promise<MyBugReportsResponseDto> {
+    return { reports: await this.bugIntake.myReports(user.id) };
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, {

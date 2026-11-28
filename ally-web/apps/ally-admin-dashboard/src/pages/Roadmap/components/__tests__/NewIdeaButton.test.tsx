@@ -12,6 +12,20 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useCreateRoadmapBugReportMutation: () => [vi.fn()],
   useGetBugFindingsQuery: () => ({ data: undefined }),
+  useGetMyRoadmapBugReportsQuery: () => ({
+    data: {
+      reports: [
+        {
+          id: "r1",
+          title: "Save does nothing",
+          reportedAt: "2026-11-20T10:00:00.000Z",
+          status: { key: "received", label: "Received", detail: "Bug Hunter has it." },
+        },
+      ],
+    },
+    isLoading: false,
+    isError: false,
+  }),
 }));
 
 describe("NewIdeaButton", () => {
@@ -30,5 +44,17 @@ describe("NewIdeaButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(screen.queryByLabelText(/what were you trying to do/i)).not.toBeInTheDocument();
+  });
+
+  it("lets a reporter see where their reports stand (US-12)", () => {
+    render(
+      <MemoryRouter>
+        <NewIdeaButton />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText("Save does nothing")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /your bug reports/i }));
+    expect(screen.getByText("Save does nothing")).toBeInTheDocument();
+    expect(screen.getByText("Received")).toBeInTheDocument();
   });
 });
