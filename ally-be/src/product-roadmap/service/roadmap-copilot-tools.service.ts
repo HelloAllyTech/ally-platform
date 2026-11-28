@@ -1,3 +1,4 @@
+import { normaliseOpportunityCode } from '../util/item-release.util';
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import { AiService } from 'src/ai/service/ai.service';
@@ -784,8 +785,8 @@ export class RoadmapCopilotToolsService {
     userId: number,
     code: string,
   ): Promise<Record<string, any>> {
-    const wanted = code.trim().toUpperCase();
-    if (!wanted) return { ok: false, error: 'Which opportunity code?' };
+    const wanted = normaliseOpportunityCode(code) ?? code.trim().toUpperCase();
+    if (!wanted) return { ok: false, error: 'Which idea code?' };
     const row = await this.opportunityRepository.findOne({
       where: { code: wanted },
       select: { id: true },

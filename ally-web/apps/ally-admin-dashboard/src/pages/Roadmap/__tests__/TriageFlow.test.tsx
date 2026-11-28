@@ -167,7 +167,7 @@ describe("To triage (§4.6)", () => {
       expect(screen.getByRole("tab", { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole("tab", { name: en.roadmapV2.idea.details })).toBeNull();
-    expect(screen.getByText("OPP-212")).toBeInTheDocument();
+    expect(screen.getByText("IDEA-212")).toBeInTheDocument();
     const pane = screen.getAllByRole("button", { name: en.roadmapV2.session.startPlanning });
     expect(pane.length).toBeGreaterThan(0);
     // A builder is never picked straight from review (lifecycle 2026-11-18).

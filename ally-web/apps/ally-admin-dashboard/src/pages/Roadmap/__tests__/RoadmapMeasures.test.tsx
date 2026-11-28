@@ -248,12 +248,12 @@ describe("RoadmapMeasuresPage", () => {
     expect(within(releases).getByText(/Admin and helpline/)).toBeInTheDocument();
 
     const spend = screen.getByRole("region", { name: copy.spend.title });
-    expect(within(spend).getByRole("link", { name: /OPP-0414 Course reminders/ })).toHaveAttribute(
+    expect(within(spend).getByRole("link", { name: /IDEA-0414 Course reminders/ })).toHaveAttribute(
       "href",
       ROUTES.ROADMAP_IDEA("OPP-0414"),
     );
     // A private draft is listed by code, with no title and no link.
-    const draftRow = within(spend).getByRole("row", { name: /OPP-0420/ });
+    const draftRow = within(spend).getByRole("row", { name: /IDEA-0420/ });
     expect(draftRow).toHaveTextContent(copy.spend.privateDraft);
     expect(within(draftRow).queryByRole("link")).toBeNull();
     expect(within(spend).getByText(copy.spend.approximate)).toBeInTheDocument();

@@ -34,7 +34,7 @@ const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter
 describe("OpportunityHeader — the card's grounding strip", () => {
   it("always shows the code and the whole title, wrapped, with no stage chip and no collapse", () => {
     wrap(<OpportunityHeader item={item(LONG)} as="h1" />);
-    expect(screen.getByText("OPP-0206")).toBeInTheDocument();
+    expect(screen.getByText("IDEA-0206")).toBeInTheDocument();
     // The stage lives in the tracker row and the banner colour, not in a chip beside the code.
     expect(screen.queryByText(en.roadmapV2.stages.planning)).not.toBeInTheDocument();
     const heading = screen.getByRole("heading", { level: 1, name: LONG });

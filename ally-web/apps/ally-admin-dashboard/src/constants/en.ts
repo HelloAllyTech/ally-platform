@@ -1,3 +1,4 @@
+import { displayCode, displayCodesIn } from "./ideaCode";
 import { IDEA_STAGE_WORDS } from "./ideaStages";
 import ORGANISATION_USE_CASES from "./organisationUseCases.json";
 
@@ -5393,9 +5394,9 @@ export const en = {
         goals: (helped: number, assessed: number) =>
           assessed ? `helps ${helped} of ${assessed} goals` : "",
         start: "Start",
-        startCode: (code: string) => `Start ${code}`,
+        startCode: (code: string) => `Start ${displayCode(code)}`,
         limit: (inProgress: number, limit: number) => `${inProgress} of ${limit} in progress`,
-        putOneBack: (code: string) => `Put one back to start ${code}`,
+        putOneBack: (code: string) => `Put one back to start ${displayCode(code)}`,
         seeAll: "See all",
         empty: "Nothing prioritised on the roadmap.",
         fromRoadmap:
@@ -5403,16 +5404,17 @@ export const en = {
         openRoadmap: "Prioritise on the Roadmap",
         sheetTitle: (count: number) => `Up next · ${count} prioritised`,
         sheetBody: "In the roadmap's own order.",
-        started: (code: string) => `Started ${code}. Its first question will appear here.`,
+        started: (code: string) =>
+          `Started ${displayCode(code)}. Its first question will appear here.`,
         startFailed: "Couldn't start that. Try again in a moment.",
       },
       putBack: {
-        title: (code: string) => `Put one back to start ${code}`,
-        body: "You can put back an interview you haven't answered anything in yet. Its opportunity goes back on the roadmap as prioritised.",
+        title: (code: string) => `Put one back to start ${displayCode(code)}`,
+        body: "You can put back an interview you haven't answered anything in yet. The idea goes back on the Roadmap.",
         action: "Put back",
         notFromRoadmap: "Not from the roadmap, so putting it back closes it.",
         none: "Nothing can be put back right now: every session in progress has answers in it. Finish one, or raise your limit in Settings.",
-        done: (code: string) => `Put ${code} back on the roadmap.`,
+        done: (code: string) => `Put ${displayCode(code)} back on the roadmap.`,
         closed: (code: string) => `Closed ${code}.`,
         failed: "Couldn't put that back.",
       },
@@ -9661,7 +9663,7 @@ export const en = {
       folderSave: "Open in Claude Code",
       folderCancel: "Cancel",
       changeFolder: "Change folder",
-      previewTitle: (code: string) => `Brief for ${code}`,
+      previewTitle: (code: string) => `Brief for ${displayCode(code)}`,
       previewIntro:
         "This is everything that leaves the page. No strategy text, ranking reasons, spend or conversation.",
       previewLength: (chars: number) => `${chars.toLocaleString("en-GB")} characters`,
@@ -9910,9 +9912,9 @@ export const en = {
     },
     unread: "Unread",
     row: {
-      open: (code: string, title: string) => `Open ${code}: ${title}`,
-      openUnread: (code: string, title: string) => `Open ${code}: ${title}. Unread`,
-      actions: (code: string) => `Actions for ${code}`,
+      open: (code: string, title: string) => `Open ${displayCode(code)}: ${title}`,
+      openUnread: (code: string, title: string) => `Open ${displayCode(code)}: ${title}. Unread`,
+      actions: (code: string) => `Actions for ${displayCode(code)}`,
       votesLocked: "Voting is open only before an idea is built. The votes it has stay.",
       // US-16: the vote control follows the server's capability.
       votesClosed: "Votes are open until a builder is assigned. The votes it has stay.",
@@ -10221,8 +10223,8 @@ export const en = {
         failed: "Couldn't split this idea.",
         doneTitle: "Split into separate drafts",
         doneBody: "This draft isn't submitted itself. Open each new draft and submit it.",
-        open: (code: string) => `Open ${code}`,
-        from: (code: string) => `Split from ${code}`,
+        open: (code: string) => `Open ${displayCode(code)}`,
+        from: (code: string) => `Split from ${displayCode(code)}`,
         submitBlocked: "Split into separate ideas. Submit those instead.",
       },
       // Audit rec. 6: what Submit files, the one text limit, and the agent's research.
@@ -10255,13 +10257,13 @@ export const en = {
         "Submitted. Everyone with Roadmap access can see it now. You'll hear when it's reviewed.",
       selfChecked: "Self-checked",
       similarTitle: "Similar ideas",
-      similarLine: (code: string, title: string) => `${code} “${title}”`,
-      addMyPoint: (code: string) => `Add my point to ${code}`,
+      similarLine: (code: string, title: string) => `${displayCode(code)} “${title}”`,
+      addMyPoint: (code: string) => `Add my point to ${displayCode(code)}`,
       addMyPointHelp:
         "Votes for it (if you have a vote left), posts your text there as your comment, and archives this draft so your words aren't lost.",
-      addedMyPoint: (code: string) => `Added your point to ${code}.`,
+      addedMyPoint: (code: string) => `Added your point to ${displayCode(code)}.`,
       addedMyPointNoVote: (code: string) =>
-        `Added your point to ${code}. You had no votes left to add.`,
+        `Added your point to ${displayCode(code)}. You had no votes left to add.`,
       addMyPointFailed: "Couldn't add your point there.",
       offlineAnswer: "Will send when you're back online",
     },
@@ -10310,9 +10312,9 @@ export const en = {
       decline: "Decline",
       pickLead: "Pick a builder",
       reopen: "Reopen",
-      leadAssigned: (code: string, name: string) => `${name} now builds ${code}.`,
-      declined: (code: string) => `Declined ${code}.`,
-      reopened: (code: string) => `Reopened ${code}.`,
+      leadAssigned: (code: string, name: string) => `${name} now builds ${displayCode(code)}.`,
+      declined: (code: string) => `Declined ${displayCode(code)}.`,
+      reopened: (code: string) => `Reopened ${displayCode(code)}.`,
       leadPicked: (name: string) => `${name} builds this idea.`,
       batchDone: (count: number, verb: string) =>
         count === 1 ? `${verb} 1 idea.` : `${verb} ${count} ideas.`,
@@ -10322,15 +10324,16 @@ export const en = {
       undoExpired: "Too late to undo. Reopen it from the idea's ⋯ menu.",
       undoConflict: "Something changed since, so this can't be undone.",
       failed: "Couldn't save that review.",
-      batchFailed: (codes: string) => `Nothing was changed. These couldn't be reviewed: ${codes}`,
-      declineTitle: (code: string) => `Decline ${code}`,
+      batchFailed: (codes: string) =>
+        `Nothing was changed. These couldn't be reviewed: ${displayCodesIn(codes)}`,
+      declineTitle: (code: string) => `Decline ${displayCode(code)}`,
       declineTitleMany: (count: number) => `Decline ${count} ideas`,
       declineIntro:
         "Only the author sees this reason. Write what would make the idea stronger; everyone else sees only that it is Not pursuing.",
       declineReason: "Reason",
       declineTemplates: "Start from",
       templates: {
-        overlaps: (code: string) => `Overlaps ${code}; add your case there`,
+        overlaps: (code: string) => `Overlaps ${displayCode(code)}; add your case there`,
         overlapsGeneric: "Overlaps another idea; add your case there",
         evidence: "Needs evidence from users: who asked, how often",
         goals: (goal: string) => `Outside this quarter's goals: ${goal}`,
@@ -10343,7 +10346,7 @@ export const en = {
       cancel: "Cancel",
       reasonRequired: "Add a reason. The author sees it.",
       reasonCount: (n: number, max: number) => `${n} / ${max}`,
-      leadTitle: (code: string) => `Pick a builder for ${code}`,
+      leadTitle: (code: string) => `Pick a builder for ${displayCode(code)}`,
       leadTitleMany: (count: number) => `Pick a builder for ${count} ideas`,
       leadIntro: "Builders, with how many ideas each builds now. The suggested one is first.",
       leadSuggested: "Suggested",
@@ -10371,7 +10374,7 @@ export const en = {
         pickBuilder: "Pick a builder",
       } as Record<string, string>,
       closePlanFirst: (code: string) =>
-        `Open ${code} and say Plan is ready before assigning a builder.`,
+        `Open ${displayCode(code)} and say Plan is ready before assigning a builder.`,
       summaryFirst: "Summary",
       checks: "Checks",
       similar: "Similar",
@@ -10382,7 +10385,7 @@ export const en = {
       waiting: (days: number) => `${days}d`,
       waitingLong: (days: number) => `Waiting ${days} working days`,
       idle: (days: number) => `idle ${days}d`,
-      select: (code: string) => `Select ${code}`,
+      select: (code: string) => `Select ${displayCode(code)}`,
       selected: (count: number) => (count === 1 ? "1 selected" : `${count} selected`),
       clearSelection: "Clear",
       reviewMode: "Review mode",
@@ -10568,7 +10571,8 @@ export const en = {
       markReleased: "Mark released",
       markReleasedHelp:
         "Moves this idea to Released. Only its builder or an Owner can, and nothing does it automatically, even when its work is live.",
-      markReleasedConfirm: (code: string) => `Mark ${code} released? Everyone watching it is told.`,
+      markReleasedConfirm: (code: string) =>
+        `Mark ${displayCode(code)} released? Everyone watching it is told.`,
       released: "Marked released.",
       markReleasedFailed: "Couldn't mark it released.",
       buildModeLabel: "How it's built",
@@ -10830,11 +10834,11 @@ export const en = {
     shortcutsReject: "Reject — archive, with an optional reason",
     shortcutsAssignToMe: "Assign to me",
     shortcutsUndo: "Undo the last change",
-    accepted: (code: string) => `Accepted ${code}.`,
-    rejected: (code: string) => `Archived ${code}.`,
-    restored: (code: string) => `Restored ${code}.`,
-    assigned: (code: string) => `${code} is now yours.`,
-    fieldChanged: (code: string, field: string) => `Changed ${field} on ${code}.`,
+    accepted: (code: string) => `Accepted ${displayCode(code)}.`,
+    rejected: (code: string) => `Archived ${displayCode(code)}.`,
+    restored: (code: string) => `Restored ${displayCode(code)}.`,
+    assigned: (code: string) => `${displayCode(code)} is now yours.`,
+    fieldChanged: (code: string, field: string) => `Changed ${field} on ${displayCode(code)}.`,
     undo: "Undo",
     undone: "Undone.",
     saveFailed: "Could not save that change.",
@@ -10899,19 +10903,23 @@ export const en = {
     },
     /** One line per notice kind, for anywhere a notice is shown. */
     notices: {
-      accepted: (code: string) => `${code} is now Planning`,
-      plan_ready: (code: string) => `The plan for ${code} is ready to read`,
-      plan_closed: (code: string) => `${code} is Planned. It waits for a builder`,
+      accepted: (code: string) => `${displayCode(code)} is now Planning`,
+      plan_ready: (code: string) => `The plan for ${displayCode(code)} is ready to read`,
+      plan_closed: (code: string) => `${displayCode(code)} is Planned. It waits for a builder`,
       plan_offered: (code: string) =>
-        `${code} is filed. Want to expand it into a plan, or ask the product owner to?`,
+        `${displayCode(code)} is filed. Want to expand it into a plan, or ask the product owner to?`,
       plan_handed_over: (code: string) =>
-        `The plan interview for ${code} is free for an Owner to take`,
+        `The plan interview for ${displayCode(code)} is free for an Owner to take`,
       comment: (code: string, count: number) =>
-        count === 1 ? `New comment on ${code}` : `${count} new comments on ${code}`,
+        count === 1
+          ? `New comment on ${displayCode(code)}`
+          : `${count} new comments on ${displayCode(code)}`,
       question_answered: (code: string, name: string) =>
-        name ? `${name} answered the agent's question on ${code}` : `An answer on ${code}`,
+        name
+          ? `${name} answered the agent's question on ${displayCode(code)}`
+          : `An answer on ${displayCode(code)}`,
       agent_question_for_author: (code: string) =>
-        `The plan agent has a question for you on ${code}`,
+        `The plan agent has a question for you on ${displayCode(code)}`,
     },
     forAuthor: (name: string) =>
       name ? `For ${name}, who wrote the idea` : "For the idea's author",
@@ -11082,13 +11090,13 @@ export const en = {
         {
           job: "settle_answers",
           name: "Settle conflicting answers",
-          who: "Lead",
+          who: "Builder",
           target: "≤ 30 s",
         },
         {
           job: "brief_to_claude_code",
           name: "From Planned to a brief in Claude Code",
-          who: "Lead",
+          who: "Builder",
           target: "≤ 20 s",
         },
       ],
@@ -16779,7 +16787,7 @@ export const en = {
       save: "Save to my drafts",
       saving: "Saving",
       saved: "Saved as",
-      openDraft: (code: string) => `Open ${code}`,
+      openDraft: (code: string) => `Open ${displayCode(code)}`,
       dismiss: "Dismiss",
       dismissed: "Dismissed",
       saveFailed: "The idea wasn't saved. Try again.",

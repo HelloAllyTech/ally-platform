@@ -8,6 +8,7 @@ import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { STAGE_TAG } from "./OpportunityHeader";
+import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
   motionTransition,
@@ -254,7 +255,7 @@ export const QueueRow: React.FC<QueueRowProps> = ({
               </span>
             )}
             <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
-              {row.code}
+              {displayCode(row.code)}
             </span>
             <Tag type={STAGE_TAG[ideaStageOf(row)] ?? "gray"} size="sm" className="!m-0 shrink-0">
               {stageWord(ideaStageOf(row))}

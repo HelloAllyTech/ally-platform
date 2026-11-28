@@ -11,6 +11,7 @@ import { ROUTES, en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { RoadmapIconButton } from "./RoadmapIconButton";
+import { displayCode } from "../../../constants/ideaCode";
 import { dialogVariants, motionTransition, useReducedMotionPreference } from "../../../motion";
 import { useCanFileIdeas } from "../hooks/useCanFileIdeas";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -206,7 +207,7 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
                       {entry.kind === "idea" ? (
                         <span className="relative flex min-w-0 flex-1 items-baseline gap-2">
                           <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
-                            {entry.row.code}
+                            {displayCode(entry.row.code)}
                           </span>
                           <span className="min-w-0 flex-1 truncate">{entry.row.title}</span>
                           <span className="shrink-0 text-xs text-typography-secondary">

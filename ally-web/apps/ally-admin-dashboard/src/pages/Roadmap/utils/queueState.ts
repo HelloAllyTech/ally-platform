@@ -1,5 +1,7 @@
 import type { RoadmapItemsQuery, RoadmapQueueSort, RoadmapQueueView } from "@types";
 
+import { displayCode, storedCode } from "./ideaCode";
+
 /**
  * The Queue's state, and its one URL-safe encoding (§4.11 "Everything has a link").
  *
@@ -259,7 +261,8 @@ export const decodeQueueState = (
   const savedViewId = search.get(PAGE_KEYS.savedView);
   if (savedViewId) state.savedViewId = savedViewId;
   const open = search.get(PAGE_KEYS.open);
-  if (open) state.open = open;
+  // An IDEA-nnnn link and an OPP-nnnn link open the same idea (US-04); state holds the stored form.
+  if (open) state.open = storedCode(open) ?? open;
   return state;
 };
 
@@ -272,7 +275,7 @@ export const encodeQueueState = (state: QueueState): URLSearchParams => {
     params.set("sort", state.sort);
   }
   if (state.savedViewId) params.set(PAGE_KEYS.savedView, state.savedViewId);
-  if (state.open) params.set(PAGE_KEYS.open, state.open);
+  if (state.open) params.set(PAGE_KEYS.open, displayCode(state.open));
   return params;
 };
 

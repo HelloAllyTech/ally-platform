@@ -21,6 +21,7 @@ import { agoText, dueSoon } from "./drafts/draftUtils";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { useKeyboardInset } from "./hooks/useVisualViewport";
 import { shortDate } from "./utils/copy";
+import { displayCode } from "../../constants/ideaCode";
 
 import type { RoadmapDraftRow } from "../../types/roadmapV2Flow";
 
@@ -138,7 +139,7 @@ const DraftList: React.FC<{ rows: RoadmapDraftRow[]; touch: boolean }> = ({ rows
                 </span>
                 <span className="text-xs text-typography-secondary">
                   {/* The same readiness the draft page reads (US-07): ready, or what is missing. */}
-                  {row.code} ·{" "}
+                  {displayCode(row.code)} ·{" "}
                   {row.readiness?.summary ?? copy.checks(row.checksMet, row.checksTotal)} ·{" "}
                   {copy.edited(agoText(new Date(row.updatedAt).getTime()))}
                   {warnArchive && row.archiveAt && (

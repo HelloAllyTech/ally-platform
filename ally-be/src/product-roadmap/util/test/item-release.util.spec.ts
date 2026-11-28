@@ -5,6 +5,7 @@ import {
   extractOpportunityCodes,
   firstReleaseAfter,
   newestSuccessfulRun,
+  displayIdeaCode,
   normaliseOpportunityCode,
   opportunityShipped,
   parsePullRequestRef,
@@ -62,6 +63,27 @@ describe('extractOpportunityCodes', () => {
 
   it('is safe on null', () => {
     expect(extractOpportunityCodes(null)).toEqual([]);
+  });
+});
+
+describe('IDEA-nnnn and OPP-nnnn are one idea (US-04)', () => {
+  it('looks up the displayed IDEA form as the stored OPP form', () => {
+    expect(normaliseOpportunityCode('IDEA-0388')).toBe('OPP-0388');
+    expect(normaliseOpportunityCode('idea-388')).toBe('OPP-0388');
+    expect(normaliseOpportunityCode('IDEA388')).toBe('OPP-0388');
+  });
+  it('finds an IDEA code in a pull request title too', () => {
+    expect(extractOpportunityCodes('IDEA-0412: add streaks')).toEqual([
+      'OPP-0412',
+    ]);
+    expect(extractOpportunityCodes('OPP-12 and IDEA-0012')).toEqual([
+      'OPP-0012',
+    ]);
+  });
+  it('shows the stored code as IDEA-nnnn and leaves anything else alone', () => {
+    expect(displayIdeaCode('OPP-0388')).toBe('IDEA-0388');
+    expect(displayIdeaCode('BUG-7')).toBe('BUG-7');
+    expect(displayIdeaCode(null)).toBe('');
   });
 });
 

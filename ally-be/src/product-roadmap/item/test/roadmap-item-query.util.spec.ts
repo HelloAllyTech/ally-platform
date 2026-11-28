@@ -96,6 +96,8 @@ describe('matchesFilters', () => {
     expect(matchesFilters(row(), { q: 'streak' })).toBe(true);
     expect(matchesFilters(row(), { q: 'opp-388' })).toBe(true);
     expect(matchesFilters(row(), { q: '388' })).toBe(true);
+    // US-04: the displayed IDEA form finds the same idea.
+    expect(matchesFilters(row(), { q: 'IDEA-0388' })).toBe(true);
     expect(matchesFilters(row(), { q: 'ravi' })).toBe(true);
     expect(matchesFilters(row(), { q: 'hindi' })).toBe(false);
   });

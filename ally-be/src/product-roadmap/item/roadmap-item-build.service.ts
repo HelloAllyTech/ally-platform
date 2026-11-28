@@ -1,3 +1,4 @@
+import { displayIdeaCode } from '../util/item-release.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -260,7 +261,7 @@ export class RoadmapItemBuildService {
     const rows = Array.isArray(result?.[0]) ? result[0] : result;
     if (!rows?.length) {
       throw new ConflictException(
-        `${ref.code} was released or closed a moment ago.`,
+        `${displayIdeaCode(ref.code)} was Released or marked Not pursuing a moment ago.`,
       );
     }
     if (ref.builderSessionId) {

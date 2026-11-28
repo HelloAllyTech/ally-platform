@@ -148,11 +148,11 @@ describe("URL state", () => {
       filters: { stage: ["shipped"], votedByMe: true },
       sort: "votes" as const,
       savedViewId: "v1",
-      open: "OPP-388",
+      open: "OPP-0388",
     };
     const encoded = encodeQueueState(state);
     expect(encoded.toString()).toBe(
-      "view=all&stage=shipped&votedByMe=1&sort=votes&sv=v1&open=OPP-388",
+      "view=all&stage=shipped&votedByMe=1&sort=votes&sv=v1&open=IDEA-0388",
     );
     expect(decodeQueueState(encoded)).toEqual(state);
   });

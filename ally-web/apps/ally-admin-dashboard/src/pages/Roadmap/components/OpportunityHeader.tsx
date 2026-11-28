@@ -4,6 +4,7 @@ import type { RoadmapItemDetail } from "@types";
 
 import { IdeaTitle } from "./IdeaControls";
 import { Tracker } from "./Tracker";
+import { displayCode } from "../../../constants/ideaCode";
 import { ideaStageOf } from "../utils/copy";
 
 /**
@@ -69,7 +70,7 @@ export const OpportunityHeader: React.FC<{
   >
     <div className="flex items-start gap-2">
       <span className="shrink-0 pt-1 text-xs tabular-nums text-typography-secondary">
-        {item.code}
+        {displayCode(item.code)}
       </span>
       <div className="min-w-0 flex-1">
         <IdeaTitle

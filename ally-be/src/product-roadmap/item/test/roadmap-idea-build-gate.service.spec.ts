@@ -51,9 +51,9 @@ describe('startBuildRefusal (US-33)', () => {
     ).toMatch(/Only the builder/);
     expect(
       startBuildRefusal(item('declined', { setBuildMode: false })),
-    ).toMatch(/not being pursued/);
+    ).toMatch(/^IDEA-\d+ is Not pursuing/);
     expect(startBuildRefusal(item('accepted', { setBuildMode: true }))).toMatch(
-      /not planned yet/,
+      /not Planned yet/,
     );
   });
 });

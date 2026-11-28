@@ -372,7 +372,7 @@ describe("QueueRow", () => {
     vi.useFakeTimers();
     const onPrefetch = vi.fn();
     renderRow({ onPrefetch });
-    const button = screen.getByRole("button", { name: /Open OPP-388/ });
+    const button = screen.getByRole("button", { name: /Open IDEA-388/ });
     fireEvent.pointerEnter(button, { pointerType: "touch" });
     vi.advanceTimersByTime(200);
     expect(onPrefetch).not.toHaveBeenCalled();

@@ -1,3 +1,5 @@
+import { normaliseOpportunityCode } from '../util/item-release.util';
+import { displayIdeaCode } from '../util/item-release.util';
 import { planAuthorId } from 'src/product-planning/util/plan-author.util';
 import {
   ConflictException,
@@ -153,7 +155,10 @@ export class RoadmapReviewService implements OnModuleDestroy {
     userId: number,
     requests: ReviewRequest[],
   ): Promise<{ items: ItemRow[]; undoToken: string }> {
-    const codes = requests.map((r) => r.code.trim().toUpperCase());
+    // IDEA-0388 and OPP-0388 are one idea (US-04): compare in stored form.
+    const codes = requests.map(
+      (r) => normaliseOpportunityCode(r.code) ?? r.code.trim().toUpperCase(),
+    );
     if (new Set(codes).size !== codes.length) {
       throw new UnprocessableEntityException(
         'An idea appears twice in this batch.',
@@ -458,7 +463,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
       throw coded(
         HttpStatus.CONFLICT,
         'planning_already_started',
-        `Planning has already started on ${ref.code}.`,
+        `Planning has already started on ${displayIdeaCode(ref.code)}.`,
       );
     }
     if (!item.can.startPlanning) throw refusal();
@@ -553,7 +558,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
     const rows = Array.isArray(accepted?.[0]) ? accepted[0] : accepted;
     if (!rows?.length) {
       throw new ConflictException(
-        `${ref.code} was reviewed by someone else a moment ago.`,
+        `${displayIdeaCode(ref.code)} was reviewed by someone else a moment ago.`,
       );
     }
     this.cancelDecisionNotice(ref.id);
@@ -973,16 +978,20 @@ export class RoadmapReviewService implements OnModuleDestroy {
 
     if (request.decision === 'reopen') {
       if (!item.can.reopen) {
-        throw new ConflictException(`${ref.code} is not declined.`);
+        throw new ConflictException(
+          `There is nothing to reopen: ${displayIdeaCode(ref.code)} is still being pursued.`,
+        );
       }
     } else if (request.decision === 'decline') {
       if (!item.can.decline) {
         throw new ConflictException(
-          `${ref.code} can't be declined: it is released, or already closed.`,
+          `${displayIdeaCode(ref.code)} can't be declined: it is Released or already Not pursuing.`,
         );
       }
     } else if (!item.can.review) {
-      throw new ConflictException(`${ref.code} is not waiting for review.`);
+      throw new ConflictException(
+        `${displayIdeaCode(ref.code)} is not waiting for review.`,
+      );
     }
 
     let reason: string | null = null;
@@ -1179,7 +1188,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
     const rows = Array.isArray(result?.[0]) ? result[0] : result;
     if (!rows?.length) {
       throw new ConflictException(
-        `${p.code} was reviewed by someone else a moment ago.`,
+        `${displayIdeaCode(p.code)} was reviewed by someone else a moment ago.`,
       );
     }
     if (p.sessionId && p.undo.next.leadUserId !== p.undo.prev.leadUserId) {

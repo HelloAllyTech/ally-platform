@@ -37,6 +37,7 @@ import {
   useSplitRoadmapDraftMutation,
   useSubmitRoadmapDraftMutation,
 } from "../../../api/roadmapV2Flow";
+import { displayCode } from "../../../constants/ideaCode";
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
 import { BottomSheet } from "../components/BottomSheet";
 import { DictationButton } from "../components/DictationButton";
@@ -641,7 +642,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
               {copy.privateBanner}
               {code && (
                 <span className="text-xs font-normal tabular-nums text-typography-secondary">
-                  {code}
+                  {displayCode(code)}
                 </span>
               )}
             </h1>

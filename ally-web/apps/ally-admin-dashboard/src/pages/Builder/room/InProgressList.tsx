@@ -13,6 +13,7 @@ import {
   sessionCode,
   waitedMs,
 } from "./roomFormat";
+import { displayCode } from "../../../constants/ideaCode";
 
 const strings = en.builder.room;
 const kindLabels = en.builder.decisions.kinds;
@@ -157,7 +158,9 @@ export const InProgressList: React.FC<InProgressListProps> = ({
         {top ? (
           <>
             <p className="text-sm font-medium">
-              <span className="mr-1.5 font-mono text-xs text-typography-500">{top.code}</span>
+              <span className="mr-1.5 font-mono text-xs text-typography-500">
+                {displayCode(top.code)}
+              </span>
               {top.title}
             </p>
             <p className="mt-0.5 text-xs text-typography-500">

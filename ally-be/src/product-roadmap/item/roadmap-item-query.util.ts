@@ -229,9 +229,9 @@ export function parseItemQuery(raw: RawQuery): ItemQuery {
   };
 }
 
-/** An idea's code as typed: "OPP-0388", "opp-388" or "388" → "OPP-0388" form digits. */
+/** An idea's code as typed: "OPP-0388", "opp-388", "IDEA-0388" (US-04) or "388" → its digits. */
 export function codeDigits(input: string): string | null {
-  const match = /^(?:opp-?)?0*(\d{1,9})$/i.exec(input.trim());
+  const match = /^(?:(?:opp|idea)-?)?0*(\d{1,9})$/i.exec(input.trim());
   return match ? match[1] : null;
 }
 

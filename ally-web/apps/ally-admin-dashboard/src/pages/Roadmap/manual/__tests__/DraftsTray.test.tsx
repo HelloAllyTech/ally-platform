@@ -88,7 +88,7 @@ describe("DraftsTray", () => {
     renderTray([{ ...draft, savedCode: "OPP-42" }]);
     expect(screen.getByRole("link", { name: copy.openDraft("OPP-42") })).toHaveAttribute(
       "href",
-      "/roadmap/i/OPP-42",
+      "/roadmap/i/IDEA-42",
     );
     expect(screen.queryByRole("button", { name: copy.save })).toBeNull();
   });

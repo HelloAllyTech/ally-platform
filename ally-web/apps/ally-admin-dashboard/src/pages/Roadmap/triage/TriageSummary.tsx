@@ -6,6 +6,7 @@ import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
 import { useGetRoadmapItemSimilarQuery } from "../../../api/roadmapV2Flow";
+import { displayCode } from "../../../constants/ideaCode";
 import { CodeText } from "../components/CodeChip";
 
 /** A short "who / pain / outcome" block from the idea's summary; the same in the pane and the card. */
@@ -62,7 +63,7 @@ export const SimilarLine: React.FC<{ code: string; bare?: boolean }> = ({ code, 
             <React.Fragment key={m.code}>
               {i > 0 && " · "}
               <Link to={to(m.code)} className="text-primary-700 hover:underline">
-                {m.code}
+                {displayCode(m.code)}
               </Link>{" "}
               ({copy.status.votes(m.votes)}, {copy.stages[m.shownStage] ?? m.shownStage})
             </React.Fragment>

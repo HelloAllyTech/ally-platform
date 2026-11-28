@@ -1,3 +1,4 @@
+import { displayIdeaCode } from '../util/item-release.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -16,11 +17,12 @@ export function startBuildRefusal(
 ): string | null {
   const stage = item.shownStage;
   if (stage === 'declined' || stage === 'closed') {
-    return `${item.code} is not being pursued, so nothing is built for it.`;
+    return `${displayIdeaCode(item.code)} is Not pursuing, so nothing is built for it.`;
   }
-  if (stage === 'shipped') return `${item.code} is already released.`;
+  if (stage === 'shipped')
+    return `${displayIdeaCode(item.code)} is already Released.`;
   if (stage !== 'planning' && stage !== 'building') {
-    return `${item.code} is not planned yet. Its plan has to be ready before anyone builds it.`;
+    return `${displayIdeaCode(item.code)} is not Planned yet. Its plan has to be ready before anyone builds it.`;
   }
   // The assigned builder or an Owner, with a builder assigned (setBuildMode is exactly that).
   if (!item.can?.setBuildMode) {
@@ -32,7 +34,7 @@ export function startBuildRefusal(
     (parts.stage === 'planning' &&
       (!!parts.planClosed || parts.step === 'ready'));
   if (!planReady) {
-    return `The plan for ${item.code} is not ready yet. Finish it (Plan is ready) before building.`;
+    return `The plan for ${displayIdeaCode(item.code)} is not ready yet. Finish it (Plan is ready) before building.`;
   }
   return null;
 }

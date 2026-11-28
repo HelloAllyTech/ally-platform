@@ -3,6 +3,8 @@ import React from "react";
 import { Button } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 
+import { displayCode } from "../../../constants/ideaCode";
+
 import type { RoadmapDraftDetail } from "../../../types/roadmapV2Flow";
 
 interface SplitCardProps {
@@ -41,7 +43,9 @@ export const SplitCard: React.FC<SplitCardProps> = ({
           {children.map(child => (
             <li key={child.code} className="flex items-center justify-between gap-2 text-sm">
               <span className="min-w-0 truncate text-typography-primary">
-                <span className="tabular-nums text-typography-secondary">{child.code}</span>{" "}
+                <span className="tabular-nums text-typography-secondary">
+                  {displayCode(child.code)}
+                </span>{" "}
                 {child.title}
               </span>
               <Button

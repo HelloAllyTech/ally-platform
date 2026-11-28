@@ -37,6 +37,7 @@ import { PlanInterviewBar } from "./PlanInterviewBar";
 import { RoadmapIconButton } from "./RoadmapIconButton";
 import { ShippedCard } from "./ShippedCard";
 import { Tracker } from "./Tracker";
+import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, paneVariants, useReducedMotionPreference } from "../../../motion";
 import { DraftView } from "../drafts/DraftView";
 import { RoadmapBreakpoint, sidePanelMode } from "../hooks/useRoadmapBreakpoint";
@@ -646,7 +647,7 @@ const PhoneHeader: React.FC<{
             wrapped — never cut to one line (2026-11-19). */}
         <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center py-1">
           <span className="text-xs tabular-nums leading-tight text-typography-secondary">
-            {item.code} · {copy.stages[item.stage ?? item.shownStage]}
+            {displayCode(item.code)} · {ideaStageWord(item)}
           </span>
           {collapsed && (
             <span className="break-words text-sm font-semibold leading-snug text-typography-primary">
@@ -658,7 +659,9 @@ const PhoneHeader: React.FC<{
         <CopyLinkButton code={item.code} compact />
       </div>
       <div className="flex flex-col gap-2 px-4 pb-3 pt-2">
-        <span className="text-xs tabular-nums text-typography-secondary">{item.code}</span>
+        <span className="text-xs tabular-nums text-typography-secondary">
+          {displayCode(item.code)}
+        </span>
         <motion.div
           style={{ originX: 0 }}
           animate={reduced ? { opacity: collapsed ? 0.6 : 1 } : { scale: collapsed ? 0.8 : 1 }}

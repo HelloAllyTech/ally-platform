@@ -1,3 +1,5 @@
+import { displayCode } from "./ideaCode";
+
 export const HttpMethod = {
   GET: "GET",
   POST: "POST",
@@ -1596,7 +1598,8 @@ export const ROUTES = {
   /** New idea: an empty draft page; the draft and its code exist once there are words (§4.2). */
   ROADMAP_NEW_IDEA: "/roadmap/new",
   /** One idea's page, by code (OPP-388). The read model also accepts the uuid. */
-  ROADMAP_IDEA: (code: string) => `/roadmap/i/${code}`,
+  // US-04: links show IDEA-nnnn; the page reads either form back (storedCode).
+  ROADMAP_IDEA: (code: string) => `/roadmap/i/${displayCode(code)}`,
   BUG_HUNTER: "/bug-hunter",
   /** Old address of the PM Agent; it redirects to the Roadmap's Suggested drafts (US-41). */
   PM_AGENT: "/pm-agent",

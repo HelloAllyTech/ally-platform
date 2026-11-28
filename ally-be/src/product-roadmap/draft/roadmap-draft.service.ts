@@ -1,3 +1,4 @@
+import { displayIdeaCode } from '../util/item-release.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -856,7 +857,9 @@ export class RoadmapDraftService {
     }
     const target = await this.reader.detail(userId, targetCode);
     if (!target.can.comment) {
-      throw new ConflictException(`${target.code} is not taking comments.`);
+      throw new ConflictException(
+        `${displayIdeaCode(target.code)} is not taking comments.`,
+      );
     }
     const ref = await this.lookup.get(target.code);
 

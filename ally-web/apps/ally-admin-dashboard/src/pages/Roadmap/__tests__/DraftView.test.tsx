@@ -436,7 +436,7 @@ describe("the quality bar and splitting", () => {
     });
     renderDraft();
     expect(screen.getByText(en.roadmapV2.draft.split.doneTitle)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Open OPP-0043/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Open IDEA-0043/ })).toBeInTheDocument();
     expect(submitButton()).toBeDisabled();
     expect(screen.getByText(en.roadmapV2.draft.split.submitBlocked)).toBeInTheDocument();
   });

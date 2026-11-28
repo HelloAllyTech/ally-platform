@@ -11,6 +11,7 @@ import type { RoadmapItemRow } from "@types";
 
 import { SimilarLine, SummaryFacts } from "./TriageSummary";
 import { swipeDecision, todoNextStep, workingDaysSince } from "./triageUtils";
+import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
   motionTransition,
@@ -269,7 +270,9 @@ const CardBody: React.FC<{ row: RoadmapItemRow; awaitingReview: boolean }> = ({
     <article className="flex h-full flex-col gap-3 overflow-y-auto border border-border-light bg-white p-5">
       <header className="flex items-baseline justify-between gap-2">
         <h3 className="m-0 text-lg font-semibold text-typography-primary">
-          <span className="mr-2 text-xs tabular-nums text-typography-secondary">{row.code}</span>
+          <span className="mr-2 text-xs tabular-nums text-typography-secondary">
+            {displayCode(row.code)}
+          </span>
           {row.title}
         </h3>
         {awaitingReview && (
