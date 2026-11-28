@@ -7,6 +7,7 @@ import {
   useGetAssistantHomeQuery,
   useGetBotPageQuery,
   useGetChatbotQuery,
+  useGetInboxCountsQuery,
 } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
@@ -104,6 +105,11 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     setCheckPoll(checklist?.items.some(i => i.state === "busy") ? 6000 : 0);
   }, [checklist]);
   const { restore, restoring } = useRestoreAssistant();
+  // UX2 (§6): the Inbox tab shows unread chats and a live dot while someone is chatting.
+  const { data: inboxCounts } = useGetInboxCountsQuery(
+    { chatbotId: botId },
+    { skip: !botId || readOnly, pollingInterval: 30000 },
+  );
 
   const fromUrl = sectionFromUrl(params);
   // A Responder-only member sees Conversations and nothing else: any other link lands there.
@@ -476,6 +482,32 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                               <span className="ally-home__count" data-testid="waiting-count">
                                 {bot.waitingForPerson}
                               </span>
+                            )}
+                            {id === "conversations" &&
+                              !(bot.waitingForPerson ?? 0) &&
+                              (inboxCounts?.unread ?? 0) > 0 && (
+                                <span
+                                  className="ally-home__count ally-home__count--quiet"
+                                  data-testid="unread-count"
+                                  aria-label={fill(STRUCTURE.inboxTab.unread, {
+                                    n: inboxCounts?.unread ?? 0,
+                                  })}
+                                >
+                                  {inboxCounts?.unread}
+                                </span>
+                              )}
+                            {id === "conversations" && (inboxCounts?.people?.live ?? 0) > 0 && (
+                              <span
+                                className="ally-home__live"
+                                data-testid="live-dot"
+                                role="img"
+                                aria-label={fill(STRUCTURE.inboxTab.live, {
+                                  n: inboxCounts?.people?.live ?? 0,
+                                })}
+                                title={fill(STRUCTURE.inboxTab.live, {
+                                  n: inboxCounts?.people?.live ?? 0,
+                                })}
+                              />
                             )}
                           </button>
                         </li>

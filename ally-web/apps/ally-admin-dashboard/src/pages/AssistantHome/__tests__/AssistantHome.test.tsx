@@ -10,6 +10,7 @@ import "@constants";
 import { ChatbotMemberRole as R, ChatbotStatus, type Chatbot } from "@types";
 
 let mockBot: Partial<Chatbot>;
+let mockCounts: { unread: number; people?: { live: number } } | undefined;
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
@@ -23,6 +24,7 @@ vi.mock("@api", async importOriginal => ({
     refetch: vi.fn(),
   }),
   useGetBotPageQuery: () => ({ data: undefined }),
+  useGetInboxCountsQuery: () => ({ data: mockCounts }),
   useGetChatbotsQuery: () => ({ data: { chatbots: [mockBot] } }),
 }));
 
@@ -128,6 +130,24 @@ describe("AssistantHome sections", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByText("stub:settings")).toBeTruthy();
+  });
+
+  it("shows unread chats and a live dot on the Inbox tab (UX2 §6)", () => {
+    mockBot = bot();
+    mockCounts = { unread: 3, people: { live: 2 } };
+    show();
+    expect(screen.getByTestId("unread-count").textContent).toBe("3");
+    expect(screen.getByRole("img", { name: "2 chatting now" })).toBeTruthy();
+    mockCounts = undefined;
+  });
+
+  it("shows no live dot when nobody is chatting", () => {
+    mockBot = bot();
+    mockCounts = { unread: 0, people: { live: 0 } };
+    show();
+    expect(screen.queryByTestId("unread-count")).toBeNull();
+    expect(screen.queryByTestId("live-dot")).toBeNull();
+    mockCounts = undefined;
   });
 
   it("shows the waiting count on Conversations", () => {

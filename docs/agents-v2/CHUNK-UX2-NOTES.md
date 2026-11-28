@@ -177,3 +177,17 @@ email box down.
 ## Sign-in in the assistant's language (§8)
 
 When the page language is "auto", a Hindi-first assistant (or one without English) shows the sign-in screens in Hindi; otherwise the browser decides. An explicit choice wins. `pageLanguageOf` in `ally-be/src/chatbot/bot-page/bot-page-public.service.ts`.
+
+## Inbox tab and WhatsApp chats (§6)
+
+- The Inbox tab shows the waiting count (as before); when nobody waits, the unread count in a
+  quiet grey; and a green dot while anyone has chatted in the last 15 minutes. Polls every 30 s.
+- Share → WhatsApp: "See WhatsApp chats (n) · n live now" opens the Inbox filtered to WhatsApp.
+  `counts.people.whatsappLive` added to `InboxService.counts`.
+- A new message already moves a chat to the top (after Safety and Needs a person): unchanged.
+
+**Pre-existing, not fixed (reported):** `ally-be/src/chatbot/inbox/test/inbox.pg.spec.ts` fails 2 of
+5 on a fresh database, on master too: its mock makes `accessibleChatbotIds` return `null`, and
+`scope()` passes that on (`ids.length` of null). Its counts `toEqual` also predates the `people`
+counts. It only runs with `CHATBOT_STORE_TEST_DB`, so CI doesn't see it. The new count is covered
+by `inbox-whatsapp-live.pg.spec.ts` instead.

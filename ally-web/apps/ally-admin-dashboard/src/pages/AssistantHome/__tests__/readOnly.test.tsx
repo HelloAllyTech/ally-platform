@@ -37,6 +37,7 @@ vi.mock("@api", async importOriginal => ({
     refetch: vi.fn(),
   }),
   useGetBotPageQuery: () => ({ data: { saved: true, link: "https://chat.example/b/sunrise" } }),
+  useGetInboxCountsQuery: () => ({ data: undefined }),
   useGetChatbotsQuery: () => ({ data: { chatbots: [mockBot] } }),
 }));
 

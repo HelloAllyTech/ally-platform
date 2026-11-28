@@ -274,3 +274,12 @@ Order: newest assistant first.
 ## The home's face (§7)
 
 The home's header shows the assistant's initial in the organisation's colour, its name and its greeting ("Namaste! …"), on a band lightly tinted with that colour. On a phone the checklist starts folded ("12 of 13 done · Next: its lists · Show the checklist").
+
+## The Inbox tab and WhatsApp's chats (§6, P13)
+
+| Where | Text |
+|---|---|
+| Inbox tab, unread count (read aloud) | {n} unread |
+| Inbox tab, green dot (read aloud and on hover) | {n} chatting now |
+| Share → WhatsApp, link to its chats | See WhatsApp chats ({n}) |
+| …after it, when someone wrote in the last 15 minutes | · {n} live now |

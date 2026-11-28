@@ -106,7 +106,14 @@ export interface InboxCounts {
   needsPerson: number;
   safety: number;
   /** UX2: people in the list (one row each), by channel, and chatting in the last 15 minutes. */
-  people?: { all: number; whatsapp: number; web: number; widget: number; live: number };
+  people?: {
+    all: number;
+    whatsapp: number;
+    web: number;
+    widget: number;
+    live: number;
+    whatsappLive?: number;
+  };
 }
 
 /** The inbox (chunk 11a): every channel's chats, a person stepping in. */

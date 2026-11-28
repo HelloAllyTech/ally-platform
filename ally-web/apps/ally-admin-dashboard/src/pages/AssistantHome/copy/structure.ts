@@ -26,7 +26,15 @@ export const STRUCTURE = {
     lists: "Lists",
   },
   partsLabel: "Parts of this section",
+  /** UX2 (§6): what the Inbox tab shows besides its name. */
+  inboxTab: {
+    unread: "{n} unread",
+    live: "{n} chatting now",
+  },
   channels: {
+    // UX2 (§6): from Share → WhatsApp to its chats.
+    whatsappChats: "See WhatsApp chats ({n})",
+    whatsappLive: "{n} live now",
     pagesTitle: "Your pages",
     shareLinkTitle: "Link and QR code",
   },

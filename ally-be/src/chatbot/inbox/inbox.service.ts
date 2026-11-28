@@ -83,6 +83,8 @@ export interface InboxCounts {
     web: number;
     widget: number;
     live: number;
+    /** UX2 (§6): WhatsApp people chatting in the last 15 minutes (Share → WhatsApp). */
+    whatsappLive: number;
   };
 }
 
@@ -90,7 +92,7 @@ const NO_COUNTS: InboxCounts = {
   unread: 0,
   needsPerson: 0,
   safety: 0,
-  people: { all: 0, whatsapp: 0, web: 0, widget: 0, live: 0 },
+  people: { all: 0, whatsapp: 0, web: 0, widget: 0, live: 0, whatsappLive: 0 },
 };
 
 const userId = (): number => Number(ExecutionManager.getUserId() ?? 0);
@@ -222,7 +224,10 @@ export class InboxService {
          COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
            WHERE c.channel = 'web' AND c.metadata->'source'->>'kind' = 'widget') AS widget,
          COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
-           WHERE c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS live
+           WHERE c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS live,
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
+           WHERE c.channel = 'whatsapp'
+             AND c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS "whatsappLive"
          FROM chatbot_conversations c
          JOIN chatbots b ON b.id = c.chatbot_id AND b.archived_at IS NULL
         WHERE c.chatbot_id = ANY($1::uuid[])`,
@@ -238,6 +243,7 @@ export class InboxService {
         web: Number(people?.web ?? 0),
         widget: Number(people?.widget ?? 0),
         live: Number(people?.live ?? 0),
+        whatsappLive: Number(people?.whatsappLive ?? 0),
       },
     };
   }
