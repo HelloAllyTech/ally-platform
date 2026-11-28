@@ -19,8 +19,23 @@ import { ROUTES } from "../../constants/common";
 
 /** Four steps. Done, current and not-reached are words (hidden visually) as well as marks. */
 export const Stepper: React.FC<{ card: PmCard }> = ({ card }) => {
-  const at = stepIndex(card.status, card.delivery?.roadmap?.stage);
-  if (at < 0) return null;
+  const at = stepIndex(
+    card.status,
+    card.delivery?.roadmap?.stage,
+    card.delivery?.roadmap?.shownStage,
+  );
+  if (at < 0) {
+    // Declined, closed or archived on the Roadmap: say so, in the Roadmap's words.
+    return card.status === "roadmap_archived" ? (
+      <p
+        aria-label={copy.tracking.notPursuingLabel}
+        className="text-xs font-semibold text-typography-700"
+      >
+        <span aria-hidden="true">■ </span>
+        {copy.tracking.notPursuing}
+      </p>
+    ) : null;
+  }
   const stuck = card.status === "needs_attention";
   return (
     <ol aria-label={copy.tracking.stepsLabel} className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -171,7 +186,9 @@ const Row: React.FC<{
                 >
                   {roadmap.code ?? copy.tracking.opportunityFallback}
                 </a>
-                {roadmap.stage ? ` · ${copy.tracking.stage[roadmap.stage]}` : ""}
+                {roadmap.shownStage || roadmap.stage
+                  ? ` · ${copy.tracking.stage[(roadmap.shownStage ?? roadmap.stage) as string] ?? ""}`
+                  : ""}
               </>
             )}
           </span>

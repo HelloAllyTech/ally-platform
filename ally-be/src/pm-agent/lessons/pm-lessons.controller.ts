@@ -16,6 +16,7 @@ import {
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PmLessonResponse } from '../dto/pm-agent.dto';
+import { PmAgentAccessService } from '../service/pm-agent-access.service';
 import { PmAgentLessonsService } from './pm-lessons.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -29,7 +30,10 @@ type AuthedRequest = { user: { id: number } };
 @ApiBearerAuth()
 @ApiSecurity('access-token')
 export class PmAgentLessonsController {
-  constructor(private readonly lessons: PmAgentLessonsService) {}
+  constructor(
+    private readonly lessons: PmAgentLessonsService,
+    private readonly access: PmAgentAccessService,
+  ) {}
 
   @Post('lessons/run')
   @HttpCode(200)
@@ -39,7 +43,10 @@ export class PmAgentLessonsController {
     description:
       'Answers at once: { started: true } or { started: false, reason } with reason disabled, lessons_disabled, already_running or budget_exhausted.',
   })
-  run(): Promise<{ started: boolean; reason?: string }> {
+  async run(
+    @Req() req: AuthedRequest,
+  ): Promise<{ started: boolean; reason?: string }> {
+    await this.access.assertConfigure(req.user.id);
     return this.lessons.runNow();
   }
 
@@ -48,10 +55,11 @@ export class PmAgentLessonsController {
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Confirm a proposed lesson (proposed → active)' })
   @ApiResponse({ status: 409, description: 'The lesson is not proposed' })
-  confirm(
+  async confirm(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ): Promise<PmLessonResponse> {
+    await this.access.assertReview(req.user.id);
     return this.lessons.confirm(req.user.id, id);
   }
 }

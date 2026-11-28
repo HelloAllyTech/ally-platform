@@ -8,7 +8,6 @@ import {
   PmAcceptPath,
   PmCardKind,
   PmCardStatus,
-  PmDecision,
   PmMemorySource,
   PmOutboxStatus,
   PmOutboxStep,
@@ -89,6 +88,7 @@ describe('PmAgentCardService — the card state machine', () => {
       laneStats as never,
       settings as never,
       presenter as never,
+      { findOpportunityId: jest.fn() } as never,
       events as never,
       runTrigger,
     );
@@ -108,12 +108,12 @@ describe('PmAgentCardService — the card state machine', () => {
       expect(row.status).toBe(PmOutboxStatus.PENDING);
       expect(row.dueAt.getTime()).toBe(clock.now + 10_000);
       expect(row.createdBy).toBe(ADMIN);
-      expect(outcomes.recordDecisionWith).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          decision: PmDecision.ACCEPTED,
-          decisionLatencyMs: 60 * 60 * 1000,
-        }),
+      // Not credited to learning yet: that happens when the card is filed (US-46).
+      expect(outcomes.recordDecisionWith).not.toHaveBeenCalled();
+      expect(laneStats.bump).not.toHaveBeenCalledWith(
+        'category',
+        card.category,
+        'accepted',
       );
       expect(events.cardUpdated).toHaveBeenCalledWith(card.id);
     });
@@ -441,18 +441,80 @@ describe('PmAgentCardService — the card state machine', () => {
       );
     });
 
-    it('dismiss takes the item off the needs-you list without changing status', async () => {
+    it('dismiss withdraws a stopped card: terminal, off the list, its filing cancelled (US-46)', async () => {
       const card = cards.add(
         makeCard({ status: PmCardStatus.NEEDS_ATTENTION }),
       );
+      await outbox.insertWith(null, {
+        cardId: card.id,
+        dueAt: new Date(clock.now),
+        createdBy: ADMIN,
+      });
 
       const before = PmAgentPresenterService.toResponse(cards.get(card.id));
       expect(before.needsYou?.actions).toEqual(['retry', 'dismiss']);
 
       const result = await service.dismiss(ADMIN, card.id);
 
-      expect(result.status).toBe(PmCardStatus.NEEDS_ATTENTION);
+      expect(result.status).toBe(PmCardStatus.WITHDRAWN);
       expect(result.needsYou).toBeUndefined();
+      expect(outbox.forCard(card.id)!.status).toBe(PmOutboxStatus.CANCELLED);
+    });
+
+    it('a legacy needs-you card with no filing is only hidden', async () => {
+      const card = cards.add(
+        makeCard({ status: PmCardStatus.MERGED_NOT_RELEASED }),
+      );
+
+      const result = await service.dismiss(ADMIN, card.id);
+
+      expect(result.status).toBe(PmCardStatus.MERGED_NOT_RELEASED);
+      expect(result.needsYou).toBeUndefined();
+    });
+  });
+
+  describe('expiry (US-48)', () => {
+    it('expires open cards whose evidence is older than 14 days and frees their slot', async () => {
+      const old = cards.add(
+        makeCard({
+          id: 'old',
+          evidenceFreshness: new Date(clock.now - 15 * 24 * 60 * 60 * 1000),
+        }),
+      );
+      const fresh = cards.add(
+        makeCard({
+          id: 'fresh',
+          evidenceFreshness: new Date(clock.now - 2 * 24 * 60 * 60 * 1000),
+        }),
+      );
+
+      const expired = await service.expireStale(clock.date());
+
+      expect(expired).toBe(1);
+      expect(cards.get(old.id).status).toBe(PmCardStatus.EXPIRED);
+      expect(cards.get(fresh.id).status).toBe(PmCardStatus.OPEN);
+      expect(events.cardUpdated).toHaveBeenCalledWith(old.id);
+    });
+  });
+
+  describe('Revise now that cannot start (US-50)', () => {
+    it('tells the admin instead of only logging', async () => {
+      const card = cards.add(makeCard());
+      runTrigger.reviseNow.mockResolvedValue({
+        started: false,
+        reason: 'already_running',
+      });
+
+      const result = await service.feedback(ADMIN, card.id, {
+        text: 'Smaller please',
+        reviseNow: true,
+      });
+
+      expect(result.reviseNow).toMatchObject({ started: false });
+      expect(result.reviseNow!.message).toMatch(/a run is already going/);
+      expect(cards.events.some((e) => e.type === 'revise_not_started')).toBe(
+        true,
+      );
     });
   });
 });

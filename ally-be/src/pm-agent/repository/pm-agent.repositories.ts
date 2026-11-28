@@ -56,6 +56,19 @@ export class PmAgentRunRepository extends Repository<PmAgentRun> {
     return this.find({ order: { startedAt: 'DESC' }, take: limit });
   }
 
+  /**
+   * Manual runs that actually started since `since` (skipped attempts do not count): what
+   * Run now's cooldown and daily cap read (US-47).
+   */
+  listManualStartedSince(since: Date): Promise<PmAgentRun[]> {
+    return this.createQueryBuilder('run')
+      .where('run.trigger = :trigger', { trigger: 'manual' })
+      .andWhere('run.status <> :skipped', { skipped: PmRunStatus.SKIPPED })
+      .andWhere('run."startedAt" >= :since', { since })
+      .orderBy('run."startedAt"', 'DESC')
+      .getMany();
+  }
+
   findRunning(): Promise<PmAgentRun | null> {
     return this.findOne({ where: { status: PmRunStatus.RUNNING } });
   }
@@ -79,6 +92,15 @@ export class PmAgentRunRepository extends Repository<PmAgentRun> {
 export class PmAgentRunStepRepository extends Repository<PmAgentRunStep> {
   constructor(dataSource: DataSource) {
     super(PmAgentRunStep, dataSource.createEntityManager());
+  }
+
+  /** The `gate` trace rows of these runs (what passed each filter and why the rest failed). */
+  gateStepsFor(runIds: string[]): Promise<PmAgentRunStep[]> {
+    if (!runIds.length) return Promise.resolve([]);
+    return this.find({
+      where: { runId: In(runIds), kind: 'gate' },
+      order: { createdAt: 'ASC' },
+    });
   }
 
   async spendByLaneSince(
@@ -182,6 +204,24 @@ export class PmAgentOutboxRepository extends Repository<PmAgentOutbox> {
       action: PmOutboxAction.FILE_ROADMAP,
       status: PmOutboxStatus.PENDING,
     });
+  }
+
+  /** Withdraw: the card's filing will not run, so its unfinished row is cancelled. */
+  cancelOpenWith(manager: EntityManager, cardId: string): Promise<unknown> {
+    return manager
+      .createQueryBuilder()
+      .update(PmAgentOutbox)
+      .set({ status: PmOutboxStatus.CANCELLED, lockedUntil: null })
+      .where('"cardId" = :cardId', { cardId })
+      .andWhere('status IN (:...open)', {
+        open: [
+          PmOutboxStatus.PENDING,
+          PmOutboxStatus.WAITING,
+          PmOutboxStatus.RUNNING,
+          PmOutboxStatus.FAILED,
+        ],
+      })
+      .execute();
   }
 
   findForCard(cardId: string): Promise<PmAgentOutbox | null> {

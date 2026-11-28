@@ -15,13 +15,22 @@ describe("format", () => {
     expect(freshnessAge(10)?.stale).toBe(true);
     expect(freshnessAge(2)).toEqual({ label: "2 days ago", stale: false });
   });
-  it("maps statuses and the roadmap stage to the four roadmap steps", () => {
+  it("maps statuses and the stage the Roadmap shows to the five steps", () => {
     expect(stepIndex("queued")).toBe(0);
     expect(stepIndex("needs_attention")).toBe(0);
+    // The Roadmap's own words: Drafted, Planning, Building, Released.
+    expect(stepIndex("filed", "new", "submitted")).toBe(1);
+    expect(stepIndex("filed", "new", "accepted")).toBe(2);
+    expect(stepIndex("filed", "new", "planning")).toBe(2);
+    expect(stepIndex("filed", "new", "building")).toBe(3);
+    expect(stepIndex("filed", "new", "shipped")).toBe(4);
+    expect(stepIndex("released")).toBe(4);
+    // An older backend that only sends the opportunity stage still reads.
     expect(stepIndex("filed", "new")).toBe(1);
     expect(stepIndex("filed", "prioritised")).toBe(2);
-    expect(stepIndex("released")).toBe(3);
+    // Not pursued, handed off, legacy: no stepper.
     expect(stepIndex("roadmap_archived")).toBe(-1);
+    expect(stepIndex("withdrawn")).toBe(-1);
     expect(stepIndex("pr_open")).toBe(-1);
     expect(stepIndex("handed_off")).toBe(-1);
   });

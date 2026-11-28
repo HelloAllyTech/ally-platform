@@ -158,8 +158,11 @@ export const OWNER_SETTINGS_SPEC = {
   // quick checks, pass tests and side-by-side trials on its own (learners
   // never see them; decided 2026-11-12, so the old `pmAgentStartsQuickTests`
   // switch is gone, migration 1981900910000). Learner try-outs follow the
-  // autonomy policy (DebriefAutonomyService); live for everyone, Builder
-  // hand-offs and bug reports always wait for a person.
+  // autonomy policy (DebriefAutonomyService); live for everyone. Code
+  // hand-offs and bug reports NEVER start on their own: a Builder or Owner
+  // approves, and a code change is then filed as an idea on the Roadmap for
+  // the Owners to review (US-56, US-59). They are in the locked "Always asks
+  // a person" list, not a setting.
   pmAgentEnabled: { default: true, kind: 'bool', group: 'agent' },
   // What one PM agent run may spend on its own model calls, inside the
   // learning budget.

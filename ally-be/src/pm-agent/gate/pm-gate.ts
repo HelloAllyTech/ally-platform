@@ -120,6 +120,8 @@ const BLOCKING_CARD_STATUSES = new Set<string>(
         PmCardStatus.EXPIRED,
         PmCardStatus.SUPERSEDED,
         PmCardStatus.SKIPPED,
+        // A withdrawn card was taken back by a person: the idea may be proposed again (US-46).
+        PmCardStatus.WITHDRAWN,
       ].includes(status),
   ),
 );
@@ -129,8 +131,10 @@ const BLOCKING_CARD_STATUSES = new Set<string>(
  * the new-evidence rule), the whole roadmap (every stage, archived included: the agent learns
  * from the roadmap and never re-proposes it) and Bug Hunter findings; and within the batch.
  *
- * A near-duplicate of a REJECTED card passes only when it cites evidence the rejected card did
- * not (a different source/label) — the "stated new evidence delta". A revision is never a
+ * A near-duplicate of a REJECTED card (checked on its title and on its drafted roadmap entry,
+ * at a lower bar than other cards) passes only when it cites evidence from a source the
+ * rejected card did not — the "stated new evidence delta"; a different search string or date
+ * range from the same source is not new evidence (US-49). A revision is never a
  * duplicate of the card it revises.
  */
 export function dedupeGate(
@@ -174,31 +178,44 @@ export function dedupeGate(
         ],
       };
     }
+    if (item.type === 'card' && item.status === PmCardStatus.REJECTED) {
+      // Rejections are checked more loosely than other cards (US-49): on the title and rationale
+      // AND on the drafted roadmap entry, at a lower bar, so a reworded repeat does not pass.
+      const drafted = String(candidate.payload?.opportunity?.description ?? '');
+      const sameIdea =
+        similarity(text, item.text) >= PM_DEDUPE.REJECTED_THRESHOLD ||
+        (drafted.length > 0 &&
+          Boolean(item.description) &&
+          similarity(drafted, item.description!) >=
+            PM_DEDUPE.REJECTED_DESCRIPTION_THRESHOLD);
+      if (!sameIdea) continue;
+      // It may come back only on materially new evidence: a source the rejected card did not cite.
+      const before = new Set(
+        (item.evidenceKeys ?? []).map((key) => key.split('|')[0]),
+      );
+      const ids: string[] = Array.isArray(candidate.payload?.evidenceIds)
+        ? candidate.payload.evidenceIds
+        : [];
+      const delta = ids.some((id) => {
+        const ref = runEvidence.get(id);
+        return ref && !before.has(ref.source);
+      });
+      if (!delta) {
+        return {
+          pass: false,
+          reasons: [
+            `duplicate: like rejected card ${item.label}, with no new evidence from a different source`,
+          ],
+        };
+      }
+      continue;
+    }
     if (similarity(text, item.text) < threshold) continue;
     if (item.type === 'finding') {
       return {
         pass: false,
         reasons: [`duplicate: already a Bug Hunter finding (${item.label})`],
       };
-    }
-    if (item.status === PmCardStatus.REJECTED) {
-      const before = new Set(item.evidenceKeys ?? []);
-      const ids: string[] = Array.isArray(candidate.payload?.evidenceIds)
-        ? candidate.payload.evidenceIds
-        : [];
-      const delta = ids.some((id) => {
-        const ref = runEvidence.get(id);
-        return ref && !before.has(`${ref.source}|${ref.label}`);
-      });
-      if (!delta) {
-        return {
-          pass: false,
-          reasons: [
-            `duplicate: like rejected card ${item.label}, with no new evidence`,
-          ],
-        };
-      }
-      continue;
     }
     if (BLOCKING_CARD_STATUSES.has(String(item.status))) {
       return {

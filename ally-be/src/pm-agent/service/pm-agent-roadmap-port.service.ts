@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { In } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { RoadmapOpportunityRepository } from 'src/product-roadmap/repository/roadmap-opportunity.repository';
 import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
 import {
@@ -9,12 +9,26 @@ import {
   RoadmapOpportunityStage,
   RoadmapOpportunityType,
 } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
+import { landAgentIdeaInReview } from 'src/product-roadmap/util/agent-idea-review.util';
+import { pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
 
 export interface PmRoadmapOpportunityView {
   id: string;
   code: string;
   stage: RoadmapOpportunityStage;
+  /**
+   * The stage the Roadmap shows for it (submitted | accepted | planning | building | shipped |
+   * declined | closed): what the card's Tracking stepper reads, instead of the retired
+   * opportunity stages (US-20).
+   */
+  shownStage: string;
   releasedAt: Date | null;
+  /**
+   * When the change went live (the latest item release's deploy time), or null when no release
+   * has deployed. Impact checks anchor here, not on the Released click (US-53).
+   */
+  liveAt: Date | null;
   /** Soft-deleted on the roadmap. */
   deleted: boolean;
 }
@@ -46,12 +60,28 @@ export class PmAgentRoadmapPort {
     private readonly moduleRef: ModuleRef,
     private readonly opportunities: RoadmapOpportunityRepository,
     private readonly goals: RoadmapProductGoalRepository,
+    private readonly dataSource: DataSource,
   ) {}
 
   async productGoalExists(name: string): Promise<boolean> {
     return (await this.goals.findAllOrdered()).some(
       (goal) => goal.name === name,
     );
+  }
+
+  /** An idea's uuid from its uuid or code (IDEA-0012, OPP-0012, 12), or null. */
+  async findOpportunityId(idOrCode: string): Promise<string | null> {
+    const key = (idOrCode ?? '').trim();
+    if (!key || key.length > 64) return null;
+    const digits = /^(?:idea-?|opp-?)?0*(\d{1,9})$/i.exec(key)?.[1];
+    const rows: { id: string }[] = await this.dataSource.query(
+      `SELECT id FROM "roadmap_opportunities"
+        WHERE "deletedAt" IS NULL
+          AND (id::text = $1 OR ($2::text IS NOT NULL AND code ~ ('^[A-Za-z]+-0*' || $2 || '$')))
+        LIMIT 1`,
+      [key, digits ?? null],
+    );
+    return rows[0]?.id ?? null;
   }
 
   /**
@@ -104,9 +134,11 @@ export class PmAgentRoadmapPort {
 
   /**
    * File one opportunity as the Product Manager Agent. `userId` is the admin who accepted the
-   * card: it stays the row's `createdBy` for audit, while `source = pm_agent` is what the board
-   * shows as the author. Throws the roadmap's own BadRequestException when the readiness gate
-   * refuses (a stale goal, an unsized draft).
+   * card. It stays the row's `createdBy` for audit and is also stored as `acceptedBy`; the
+   * Roadmap shows the agent as author (`source = pm_agent`) and gives the accepter no author
+   * powers (US-51). The idea lands in review (`reviewState = 'pending'`, shown Drafted /
+   * Awaiting review) and the Owners are told, like a person's submit (US-11). Throws the
+   * roadmap's own BadRequestException when the readiness gate refuses.
    */
   async file(input: {
     userId: number;
@@ -148,7 +180,47 @@ export class PmAgentRoadmapPort {
         enforceReadiness: true,
       },
     );
+    await landAgentIdeaInReview(
+      { moduleRef: this.moduleRef, dataSource: this.dataSource },
+      {
+        itemId: created.id,
+        code: created.code,
+        description,
+        source: RoadmapOpportunitySource.PM_AGENT,
+        acceptedBy: input.userId,
+      },
+    );
     return { id: created.id, code: created.code };
+  }
+
+  /**
+   * A PM Agent event that needs a person's decision (new cards, a stuck card, a proposed
+   * lesson), told to the Roadmap Owners' notices (US-54). The Slack toggle this replaced was
+   * never read by anything. Best effort, never throws.
+   */
+  async notifyOwnersOfAgentEvent(
+    sourceKind: 'cards_waiting' | 'card_stuck' | 'lesson_proposed',
+    message: string,
+  ): Promise<void> {
+    try {
+      const [{ RoadmapInboxService }, { RoadmapRoleService }] =
+        await Promise.all([
+          import('../../product-planning/service/roadmap-inbox.service'),
+          import('../../product-planning/service/roadmap-role.service'),
+        ]);
+      const owners = await this.moduleRef
+        .get(RoadmapRoleService, { strict: false })
+        .owners();
+      if (!owners.length) return;
+      await this.moduleRef.get(RoadmapInboxService, { strict: false }).deliver({
+        kind: RoadmapNotificationKind.ACTIVITY,
+        directRecipientIds: owners,
+        onlyDirect: true,
+        payload: { source: 'pm_agent', sourceKind, message },
+      });
+    } catch {
+      // Best effort.
+    }
   }
 
   /** Stage, release time and deletion of filed opportunities, deleted rows included. */
@@ -156,17 +228,28 @@ export class PmAgentRoadmapPort {
     ids: string[],
   ): Promise<Map<string, PmRoadmapOpportunityView>> {
     if (!ids.length) return new Map();
-    const rows = await this.opportunities.find({
-      where: { id: In(ids) },
-      select: {
-        id: true,
-        code: true,
-        stage: true,
-        releasedAt: true,
-        deletedAt: true,
-      },
-      withDeleted: true,
-    });
+    const rows: {
+      id: string;
+      code: string;
+      stage: RoadmapOpportunityStage;
+      releasedAt: Date | null;
+      deletedAt: Date | null;
+      reviewState: string | null;
+      sessionPlanStage: string | null;
+      planningStarted: boolean | null;
+      liveAt: Date | null;
+    }[] = await this.dataSource.query(
+      `SELECT o.id, o.code, o.stage, o."releasedAt", o."deletedAt", o."reviewState",
+              s."planStage" AS "sessionPlanStage",
+              (s.plan->>'planningStarted' = 'true') AS "planningStarted",
+              (SELECT max(r."releasedAt") FROM "item_releases" r
+                WHERE r."opportunityId" = o.id AND r.state = 'live') AS "liveAt"
+         FROM "roadmap_opportunities" o
+         LEFT JOIN "builder_sessions" s
+                ON s.id = o."builderSessionId" AND s."deletedAt" IS NULL
+        WHERE o.id = ANY($1::uuid[])`,
+      [ids],
+    );
     return new Map(
       rows.map((row) => [
         row.id,
@@ -174,7 +257,14 @@ export class PmAgentRoadmapPort {
           id: row.id,
           code: row.code,
           stage: row.stage,
+          shownStage: pmRoadmapStageOf({
+            reviewState: row.reviewState,
+            opportunityStage: row.stage,
+            sessionPlanStage: row.sessionPlanStage,
+            planningStarted: row.planningStarted === true,
+          }),
           releasedAt: row.releasedAt ?? null,
+          liveAt: row.liveAt ?? null,
           deleted: Boolean(row.deletedAt),
         },
       ]),

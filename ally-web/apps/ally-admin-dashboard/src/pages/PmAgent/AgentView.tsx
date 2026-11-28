@@ -28,6 +28,7 @@ import type { PmAgentStateResponse, PmLesson, PmSettingsPatch } from "@types";
 
 import { copy } from "./copy";
 import { absoluteTime, formatPercent, formatUsd, relativeTime } from "./format";
+import { RecentRuns } from "./RecentRuns";
 import { usePmAgentControls } from "./usePmAgentControls";
 import { InfoTip } from "../../components/ally-guide/InfoTip";
 
@@ -255,17 +256,6 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
             onToggle={(v: boolean) => controls.save({ enabled: v })}
           />
           <InfoTip label={a.enabledTip} ariaLabel="About the kill switch" />
-        </div>
-        <div className="flex items-center gap-2">
-          <CarbonToggle
-            id="pm-slack"
-            labelText={a.slackNotify}
-            labelA="Off"
-            labelB="On"
-            toggled={settings.slackNotify}
-            onToggle={(v: boolean) => controls.save({ slackNotify: v })}
-          />
-          <InfoTip label={a.slackNotifyTip} ariaLabel="About Slack notifications" />
         </div>
         {hasLessons && (
           <div className="flex items-center gap-2">
@@ -675,6 +665,7 @@ const HealthSection: React.FC = () => {
           </div>
         ))}
       </dl>
+      <RecentRuns />
       {lanes.length > 0 && (
         <div>
           <h3 className="mb-1 text-sm font-semibold text-typography-800">{a.spendByLane}</h3>

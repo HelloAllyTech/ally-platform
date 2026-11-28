@@ -192,6 +192,10 @@ export interface RoadmapItemRow {
   stage: RoadmapSimpleStage;
   statusParts: RoadmapStatusParts | Record<string, unknown>;
   author: RoadmapPersonRef;
+  /** Where the idea came from: staff, consumer, pm_agent, debrief or migrated_builder_session. */
+  source?: string;
+  /** For a PM Agent idea: the admin who accepted its card. Not its author. */
+  acceptedBy?: RoadmapPersonRef;
   lead?: RoadmapPersonRef;
   votes: number;
   /** Position in the composite-score queue (1 = first); null when the idea is not ranked. */
@@ -336,6 +340,7 @@ export interface RoadmapItemsQuery {
   author?: string;
   lead?: string;
   service?: string;
+  source?: string;
   starred?: "1";
   openQuestion?: "1";
   votedByMe?: "1";

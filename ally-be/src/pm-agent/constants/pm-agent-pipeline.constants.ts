@@ -124,6 +124,15 @@ export const PM_BANDIT = {
 export const PM_DEDUPE = {
   /** Similarity at or above which two items are the same idea. */
   DUPLICATE_THRESHOLD: 0.6,
+  /**
+   * Rejected cards: a lower bar than DUPLICATE_THRESHOLD, because a rejection is a decision
+   * that should hold when the idea comes back reworded. The drafted roadmap entry is compared
+   * as well, at the roadmap-description bar's lower neighbour.
+   */
+  REJECTED_THRESHOLD: 0.45,
+  REJECTED_DESCRIPTION_THRESHOLD: 0.6,
+  /** Rejected cards compared against: effectively all of them (rejections are permanent). */
+  REJECTED_CORPUS_LIMIT: 5000,
   /** Bug findings compared against, newest first. */
   CORPUS_LIMIT: 400,
   /**

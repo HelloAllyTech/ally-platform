@@ -22,6 +22,7 @@ import {
   PmRejectReasonChip,
 } from '../enum/pm-agent.enum';
 import type { PmImpactView } from '../impact/pm-agent-impact.service';
+import type { PmRunFunnel } from '../util/pm-run-funnel.util';
 
 // ── requests ────────────────────────────────────────────────────────────────
 
@@ -189,7 +190,11 @@ export class UpdatePmAgentSettingsDto {
   @IsBoolean()
   pauseAutoBuild?: boolean;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    deprecated: true,
+    description:
+      'Ignored. The Slack notice was never built; new cards and stuck cards go to the Owners’ Roadmap notices.',
+  })
   @IsOptional()
   @IsBoolean()
   slackNotify?: boolean;
@@ -308,6 +313,8 @@ export interface PmCardResponse {
   revisedFromCardId?: string | null;
   reasonChip?: string | null;
   reason?: string | null;
+  /** Only on a feedback response whose Revise now could not start (US-50). */
+  reviseNow?: { started: false; message: string };
 }
 
 export interface PmEvidenceResponse {
@@ -366,6 +373,10 @@ export interface PmRunResponse {
   spentUsd: number;
   cardsCreated: number;
   error: string | null;
+  /** The stop reason in plain words (US-47); null while running or when there is none. */
+  stopReasonText?: string | null;
+  /** What each lane and filter did, in plain words; present on /runs, not on /state. */
+  funnel?: PmRunFunnel;
 }
 
 export interface PmStateResponse {
@@ -450,5 +461,8 @@ export interface PmTrackingResponse {
 export interface PmRunNowResponse {
   runId: string | null;
   started: boolean;
+  /** disabled | already_running | budget_exhausted | queue_full | cooldown | daily_limit | … */
   reason?: string;
+  /** For cooldown and daily_limit: when Run now may be used again (ISO). */
+  retryAt?: string;
 }

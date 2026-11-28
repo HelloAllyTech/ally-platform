@@ -564,6 +564,63 @@ describe('RoadmapItemReadService.list', () => {
     expect(await codes({ needsYou: '1' })).toEqual(['OPP-0004']);
   });
 
+  describe('agent-filed ideas (US-51)', () => {
+    const fromAgent = (n: number, source: string) =>
+      item(n, { createdBy: ME, acceptedBy: ME, source });
+
+    it('shows the PM Agent as author, names the accepter apart, and leaves them out of "Submitted by me"', async () => {
+      const { service } = build([
+        fromAgent(1, 'pm_agent'),
+        item(2, { createdBy: ME, source: 'staff' }),
+      ]);
+      const list = (await service.list(
+        ME,
+        parseItemQuery({ view: 'all' }),
+      )) as {
+        rows: {
+          code: string;
+          source: string;
+          author: { name: string };
+          acceptedBy?: { id: number };
+        }[];
+      };
+      const pm = list.rows.find((r) => r.code === 'OPP-0001')!;
+      expect(pm.source).toBe('pm_agent');
+      expect(pm.author.name).toBe('Product Manager Agent');
+      expect(pm.acceptedBy?.id).toBe(ME);
+      const mine = (await service.list(
+        ME,
+        parseItemQuery({ view: 'all', wroteByMe: '1' }),
+      )) as { rows: { code: string }[] };
+      expect(mine.rows.map((r) => r.code)).toEqual(['OPP-0002']);
+    });
+
+    it('does not make the accepter its author on the idea page, and filters by source', async () => {
+      const { service } = build([
+        fromAgent(1, 'pm_agent'),
+        fromAgent(3, 'debrief'),
+        item(2),
+      ]);
+      const detail = await service.detail(ME, 'OPP-0001');
+      expect(detail.author.name).toBe('Product Manager Agent');
+      expect(detail.can.edit).toBeFalsy();
+      const debrief = (await service.detail(ME, 'OPP-0003')) as {
+        author: { name: string };
+      };
+      expect(debrief.author.name).toBe('Debrief agent');
+      const codes = async (source: string) =>
+        (
+          (await service.list(ME, parseItemQuery({ view: 'all', source }))) as {
+            rows: { code: string }[];
+          }
+        ).rows.map((r) => r.code);
+      expect(await codes('pm_agent')).toEqual(['OPP-0001']);
+      expect(await codes('debrief,pm_agent')).toEqual(
+        expect.arrayContaining(['OPP-0001', 'OPP-0003']),
+      );
+    });
+  });
+
   it('marks a row unread only when something happened since it was opened', async () => {
     const seenThenChanged = item(
       1,

@@ -315,12 +315,9 @@ function tools(opts: {
     ),
     writeEvidence: jest.fn(async () => undefined),
     challengerOptions: jest.fn(async () => ({})),
-    // V2_AUTONOMY A8: hand-offs start on their own.
-    autoStartHandoff: jest.fn(async () => ({
-      started: true,
-      stage: 'builder',
-      id: 'session-1',
-    })),
+    // US-56: the roadmap's duplicate check; none by default.
+    handoffGoal: jest.fn(async () => 'Activation'),
+    roadmapDuplicates: jest.fn(async () => [] as any[]),
   };
   const reviews = {
     linkIdea: jest.fn(async () => 1),
@@ -621,10 +618,10 @@ describe('the Debrief PM agent’s gateway tools enforce the rules', () => {
       expected_effect: 'read_through up by 0.05',
       acceptance_checks: ['Console shows card order per language'],
     });
-    expect(out).toMatchObject({ ok: true, quotes_removed: 2, started: true });
-    // A8: nobody approves it; Builder starts and the PR waits for an engineer.
-    expect(pm.autoStartHandoff).toHaveBeenCalledWith(IDEA);
-    expect(String(out.waiting_for)).toMatch(/engineer to merge/);
+    expect(out).toMatchObject({ ok: true, quotes_removed: 2, started: false });
+    // US-59: nothing starts on its own; a Builder or Owner approves, and it is filed on the Roadmap.
+    expect(String(out.waiting_for)).toMatch(/Builder or Owner to approve/);
+    expect(String(out.waiting_for)).toMatch(/No code work starts/);
     const [, , key, value] = [
       null,
       null,
@@ -635,6 +632,25 @@ describe('the Debrief PM agent’s gateway tools enforce the rules', () => {
     expect(
       builderHandoffText({ id: IDEA, text: 't', evidence: { handoff: value } }),
     ).not.toMatch(/calm down/);
+
+    const dup = tools({
+      idea,
+      queries: {
+        'SELECT c.body, c."quotedText"': [],
+      },
+    });
+    (dup.pm as any).roadmapDuplicates.mockResolvedValue([
+      { id: 'o1', code: 'OPP-0042', reason: 'same voice-note tool' },
+    ]);
+    const refused = await dup.svc.call('builder_handoff', CLAIMS, {
+      idea_id: IDEA,
+      problem: 'The Analyst cannot read the post-session voice-note at all.',
+      evidence_summary: '9 reviewer comments this month name it.',
+      expected_effect: 'Fewer missed-moment comments overall',
+      acceptance_checks: ['The tool is read-only'],
+    });
+    expect(refused.refused).toMatch(/OPP-0042/);
+    expect(dup.pm.writeEvidence).not.toHaveBeenCalled();
 
     const wrong = tools({ idea: { ...idea, change: { route: 'C' } } });
     expect(

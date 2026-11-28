@@ -405,6 +405,14 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   updatedBy!: number;
 
   /**
+   * The admin who accepted a PM Agent card into this idea. Stored apart from `createdBy` so the
+   * accepter is not read as the author: for a `pm_agent` row the read model shows the agent as
+   * author and gives `acceptedBy` no author powers. Null on every other row.
+   */
+  @Column({ type: 'int', nullable: true })
+  acceptedBy?: number | null;
+
+  /**
    * Soft delete. This is why deleting an opportunity MUST also delete it from Weaviate:
    * Postgres reads filter on deletedAt IS NULL, the vector index has no idea, and a missed
    * delete means duplicate-detection proposes a deleted opportunity forever.

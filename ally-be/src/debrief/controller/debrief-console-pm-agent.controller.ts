@@ -170,7 +170,7 @@ export class DebriefConsolePmAgentController {
   @DebriefAct('pmAgent')
   @ApiOperation({
     summary:
-      'Approve an idea: route A starts its canary or promotes it; B opens a Builder session; C files a bug for Bug Hunter; D marks the question answered',
+      'Approve an idea: route A starts its canary or promotes it; B (Builder or Owner role) files it on the Roadmap as an idea in review, after a duplicate check; C (Builder or Owner role) files a bug for Bug Hunter; D marks the question answered',
   })
   async approve(
     @Param('id', ParseUUIDPipe) id: string,
@@ -182,9 +182,9 @@ export class DebriefConsolePmAgentController {
     if (idea.change?.budgetOnly) {
       await requireOwnerFor(this.view, req.user.id, { budgets: true });
     }
-    return this.pmAgent.approve(id, req.user.id, body?.reason, {
-      answerer: body?.answerer,
-    });
+    // `body.answerer` (a Builder interview option) is accepted and ignored: a hand-off no
+    // longer opens a Builder session.
+    return this.pmAgent.approve(id, req.user.id, body?.reason);
   }
 
   @Get('pm-agent/ideas/:id/builder')

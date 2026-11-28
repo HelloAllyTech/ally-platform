@@ -262,8 +262,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           }).unwrap(),
         {
           announcement: copy.announce.feedback(card.title),
-          onSuccess: () => {
-            toast.success(reviseNow ? copy.feedbackSentNow : copy.feedbackSent);
+          onSuccess: result => {
+            // Revise now that could not start is told, not hidden: the feedback is saved and
+            // waits for the next run.
+            const refused = (result as { reviseNow?: { started: boolean; message: string } })
+              ?.reviseNow;
+            if (reviseNow && refused && refused.started === false) toast.message(refused.message);
+            else toast.success(reviseNow ? copy.feedbackSentNow : copy.feedbackSent);
             setDrafts(prev => {
               const next = { ...prev };
               delete next[card.id];

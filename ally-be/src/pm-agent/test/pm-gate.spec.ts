@@ -225,6 +225,50 @@ describe('gate layer 2 — dedupe', () => {
     expect(dedupeGate(withNew, rejected, evidence).pass).toBe(true);
   });
 
+  it('a rejected idea reworded, with another search string from the SAME source, is still rejected (US-49)', () => {
+    const rejected = corpus([
+      {
+        text: same,
+        status: PmCardStatus.REJECTED,
+        // Same source, a different label than E1's: used to count as new evidence.
+        evidenceKeys: ['analytics|Analytics: learnerActivation (90d)'],
+      },
+    ]);
+    expect(dedupeGate(rec(), rejected, evidence).reasons.join()).toContain(
+      'no new evidence from a different source',
+    );
+  });
+
+  it('a rejected idea is also matched on its drafted roadmap entry, at a lower bar (US-49)', () => {
+    const candidate = rec();
+    const rejected = corpus([
+      {
+        // A title that shares little with the candidate's…
+        text: 'Something else entirely',
+        // …but the same drafted entry.
+        description: candidate.payload.opportunity.description,
+        status: PmCardStatus.REJECTED,
+        evidenceKeys: ['analytics|x'],
+      },
+    ]);
+    expect(dedupeGate(candidate, rejected, evidence).pass).toBe(false);
+  });
+
+  it('a withdrawn card does not block its idea (US-46)', () => {
+    for (const status of [PmCardStatus.WITHDRAWN, PmCardStatus.EXPIRED]) {
+      expect(
+        dedupeGate(rec(), corpus([{ text: same, status }]), evidence).pass,
+      ).toBe(true);
+    }
+    expect(
+      dedupeGate(
+        rec(),
+        corpus([{ text: same, status: PmCardStatus.NEEDS_ATTENTION }]),
+        evidence,
+      ).pass,
+    ).toBe(false);
+  });
+
   it('drops what the roadmap or Bug Hunter already has', () => {
     expect(
       dedupeGate(

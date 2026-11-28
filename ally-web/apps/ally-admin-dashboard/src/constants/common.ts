@@ -888,6 +888,7 @@ export const ApiEndpoints = {
     LESSONS_RUN: "/v1/pm-agent/lessons/run",
     HISTORY: "/v1/pm-agent/history",
     HEALTH: "/v1/pm-agent/health",
+    IDEA_CARD: (code: string) => `/v1/pm-agent/ideas/${encodeURIComponent(code)}/card`,
   },
   // Bug Hunter v2 (bug-hunter/ at the repo root): suggested fixes, escalations and the
   // two-part verdict that teaches it. Separate from the old Bug Hunter's endpoints.

@@ -19,6 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
+import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import {
   AcceptCardDto,
@@ -40,12 +41,23 @@ import {
   UpdateMemoryDto,
   UpdatePmAgentSettingsDto,
 } from '../dto/pm-agent.dto';
+import type { PmImpactView } from '../impact/pm-agent-impact.service';
+import { PmAgentAccessService } from '../service/pm-agent-access.service';
 import { PmAgentCardService } from '../service/pm-agent-card.service';
 import { PmAgentMemoryService } from '../service/pm-agent-memory.service';
 import { PmAgentSettingsService } from '../service/pm-agent-settings.service';
 import { PmAgentStateService } from '../service/pm-agent-state.service';
 
 type AuthedRequest = { user: { id: number } };
+
+/** What the idea page reads of the card behind an idea. */
+interface IdeaPmCardResponse {
+  id: string;
+  title: string;
+  status: string;
+  createdAt: string;
+  impact: PmImpactView | null;
+}
 
 const CONFLICT = {
   status: 409,
@@ -69,6 +81,7 @@ export class PmAgentController {
     private readonly stateService: PmAgentStateService,
     private readonly settingsService: PmAgentSettingsService,
     private readonly memoryService: PmAgentMemoryService,
+    private readonly access: PmAgentAccessService,
   ) {}
 
   @Get('state')
@@ -78,7 +91,8 @@ export class PmAgentController {
     description:
       '`agentState` is derived: disabled > running > budget_exhausted > queue_full > paused > idle. The UI polls this every 30 s as the socket fallback.',
   })
-  getState(): Promise<PmStateResponse> {
+  async getState(@Req() req: AuthedRequest): Promise<PmStateResponse> {
+    await this.access.assertRead(req.user.id);
     return this.stateService.getState();
   }
 
@@ -89,18 +103,22 @@ export class PmAgentController {
     description:
       'Default: the review queue (open + needs-you). Ordered needs-you first, then questions, then recommendations by rank.',
   })
-  listCards(
+  async listCards(
     @Query() query: ListCardsQueryDto,
+    @Req() req: AuthedRequest,
   ): Promise<{ cards: PmCardResponse[] }> {
+    await this.access.assertRead(req.user.id);
     return this.cardService.list(query);
   }
 
   @Get('cards/:id')
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'One card with its evidence and audit events' })
-  getCard(
+  async getCard(
     @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
   ): Promise<PmCardDetailResponse> {
+    await this.access.assertRead(req.user.id);
     return this.cardService.getDetail(id);
   }
 
@@ -114,11 +132,12 @@ export class PmAgentController {
   })
   @ApiResponse(CONFLICT)
   @ApiResponse(INVALID)
-  accept(
+  async accept(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AcceptCardDto,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.accept(req.user.id, id, body);
   }
 
@@ -127,10 +146,11 @@ export class PmAgentController {
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Undo an accept within the 10 s window' })
   @ApiResponse(CONFLICT)
-  undo(
+  async undo(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.undo(req.user.id, id);
   }
 
@@ -139,11 +159,12 @@ export class PmAgentController {
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Reject a card (reason optional)' })
   @ApiResponse(CONFLICT)
-  reject(
+  async reject(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RejectCardDto,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.reject(req.user.id, id, body);
   }
 
@@ -152,11 +173,12 @@ export class PmAgentController {
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Add or replace a reject reason within 30 s' })
   @ApiResponse(CONFLICT)
-  reason(
+  async reason(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RejectCardDto,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.setReason(req.user.id, id, body);
   }
 
@@ -167,11 +189,12 @@ export class PmAgentController {
     summary: 'Close a card with feedback; a revised card replaces it',
   })
   @ApiResponse(CONFLICT)
-  feedback(
+  async feedback(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: FeedbackCardDto,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.feedback(req.user.id, id, body);
   }
 
@@ -181,11 +204,12 @@ export class PmAgentController {
   @ApiOperation({ summary: 'Answer a question (writes a memory fact)' })
   @ApiResponse(CONFLICT)
   @ApiResponse(INVALID)
-  answer(
+  async answer(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AnswerCardDto,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.answer(req.user.id, id, body);
   }
 
@@ -195,10 +219,11 @@ export class PmAgentController {
   @ApiOperation({ summary: 'Skip a question (not re-asked for 14 days)' })
   @ApiResponse(CONFLICT)
   @ApiResponse(INVALID)
-  skip(
+  async skip(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.skip(req.user.id, id);
   }
 
@@ -207,10 +232,11 @@ export class PmAgentController {
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Retry filing a needs-attention card' })
   @ApiResponse(CONFLICT)
-  retry(
+  async retry(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.retry(req.user.id, id);
   }
 
@@ -222,10 +248,11 @@ export class PmAgentController {
       'File a card the roadmap duplicate check stopped, over that check (every other check still runs)',
   })
   @ApiResponse(CONFLICT)
-  fileAnyway(
+  async fileAnyway(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.fileAnyway(req.user.id, id);
   }
 
@@ -234,17 +261,49 @@ export class PmAgentController {
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Take a needs-you item off the list' })
   @ApiResponse(CONFLICT)
-  dismiss(
+  async dismiss(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ): Promise<PmCardResponse> {
+    await this.access.assertReview(req.user.id);
     return this.cardService.dismiss(req.user.id, id);
+  }
+
+  /**
+   * The PM Agent card an idea came from, with its impact verdict, for the idea page (US-51).
+   * Gated by the Roadmap, not by the `pm_agent` toggle: anyone who can read the idea can see
+   * how it performed. Only a card's summary-level fields are returned.
+   */
+  @Get('ideas/:code/card')
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, {
+    permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP],
+  })
+  @ApiOperation({
+    summary: 'The PM Agent card behind a Roadmap idea (null when none)',
+  })
+  async cardForIdea(
+    @Param('code') code: string,
+    @Req() req: AuthedRequest,
+  ): Promise<{ card: IdeaPmCardResponse | null }> {
+    await this.access.assertRead(req.user.id);
+    const card = await this.cardService.forIdea(code);
+    if (!card) return { card: null };
+    return {
+      card: {
+        id: card.id,
+        title: card.title,
+        status: card.status,
+        createdAt: card.createdAt,
+        impact: card.delivery?.impact ?? null,
+      },
+    };
   }
 
   @Get('tracking')
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Accepted work, grouped, with delivery' })
-  tracking(): Promise<PmTrackingResponse> {
+  async tracking(@Req() req: AuthedRequest): Promise<PmTrackingResponse> {
+    await this.access.assertRead(req.user.id);
     return this.stateService.tracking();
   }
 
@@ -256,21 +315,27 @@ export class PmAgentController {
     description:
       'Respects the kill switch, budget and queue cap. `started: false` with a `reason` is a normal answer.',
   })
-  runNow(@Req() req: AuthedRequest): Promise<PmRunNowResponse> {
+  async runNow(@Req() req: AuthedRequest): Promise<PmRunNowResponse> {
+    await this.access.assertConfigure(req.user.id);
     return this.stateService.runNow(req.user.id);
   }
 
   @Get('runs')
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Recent runs' })
-  runs(@Query() query: LimitQueryDto): Promise<{ runs: PmRunResponse[] }> {
+  async runs(
+    @Req() req: AuthedRequest,
+    @Query() query: LimitQueryDto,
+  ): Promise<{ runs: PmRunResponse[] }> {
+    await this.access.assertRead(req.user.id);
     return this.stateService.listRuns(query.limit ?? 20);
   }
 
   @Get('settings')
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Settings' })
-  getSettings(): Promise<PmSettingsResponse> {
+  async getSettings(@Req() req: AuthedRequest): Promise<PmSettingsResponse> {
+    await this.access.assertRead(req.user.id);
     return this.settingsService.getResponse();
   }
 
@@ -281,31 +346,34 @@ export class PmAgentController {
     description:
       'queueCap 1..10, runHourIst 0..23, monthlyBudgetUsd >= 0. autoBuildPaused=false resumes after the circuit breaker.',
   })
-  updateSettings(
+  async updateSettings(
     @Body() body: UpdatePmAgentSettingsDto,
     @Req() req: AuthedRequest,
   ): Promise<PmSettingsResponse> {
+    await this.access.assertConfigure(req.user.id);
     return this.settingsService.update(req.user.id, body);
   }
 
   @Get('memory')
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Memory facts and lessons' })
-  memory(): Promise<{
+  async memory(@Req() req: AuthedRequest): Promise<{
     facts: PmMemoryResponse[];
     lessons: PmLessonResponse[];
   }> {
+    await this.access.assertRead(req.user.id);
     return this.memoryService.list();
   }
 
   @Patch('memory/:id')
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Edit or (de)activate a memory item' })
-  updateMemory(
+  async updateMemory(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateMemoryDto,
     @Req() req: AuthedRequest,
   ): Promise<PmMemoryResponse | PmLessonResponse> {
+    await this.access.assertConfigure(req.user.id);
     return this.memoryService.update(req.user.id, id, body);
   }
 
@@ -314,10 +382,11 @@ export class PmAgentController {
   @ApiOperation({
     summary: 'Delete a memory item (a lesson is marked removed, not deleted)',
   })
-  deleteMemory(
+  async deleteMemory(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ): Promise<PmMemoryResponse | PmLessonResponse> {
+    await this.access.assertConfigure(req.user.id);
     return this.memoryService.remove(id, req.user?.id ?? null);
   }
 
@@ -326,14 +395,19 @@ export class PmAgentController {
   @ApiOperation({
     summary: 'Decided cards: rejected, feedback, answered, skipped, expired',
   })
-  history(@Query() query: LimitQueryDto): Promise<{ cards: PmCardResponse[] }> {
+  async history(
+    @Req() req: AuthedRequest,
+    @Query() query: LimitQueryDto,
+  ): Promise<{ cards: PmCardResponse[] }> {
+    await this.access.assertRead(req.user.id);
     return this.stateService.history(query.limit ?? 50);
   }
 
   @Get('health')
   @RequireFeatureToggle(FeatureToggleKey.PM_AGENT)
   @ApiOperation({ summary: 'Accept rate, shipped rate, cost, spend by lane' })
-  health(): Promise<PmHealthResponse> {
+  async health(@Req() req: AuthedRequest): Promise<PmHealthResponse> {
+    await this.access.assertRead(req.user.id);
     return this.stateService.health();
   }
 }

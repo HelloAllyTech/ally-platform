@@ -34,6 +34,7 @@ type FilterDropdownState = Record<string, string[]>;
 
 const STAGE_OPTIONS = ["backlog", "being_built", "shipped", "declined"];
 const SERVICE_OPTIONS = ["be", "ai", "learn", "frontend", "mobile"];
+const SOURCE_OPTIONS = ["staff", "pm_agent", "debrief"];
 
 /** The next 6 and the last 6 months, newest first, as YYYY-MM. */
 export const monthOptions = (now: Date = new Date()): { value: string; label: string }[] => {
@@ -106,6 +107,11 @@ export const useFilterOptions = (
         id: "service",
         label: f.service,
         options: SERVICE_OPTIONS.map(v => ({ value: v, label: f.services[v] })),
+      },
+      {
+        id: "source",
+        label: f.source,
+        options: SOURCE_OPTIONS.map(v => ({ value: v, label: f.sources[v] })),
       },
       {
         id: "flags",
@@ -182,6 +188,7 @@ export const chipText = (chip: FilterChip, labels: FilterOptions["labels"]): str
         author: f.author,
         lead: f.lead,
         service: f.service,
+        source: f.source,
         month: f.month,
       }[chip.key];
       const value = labels[chip.key]?.[chip.value ?? ""] ?? chip.value ?? "";

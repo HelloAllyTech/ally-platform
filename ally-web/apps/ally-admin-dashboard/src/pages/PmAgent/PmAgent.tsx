@@ -55,9 +55,7 @@ export const PmAgentFeed: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {state && (
-            <span className="text-sm text-typography-700">
-              {copy.today(Math.max(0, open - needsYou), needsYou)}
-            </span>
+            <span className="text-sm text-typography-700">{copy.today(open, needsYou)}</span>
           )}
           <Button
             kind="tertiary"

@@ -424,13 +424,16 @@ export class RoadmapInboxService {
     if (!itemId) return facts;
 
     const [row] = await this.dataSource.query(
-      `SELECT o."createdBy" AS "authorUserId", s."leadUserId" AS "leadUserId",
+      `SELECT CASE WHEN o.source IN ('pm_agent', 'debrief') THEN NULL ELSE o."createdBy" END AS "authorUserId",
+              s."leadUserId" AS "leadUserId",
               s.plan->>'planningStartedBy' AS "plannerUserId"
          FROM "roadmap_opportunities" o
          LEFT JOIN "builder_sessions" s ON s.id = o."builderSessionId"
         WHERE o.id = $1`,
       [itemId],
     );
+    // A PM Agent idea has no human author: the admin who accepted its card is not told, or
+    // set to follow it, as one (US-51).
     facts.authorUserId = row?.authorUserId ?? null;
     facts.leadUserId = row?.leadUserId ?? null;
     facts.plannerUserId =

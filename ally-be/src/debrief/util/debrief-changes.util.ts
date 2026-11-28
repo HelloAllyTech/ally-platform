@@ -681,3 +681,39 @@ export function kindKeyOf(kind: string): DebriefChange['kindKey'] {
 export function languagesInWords(langs: string[] | null): string {
   return langs?.length ? langs.map(languageName).join(', ') : 'every language';
 }
+
+/** Why a hand-off needs a person (US-58). */
+export interface HandoffNeed {
+  kind: 'waiting' | 'failed';
+  why: string;
+}
+
+/**
+ * A needs-code or defect hand-off that needs a person: waiting for a Builder or Owner to
+ * approve it, or approved but its filing failed (`handoff.lastError`). Null for anything else.
+ * Pure.
+ */
+export function handoffNeed(idea: {
+  status?: string;
+  change?: Record<string, any> | null;
+  evidence?: Record<string, any> | null;
+}): HandoffNeed | null {
+  const kind = idea.change?.ideaKind;
+  if (kind !== 'needs_code' && kind !== 'defect') return null;
+  if (idea.status !== 'proposed' || idea.evidence?.stopped) return null;
+  const h = idea.evidence?.handoff;
+  if (h?.status !== 'waiting') return null;
+  if (h.lastError?.message) {
+    return {
+      kind: 'failed',
+      why: `Filing this hand-off failed: ${String(h.lastError.message).slice(0, 200)}`,
+    };
+  }
+  return {
+    kind: 'waiting',
+    why:
+      kind === 'needs_code'
+        ? 'It needs code. A Builder or Owner approves it, and it goes to the Roadmap for review.'
+        : 'It is a defect. A Builder or Owner approves it, and it is filed for Bug Hunter.',
+  };
+}

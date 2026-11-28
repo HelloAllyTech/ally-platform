@@ -20,10 +20,15 @@ import {
 } from '../dto/pm-agent.dto';
 import { PmAgentCardRepository } from '../repository/pm-agent-card.repository';
 import {
+  PM_MANUAL_RUN_COOLDOWN_MS,
+  PM_MANUAL_RUN_DAILY_CAP,
+} from '../constants/pm-agent.constants';
+import { buildRunFunnel, plainStopReason } from '../util/pm-run-funnel.util';
+import {
   PmAgentRunRepository,
   PmAgentRunStepRepository,
 } from '../repository/pm-agent.repositories';
-import { nextRunAt } from '../util/ist.util';
+import { istDayStart, nextRunAt } from '../util/ist.util';
 import { PmAgentBudgetService } from './pm-agent-budget.service';
 import { PmAgentPresenterService } from './pm-agent-presenter.service';
 import {
@@ -116,7 +121,7 @@ export class PmAgentStateService {
     });
     const stopReason =
       agentState === PmAgentState.IDLE && last?.stopReason
-        ? last.stopReason
+        ? (plainStopReason(last.stopReason) ?? last.stopReason)
         : STOP_REASON_TEXT[agentState];
     return {
       agentState,
@@ -136,9 +141,46 @@ export class PmAgentStateService {
     };
   }
 
+  /** Recent runs, each with its funnel in plain words (US-47). */
   async listRuns(limit = 20): Promise<{ runs: PmRunResponse[] }> {
     const runs = await this.runs.listRecent(limit);
-    return { runs: runs.map(PmAgentStateService.runResponse) };
+    const gates = await this.runSteps.gateStepsFor(runs.map((run) => run.id));
+    return {
+      runs: runs.map((run) => ({
+        ...PmAgentStateService.runResponse(run),
+        funnel: buildRunFunnel(
+          run,
+          gates.filter((step) => step.runId === run.id),
+        ),
+      })),
+    };
+  }
+
+  /**
+   * Run now's limits (US-47): one manual run at a time apart by the cooldown, and a daily cap.
+   * 13 of 16 empty prod runs were manual clicks, and ~20 clicks could spend the whole month.
+   * Pure over the day's manual runs, newest first.
+   */
+  static manualRunLimit(
+    manualToday: { startedAt: Date | string }[],
+    now: Date,
+  ): { reason: 'cooldown' | 'daily_limit'; retryAt: Date } | null {
+    if (manualToday.length >= PM_MANUAL_RUN_DAILY_CAP) {
+      return {
+        reason: 'daily_limit',
+        retryAt: new Date(istDayStart(now).getTime() + 24 * 60 * 60 * 1000),
+      };
+    }
+    const last = manualToday[0];
+    if (last) {
+      const retryAt = new Date(
+        new Date(last.startedAt).getTime() + PM_MANUAL_RUN_COOLDOWN_MS,
+      );
+      if (retryAt.getTime() > now.getTime()) {
+        return { reason: 'cooldown', retryAt };
+      }
+    }
+    return null;
   }
 
   /**
@@ -158,6 +200,19 @@ export class PmAgentStateService {
     }
     if (state.agentState === PmAgentState.QUEUE_FULL) {
       return { runId: null, started: false, reason: 'queue_full' };
+    }
+    const now = new Date();
+    const limit = PmAgentStateService.manualRunLimit(
+      await this.runs.listManualStartedSince(istDayStart(now)),
+      now,
+    );
+    if (limit) {
+      return {
+        runId: null,
+        started: false,
+        reason: limit.reason,
+        retryAt: limit.retryAt.toISOString(),
+      };
     }
     return this.runTrigger.runNow(userId);
   }
@@ -284,6 +339,7 @@ export class PmAgentStateService {
       spentUsd: Number(run.spentUsd ?? 0),
       cardsCreated: run.cardsCreated ?? 0,
       error: run.error ?? null,
+      stopReasonText: plainStopReason(run.stopReason ?? null),
     };
   }
 }
