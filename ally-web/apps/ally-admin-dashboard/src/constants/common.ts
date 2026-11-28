@@ -529,6 +529,15 @@ export const ApiEndpoints = {
     CLOSE_READINESS: (code: string) =>
       `/v1/roadmap/items/${encodeURIComponent(code)}/close-readiness`,
     PLAN_MESSAGE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/plan-message`,
+    PLAN_STATE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/plan-state`,
+    ITEM_CHECKS_RUN: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/checks/run`,
+    ITEM_FINDING: (code: string, kind: string, findingId: string) =>
+      `/v1/roadmap/items/${encodeURIComponent(code)}/checks/${encodeURIComponent(kind)}/findings/${encodeURIComponent(findingId)}`,
+    SUCCESS_MEASURE: (code: string) =>
+      `/v1/roadmap/items/${encodeURIComponent(code)}/success-measure`,
+    CEILING: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/ceiling`,
+    TAKE_OVER_PLANNING: (code: string) =>
+      `/v1/roadmap/items/${encodeURIComponent(code)}/take-over-planning`,
     PLAN_CHECKS_RUN: (sessionId: string) =>
       `/v1/product-roadmap/plans/${encodeURIComponent(sessionId)}/checks/run`,
     BUILD_MODE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/build-mode`,

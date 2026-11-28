@@ -197,6 +197,59 @@ describe("controls follow can{} — absent, never greyed out (§4.0 #14)", () =>
   });
 });
 
+describe("primaryActionFor follows the plan (US-28)", () => {
+  const parts = (over: Record<string, unknown>) => ({
+    stage: "planning" as const,
+    step: "prd" as const,
+    leadUserId: null,
+    prdPercent: 40,
+    openQuestions: 0,
+    designAwaitingApproval: false,
+    planClosed: null,
+    ...over,
+  });
+  const unled = { shownStage: "planning" as const, lead: undefined };
+  const owner = { closePlan: true, workPlan: true, approveDesign: true, pickLead: false };
+
+  it("reads Continue planning, then Approve design, then Plan is ready", () => {
+    expect(primaryActionFor(detail(owner, { ...unled, statusParts: parts({}) as never }))).toBe(
+      "continuePlanning",
+    );
+    expect(
+      primaryActionFor(
+        detail(owner, {
+          ...unled,
+          statusParts: parts({ step: "design", designAwaitingApproval: true }) as never,
+        }),
+      ),
+    ).toBe("approveDesign");
+    expect(
+      primaryActionFor(detail(owner, { ...unled, statusParts: parts({ step: "ready" }) as never })),
+    ).toBe("closePlan");
+  });
+
+  it("never offers Pick a builder before the plan is ready, and only it after", () => {
+    expect(
+      primaryActionFor(
+        detail(
+          { ...owner, closePlan: false, pickLead: true },
+          {
+            ...unled,
+            statusParts: parts({
+              planClosed: { byUserId: 1, at: "2026-11-18T10:00:00Z" },
+            }) as never,
+          },
+        ),
+      ),
+    ).toBe("pickLead");
+  });
+
+  it("labels Plan is ready with the new wording", () => {
+    expect(en.roadmapV2.session.closePlan).toBe("Plan is ready");
+    expect(en.roadmapV2.actions.continuePlanning).toBe("Continue planning");
+  });
+});
+
 describe("primaryActionFor", () => {
   it("picks one action by stage and can{}, in the lifecycle's order", () => {
     // An Owner plans first: Start planning accepts an idea still waiting.

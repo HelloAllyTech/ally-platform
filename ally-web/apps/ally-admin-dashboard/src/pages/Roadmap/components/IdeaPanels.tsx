@@ -12,6 +12,7 @@ import { CodeText } from "./CodeChip";
 import { ShipActions } from "./ReleaseDialog";
 import { usePlanPrdHandlers } from "./usePlanPrdHandlers";
 import { IdeaAgentFindingsForItem } from "../drafts/IdeaAgentFindings";
+import { PlanPanel } from "../session/PlanPanel";
 import { SimilarLine } from "../triage/TriageSummary";
 import { IdeaPanelTab, shortDate, usd } from "../utils/copy";
 import { outcomeLine } from "../utils/delight";
@@ -156,10 +157,17 @@ export const PrdPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSess
   if (!item.sessionId || !session?.prd || !session.readiness) {
     return <p className="text-sm text-typography-secondary">{copy.prdNone}</p>;
   }
-  // The planner (an Owner, or the assigned builder) edits it here while planning; everyone else reads.
-  const works = !!item.can?.workPlan;
+  // The planner who can write through the session (an Owner, or the assigned builder) edits it
+  // here while planning (US-27: `editPrd`); everyone else, an author holding the interview
+  // included, reads it and works the plan through the agent, the checks and the measure.
+  const works = !!item.can?.editPrd;
   return (
     <ErrorBoundary variant="panel">
+      {item.shownStage === "planning" && (
+        <div className="mb-4">
+          <PlanPanel item={item} />
+        </div>
+      )}
       <PrdDocPanel
         prd={session.prd}
         readiness={session.readiness}
@@ -194,7 +202,7 @@ export const DesignPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderS
             prdReady={!!session.readiness?.ready}
             // Drafting (the planner) and approving (the lead or an Owner); for everyone else the
             // buttons are absent.
-            readOnly={!item.can?.approveDesign && !item.can?.workPlan}
+            readOnly={!item.can?.approveDesign && !item.can?.editPrd}
           />
         </ErrorBoundary>
       ) : (

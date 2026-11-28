@@ -85,7 +85,11 @@ export type RoadmapCapability =
    * Audit 2026-11-19: an Owner (or the assigned builder) works the plan from the idea page while it
    * is being planned: messages the plan agent, edits the PRD, dismisses findings, drafts the design.
    */
-  | "workPlan";
+  | "workPlan"
+  /** US-27: edit the PRD and draft the design in place (an Owner, or the assigned builder). */
+  | "editPrd"
+  /** US-27: an Owner takes over a plan interview someone else holds. */
+  | "takeOverPlanning";
 
 /** How the assigned builder builds it. */
 export type RoadmapBuildMode = "builder_agent" | "outside";

@@ -38,6 +38,15 @@ export const IdeaFlowAction: React.FC<{ item: RoadmapItemDetail; fullWidth?: boo
   fullWidth,
 }) => {
   const action = primaryActionFor(item);
+  if (action === "continuePlanning") {
+    // US-28: Plan is ready stays reachable beside it for an Owner (with a reason, while open).
+    return (
+      <OwnerStep item={item} fullWidth={fullWidth}>
+        {item.can?.closePlan && <PlanClosedButton item={item} closed secondary />}
+        <ContinuePlanningButton item={item} fullWidth={fullWidth} />
+      </OwnerStep>
+    );
+  }
   if (action === "startPlanning" || action === "closePlan" || action === "pickLead") {
     return (
       <OwnerStep item={item} fullWidth={fullWidth}>
@@ -69,6 +78,7 @@ export const hasIdeaFlowAction = (item: RoadmapItemDetail): boolean => {
   if (
     action === "pickLead" ||
     action === "startPlanning" ||
+    action === "continuePlanning" ||
     action === "closePlan" ||
     action === "markReleased"
   ) {
@@ -155,12 +165,38 @@ const PickBuilderButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean
   );
 };
 
-/** Close plan (or, with `closed` false, Reopen plan): an Owner's call while nobody builds it. */
+/**
+ * US-28: the primary step while the plan isn't ready. Takes the planner to the plan agent's box
+ * (the composer in the conversation).
+ */
+export const ContinuePlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean }> = ({
+  item,
+  fullWidth,
+}) => (
+  <Button
+    kind="primary"
+    size={fullWidth ? "lg" : "md"}
+    className={fullWidth ? "flex-1 max-w-none" : ""}
+    onClick={() => {
+      const box = document.getElementById(`plan-composer-${item.code}`);
+      box?.scrollIntoView({ block: "center", behavior: "smooth" });
+      box?.focus();
+    }}
+  >
+    {en.roadmapV2.actions.continuePlanning}
+  </Button>
+);
+
+/**
+ * Plan is ready (the wire route is still close-plan) or, with `closed` false, Reopen plan: an
+ * Owner's call while nobody builds it. `secondary` shows it beside Continue planning (US-28).
+ */
 export const PlanClosedButton: React.FC<{
   item: RoadmapItemDetail;
   closed: boolean;
   fullWidth?: boolean;
-}> = ({ item, closed, fullWidth }) => {
+  secondary?: boolean;
+}> = ({ item, closed, fullWidth, secondary }) => {
   const copy = en.roadmapV2.session;
   const [setClosed, { isLoading }] = useSetRoadmapPlanClosedMutation();
   const breakpoint = useRoadmapBreakpoint();
@@ -177,7 +213,7 @@ export const PlanClosedButton: React.FC<{
         />
       )}
       <Button
-        kind={closed ? "primary" : "tertiary"}
+        kind={closed && !secondary ? "primary" : "tertiary"}
         size={fullWidth ? "lg" : "md"}
         className={fullWidth ? "w-full max-w-none" : ""}
         disabled={isLoading}

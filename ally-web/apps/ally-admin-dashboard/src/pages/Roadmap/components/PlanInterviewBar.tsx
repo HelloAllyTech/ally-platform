@@ -7,6 +7,7 @@ import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
+import { useTakeOverRoadmapPlanningMutation } from "../../../api/roadmapPlanning";
 import {
   useAskRoadmapOwnerToPlanMutation,
   useReleaseRoadmapPlanningMutation,
@@ -30,6 +31,7 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
   const [take, takeState] = useTakeRoadmapPlanningMutation();
   const [release, releaseState] = useReleaseRoadmapPlanningMutation();
   const [ask, askState] = useAskRoadmapOwnerToPlanMutation();
+  const [takeOver, takeOverState] = useTakeOverRoadmapPlanningMutation();
   const size = fullWidth ? "lg" : "md";
   const width = fullWidth ? "w-full max-w-none" : "";
 
@@ -111,6 +113,29 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
           {byAuthor ? copy.releaseAuthor : copy.release}
         </Button>
         {!fullWidth && help(byAuthor ? copy.releaseAuthorHelp : copy.releaseHelp)}
+      </span>
+    );
+  }
+
+  // US-27: an Owner takes over a plan someone else holds (a holder who went quiet).
+  if (can.takeOverPlanning && item.planHolder) {
+    const over = en.roadmapV2.planPanel;
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span className="text-sm text-typography-secondary">
+          {copy.heldBy(item.planHolder.name)}
+        </span>
+        <Button
+          kind="tertiary"
+          size={size}
+          disabled={takeOverState.isLoading}
+          onClick={() =>
+            run(() => takeOver(item.code).unwrap(), over.takenOver, over.takeOverFailed)
+          }
+        >
+          {over.takeOver}
+        </Button>
+        {!fullWidth && help(over.takeOverHelp)}
       </span>
     );
   }

@@ -10,6 +10,8 @@ import type { RoadmapItemDetail } from "@types";
  */
 export type PrimaryActionKind =
   | "startPlanning"
+  /** US-28: the plan isn't ready yet; takes the planner to the plan agent's box. */
+  | "continuePlanning"
   | "closePlan"
   | "pickLead"
   | "approveDesign"
@@ -35,9 +37,14 @@ export const primaryActionFor = (
       // An idea given a builder before plans closed: the Owner can still change the builder.
       return null;
     case "planning":
+      // US-28: the button follows the plan: Continue planning, then Approve design, then Plan is
+      // ready (closePlan) once the design is approved; Pick a builder after that.
       if (!item.lead) {
+        if (p.planClosed) return can.pickLead ? "pickLead" : null;
+        if (p.designAwaitingApproval && can.approveDesign) return "approveDesign";
+        if (can.closePlan && p.step === "ready") return "closePlan";
+        if (can.workPlan) return "continuePlanning";
         if (can.closePlan) return "closePlan";
-        if (p.planClosed && can.pickLead) return "pickLead";
       }
       if (p.designAwaitingApproval && can.approveDesign) return "approveDesign";
       // Build ▾ holds Build here (startBuild) and the brief (exportBrief): either one is enough,

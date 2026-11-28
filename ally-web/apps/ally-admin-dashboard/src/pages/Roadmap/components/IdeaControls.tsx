@@ -275,7 +275,11 @@ export const PrimaryAction: React.FC<{
   const action = primaryActionFor(props.item);
   // The Owner's own steps carry Decline already; beside the builder's, an Owner gets it too, up to
   // Released (lifecycle 2026-11-18).
-  const ownerStep = action === "startPlanning" || action === "closePlan" || action === "pickLead";
+  const ownerStep =
+    action === "startPlanning" ||
+    action === "continuePlanning" ||
+    action === "closePlan" ||
+    action === "pickLead";
   const decline =
     !ownerStep && !!props.item.can?.decline && !!props.item.lead ? (
       <DeclineButton item={props.item} fullWidth={props.fullWidth} />
@@ -318,6 +322,7 @@ const PrimaryActionSlot: React.FC<{
     switch (action) {
       case "pickLead":
       case "startPlanning":
+      case "continuePlanning":
       case "closePlan":
       case "markReleased":
         // Rendered by IdeaFlowAction above.
