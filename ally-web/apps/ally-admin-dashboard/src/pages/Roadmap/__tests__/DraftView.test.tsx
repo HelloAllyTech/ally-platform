@@ -574,6 +574,31 @@ describe("Submit without agent check (US-05)", () => {
   });
 });
 
+describe("Submit without agent check: the dialog says what is true", () => {
+  it("says the agent graded the draft (4 of 5) when it did, not that it hasn't", async () => {
+    mockDraft = draft(4, {
+      quality: quality(false),
+      submitWithoutAgentCheck: { allowed: true },
+    });
+    renderDraft();
+    fireEvent.click(
+      within(screen.getByRole("region", { name: en.roadmapV2.draft.checksTitle })).getByRole(
+        "button",
+        { name: en.roadmapV2.draft.submitWithoutCheck },
+      ),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en.roadmapV2.draft.submitWithoutCheckTitle,
+    });
+    expect(
+      within(dialog).getByText(en.roadmapV2.draft.submitWithoutCheckBodyGraded(4, 5)),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(en.roadmapV2.draft.submitWithoutCheckBody),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("the spend cap never strands a draft (US-06)", () => {
   it("says the allowance is used without telling anyone to fill the checks in themselves", () => {
     mockDraft = draft(3, {

@@ -303,6 +303,9 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         (total > 0 && met >= total && draft?.quality && !draft.quality.passed
           ? copy.quality.notPassedHelp
           : copy.submitLocked(met, total)));
+  // Did the idea agent grade it at all? A quality score is the server's own sign of that, and it is
+  // what Submit looks at; with none the draft was never graded, otherwise it graded but isn't ready.
+  const agentGraded = !!draft?.quality;
   const [confirmOpen, setConfirmOpen] = useState(false);
   /** The Owner's "Submit without agent check" (US-05) shares the dialog with a plainer body. */
   const [skipCheck, setSkipCheck] = useState(false);
@@ -845,7 +848,11 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           </p>
         </section>
         <p className="m-0 text-sm text-typography-primary">
-          {skipCheck ? copy.submitWithoutCheckBody : copy.submitConfirmBody}
+          {skipCheck
+            ? agentGraded
+              ? copy.submitWithoutCheckBodyGraded(met, total)
+              : copy.submitWithoutCheckBody
+            : copy.submitConfirmBody}
         </p>
       </RoadmapDialog>
 

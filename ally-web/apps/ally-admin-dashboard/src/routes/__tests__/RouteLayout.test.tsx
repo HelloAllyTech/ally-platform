@@ -15,6 +15,8 @@ const privateLayoutCalls = vi.hoisted(() => ({
     requiredPermissions?: string[];
     alsoRequiredFeatures?: string[];
   }[],
+  /** Mount order of the legacy redirect and the toggle gate (parents mount before children). */
+  mounts: [] as string[],
 }));
 vi.mock("../PrivateLayout", () => ({
   PrivateLayout: (props: {
@@ -24,6 +26,7 @@ vi.mock("../PrivateLayout", () => ({
     alsoRequiredFeatures?: string[];
   }) => {
     privateLayoutCalls.props.push(props);
+    privateLayoutCalls.mounts.push("gate");
     return <>{props.children}</>;
   },
 }));
@@ -100,7 +103,10 @@ vi.mock("@pages", () => ({
   RoadmapNewIdeaPage: () => <div>RoadmapNewIdeaPage</div>,
   RoadmapFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   // Pass-through: the redirect's own mapping is covered in pages/Roadmap/__tests__.
-  RoadmapLegacyRedirect: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  RoadmapLegacyRedirect: ({ children }: { children: React.ReactNode }) => {
+    privateLayoutCalls.mounts.push("redirect");
+    return <>{children}</>;
+  },
   RoadmapAgentPage: () => <div>RoadmapAgentPage</div>,
   RoadmapSettingsPage: () => <div>RoadmapSettingsPage</div>,
   RoadmapMeasuresPage: () => <div>RoadmapMeasuresPage</div>,
@@ -270,6 +276,19 @@ describe("RouteLayout", () => {
     window.history.pushState({}, "", ROUTES.BUILDER);
     render(<RouteLayout />);
     expect(screen.getByText("BuilderRoomPage")).toBeInTheDocument();
+  });
+
+  // An Owner without the `builder` toggle must still be redirected to Needs you: the redirect has to
+  // mount before the toggle gate, or the gate answers "This page is not accessible" first.
+  it("mounts the legacy redirect outside the builder toggle gate", () => {
+    privateLayoutCalls.mounts.length = 0;
+    window.history.pushState({}, "", ROUTES.BUILDER);
+    render(<RouteLayout />);
+    const builderMounts = privateLayoutCalls.mounts.slice(
+      privateLayoutCalls.mounts.indexOf("redirect"),
+    );
+    expect(builderMounts.slice(0, 2)).toEqual(["redirect", "gate"]);
+    expect(privateLayoutCalls.props.at(-1)?.requiredFeature).toBe(FeatureToggleKey.BUILDER);
   });
 
   it("renders mission control's full session list at /builder/sessions, not the session route", () => {

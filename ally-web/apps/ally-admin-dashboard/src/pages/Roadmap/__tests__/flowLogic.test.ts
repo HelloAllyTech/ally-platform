@@ -7,6 +7,7 @@ import type { BuilderChatMessage, BuilderServerMessage } from "@types";
 
 import { agoText, dueSoon, newlyMet } from "../drafts/draftUtils";
 import { findQuote } from "../drafts/HighlightedTextBox";
+import { agentNameForTurn } from "../components/Conversation";
 import { dictationErrorState, extensionFor, formatClock, typeInText } from "../hooks/useDictation";
 import { mentionAt, mentionedIds } from "../session/CommentBox";
 import { commentAnchors, isPlanPost, planStartFeedIndex, serverIdOf } from "../session/sessionFeed";
@@ -238,5 +239,31 @@ describe("device store (IndexedDB first, localStorage here)", () => {
     expect(key.length).toBeLessThanOrEqual(80);
     expect(isOfflineError({ status: "FETCH_ERROR" })).toBe(true);
     expect(isOfflineError({ status: 503 })).toBe(false);
+  });
+});
+
+describe("agentNameForTurn (one speaker, one name)", () => {
+  const names = en.roadmapV2.idea.agentNames;
+  const buildStartedAt = "2026-11-20T10:00:00Z";
+
+  it("keeps a Plan agent turn named Plan agent after the idea is Building", () => {
+    const turn = { index: 6, planStart: 4, at: "2026-11-19T09:00:00Z", buildStartedAt };
+    expect(agentNameForTurn("building", turn)).toBe(names.plan);
+    expect(agentNameForTurn("planning", turn)).toBe(names.plan);
+  });
+
+  it("names the idea interview, the plan interview and the build by their own phase", () => {
+    const base = { planStart: 4, buildStartedAt };
+    expect(agentNameForTurn("building", { ...base, index: 1, at: "2026-11-18T09:00:00Z" })).toBe(
+      names.idea,
+    );
+    expect(agentNameForTurn("shipped", { ...base, index: 9, at: "2026-11-21T09:00:00Z" })).toBe(
+      names.build,
+    );
+    expect(names.build).toBe("Builder agent");
+  });
+
+  it("falls back to the stage's name when the session carries no markers", () => {
+    expect(agentNameForTurn("planning", { index: 0, planStart: -1 })).toBe(names.plan);
   });
 });

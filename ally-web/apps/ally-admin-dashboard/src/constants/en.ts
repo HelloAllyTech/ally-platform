@@ -9716,7 +9716,7 @@ export const en = {
         allIdeas: "All ideas",
         idea: "this idea",
         bugs: "Bugs",
-        drafts: "My drafts",
+        drafts: "Drafts",
         interviews: "User Interviews",
         settings: "Settings",
         pipeline: "Builder agent",
@@ -9731,7 +9731,7 @@ export const en = {
       whatMovedTitle: "What moved",
       whatMovedLines: [
         "Roadmap is the one place for ideas, plans and builds.",
-        "Your drafts are in My drafts.",
+        "Your drafts are in the Drafts tab.",
         "What needs you is the Needs you filter.",
         "The Builder agent's pages are in the Builder agent tab.",
         "The PM Agent's suggestions are in Suggested drafts.",
@@ -9982,8 +9982,8 @@ export const en = {
       ledByMe: "I build",
       wroteByMe: "Submitted by me",
       needsYou: "Needs you",
-      month: "Planned month",
-      monthHelp: "Only ideas planned for this month.",
+      month: "Target month",
+      monthHelp: "Only ideas targeted for this month.",
       clear: "Clear filters",
       apply: "Apply",
       showCount: (count: number) => (count === 1 ? "Show 1 idea" : `Show ${count} ideas`),
@@ -10189,6 +10189,9 @@ export const en = {
       submitWithoutCheckTitle: "Submit without the agent check?",
       submitWithoutCheckBody:
         "The idea agent hasn't graded this idea. It goes to review marked Not agent-checked, so the reviewer knows its checks were not run.",
+      /** The agent did grade it (some checks met) but it is not ready: say so, not "hasn't graded". */
+      submitWithoutCheckBodyGraded: (met: number, total: number) =>
+        `The idea agent graded this idea (${met} of ${total} checks met) but it isn't ready yet. It goes to review marked Not agent-checked, so the reviewer knows it was filed before the agent's checks were all met.`,
       submitWithoutCheckConfirm: "Submit without check",
       checksTitle: "Ready to submit?",
       checksCount: (met: number, total: number) => `${met} of ${total}`,
@@ -10349,12 +10352,13 @@ export const en = {
       pickLead: "Pick a builder",
       reopen: "Reopen",
       leadAssigned: (code: string, name: string) => `${name} now builds ${displayCode(code)}.`,
-      declined: (code: string) => `Declined ${displayCode(code)}.`,
+      declined: (code: string) => `Moved ${displayCode(code)} to Not pursuing.`,
       reopened: (code: string) => `Reopened ${displayCode(code)}.`,
       leadPicked: (name: string) => `${name} builds this idea.`,
-      batchDone: (count: number, verb: string) =>
-        count === 1 ? `${verb} 1 idea.` : `${verb} ${count} ideas.`,
-      batchVerbs: { accept: "Assigned", decline: "Declined" } as Record<string, string>,
+      batchDone: (count: number, decision: string) => {
+        const ideas = count === 1 ? "1 idea" : `${count} ideas`;
+        return decision === "decline" ? `Moved ${ideas} to Not pursuing.` : `Assigned ${ideas}.`;
+      },
       undo: "Undo",
       undone: "Undone.",
       undoExpired: "Too late to undo. Reopen it from the idea's ⋯ menu.",
@@ -10365,7 +10369,7 @@ export const en = {
       declineTitle: (code: string) => `Decline ${displayCode(code)}`,
       declineTitleMany: (count: number) => `Decline ${count} ideas`,
       declineIntro:
-        "Only the author sees this reason. Write what would make the idea stronger; everyone else sees only that it is Not pursuing.",
+        "The author, the builder and anyone watching see this reason. Write what would make the idea stronger; everyone else sees only that it is Not pursuing.",
       declineReason: "Reason",
       declineTemplates: "Start from",
       templates: {
@@ -10380,7 +10384,7 @@ export const en = {
       declineSend: "Decline",
       declineSendMany: (count: number) => `Decline ${count}`,
       cancel: "Cancel",
-      reasonRequired: "Add a reason. The author sees it.",
+      reasonRequired: "Add a reason. The author, the builder and watchers see it.",
       reasonCount: (n: number, max: number) => `${n} / ${max}`,
       leadTitle: (code: string) => `Pick a builder for ${displayCode(code)}`,
       leadTitleMany: (count: number) => `Pick a builder for ${count} ideas`,
@@ -10400,7 +10404,7 @@ export const en = {
       selfChecked: "Self-checked: filled in by the author, not the idea agent",
       notAgentChecked: "Not agent-checked",
       notAgentCheckedHelp:
-        "An Owner submitted this without the idea agent's check, so its checks and quality score were not graded.",
+        "An Owner submitted this without the idea agent's sign-off, so its checks or quality score may not have been met.",
     },
     triage: {
       keysHint: "L next step (plan, or pick a builder) · D decline · J/K move · U undo",
@@ -10712,7 +10716,7 @@ export const en = {
         } as Record<string, string>,
       },
       agentStepSummary: (count: number) => (count === 1 ? "1 agent step" : `${count} agent steps`),
-      agentNames: { idea: "Idea agent", plan: "Plan agent", build: "Builder" } as Record<
+      agentNames: { idea: "Idea agent", plan: "Plan agent", build: "Builder agent" } as Record<
         string,
         string
       >,
@@ -10769,7 +10773,7 @@ export const en = {
         outcome: "Outcome review",
       },
       sessionLoadError: "Couldn't load the plan session.",
-      declineReasonTitle: "Why it was declined (only you and Owners see this)",
+      declineReasonTitle: "Why it is Not pursuing (the author and Owners see this)",
     },
     actions: {
       copyLink: "Copy link",
@@ -10796,7 +10800,7 @@ export const en = {
         lead: "Builder",
         leadNone: "No builder yet",
         changeLead: (name: string) => `Change the builder (now ${name})`,
-        month: "Planned",
+        month: "Target month",
         monthNone: "Unscheduled",
         size: "Size",
         sizeNone: "Not sized",

@@ -71,7 +71,7 @@ const ReadField: React.FC<{ label: string; children: React.ReactNode }> = ({ lab
 );
 
 /**
- * What the idea is about, in its banner: Goal, Builder, Planned month and Size, editable by
+ * What the idea is about, in its banner: Goal, Builder, Target month and Size, editable by
  * whoever the server says may change them (`can.editGoal` / `editLead` / `editMonth` /
  * `editSize`), plain text for everyone else, and the Released date once it is live. Saved the
  * moment a choice is made. A builder nobody may change is named in the people line below, not

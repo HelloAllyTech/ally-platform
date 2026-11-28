@@ -408,3 +408,24 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
     ).toBe(en.roadmapV2.idea.timeline.builderRemoved("Sandeep", "Ravi"));
   });
 });
+
+describe("review toasts and copy use the stage word, not Declined", () => {
+  const copy = en.roadmapV2.review;
+
+  it("says the idea moved to Not pursuing", () => {
+    expect(copy.declined("OPP-0527")).toBe("Moved IDEA-0527 to Not pursuing.");
+    expect(copy.batchDone(1, "decline")).toBe("Moved 1 idea to Not pursuing.");
+    expect(copy.batchDone(3, "decline")).toBe("Moved 3 ideas to Not pursuing.");
+    expect(copy.batchDone(2, "accept")).toBe("Assigned 2 ideas.");
+  });
+
+  it("tells the decliner who sees the reason: the author, the builder and watchers", () => {
+    expect(copy.declineIntro).toMatch(/author, the builder and anyone watching/);
+    expect(copy.declineIntro).not.toMatch(/^Only the author/);
+  });
+
+  it("calls the month field Target month, so it never clashes with the Planned stage", () => {
+    expect(en.roadmapV2.actions.banner.month).toBe("Target month");
+    expect(en.roadmapV2.moved.landed.drafts).toBe("Drafts");
+  });
+});

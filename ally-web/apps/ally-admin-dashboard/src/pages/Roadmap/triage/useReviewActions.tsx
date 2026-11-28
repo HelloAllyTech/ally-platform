@@ -182,14 +182,7 @@ export const useReviewActions = () => {
       try {
         const result = await batch(items).unwrap();
         haptic(items[0].decision === "decline" ? [15, 60, 15] : 10);
-        offerUndo(
-          copy.batchDone(
-            items.length,
-            copy.batchVerbs[items[0].decision] ?? copy.batchVerbs.accept,
-          ),
-          result.undoToken,
-          onUndone,
-        );
+        offerUndo(copy.batchDone(items.length, items[0].decision), result.undoToken, onUndone);
         return true;
       } catch (error) {
         const failures = (error as { data?: { failures?: { code: string }[] } })?.data?.failures;

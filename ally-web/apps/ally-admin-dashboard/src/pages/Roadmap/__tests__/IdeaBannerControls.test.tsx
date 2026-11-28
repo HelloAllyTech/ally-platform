@@ -92,7 +92,7 @@ describe("the banner's controls follow can{}", () => {
     await waitFor(() =>
       expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { goalId: "g2" } }),
     );
-    fireEvent.click(screen.getByRole("combobox", { name: "Planned" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Target month" }));
     fireEvent.click(await screen.findByRole("option", { name: "Unscheduled" }));
     await waitFor(() =>
       expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { plannedMonth: null } }),
@@ -121,7 +121,7 @@ describe("the banner's controls follow can{}", () => {
       <IdeaBannerControls item={item({}, { size: "l", releasedAt: "2026-03-12T10:00:00.000Z" })} />,
     );
     expect(screen.getByText("Goal: Actor realism")).toBeInTheDocument();
-    expect(screen.getByText("Planned: Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText("Target month: Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("Size: L")).toBeInTheDocument();
     expect(screen.getByText("Released: 12 Mar 2026")).toBeInTheDocument();
     // The builder is named once, in the people line under the banner, not here too.

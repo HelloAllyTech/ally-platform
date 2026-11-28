@@ -36,6 +36,20 @@ describe("PlanInterviewBar", () => {
     await waitFor(() => expect(ask).toHaveBeenCalledWith("OPP-0001"));
   });
 
+  it("says nothing about running the plan interview once the idea is Released", () => {
+    const { container } = render(
+      <PlanInterviewBar
+        item={item({}, {
+          shownStage: "shipped",
+          ideaStage: "released",
+          planHolder: { id: 3, name: "Asha", as: "owner" },
+        } as Partial<RoadmapItemDetail>)}
+      />,
+    );
+    expect(screen.queryByText(/is running the plan interview/i)).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("lets an Owner take over a plan someone else holds (US-27)", async () => {
     render(
       <PlanInterviewBar

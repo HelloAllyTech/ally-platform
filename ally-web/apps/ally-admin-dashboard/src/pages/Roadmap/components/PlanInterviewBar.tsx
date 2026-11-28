@@ -16,6 +16,14 @@ import {
 import { haptic } from "../../../motion";
 import { errorMessage } from "../drafts/draftUtils";
 
+const PLANNING_OVER_STAGES: readonly string[] = ["planned", "building", "released", "not_pursuing"];
+const PLANNING_OVER_SHOWN: readonly string[] = ["closed", "building", "shipped", "declined"];
+
+/** Planning is over once the plan is closed, whatever the idea went on to become. */
+export const planningOver = (item: RoadmapItemDetail): boolean =>
+  (!!item.ideaStage && PLANNING_OVER_STAGES.includes(item.ideaStage)) ||
+  PLANNING_OVER_SHOWN.includes(item.shownStage);
+
 /**
  * Who runs the plan interview. It has one holder at a time, so what shows here depends on who
  * holds it: the author's nudge after submitting (expand it, or ask an Owner), Continue for a
@@ -52,6 +60,10 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
       </button>
     </Tooltip>
   );
+
+  // Once the plan is closed (Planned, Building, Released, Not pursuing) the interview is over, and a
+  // line saying someone "is running" it would be false: nothing here applies any more.
+  if (planningOver(item)) return null;
 
   // Held by someone else, and nothing here is yours to do with it.
   const heldByOther =
