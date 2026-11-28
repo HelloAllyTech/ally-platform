@@ -9884,6 +9884,9 @@ export const en = {
       openUnread: (code: string, title: string) => `Open ${code}: ${title}. Unread`,
       actions: (code: string) => `Actions for ${code}`,
       votesLocked: "Voting is open only while an idea is in the Backlog. The votes it has stay.",
+      // US-16: the vote control follows the server's capability.
+      votesClosed: "Votes are open until a builder is assigned. The votes it has stay.",
+      votesWithdrawOnly: "Nobody will build this idea, so you can take your votes back.",
       rankLabel: (n: number) => `Rank ${n}`,
       rankHelp: (n: number) =>
         `Rank ${n} of every idea that isn't released yet. The order is votes, voters, effort, goals helped and a director's star.`,
@@ -10473,6 +10476,7 @@ export const en = {
         accepted: (name: string) => `Accepted by ${name}`,
         declined: (name: string) => `Declined by ${name}`,
         reopened: (name: string) => `Reopened by ${name}`,
+        undone: (name: string) => `Undone by ${name}`,
         planningStarted: (name: string) => `${name} started planning`,
         planClaimed: (name: string) => `${name} took up the plan interview`,
         planReleased: (name: string, byAuthor: boolean) =>

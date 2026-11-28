@@ -41,6 +41,17 @@ export interface VoteButtonProps {
    * mirrors the old `− value +` stepper this control replaced, so the muscle memory survives.
    */
   orientation?: "horizontal" | "vertical";
+  /**
+   * The server's capability (US-16), which wins over the legacy stage rule when given: `canAdd`
+   * is `can.vote`, `canRemove` is `can.vote || can.withdrawVote`. Left undefined, the control
+   * falls back to `isVotable` for callers that have no capability to hand it.
+   */
+  canAdd?: boolean;
+  canRemove?: boolean;
+  /** The words for a closed control when `canAdd`/`canRemove` are given. */
+  lockedReason?: string;
+  /** The add button's hint when only taking votes back is allowed. */
+  withdrawOnlyHint?: string;
 }
 
 /**
@@ -77,6 +88,10 @@ export const VoteButton: React.FC<VoteButtonProps> = ({
   disabled = false,
   debounceMs = 400,
   orientation = "horizontal",
+  canAdd,
+  canRemove,
+  lockedReason,
+  withdrawOnlyHint,
 }) => {
   const prefersReducedMotion = useReducedMotion();
   const serverVotes = opportunity.myVotes ?? 0;
@@ -107,7 +122,11 @@ export const VoteButton: React.FC<VoteButtonProps> = ({
   // Only worth saying when it differs from a plain vote.
   const worthNote =
     breadth?.enabled && breadth.multiplier > 1 ? ` (worth ×${breadth.multiplier} right now)` : "";
-  const locked = disabled || !isVotable(opportunity);
+  const fromServer = canAdd !== undefined || canRemove !== undefined;
+  const mayAdd = fromServer ? !!canAdd : isVotable(opportunity);
+  const mayRemove = fromServer ? !!canRemove : isVotable(opportunity);
+  // Withdraw-only (a declined idea) opens the control only for someone holding votes on it.
+  const locked = disabled || !(mayAdd || (mayRemove && serverVotes > 0));
   const remaining = remainingWithPending(budget, pending, serverVotes);
 
   const schedule = (next: number) => {
@@ -137,13 +156,15 @@ export const VoteButton: React.FC<VoteButtonProps> = ({
   };
 
   if (locked) {
-    const reason = isVotable(opportunity)
-      ? "You do not have permission to vote"
-      : opportunity.type === RoadmapOpportunityType.BUG
-        ? "Votes can't be cast on bug reports. Existing votes are kept."
-        : `Votes can only be added or removed while an opportunity is new — this one is ${
-            STAGE_LABEL[opportunity.stage] ?? opportunity.stage
-          }. Existing votes are kept.`;
+    const reason = fromServer
+      ? (lockedReason ?? "Votes are closed on this idea. Existing votes are kept.")
+      : isVotable(opportunity)
+        ? "You do not have permission to vote"
+        : opportunity.type === RoadmapOpportunityType.BUG
+          ? "Votes can't be cast on bug reports. Existing votes are kept."
+          : `Votes can only be added or removed while an opportunity is new — this one is ${
+              STAGE_LABEL[opportunity.stage] ?? opportunity.stage
+            }. Existing votes are kept.`;
     return (
       // align="bottom" because the plain Carbon Tooltip has no autoAlign and renders inline;
       // top-aligned it clips inside the table's scroll container.
@@ -221,11 +242,13 @@ export const VoteButton: React.FC<VoteButtonProps> = ({
       */
       aria-label={`Add a vote — you have ${pending} on this, ${remaining} available`}
       title={
-        remaining === 0
-          ? "No votes available"
-          : `Add a vote${worthNote}${opportunity.breadthNew ? " — backs a new colleague, which raises your breadth" : ""}`
+        !mayAdd
+          ? (withdrawOnlyHint ?? "Votes can't be added to this idea")
+          : remaining === 0
+            ? "No votes available"
+            : `Add a vote${worthNote}${opportunity.breadthNew ? " — backs a new colleague, which raises your breadth" : ""}`
       }
-      disabled={remaining === 0}
+      disabled={!mayAdd || remaining === 0}
       onClick={() => step(1)}
       className={`border-border-light hover:bg-background-secondary flex items-center justify-center rounded-full border disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${buttonSize}`}
     >
@@ -239,7 +262,7 @@ export const VoteButton: React.FC<VoteButtonProps> = ({
       type="button"
       aria-label={`Remove a vote — you have ${pending} on this, ${remaining} available`}
       title={pending === 0 ? "You have no votes on this to remove" : "Remove a vote"}
-      disabled={pending === 0}
+      disabled={!mayRemove || pending === 0}
       onClick={() => step(-1)}
       className={`border-border-light hover:bg-background-secondary flex items-center justify-center rounded-full border disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${buttonSize}`}
     >

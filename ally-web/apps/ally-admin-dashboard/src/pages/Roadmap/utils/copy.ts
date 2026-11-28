@@ -333,6 +333,8 @@ export const timelineLabel = (entry: RoadmapTimelineEntry): string | null => {
     case "reviewed":
       if (d.decision === "decline") return w.declined(who);
       if (d.decision === "reopen") return w.reopened(who);
+      // US-19: an undo is its own entry, never "Accepted by".
+      if (d.decision === "undo") return w.undone(who);
       return w.accepted(who);
     case "planning_started":
       return w.planningStarted(who);

@@ -49,7 +49,7 @@ export const IdeaFlowAction: React.FC<{ item: RoadmapItemDetail; fullWidth?: boo
   }
   if (action === "markReleased") return <MarkReleasedButton item={item} fullWidth={fullWidth} />;
   if (item.shownStage === "declined") {
-    if (item.can?.review) return <ReopenButton item={item} fullWidth={fullWidth} />;
+    if (item.can?.reopen) return <ReopenButton item={item} fullWidth={fullWidth} />;
     if (isDeclinedAuthor(item)) return <NewIdeaFromDeclined item={item} fullWidth={fullWidth} />;
   }
   return null;
@@ -57,10 +57,11 @@ export const IdeaFlowAction: React.FC<{ item: RoadmapItemDetail; fullWidth?: boo
 
 /**
  * The author of a declined idea, without asking who's signed in: only the author and Owners ever
- * receive `declineReason` (P2 contract), and an Owner has `can.review`.
+ * receive `declineReason` (P2 contract), and an Owner has `can.reopen` (US-15) — so an Owner who
+ * wrote it sees Reopen, not New idea.
  */
 const isDeclinedAuthor = (item: RoadmapItemDetail): boolean =>
-  item.shownStage === "declined" && !item.can?.review && !!item.declineReason;
+  item.shownStage === "declined" && !item.can?.reopen && !!item.declineReason;
 
 /** True when {@link IdeaFlowAction} renders something for this item. */
 export const hasIdeaFlowAction = (item: RoadmapItemDetail): boolean => {
@@ -73,7 +74,7 @@ export const hasIdeaFlowAction = (item: RoadmapItemDetail): boolean => {
   ) {
     return true;
   }
-  return item.shownStage === "declined" && (!!item.can?.review || isDeclinedAuthor(item));
+  return item.shownStage === "declined" && (!!item.can?.reopen || isDeclinedAuthor(item));
 };
 
 /**

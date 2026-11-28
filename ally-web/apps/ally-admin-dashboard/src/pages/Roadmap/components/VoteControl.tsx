@@ -13,7 +13,13 @@ interface VoteControlProps {
   /** The idea's total, as the read model counts it. */
   votes: number;
   votedByMe: boolean;
+  /** The control opens at all: `can.vote`, or `can.withdrawVote` for someone holding votes. */
   canVote: boolean;
+  /** US-16: the server capability, handed to VoteButton (see its props). */
+  canAdd?: boolean;
+  canRemove?: boolean;
+  lockedReason?: string;
+  withdrawOnlyHint?: string;
   /**
    * Rows: show the total until the reader reaches for it (hover, focus or tap), then load the
    * caller's own vote count and swap in the real control. VoteButton sends an ABSOLUTE total, and
@@ -41,8 +47,8 @@ const Count: React.FC<{ votes: number; votedByMe: boolean }> = ({ votes, votedBy
 
 /**
  * Voting, unchanged (D17): the existing VoteButton on the existing vote endpoint, optimistic
- * everywhere the vote shows (see useRoadmapVote). VoteButton keeps its own rules — it locks once an
- * idea leaves the board's `new` stage, and debounces a burst of taps into one write.
+ * everywhere the vote shows (see useRoadmapVote). VoteButton follows the server capability when the
+ * caller hands it one (US-16), and debounces a burst of taps into one write.
  */
 export const VoteControl: React.FC<VoteControlProps> = ({
   id,
@@ -50,6 +56,10 @@ export const VoteControl: React.FC<VoteControlProps> = ({
   votes,
   votedByMe,
   canVote,
+  canAdd,
+  canRemove,
+  lockedReason,
+  withdrawOnlyHint,
   lazy = false,
   orientation = "horizontal",
 }) => {
@@ -87,6 +97,10 @@ export const VoteControl: React.FC<VoteControlProps> = ({
         budget={budget}
         onSetVotes={onSetVotes}
         orientation={orientation}
+        canAdd={canAdd}
+        canRemove={canRemove}
+        lockedReason={lockedReason}
+        withdrawOnlyHint={withdrawOnlyHint}
       />
       <Count votes={votes} votedByMe={votedByMe} />
     </span>

@@ -75,17 +75,23 @@ export const CopyLinkButton: React.FC<{ code: string; compact?: boolean }> = ({
 
 /** The idea's votes: the real VoteButton straight away (one record to load, not one per row). */
 export const IdeaVotes: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
-  // Votes open and close with the stage: you can add and take away votes only while the idea is in
-  // the Backlog. Past it the count stays, and it is locked.
-  const open = item.stage === "backlog";
+  // The server's capability alone decides (US-16): add and take away while `vote` holds; on an idea
+  // nobody will build (`withdrawVote`), only take back votes you hold. Otherwise the count stays.
+  const canAdd = !!item.can?.vote;
+  const canRemove = canAdd || (!!item.can?.withdrawVote && item.votedByMe);
+  const copy = en.roadmapV2.row;
   return (
-    <span title={open ? undefined : en.roadmapV2.row.votesLocked}>
+    <span title={canAdd || canRemove ? undefined : copy.votesClosed}>
       <VoteControl
         id={item.id}
         code={item.code}
         votes={item.votes}
         votedByMe={item.votedByMe}
-        canVote={!!item.can?.vote && open}
+        canVote={canAdd || canRemove}
+        canAdd={canAdd}
+        canRemove={canRemove}
+        lockedReason={copy.votesClosed}
+        withdrawOnlyHint={copy.votesWithdrawOnly}
       />
     </span>
   );

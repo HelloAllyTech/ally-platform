@@ -36,6 +36,10 @@ export interface RoadmapPersonRef {
 
 export type RoadmapCapability =
   | "vote"
+  /** US-16: take back votes on a declined or closed idea (shown to someone holding votes on it). */
+  | "withdrawVote"
+  /** US-15: an Owner reopens a declined idea, back to the review state it was declined from. */
+  | "reopen"
   | "comment"
   | "answer"
   /** P0 returns it; the contract's list omits it. Absent: follow `answer` (Viewers have neither). */

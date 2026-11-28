@@ -1,4 +1,4 @@
-import "@constants";
+import { en } from "@constants";
 import { describe, expect, it } from "vitest";
 
 import type { RoadmapItemRow, RoadmapPersonRef } from "@types";
@@ -311,6 +311,15 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
       "Priya marked it released",
     );
     expect(timelineLabel({ at: "x", kind: "unheard_of" as never, actor: priya })).toBeNull();
+    // US-19: an undo has its own label, never "Accepted by".
+    expect(
+      timelineLabel({
+        at: "x",
+        kind: "reviewed",
+        actor: priya,
+        detail: { decision: "undo", to: "pending" },
+      }),
+    ).toBe(en.roadmapV2.idea.timeline.undone(priya.name));
   });
 
   it("places each milestone before the first message at or after it, the rest at the end", () => {
