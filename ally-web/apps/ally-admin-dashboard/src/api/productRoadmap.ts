@@ -2,6 +2,7 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import {
   RoadmapBugReportBody,
   RoadmapBugReportResponse,
+  RoadmapMyBugReports,
   RoadmapVoteBudget,
   RoadmapBreadth,
   RoadmapFacets,
@@ -83,7 +84,19 @@ export const productRoadmapAPI = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body,
       }),
-      invalidatesTags: [{ type: TAG_TYPES.BUG_HUNTER_FINDINGS, id: "LIST" }],
+      invalidatesTags: [
+        { type: TAG_TYPES.BUG_HUNTER_FINDINGS, id: "LIST" },
+        { type: TAG_TYPES.BUG_HUNTER_FINDINGS, id: "MINE" },
+      ],
+    }),
+
+    /** The caller's own bug reports, each with one plain status (US-12). Own reports only. */
+    getMyRoadmapBugReports: builder.query<RoadmapMyBugReports, void>({
+      query: () => ({
+        url: ApiEndpoints.PRODUCT_ROADMAP.BUG_REPORTS_MINE,
+        method: HttpMethod.GET,
+      }),
+      providesTags: [{ type: TAG_TYPES.BUG_HUNTER_FINDINGS, id: "MINE" }],
     }),
 
     /**
@@ -431,6 +444,7 @@ export const {
   useGetRoadmapFacetsQuery,
   useSuggestRoadmapTitleMutation,
   useCreateRoadmapBugReportMutation,
+  useGetMyRoadmapBugReportsQuery,
   useSetRoadmapAllocationMutation,
   useGetRoadmapProductGoalsQuery,
   useGetRoadmapProductGoalUsageQuery,

@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 
-import { Debug } from "@icons";
+import { Debug, List } from "@icons";
 import { createPortal } from "react-dom";
 
 import { IdeaCaptureLauncher } from "@components/idea-capture/IdeaCapture";
 import { en } from "@constants";
 
+import { MyBugReportsModal } from "./MyBugReportsModal";
 import { ReportBugModal } from "./ReportBugModal";
 import { RoadmapIconButton } from "./RoadmapIconButton";
 
@@ -21,6 +22,7 @@ import { RoadmapIconButton } from "./RoadmapIconButton";
  */
 export const NewIdeaButton: React.FC = () => {
   const [isReportBugOpen, setIsReportBugOpen] = useState(false);
+  const [isMyReportsOpen, setIsMyReportsOpen] = useState(false);
   const copy = en.roadmapV2.newIdea;
   return (
     <span className="inline-flex items-center gap-1">
@@ -28,8 +30,22 @@ export const NewIdeaButton: React.FC = () => {
       <RoadmapIconButton label={copy.reportBug} onClick={() => setIsReportBugOpen(true)}>
         <Debug size={20} aria-hidden />
       </RoadmapIconButton>
+      <RoadmapIconButton label={copy.myBugReports} onClick={() => setIsMyReportsOpen(true)}>
+        <List size={20} aria-hidden />
+      </RoadmapIconButton>
       {isReportBugOpen &&
-        createPortal(<ReportBugModal onClose={() => setIsReportBugOpen(false)} />, document.body)}
+        createPortal(
+          <ReportBugModal
+            onClose={() => setIsReportBugOpen(false)}
+            onSeeReports={() => setIsMyReportsOpen(true)}
+          />,
+          document.body,
+        )}
+      {isMyReportsOpen &&
+        createPortal(
+          <MyBugReportsModal open onClose={() => setIsMyReportsOpen(false)} />,
+          document.body,
+        )}
     </span>
   );
 };

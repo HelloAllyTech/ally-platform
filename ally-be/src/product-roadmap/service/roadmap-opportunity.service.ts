@@ -15,6 +15,7 @@ import { PLATFORM_TIER_ROLES } from 'src/common/constants/user.constants';
 import { BugFindingSeverity } from 'src/bug-hunter/enum/bug-finding.enum';
 import { BugHunterBoardService } from 'src/bug-hunter-approvals/service/bug-hunter-board.service';
 import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-classifier.service';
+import { RoadmapBugIntakeService } from './roadmap-bug-intake.service';
 
 /** The longest bug report description kept (it was the old Bug Hunter's finding limit). */
 const BUG_FINDING_DESCRIPTION_MAX_LENGTH = 5000;
@@ -109,6 +110,8 @@ export class RoadmapOpportunityService {
     // work as before.
     @Optional() private readonly bugHunterV2?: BugHunterBoardService,
     @Optional() private readonly repoClassifier?: RepoClassifierService,
+    // Marks a bug as queued so the retry sweep leaves it alone (US-12). Optional and last.
+    @Optional() private readonly bugIntake?: RoadmapBugIntakeService,
   ) {}
 
   /** `title`, a blank line, then the summary: how a titled idea is stored in `description`. */
@@ -238,6 +241,11 @@ export class RoadmapOpportunityService {
        */
       enforceReadiness?: boolean;
       /**
+       * Filled in for a bug report (US-12): whether Bug Hunter's queue confirmed it. The caller
+       * passes an object and reads `queued` back, so the reporter is told the truth.
+       */
+      intake?: { queued: boolean };
+      /**
        * Roadmap v2's Submit only: the code its draft was given when New idea created it
        * (session-first, §4.2), so the idea keeps one code for life. Allocated from the same
        * sequence as the column default. Everyone else leaves it out and the default fires.
@@ -337,11 +345,14 @@ export class RoadmapOpportunityService {
           .then((r) => r.repo)
           .catch(() => null);
       }
-      await this.bugHunterV2.enqueueReported({
+      const queued = await this.bugHunterV2.enqueueReported({
         opportunityId: saved.id,
         description: saved.description,
         repo,
+        reporterUserId: userId,
       });
+      if (extra?.intake) extra.intake.queued = queued === true;
+      if (queued === true) await this.bugIntake?.markQueued(saved.id);
     }
 
     return this.findOne(userId, saved.id);
@@ -445,7 +456,8 @@ export class RoadmapOpportunityService {
     userId: number,
     tenantId: string | null,
     dto: CreateBugReportDto,
-  ): Promise<{ id: string; stage: RoadmapOpportunityStage }> {
+  ): Promise<{ id: string; stage: RoadmapOpportunityStage; queued: boolean }> {
+    const intake = { queued: false };
     // The staff form's structured answers become one brief (what happened,
     // expected, steps, where, when, how often, impact, identifiers), the
     // surface picks the repo where the reporter did not, and the impact
@@ -474,9 +486,10 @@ export class RoadmapOpportunityService {
         reporterContext: dto.context ?? null,
         repo: dto.repo ?? repoForSurface(dto.context?.surface) ?? null,
         severity: severityForImpact(dto.context?.impact),
+        intake,
       },
     );
-    return { id: created.id, stage: created.stage };
+    return { id: created.id, stage: created.stage, queued: intake.queued };
   }
 
   /**

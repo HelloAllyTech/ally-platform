@@ -10013,6 +10013,11 @@ export const en = {
     newIdea: {
       button: "New idea",
       reportBug: "Report a bug",
+      myBugReports: "Your bug reports",
+      bugReportedQueued: "Bug reported. Bug Hunter has it and will look into it.",
+      bugReportedSaved:
+        "Bug reported and saved. It is on its way to Bug Hunter, and you can check on it any time.",
+      seeStatus: "See status",
       moreActions: "More ways to add",
     },
     draft: {
@@ -10235,6 +10240,15 @@ export const en = {
         `Added your point to ${code}. You had no votes left to add.`,
       addMyPointFailed: "Couldn't add your point there.",
       offlineAnswer: "Will send when you're back online",
+    },
+    myBugReports: {
+      title: "Your bug reports",
+      intro: "The bugs you reported and where each one stands.",
+      empty: "You haven't reported a bug yet.",
+      loadError: "Couldn't load your bug reports.",
+      untitled: "Bug report",
+      reportedOn: (date: string) => `Reported ${date}`,
+      close: "Close",
     },
     drafts: {
       title: "My drafts",

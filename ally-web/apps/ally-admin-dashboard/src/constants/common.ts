@@ -420,6 +420,7 @@ export const ApiEndpoints = {
      * report arrive in Bug Hunter's findings table in identical shape.
      */
     BUG_REPORTS: "/v1/product-roadmap/bug-reports",
+    BUG_REPORTS_MINE: "/v1/product-roadmap/bug-reports/mine",
     OPPORTUNITY_BY_ID: (id: string) => `/v1/product-roadmap/opportunities/${id}`,
     OPPORTUNITY_SPLIT: (id: string) => `/v1/product-roadmap/opportunities/${id}/split`,
     OPPORTUNITY_MERGE: "/v1/product-roadmap/opportunities/merge",

@@ -84,6 +84,7 @@ import { RoadmapGoalImpactService } from './service/roadmap-goal-impact.service'
 import { RoadmapVectorService } from './service/roadmap-vector.service';
 import { RoadmapBuilderSchedulerRegistrationService } from './service/roadmap-builder-scheduler-registration.service';
 import { RoadmapVoteGrantSchedulerRegistrationService } from './service/roadmap-vote-grant-scheduler-registration.service';
+import { RoadmapBugIntakeService } from './service/roadmap-bug-intake.service';
 
 import { RoadmapAdminController } from './controller/roadmap-admin.controller';
 import { RoadmapCollaborationController } from './controller/roadmap-collaboration.controller';
@@ -310,6 +311,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapCopilotToolsService,
     RoadmapCopilotService,
     RoadmapVoteGrantSchedulerRegistrationService,
+    // Bug reports: retry into Bug Hunter's queue and the reporter's own list (US-12).
+    RoadmapBugIntakeService,
     RoadmapBuilderSchedulerRegistrationService,
     // Release tracking: Released from what is actually in production (Roadmap v2, P1).
     ItemReleaseService,

@@ -31,6 +31,7 @@ import { LabEvalService } from 'src/lab/service/lab-eval.service';
 import { LabEvaluatorService } from 'src/lab/service/lab-evaluator.service';
 import { BUG_REPORT_RATE_LIMIT } from 'src/product-roadmap/constants/product-roadmap.constants';
 import { RoadmapAiService } from 'src/product-roadmap/service/roadmap-ai.service';
+import { RoadmapBugIntakeService } from 'src/product-roadmap/service/roadmap-bug-intake.service';
 import { RoadmapOpportunityController } from 'src/product-roadmap/controller/roadmap-opportunity.controller';
 import { RoadmapAllocationService } from 'src/product-roadmap/service/roadmap-allocation.service';
 import { RoadmapMultiplierService } from 'src/product-roadmap/service/roadmap-multiplier.service';
@@ -136,6 +137,7 @@ describe('Rate-limited routes', () => {
           { provide: RoadmapAllocationService, useValue: {} },
           { provide: RoadmapMultiplierService, useValue: {} },
           { provide: RoadmapAiService, useValue: {} },
+          { provide: RoadmapBugIntakeService, useValue: {} },
         ],
         [
           [JwtAuthGuard, authenticateFromHeader],

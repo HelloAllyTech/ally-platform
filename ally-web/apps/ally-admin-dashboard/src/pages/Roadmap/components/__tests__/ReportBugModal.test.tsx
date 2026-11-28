@@ -2,28 +2,31 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { en } from "@constants";
+
 import { ReportBugModal } from "../ReportBugModal";
 
 const mockCreateBugReport = vi.fn();
 const mockToastSuccess = vi.fn();
 
-vi.mock("@api", () => ({
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   useCreateRoadmapBugReportMutation: () => [mockCreateBugReport],
 }));
 
 vi.mock("sonner", () => ({
   toast: {
-    success: (message: string) => mockToastSuccess(message),
+    success: (message: string, options?: unknown) => mockToastSuccess(message, options),
     error: vi.fn(),
   },
 }));
 
 const REPORT = "Vote button saved 0 votes silently after I clicked it twice";
 
-const renderModal = (onClose = vi.fn()) =>
+const renderModal = (onClose = vi.fn(), onSeeReports?: () => void) =>
   render(
     <MemoryRouter initialEntries={["/roadmap/i/OPP-0614?tab=plan"]}>
-      <ReportBugModal onClose={onClose} />
+      <ReportBugModal onClose={onClose} onSeeReports={onSeeReports} />
     </MemoryRouter>,
   );
 
@@ -74,6 +77,33 @@ describe("ReportBugModal — the consumer's one-box form, opened from admin", ()
     );
     expect(body.context).not.toHaveProperty("expected");
     expect(body.context).not.toHaveProperty("surface");
+  });
+
+  it("the toast says only what is true: queued, or saved and on its way (US-12)", async () => {
+    const send = async (queued: boolean | undefined) => {
+      mockToastSuccess.mockClear();
+      mockCreateBugReport.mockReturnValue({
+        unwrap: () => Promise.resolve({ id: "x", stage: "new", queued }),
+      });
+      const { unmount } = renderModal(vi.fn(), vi.fn());
+      describeIt();
+      fireEvent.click(screen.getByRole("button", { name: /send report/i }));
+      await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledTimes(1));
+      const call = mockToastSuccess.mock.calls[0];
+      unmount();
+      return call;
+    };
+    const queued = await send(true);
+    expect(queued[0]).toBe(en.roadmapV2.newIdea.bugReportedQueued);
+    expect(queued[0]).not.toMatch(/get back to you/i);
+    const saved = await send(false);
+    expect(saved[0]).toBe(en.roadmapV2.newIdea.bugReportedSaved);
+    // An older server that does not say is treated as queued, as before.
+    expect((await send(undefined))[0]).toBe(en.roadmapV2.newIdea.bugReportedQueued);
+    // The toast points at where the status lives.
+    expect(saved[1]).toMatchObject({
+      action: { label: en.roadmapV2.newIdea.seeStatus },
+    });
   });
 
   it("shows the throttle message rather than the generic one on a 429", async () => {
