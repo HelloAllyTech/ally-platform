@@ -7,6 +7,7 @@ import { ROUTES, en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../motion";
 import { DraftView } from "./drafts/DraftView";
+import { useCanFileIdeas } from "./hooks/useCanFileIdeas";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 
 /**
@@ -19,6 +20,24 @@ export const RoadmapNewIdeaPage: React.FC = () => {
   const reduced = useReducedMotionPreference();
   const location = useLocation();
   const initialText = (location.state as { text?: string } | null)?.text ?? "";
+  const canFile = useCanFileIdeas();
+  // Same rule as the bulb and the server (US-10): without it the page says why, once, instead of
+  // offering a form whose every save fails.
+  if (!canFile) {
+    const copy = en.roadmapV2.draft.cannotFile;
+    return (
+      <div className="flex h-full min-h-0 flex-col gap-3 bg-white p-6" role="alert">
+        <h1 className="m-0 text-base font-semibold text-typography-primary">{copy.title}</h1>
+        <p className="m-0 max-w-prose text-sm text-typography-secondary">{copy.body}</p>
+        <Link
+          to={ROUTES.ROADMAP}
+          className="inline-flex h-11 items-center text-sm text-primary-700"
+        >
+          ‹ {copy.back}
+        </Link>
+      </div>
+    );
+  }
   return (
     <MotionConfig reducedMotion={reduced ? "always" : "user"}>
       <motion.div

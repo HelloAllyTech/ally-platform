@@ -183,6 +183,17 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
         <ReadField label={banner.size}>{banner.sizes[item.size] ?? item.size}</ReadField>
       ) : null}
 
+      {item.notAgentChecked && (
+        <Tag
+          type="warm-gray"
+          size="md"
+          className="!m-0"
+          title={en.roadmapV2.review.notAgentCheckedHelp}
+        >
+          {en.roadmapV2.review.notAgentChecked}
+        </Tag>
+      )}
+
       {released && <ReadField label={banner.released}>{released}</ReadField>}
     </div>
   );

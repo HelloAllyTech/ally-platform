@@ -24,8 +24,15 @@ interface ChecksPanelProps {
   onSubmit: () => void;
   /** Phone: Submit lives in the sticky bar instead. */
   hideSubmit?: boolean;
-  /** Why Submit is locked although the checks are met (below the quality bar, or split); shown under it. */
+  /**
+   * Why Submit is locked, in a sentence: the server's readiness summary (US-07). Shown under the
+   * button whenever it is locked, so the lock is never unexplained.
+   */
   submitBlockedReason?: string | null;
+  /** The server's verdict: ready means every item is met, not only the eight checks. */
+  ready?: boolean;
+  /** Owner only: the way past a dead idea agent (US-05). */
+  onSubmitWithoutCheck?: () => void;
 }
 
 /**
@@ -47,11 +54,15 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
   onSubmit,
   hideSubmit,
   submitBlockedReason,
+  ready,
+  onSubmitWithoutCheck,
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.draft;
   const checks = Array.isArray(draft.checks) ? draft.checks : [];
-  const complete = total > 0 && met >= total;
+  // "Complete" is the server's whole answer when it gave one: all eight checks met AND the
+  // quality bar, size and goal. The panel never celebrates while Submit is still locked (US-07).
+  const complete = ready ?? (total > 0 && met >= total);
 
   // The ring and the sheen play once, on the turn that reaches 5 of 5 — not on load.
   const wasComplete = useRef(complete);
@@ -112,9 +123,9 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
         <div className="flex flex-col gap-1">
           <span className="relative inline-flex self-start overflow-hidden rounded">
             <Button
-              kind={complete && !submitBlockedReason ? "primary" : "secondary"}
+              kind={complete ? "primary" : "secondary"}
               size="md"
-              disabled={!complete || !!submitBlockedReason}
+              disabled={!complete}
               onClick={onSubmit}
             >
               {copy.submit}
@@ -122,13 +133,25 @@ export const ChecksPanel: React.FC<ChecksPanelProps> = ({
             <SheenOnce play={celebrate} />
           </span>
           {!complete && (
-            <span className="text-xs text-typography-secondary">
-              {copy.submitLocked(met, total)}
+            <span className="text-xs text-typography-secondary" data-testid="submit-reason">
+              {submitBlockedReason || copy.submitLocked(met, total)}
             </span>
           )}
-          {complete && submitBlockedReason && (
-            <span className="text-xs text-typography-secondary">{submitBlockedReason}</span>
-          )}
+        </div>
+      )}
+      {!readOnly && !complete && onSubmitWithoutCheck && (
+        <span className="self-start">
+          <Button kind="ghost" size="sm" onClick={onSubmitWithoutCheck}>
+            {copy.submitWithoutCheck}
+          </Button>
+        </span>
+      )}
+      {draft.agent?.unavailable && draft.agent.message && (
+        <div role="status" className="flex flex-col gap-0.5 rounded bg-warning-50 p-2">
+          <span className="text-xs font-semibold text-typography-primary">
+            {copy.agentDown.title}
+          </span>
+          <span className="text-xs text-typography-secondary">{draft.agent.message}</span>
         </div>
       )}
       <AnimatePresence>

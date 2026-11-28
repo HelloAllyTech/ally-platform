@@ -363,6 +363,8 @@ export class RoadmapDraftService {
     savedAt: string;
     checksMet: number;
     checksTotal: number;
+    /** Re-worked after the edit, so the page's Submit never reads a stale answer (US-07). */
+    readiness: Readiness;
   }> {
     const draft = await this.editableDraft(userId, code);
     const patch: Record<string, unknown> = {
@@ -422,6 +424,12 @@ export class RoadmapDraftService {
       savedAt: iso(rows[0].updatedAt) as string,
       checksMet: checks.filter((c) => c.met).length,
       checksTotal: checks.length,
+      readiness: draftReadiness({
+        idea: saved.plan.idea,
+        text,
+        checks,
+        goalPicked: !!(await this.goalOf(saved, true)),
+      }),
     };
   }
 

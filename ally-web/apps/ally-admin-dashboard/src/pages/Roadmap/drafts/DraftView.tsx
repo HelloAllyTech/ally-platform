@@ -7,10 +7,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button, OverflowMenu, OverflowMenuItem, SkeletonText } from "@ally-ui-mono/ui-shared";
-import { roadmapV2API, useGetRoadmapProductGoalsQuery, useSuggestRoadmapTitleMutation } from "@api";
+import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
 import { ROUTES, en } from "@constants";
 
+import { AllowanceNotice } from "./AllowanceNotice";
 import { ChecksPanel } from "./ChecksPanel";
+import { DraftConflict } from "./DraftConflict";
 import { DraftConversation, TurnError } from "./DraftConversation";
 import { agoText, dueSoon, errorCode, markFirstSubmit, newlyMet } from "./draftUtils";
 import { HighlightedTextBox } from "./HighlightedTextBox";
@@ -186,7 +188,6 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
   const [reopen] = useReopenRoadmapDraftCheckMutation();
   const [submit] = useSubmitRoadmapDraftMutation();
   const [splitDraft] = useSplitRoadmapDraftMutation();
-  const [suggestTitle] = useSuggestRoadmapTitleMutation();
   const [addTo] = useAddRoadmapDraftToMutation();
   const [discard] = useDiscardRoadmapDraftMutation();
   const [restore] = useRestoreRoadmapDraftMutation();
@@ -283,20 +284,27 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
   // ── submit ────────────────────────────────────────────────────────────────────────────────────
   const total = draft?.checksTotal ?? 0;
   const met = draft?.checksMet ?? 0;
-  // Every check met, the quality bar cleared (the server folds it into canSubmit) and not split:
-  // a split draft files nothing itself, its new drafts do.
+  // One answer, from the server (US-07): the eight checks, the quality bar, the size and the goal.
+  // The panel, this button, the phone bar and My drafts all read it, so "ready" never means one
+  // thing here and another at Submit. An older server sends none, and the page falls back to the
+  // eight checks plus its own `canSubmit`.
   const isSplit = (draft?.splitInto?.length ?? 0) > 0;
-  const checksDone = !!draft && total > 0 && met >= total;
-  const complete = checksDone && draft.canSubmit !== false && !isSplit;
-  // Why Submit is locked though every check is met, so the lock is never unexplained.
-  const submitBlockedReason = !checksDone
+  const readiness = draft?.readiness;
+  const complete = readiness
+    ? readiness.ready && !isSplit
+    : !!draft && total > 0 && met >= total && draft.canSubmit !== false && !isSplit;
+  // Why Submit is locked, as a sentence: never "Unlocks at 8 of 8 (now 8)".
+  const submitBlockedReason = complete
     ? null
     : isSplit
       ? copy.split.submitBlocked
-      : draft.quality && !draft.quality.passed
-        ? copy.quality.notPassedHelp
-        : null;
+      : (readiness?.summary ??
+        (total > 0 && met >= total && draft?.quality && !draft.quality.passed
+          ? copy.quality.notPassedHelp
+          : copy.submitLocked(met, total)));
   const [confirmOpen, setConfirmOpen] = useState(false);
+  /** The Owner's "Submit without agent check" (US-05) shares the dialog with a plainer body. */
+  const [skipCheck, setSkipCheck] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [sealed, setSealed] = useState(false);
 
@@ -310,35 +318,33 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     // Only when the agent's version itself changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proposalKey]);
-  const choiceProblem = proposal ? submitChoiceProblem(choice, textMax) : null;
-  // The title is required to submit (#342). When the dialog opens it is the idea agent's own title
-  // if it wrote one, else a suggestion from the draft's text; whatever the author typed is never
-  // overwritten by a late suggestion.
+  const choiceProblem = proposal && !skipCheck ? submitChoiceProblem(choice, textMax) : null;
+  // ONE title model (US-08): the server says what the title will be (the idea agent's own, else the
+  // first line of the author's words) and the dialog starts from exactly that. Whatever the author
+  // types replaces it, and what is typed is what is filed.
   const [title, setTitle] = useState("");
-  const [suggesting, setSuggesting] = useState(false);
   const titleEdited = useRef(false);
+  const filingTitle = draft?.filing?.title ?? proposal?.title ?? "";
   useEffect(() => {
-    if (!confirmOpen || title.trim() || !draft?.text?.trim()) return undefined;
-    if (proposal?.title) {
-      setTitle(proposal.title);
-      return undefined;
-    }
-    let live = true;
-    setSuggesting(true);
-    suggestTitle({ text: draft.text })
-      .unwrap()
-      .then(r => {
-        if (live && !titleEdited.current) setTitle(r.title);
-      })
-      .catch(() => undefined)
-      .finally(() => live && setSuggesting(false));
-    return () => {
-      live = false;
-    };
-    // Only when the dialog opens: typing must not refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [confirmOpen]);
+    if (!confirmOpen || titleEdited.current) return;
+    setTitle(filingTitle);
+    // Each time the dialog opens, until the author types.
+  }, [confirmOpen, filingTitle]);
   const titleReady = title.trim().length > 0;
+  /** The text that will sit under the title, per the choice: shown before Submit. */
+  const filingSummary =
+    !skipCheck && choice.use === "agent" && proposal
+      ? choice.statement.trim()
+      : (draft?.filing?.summary.mine ?? autosave.text.trim());
+  const summaryFrom =
+    !skipCheck && choice.use === "agent" && proposal
+      ? copy.filingPreview.summaryAgent
+      : copy.filingPreview.summaryMine;
+
+  const openSubmit = (skip: boolean) => {
+    setSkipCheck(skip);
+    setConfirmOpen(true);
+  };
 
   const doSubmit = async () => {
     if (!code || !draft || submitting || !titleReady) return;
@@ -351,7 +357,8 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         title: title.trim(),
         ...(goalId ? { goalId } : {}),
         // Only a page that showed the choice sends one; with none the server files the text as is.
-        ...(proposal ? { choice: toSubmitChoice(choice) } : {}),
+        ...(proposal && !skipCheck ? { choice: toSubmitChoice(choice) } : {}),
+        ...(skipCheck ? { skipAgentCheck: true } : {}),
       }).unwrap();
       jobs.complete("draft_to_submitted", { itemId: code });
       setConfirmOpen(false);
@@ -370,6 +377,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       setSubmitting(false);
       const c = errorCode(error);
       if (c === "goal_required") toast.error(copy.submitGoalNeeded);
+      else if (c === "text_missing") toast.error(readiness?.summary ?? copy.submitFailed);
       else if (c === "checks_incomplete") toast.error(copy.submitChecksMissing);
       else if (c === "no_statement") toast.error(copy.submitNoStatement);
       else if (c === "statement_empty") toast.error(copy.submitStatementEmpty);
@@ -500,9 +508,11 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       <div className="w-64 max-w-full">
         <RoadmapDropdown
           id={`roadmap-draft-goal-${code ?? "new"}`}
-          labelText={`${copy.goal} ${copy.goalOptional}`}
+          labelText={`${copy.goal} ${copy.goalRequired}`}
           size="sm"
-          value={autosave.goalId ?? ""}
+          // Defaults to the idea agent's suggestion, so Submit never hits "pick a goal" after the
+          // celebration. Choosing one yourself replaces it.
+          value={autosave.goalId ?? suggested?.id ?? ""}
           disabled={readOnly}
           options={[
             { value: "", label: copy.goalNone },
@@ -514,9 +524,6 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       {suggested && !autosave.goalId && !readOnly && (
         <span className="flex items-center gap-2 text-sm text-typography-secondary">
           {copy.goalSuggested(suggested.name)}
-          <Button kind="ghost" size="sm" onClick={() => autosave.setGoalId(suggested.id)}>
-            {copy.useSuggestedGoal}
-          </Button>
         </span>
       )}
     </div>
@@ -535,9 +542,13 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         showEvidence(c);
         setChecksSheet(false);
       }}
-      onSubmit={() => setConfirmOpen(true)}
+      onSubmit={() => openSubmit(false)}
       hideSubmit={isPhone}
       submitBlockedReason={submitBlockedReason}
+      ready={complete}
+      onSubmitWithoutCheck={
+        draft.submitWithoutAgentCheck?.allowed ? () => openSubmit(true) : undefined
+      }
     />
   ) : null;
 
@@ -575,6 +586,8 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       large={isPhone}
     />
   );
+
+  const allowance = draft ? <AllowanceNotice draft={draft} touch={touch} /> : null;
 
   const findings = (
     <IdeaAgentFindings brief={draft?.brief ?? null} variant="live" showEmpty={!!code} />
@@ -678,8 +691,15 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         </p>
       )}
       {autosave.conflict && (
-        <p className="m-0 bg-neutral-50 px-4 py-2 text-xs text-typography-secondary" role="status">
-          {copy.conflict}
+        <DraftConflict
+          mine={autosave.text}
+          other={autosave.conflict.text}
+          onChoose={autosave.resolveConflict}
+        />
+      )}
+      {autosave.forbidden && (
+        <p className="m-0 bg-warning-50 px-4 py-2 text-sm text-typography-primary" role="alert">
+          {copy.saveForbidden}
         </p>
       )}
 
@@ -707,6 +727,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         >
           <div className="flex min-w-0 flex-col gap-4">
             {conversation}
+            {allowance}
             {similar}
             {findings}
           </div>
@@ -736,7 +757,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
               kind="primary"
               size="lg"
               className="flex-1 max-w-none"
-              onClick={() => setConfirmOpen(true)}
+              onClick={() => openSubmit(false)}
             >
               {copy.submit}
             </Button>
@@ -746,7 +767,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
               onClick={() => setChecksSheet(true)}
               className="min-h-12 flex-1 rounded border border-border-light text-sm"
             >
-              {submitBlockedReason ?? copy.submitLocked(met, total)}
+              {submitBlockedReason}
             </button>
           )}
         </div>
@@ -769,8 +790,8 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
       <RoadmapDialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title={copy.submitConfirmTitle}
-        primaryText={copy.submitConfirm}
+        title={skipCheck ? copy.submitWithoutCheckTitle : copy.submitConfirmTitle}
+        primaryText={skipCheck ? copy.submitWithoutCheckConfirm : copy.submitConfirm}
         onPrimary={() => void doSubmit()}
         primaryDisabled={submitting || !titleReady || !!choiceProblem}
         secondaryText={copy.submitCancel}
@@ -789,7 +810,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           maxLength={200}
           required
           disabled={submitting}
-          placeholder={suggesting ? copy.titleSuggesting : copy.titlePlaceholder}
+          placeholder={copy.titlePlaceholder}
           onChange={e => {
             titleEdited.current = true;
             setTitle(e.target.value.replace(/\n/g, " "));
@@ -799,7 +820,32 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         <p className="mb-3 mt-0 text-xs text-typography-secondary">
           {titleReady ? copy.titleHint : copy.titleRequired}
         </p>
-        <p className="m-0 text-sm text-typography-primary">{copy.submitConfirmBody}</p>
+        <section
+          aria-label={copy.filingPreview.title}
+          className="mb-3 flex flex-col gap-1 rounded bg-neutral-50 p-2"
+        >
+          <h3 className="m-0 text-xs font-semibold text-typography-secondary">
+            {copy.filingPreview.title}
+          </h3>
+          <p
+            className="m-0 text-sm font-semibold text-typography-primary"
+            data-testid="filing-title"
+          >
+            {title.trim() || "—"}
+          </p>
+          <p className="m-0 text-xs text-typography-secondary">
+            {copy.filingPreview.summaryLabel} · {summaryFrom}
+          </p>
+          <p
+            className="m-0 max-h-32 overflow-y-auto whitespace-pre-wrap text-sm text-typography-primary"
+            data-testid="filing-summary"
+          >
+            {filingSummary || "—"}
+          </p>
+        </section>
+        <p className="m-0 text-sm text-typography-primary">
+          {skipCheck ? copy.submitWithoutCheckBody : copy.submitConfirmBody}
+        </p>
       </RoadmapDialog>
 
       <RoadmapDialog
@@ -841,7 +887,11 @@ const SaveStatus: React.FC<{
           ? copy.savedOnDevice
           : state === "error"
             ? copy.saveFailed
-            : "";
+            : state === "conflict"
+              ? copy.conflictTitle
+              : state === "forbidden"
+                ? copy.notSaved
+                : "";
   return (
     <span
       className="inline-flex min-h-5 items-center text-xs text-typography-secondary"

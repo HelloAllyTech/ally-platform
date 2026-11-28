@@ -265,6 +265,8 @@ export interface RoadmapItemDetail extends RoadmapItemRow {
   can: RoadmapCan;
   watchLevel: RoadmapWatchLevel;
   reviewState?: "pending" | "accepted" | "declined";
+  /** An Owner submitted it without the idea agent's check, so its checks were never graded. */
+  notAgentChecked?: boolean;
   /** Present ONLY for the author and Owners. */
   declineReason?: string;
   /** Where it started: who, when, by voice or typing, and the rough idea as written. */

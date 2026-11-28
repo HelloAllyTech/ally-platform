@@ -101,6 +101,10 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
               // or reload brings the detail. The counter moves now.
               draft.checksMet = data.checksMet;
               draft.checksTotal = data.checksTotal;
+              if (data.readiness) {
+                draft.readiness = data.readiness;
+                draft.canSubmit = data.readiness.ready;
+              }
             }),
           );
         } catch {
@@ -199,15 +203,42 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       ],
     }),
 
-    // A title is required to submit (#342); `choice` picks what the summary says (audit rec. 6).
+    /** Owner only: raise this draft's assistant allowance so the interview can carry on. */
+    raiseRoadmapDraftIdeaCap: builder.mutation<
+      RoadmapDraftDetail,
+      { code: string; ideaCeilingUsd: number }
+    >({
+      query: ({ code, ideaCeilingUsd }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_IDEA_CAP(code),
+        method: HttpMethod.POST,
+        body: { ideaCeilingUsd },
+      }),
+      invalidatesTags: [draftsTag],
+      onQueryStarted: (arg, api) => writeDraft(arg.code, api),
+    }),
+
+    // The title is what the page previewed (US-08), sent so what is filed is what was shown;
+    // `choice` picks what the summary says (audit rec. 6). `skipAgentCheck` is the Owner's way
+    // past a dead idea agent (US-05).
     submitRoadmapDraft: builder.mutation<
       RoadmapSubmitResult,
-      { code: string; title: string; goalId?: string; choice?: RoadmapSubmitChoice }
+      {
+        code: string;
+        title?: string;
+        goalId?: string;
+        choice?: RoadmapSubmitChoice;
+        skipAgentCheck?: boolean;
+      }
     >({
-      query: ({ code, title, goalId, choice }) => ({
+      query: ({ code, title, goalId, choice, skipAgentCheck }) => ({
         url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_SUBMIT(code),
         method: HttpMethod.POST,
-        body: { title, ...(goalId ? { goalId } : {}), ...(choice ?? {}) },
+        body: {
+          ...(title ? { title } : {}),
+          ...(goalId ? { goalId } : {}),
+          ...(choice ?? {}),
+          ...(skipAgentCheck ? { skipAgentCheck: true } : {}),
+        },
       }),
       // The draft page hands the answer to the idea page itself, after the Submit motion plays
       // (the dashed outline turns solid first), so the swap never cuts it short.
@@ -474,6 +505,7 @@ export const {
   useGetRoadmapDraftSimilarQuery,
   useAddRoadmapDraftToMutation,
   useSubmitRoadmapDraftMutation,
+  useRaiseRoadmapDraftIdeaCapMutation,
   useRoadmapDictateMutation,
   useReviewRoadmapItemMutation,
   useReviewRoadmapBatchMutation,

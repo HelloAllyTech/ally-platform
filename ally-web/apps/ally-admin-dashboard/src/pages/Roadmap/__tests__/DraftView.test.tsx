@@ -14,7 +14,7 @@ import type { RoadmapDraftDetail } from "../../../types/roadmapV2Flow";
 const mockTurn = vi.fn();
 const mockReopen = vi.fn();
 const mockSubmit = vi.fn();
-const mockSuggestTitle = vi.fn();
+const mockRaise = vi.fn();
 const mockPatch = vi.fn();
 const mockCreate = vi.fn();
 const mockSplit = vi.fn();
@@ -34,6 +34,7 @@ vi.mock("../../../api/roadmapV2Flow", async importOriginal => ({
   useRoadmapDraftTurnMutation: () => [unwrapOf(mockTurn)],
   useReopenRoadmapDraftCheckMutation: () => [unwrapOf(mockReopen)],
   useSubmitRoadmapDraftMutation: () => [unwrapOf(mockSubmit)],
+  useRaiseRoadmapDraftIdeaCapMutation: () => [unwrapOf(mockRaise), { isLoading: false }],
   useSplitRoadmapDraftMutation: () => [unwrapOf(mockSplit)],
   usePatchRoadmapDraftMutation: () => [unwrapOf(mockPatch)],
   useCreateRoadmapDraftMutation: () => [unwrapOf(mockCreate)],
@@ -49,7 +50,6 @@ vi.mock("@api", async importOriginal => ({
   useGetRoadmapProductGoalsQuery: () => ({
     data: [{ id: "g1", name: "Learner return", position: 1 }],
   }),
-  useSuggestRoadmapTitleMutation: () => [unwrapOf(mockSuggestTitle)],
 }));
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), custom: vi.fn(), dismiss: vi.fn() },
@@ -88,6 +88,12 @@ const draft = (met: number, overrides: Partial<RoadmapDraftDetail> = {}): Roadma
   checksMet: met,
   checksTotal: 5,
   canSubmit: met === 5,
+  // What the server previews: the idea agent's title when it wrote one, else a first-line title.
+  filing: {
+    title: overrides.proposal?.title ?? "A suggested title",
+    titleFrom: overrides.proposal ? "agent" : "first_line",
+    summary: { mine: "Streak for new learners", agent: overrides.proposal?.statement ?? null },
+  },
   selfChecked: false,
   selfCheckOffered: false,
   checkedAt: null,
@@ -112,10 +118,9 @@ const renderDraft = (breakpoint: "desktop" | "phone" = "desktop") =>
   );
 
 beforeEach(() => {
-  [mockTurn, mockReopen, mockSubmit, mockPatch, mockCreate, mockSuggestTitle, mockSplit].forEach(
-    fn => fn.mockReset(),
+  [mockTurn, mockReopen, mockSubmit, mockPatch, mockCreate, mockSplit, mockRaise].forEach(fn =>
+    fn.mockReset(),
   );
-  mockSuggestTitle.mockReturnValue({ title: "A suggested title" });
   mockPatch.mockImplementation(() => ({
     code: "OPP-0042",
     title: "t",
@@ -158,7 +163,7 @@ describe("the draft page (§4.2)", () => {
     expect(await screen.findByText(en.roadmapV2.draft.submitConfirmBody)).toBeInTheDocument();
   });
 
-  it("the Submit dialog suggests a title, requires one, and sends it", async () => {
+  it("the Submit dialog starts from the previewed title, shows what will be filed, requires a title, and sends it", async () => {
     mockDraft = draft(5);
     mockSubmit.mockReturnValue({ item: { code: "OPP-0042" }, firstSubmit: true });
     renderDraft();
@@ -170,6 +175,9 @@ describe("the draft page (§4.2)", () => {
     );
     const input = await screen.findByLabelText(en.roadmapV2.draft.titleLabel);
     await waitFor(() => expect(input).toHaveValue("A suggested title"));
+    // US-08: the exact title and summary are on screen before Submit.
+    expect(screen.getByTestId("filing-title")).toHaveTextContent("A suggested title");
+    expect(screen.getByTestId("filing-summary")).toHaveTextContent("Streak for new learners");
 
     fireEvent.change(input, { target: { value: "" } });
     const confirm = within(
@@ -468,5 +476,208 @@ describe("the quality bar and splitting", () => {
     renderDraft();
     expect(submitButton()).toBeEnabled();
     expect(screen.queryByText(en.roadmapV2.draft.split.title)).not.toBeInTheDocument();
+  });
+});
+
+const ready8 = (over: Record<string, unknown> = {}) => ({
+  subject: "draft" as const,
+  ready: false,
+  metCount: 11,
+  total: 12,
+  items: [],
+  blocker: { code: "quality_below_bar", message: "x", who: "author" as const, where: "quality" },
+  summary: "Not at the bar yet: 52 of 65 needed.",
+  ...over,
+});
+
+describe("Submit tells the truth (US-07)", () => {
+  const panel = () => screen.getByRole("region", { name: en.roadmapV2.draft.checksTitle });
+
+  it("all checks met but the server says not ready: Submit is disabled with the server's sentence", () => {
+    mockDraft = draft(5, { canSubmit: false, readiness: ready8() });
+    renderDraft();
+    expect(within(panel()).getByRole("button", { name: en.roadmapV2.draft.submit })).toBeDisabled();
+    expect(screen.getByTestId("submit-reason")).toHaveTextContent(
+      "Not at the bar yet: 52 of 65 needed.",
+    );
+  });
+
+  it("the phone bar says a sentence, never 'Unlocks at 8 of 8 (now 8)'", () => {
+    mockDraft = draft(5, {
+      canSubmit: false,
+      readiness: ready8({ summary: "Pick the goal this idea serves." }),
+    });
+    renderDraft("phone");
+    expect(screen.getByText("Pick the goal this idea serves.")).toBeInTheDocument();
+    expect(screen.queryByText(/Unlocks at/)).not.toBeInTheDocument();
+  });
+
+  it("ready means enabled, from the server's answer", () => {
+    mockDraft = draft(5, {
+      canSubmit: true,
+      readiness: ready8({ ready: true, blocker: null, summary: "Ready to submit." }),
+    });
+    renderDraft();
+    expect(within(panel()).getByRole("button", { name: en.roadmapV2.draft.submit })).toBeEnabled();
+  });
+
+  it("the goal is labelled required and defaults to the idea agent's suggestion", () => {
+    mockDraft = draft(5);
+    renderDraft();
+    expect(screen.getByText(/Goal \(required\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/\(optional\)/)).not.toBeInTheDocument();
+  });
+});
+
+describe("Submit without agent check (US-05)", () => {
+  const panel = () => screen.getByRole("region", { name: en.roadmapV2.draft.checksTitle });
+
+  it("is offered only when the server allows it, and the author sees why the agent is not helping", () => {
+    mockDraft = draft(0, {
+      agent: { unavailable: true, failures: 2, message: "The idea agent isn't answering." },
+      submitWithoutAgentCheck: { allowed: false },
+    });
+    renderDraft();
+    expect(screen.getByText("The idea agent isn't answering.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en.roadmapV2.draft.submitWithoutCheck }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("an Owner confirms once and the request carries skipAgentCheck", async () => {
+    mockDraft = draft(0, {
+      agent: { unavailable: true, failures: 2, message: "Down." },
+      submitWithoutAgentCheck: { allowed: true },
+    });
+    mockSubmit.mockReturnValue({ item: { code: "OPP-0042" }, firstSubmit: false });
+    renderDraft();
+    fireEvent.click(
+      within(panel()).getByRole("button", { name: en.roadmapV2.draft.submitWithoutCheck }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en.roadmapV2.draft.submitWithoutCheckTitle,
+    });
+    expect(within(dialog).getByText(en.roadmapV2.draft.submitWithoutCheckBody)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText(en.roadmapV2.draft.titleLabel)).toHaveValue(
+        "A suggested title",
+      ),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: en.roadmapV2.draft.submitWithoutCheckConfirm }),
+    );
+    await waitFor(() =>
+      expect(mockSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ skipAgentCheck: true, title: "A suggested title" }),
+      ),
+    );
+  });
+});
+
+describe("the spend cap never strands a draft (US-06)", () => {
+  it("says the allowance is used without telling anyone to fill the checks in themselves", () => {
+    mockDraft = draft(3, {
+      spend: { spentUsd: 0.9, ideaCapUsd: 1, wrapUp: true, closed: true, canRaiseTo: null },
+    });
+    renderDraft();
+    expect(screen.getByText(en.roadmapV2.draft.allowance.title)).toBeInTheDocument();
+    expect(screen.queryByText(/fill it in yourself/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en.roadmapV2.draft.allowance.raise }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("an Owner raises the allowance from the draft", async () => {
+    mockDraft = draft(3, {
+      spend: { spentUsd: 0.9, ideaCapUsd: 1, wrapUp: true, closed: true, canRaiseTo: 20 },
+    });
+    mockRaise.mockReturnValue(draft(3));
+    renderDraft();
+    fireEvent.click(screen.getByRole("button", { name: en.roadmapV2.draft.allowance.raise }));
+    const input = await screen.findByLabelText(en.roadmapV2.draft.allowance.raiseLabel);
+    expect(input).toHaveValue(3);
+    fireEvent.click(
+      within(
+        screen.getByRole("dialog", { name: en.roadmapV2.draft.allowance.raiseTitle }),
+      ).getByRole("button", { name: en.roadmapV2.draft.allowance.raiseConfirm }),
+    );
+    await waitFor(() =>
+      expect(mockRaise).toHaveBeenCalledWith({ code: "OPP-0042", ideaCeilingUsd: 3 }),
+    );
+  });
+});
+
+describe("a draft never loses work (US-09, US-10)", () => {
+  it("a conflict from another tab overwrites nothing: both versions are shown and the person chooses", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mockDraft = draft(3);
+    const other = draft(3, { text: "Words saved in the other tab", version: 9 });
+    mockPatch.mockImplementationOnce(() => {
+      throw { status: 409, data: { code: "draft_version_conflict", current: other } };
+    });
+    renderDraft();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    fireEvent.change(screen.getByLabelText(en.roadmapV2.draft.textLabel), {
+      target: { value: "Words typed on this screen" },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    const section = await screen.findByRole("alertdialog", {
+      name: en.roadmapV2.draft.conflictTitle,
+    });
+    expect(within(section).getByText("Words saved in the other tab")).toBeInTheDocument();
+    expect(within(section).getByText("Words typed on this screen")).toBeInTheDocument();
+    // Exactly one save was tried; nothing was re-sent over the other tab.
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+
+    mockPatch.mockImplementation(() => ({
+      code: "OPP-0042",
+      title: "t",
+      version: 10,
+      savedAt: new Date().toISOString(),
+      checksMet: 3,
+      checksTotal: 5,
+    }));
+    fireEvent.click(
+      within(section).getByRole("button", { name: en.roadmapV2.draft.conflictKeepMine }),
+    );
+    await waitFor(() =>
+      expect(mockPatch).toHaveBeenLastCalledWith({
+        code: "OPP-0042",
+        patch: { text: "Words typed on this screen", goalId: null, baseVersion: 9 },
+      }),
+    );
+    vi.useRealTimers();
+  });
+
+  it("a 403 on save is final: one try, the reason, no retry", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mockDraft = draft(3);
+    mockPatch.mockImplementation(() => {
+      throw { status: 403, data: { message: "Writing ideas needs the Idea role on the Roadmap." } };
+    });
+    renderDraft();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    fireEvent.change(screen.getByLabelText(en.roadmapV2.draft.textLabel), {
+      target: { value: "More words" },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(await screen.findByText(en.roadmapV2.draft.saveForbidden)).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });
