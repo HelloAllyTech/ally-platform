@@ -227,7 +227,9 @@ describe("the draft page (§4.2)", () => {
     await screen.findByText(en.roadmapV2.draft.assistantUnavailable);
     fireEvent.click(button());
     await screen.findByText(en.roadmapV2.draft.assistantUnavailable);
-    expect(screen.queryByText(/fill (it|in the five checks) in yourself|fill it in yourself/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/fill (it|in the five checks) in yourself|fill it in yourself/i),
+    ).not.toBeInTheDocument();
   });
 
   it("autosaves typing to the server with the version it was written on", async () => {
