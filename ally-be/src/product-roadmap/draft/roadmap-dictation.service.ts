@@ -40,10 +40,10 @@ const coded = (status: HttpStatus, code: string, message: string) =>
  * deployment's `OPENAI_TRANSCRIPTION_MODEL`, in memory only) through the idea
  * capture's existing service, rather than a second copy of it.
  *
- * Cost: a draft's clip counts against its $1 idea-stage cap and is refused
- * once the cap is reached (typing still works); a shared idea's counts
- * against its plan ceiling. Priced from the clip length at the STT table's
- * per-minute rate and written to the plan ledger and `llm_usage`.
+ * Cost: a clip is priced from its length at the STT table's per-minute rate and
+ * written to the plan ledger and `llm_usage`. It does NOT count toward a draft's
+ * interview budget (the idea agent's wrap-up point, US-06); like a shared idea's
+ * clip it counts against the plan's overall ceiling, which is all that can refuse it.
  */
 @Injectable()
 export class RoadmapDictationService {
@@ -171,14 +171,10 @@ export class RoadmapDictationService {
           'Dictation needs the Idea role on the Roadmap.',
         );
       }
-      const cap = await this.spend.checkCeiling(draft.id, PlanStage.IDEA);
-      if (cap.spentUsd >= cap.ceilingUsd) {
-        throw coded(
-          HttpStatus.CONFLICT,
-          'idea_cap_reached',
-          'This draft has used its assistant allowance. Typing still works.',
-        );
-      }
+      // Not the interview's budget (US-06): a clip is priced into the ledger, but the idea
+      // agent's wrap-up point does not count it, so speaking an idea never costs it questions.
+      // Only the plan's overall ceiling can stop a clip.
+      await this.ceiling.assertWithinCeiling(draft.id, 'dictation');
       return { sessionId: draft.id, stage: PlanStage.IDEA };
     }
 

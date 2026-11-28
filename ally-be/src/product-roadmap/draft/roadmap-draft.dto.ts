@@ -8,6 +8,7 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
@@ -77,6 +78,16 @@ export class RoadmapDraftTurnDto {
   @IsString()
   @Length(IDEMPOTENCY.min, IDEMPOTENCY.max)
   idempotencyKey?: string;
+}
+
+export class RaiseIdeaCapDto {
+  @ApiProperty({
+    description: "The draft's new interview budget in US dollars (Owner only)",
+  })
+  @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0.01)
+  ideaCeilingUsd!: number;
 }
 
 export class RoadmapSelfCheckDto {

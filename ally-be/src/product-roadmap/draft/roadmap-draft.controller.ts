@@ -30,6 +30,7 @@ import { PlanSettingsService } from 'src/product-planning/service/plan-settings.
 import {
   CreateRoadmapDraftDto,
   PatchRoadmapDraftDto,
+  RaiseIdeaCapDto,
   RoadmapDictationDto,
   RoadmapDraftTurnDto,
   SubmitRoadmapDraftDto,
@@ -135,6 +136,22 @@ export class RoadmapDraftController {
   ) {
     await this.settings.assertRoadmapV2();
     return this.drafts.turn(user.id, code, dto);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('drafts/:code/idea-cap')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Owner only: raise this draft's assistant allowance so the interview can carry on",
+  })
+  async raiseIdeaCap(
+    @Param('code') code: string,
+    @Body() dto: RaiseIdeaCapDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    await this.settings.assertRoadmapV2();
+    return this.drafts.raiseIdeaCap(user.id, code, dto.ideaCeilingUsd);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)

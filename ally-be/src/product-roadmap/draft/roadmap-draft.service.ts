@@ -91,6 +91,8 @@ const SIMILAR_MAX = 2;
 /** Fewer characters than this is not enough to look for duplicates of. */
 const SIMILAR_MIN_CHARS = 15;
 const UNIQUE_VIOLATION = '23505';
+/** The most an Owner can raise one draft's interview budget to, in USD. */
+const IDEA_CAP_RAISE_MAX_USD = 20;
 
 export interface DraftMessage {
   id: string;
@@ -141,7 +143,15 @@ export interface DraftDetail {
   archivedAt: string | null;
   archiveAt: string | null;
   purgeAt: string | null;
-  spend: { spentUsd: number; ideaCapUsd: number; wrapUp: boolean };
+  spend: {
+    spentUsd: number;
+    ideaCapUsd: number;
+    wrapUp: boolean;
+    /** The closing turn already ran: the interview is done until the cap is raised (US-06). */
+    closed?: boolean;
+    /** An Owner can raise the cap from this draft, up to this many USD; null for everyone else. */
+    canRaiseTo?: number | null;
+  };
   /**
    * Audit rec. 6, all optional for an older page. The one character limit for the text box
    * (the same one Submit files against), the idea agent's statement and short title for "What
@@ -472,8 +482,14 @@ export class RoadmapDraftService {
       parked: false,
     });
 
+    // At the interview's wrap-up point the agent gets ONE more turn, a closing one that grades
+    // everything open on what is already written (US-06). After that there is a plain statement
+    // of where things stand rather than a silent dead end. An Owner raising the draft's budget
+    // clears it.
     const cap = await this.spend.checkCeiling(draft.id, PlanStage.IDEA);
-    if (cap.state === 'wrap_up') {
+    const idea: PlanIdeaState = draft.plan.idea ?? {};
+    const closing = cap.state === 'wrap_up' && !idea.closingTurnAt;
+    if (cap.state === 'wrap_up' && !closing) {
       await this.messages.appendMessage(draft.id, {
         role: BuilderMessageRole.ASSISTANT,
         content: IDEA_WRAP_UP_REPLY,
@@ -498,7 +514,6 @@ export class RoadmapDraftService {
           content: m.content as string,
         })),
     ];
-    const idea: PlanIdeaState = draft.plan.idea ?? {};
 
     let result: Awaited<ReturnType<RoadmapCopilotService['takeTurn']>>;
     try {
@@ -507,6 +522,7 @@ export class RoadmapDraftService {
           messages: history,
           brief: idea.brief,
           checks: { reopened: idea.reopened ?? [] },
+          ...(closing ? { closing: true } : {}),
           onUsage: async (usage) => {
             await this.spend.record({
               sessionId: draft.id,
@@ -581,6 +597,64 @@ export class RoadmapDraftService {
           result.checkTurn?.suggestedGoal ?? idea.suggestedGoal ?? null,
         reopened: [],
         turnFailures: 0,
+        closingTurnAt: closing ? new Date().toISOString() : idea.closingTurnAt,
+      },
+    });
+    return this.render(await this.store.get(draft.id));
+  }
+
+  /**
+   * An Owner raises this draft's interview budget (US-06), so a draft stuck at the wrap-up point
+   * gets a normal conversation again. Owner only; the figure must be above the current allowance
+   * and within a sane maximum. Recorded as a budget change on the draft's session.
+   */
+  async raiseIdeaCap(
+    userId: number,
+    code: string,
+    ideaCeilingUsd: number,
+  ): Promise<DraftDetail> {
+    const draft = await this.editableDraft(userId, code);
+    if ((await this.roles.roleOf(userId)) !== 'owner') {
+      throw new ForbiddenException(
+        "Only an Owner can raise a draft's assistant allowance.",
+      );
+    }
+    const figure = Number(ideaCeilingUsd);
+    if (!Number.isFinite(figure) || figure <= 0) {
+      throw new UnprocessableEntityException(
+        'Give the new allowance in US dollars.',
+      );
+    }
+    const before = await this.spend.checkCeiling(draft.id, PlanStage.IDEA);
+    if (figure <= before.ceilingUsd) {
+      throw coded(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'cap_not_raised',
+        `This draft's allowance is already $${before.ceilingUsd.toFixed(2)}. Choose a higher figure.`,
+      );
+    }
+    if (figure > IDEA_CAP_RAISE_MAX_USD) {
+      throw coded(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'cap_too_high',
+        `An allowance can be at most $${IDEA_CAP_RAISE_MAX_USD.toFixed(2)}.`,
+      );
+    }
+    const idea: PlanIdeaState = draft.plan.idea ?? {};
+    await this.store.patchPlan(draft.id, {
+      ideaCeilingUsd: figure,
+      idea: { ...idea, closingTurnAt: null },
+      lastActiveAt: new Date().toISOString(),
+    });
+    await this.events.record({
+      sessionId: draft.id,
+      kind: PlanEventKind.BUDGET_CHANGED,
+      actorUserId: userId,
+      detail: {
+        scope: 'idea',
+        fromUsd: before.ceilingUsd,
+        toUsd: figure,
+        by: 'owner',
       },
     });
     return this.render(await this.store.get(draft.id));
@@ -1425,6 +1499,8 @@ export class RoadmapDraftService {
         spentUsd: cap.spentUsd,
         ideaCapUsd: cap.ceilingUsd,
         wrapUp: cap.state === 'wrap_up',
+        closed: cap.state === 'wrap_up' && !!record.idea?.closingTurnAt,
+        canRaiseTo: isOwner ? IDEA_CAP_RAISE_MAX_USD : null,
       },
       textMax: ROADMAP_LIMITS.DESCRIPTION_MAX,
       proposal: draftProposal(record.idea),

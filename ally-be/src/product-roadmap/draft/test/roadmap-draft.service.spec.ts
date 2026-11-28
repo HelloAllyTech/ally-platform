@@ -292,6 +292,95 @@ describe('RoadmapDraftService', () => {
     expect(result.firstSubmit).toBe(true);
   });
 
+  describe('The spend cap never strands a draft (US-06)', () => {
+    const atCap = (idea: Record<string, any> = {}, role = 'idea') => {
+      const built = build({ role, row: draftRow({ idea }) });
+      built.deps.spend.checkCeiling.mockResolvedValue({
+        state: 'wrap_up',
+        spentUsd: 0.85,
+        ceilingUsd: 1,
+      } as any);
+      return built;
+    };
+
+    it('the first turn at the wrap-up point is a closing turn that grades everything it has', async () => {
+      const { service, deps, row } = atCap();
+      deps.copilot.takeTurn.mockResolvedValue({
+        reply: 'Here is where it stands.',
+        gates: allGates,
+        draft: null,
+        brief: null,
+        readinessToken: null,
+        quality: passing,
+        checkTurn: { evidence: {}, suggestedGoal: null },
+      });
+      await service.turn(ME, 'OPP-0900', {});
+      expect(deps.copilot.takeTurn).toHaveBeenCalledWith(
+        expect.objectContaining({ closing: true }),
+        ME,
+      );
+      expect(row().plan.idea.closingTurnAt).toEqual(expect.any(String));
+      expect(row().plan.idea.quality).toMatchObject({ passed: true });
+      expect(
+        deps.messages.appendMessage.mock.calls.some(
+          ([, m]: any[]) => m.metadata?.wrapUp,
+        ),
+      ).toBe(false);
+    });
+
+    it('after the closing turn it says where things stand and runs no model call', async () => {
+      const { service, deps } = atCap({
+        closingTurnAt: '2026-11-28T00:00:00Z',
+      });
+      await service.turn(ME, 'OPP-0900', { answer: 'more detail' });
+      expect(deps.copilot.takeTurn).not.toHaveBeenCalled();
+      const wrap = deps.messages.appendMessage.mock.calls.find(
+        ([, m]: any[]) => m.metadata?.wrapUp,
+      );
+      expect(wrap?.[1].content).toMatch(/Owner can raise the allowance/);
+      expect(wrap?.[1].content).not.toMatch(/fill it in yourself|park it/i);
+    });
+
+    it('a normal turn under the cap is not a closing turn', async () => {
+      const { service, deps } = build();
+      deps.copilot.takeTurn.mockResolvedValue({
+        reply: 'q',
+        gates: [],
+        draft: null,
+        brief: null,
+        readinessToken: null,
+      });
+      await service.turn(ME, 'OPP-0900', {});
+      expect(deps.copilot.takeTurn.mock.calls[0][0].closing).toBeUndefined();
+    });
+
+    it('an Owner raises the cap from the draft, which reopens the closing turn; nobody else can', async () => {
+      const owner = atCap({ closingTurnAt: '2026-11-28T00:00:00Z' }, 'owner');
+      const page = await owner.service.raiseIdeaCap(ME, 'OPP-0900', 3);
+      expect(owner.deps.store.patchPlan).toHaveBeenCalledWith(
+        SESSION,
+        expect.objectContaining({
+          ideaCeilingUsd: 3,
+          idea: expect.objectContaining({ closingTurnAt: null }),
+        }),
+      );
+      expect(owner.deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: expect.objectContaining({ scope: 'idea', toUsd: 3 }),
+        }),
+      );
+      expect(page.spend.canRaiseTo).toBe(20);
+
+      await expect(
+        atCap({}, 'builder').service.raiseIdeaCap(ME, 'OPP-0900', 3),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      const lower = await atCap({}, 'owner')
+        .service.raiseIdeaCap(ME, 'OPP-0900', 1)
+        .catch((e) => e);
+      expect(lower.getResponse()).toMatchObject({ code: 'cap_not_raised' });
+    });
+  });
+
   describe('Submit without agent check (US-05)', () => {
     const stuck = (role: string) =>
       build({

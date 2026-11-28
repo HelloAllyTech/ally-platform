@@ -489,6 +489,36 @@ describe('RoadmapCopilotService', () => {
       expect(userTurn).toContain('clear_why');
     });
 
+    it('a closing turn tells the model this is its last: grade everything, ask nothing new (US-06)', async () => {
+      const { service, requests } = build([submit(withEvidence())]);
+      await collect(
+        service.streamTurn(
+          {
+            messages: [{ role: 'admin', content: 'Idea.' }],
+            checks: { reopened: [] },
+            closing: true,
+          },
+          7,
+        ),
+      );
+      const userTurn = String(requests[0].messages[0].content);
+      expect(userTurn).toContain('LAST turn');
+      expect(userTurn).toContain('Do not ask the author anything new');
+      const normal = build([submit(withEvidence())]);
+      await collect(
+        normal.service.streamTurn(
+          {
+            messages: [{ role: 'admin', content: 'Idea.' }],
+            checks: { reopened: [] },
+          },
+          7,
+        ),
+      );
+      expect(String(normal.requests[0].messages[0].content)).not.toContain(
+        'LAST turn',
+      );
+    });
+
     it('drops a suggested goal that is not a live product goal', () => {
       const { service } = build([]);
       const submitted = withEvidence({ suggestedGoal: 'Made up', draft: null });
