@@ -431,3 +431,32 @@ export function draftReadiness(input: {
     blocker: override,
   });
 }
+
+/**
+ * What Submit will file, before the author presses it (US-08): one title model and the text that
+ * goes under it. The title defaults to the idea agent's suggested title, else the first line of
+ * the author's words; the author can edit it, and that edited title is what is filed. The summary
+ * is the author's own words verbatim (`mine`, the default) or the agent's statement (`agent`).
+ * Pure; Submit uses the same functions, so the preview cannot drift from the filing.
+ */
+export interface DraftFiling {
+  title: string;
+  titleFrom: 'agent' | 'first_line';
+  summary: { mine: string; agent: string | null };
+}
+
+export function draftFiling(
+  idea: PlanIdeaState | undefined | null,
+  text: string,
+): DraftFiling {
+  const proposal = draftProposal(idea);
+  const agentTitle = (proposal?.title ?? '').trim();
+  return {
+    title: agentTitle || firstLine(text),
+    titleFrom: agentTitle ? 'agent' : 'first_line',
+    summary: {
+      mine: composeDescription(text, null),
+      agent: proposal?.statement ?? null,
+    },
+  };
+}

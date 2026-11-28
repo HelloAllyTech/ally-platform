@@ -7,7 +7,6 @@ import {
   IsArray,
   IsIn,
   IsInt,
-  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -99,17 +98,18 @@ export class RoadmapSelfCheckDto {
 }
 
 export class SubmitRoadmapDraftDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     maxLength: ROADMAP_LIMITS.TITLE_MAX,
-    description: 'One line naming the idea. Required to submit.',
+    description:
+      "One line naming the idea. Left out, it is the title the draft page previewed: the idea agent's suggestion, else the first line of the author's words.",
   })
+  @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value,
   )
   @IsString()
-  @IsNotEmpty({ message: 'An idea needs a title.' })
   @MaxLength(ROADMAP_LIMITS.TITLE_MAX)
-  title!: string;
+  title?: string;
 
   @ApiPropertyOptional({ description: 'roadmap_product_goals id' })
   @IsOptional()

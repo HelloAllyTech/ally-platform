@@ -381,6 +381,159 @@ describe('RoadmapDraftService', () => {
     });
   });
 
+  describe('A predictable title (US-08)', () => {
+    const readyIdea = (extra: Record<string, any> = {}) => ({
+      gates: allGates,
+      quality: passing,
+      brief: { assessment: { rating: 'promising' } },
+      draft: {
+        description: 'Counsellors stop retyping client names.',
+        title: 'Carry client names across screens',
+        productGoal: 'Scribe',
+        effort: 'm',
+      },
+      ...extra,
+    });
+    const filing = (deps: any) =>
+      deps.dataSource.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM "roadmap_product_goals"'))
+          return [{ id: 'g1', name: 'Scribe' }];
+        if (sql.includes("jsonb_build_object('filingAt'"))
+          return [[{ id: SESSION }], 1];
+        if (sql.includes('count(*)')) return [{ n: 1 }];
+        return [];
+      });
+
+    it('the page previews the exact title and the text filed under each choice', async () => {
+      const { service, deps } = build({
+        row: draftRow({ draftGoalId: 'g1', idea: readyIdea() }),
+      });
+      filing(deps);
+      const detail = await service.detail(ME, 'OPP-0900');
+      expect(detail.filing).toEqual({
+        title: 'Carry client names across screens',
+        titleFrom: 'agent',
+        summary: {
+          mine: 'Counsellors retype names',
+          agent: 'Counsellors stop retyping client names.',
+        },
+      });
+    });
+
+    it('with no agent title the preview is the first line of the author words', async () => {
+      const { service } = build({
+        row: draftRow({ draftText: 'Names retyped\nevery screen' }),
+      });
+      const detail = await service.detail(ME, 'OPP-0900');
+      expect(detail.filing).toMatchObject({
+        title: 'Names retyped',
+        titleFrom: 'first_line',
+      });
+    });
+
+    it('Submit with no title files the previewed one; a typed title wins', async () => {
+      const first = build({
+        row: draftRow({ draftGoalId: 'g1', idea: readyIdea() }),
+      });
+      filing(first.deps);
+      await first.service.submit(ME, 'OPP-0900', {});
+      expect(first.deps.opportunityService.create).toHaveBeenCalledWith(
+        ME,
+        expect.objectContaining({ title: 'Carry client names across screens' }),
+        expect.anything(),
+      );
+      const second = build({
+        row: draftRow({ draftGoalId: 'g1', idea: readyIdea() }),
+      });
+      filing(second.deps);
+      await second.service.submit(ME, 'OPP-0900', {
+        title: '  My   own title ',
+      });
+      expect(second.deps.opportunityService.create).toHaveBeenCalledWith(
+        ME,
+        expect.objectContaining({ title: 'My own title' }),
+        expect.anything(),
+      );
+    });
+  });
+
+  describe('A draft never loses work or duplicates itself (US-09)', () => {
+    const ready = () =>
+      build({
+        row: draftRow({
+          draftGoalId: 'g1',
+          idea: {
+            gates: allGates,
+            quality: passing,
+            brief: { assessment: { rating: 'promising' } },
+            draft: { description: 'x', productGoal: 'Scribe', effort: 'm' },
+          },
+        }),
+      });
+    const filing = (deps: any, orphan: string | null) =>
+      deps.dataSource.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM "roadmap_product_goals"'))
+          return [{ id: 'g1', name: 'Scribe' }];
+        if (sql.includes("jsonb_build_object('filingAt'"))
+          return [[{ id: SESSION }], 1];
+        if (sql.includes('count(*)')) return [{ n: 1 }];
+        if (sql.includes('WHERE code = $1 AND "createdBy" = $2'))
+          return orphan ? [{ id: orphan }] : [];
+        return [];
+      });
+
+    it('a retry after a failure part-way picks up the idea it already filed instead of filing a second', async () => {
+      const { service, deps } = ready();
+      filing(deps, 'orphan-1');
+      await service.submit(ME, 'OPP-0900', { title: 'x' });
+      expect(deps.opportunityService.create).not.toHaveBeenCalled();
+      const pending = deps.dataSource.query.mock.calls.find(([sql]) =>
+        String(sql).includes(`"reviewState" = 'pending'`),
+      );
+      expect(pending?.[1][0]).toBe('orphan-1');
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.SUBMITTED,
+          itemId: 'orphan-1',
+        }),
+      );
+    });
+
+    it('with nothing filed yet it files once', async () => {
+      const { service, deps } = ready();
+      filing(deps, null);
+      await service.submit(ME, 'OPP-0900', { title: 'x' });
+      expect(deps.opportunityService.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('a failure after the idea is filed and shared is logged, not thrown as a failed submit', async () => {
+      const { service, deps } = ready();
+      filing(deps, null);
+      deps.stage.sync.mockRejectedValue(new Error('sync down'));
+      deps.events.record.mockRejectedValue(new Error('events down'));
+      await expect(
+        service.submit(ME, 'OPP-0900', { title: 'x' }),
+      ).resolves.toMatchObject({ item: { code: 'OPP-0900' } });
+      // The Owners are still told even though earlier steps failed.
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: RoadmapNotificationKind.SUBMITTED }),
+      );
+    });
+
+    it('a stale second tab gets a 409 carrying the current draft, never a silent overwrite', async () => {
+      const { service, deps } = build();
+      deps.dataSource.query.mockResolvedValueOnce([[], 0]);
+      const error = await service
+        .patch(ME, 'OPP-0900', { text: 'tab two', baseVersion: 1 })
+        .catch((e) => e);
+      expect(error.getStatus()).toBe(409);
+      expect(error.getResponse().current).toMatchObject({
+        code: 'OPP-0900',
+        text: 'Counsellors retype names',
+      });
+    });
+  });
+
   describe('Submit without agent check (US-05)', () => {
     const stuck = (role: string) =>
       build({

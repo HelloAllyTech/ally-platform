@@ -10,6 +10,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { LoggerService } from 'src/logger/logger.service';
 import { BuilderMessageRepository } from 'src/builder/repository/builder-message.repository';
 import { BuilderSessionService } from 'src/builder/service/builder-session.service';
 import type { BuilderMessage } from 'src/builder/entity/builder-message.entity';
@@ -74,6 +75,8 @@ import {
   DraftCheck,
   draftChecks,
   DRAFT_CHECK_ORDER,
+  draftFiling,
+  DraftFiling,
   draftProposal,
   DraftProposal,
   draftReadiness,
@@ -160,6 +163,8 @@ export interface DraftDetail {
    */
   textMax?: number;
   proposal?: DraftProposal | null;
+  /** What Submit will file: the title and the text under each choice (US-08). */
+  filing?: DraftFiling;
   brief?: RoadmapOpportunityBrief | null;
   /** The quality grade from the last interview turn; null before the first. */
   quality?: PlanIdeaState['quality'];
@@ -215,6 +220,8 @@ const coded = (status: HttpStatus, code: string, message: string, extra = {}) =>
  */
 @Injectable()
 export class RoadmapDraftService {
+  private readonly logger = LoggerService.getInstance(RoadmapDraftService.name);
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: PlanSettingsService,
@@ -890,8 +897,11 @@ export class RoadmapDraftService {
     code: string,
     input: {
       goalId?: string | null;
-      /** One line naming the idea: required since 2026-11-19 (#342). */
-      title: string;
+      /**
+       * One line naming the idea. Left out (US-08) it is the one the page previewed: the idea
+       * agent's suggested title, else the first line of the author's words.
+       */
+      title?: string;
       /** Audit rec. 6: what the summary says. Absent (every older client) means `mine`. */
       use?: 'mine' | 'agent';
       statement?: string;
@@ -907,6 +917,9 @@ export class RoadmapDraftService {
     const draftCode = draft.plan.code as string;
     const text = (draft.plan.draftText ?? '').trim();
     const idea: PlanIdeaState = draft.plan.idea ?? {};
+    const title =
+      (input.title ?? '').replace(/\s+/g, ' ').trim() ||
+      draftFiling(idea, text).title;
     const checks = draftChecks(idea, text, await this.authorAnswers(draft.id));
     const missing = checks.filter((c) => !c.met).map((c) => c.id);
     // The quality bar: every check met is the floor, not the bar.
@@ -1026,34 +1039,40 @@ export class RoadmapDraftService {
           role: m.role === BuilderMessageRole.USER ? 'admin' : 'agent',
           content: m.content,
         }));
-      const created = await this.opportunityService.create(
-        userId,
-        {
-          title: input.title,
-          description,
-          productGoal: goal.name,
-          effort: effort ?? undefined,
-          ...(signed
-            ? {
-                // The server graded these checks itself; it signs what it files.
-                readinessToken: this.readinessToken.issue({
-                  description,
-                  productGoal: goal.name,
-                  failedCriteria: [],
-                  proposedEffort: effort,
-                  brief: brief as any,
-                  qualityScore: idea.quality?.score ?? null,
-                }),
-                brief,
-                interviewTranscript: [
-                  { role: 'admin', content: text },
-                  ...transcript,
-                ],
-              }
-            : {}),
-        } as unknown as CreateOpportunityDto,
-        { canManage: false, enforceReadiness: signed, code: draftCode },
-      );
+      // A retry after a failure part-way through (US-09): the idea may already exist under this
+      // draft's code, filed but never marked pending or shared. Pick it up instead of filing a
+      // second one (codes are unique) or leaving it orphaned and reading as accepted.
+      const resumed = await this.filedUnderThisCode(userId, draftCode);
+      const created =
+        resumed ??
+        (await this.opportunityService.create(
+          userId,
+          {
+            title,
+            description,
+            productGoal: goal.name,
+            effort: effort ?? undefined,
+            ...(signed
+              ? {
+                  // The server graded these checks itself; it signs what it files.
+                  readinessToken: this.readinessToken.issue({
+                    description,
+                    productGoal: goal.name,
+                    failedCriteria: [],
+                    proposedEffort: effort,
+                    brief: brief as any,
+                    qualityScore: idea.quality?.score ?? null,
+                  }),
+                  brief,
+                  interviewTranscript: [
+                    { role: 'admin', content: text },
+                    ...transcript,
+                  ],
+                }
+              : {}),
+          } as unknown as CreateOpportunityDto,
+          { canManage: false, enforceReadiness: signed, code: draftCode },
+        ));
       if (!signed) {
         // Audit rec. 5: an idea the agent could not size (or an unsigned filing) used to lose
         // its brief and its interview here. Both are the server's own record of this draft,
@@ -1076,7 +1095,7 @@ export class RoadmapDraftService {
       const filedAt = new Date().toISOString();
       await this.store.update(draft.id, {
         visibility: BuilderSessionVisibility.SHARED,
-        title: input.title.slice(0, 120),
+        title: title.slice(0, 120),
         archivedAt: null,
         updatedBy: userId,
       });
@@ -1088,66 +1107,116 @@ export class RoadmapDraftService {
         planningStarted: false,
         submittedAs,
       });
-      const handoff = await this.roadmapBuilder.handoffTextForOpportunity(
-        created.id,
+      // From here the idea is filed and shared: the draft is no longer the author's to retry, so a
+      // failure in any of these steps is logged, never thrown as if the submit had failed (US-09).
+      // Each runs on its own so one failing does not skip the Owners' notice.
+      await this.bestEffort('attach hand-off', async () => {
+        const handoff = await this.roadmapBuilder.handoffTextForOpportunity(
+          created.id,
+        );
+        if (handoff) {
+          await this.builderSessions.attachHandoffContext(draft.id, handoff);
+        }
+      });
+      await this.bestEffort('record filed', () =>
+        this.events.record({
+          sessionId: draft.id,
+          kind: PlanEventKind.FILED,
+          actorUserId: userId,
+          detail: {
+            opportunityId: created.id,
+            selfChecked,
+            submittedAs,
+            ...(notAgentChecked ? { notAgentChecked: true } : {}),
+          },
+        }),
       );
-      if (handoff) {
-        await this.builderSessions.attachHandoffContext(draft.id, handoff);
-      }
-      await this.events.record({
-        sessionId: draft.id,
-        kind: PlanEventKind.FILED,
-        actorUserId: userId,
-        detail: {
-          opportunityId: created.id,
-          selfChecked,
-          submittedAs,
-          ...(notAgentChecked ? { notAgentChecked: true } : {}),
-        },
-      });
-      await this.events.record({
-        sessionId: draft.id,
-        kind: PlanEventKind.VISIBILITY_CHANGED,
-        actorUserId: userId,
-        detail: { to: 'shared' },
-      });
-      await this.stage.sync(draft.id, userId);
-      await this.inbox.deliver({
-        kind: RoadmapNotificationKind.SUBMITTED,
-        itemId: created.id,
-        sessionId: draft.id,
-        actorUserId: userId,
-        payload: {
-          code: draftCode,
-          title: input.title,
-          selfChecked,
-          ...(notAgentChecked ? { notAgentChecked: true } : {}),
-        },
-      });
-      // The nudge: now it is filed, the author may expand it into a plan themselves or leave it
-      // to the Owners. An Owner who files their own idea needs no nudge.
-      if ((await this.roles.roleOf(userId).catch(() => 'none')) !== 'owner') {
-        // `deliver` never throws.
-        await this.inbox.deliver({
-          kind: RoadmapNotificationKind.PLAN_OFFERED,
+      await this.bestEffort('record shared', () =>
+        this.events.record({
+          sessionId: draft.id,
+          kind: PlanEventKind.VISIBILITY_CHANGED,
+          actorUserId: userId,
+          detail: { to: 'shared' },
+        }),
+      );
+      await this.bestEffort('sync stage', () =>
+        this.stage.sync(draft.id, userId),
+      );
+      await this.bestEffort('notify Owners', () =>
+        this.inbox.deliver({
+          kind: RoadmapNotificationKind.SUBMITTED,
           itemId: created.id,
           sessionId: draft.id,
-          payload: { code: draftCode, title: input.title },
-          directRecipientIds: [userId],
-          onlyDirect: true,
-        });
-      }
-      this.broadcast.emit({
-        kind: 'ITEM_CHANGED',
-        actorId: userId,
-        code: draftCode,
-        fields: ['stage'],
+          actorUserId: userId,
+          payload: {
+            code: draftCode,
+            title,
+            selfChecked,
+            ...(notAgentChecked ? { notAgentChecked: true } : {}),
+          },
+        }),
+      );
+      // The nudge: now it is filed, the author may expand it into a plan themselves or leave it
+      // to the Owners. An Owner who files their own idea needs no nudge.
+      await this.bestEffort('offer planning', async () => {
+        if ((await this.roles.roleOf(userId).catch(() => 'none')) !== 'owner') {
+          // `deliver` never throws.
+          await this.inbox.deliver({
+            kind: RoadmapNotificationKind.PLAN_OFFERED,
+            itemId: created.id,
+            sessionId: draft.id,
+            payload: { code: draftCode, title },
+            directRecipientIds: [userId],
+            onlyDirect: true,
+          });
+        }
       });
+      await this.bestEffort('broadcast', async () =>
+        this.broadcast.emit({
+          kind: 'ITEM_CHANGED',
+          actorId: userId,
+          code: draftCode,
+          fields: ['stage'],
+        }),
+      );
       return { item: await this.reader.detail(userId, draftCode), firstSubmit };
     } catch (error) {
       await this.store.patchPlan(draft.id, { filingAt: null });
       throw error;
     }
+  }
+
+  /** Runs one step that must not fail a submit that has already filed the idea. */
+  private async bestEffort(
+    step: string,
+    run: () => Promise<unknown>,
+  ): Promise<void> {
+    try {
+      await run();
+    } catch (error) {
+      this.logger.error(
+        `[ROADMAP] Draft submit: could not ${step} after filing: ${
+          (error as Error)?.message
+        }`,
+      );
+    }
+  }
+
+  /**
+   * An idea this author already filed under the draft's code, from a submit that failed part-way.
+   * Codes are unique, so anything under this one by this author is this draft's own.
+   */
+  private async filedUnderThisCode(
+    userId: number,
+    code: string,
+  ): Promise<{ id: string } | null> {
+    const rows = await this.dataSource.query(
+      `SELECT id FROM "roadmap_opportunities"
+        WHERE code = $1 AND "createdBy" = $2 AND "deletedAt" IS NULL
+        LIMIT 1`,
+      [code, userId],
+    );
+    return rows?.[0]?.id ? { id: String(rows[0].id) } : null;
   }
 
   // ── Shared with dictation ──────────────────────────────────────────────────
@@ -1504,6 +1573,7 @@ export class RoadmapDraftService {
       },
       textMax: ROADMAP_LIMITS.DESCRIPTION_MAX,
       proposal: draftProposal(record.idea),
+      filing: draftFiling(record.idea, text),
       brief: normaliseOpportunityBrief(record.idea?.brief),
       quality: record.idea?.quality ?? null,
       slices: record.idea?.slices ?? [],

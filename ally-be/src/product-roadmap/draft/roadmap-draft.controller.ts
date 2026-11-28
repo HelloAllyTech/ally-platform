@@ -219,7 +219,8 @@ export class RoadmapDraftController {
   @Post('drafts/:code/submit')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Submit at 5 of 5: Submitted, shared, Owners told; keeps its code',
+    summary:
+      'Submit once the draft is ready: pending review, shared, Owners told; keeps its code. An Owner can pass skipAgentCheck when the idea agent is down.',
   })
   async submit(
     @Param('code') code: string,
