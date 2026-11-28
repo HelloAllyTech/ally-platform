@@ -17,7 +17,11 @@ import { PurposeInput } from "./Fields";
 import { codeOf, errorOf, isCreditsRequired, messageOf } from "./logic";
 import { SAFETY_PRIVACY_COPY } from "../../AssistantHome/copy/safetyPrivacy";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
-import { AudienceAgeField, HumanContactField } from "../../AssistantHome/safety/SafetyFields";
+import {
+  AlertPolicyField,
+  AudienceAgeField,
+  HumanContactField,
+} from "../../AssistantHome/safety/SafetyFields";
 import { useSafetySettings } from "../../AssistantHome/safety/useSafetySettings";
 import { copyToClipboard } from "../../WhatsAppBot/shared";
 import { Qr } from "../screens/Live";
@@ -265,6 +269,13 @@ export const GoLiveSection: React.FC<{
               return reason;
             }}
             missing={missing.human_contact}
+          />
+          {/* UX2 (§9): the safety terms promise someone reads alerts; say who, here. */}
+          <AlertPolicyField
+            label={G.whoGetsAlerts}
+            value={safety.values.alertPolicy}
+            disabled={disabled || !safety.loaded}
+            save={safety.save}
           />
           {field && (
             <PurposeInput

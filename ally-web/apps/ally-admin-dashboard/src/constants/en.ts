@@ -454,6 +454,9 @@ export const en = {
     failedToGenerateOTP: "Failed to generate OTP. Please try again.",
     // UX2 (§1): an unknown email is told what to do; there's no self sign-up.
     noAccount: "We don't have an account for this email. Ask your Ally contact to add you.",
+    /** UX2 (§9): instead of "This account does not have the required role". */
+    noAdminAccess:
+      "This email can't sign in here. If you should have access, ask your Ally contact.",
     failedToVerifyOTP: "Failed to verify OTP. Please try again.",
     invalidEmailError: "Please enter a valid email address",
     profileSettings: "Profile settings",

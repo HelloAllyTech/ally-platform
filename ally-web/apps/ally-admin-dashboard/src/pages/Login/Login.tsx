@@ -129,7 +129,9 @@ export const Login: React.FC = () => {
       const errorData = error.data as { message: string } | undefined;
       const errorMessage = /no account found/i.test(errorData?.message ?? "")
         ? en.auth.noAccount
-        : (errorData?.message ?? en.auth.failedToGenerateOTP);
+        : /required role/i.test(errorData?.message ?? "")
+          ? en.auth.noAdminAccess
+          : (errorData?.message ?? en.auth.failedToGenerateOTP);
       toast.error(errorMessage);
     } else if (isGenerateOTPSuccess && generateOTPData) {
       setLoginSection(LoginSection.OTP);
@@ -154,7 +156,9 @@ export const Login: React.FC = () => {
       if (verifyOTPError) {
         const error = verifyOTPError as any;
         const errorData = error.data as { message: string } | undefined;
-        const errorMessage = errorData?.message ?? en.auth.failedToVerifyOTP;
+        const errorMessage = /required role/i.test(errorData?.message ?? "")
+          ? en.auth.noAdminAccess
+          : (errorData?.message ?? en.auth.failedToVerifyOTP);
         toast.error(errorMessage);
       } else if (isVerifyOTPSuccess && verifyOTPData) {
         localStorage.setItem(LOCAL_STORAGE_KEYS.ADMIN_ACCESS_TOKEN, verifyOTPData.accessToken);

@@ -239,6 +239,8 @@ export const BUILD_COPY = {
     liveCredits: "Uses your free credits. You won't be charged.",
     liveDraft: "From now on, changes are saved as a draft until you press Publish changes.",
     link: "Open its chat page",
+    /** UX2 (§9): the alerts the safety terms promise someone reads. */
+    whoGetsAlerts: "Who gets alerts",
     /** UX2 (§7): the turned-on screen's link, QR and one next step. */
     linkTitle: "Its link",
     copyLink: "Copy link",

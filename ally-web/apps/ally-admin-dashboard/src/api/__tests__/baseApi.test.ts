@@ -226,6 +226,14 @@ describe("403 toast", () => {
     expect(silentForbiddenReads()).toContain("/v1/product-manual/drafts");
   });
 
+  // UX2 (§9): one error on sign-in gave two toasts; the sign-in screen says it in its own words.
+  it("stays quiet for sign-in, whose screen explains a refusal", async () => {
+    const { silentForbiddenReads } = await import("../baseApi");
+    expect(silentForbiddenReads()).toEqual(
+      expect.arrayContaining(["/v2/auth/generate-otp", "/v2/auth/verify-otp"]),
+    );
+  });
+
   describe("an expired session (handleLogout)", () => {
     const realLocation = window.location;
     const reload = vi.fn();

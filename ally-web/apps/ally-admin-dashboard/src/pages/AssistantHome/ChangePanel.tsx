@@ -7,6 +7,7 @@ import {
   useProposeChangeMutation,
   useUndoChangeMutation,
   useRunCheckupMutation,
+  useGetAssistantAnswersQuery,
 } from "@api";
 import type { ChangeProposal } from "@api";
 import { Button } from "@components/button";
@@ -15,6 +16,7 @@ import { AssistantLine, Chip, Segmented } from "@components/v2";
 
 import { ChangeHistory } from "./ChangeHistory";
 import { HOME } from "./copy";
+import { CARE_CHANGE_EXAMPLES } from "./copy/change";
 import { Collapsed } from "./fields";
 import { COPY, fill } from "../Onboarding/copy";
 import { planLimitMessage } from "../Plan/limits";
@@ -71,6 +73,9 @@ export const ChangePanel: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{ id: string; summary: string } | null>(null);
   const [propose, proposing] = useProposeChangeMutation();
+  // UX2 (§9): suggestions that fit what the assistant is for.
+  const { data: answered } = useGetAssistantAnswersQuery(botId, { skip: !botId });
+  const examples = answered?.templateGroup === "organisations" ? CARE_CHANGE_EXAMPLES : t.examples;
   const [apply, applying] = useApplyChangeMutation();
   const [undo, undoing] = useUndoChangeMutation();
   const history = useGetChangesQuery(botId);
@@ -264,7 +269,7 @@ export const ChangePanel: React.FC<{
           {canEdit && (
             <footer className="ally-change__compose">
               <div className="ally-change__chips">
-                {t.examples.map(example => (
+                {examples.map(example => (
                   <Chip key={example} onToggle={() => void ask(example)}>
                     {example}
                   </Chip>

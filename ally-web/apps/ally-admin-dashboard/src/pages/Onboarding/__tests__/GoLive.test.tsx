@@ -98,13 +98,24 @@ describe("GoLiveSection", () => {
     expect(screen.getByTestId("safety-test-en").textContent).toContain("Passed");
   });
 
+  // UX2 (§9): the safety terms promise someone reads alerts, so the Safety step says who.
+  it("asks who gets alerts before turning it on", () => {
+    renderSection();
+    const alerts = screen.getByTestId("safety-alerts");
+    expect(alerts.textContent).toContain(BUILD_COPY.goLive.whoGetsAlerts);
+  });
+
   it("has no access choice or email box of its own", () => {
     const { container } = renderSection();
     expect(screen.queryByText("Who can open it")).toBeNull();
     expect(screen.queryByText("Only people I invite")).toBeNull();
     expect(screen.queryByText("Email addresses, one per line")).toBeNull();
     expect(container.querySelector('input[name="draft-1-access"]')).toBeNull();
-    expect(container.querySelector("textarea")).toBeNull();
+    // No email box for who may chat; the only box is "Who gets alerts" (UX2 §9), not access.
+    const boxes = [...container.querySelectorAll("textarea")].filter(
+      box => !box.closest('[data-testid="safety-alerts"]'),
+    );
+    expect(boxes).toEqual([]);
   });
 
   it("publishes invite only with no emails: the access list decides who may chat", async () => {

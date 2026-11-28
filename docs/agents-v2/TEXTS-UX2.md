@@ -301,3 +301,9 @@ The home's header shows the assistant's initial in the organisation's colour, it
 |---|---|---|
 | Suggested question when it found what you offer | What do you offer, and what does it cost? | What do you offer, and how do I get it? |
 | Share → link note | Ally gives every assistant its own short address. It can't be changed, and old links still open it. | This is your assistant's own address. It stays the same, so links you've shared keep working. |
+| Done line, a sign-up with no time (en) | Done: you're registered for Rohit Deshmukh. | Done: you're signed up as {name}. |
+| …(hi) | | हो गया: आप {name} के नाम से जुड़ गए हैं। |
+| …(Hinglish) | | Ho gaya: aap {name} ke naam se jud gaye hain. |
+| Change your assistant, suggestions for organisations' assistants | Make it more formal · Add Hindi · Don't discuss prices · Add our new branch | Make it warmer · Add Hindi · Use simpler words · Shorten the greeting |
+| Sign-in refusal (no admin access) | This account does not have the required role | This email can't sign in here. If you should have access, ask your Ally contact. |
+| Go live, Safety step: the alerts field's heading | Alerts when someone may be at risk | Who gets alerts |

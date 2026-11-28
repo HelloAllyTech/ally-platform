@@ -209,3 +209,16 @@ by `inbox-whatsapp-live.pg.spec.ts` instead.
 - Starter question no longer asks about cost (free services); the link note no longer says
   "It can't be changed".
 - "1 example entries" was fixed earlier ("Samples to replace in {list}: {n}.").
+- "registered for Rohit Deshmukh": a registration whose card has no time says "signed up as {name}"
+  (`SIGNED_UP_LINE`, en/hi/Hinglish; Hindi wording needs the native speaker's check).
+- Change suggestions follow the template's group (`GET …/answers` gains `templateGroup`):
+  organisations get "Make it warmer · Add Hindi · Use simpler words · Shorten the greeting".
+- Still open from §9: double toasts on one error; "Who gets alerts" in the Safety step.
+- Double toast on a sign-in refusal: the OTP calls are in `silentForbiddenReads` (the sign-in
+  screen says why), and "required role" reads "This email can't sign in here…".
+- "Who gets alerts" (the existing alerts field) is now in Go live's Safety step.
+
+## Stop 2 decision (28 Nov, Shehbaz): approved
+
+Points 1–4 of the crisis proposal above are approved: compact line for non-helpline assistants,
+full block for helplines and on error screens, never hidden. Building it.

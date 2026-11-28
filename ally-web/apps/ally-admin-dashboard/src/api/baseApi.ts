@@ -57,6 +57,9 @@ export const silentForbiddenReads = (): string[] => [
   ApiEndpoints.AUTH.GET_USER_PREFERENCES,
   // Product Manual's "Save to my drafts": a 403 means no Idea role, and the tray says so in words.
   ApiEndpoints.PRODUCT_MANUAL.DRAFTS,
+  // UX2 (§9): the sign-in screen says why in its own words; two toasts for one error otherwise.
+  ApiEndpoints.AUTH.GENERATE_OTP,
+  ApiEndpoints.AUTH.VERIFY_OTP,
 ];
 
 /**

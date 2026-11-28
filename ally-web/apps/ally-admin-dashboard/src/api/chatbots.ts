@@ -177,7 +177,12 @@ export const chatbotsApi = baseAPI.injectEndpoints({
 
     /** UX2 (§3): Your answers. */
     getAssistantAnswers: builder.query<
-      { template: string | null; answers: AssistantAnswer[] },
+      {
+        template: string | null;
+        /** UX2 (§9): organisations or businesses. */
+        templateGroup?: "organisations" | "businesses" | null;
+        answers: AssistantAnswer[];
+      },
       string
     >({
       query: id => ({ url: ApiEndpoints.CHATBOTS.ANSWERS(id), method: HttpMethod.GET }),

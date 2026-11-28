@@ -134,19 +134,23 @@ export class ChecklistService {
    * UX2 (§3): the example's questions with the owner's answers, as typed, and what each became.
    * Empty when no example was used.
    */
-  async answers(
-    chatbotId: string,
-  ): Promise<{ template: string | null; answers: AnswerView[] }> {
+  async answers(chatbotId: string): Promise<{
+    template: string | null;
+    /** UX2 (§9): organisations or businesses, for suggestions that fit it. */
+    templateGroup: 'organisations' | 'businesses' | null;
+    answers: AnswerView[];
+  }> {
     const [install] = (await this.dataSource.query(
       `SELECT template_id, setup_answers FROM chatbot_template_installs
         WHERE chatbot_id = $1 ORDER BY installed_at ASC LIMIT 1`,
       [chatbotId],
     )) as { template_id: string; setup_answers: Record<string, unknown> }[];
-    if (!install) return { template: null, answers: [] };
+    if (!install) return { template: null, templateGroup: null, answers: [] };
     const found = await this.registry.byId(install.template_id);
-    if (!found) return { template: null, answers: [] };
+    if (!found) return { template: null, templateGroup: null, answers: [] };
     return {
       template: found.template.name,
+      templateGroup: found.template.group,
       answers: answersView(
         found.template,
         (install.setup_answers ?? {}) as Parameters<typeof answersView>[1],

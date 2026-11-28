@@ -194,11 +194,13 @@ const ChoiceField: React.FC<{
   );
 };
 
-const AlertPolicyField: React.FC<{
+export const AlertPolicyField: React.FC<{
   value?: SafetyValues["alertPolicy"];
   disabled: boolean;
   save: Save;
-}> = ({ value, disabled, save }) => {
+  /** UX2 (§9): Go live's Safety step names it "Who gets alerts". */
+  label?: string;
+}> = ({ value, disabled, save, label = C.alerts.label }) => {
   const policy = value ?? SAFETY_DEFAULTS.alertPolicy;
   const [text, setText] = useState((policy.recipients ?? []).join("\n"));
   const [problem, setProblem] = useState<string | null>(null);
@@ -214,7 +216,7 @@ const AlertPolicyField: React.FC<{
   };
   return (
     <fieldset className="ally-build__choices" disabled={disabled} data-testid="safety-alerts">
-      <legend className="ally-field__label">{C.alerts.label}</legend>
+      <legend className="ally-field__label">{label}</legend>
       <p className="ally-small">{C.alerts.hint}</p>
       {(["immediate", "digest"] as const).map(mode => (
         <label key={mode} className="ally-build__choice">
