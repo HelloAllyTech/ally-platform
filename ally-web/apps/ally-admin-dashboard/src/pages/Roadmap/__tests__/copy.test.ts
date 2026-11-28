@@ -426,6 +426,6 @@ describe("review toasts and copy use the stage word, not Declined", () => {
 
   it("calls the month field Target month, so it never clashes with the Planned stage", () => {
     expect(en.roadmapV2.actions.banner.month).toBe("Target month");
-    expect(en.roadmapV2.moved.landed.drafts).toBe("Drafts");
+    expect(en.roadmapV2Tools.moved.landed.drafts).toBe("Drafts");
   });
 });
