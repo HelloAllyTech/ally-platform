@@ -1592,7 +1592,10 @@ export const ROUTES = {
   /** One idea's page, by code (OPP-388). The read model also accepts the uuid. */
   ROADMAP_IDEA: (code: string) => `/roadmap/i/${code}`,
   BUG_HUNTER: "/bug-hunter",
+  /** Old address of the PM Agent; it redirects to the Roadmap's Suggested drafts (US-41). */
   PM_AGENT: "/pm-agent",
+  /** Roadmap → Suggested drafts: the PM Agent's cards, inside the Roadmap (US-41). */
+  ROADMAP_SUGGESTED: "/roadmap/suggested",
   BUG_HUNTER_V2: "/bug-hunter-v2",
   BUG_HUNTER_V2_REPORT: (id: string | number) => `/bug-hunter-v2/${id}`,
   BUILDER: "/builder",

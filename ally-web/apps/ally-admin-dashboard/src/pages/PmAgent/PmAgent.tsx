@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { Button, ContentSwitcher, Switch } from "@ally-ui-mono/ui-shared";
 import { useGetPmAgentFeedStateQuery, useGetPmAgentMemoryQuery } from "@api";
 
+import { usePmAgentAccess } from "./access";
 import { AgentView } from "./AgentView";
 import { copy } from "./copy";
 import { ReviewView } from "./ReviewView";
@@ -42,6 +43,7 @@ export const PmAgentFeed: React.FC = () => {
   usePmAgentSocket();
   const proposedLessons = (memory?.lessons ?? []).filter(l => l?.status === "proposed").length;
   const controls = usePmAgentControls();
+  const { canConfigure } = usePmAgentAccess();
 
   const open = state?.queue.open ?? 0;
   const needsYou = state?.queue.needsYou ?? 0;
@@ -50,21 +52,23 @@ export const PmAgentFeed: React.FC = () => {
     <div className="flex flex-col gap-4 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-typography-900">{copy.title}</h1>
+          <h2 className="text-2xl font-semibold text-typography-900">{copy.title}</h2>
           <p className="text-sm text-typography-600">{copy.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {state && (
             <span className="text-sm text-typography-700">{copy.today(open, needsYou)}</span>
           )}
-          <Button
-            kind="tertiary"
-            size="md"
-            disabled={controls.running || state?.agentState === "running"}
-            onClick={controls.runNow}
-          >
-            {controls.running || state?.agentState === "running" ? copy.running : copy.runNow}
-          </Button>
+          {canConfigure && (
+            <Button
+              kind="tertiary"
+              size="md"
+              disabled={controls.running || state?.agentState === "running"}
+              onClick={controls.runNow}
+            >
+              {controls.running || state?.agentState === "running" ? copy.running : copy.runNow}
+            </Button>
+          )}
         </div>
       </header>
 

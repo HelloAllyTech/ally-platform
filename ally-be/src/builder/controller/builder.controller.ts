@@ -853,15 +853,16 @@ export class BuilderController {
       },
       user.id,
     );
-    // Switching Roadmap off is the rollback (Roadmap v2 P6): say plainly that nothing made
-    // on the Roadmap, nor anything the cutover copied, was deleted. Deletion is P7.
+    // The app no longer has a Roadmap switch (US-44), but the flag stays for operators: say
+    // plainly that nothing made on the Roadmap was deleted. The old pages are gone, so off is
+    // not a rollback.
     if (dto.roadmapV2Enabled === false) {
       return {
         ...saved,
         roadmapV2Off: {
           dataKept: true,
           message:
-            'Roadmap is off. Product Roadmap and Builder are back as they were, and everything made on the Roadmap is kept for when it is switched on again.',
+            'Roadmap is off for everyone. Everything made on the Roadmap is kept for when it is switched on again.',
         },
       };
     }

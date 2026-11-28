@@ -194,6 +194,7 @@ const buildTable = (): RouteMetaEntry[] => {
       { path: ROUTES.ROADMAP_AGENT_SECTION(":section"), title: p.roadmapAgent },
       { path: ROUTES.ROADMAP_SETTINGS, title: p.roadmapSettings },
       { path: ROUTES.ROADMAP_DRAFTS, title: p.roadmapDrafts },
+      { path: ROUTES.ROADMAP_SUGGESTED, title: en.pmAgent.tabLabel },
       { path: ROUTES.ROADMAP_NEW_IDEA, title: p.roadmapNewIdea },
       { path: ROUTES.ROADMAP_BUGS, title: p.roadmapBugs },
       { path: ROUTES.ROADMAP_MEASURES, title: en.roadmapV2Measures.title },
