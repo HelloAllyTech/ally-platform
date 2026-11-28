@@ -44,6 +44,11 @@ export interface UpNextResponse {
   items: UpNextItem[];
   inProgress: number;
   limit: number;
+  /**
+   * True while the Roadmap (v2) is on: ideas are planned and built from the Roadmap, so `items` is
+   * always empty and the Builder agent tab says where to go instead of "nothing prioritised".
+   */
+  fromRoadmap?: boolean;
 }
 
 const firstLine = (text: string, max = 140): string => {
@@ -100,7 +105,11 @@ export class RoadmapUpNextService {
     // US-33: with the Roadmap on, an idea is built once its plan is ready and an Owner assigns a
     // builder, from the idea page. Up next offers nothing that would skip that.
     if (await this.roadmapOn()) {
-      return { items: [], ...(await this.nowService.inProgressCount()) };
+      return {
+        items: [],
+        ...(await this.nowService.inProgressCount()),
+        fromRoadmap: true,
+      };
     }
     const [list, count] = await Promise.all([
       this.opportunityService.list(userId, {

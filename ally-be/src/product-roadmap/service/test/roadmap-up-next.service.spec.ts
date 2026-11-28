@@ -142,7 +142,10 @@ describe('RoadmapUpNextService', () => {
       roadmapOn: true,
       items: [opportunity({ builderSessionId: null })],
     });
-    await expect(service.upNext(1)).resolves.toMatchObject({ items: [] });
+    await expect(service.upNext(1)).resolves.toMatchObject({
+      items: [],
+      fromRoadmap: true,
+    });
     await expect(service.start(1, 'opp-1')).rejects.toBeInstanceOf(
       ConflictException,
     );

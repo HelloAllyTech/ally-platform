@@ -148,7 +148,7 @@ export const InProgressList: React.FC<InProgressListProps> = ({
         <h3 className="flex items-center gap-2 pb-2 text-xs font-semibold tracking-wide text-typography-600">
           <DoubleArrowRight className="h-4 w-4" aria-hidden />
           <span>{strings.groups.upNext}</span>
-          {upNext && (
+          {upNext && !upNext.fromRoadmap && (
             <span className="font-normal text-typography-500">
               {strings.upNext.prioritised(upNext.items.length)}
             </span>
@@ -199,7 +199,9 @@ export const InProgressList: React.FC<InProgressListProps> = ({
             </div>
           </>
         ) : (
-          <p className="text-xs text-typography-500">{strings.upNext.empty}</p>
+          <p className="text-xs text-typography-500">
+            {upNext?.fromRoadmap ? strings.upNext.fromRoadmap : strings.upNext.empty}
+          </p>
         )}
       </section>
     </nav>

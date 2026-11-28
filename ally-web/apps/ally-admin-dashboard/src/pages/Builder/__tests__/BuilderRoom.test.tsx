@@ -93,6 +93,7 @@ const session = (id: string, over: Partial<BuilderNowSession> = {}): BuilderNowS
 
 const mocks = vi.hoisted(() => ({
   nowData: null as unknown as BuilderNow,
+  upNextOverride: null as null | Record<string, unknown>,
   answerMock: vi.fn(),
   undoMock: vi.fn(),
 }));
@@ -108,7 +109,7 @@ vi.mock("@api", () => {
       refetch: vi.fn(),
     }),
     useGetBuilderUpNextQuery: () => ({
-      data: {
+      data: mocks.upNextOverride ?? {
         items: [
           {
             id: "o1",
@@ -187,6 +188,15 @@ describe("BuilderRoom", () => {
     });
     undoMock.mockReset().mockReturnValue({ unwrap: () => Promise.resolve({ ok: true }) });
     toastFn.mockReset();
+    mocks.upNextOverride = null;
+  });
+
+  it("with the Roadmap on, Up next says ideas are built from the Roadmap, not 'nothing prioritised'", () => {
+    mocks.upNextOverride = { items: [], inProgress: 2, limit: 3, fromRoadmap: true };
+    renderRoom();
+    expect(screen.getByText(/Ideas are built from the Roadmap/)).toBeInTheDocument();
+    expect(screen.queryByText("Nothing prioritised on the roadmap.")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 prioritised")).not.toBeInTheDocument();
   });
 
   it("answers the question in three seconds: a summary sentence, then the decision as the hero", () => {

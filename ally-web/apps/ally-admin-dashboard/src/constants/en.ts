@@ -5397,6 +5397,7 @@ export const en = {
         putOneBack: (code: string) => `Put one back to start ${code}`,
         seeAll: "See all",
         empty: "Nothing prioritised on the roadmap.",
+        fromRoadmap: "Ideas are built from the Roadmap. Once a plan is ready, an Owner picks the builder there.",
         openRoadmap: "Prioritise on the Roadmap",
         sheetTitle: (count: number) => `Up next · ${count} prioritised`,
         sheetBody: "In the roadmap's own order.",
