@@ -603,7 +603,9 @@ describe('RoadmapItemReadService.list', () => {
       ]);
       const detail = await service.detail(ME, 'OPP-0001');
       expect(detail.author.name).toBe('Product Manager Agent');
-      expect(detail.can.edit).toBeFalsy();
+      // The accepter gets exactly what a non-author gets on an ordinary idea at the same stage.
+      const plain = await service.detail(ME, 'OPP-0002');
+      expect(detail.can).toEqual(plain.can);
       const debrief = (await service.detail(ME, 'OPP-0003')) as {
         author: { name: string };
       };

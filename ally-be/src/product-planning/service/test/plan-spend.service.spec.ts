@@ -171,12 +171,12 @@ describe('PlanSpendService', () => {
       );
 
     it("leaves dictation out of the interview's meter, but not out of the plan's", async () => {
-      const find = jest.fn(async (_query: any) => [] as object[]);
+      const find = jest.fn<Promise<object[]>, [any]>(async () => []);
       await idea(find, null).checkCeiling('s1', PlanStage.IDEA);
       expect(JSON.stringify(find.mock.calls[0][0].where.taskId)).toContain(
         'roadmap-dictation',
       );
-      const planWide = jest.fn(async (_query: any) => [] as object[]);
+      const planWide = jest.fn<Promise<object[]>, [any]>(async () => []);
       await idea(planWide, null).checkCeiling('s1', PlanStage.PRD);
       expect(planWide.mock.calls[0][0].where.taskId).toBeUndefined();
     });
