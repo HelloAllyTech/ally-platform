@@ -1,0 +1,12 @@
+total 75
+equal(live) 5
+equal(staged) 5
+equal(retired) 5
+not_equal(retired) 74 (70 if nulls match and retired excluded)
+not_equal(live) 74
+contains_any([live,staged]) 10
+near_vector not_equal(retired) hits 70 states ['None', 'live', 'staged']
+hybrid doc_a AND live: 40 (40 expected)
+near_vector doc_a AND live: 40 (40 expected)
+PUT indexNullState=true -> 422 {"error":[{"message":"updating schema: TYPE_UPDATE_CLASS: bad request :parse class update: inverted index config: IndexNullState cannot be changed when updating a schema"}]}
+scratch collection dropped
