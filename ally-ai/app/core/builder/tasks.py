@@ -51,6 +51,10 @@ from app.schemas.builder import (
     Industry,
     LearnedSection,
     PurposeId,
+    RowItem,
+    RowsOut,
+    RowsRequest,
+    RowsResponse,
     SetupAnswer,
     SetupAnswersOut,
     SetupAnswersRequest,
@@ -643,3 +647,53 @@ async def setup_answers(
             continue
         answers.append(SetupAnswer(key=item.key, answer=answer, fact_ids=ids))
     return SetupAnswersResponse(answers=answers, dropped=dropped)
+
+
+#: UX2 (P5): at most this many entries from one answer.
+MAX_ROWS = 30
+
+
+async def rows(request: RowsRequest, timeout: Optional[float] = None) -> RowsResponse:
+    """An owner's answer turned into entries for one list (UX2, P5): "Tue Thu Sat
+    mornings at the desk" becomes the desk shifts of the coming week. Code keeps only
+    the list's own details and a choice that is one of its options; ally-be checks
+    each entry against the list before it is shown, and nothing is saved until the
+    owner confirms."""
+    out = await call(
+        "rows",
+        RowsOut,
+        LLMTask.ONBOARDING_ROWS,
+        prompts=request.prompts,
+        timeout=timeout,
+        list_name=request.list_name,
+        fields="\n".join(
+            f"- {f.key}: {f.label} ({f.type})"
+            + (f" options: {' | '.join(f.options)}" if f.options else "")
+            for f in request.fields
+        ),
+        today=request.today,
+        zone=request.zone,
+        text=" ".join(request.text.split()),
+    )
+    by_key = {f.key: f for f in request.fields}
+    kept: List[RowItem] = []
+    for row in out.rows:
+        values: Dict[str, str] = {}
+        for item in row.values:
+            field = by_key.get(item.key)
+            value = " ".join(item.value.split())[:500]
+            if not field or not value or item.key in values:
+                continue
+            if field.options:
+                match = next(
+                    (o for o in field.options if o.lower() == value.lower()), None
+                )
+                if match is None:
+                    continue
+                value = match
+            values[item.key] = value
+        if values:
+            kept.append(RowItem(values=values, time_guessed=row.time_guessed))
+        if len(kept) >= MAX_ROWS:
+            break
+    return RowsResponse(rows=kept, leftover=" ".join(out.leftover.split())[:1000])

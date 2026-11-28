@@ -239,6 +239,8 @@ export enum LlmTask {
   ONBOARDING_CLASSIFY = 'onboarding_classify',
   ONBOARDING_GAPS = 'onboarding_gaps',
   ONBOARDING_SETUP_ANSWERS = 'onboarding_setup_answers',
+  // UX2 (P5): an owner's answer turned into list entries, confirmed before saving.
+  ONBOARDING_ROWS = 'onboarding_rows',
   // Purposes (chunk 20a-2): tailors the five purpose cards and recommends one.
   ONBOARDING_PURPOSES = 'onboarding_purposes',
   ONBOARDING_DRAFT = 'onboarding_draft',

@@ -254,3 +254,27 @@ full block for helplines and on error screens, never hidden. Building it.
   doesn't move.
 - Empty states read at 16px in the muted colour; How it's doing's empty state has one action
   (Share its link). Three others now say what goes there (TEXTS-UX2 §Empty states).
+
+## Answers turned into entries (§3, P5)
+
+- New ally-ai prompt `builder/rows.txt` (Skills Store `ally_ai_builder_rows`, **new prompt to
+  publish**), task `onboarding_rows`, endpoint `POST /api/v1/builder/rows`; registry row
+  `onboarding-rows`. Code keeps only the list's own details and valid choices, at most 30.
+- ally-be `AnswerRowsService`: `POST v1/chatbots/:id/answers/:key/rows` (preview: each entry
+  dry-run against the list's rules, times in the business's zone) and `…/rows/add` (all or none,
+  as the owner; records `_rows_added` on the install's answers so it isn't offered twice).
+- Offered for questions with `rows` (supporters shifts → Volunteer shifts; clinic doctors and
+  salon who → Slots; restaurant tables → Tables; gym classes → Classes) and for any `entries`
+  answer no row came from.
+- Real-model check with Meera's exact answer ("Tue Thu Sat mornings at the desk, kitchen every day
+  10:30 to 2:30, pickups on weekends", today Sun 29 Nov): 12 entries, all right: desk Tue 1, Thu 3,
+  Sat 5 Dec 9:00 (time guessed), kitchen every day 30 Nov–6 Dec 10:30, pickups Sat 5 and Sun 6
+  9:00 (time guessed). Nothing left over.
+
+**Needs a decision (not changed): "copied into every row".** The brief says an answer goes only
+into the rows it applies to. Today, when an answer for a per-entry detail (Ways to give → Tax
+exemption, Services → Documents to bring) names no entry, it is copied into every row. That is
+deliberate and pinned by an existing test (TF1 N-4, "falls back to the whole text when it names no
+service"), and right when it does apply to all ("A photo ID" for every service). Options: (a) keep
+it; (b) never copy, keep it only as a fact; (c) copy only into rows made from the owner's answers,
+never into samples. Recommend (c).

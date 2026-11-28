@@ -1211,6 +1211,29 @@ class BuilderSetupAnswersInputs(PromptInputs):
     questions: str
 
 
+class BuilderRowsInputs(PromptInputs):
+    """`builder/rows.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_builder_rows",
+        name="Onboarding Builder: Turn an Answer into List Entries",
+        description=(
+            'UX2: turns what an owner typed for a template question ("Tue Thu Sat '
+            'mornings at the desk") into entries for one of their lists, shown for a '
+            "one-click confirm. Code keeps only the list's own details and at most 30 "
+            "entries; anything left over stays a note."
+        ),
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    list_name: str
+    fields: str
+    today: str
+    zone: str
+    text: str
+
+
 class BuilderPurposesInputs(PromptInputs):
     """`builder/purposes.txt`."""
 

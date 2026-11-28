@@ -22,4 +22,20 @@ export const ANSWERS_COPY = {
   },
   change: "Change it",
   answerNow: "Answer it",
+  /** UX2 (§3, P5): turning an answer into entries, confirmed first. */
+  rows: {
+    turn: "Turn into {list}",
+    reading: "Reading your answer…",
+    found: "{n} entries for {list}. Check them, then add them.",
+    foundOne: "1 entry for {list}. Check it, then add it.",
+    guessed: "time guessed",
+    refused: "{n} more couldn't be made: a detail was missing.",
+    leftover: "Not turned into entries: “{text}”",
+    add: "Add these {n}",
+    addOne: "Add this one",
+    adding: "Adding…",
+    notNow: "Not now",
+    none: "We couldn't turn this into {list}. It's kept in What it knows, and you can add them yourself.",
+    failed: "That didn't work. Try again.",
+  },
 } as const;

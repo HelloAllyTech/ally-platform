@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  HttpCode,
   Param,
   ParseEnumPipe,
   ParseUUIDPipe,
@@ -37,7 +38,9 @@ import {
   ApplyChangeDto,
   SourceUrlDto,
   CorrectFactDto,
+  AddAnswerRowsDto,
 } from '../dto/assistant-home.dto';
+import { AnswerRowsService } from './answer-rows.service';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotRole } from '../../chatbot/access/chatbot-role.decorator';
 
@@ -67,6 +70,7 @@ export class AssistantHomeController {
     private readonly sources: SourcesService,
     private readonly lists: HomeListsService,
     private readonly checklist: ChecklistService,
+    private readonly answerRows: AnswerRowsService,
   ) {}
 
   // Quick replies first: their own permissions, and `:list` below would match them otherwise.
@@ -289,6 +293,35 @@ export class AssistantHomeController {
   })
   getAnswers(@Param('id', ParseUUIDPipe) id: string) {
     return this.checklist.answers(id);
+  }
+
+  @Post(':id/answers/:key/rows')
+  @HttpCode(200)
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX2 (P5): an answer turned into entries of its list, checked and shown (nothing saved)',
+  })
+  previewAnswerRows(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('key') key: string,
+  ) {
+    return this.answerRows.preview(id, key);
+  }
+
+  @Post(':id/answers/:key/rows/add')
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'UX2 (P5): add the entries the owner confirmed, all or none',
+  })
+  addAnswerRows(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('key') key: string,
+    @Body() dto: AddAnswerRowsDto,
+  ) {
+    return this.answerRows.add(id, key, dto.rows);
   }
 
   @Get(':id/home')

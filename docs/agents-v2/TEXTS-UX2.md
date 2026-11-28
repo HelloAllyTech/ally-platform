@@ -335,3 +335,19 @@ The question's wording is unchanged (D7). New: the card's two buttons, in the re
 | Share → Sites it has loaded on, empty | The bubble hasn't appeared on any website yet. | The bubble hasn't appeared on any website yet. Add it to your website under On your website, and it shows here once it loads. |
 
 Also (§7): reading text on the home and the builder is 16px (notes, list titles, subheads, section titles, what it's reading); hints 14px; empty states 16px in the muted colour.
+
+## Turning an answer into entries (§3, P5)
+
+Under Your answers, for an answer that describes shifts, slots, tables or classes.
+
+| Where | Text |
+|---|---|
+| Button | Turn into {list} |
+| While it reads | Reading your answer… |
+| Preview heading | {n} entries for {list}. Check them, then add them. · 1 entry for {list}. Check it, then add it. |
+| After a guessed time | (time guessed) |
+| Some refused | {n} more couldn't be made: a detail was missing. |
+| Left over | Not turned into entries: “{text}” |
+| Buttons | Add these {n} · Add this one · Adding… · Not now |
+| Nothing made | We couldn't turn this into {list}. It's kept in What it knows, and you can add them yourself. |
+| Error | That didn't work. Try again. |

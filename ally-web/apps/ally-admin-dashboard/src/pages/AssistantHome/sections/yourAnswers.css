@@ -46,3 +46,44 @@
   display: inline;
   font-size: 14px;
 }
+
+/* UX2 (P5): an answer turned into entries, shown before anything is saved. */
+.ally-answers__rows {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  justify-items: start;
+}
+.ally-answers__preview {
+  justify-items: stretch;
+  padding: 12px 14px;
+  border: 1px solid var(--ally-line);
+  border-radius: 12px;
+  background: var(--ally-surface-2, var(--ally-surface));
+}
+.ally-answers__rows-head {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.ally-answers__rows-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.ally-answers__guessed {
+  color: var(--ally-muted);
+}
+.ally-answers__rows-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ally-answers__problem {
+  color: var(--ally-danger, #b42318);
+}

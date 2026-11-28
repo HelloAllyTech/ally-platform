@@ -1546,6 +1546,21 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     promptOverride: 'ally_ai_builder_setup_answers',
   },
   {
+    id: 'onboarding-rows',
+    task: LlmTask.ONBOARDING_ROWS,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An owner presses "Turn into …" under Your answers (an answer that describes shifts, slots or classes)',
+    detail:
+      "UX2 (P5): one call per press: turns the owner's typed answer into entries for one list (\"Tue Thu Sat mornings at the desk\" → the coming week's desk shifts). Code keeps only the list's own details; ally-be dry-runs each entry against the list's rules and shows them for a one-click confirm. Nothing is saved until the owner adds them.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
+    promptOverride: 'ally_ai_builder_rows',
+  },
+  {
     id: 'onboarding-purposes',
     task: LlmTask.ONBOARDING_PURPOSES,
     runtime: LlmRuntime.ALLY_AI,

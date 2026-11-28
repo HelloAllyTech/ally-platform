@@ -18,6 +18,8 @@ from app.schemas.builder import (
     BuilderStepResponse,
     ExtractRequest,
     ExtractResponse,
+    RowsRequest,
+    RowsResponse,
     SetupAnswersRequest,
     SetupAnswersResponse,
 )
@@ -86,6 +88,16 @@ async def setup_answers(payload: SetupAnswersRequest):
     """
     with knowledge_errors("Unexpected error answering setup questions"):
         return await tasks.setup_answers(payload)
+
+
+@router.post("/rows", response_model=RowsResponse, tags=["builder"])
+async def rows(payload: RowsRequest):
+    """
+    UX2 (P5): an owner's answer turned into entries for one of their lists, shown for
+    a one-click confirm. Nothing is saved here.
+    """
+    with knowledge_errors("Unexpected error turning an answer into entries"):
+        return await tasks.rows(payload)
 
 
 @router.post("/change", response_model=ChangeResponse, tags=["builder"])

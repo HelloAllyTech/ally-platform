@@ -37,4 +37,41 @@ describe('answersView', () => {
       became: [{ kind: 'not_turned', list: 'ways_to_give' }],
     });
   });
+
+  // UX2 (§3, P5): Meera's shifts, typed as a sentence, can become entries of Volunteer shifts.
+  const MEERA =
+    'Tue Thu Sat mornings at the desk, kitchen every day 10:30 to 2:30, pickups on weekends';
+
+  it('offers to turn a shifts answer into Volunteer shifts', () => {
+    const view = answersView(supporters, { shifts: MEERA });
+    expect(view.find((v) => v.key === 'shifts')).toMatchObject({
+      answer: MEERA,
+      became: [{ kind: 'fact' }],
+      rows: { list: 'volunteer_shifts', listName: 'Volunteer shifts' },
+    });
+  });
+
+  it('once added, says what it became and offers nothing more', () => {
+    const view = answersView(supporters, {
+      shifts: MEERA,
+      _rows_added: { shifts: 12 },
+    } as never);
+    const shifts = view.find((v) => v.key === 'shifts')!;
+    expect(shifts.rows).toBeUndefined();
+    expect(shifts.became).toContainEqual(
+      expect.objectContaining({
+        kind: 'entries',
+        list: 'volunteer_shifts',
+        n: 12,
+      }),
+    );
+  });
+
+  it('offers an answer no row could be made from to its own list', () => {
+    const view = answersView(supporters, { give: 'We never accept cash' });
+    expect(view.find((v) => v.key === 'give')?.rows).toEqual({
+      list: 'ways_to_give',
+      listName: 'Ways to give',
+    });
+  });
 });

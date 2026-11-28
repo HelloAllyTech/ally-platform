@@ -1,7 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 
-import { useGetAssistantAnswersQuery } from "@api";
-import type { AnswerBecame, AssistantAnswer } from "@api";
+import {
+  useAddAnswerRowsMutation,
+  useGetAssistantAnswersQuery,
+  usePreviewAnswerRowsMutation,
+} from "@api";
+import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
@@ -51,6 +55,121 @@ const placeOf = (a: AssistantAnswer): { section: SectionId; part?: PartId } =>
     : a.became.some(b => b.kind === "helpline" || b.kind === "pack")
       ? { section: "settings" }
       : { section: "knowledge", part: "knows" };
+
+/** A time as people read it: "Tue 1 Dec, 9:00 am". */
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const whenText = (value: string): string => {
+  const at = new Date(value);
+  return Number.isNaN(at.getTime())
+    ? value
+    : at.toLocaleString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+};
+
+/** One entry as a line: its time first, then its other details. */
+export const rowLine = (values: Record<string, unknown>): string => {
+  const parts = Object.values(values).map(String).filter(Boolean);
+  const times = parts.filter(p => ISO_TIME.test(p)).map(whenText);
+  const rest = parts.filter(p => !ISO_TIME.test(p));
+  return [...rest.slice(0, 1), ...times, ...rest.slice(1)].join(" · ");
+};
+
+/**
+ * UX2 (§3, P5): "Free text that describes rows is turned into rows, then shown for a one-click
+ * confirm. If it can't, it's kept as a note." Nothing is saved until Add.
+ */
+const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId, answer }) => {
+  const [preview, { isLoading: reading }] = usePreviewAnswerRowsMutation();
+  const [add, { isLoading: adding }] = useAddAnswerRowsMutation();
+  const [shown, setShown] = useState<AnswerRowsPreview | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const target = answer.rows!;
+  const R = C.rows;
+
+  const turn = async () => {
+    setProblem(null);
+    try {
+      setShown(await preview({ id: botId, key: answer.key }).unwrap());
+    } catch {
+      setProblem(R.failed);
+    }
+  };
+  const confirm = async () => {
+    if (!shown?.rows.length) return;
+    setProblem(null);
+    try {
+      await add({ id: botId, key: answer.key, rows: shown.rows.map(r => r.values) }).unwrap();
+      setShown(null);
+    } catch {
+      setProblem(R.failed);
+    }
+  };
+
+  if (!shown) {
+    return (
+      <div className="ally-answers__rows">
+        <Button
+          variant={ButtonVariant.SECONDARY}
+          size="sm"
+          type="button"
+          disabled={reading}
+          onClick={() => void turn()}
+        >
+          {reading ? R.reading : fill(R.turn, { list: target.listName })}
+        </Button>
+        {problem && <p className="ally-small ally-answers__problem">{problem}</p>}
+      </div>
+    );
+  }
+  const n = shown.rows.length;
+  return (
+    <div className="ally-answers__rows ally-answers__preview" data-testid="answer-rows-preview">
+      {n ? (
+        <>
+          <p className="ally-answers__rows-head">
+            {n === 1
+              ? fill(R.foundOne, { list: shown.listName })
+              : fill(R.found, { n, list: shown.listName })}
+          </p>
+          <ul className="ally-answers__rows-list">
+            {shown.rows.map((row, i) => (
+              <li key={i}>
+                {rowLine(row.values)}
+                {row.timeGuessed && <span className="ally-answers__guessed"> ({R.guessed})</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="ally-answers__rows-head">{fill(R.none, { list: shown.listName })}</p>
+      )}
+      {shown.refused > 0 && <p className="ally-small">{fill(R.refused, { n: shown.refused })}</p>}
+      {shown.leftover && <p className="ally-small">{fill(R.leftover, { text: shown.leftover })}</p>}
+      <div className="ally-answers__rows-actions">
+        {n > 0 && (
+          <Button
+            variant={ButtonVariant.PRIMARY}
+            size="sm"
+            type="button"
+            disabled={adding}
+            onClick={() => void confirm()}
+          >
+            {adding ? R.adding : n === 1 ? R.addOne : fill(R.add, { n })}
+          </Button>
+        )}
+        <Button variant={ButtonVariant.TEXT} size="sm" type="button" onClick={() => setShown(null)}>
+          {R.notNow}
+        </Button>
+      </div>
+      {problem && <p className="ally-small ally-answers__problem">{problem}</p>}
+    </div>
+  );
+};
 
 /**
  * UX2 (§3, P5): "Nothing she said is lost." Every answer from setup, as written, with what it
@@ -102,6 +221,7 @@ export const YourAnswers: React.FC<{
                   )}
                 </p>
               )}
+              {canEdit && a.rows && <RowsOffer botId={botId} answer={a} />}
               {canEdit && !notTurned && (
                 <Button
                   variant={ButtonVariant.TEXT}

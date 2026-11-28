@@ -682,7 +682,7 @@ describe('BotPagePublicService', () => {
         yes: 'Yes',
         no: 'No',
       });
-      expect(h.stored.at(-1)).toMatchObject({
+      expect(h.stored[h.stored.length - 1]).toMatchObject({
         direction: 'outbound',
         text: 'Can I remember?',
         handledBy: WaHandledBy.TEMPLATE,

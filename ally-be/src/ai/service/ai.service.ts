@@ -38,6 +38,8 @@ import type {
   BuilderChangeRequest,
   BuilderChangeResponse,
   BuilderExtractRequest,
+  BuilderRowsRequest,
+  BuilderRowsResponse,
   BuilderSetupAnswersRequest,
   BuilderSetupAnswersResponse,
   BuilderExtractResponse,
@@ -1097,6 +1099,20 @@ export class AiService {
       BuilderSetupAnswersRequest
     >(
       ENDPOINTS.BUILDER_SETUP_ANSWERS,
+      request,
+      true,
+      'post',
+      undefined,
+      false,
+      BUILDER_LIMITS.extractMs,
+      true,
+    );
+  }
+
+  /** UX2 (P5): an owner's answer turned into list entries (nothing saved). */
+  async builderRows(request: BuilderRowsRequest): Promise<BuilderRowsResponse> {
+    return this.makeRequest<BuilderRowsResponse, BuilderRowsRequest>(
+      ENDPOINTS.BUILDER_ROWS,
       request,
       true,
       'post',

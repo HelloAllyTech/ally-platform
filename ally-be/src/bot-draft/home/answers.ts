@@ -29,6 +29,11 @@ export interface AnswerView {
   /** As typed; null when skipped. */
   answer: string | boolean | string[] | null;
   became: Became[];
+  /**
+   * UX2 (P5): the list this answer can still be turned into entries of: the question's own
+   * `rows`, or a list it should have filled and didn't. Absent when there's nothing to offer.
+   */
+  rows?: { list: string; listName: string };
 }
 
 const ZONE = 'Asia/Kolkata';
@@ -127,6 +132,48 @@ export function answersView(
           break;
       }
     }
-    return { key: q.key, ask: q.ask, kind: q.kind, answer, became };
+    // Turned into entries under Your answers (UX2, P5): said, and not offered again.
+    const added = (
+      answers as Record<string, unknown> & {
+        _rows_added?: Record<string, number>;
+      }
+    )._rows_added?.[q.key];
+    const rowsTarget = q.rows ?? undefined;
+    if (added && added > 0) {
+      const list =
+        rowsTarget ??
+        (
+          became.find((b) => b.kind === 'not_turned') as
+            | { list: string }
+            | undefined
+        )?.list;
+      if (list) {
+        const at = became.findIndex((b) => b.kind === 'not_turned');
+        if (at >= 0) became.splice(at, 1);
+        became.push({
+          kind: 'entries',
+          list,
+          listName: listName(list),
+          n: added,
+        });
+        return { key: q.key, ask: q.ask, kind: q.kind, answer, became };
+      }
+    }
+    const missed = became.find((b) => b.kind === 'not_turned') as
+      | { list: string; listName: string }
+      | undefined;
+    const rowsList = q.rows ?? missed?.list;
+    const rows =
+      typeof answer === 'string' && answer.trim() && rowsList
+        ? { list: rowsList, listName: listName(rowsList) }
+        : undefined;
+    return {
+      key: q.key,
+      ask: q.ask,
+      kind: q.kind,
+      answer,
+      became,
+      ...(rows ? { rows } : {}),
+    };
   });
 }

@@ -377,3 +377,49 @@ class SetupAnswersResponse(BaseModel):
     answers: List[SetupAnswer] = Field(default_factory=list)
     # Answers the model gave that code refused (no known detail, not a valid choice).
     dropped: int = 0
+
+
+class RowsFieldIn(BaseModel):
+    """One detail of the list the rows go into, as ally-be sends it (UX2)."""
+
+    key: str = Field(..., min_length=1, max_length=60)
+    label: str = Field(..., min_length=1, max_length=120)
+    type: str = Field(..., min_length=1, max_length=40)
+    options: List[str] = Field(default_factory=list, max_length=30)
+
+
+class RowsRequest(BaseModel):
+    """Turn an owner's answer into entries for one list (UX2, P5)."""
+
+    draft_id: Optional[str] = Field(None, max_length=200)
+    list_name: str = Field(..., min_length=1, max_length=120)
+    fields: List[RowsFieldIn] = Field(..., min_length=1, max_length=30)
+    text: str = Field(..., min_length=1, max_length=3000)
+    today: str = Field(..., min_length=8, max_length=40)
+    zone: str = Field("Asia/Kolkata", max_length=60)
+    prompts: Optional[Dict[str, Any]] = None
+
+
+class RowValueOut(BaseModel):
+    key: str = ""
+    value: str = ""
+
+
+class RowOut(BaseModel):
+    values: List[RowValueOut] = Field(default_factory=list)
+    time_guessed: bool = False
+
+
+class RowsOut(BaseModel):
+    rows: List[RowOut] = Field(default_factory=list)
+    leftover: str = ""
+
+
+class RowItem(BaseModel):
+    values: Dict[str, str]
+    time_guessed: bool = False
+
+
+class RowsResponse(BaseModel):
+    rows: List[RowItem] = Field(default_factory=list)
+    leftover: str = ""

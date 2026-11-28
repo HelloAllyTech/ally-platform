@@ -189,6 +189,33 @@ export const chatbotsApi = baseAPI.injectEndpoints({
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` }],
     }),
 
+    previewAnswerRows: builder.mutation<AnswerRowsPreview, { id: string; key: string }>({
+      query: ({ id, key }) => ({
+        url: ApiEndpoints.CHATBOTS.ANSWER_ROWS(id, key),
+        method: HttpMethod.POST,
+      }),
+    }),
+
+    addAnswerRows: builder.mutation<
+      { added: number; list: string; listName: string },
+      { id: string; key: string; rows: Record<string, unknown>[] }
+    >({
+      query: ({ id, key, rows }) => ({
+        url: ApiEndpoints.CHATBOTS.ANSWER_ROWS_ADD(id, key),
+        method: HttpMethod.POST,
+        body: { rows },
+      }),
+      invalidatesTags: (r, _e, { id }) =>
+        r
+          ? [
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:lists` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:lists:${r.list}` },
+            ]
+          : [],
+    }),
+
     getAssistantHome: builder.query<AssistantHomeView, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.HOME(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:home` }],
@@ -452,6 +479,8 @@ export const {
   useGetAssistantHomeQuery,
   useGetAssistantChecklistQuery,
   useGetAssistantAnswersQuery,
+  usePreviewAnswerRowsMutation,
+  useAddAnswerRowsMutation,
   useSaveHomeFieldMutation,
   useChangeOwnRuleMutation,
   useChangeSafetyPackMutation,
@@ -534,4 +563,15 @@ export interface AssistantAnswer {
   kind: string;
   answer: string | boolean | string[] | null;
   became: AnswerBecame[];
+  /** UX2 (P5): the list this answer can still be turned into entries of. */
+  rows?: { list: string; listName: string };
+}
+
+/** UX2 (P5): an answer turned into entries, checked against the list, before anything is saved. */
+export interface AnswerRowsPreview {
+  list: string;
+  listName: string;
+  rows: { values: Record<string, unknown>; timeGuessed: boolean }[];
+  refused: number;
+  leftover: string;
 }
