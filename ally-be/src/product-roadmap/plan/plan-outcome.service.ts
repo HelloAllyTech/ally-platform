@@ -78,12 +78,14 @@ export class PlanOutcomeService {
 
   /**
    * Daily: schedule review dates for plans that just shipped, then run every
-   * review that is due. Manual measures wait for the lead's observation.
+   * review that is due. Manual measures wait for the builder's observation, and
+   * are reminded once per due date (US-39), not every day.
+   * Runs while the Roadmap (v2) is on (US-39), not the retired planning flag.
    */
   async sweep(
     now = new Date(),
   ): Promise<{ scheduled: number; reviewed: number }> {
-    const settings = await this.settings.get();
+    const settings = await this.settings.getRoadmapV2();
     if (!settings.enabled) return { scheduled: 0, reviewed: 0 };
     const live = await this.store.repository
       .createQueryBuilder('s')
@@ -110,12 +112,26 @@ export class PlanOutcomeService {
             continue;
           const measure = fresh.plan.successMeasure;
           if (!measure || measure.method.kind !== 'analytics_question') {
+            const reminded = fresh.plan.reviews?.reminded ?? [];
+            if (reminded.includes(due)) continue;
             await this.notifications.notify(
               fresh.leadUserId ?? fresh.createdBy,
               fresh.id,
               PlanNotificationKind.OUTCOME,
               `"${fresh.title}" is due its outcome review. Record what you observed so it can be judged.`,
             );
+            await this.store.patchPlan(fresh.id, {
+              reviews: {
+                dueDates: fresh.plan.reviews?.dueDates ?? [due],
+                done: fresh.plan.reviews?.done ?? 0,
+                reminded: [...reminded, due],
+              },
+            });
+            fresh.plan.reviews = {
+              dueDates: fresh.plan.reviews?.dueDates ?? [due],
+              done: fresh.plan.reviews?.done ?? 0,
+              reminded: [...reminded, due],
+            };
             continue;
           }
           const answer = await this.evidence.analyticsAsk(
@@ -132,21 +148,30 @@ export class PlanOutcomeService {
     return { scheduled, reviewed };
   }
 
-  /** The lead records an observation for a manual measure; the reviewer judges it. */
+  /**
+   * The builder (or an Owner, US-39) records an observation for a manual measure; the reviewer
+   * judges it. `authorised` says the caller already checked the Roadmap capability
+   * (`can.recordOutcome`); otherwise only the plan's builder may.
+   */
   async recordObservation(
     sessionId: string,
     userId: number,
     dueDate: string,
     observed: string,
+    authorised = false,
   ): Promise<PlanOutcomeReview> {
-    await this.settings.assertEnabled();
     const plan = await this.store.get(sessionId);
-    if (plan.leadUserId !== userId)
+    if (!authorised && plan.leadUserId !== userId)
       throw new ForbiddenException(
-        'Only this plan’s lead can record its outcome.',
+        'Only the builder of this idea, or an Owner, records its outcome.',
       );
     if (!(plan.plan.reviews?.dueDates ?? []).includes(dueDate)) {
       throw new NotFoundException('No review is scheduled for that date.');
+    }
+    if (await this.reviews.findOne({ where: { sessionId, dueDate } })) {
+      throw new BadRequestException(
+        'The outcome for that date is already recorded.',
+      );
     }
     if (!observed.trim())
       throw new BadRequestException('Say what you observed.');
@@ -250,7 +275,13 @@ export class PlanOutcomeService {
 
     const done = await this.reviews.count({ where: { sessionId: plan.id } });
     await this.store.patchPlan(plan.id, {
-      reviews: { dueDates: plan.plan.reviews?.dueDates ?? [dueDate], done },
+      reviews: {
+        dueDates: plan.plan.reviews?.dueDates ?? [dueDate],
+        done,
+        ...(plan.plan.reviews?.reminded
+          ? { reminded: plan.plan.reviews.reminded }
+          : {}),
+      },
     });
     await this.events.record({
       sessionId: plan.id,

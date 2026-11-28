@@ -151,6 +151,47 @@ describe('RoadmapInboxService', () => {
     });
   });
 
+  it('US-34: sends build failed to the assigned builder, not the idea author who opened the session', async () => {
+    const { service, saved, query } = build();
+    query.mockImplementationOnce(async () => [{ id: ITEM, leadUserId: 6 }]);
+    await service.fromBuilderNotification(
+      { id: 'session-1', createdBy: 1 },
+      BuilderNotificationKind.BUILD_FAILED,
+      'It stopped.',
+    );
+    expect(saved.map((r) => r.recipientUserId)).toEqual([6]);
+    expect(saved[0]).toMatchObject({ itemId: ITEM, kind: K.ACTIVITY });
+  });
+
+  it('US-34: with nobody assigned, PRs opened and build completed go to the Owners', async () => {
+    for (const kind of [
+      BuilderNotificationKind.PRS_OPENED,
+      BuilderNotificationKind.BUILD_COMPLETED,
+    ]) {
+      const { service, saved, query } = build({ ownerIds: [3, 5] });
+      query.mockImplementationOnce(async () => [
+        { id: ITEM, leadUserId: null },
+      ]);
+      await service.fromBuilderNotification(
+        { id: 'session-1', createdBy: 1 },
+        kind,
+        'Done.',
+      );
+      expect(saved.map((r) => r.recipientUserId)).toEqual([3, 5]);
+    }
+  });
+
+  it("US-34: a session no idea points at keeps Builder's own recipient", async () => {
+    const { service, saved, query } = build();
+    query.mockImplementation(async () => []);
+    await service.fromBuilderNotification(
+      { id: 'session-1', createdBy: 8 },
+      BuilderNotificationKind.BUILD_FAILED,
+      'It stopped.',
+    );
+    expect(saved.map((r) => r.recipientUserId)).toEqual([8]);
+  });
+
   it('dual-writes a plan notice that maps to activity to its recipient only', async () => {
     const { service, saved } = build();
     await service.fromPlanNotification(

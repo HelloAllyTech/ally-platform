@@ -1,5 +1,7 @@
 import { deriveItemStage } from 'src/product-planning/util/plan-stage.util';
 import {
+  heldReasonFor,
+  outcomeOf,
   buildStarted,
   ciState,
   itemStageFacts,
@@ -349,5 +351,48 @@ describe('buildStarted', () => {
       }),
     );
     expect(stage.statusParts).not.toMatchObject({ stage: 'building' });
+  });
+});
+
+describe('US-36/US-39: held releases and the outcome on the row', () => {
+  it('reads the held rule from the latest policy decision naming the idea, for a service it waits on', () => {
+    const decisions = [
+      {
+        service: 'be',
+        decision: 'held',
+        opportunityIds: ['o-1'],
+        heldReasons: [{ rule: 'src/database/migrations/**' }],
+      },
+      {
+        service: 'frontend',
+        decision: 'release',
+        opportunityIds: ['o-1'],
+        heldReasons: [],
+      },
+    ];
+    expect(
+      heldReasonFor('o-1', [{ service: 'be', state: 'pending' }], decisions),
+    ).toBe('src/database/migrations/**');
+    // Its backend work is already live: the hold is someone else's.
+    expect(
+      heldReasonFor(
+        'o-1',
+        [
+          { service: 'be', state: 'live' },
+          { service: 'frontend', state: 'pending' },
+        ],
+        decisions,
+      ),
+    ).toBeNull();
+    // Another idea's hold.
+    expect(heldReasonFor('o-2', [], decisions)).toBeNull();
+  });
+
+  it('turns the latest verdict into hit or missed, and nothing it cannot judge', () => {
+    expect(outcomeOf('hit')).toEqual({ hitTarget: true });
+    expect(outcomeOf('miss')).toEqual({ hitTarget: false });
+    expect(outcomeOf('partial')).toEqual({ hitTarget: false });
+    expect(outcomeOf('too_early')).toEqual({ hitTarget: null });
+    expect(outcomeOf(null)).toBeNull();
   });
 });

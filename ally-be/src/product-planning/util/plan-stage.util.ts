@@ -263,7 +263,10 @@ export type ItemStatusParts =
   | {
       stage: 'building';
       where: 'here' | 'claude_code';
-      /** How the assigned builder said they build it; null until they say. */
+      /**
+       * How it is being built, read from what happened (US-31): a Builder run is the agent;
+       * otherwise it is outside (chosen, brief sent, or a linked pull request).
+       */
       buildMode: ItemBuildMode | null;
       leadUserId: number | null;
       externalBuild: { byUserId: number; at: string } | null;
@@ -271,8 +274,8 @@ export type ItemStatusParts =
       openPrs: { number: number; ci: ItemCiState }[];
       mergedPrs: number;
       /**
-       * Kept for the P2 contract; always false since P4. A brief sent with no
-       * pull request yet is Planning with `externalBuild` set.
+       * Building outside the Builder agent with no pull request yet (US-32): Outside was chosen
+       * or the brief was sent, and nothing has been opened.
        */
       waitingForPr: boolean;
       releasing: boolean;
@@ -324,10 +327,10 @@ const SHIPPED_STEP: Partial<
  * 3. Closed as not pursuing (plan) or archived (legacy stage) → Closed.
  * 4. Released, or the plan says shipped → Shipped.
  * 5. Awaiting the Owner's review → Submitted.
- * 6. Accepted (or never reviewed, which legacy rows are): Building once any
- *    build ran here, or once the brief went to Claude Code AND a pull request
- *    exists for the idea (P4, §4.5b); Planning once planning is under way, or
- *    the brief was sent and no pull request exists yet; Accepted otherwise.
+ * 6. Accepted (or never reviewed, which legacy rows are): Building once real
+ *    work exists (US-32): a build ran here, any pull request is linked (open or
+ *    merged), or the builder works outside the agent (chose Outside, or sent the
+ *    brief); Planning once planning is under way; Accepted otherwise.
  *
  * A legacy idea with no plan session is derived from `opportunity.stage` and
  * any Builder session opened from it. It never writes anything:
@@ -408,24 +411,29 @@ export function deriveItemStage(facts: ItemStageFacts): ItemStage {
     : !!facts.legacySession?.buildStarted;
   const openPrs = facts.build?.openPrs ?? [];
   const mergedPrs = facts.build?.mergedPrs ?? 0;
-  // Sent to Claude Code counts as building only once its work shows up as a
-  // pull request: until then nothing is being built that anyone can see.
-  const builtElsewhere =
-    !!externalBuild && (openPrs.length > 0 || mergedPrs > 0);
-  if (buildStarted || builtElsewhere) {
+  // US-31/US-32: Building is real work, and the build mode is read from what happened. A run
+  // here is the Builder agent. Outside it, the builder choosing Outside (or sending the brief,
+  // unless they since chose the agent) is work, and so is any linked pull request, open or merged.
+  const storedMode = plan?.buildMode ?? null;
+  const outsideWork =
+    storedMode === 'outside' ||
+    (!!externalBuild && storedMode !== 'builder_agent');
+  const anyPr = openPrs.length > 0 || mergedPrs > 0;
+  if (buildStarted || anyPr || outsideWork) {
     const where = buildStarted ? 'here' : 'claude_code';
     return {
       shownStage: 'building',
       statusParts: {
         stage: 'building',
         where,
-        buildMode: plan?.buildMode ?? null,
+        buildMode: buildStarted ? 'builder_agent' : 'outside',
         leadUserId,
         externalBuild,
         repos: facts.build?.repos ?? [],
         openPrs,
         mergedPrs,
-        waitingForPr: false,
+        // Building outside with no pull request yet ("Brief sent to Claude Code by …").
+        waitingForPr: !buildStarted && !anyPr,
         releasing: facts.build?.releasing ?? false,
         heldReason: facts.build?.heldReason ?? null,
         workLive: facts.build?.workLive ?? false,

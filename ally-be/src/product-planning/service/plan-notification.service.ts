@@ -31,6 +31,12 @@ export class PlanNotificationService {
     sessionId: string,
     kind: PlanNotificationKind,
     message: string,
+    /**
+     * `inbox: false` keeps it out of the Roadmap inbox, for a notice whose Roadmap counterpart
+     * is sent by the action itself (Mark released sends SHIPPED to everyone who follows the idea,
+     * so the launched notice would repeat it there).
+     */
+    opts: { inbox?: boolean } = {},
   ): Promise<void> {
     if (!recipientUserId) return;
     try {
@@ -52,6 +58,7 @@ export class PlanNotificationService {
     } catch {
       // Best effort by design; see the class comment.
     }
+    if (opts.inbox === false) return;
     await this.inbox?.fromPlanNotification(
       recipientUserId,
       sessionId,

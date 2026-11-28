@@ -78,6 +78,11 @@ export interface RoadmapCapabilityItem {
   authorPassed?: boolean;
   /** The Owner closed the plan: planning is done and the idea can take a builder. */
   planClosed: boolean;
+  /**
+   * The plan was closed with blockers still open (Plan is ready with a reason, US-30): the
+   * assigned builder or an Owner may still finish the design and the PRD.
+   */
+  planClosedNotReady?: boolean;
   /** A technical design is waiting for approval. */
   designAwaitingApproval: boolean;
   /** Planning has reached Ready to build. */
@@ -150,6 +155,18 @@ export interface RoadmapCapabilities {
   /** Mark it Released (the assigned builder, or an Owner). */
   markReleased: boolean;
   /**
+   * Remove the assigned builder (US-29, an Owner), any time before Released. The builder hands
+   * an idea back themselves through the same route.
+   */
+  unassignLead: boolean;
+  /**
+   * Link a pull request to the idea by hand, or unlink one that is not its work (US-35): the
+   * assigned builder, or an Owner. Linking never releases it.
+   */
+  linkPr: boolean;
+  /** Record what was observed for a manual success measure (US-39): the builder, or an Owner. */
+  recordOutcome: boolean;
+  /**
    * Work the plan from the idea page (audit 2026-11-19, rec 1): send the
    * planning agent a message, edit the PRD, dismiss a review finding and draft
    * the technical design. An Owner, or the builder already assigned to it,
@@ -190,6 +207,9 @@ export const NO_CAPABILITIES: RoadmapCapabilities = Object.freeze({
   reopenPlan: false,
   setBuildMode: false,
   markReleased: false,
+  unassignLead: false,
+  linkPr: false,
+  recordOutcome: false,
   workPlan: false,
 });
 
@@ -274,11 +294,17 @@ export function capabilitiesFor(
   // Held by someone: only the holder works it. Not held (older plans): an Owner or the builder.
   // Never while the idea awaits review (US-14): an interview an author started then waits
   // for the Owner to accept it.
+  // US-30: a plan closed with blockers still open (Plan is ready with a reason) stays workable
+  // for the assigned builder or an Owner, so the design that Build here needs can be finished.
   const workPlan =
     stage === 'planning' &&
     item.planningStarted &&
-    !item.planClosed &&
-    (claimed ? holds : leads);
+    (!item.planClosed
+      ? claimed
+        ? holds
+        : leads
+      : item.planClosedNotReady === true &&
+        (owner || (builder && rel.isLead && item.hasLead)));
 
   return {
     // Votes are open while it is in To do: once a builder is assigned they lock, and the votes
@@ -312,8 +338,13 @@ export function capabilitiesFor(
       !claimed &&
       !item.planningStarted &&
       (stage === 'submitted' || stage === 'accepted'),
-    closePlan: owner && toDo && stage === 'planning' && !item.planClosed,
-    reopenPlan: owner && toDo && item.planClosed,
+    // US-30: an Owner can reopen a closed plan with a builder still assigned (until work starts),
+    // and close it again afterwards.
+    closePlan: owner && stage === 'planning' && !item.planClosed,
+    reopenPlan:
+      owner &&
+      item.planClosed &&
+      (toDo || (item.hasLead && stage === 'planning')),
     settleAnswer:
       live &&
       item.answersConflict &&
@@ -337,6 +368,12 @@ export function capabilitiesFor(
     markReleased:
       open &&
       (stage === 'building' || item.hasLead) &&
+      (owner || (builder && rel.isLead && item.hasLead)),
+    unassignLead: owner && open && item.hasLead,
+    linkPr: open && (owner || (builder && rel.isLead && item.hasLead)),
+    recordOutcome:
+      stage === 'shipped' &&
+      item.hasPlan &&
       (owner || (builder && rel.isLead && item.hasLead)),
     workPlan,
     editPrd: workPlan && leads,

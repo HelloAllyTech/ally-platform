@@ -99,10 +99,11 @@ export interface ReviewUndoPayload {
 export const REVIEW_UNDO_TTL_MS = 30_000;
 
 /**
- * Accepted / declined notices wait this long (the client's 8 s undo window plus
- * the trip home) so an undone decision never tells anyone anything.
+ * Accepted, declined and reopened notices wait this long: at least the server's
+ * undo window (REVIEW_UNDO_TTL_MS) plus a margin, so an undone decision never
+ * tells anyone anything (S2-13). Held durably (RoadmapHeldNoticeService).
  */
-export const REVIEW_NOTICE_DELAY_MS = 10_000;
+export const REVIEW_NOTICE_DELAY_MS = REVIEW_UNDO_TTL_MS + 5_000;
 const KEY_LABEL = 'ally:roadmap-v2:review-undo:v1';
 
 /** A key of its own, derived from the app secret under a label (like the readiness token). */

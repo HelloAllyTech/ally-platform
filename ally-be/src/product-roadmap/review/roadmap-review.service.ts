@@ -33,6 +33,10 @@ import { PlanStageService } from '../plan/plan-stage.service';
 import { PlanCloseReadinessService } from '../plan/plan-close-readiness.service';
 import { PlanTurnService } from '../plan/plan-turn.service';
 import { PlanHandoffService } from '../plan/plan-handoff.service';
+import {
+  HeldDecisionNotice,
+  RoadmapHeldNoticeService,
+} from './roadmap-held-notice.service';
 import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
 import type {
@@ -101,8 +105,8 @@ export class RoadmapReviewService implements OnModuleDestroy {
     RoadmapReviewService.name,
   );
 
-  /** Accepted / declined notices waiting out the undo window, by item id. */
-  private readonly heldNotices = new Map<string, NodeJS.Timeout>();
+  /** In-process fallback: notices waiting out the undo window, by item id (no held-notice service). */
+  private readonly noticeTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(
     private readonly dataSource: DataSource,
@@ -125,6 +129,11 @@ export class RoadmapReviewService implements OnModuleDestroy {
     @Optional() private readonly closeReadiness?: PlanCloseReadinessService,
     /** Start planning's dated hand-off (audit rec. 5). Optional so older fixtures still build. */
     @Optional() private readonly planHandoff?: PlanHandoffService,
+    /**
+     * Review notices held durably through the undo window (S2-13). Optional so older fixtures
+     * still build: without it the notice waits on an in-process timer, as it used to.
+     */
+    @Optional() private readonly heldNotices?: RoadmapHeldNoticeService,
   ) {}
 
   // ── Review ─────────────────────────────────────────────────────────────────
@@ -193,7 +202,8 @@ export class RoadmapReviewService implements OnModuleDestroy {
     }
     await this.assertOwner(userId);
 
-    // An undone decision tells nobody anything: drop its held notices.
+    // An undone decision tells nobody anything: drop its held notices. Every decision notice
+    // waits at least the undo window (REVIEW_NOTICE_DELAY_MS), so none has gone out yet.
     for (const item of payload.items) this.cancelDecisionNotice(item.id);
 
     await this.dataSource.transaction(async (manager) => {
@@ -328,6 +338,11 @@ export class RoadmapReviewService implements OnModuleDestroy {
           updatedBy: userId,
         });
         await this.store.patchPlan(session.id, { nudgedAt: null });
+        // US-29: a new builder starts clean. The old one's build mode, brief and running
+        // Builder agent run go, and they are told.
+        if (from !== null) {
+          await this.clearBuildState(userId, ref, session.id, from, to);
+        }
         await this.afterLeadAssigned(
           userId,
           ref.id,
@@ -340,9 +355,17 @@ export class RoadmapReviewService implements OnModuleDestroy {
       return this.reader.detail(userId, code);
     }
 
-    // Hand back (D11): the lead's own call; the Owner picks someone else.
-    if (session.leadUserId !== userId) {
-      throw new ForbiddenException('Only the lead can hand this idea back.');
+    // Hand back (D11): the builder's own call. US-29: an Owner can also remove the builder,
+    // any time before Released (`can.unassignLead`).
+    const previous =
+      session.leadUserId == null ? null : Number(session.leadUserId);
+    const byOwner = previous !== userId;
+    if (byOwner && !item.can.unassignLead) {
+      throw new ForbiddenException(
+        previous === null
+          ? 'Nobody is assigned to build this idea.'
+          : 'Only the assigned builder or an Owner can take the builder off this idea.',
+      );
     }
     if (item.shownStage === 'shipped' || item.shownStage === 'closed') {
       throw new ConflictException(
@@ -354,6 +377,25 @@ export class RoadmapReviewService implements OnModuleDestroy {
       leadUserId: null,
       updatedBy: userId,
     });
+    if (previous !== null) {
+      await this.clearBuildState(userId, ref, session.id, previous, null);
+    }
+    if (byOwner) {
+      await this.events.record({
+        sessionId: session.id,
+        kind: PlanEventKind.LEAD_ASSIGNED,
+        actorUserId: userId,
+        detail: { from: previous, to: null },
+      });
+      await this.stage.sync(session.id, userId);
+      this.broadcast.emit({
+        kind: 'ITEM_CHANGED',
+        actorId: userId,
+        code: ref.code,
+        fields: ['lead'],
+      });
+      return this.reader.detail(userId, code);
+    }
     await this.store.patchPlan(session.id, {
       handBackNote: note,
       nudgedAt: null,
@@ -765,8 +807,8 @@ export class RoadmapReviewService implements OnModuleDestroy {
       }
       throw new ConflictException(
         closed
-          ? 'Only a plan that is being planned, with no builder yet, can be closed.'
-          : 'Only a closed plan with no builder yet can be reopened.',
+          ? 'Only a plan that is being planned can be marked ready.'
+          : 'Only a ready plan nobody has started building can be reopened.',
       );
     }
     const ref = await this.lookup.get(code);
@@ -1064,16 +1106,14 @@ export class RoadmapReviewService implements OnModuleDestroy {
               ? { decision: 'reopen', to: p.undo.next.reviewState }
               : { decision: p.request.decision },
       });
+      // A reopen (S2-13) tells the people the decline told, as an accepted-kind notice marked
+      // `reopened` with the state it went back to (no kind of its own: the kinds are a CHECK).
       const kind =
-        p.request.decision === 'accept'
-          ? RoadmapNotificationKind.ACCEPTED
-          : p.request.decision === 'decline'
-            ? RoadmapNotificationKind.DECLINED
-            : null;
-      if (kind) {
-        // Held until the undo window has passed (see scheduleDecisionNotice).
-        this.scheduleDecisionNotice(userId, p, kind);
-      }
+        p.request.decision === 'decline'
+          ? RoadmapNotificationKind.DECLINED
+          : RoadmapNotificationKind.ACCEPTED;
+      // Held until the undo window has passed (see scheduleDecisionNotice).
+      await this.scheduleDecisionNotice(userId, p, kind);
       if (
         p.sessionId &&
         p.undo.next.leadUserId != null &&
@@ -1150,60 +1190,75 @@ export class RoadmapReviewService implements OnModuleDestroy {
   }
 
   /**
-   * The accepted / declined notice (author and voters) is sent only once the
-   * undo window has passed, and only if the decision still stands then. The
-   * timer is in-process: a restart inside the window drops that notice, which
-   * is the safe direction (a missed note, never one about an undone decision).
-   * A newer decision on the same idea replaces the held one.
+   * The accepted, declined or reopened notice (author, voters and watchers) is sent only once
+   * the undo window has passed, and only if the decision still stands then (S2-13). Held as a
+   * row and swept every minute (RoadmapHeldNoticeService), so a restart inside the window loses
+   * nothing. A newer decision on the same idea replaces the held one. Without the service (an
+   * older fixture) it waits on an in-process timer.
    */
-  private scheduleDecisionNotice(
-    actorUserId: number,
-    p: PlannedReview,
-    kind: RoadmapNotificationKind,
-  ): void {
-    this.cancelDecisionNotice(p.id);
-    const timer = setTimeout(() => {
-      this.heldNotices.delete(p.id);
-      void this.sendDecisionNotice(actorUserId, p, kind);
-    }, REVIEW_NOTICE_DELAY_MS);
-    timer.unref?.();
-    this.heldNotices.set(p.id, timer);
-  }
-
-  private cancelDecisionNotice(itemId: string): void {
-    const held = this.heldNotices.get(itemId);
-    if (held) clearTimeout(held);
-    this.heldNotices.delete(itemId);
-  }
-
-  private async sendDecisionNotice(
+  private async scheduleDecisionNotice(
     actorUserId: number,
     p: PlannedReview,
     kind: RoadmapNotificationKind,
   ): Promise<void> {
+    const notice: HeldDecisionNotice = {
+      itemId: p.id,
+      code: p.code,
+      sessionId: p.sessionId,
+      kind,
+      actorUserId,
+      expectState: p.undo.next.reviewState,
+      reason: p.reason,
+      stopped: p.stopped ?? null,
+      ...(p.request.decision === 'reopen' ? { reopened: true } : {}),
+    };
+    this.cancelDecisionNotice(p.id);
+    if (this.heldNotices && (await this.heldNotices.hold(notice))) return;
+    const timer = setTimeout(() => {
+      this.noticeTimers.delete(p.id);
+      void this.sendDecisionNotice(notice);
+    }, REVIEW_NOTICE_DELAY_MS);
+    timer.unref?.();
+    this.noticeTimers.set(p.id, timer);
+  }
+
+  private cancelDecisionNotice(itemId: string): void {
+    const held = this.noticeTimers.get(itemId);
+    if (held) clearTimeout(held);
+    this.noticeTimers.delete(itemId);
+    void this.heldNotices?.cancel([itemId]);
+  }
+
+  /** The in-process fallback: the same delivery the durable sweep makes. */
+  private async sendDecisionNotice(notice: HeldDecisionNotice): Promise<void> {
+    if (this.heldNotices) return this.heldNotices.deliver(notice);
     try {
       const [row] = await this.dataSource.query(
         `SELECT "reviewState" FROM "roadmap_opportunities"
           WHERE id = $1 AND "deletedAt" IS NULL`,
-        [p.id],
+        [notice.itemId],
       );
       // Undone (here or on another instance) or changed since: say nothing.
-      if (row?.reviewState !== p.undo.next.reviewState) return;
-      const builder = p.stopped?.builder ?? null;
-      const workStopped = !!p.stopped && (builder !== null || p.stopped.run);
+      if (row?.reviewState !== notice.expectState) return;
+      const builder = notice.stopped?.builder ?? null;
+      const workStopped =
+        !!notice.stopped && (builder !== null || notice.stopped.run);
       await this.inbox.deliver({
-        kind,
-        itemId: p.id,
-        sessionId: p.sessionId,
-        actorUserId,
+        kind: notice.kind,
+        itemId: notice.itemId,
+        sessionId: notice.sessionId,
+        actorUserId: notice.actorUserId,
         // `reason` is an author-only key, which the inbox strips for everyone else, except on a
         // decline: its watchers receive the reason too (owner decision 2026-11-28).
         payload: {
-          code: p.code,
-          ...(p.reason ? { reason: p.reason } : {}),
+          code: notice.code,
+          ...(notice.reason ? { reason: notice.reason } : {}),
           ...(workStopped ? { workStopped: true } : {}),
+          ...(notice.reopened
+            ? { reopened: true, to: notice.expectState }
+            : {}),
         },
-        ...(kind === RoadmapNotificationKind.DECLINED
+        ...(notice.kind === RoadmapNotificationKind.DECLINED
           ? { sharedKeys: ['reason'] }
           : {}),
         // The builder gets their own notice, below.
@@ -1212,15 +1267,15 @@ export class RoadmapReviewService implements OnModuleDestroy {
       if (builder !== null) {
         // US-18: the builder whose work stopped hears it, with the Owner's reason.
         await this.inbox.deliver({
-          kind,
-          itemId: p.id,
-          sessionId: p.sessionId,
-          actorUserId,
+          kind: notice.kind,
+          itemId: notice.itemId,
+          sessionId: notice.sessionId,
+          actorUserId: notice.actorUserId,
           payload: {
-            code: p.code,
+            code: notice.code,
             workStopped: true,
-            ...(p.stopped?.run ? { runStopped: true } : {}),
-            ...(p.reason ? { stopReason: p.reason } : {}),
+            ...(notice.stopped?.run ? { runStopped: true } : {}),
+            ...(notice.reason ? { stopReason: notice.reason } : {}),
           },
           directRecipientIds: [builder],
           onlyDirect: true,
@@ -1228,7 +1283,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
       }
     } catch (error) {
       this.logger.error(
-        `Could not send the ${kind} notice for ${p.code}: ${
+        `Could not send the ${notice.kind} notice for ${notice.code}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -1236,8 +1291,8 @@ export class RoadmapReviewService implements OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
-    for (const timer of this.heldNotices.values()) clearTimeout(timer);
-    this.heldNotices.clear();
+    for (const timer of this.noticeTimers.values()) clearTimeout(timer);
+    this.noticeTimers.clear();
   }
 
   private async afterLeadAssigned(
@@ -1276,6 +1331,53 @@ export class RoadmapReviewService implements OnModuleDestroy {
       actorId: actorUserId,
       code,
       fields: ['lead'],
+    });
+  }
+
+  /**
+   * US-29: the builder leaving an idea (replaced, removed, or handing it back) takes their build
+   * state with them: the build mode and the brief-sent stamp are cleared and their Builder agent
+   * run is stopped. Someone else changing it tells them (a direct notice). Never fails the change.
+   */
+  private async clearBuildState(
+    actorUserId: number,
+    ref: { id: string; code: string },
+    sessionId: string,
+    from: number,
+    to: number | null,
+  ): Promise<void> {
+    await this.store.patchPlan(sessionId, {
+      buildMode: null,
+      externalBuild: null,
+    });
+    let runStopped = false;
+    try {
+      runStopped = await this.builderSessions.stopActiveRun(
+        sessionId,
+        actorUserId,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `[ROADMAP] ${ref.code}: builder changed, but the Builder run did not stop: ${
+          (error as Error)?.message ?? String(error)
+        }`,
+      );
+    }
+    if (from === actorUserId) return;
+    await this.inbox.deliver({
+      kind: RoadmapNotificationKind.LEAD_ASSIGNED,
+      itemId: ref.id,
+      sessionId,
+      actorUserId,
+      payload: {
+        code: ref.code,
+        leadUserId: to,
+        removedUserId: from,
+        byUserId: actorUserId,
+        ...(runStopped ? { runStopped: true } : {}),
+      },
+      directRecipientIds: [from],
+      onlyDirect: true,
     });
   }
 

@@ -62,6 +62,13 @@ export interface RoadmapInboxGroup {
  */
 const AUTHOR_ONLY_KEYS = ['reason', 'declineReason'];
 
+/** Builder alerts that go to an idea's builder, not to whoever opened the session (US-34). */
+const BUILDER_ALERTS_FOR_BUILDER: BuilderNotificationKind[] = [
+  BuilderNotificationKind.BUILD_FAILED,
+  BuilderNotificationKind.PRS_OPENED,
+  BuilderNotificationKind.BUILD_COMPLETED,
+];
+
 /**
  * The Roadmap v2 inbox (plans/roadmap-builder-merge §4.8, §5.6): one stream,
  * with recipients chosen by role, relationship and watch level instead of
@@ -205,18 +212,64 @@ export class RoadmapInboxService {
     }
   }
 
-  /** Dual-write from BuilderNotificationService. The original recipient is always kept. */
-  fromBuilderNotification(
+  /**
+   * Dual-write from BuilderNotificationService. The original recipient is kept, except for the
+   * build alerts on an idea's session (US-34): build failed, pull requests opened and build
+   * completed go to the person who can act, the assigned builder (Owners while nobody is
+   * assigned), not to the idea's author, who usually holds only the Idea role.
+   */
+  async fromBuilderNotification(
     session: { id: string; createdBy: number },
     kind: BuilderNotificationKind,
     message: string,
   ): Promise<number[]> {
+    const payload = { source: 'builder', sourceKind: kind, message };
+    if (BUILDER_ALERTS_FOR_BUILDER.includes(kind)) {
+      const target = await this.builderOf(session.id);
+      if (target) {
+        return this.deliver({
+          kind: kindForBuilderNotification(kind),
+          itemId: target.itemId,
+          sessionId: session.id,
+          payload,
+          directRecipientIds: target.recipients,
+          onlyDirect: true,
+        });
+      }
+    }
     return this.deliver({
       kind: kindForBuilderNotification(kind),
       sessionId: session.id,
-      payload: { source: 'builder', sourceKind: kind, message },
+      payload,
       directRecipientIds: [session.createdBy],
     });
+  }
+
+  /**
+   * The idea a session belongs to and who builds it: the assigned builder, or every Owner while
+   * nobody is. Null for a session no idea points at (it keeps Builder's own recipient).
+   */
+  private async builderOf(
+    sessionId: string,
+  ): Promise<{ itemId: string; recipients: number[] } | null> {
+    try {
+      const rows: { id: string; leadUserId: number | null }[] =
+        await this.dataSource.query(
+          `SELECT o.id, s."leadUserId"
+             FROM "roadmap_opportunities" o
+             JOIN "builder_sessions" s ON s.id = o."builderSessionId"
+            WHERE o."builderSessionId" = $1 AND o."deletedAt" IS NULL
+            ORDER BY o."createdAt" ASC LIMIT 1`,
+          [sessionId],
+        );
+      const row = rows?.[0];
+      if (!row) return null;
+      const lead = row.leadUserId == null ? null : Number(row.leadUserId);
+      const recipients = lead ? [lead] : await this.roles.owners();
+      return { itemId: String(row.id), recipients };
+    } catch {
+      return null;
+    }
   }
 
   /** Dual-write from PlanNotificationService. The original recipient is always kept. */

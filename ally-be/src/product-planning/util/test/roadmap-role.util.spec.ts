@@ -393,7 +393,7 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
       ).toBe(false);
     });
 
-    it('closes the plan while planning with no builder, and reopens it until one is assigned', () => {
+    it('closes the plan while planning, and reopens it (US-30: with a builder still assigned, until work starts)', () => {
       expect(can('owner', stranger, { shownStage: 'planning' })).toMatchObject({
         closePlan: true,
         reopenPlan: false,
@@ -407,7 +407,76 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
           planClosed: true,
           hasLead: true,
         }),
-      ).toMatchObject({ closePlan: false, reopenPlan: false });
+      ).toMatchObject({ closePlan: false, reopenPlan: true });
+      // Reopened with the builder still assigned: the Owner can mark it ready again.
+      expect(
+        can('owner', stranger, { shownStage: 'planning', hasLead: true }),
+      ).toMatchObject({ closePlan: true });
+      // Work has started: no reopening.
+      expect(
+        can('owner', stranger, {
+          shownStage: 'building',
+          planClosed: true,
+          hasLead: true,
+        }).reopenPlan,
+      ).toBe(false);
+      expect(
+        can('builder', lead, {
+          shownStage: 'planning',
+          planClosed: true,
+          hasLead: true,
+        }).reopenPlan,
+      ).toBe(false);
+    });
+
+    it('US-30: a plan closed with blockers open stays workable for the builder or an Owner only', () => {
+      const closedNotReady = {
+        shownStage: 'planning' as const,
+        planningStarted: true,
+        planClosed: true,
+        planClosedNotReady: true,
+        hasLead: true,
+      };
+      expect(can('builder', lead, closedNotReady)).toMatchObject({
+        workPlan: true,
+        editPrd: true,
+      });
+      expect(can('owner', stranger, closedNotReady).workPlan).toBe(true);
+      expect(can('builder', stranger, closedNotReady).workPlan).toBe(false);
+      expect(can('idea', author, closedNotReady).workPlan).toBe(false);
+      // Closed as ready: nothing left to work.
+      expect(
+        can('builder', lead, { ...closedNotReady, planClosedNotReady: false })
+          .workPlan,
+      ).toBe(false);
+    });
+
+    it('US-29/35/39: unassign, link a PR and record the outcome follow the builder or an Owner', () => {
+      const building = { shownStage: 'building' as const, hasLead: true };
+      expect(can('owner', stranger, building)).toMatchObject({
+        unassignLead: true,
+        linkPr: true,
+      });
+      expect(can('builder', lead, building)).toMatchObject({
+        unassignLead: false,
+        linkPr: true,
+      });
+      expect(can('builder', stranger, building).linkPr).toBe(false);
+      expect(
+        can('owner', stranger, { shownStage: 'shipped', hasLead: true }),
+      ).toMatchObject({
+        unassignLead: false,
+        linkPr: false,
+        recordOutcome: true,
+      });
+      expect(
+        can('builder', lead, { shownStage: 'shipped', hasLead: true })
+          .recordOutcome,
+      ).toBe(true);
+      expect(
+        can('idea', author, { shownStage: 'shipped', hasLead: true })
+          .recordOutcome,
+      ).toBe(false);
     });
 
     it('works the plan from the idea page: an Owner or the assigned builder, while planning and before Close plan', () => {

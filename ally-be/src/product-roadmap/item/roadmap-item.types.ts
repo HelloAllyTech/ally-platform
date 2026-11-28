@@ -39,7 +39,9 @@ export type WhyHereDecision =
   | 'budget'
   | 'settleAnswer'
   | 'startBuild'
-  | 'unblock';
+  | 'unblock'
+  /** US-38: its work is live in production; the builder marks it Released. */
+  | 'markReleased';
 
 /** Why a row is in a view. */
 /** What moved on an idea you follow, when an unread notice says. */
@@ -140,7 +142,14 @@ export interface ItemDetail extends ItemRow {
     repo: string;
     prNumber: number;
   }>;
-  outcome?: { review?: unknown };
+  outcome?: {
+    review?: unknown;
+    /**
+     * US-39: the next outcome review that waits for someone to record what they observed (a
+     * manual success measure, due today or earlier, not yet recorded). Absent when none waits.
+     */
+    due?: { dueDate: string; metric: string | null };
+  };
   spend?: { spentUsd: number; ceilingUsd: number };
   people: PersonRef[];
   can: ItemCan;

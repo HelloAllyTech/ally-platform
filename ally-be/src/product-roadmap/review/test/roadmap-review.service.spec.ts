@@ -675,6 +675,164 @@ describe('RoadmapReviewService', () => {
     );
   });
 
+  describe('changing and removing the builder (US-29)', () => {
+    const OTHER = 9;
+    const roles = {
+      [OWNER]: 'owner',
+      [BUILDER]: 'builder',
+      [OTHER]: 'builder',
+    };
+
+    it('a new builder starts clean: mode and brief cleared, the old run stopped, the old builder told', async () => {
+      const { service, deps } = build({
+        roles,
+        lead: BUILDER,
+        stage: 'building',
+        runInFlight: true,
+      });
+      await service.lead(OWNER, 'OPP-0001', {
+        action: 'assign',
+        leadUserId: OTHER,
+      });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith('s-OPP-0001', {
+        buildMode: null,
+        externalBuild: null,
+      });
+      expect(deps.builderSessions.stopActiveRun).toHaveBeenCalledWith(
+        's-OPP-0001',
+        OWNER,
+      );
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.LEAD_ASSIGNED,
+          directRecipientIds: [BUILDER],
+          onlyDirect: true,
+          payload: expect.objectContaining({
+            removedUserId: BUILDER,
+            leadUserId: OTHER,
+            runStopped: true,
+          }),
+        }),
+      );
+    });
+
+    it('a first builder clears nothing and tells nobody it was replaced', async () => {
+      const { service, deps } = build({ roles, lead: null, stage: 'planning' });
+      await service.lead(OWNER, 'OPP-0001', {
+        action: 'assign',
+        leadUserId: OTHER,
+      });
+      expect(deps.builderSessions.stopActiveRun).not.toHaveBeenCalled();
+      expect(deps.inbox.deliver).not.toHaveBeenCalledWith(
+        expect.objectContaining({ onlyDirect: true }),
+      );
+    });
+
+    it('an Owner removes the builder any time before Released, and the builder is told', async () => {
+      const { service, deps } = build({
+        roles,
+        lead: BUILDER,
+        stage: 'building',
+        can: { unassignLead: true },
+      });
+      await service.lead(OWNER, 'OPP-0001', { action: 'handBack' });
+      expect(deps.store.update).toHaveBeenCalledWith('s-OPP-0001', {
+        leadUserId: null,
+        updatedBy: OWNER,
+      });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith('s-OPP-0001', {
+        buildMode: null,
+        externalBuild: null,
+      });
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: PlanEventKind.LEAD_ASSIGNED,
+          detail: { from: BUILDER, to: null },
+        }),
+      );
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          directRecipientIds: [BUILDER],
+          onlyDirect: true,
+          payload: expect.objectContaining({ removedUserId: BUILDER }),
+        }),
+      );
+      // Not a hand-back: the Owners are not asked to find someone.
+      expect(deps.inbox.deliver).not.toHaveBeenCalledWith(
+        expect.objectContaining({ kind: RoadmapNotificationKind.HANDED_BACK }),
+      );
+    });
+
+    it('a builder handing back also leaves no build mode behind', async () => {
+      const { service, deps } = build({
+        roles,
+        lead: BUILDER,
+        stage: 'building',
+      });
+      await service.lead(BUILDER, 'OPP-0001', { action: 'handBack' });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith('s-OPP-0001', {
+        buildMode: null,
+        externalBuild: null,
+      });
+      expect(deps.inbox.deliver).not.toHaveBeenCalledWith(
+        expect.objectContaining({ directRecipientIds: [BUILDER] }),
+      );
+    });
+  });
+
+  describe('review notices are held durably through the undo window (S2-13)', () => {
+    const withHeld = () => {
+      const built = build({
+        stage: 'declined',
+        can: { reopen: true },
+        declined: {
+          decision: 'decline',
+          restore: { reviewState: 'accepted', leadUserId: null },
+        },
+      });
+      const held = {
+        hold: jest.fn(async () => true),
+        cancel: jest.fn(async () => undefined),
+        deliver: jest.fn(async () => undefined),
+      };
+      (built.service as any).heldNotices = held;
+      return { ...built, held };
+    };
+
+    it('a reopen is told, as a held notice marked reopened', async () => {
+      const { service, held, deps } = withHeld();
+      await service.review(OWNER, { code: 'OPP-0001', decision: 'reopen' });
+      expect(held.hold).toHaveBeenCalledWith(
+        expect.objectContaining({
+          itemId: 'id-OPP-0001',
+          kind: RoadmapNotificationKind.ACCEPTED,
+          expectState: 'accepted',
+          reopened: true,
+        }),
+      );
+      // Nothing goes out straight away, and no in-process timer holds it.
+      await jest.advanceTimersByTimeAsync(REVIEW_NOTICE_DELAY_MS * 2);
+      expect(deps.inbox.deliver).not.toHaveBeenCalled();
+    });
+
+    it('an undo cancels the held row', async () => {
+      const { service, held, manager } = withHeld();
+      const { undoToken } = await service.review(OWNER, {
+        code: 'OPP-0001',
+        decision: 'reopen',
+      });
+      manager.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('SELECT "reviewState"'))
+          return [{ reviewState: 'accepted' }];
+        if (sql.includes('SELECT "leadUserId"')) return [{ leadUserId: null }];
+        return [];
+      });
+      held.cancel.mockClear();
+      await service.undo(OWNER, undoToken);
+      expect(held.cancel).toHaveBeenCalledWith(['id-OPP-0001']);
+    });
+  });
+
   it('suggests the lead with free slots and history, deterministically', async () => {
     const { service, deps } = build();
     deps.dataSource.query.mockImplementation(async (sql: string) => {

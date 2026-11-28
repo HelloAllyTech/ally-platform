@@ -2485,11 +2485,12 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'A roadmap plan runs a review-board check (on its own the first time the PRD reads ready, or when the planner asks), reviews an outcome, or the weekly signal scout runs',
+      'A roadmap plan runs a review-board check (on its own the first time the PRD reads ready, or when the planner asks), reviews an outcome (a daily sweep re-asks a due analytics measure, or the builder or an Owner records a manual observation on the idea page), or the weekly signal scout runs',
     detail:
       'The planning_* prompts: the safety, privacy and AI-quality reviewers (cold, from the PRD and ' +
-      'design only), the outcome reviewer (scheduled after release) and the weekly signal scout ' +
-      '(both only while the first plan flow is switched on). The launch and research planners ' +
+      'design only), the outcome reviewer (planning_outcome_review: the daily plan-outcome-sweep ' +
+      'while the Roadmap is on, one call per due review date, and POST /v1/roadmap/items/:code/outcome ' +
+      'for a manual measure) and the weekly signal scout (unscheduled while it has no reader). The launch and research planners ' +
       "went with that flow's routes. Every call is priced into the plan's " +
       'spend ledger (plan_spend_entries). Nothing they write leaves Ally without a person ' +
       'publishing it.',
