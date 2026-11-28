@@ -14,7 +14,17 @@ import { crisisHelplines } from '../../chatbot/engine/crisis-helplines';
 import { ListToolsService } from '../../chatbot/agent-tools/list-tools.service';
 import type { ListPlaybook } from '../../chatbot/agent-tools/list-tools';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import {
+  ASSISTANT_CHANGE,
+  type AssistantChangeInput,
+} from '../../assistant-copilot/type/change-event.type';
+import {
+  ChangeActor,
+  ChangeArea,
+  ChangeOrigin,
+} from '../../assistant-copilot/enum/assistant-copilot.enum';
+import { configField } from '../../assistant-copilot/config/config-fields';
 import {
   CHATBOT_ACTIVITY,
   type ChatbotActivityEvent,
@@ -107,6 +117,8 @@ export class AssistantHomeService {
     @Optional() private readonly listToolsService?: ListToolsService,
     // Stage 4: the go-live gate on the page toggle (D10). Optional for the specs.
     @Optional() private readonly goLive?: GoLiveGateService,
+    // Book plan P4: every hand edit also goes to the unified change history.
+    @Optional() private readonly emitter?: EventEmitter2,
   ) {}
 
   private readonly logger = LoggerService.getInstance(
@@ -310,6 +322,18 @@ export class AssistantHomeService {
           summary: field,
         },
       ]);
+      this.emitter?.emit(ASSISTANT_CHANGE, {
+        chatbotId,
+        area: kind === 'activity' ? ChangeArea.ACTIVITY : ChangeArea.SETTING,
+        origin: kind === 'activity' ? ChangeOrigin.SYSTEM : ChangeOrigin.FORM,
+        actor: ChangeActor.PERSON,
+        userId: by ?? userId(),
+        field,
+        before,
+        after,
+        label: configField(field)?.label ?? field,
+        summary: `${configField(field)?.label ?? field} ${kind === 'activity' ? 'changed' : 'updated'}`,
+      } satisfies AssistantChangeInput);
     } catch (error) {
       // The History misses one line; the save itself already happened.
       this.logger.warn(
