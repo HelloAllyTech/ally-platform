@@ -190,11 +190,6 @@ export const IDEA_STAGE_LABELS: Record<IdeaStage, string> = {
   not_pursuing: 'Not pursuing',
 };
 
-/** The stepper's steps, in order: every stage but Not pursuing, which replaces it. */
-export const IDEA_STEPPER: IdeaStage[] = IDEA_STAGES.filter(
-  (s) => s !== 'not_pursuing',
-);
-
 /**
  * Pure. The shown stage read as one of the seven words. `statusParts` decides Planning vs
  * Planned: the plan is ready once an Owner pressed Plan is ready (`planClosed`) or the plan

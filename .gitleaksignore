@@ -1,0 +1,2 @@
+# False positive: `import { adaptLinkedInterview, ... }` in a test matches the linkedin-client-secret rule.
+8f1f6f80653e0e29d167514dc8225a50a18b37bc:ally-be/src/product-roadmap/plan/test/plan-panel.spec.ts:linkedin-client-secret:13

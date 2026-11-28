@@ -4,7 +4,7 @@ import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapMeRoleQuery } from "@api";
 import { en } from "@constants";
 
-import { RoadmapRoleContext, useRoadmapRole, useRoadmapRoleIfKnown } from "./roadmapRoleContext";
+import { RoadmapRoleContext, useRoadmapRole } from "./roadmapRoleContext";
 
 interface RoadmapGateProps {
   children: React.ReactNode;
@@ -47,7 +47,7 @@ export const RoadmapGate: React.FC<RoadmapGateProps> = ({ children, fallback }) 
   return <RoadmapRoleContext.Provider value={data}>{children}</RoadmapRoleContext.Provider>;
 };
 
-export { useRoadmapRole, useRoadmapRoleIfKnown };
+export { useRoadmapRole };
 
 /** For tests and stories: provide a role without the request. */
 export const RoadmapRoleProvider = RoadmapRoleContext.Provider;
