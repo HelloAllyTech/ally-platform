@@ -1822,7 +1822,7 @@ export const en = {
     noAccess: "You don't have access to this assistant. Ask its owner to add you.",
     /** Someone who only has their assistant (chunk 6b): the one thing in its frame. */
     logOut: "Log out",
-    toYourAssistants: "Back to Your Ally Chatbots",
+    toYourAssistants: "Back to Your Ally Assistants",
     /** Someone with other Ally admin pages, inside the assistants area (no Sidebar there). */
     toAllyAdmin: "Back to Ally admin",
     /** The corner menu (stage 2). // COPY: needs approval */
@@ -1836,24 +1836,24 @@ export const en = {
       seatsAndPlan: "Seats and plan",
       changeLog: "Change log",
       signedInAs: "Signed in as",
-      /** The Change log tab: the public change log, narrowed to Ally Chatbots. */
+      /** The Change log tab: the public change log, narrowed to Ally Assistants. */
       changeLogPanel: {
         intro:
-          "Every release for Ally Chatbots, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
+          "Every release for Ally Assistants, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
         loading: "Loading updates…",
         loadFailed: "Could not load the change log.",
         retry: "Try again",
-        empty: "No updates yet. New releases for Ally Chatbots will appear here as they go live.",
+        empty: "No updates yet. New releases for Ally Assistants will appear here as they go live.",
         more: "Show more",
         kinds: { new: "New", improved: "Improved", fixed: "Fixed" } as Record<string, string>,
         shown: (shown: number, total: number) => `Showing ${shown} of ${total}`,
       },
-      /** The About tab: what Ally Chatbots is, how it works and who does what. */
+      /** The About tab: what Ally Assistants is, how it works and who does what. */
       aboutPanel: {
-        eyebrow: "Ally Chatbots",
-        title: "A chatbot your community can trust, built without code.",
+        eyebrow: "Ally Assistants",
+        title: "An assistant your community can trust, built without code.",
         intro:
-          "Ally Chatbots lets your organisation set up an assistant that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
+          "Ally Assistants lets your organisation set up an assistant that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
         stepsHeading: "How it works",
         steps: [
           {
@@ -1887,7 +1887,7 @@ export const en = {
           {
             title: "Editor",
             blurb:
-              "Changes what the chatbot knows and how it answers, and can take over conversations.",
+              "Changes what the assistant knows and how it answers, and can take over conversations.",
           },
           {
             title: "Responder",
@@ -1898,9 +1898,9 @@ export const en = {
     },
     /** The login screen a signed-out visitor sees on any /assistants page (its own wording and layout). */
     login: {
-      headline: "A chatbot your community can trust, ",
+      headline: "An assistant your community can trust, ",
       headlineEmphasis: "built without code.",
-      /** The wordmark at the top left: "Ally" and, in the orange block, "chatbots". */
+      /** The wordmark at the top left: "Ally" and, in the block beside it, "assistants". */
       sendCode: "Send code",
       googleSignIn: "Sign in using Google",
       capabilities: {
@@ -2068,7 +2068,14 @@ export const en = {
         },
       ],
       wordmarkName: "Ally",
-      wordmarkProduct: "chatbots",
+      wordmarkProduct: "assistants",
+      /** A visitor whose email has no account: the product is invite-only, so there is no request form. */
+      noAccount: {
+        message:
+          "We don’t have an account for this email. Ask your organisation’s Author to invite you, or write to Ally.",
+        /** The Ally contact address to write to. Empty until the real address is confirmed (story A0). */
+        contactEmail: "",
+      },
     },
   },
   whatsappBot: {

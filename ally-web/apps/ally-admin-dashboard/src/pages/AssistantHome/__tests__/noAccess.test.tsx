@@ -25,7 +25,7 @@ describe("An assistant you're not on (A1)", () => {
       "You don't have access to this assistant. Ask its owner to add you.",
     );
     expect(
-      screen.getByRole("link", { name: "Back to Your Ally Chatbots" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Back to Your Ally Assistants" }).getAttribute("href"),
     ).toBe("/assistants");
   });
 });

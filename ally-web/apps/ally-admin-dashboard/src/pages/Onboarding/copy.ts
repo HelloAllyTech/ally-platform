@@ -476,20 +476,20 @@ export const SPLIT_COPY = {
     test: "Test",
     divider: "Resize the build and test areas",
   },
-  /** The Create and Build screen's top bar: the way back, and the chatbot's name, edited in place. */
+  /** The Create and Build screen's top bar: the way back, and the assistant's name, edited in place. */
   breadcrumb: {
     label: "Breadcrumb",
-    back: "Back to Ally Chatbots",
-    rename: "Rename this chatbot",
+    back: "Back to Ally Assistants",
+    rename: "Rename this assistant",
     saving: "Saving…",
     failed: "Could not save the name. Try again.",
   },
   /** The two halves of the Create screen are headed alike: "Configure…" here, "Try…" opposite. */
   build: {
-    title: "Configure your chatbot",
+    title: "Configure your assistant",
   },
   pane: {
-    title: "Try your chatbot",
+    title: "Try your assistant",
     placeholder: "Your assistant will appear here",
     newChat: "New chat",
     inputLabel: "Ask your assistant something",
