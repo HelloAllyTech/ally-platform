@@ -820,6 +820,11 @@ describe('RoadmapItemReadService.list', () => {
       ]);
       const detail = await service.detail(ME, 'OPP-0001');
       expect(detail.author.name).toBe('Product Manager Agent');
+      // Its history says the agent submitted it, not "Someone" or the accepter (US-51).
+      expect(detail.timeline[0]).toMatchObject({
+        kind: 'submitted',
+        actor: { name: 'Product Manager Agent' },
+      });
       // The accepter gets exactly what a non-author gets on an ordinary idea at the same stage.
       const plain = await service.detail(ME, 'OPP-0002');
       expect(detail.can).toEqual(plain.can);

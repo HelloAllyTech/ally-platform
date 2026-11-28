@@ -676,7 +676,11 @@ export class RoadmapItemReadService {
         timeline.push({
           at: filedAt,
           kind: 'submitted',
-          actor: person(core.authorId),
+          // An agent-filed idea was submitted by its agent (US-51), not by "Someone" and not by
+          // the person who accepted the card.
+          actor: AGENT_SOURCES.includes(core.source as RoadmapOpportunitySource)
+            ? this.authorRef(core, (id) => person(id) as PersonRef)
+            : person(core.authorId),
         });
       }
     }
