@@ -23,7 +23,10 @@ import {
 import { Response } from 'express';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
-import { RequireBuilderOrPlanRead } from '../guard/builder-plan-read.guard';
+import {
+  RequireBuilderOrPlanOwnerWrite,
+  RequireBuilderOrPlanRead,
+} from '../guard/builder-plan-read.guard';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { RequireBuilderOrRoadmapRole } from '../guard/builder-or-roadmap-role.guard';
@@ -310,7 +313,7 @@ export class BuilderController {
   }
 
   @Patch('sessions/:sessionId/prd')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrPlanOwnerWrite({
     permissions: [PERMISSIONS.EDIT_BUILDER],
   })
   @ApiOperation({
@@ -330,7 +333,7 @@ export class BuilderController {
   }
 
   @Post('sessions/:sessionId/prd/review/findings/:findingId/dismiss')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrPlanOwnerWrite({
     permissions: [PERMISSIONS.EDIT_BUILDER],
   })
   @ApiOperation({
