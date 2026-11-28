@@ -225,3 +225,13 @@ full block for helplines and on error screens, never hidden. Building it.
 - Built: `crisis.compact` in the public page view (`!isHelplinePack(safetyPack)`); `CrisisInfo`
   shows the compact line with the full block under "More help"; `ErrorState` forces the full block.
   Crisis replies are unchanged. Tests: `CrisisAndBlocked.test.tsx`, `page-language.spec.ts`.
+
+## Replies in the person's script (§8)
+
+- `agent/system.txt` (Skills Store `ally_ai_agent_system`, **text to publish**): "Match their
+  language, tone and script": Devanagari in, Devanagari out; Hindi in Latin letters, Latin out.
+  The old line's only example was romanised ("main madad kar sakta hoon"), which pulled replies
+  to Hinglish.
+- A code check (`_send_back_wrong_script`, ally-ai): a Hinglish reply to a Devanagari message is
+  sent back once to be written in Devanagari; an English reply (Hindi not offered) is left alone.
+  New rejection `wrong_script`. Tests: `tests/core/agent_runtime/test_reply_script.py`.

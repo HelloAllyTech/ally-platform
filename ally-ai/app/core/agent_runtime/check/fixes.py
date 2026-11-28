@@ -704,6 +704,31 @@ def _quiet_on_upset(verdict: Verdict, ctx: CheckContext) -> None:
     )
 
 
+def _letters_in_devanagari(text: str) -> float:
+    """The share of a text's letters in Devanagari (its vowel signs included)."""
+    letters = [ch for ch in text or "" if ch.isalpha() or "\u0900" <= ch <= "\u097f"]
+    if not letters:
+        return 0.0
+    return sum(1 for ch in letters if "\u0900" <= ch <= "\u097f") / len(letters)
+
+
+def _send_back_wrong_script(verdict: Verdict, ctx: CheckContext) -> None:
+    """UX2 (§8, the 27 Nov review): a person who asked in Devanagari got romanised
+    Hinglish back. Devanagari in, Devanagari out: a reply in Hindi typed in Latin
+    letters is sent back once to be written in Devanagari, and goes out as it is if
+    there's no time for that. A reply in English (Hindi not offered) is left alone."""
+    if verdict.intent != AgentIntent.ANSWER or not verdict.answer.strip():
+        return
+    if _letters_in_devanagari(ctx.question) < 0.5:
+        return
+    if _DEVANAGARI.search(verdict.answer):
+        return
+    if len(_HINGLISH.findall(verdict.answer)) < 2:
+        return
+    if verdict.rejection is None:
+        verdict.rejection, verdict.keeps_text = Rejection.WRONG_SCRIPT, True
+
+
 WORDING_FIXES: Tuple[Callable[[Verdict, CheckContext], None], ...] = (
     _drop_record_ids,
     _keep_out_of_scope_declines_generic,
@@ -724,5 +749,6 @@ WORDING_FIXES: Tuple[Callable[[Verdict, CheckContext], None], ...] = (
     _no_eligibility_verdict,
     _no_change_offer_without_the_ability,
     _quiet_on_upset,
+    _send_back_wrong_script,
     _decline_if_nothing_left,
 )
