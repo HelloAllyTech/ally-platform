@@ -87,6 +87,10 @@ export interface ItemRow {
   stage: SimpleStage;
   statusParts: ItemStatusParts;
   author: PersonRef;
+  /** Where the idea came from (US-51): staff | consumer | pm_agent | debrief | migrated_builder_session. */
+  source: string;
+  /** For a PM Agent idea: the admin who accepted its card. Not the author, and given no author powers. */
+  acceptedBy?: PersonRef;
   lead?: PersonRef;
   votes: number;
   /** Position in the composite-score queue (1 = first); null when the idea is not ranked. */

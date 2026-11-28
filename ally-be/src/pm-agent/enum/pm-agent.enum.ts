@@ -49,6 +49,11 @@ export enum PmCardStatus {
   SKIPPED = 'skipped',
   EXPIRED = 'expired',
   SUPERSEDED = 'superseded',
+  /**
+   * Taken back by a person (a needs-you card dismissed): terminal, and ignored by the dedupe
+   * gate so the agent may propose the idea again (US-46).
+   */
+  WITHDRAWN = 'withdrawn',
 }
 
 /** Derived for the UI; never stored. */

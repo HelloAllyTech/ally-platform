@@ -230,10 +230,11 @@ describe('validateCardPayload', () => {
   });
 });
 
-describe('migration CHECK constraints (1982000000000, widened by 1982100000100)', () => {
+describe('migration CHECK constraints (1982000000000, widened by 1982100000100 and 1990300000000)', () => {
   const sql = [
     '1982000000000-CreatePmAgent.ts',
     '1982100000100-PmAgentFilesToRoadmap.ts',
+    '1990300000000-RoadmapAgentsFlowFixes.ts',
   ]
     .map((file) =>
       fs.readFileSync(

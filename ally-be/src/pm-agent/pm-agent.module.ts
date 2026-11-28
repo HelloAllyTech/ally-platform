@@ -6,6 +6,7 @@ import { AppConfigModule } from 'src/config/config.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
+import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
 import { PmAgentController } from './controller/pm-agent.controller';
 import { PmAgentDeadCodeController } from './controller/pm-agent-dead-code.controller';
@@ -40,6 +41,9 @@ import {
 } from './repository/pm-agent.repositories';
 import { PmAgentBudgetService } from './service/pm-agent-budget.service';
 import { PmAgentRoadmapPort } from './service/pm-agent-roadmap-port.service';
+import { PmAgentAccessService } from './service/pm-agent-access.service';
+import { PmAgentNoticeService } from './service/pm-agent-notice.service';
+import { PmAgentRegradeService } from './service/pm-agent-regrade.service';
 import { PmAgentFilingService } from './service/pm-agent-filing.service';
 import { PmAgentCardService } from './service/pm-agent-card.service';
 import { PmAgentEventsService } from './service/pm-agent-events.service';
@@ -103,6 +107,8 @@ import { PmMetricSourcesService } from './impact/pm-metric-sources.service';
     // RoadmapOpportunityRepository + RoadmapProductGoalRepository (already exported); the
     // roadmap's create, readiness-token and duplicate services via ModuleRef (PmAgentRoadmapPort).
     ProductRoadmapModule,
+    // RoadmapRoleService: PM Agent rights follow the Roadmap role (PmAgentAccessService).
+    ProductPlanningModule,
     // The pipeline: the 15 exported analytics read services (lane tools), prompts, model
     // resolution + provider adapters, and llm_usage metering.
     AppConfigModule,
@@ -141,6 +147,9 @@ import { PmMetricSourcesService } from './impact/pm-metric-sources.service';
     PmAgentStateService,
     PmAgentRoadmapPort,
     PmAgentFilingService,
+    PmAgentAccessService,
+    PmAgentRegradeService,
+    PmAgentNoticeService,
     PmAgentSchedulerService,
     PmAgentGateway,
     PmAgentLlmService,

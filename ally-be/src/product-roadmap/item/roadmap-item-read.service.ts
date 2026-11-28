@@ -79,6 +79,10 @@ import {
   WhyHereDecision,
 } from './roadmap-item.types';
 import type { RoadmapOpportunityEffort } from '../enum/roadmap-opportunity.enum';
+import {
+  PM_AGENT_AUTHOR_NAME,
+  RoadmapOpportunitySource,
+} from '../enum/roadmap-opportunity.enum';
 
 const DAY_MS = 86_400_000;
 /** Recently shipped, in For you (§4.3). */
@@ -177,6 +181,8 @@ interface ItemCore extends ItemQueryFacts {
   votedByMe: boolean;
   /** The Owner who pressed Start planning (`plan.planningStartedBy`); null before. */
   plannerId: number | null;
+  /** The admin who accepted a PM Agent card into this idea (US-51); null on every other idea. */
+  acceptedById: number | null;
 }
 
 type CoreSections<T> = { [K in keyof T]: ItemCore[] };
@@ -1236,7 +1242,14 @@ export class RoadmapItemReadService {
         }),
       );
 
-      const authorId = num(row.createdBy);
+      // A PM Agent idea's author is the agent, not the admin who accepted its card (US-51):
+      // authorId 0 matches no one, so the accepter gets no author powers, no default watch and
+      // no "Wrote by me" entry. `createdBy` stays on the row for audit; `acceptedBy` names them.
+      const fromPmAgent = row.source === RoadmapOpportunitySource.PM_AGENT;
+      const authorId = fromPmAgent ? 0 : num(row.createdBy);
+      const acceptedById = fromPmAgent
+        ? num(row.acceptedBy ?? row.createdBy) || null
+        : null;
       const leadId = session?.leadUserId ?? null;
       const votedByMe = f.votedByMe === true || f.votedByMe === 't';
       const watchLevel = (
@@ -1282,7 +1295,11 @@ export class RoadmapItemReadService {
         code: String(row.code),
         title: titleOf(row.description),
         description: String(row.description ?? ''),
-        authorName: authorNames.get(authorId) ?? '',
+        authorName: fromPmAgent
+          ? PM_AGENT_AUTHOR_NAME
+          : (authorNames.get(authorId) ?? ''),
+        source: row.source ?? RoadmapOpportunitySource.STAFF,
+        acceptedById,
         shownStage: stage.shownStage,
         reviewState: (opp.reviewState ?? 'accepted') as
           | 'pending'
@@ -1436,7 +1453,8 @@ export class RoadmapItemReadService {
   private async toRows(loaded: Loaded, cores: ItemCore[]): Promise<ItemRow[]> {
     const ids = new Set<number>();
     for (const c of cores) {
-      ids.add(c.authorId);
+      if (c.authorId) ids.add(c.authorId);
+      if (c.acceptedById) ids.add(c.acceptedById);
       if (c.leadId) ids.add(c.leadId);
       if (c.starred && c.opp.starredById) ids.add(c.opp.starredById);
       if (c.whyHere?.kind === 'mention' && c.whyHere.by.id) {
@@ -1471,7 +1489,11 @@ export class RoadmapItemReadService {
         shownStage: c.shownStage,
         stage: simpleStageOf(c.shownStage, c.leadId),
         statusParts: c.stage.statusParts,
-        author: person(c.authorId, 'author'),
+        author: this.authorRef(c, person),
+        source: c.source ?? RoadmapOpportunitySource.STAFF,
+        ...(c.acceptedById
+          ? { acceptedBy: person(c.acceptedById, 'owner') }
+          : {}),
         ...(c.leadId ? { lead: person(c.leadId, 'lead') } : {}),
         votes: c.votes,
         queueRank: c.queueRank,
@@ -1497,11 +1519,30 @@ export class RoadmapItemReadService {
     });
   }
 
+  /** The author as shown: the PM Agent for an agent-filed idea, else the person (US-51). */
+  private authorRef(
+    c: ItemCore,
+    person: (id: number, relation?: ItemRelation) => PersonRef,
+  ): PersonRef {
+    return c.source === RoadmapOpportunitySource.PM_AGENT
+      ? {
+          id: 0,
+          name: PM_AGENT_AUTHOR_NAME,
+          role: 'none' as RoadmapRole,
+          ideasShipped: 0,
+          relation: 'author',
+        }
+      : person(c.authorId, 'author');
+  }
+
   /** Everyone the idea page names, with their role: never "user 4" (§4.5c). */
   private async people(c: ItemCore): Promise<PersonRef[]> {
-    const entries: [number, ItemRelation | undefined][] = [
-      [c.authorId, 'author'],
-    ];
+    const fromPmAgent = c.source === RoadmapOpportunitySource.PM_AGENT;
+    const entries: [number, ItemRelation | undefined][] = fromPmAgent
+      ? []
+      : [[c.authorId, 'author']];
+    // The admin who accepted a PM Agent card is named, but not as the author (US-51).
+    if (c.acceptedById) entries.push([c.acceptedById, undefined]);
     if (c.leadId) entries.push([c.leadId, 'lead']);
     if (c.opp.reviewedBy) entries.push([c.opp.reviewedBy, 'owner']);
     if (c.starred && c.opp.starredById) {
@@ -1527,7 +1568,7 @@ export class RoadmapItemReadService {
       const p = people.get(id);
       if (p) out.push({ ...p, ...(relation ? { relation } : {}) });
     }
-    return out;
+    return fromPmAgent ? [this.authorRef(c, () => out[0]), ...out] : out;
   }
 
   private async resolvePeople(ids: number[]): Promise<Map<number, PersonRef>> {

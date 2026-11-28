@@ -89,6 +89,11 @@ export enum RoadmapOpportunitySource {
    * only by RoadmapOpportunityService.fileMigratedBuilderSession.
    */
   MIGRATED_BUILDER_SESSION = 'migrated_builder_session',
+  /**
+   * Filed by the Debrief PM agent from a "needs code" hand-off (src/debrief). Lands in review
+   * (`reviewState = 'pending'`) like every other door; never auto-started.
+   */
+  DEBRIEF = 'debrief',
 }
 
 /** The author name the board shows for a `pm_agent` opportunity. */

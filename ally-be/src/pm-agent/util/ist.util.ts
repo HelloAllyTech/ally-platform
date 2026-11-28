@@ -21,3 +21,12 @@ export function nextRunAt(hour: number, now: Date = new Date()): Date {
   if (candidate <= now.getTime()) candidate += 24 * 60 * 60 * 1000;
   return new Date(candidate);
 }
+
+/** The first instant (UTC) of the IST calendar day containing `now`. */
+export function istDayStart(now: Date = new Date()): Date {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  return new Date(
+    Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) -
+      IST_OFFSET_MS,
+  );
+}

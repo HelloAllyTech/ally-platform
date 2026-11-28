@@ -237,6 +237,38 @@ export class PmAgentCardRepository extends Repository<PmAgentCard> {
     });
   }
 
+  /** Keyset page over cards in these statuses, by id: for jobs that must visit every card. */
+  pageByStatuses(
+    statuses: PmCardStatus[],
+    afterId: string | null,
+    limit: number,
+  ): Promise<PmAgentCard[]> {
+    const qb = this.createQueryBuilder('card')
+      .where('card.status IN (:...statuses)', { statuses })
+      .orderBy('card.id', 'ASC')
+      .take(limit);
+    if (afterId) qb.andWhere('card.id > :afterId', { afterId });
+    return qb.getMany();
+  }
+
+  /**
+   * Open cards whose evidence is older than `before` (US-48). `evidenceFreshness` is the age of
+   * the oldest evidence the card cites; a card with none falls back to when it was written.
+   */
+  listOpenStale(before: Date, limit: number): Promise<PmAgentCard[]> {
+    return this.createQueryBuilder('card')
+      .where('card.status = :open', { open: PmCardStatus.OPEN })
+      .andWhere(
+        'COALESCE(card."evidenceFreshness", card."createdAt") < :before',
+        {
+          before,
+        },
+      )
+      .orderBy('card.createdAt', 'ASC')
+      .take(limit)
+      .getMany();
+  }
+
   listHistory(limit: number): Promise<PmAgentCard[]> {
     return this.listByStatuses(PM_HISTORY_STATUSES, limit, 'decidedAt');
   }

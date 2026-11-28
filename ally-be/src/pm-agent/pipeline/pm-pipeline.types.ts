@@ -92,6 +92,8 @@ export interface PmRoadmapFiling {
   duplicates?: { id: string; code: string | null; reason: string }[];
   /** An admin chose File anyway over `duplicates`. */
   fileAnyway?: { by: number; at: string };
+  /** Set when filing re-graded the card against a checklist that had changed since it was written. */
+  regradedAt?: string;
 }
 
 export interface PmRankedCandidate extends PmCandidate {
@@ -108,7 +110,9 @@ export interface PmDedupeItem {
   status?: PmCardStatus | string;
   kind?: PmCardKind;
   questionKey?: string | null;
-  /** Rejected cards: `source|label` of the evidence they cited, for the new-evidence rule. */
+  /** Rejected cards: the drafted roadmap entry, for the by-meaning check (US-49). */
+  description?: string;
+  /** Rejected cards: `source|label` of the evidence they cited; the new-evidence rule reads the source. */
   evidenceKeys?: string[];
   /** Roadmap opportunities: their stage, so an archived idea is named as such. */
   stage?: string;
@@ -211,6 +215,15 @@ export interface PmPipelineStore {
     to: string,
     successorCardId?: string | null,
   ): Promise<boolean>;
+  /**
+   * A note on a card's audit trail (US-50): what became of the feedback an admin gave, such as
+   * "revision dropped: duplicate of an existing idea".
+   */
+  noteCard?(
+    cardId: string,
+    type: string,
+    detail: Record<string, unknown>,
+  ): Promise<void>;
   dedupeCorpus(): Promise<PmDedupeItem[]>;
   isQuestionSuppressed(questionKey: string): Promise<boolean>;
   activeMemory(): Promise<PmAgentMemory[]>;

@@ -13,6 +13,7 @@ import {
   PM_OUTBOX_LOCK_KEY,
   PM_OUTBOX_LOCK_NAMESPACE,
 } from '../constants/pm-agent.constants';
+import { PmAgentCardService } from './pm-agent-card.service';
 import { PmAgentFilingService } from './pm-agent-filing.service';
 
 /**
@@ -25,7 +26,8 @@ import { PmAgentFilingService } from './pm-agent-filing.service';
  *    connection, so one replica drains per tick and a dead connection frees the lock.
  *    The rows' own leases (PmAgentOutboxRepository.claim) are the second line.
  *  - **Roadmap reconcile, on the shared 5-minute tick** — a filed card follows its
- *    opportunity's stage (released / archived). Stage changes are human-paced.
+ *    opportunity's stage (released / declined / archived), and open cards past their expiry
+ *    are expired. Stage changes are human-paced.
  *  - **Builder requester `pm_agent`, legacy.** The PM Agent no longer creates Builder
  *    sessions, but sessions it created before 2026-11-17 still name it as their requester,
  *    and Builder calls the requester when an interview turn ends. The handler stays, doing
@@ -41,13 +43,18 @@ export class PmAgentSchedulerService implements OnModuleInit {
   constructor(
     private readonly dataSource: DataSource,
     private readonly filingService: PmAgentFilingService,
+    private readonly cardService: PmAgentCardService,
   ) {}
 
   onModuleInit(): void {
     scheduledTaskRegistry.register(
       PM_AGENT_RECONCILE_INTERVAL,
       PM_AGENT_RECONCILE_TASK,
-      () => this.filingService.reconcile().then(() => undefined),
+      async () => {
+        await this.filingService.reconcile();
+        // Open cards older than their evidence allows expire, freeing their queue slot (US-48).
+        await this.cardService.expireStale();
+      },
     );
     builderRequesters.register(PM_AGENT_REQUESTER, {
       turnEnded: async () => undefined,

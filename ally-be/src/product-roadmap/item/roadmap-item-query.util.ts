@@ -5,6 +5,7 @@ import {
   type SimpleStage,
 } from 'src/product-planning/util/plan-stage.util';
 import { ROADMAP_LIMITS } from '../constants/product-roadmap.constants';
+import { RoadmapOpportunitySource } from '../enum/roadmap-opportunity.enum';
 import type { WhyHere } from './roadmap-item.types';
 
 /**
@@ -80,6 +81,8 @@ export interface ItemFilters {
   author?: number[];
   lead?: number[];
   service?: string[];
+  /** Where the idea came from: staff, consumer, pm_agent, debrief, migrated_builder_session (US-51). */
+  source?: string[];
   starred?: boolean;
   openQuestion?: boolean;
   votedByMe?: boolean;
@@ -109,6 +112,8 @@ export interface ItemQueryFacts {
   reviewState: ReviewState;
   goalId: string | null;
   authorId: number;
+  /** Where the idea came from (US-51); absent in test builders, read as 'staff'. */
+  source?: string;
   leadId: number | null;
   services: string[];
   starred: boolean;
@@ -178,6 +183,9 @@ export function parseItemQuery(raw: RawQuery): ItemQuery {
     author: nonEmpty(ids(raw.author)),
     lead: nonEmpty(ids(raw.lead)),
     service: nonEmpty(list(raw.service).map((s) => s.toLowerCase())),
+    source: nonEmpty(
+      oneOf(Object.values(RoadmapOpportunitySource), raw.source),
+    ),
     starred: flag(raw.starred),
     openQuestion: flag(raw.openQuestion),
     votedByMe: flag(raw.votedByMe),
@@ -227,6 +235,7 @@ export function matchesFilters(row: ItemQueryFacts, f: ItemFilters): boolean {
   if (f.lead && !(row.leadId && f.lead.includes(row.leadId))) return false;
   if (f.service && !row.services.some((s) => f.service!.includes(s)))
     return false;
+  if (f.source && !f.source.includes(row.source ?? 'staff')) return false;
   if (f.starred && !row.starred) return false;
   if (f.openQuestion && !row.openQuestion) return false;
   if (f.votedByMe && !row.votedByMe) return false;
