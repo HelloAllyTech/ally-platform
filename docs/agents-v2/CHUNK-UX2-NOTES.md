@@ -152,3 +152,28 @@ offered for What it knows (saved to the owner's notes, the same field the form e
 | `ally_ai_builder_change` | Rule 3: changing the greeting, name, tone, language, suggested questions or wording is never a safety change | Text only, no variable change: publish after the ally-ai deploy |
 | `ally_ai_checkup_questions` | Unchanged text; code now fills `{language}` with a name ("Hindi"), not a code | None needed |
 
+
+## Stop 2: crisis information on the chat page (proposal, waiting for approval)
+
+Nothing below is built. The crisis replies (what the assistant says when someone may be at risk)
+are not touched; this is only the help shown on the page itself.
+
+**Today:** the sign-in screens (email, code) and the error screens show the full crisis block for
+every assistant, before any code is asked for: a title, the builder's confirmed numbers (or the
+general emergency line when there are none), the "find a helpline" link and the "if you were
+invited" line. On a fees or grants assistant it reads as alarming, and on a phone it pushes the
+email box down.
+
+**Proposal (brief §8):**
+1. Assistants without the mental-health / helpline pack: one compact line in the same place,
+   "Need urgent help? 112 · 14416", each number a tap-to-call link; "More help" opens the full
+   block. Still on every screen it is on today, still before any code.
+2. Helpline assistants (pack on): the full block stays, with the organisation's own number first.
+3. Error screens keep the full block for everyone (the person may be stuck and upset).
+4. Never hidden: no setting turns it off, and Tell Ally keeps refusing to hide the numbers.
+
+**Decision needed:** approve 1–4, or keep the full block everywhere.
+
+## Sign-in in the assistant's language (§8)
+
+When the page language is "auto", a Hindi-first assistant (or one without English) shows the sign-in screens in Hindi; otherwise the browser decides. An explicit choice wins. `pageLanguageOf` in `ally-be/src/chatbot/bot-page/bot-page-public.service.ts`.

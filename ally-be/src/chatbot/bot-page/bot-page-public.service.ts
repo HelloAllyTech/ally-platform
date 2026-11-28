@@ -459,7 +459,7 @@ export class BotPagePublicService {
         settings.limits.maxMessageChars,
         BOT_PAGE_BOUNDS.maxMessageChars,
       ),
-      language: settings.language,
+      language: pageLanguageOf(settings.language, available.chatbot),
       turnstileSiteKey:
         page.access === BotPageAccess.PUBLIC ? this.turnstile.siteKey : null,
       // The builder's own numbers only (R6): never the platform's defaults. Q4 G7: confirmed ones.
@@ -1670,6 +1670,25 @@ function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
   if (at < 1) return '***';
   return `${email[0]}***${email.slice(at)}`;
+}
+
+/**
+ * UX2 (§8): the page's words (sign-in, buttons) in the assistant's language. When the owner left
+ * it on "auto", a Hindi-first assistant, or one that doesn't speak English, uses Hindi; otherwise
+ * the visitor's browser still decides. An explicit choice always wins.
+ */
+export function pageLanguageOf<L extends string>(
+  language: L,
+  chatbot: Parameters<typeof speaksEnglishAndHindi>[0],
+): L | 'hi' {
+  if (language !== 'auto') return language;
+  const bases = enabledLanguagesOf(chatbot as never).map(
+    (l) => l.trim().toLowerCase().split('-')[0],
+  );
+  if (bases[0] === 'hi' || (bases.includes('hi') && !bases.includes('en'))) {
+    return 'hi';
+  }
+  return language;
 }
 
 /** BT1: whether to offer the language choice: English and Hindi (or Hinglish) both enabled. */
