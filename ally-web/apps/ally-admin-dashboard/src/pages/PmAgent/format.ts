@@ -92,22 +92,39 @@ export const nextRunLabel = (iso: string | null | undefined, now = Date.now()): 
   return `on ${d.toLocaleDateString([], { month: "short", day: "numeric" })} at ${time}`;
 };
 
-/** Index (0-5) into the six-step stepper for a status, or -1 when it is not on the path. */
 /**
  * Where an accepted card is on its way through the roadmap (copy.tracking.steps: Accepted,
- * On the roadmap, Prioritised, Released). -1 = no stepper: archived on the roadmap, handed off,
- * or a legacy Builder status.
+ * Drafted, Planning, Building, Released). Reads the stage the Roadmap shows (`shownStage`), not
+ * the retired opportunity stages. -1 = no stepper: not pursued, handed off, or a legacy Builder
+ * status.
  */
-export const stepIndex = (status: PmCardStatus, roadmapStage?: string | null): number => {
+export const stepIndex = (
+  status: PmCardStatus,
+  roadmapStage?: string | null,
+  shownStage?: string | null,
+): number => {
   switch (status) {
     case "accepted_pending":
     case "queued":
     case "needs_attention":
       return 0;
     case "filed":
-      return roadmapStage === "prioritised" ? 2 : 1;
+      switch (shownStage) {
+        case "submitted":
+          return 1;
+        case "accepted":
+        case "planning":
+          return 2;
+        case "building":
+          return 3;
+        case "shipped":
+          return 4;
+        default:
+          // An older backend: only the opportunity stage is known.
+          return roadmapStage === "prioritised" ? 2 : 1;
+      }
     case "released":
-      return 3;
+      return 4;
     default:
       return -1;
   }

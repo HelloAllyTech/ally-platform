@@ -2200,8 +2200,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
         'Scheduled daily at the PM Agent’s run hour (or Run now) while it is enabled, has budget ' +
         'and has free queue slots',
       detail:
-        `PM Agent ${lane} lane: a read-only tool loop over ${reads}, at most 6 passes of ` +
-        '12,000 output tokens, ending in one submit_candidates call of at most 2 candidates (one repair retry). ' +
+        `PM Agent ${lane} lane: a read-only tool loop over ${reads}, at most 10 passes of ` +
+        '12,000 output tokens (16,000 on the final submit pass), ending in one submit_candidates call of ' +
+        'at most 2 candidates (one repair retry). ' +
         'Mandate, strategy page, product map, the roadmap filing checklist and a digest of what ' +
         'the roadmap already holds ride in a cached system block. It proposes; an accepted card ' +
         'is filed to the roadmap, never built.',
@@ -2218,12 +2219,16 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'A PM Agent run has candidate cards that passed the deterministic and dedupe gates',
+      'A PM Agent run has candidate cards that passed the deterministic and dedupe gates; also, ' +
+      'at filing, one card whose stored readiness grading no longer matches the roadmap checklist ' +
+      '(Accept or Retry re-grades it)',
     detail:
       'One call per run reviews up to 12 candidates against a written rubric and grades each ' +
       "recommendation's roadmap entry against the roadmap's readiness checklist (submit_verdicts, " +
-      '3,000 output tokens). Fail-closed: if it cannot run, or any readiness item is not met, the ' +
-      'card does not reach the feed. Its ' +
+      '12,000 output tokens). Fail-closed: if it cannot run, or any readiness item is not met, the ' +
+      'card does not reach the feed. The filing-time re-grade is a separate, single-card call on ' +
+      'this same model (submit_readiness, at most $0.25), counted in the PM Agent monthly spend; ' +
+      'the roadmap duplicate check at filing is a Roadmap call and is not. Its ' +
       'share of the run budget is held back from the lanes. Pick a different model family ' +
       'from the lanes in Skills Store to reduce correlated blind spots.',
     kind: AiTaskKind.COMPLETION,

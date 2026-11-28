@@ -24,6 +24,7 @@ vi.mock("@api", () => ({
   useGetPmAgentHealthQuery: () => ({ data: h.health.current, isLoading: false, isError: false }),
   useGetPmAgentHistoryQuery: () => ({ data: { cards: [] }, isLoading: false }),
   useGetPmAgentFeedStateQuery: () => ({ data: stateOf(), isLoading: false, isError: false }),
+  useGetPmAgentRunsQuery: () => ({ data: { runs: [] }, isLoading: false, isError: false }),
   useConfirmPmAgentLessonMutation: () => [h.confirm, { isLoading: false }],
   useUpdatePmAgentMemoryMutation: () => [h.update, {}],
   useDeletePmAgentMemoryMutation: () => [h.remove, {}],

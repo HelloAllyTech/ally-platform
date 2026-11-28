@@ -29,6 +29,7 @@ import { BottomSheet } from "./BottomSheet";
 import { Conversation } from "./Conversation";
 import { IdeaBannerControls } from "./IdeaBannerControls";
 import { CopyLinkButton, IdeaStar, IdeaTitle, IdeaVotes, PrimaryAction } from "./IdeaControls";
+import { IdeaOrigin } from "./IdeaOrigin";
 import { IdeaPanelContent } from "./IdeaPanels";
 import { BANNER_TONE, HeaderTracker, OpportunityHeader } from "./OpportunityHeader";
 import { PeopleChips } from "./PeopleChips";
@@ -381,6 +382,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     >
       <HeaderTracker item={item} status={status} />
       <FirstSubmitNote code={item.code} />
+      <IdeaOrigin item={item} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           {people && <PeopleChips item={item} />}

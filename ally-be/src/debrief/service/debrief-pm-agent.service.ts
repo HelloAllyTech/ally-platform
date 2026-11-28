@@ -64,7 +64,6 @@ import { DebriefRunJudgeService } from './debrief-run-judge.service';
 import { DebriefRunnerService, RunOptions } from './debrief-runner.service';
 import { DebriefGraphClient } from './debrief-graph.client';
 import {
-  BuilderAnswerer,
   builderDelivery,
   BuilderPullRequestDelivery,
 } from '../util/debrief-builder-progress.util';
@@ -823,7 +822,6 @@ export class DebriefPmAgentService implements OnModuleInit {
     ideaId: string,
     userId: number | null,
     note?: string,
-    opts: { answerer?: BuilderAnswerer } = {},
   ): Promise<
     | { releaseId: string; version: number; stage: 'canary' | 'promoted' }
     | { stage: HandoffStage; id: string | null; code?: string | null }

@@ -182,9 +182,9 @@ export class DebriefConsolePmAgentController {
     if (idea.change?.budgetOnly) {
       await requireOwnerFor(this.view, req.user.id, { budgets: true });
     }
-    return this.pmAgent.approve(id, req.user.id, body?.reason, {
-      answerer: body?.answerer,
-    });
+    // `body.answerer` (a Builder interview option) is accepted and ignored: a hand-off no
+    // longer opens a Builder session.
+    return this.pmAgent.approve(id, req.user.id, body?.reason);
   }
 
   @Get('pm-agent/ideas/:id/builder')

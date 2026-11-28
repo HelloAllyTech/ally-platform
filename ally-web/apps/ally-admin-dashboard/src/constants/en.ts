@@ -9849,6 +9849,14 @@ export const en = {
       progress: "Moved since you last looked",
       shipped: (date: string) => `Shipped ${date}`,
     },
+    origin: {
+      pmAgent: "PM Agent",
+      debrief: "Debrief agent",
+      acceptedBy: (name: string) => `Accepted by ${name}`,
+      sourceLabel: "Where this idea came from",
+      impactTitle: "How it performed",
+      fromCard: "From a PM Agent card",
+    },
     people: {
       wrote: (name: string) => `Submitted by ${name}`,
       leads: (name: string) => `Builder: ${name}`,
@@ -9914,6 +9922,12 @@ export const en = {
       author: "Submitted by",
       lead: "Builder",
       service: "Touches",
+      source: "From",
+      sources: {
+        staff: "A person",
+        pm_agent: "PM Agent",
+        debrief: "Debrief agent",
+      } as Record<string, string>,
       flags: "Show only",
       starred: "Starred",
       openQuestion: "Has an open question",
@@ -12443,6 +12457,10 @@ export const en = {
         locked: [
           { name: "Crisis lines and support copy", why: "What a learner in distress reads" },
           { name: "Budget increases", why: "Lower budgets go ahead on their own" },
+          {
+            name: "Code changes and bug reports",
+            why: "It can only propose them. A Builder or Owner approves, and a code change then goes to the Roadmap for review. Nothing is built from here",
+          },
         ],
         askLowConfidence: {
           name: "Anything the Debrief PM agent is not confident about",

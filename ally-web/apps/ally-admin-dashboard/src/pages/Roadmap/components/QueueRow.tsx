@@ -263,6 +263,18 @@ export const QueueRow: React.FC<QueueRowProps> = ({
             >
               {stageWord(row.stage ?? row.shownStage)}
             </Tag>
+            {(row.source === "pm_agent" || row.source === "debrief") && (
+              <Tag
+                type="cyan"
+                size="sm"
+                className="!m-0 shrink-0"
+                title={en.roadmapV2.origin.sourceLabel}
+              >
+                {row.source === "pm_agent"
+                  ? en.roadmapV2.origin.pmAgent
+                  : en.roadmapV2.origin.debrief}
+              </Tag>
+            )}
             {row.starred && (
               <span
                 title={row.starredBy ? copy.people.starredBy(row.starredBy.name) : copy.row.starred}

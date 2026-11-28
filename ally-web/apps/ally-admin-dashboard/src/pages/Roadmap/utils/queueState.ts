@@ -35,7 +35,15 @@ export const QUEUE_SORTS: RoadmapQueueSort[] = [
 ];
 
 /** Multi-value filters (comma-joined on the wire). */
-export const LIST_FILTER_KEYS = ["stage", "review", "goal", "author", "lead", "service"] as const;
+export const LIST_FILTER_KEYS = [
+  "stage",
+  "review",
+  "goal",
+  "author",
+  "lead",
+  "service",
+  "source",
+] as const;
 export type ListFilterKey = (typeof LIST_FILTER_KEYS)[number];
 
 /** On/off filters (`1` on the wire, absent when off). */
@@ -57,6 +65,8 @@ export interface QueueFilters {
   author?: string[];
   lead?: string[];
   service?: string[];
+  /** Where the idea came from: staff, pm_agent, debrief… */
+  source?: string[];
   starred?: boolean;
   openQuestion?: boolean;
   votedByMe?: boolean;

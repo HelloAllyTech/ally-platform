@@ -18,7 +18,27 @@ export const copy = {
   runNow: "Run now",
   running: "Running",
   runStarted: "The agent started a run.",
-  runNotStarted: (reason?: string) => reason || "The agent did not start a run.",
+  runNotStarted: (reason?: string, retryAt?: string) => {
+    const when = retryAt
+      ? new Date(retryAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : "";
+    switch (reason) {
+      case "cooldown":
+        return `Run now was used a moment ago. Try again after ${when}.`;
+      case "daily_limit":
+        return "Run now has been used 3 times today. The agent also runs by itself every day.";
+      case "already_running":
+        return "A run is already going.";
+      case "queue_full":
+        return "The queue is full. Decide on some cards first.";
+      case "budget_exhausted":
+        return "This month's budget is used up.";
+      case "disabled":
+        return "The agent is switched off.";
+      default:
+        return reason || "The agent did not start a run.";
+    }
+  },
 
   kind: { recommendation: "Recommendation", question: "Question" },
   category: {
@@ -137,9 +157,10 @@ export const copy = {
   fileAnyway: "Add to roadmap anyway",
   filedAnyway: "Adding it to the roadmap anyway.",
   duplicatesLabel: "Possible duplicates already on the roadmap",
-  dismiss: "Dismiss",
+  dismiss: "Withdraw",
+  dismissTip: "Takes the card back. The agent may propose the idea again.",
   retried: "Trying again to add it to the roadmap.",
-  dismissed: "Dismissed.",
+  dismissed: "Withdrawn.",
   actionFailed: "Couldn't do that. Try again.",
 
   setupTitle: "Set up the PM Agent",
@@ -159,6 +180,17 @@ export const copy = {
   stateCaughtUp: (next: string) => `All caught up. Next run ${next}.`,
   stateCaughtUpNoRun: "All caught up.",
   stateNothingBar: (when: string) => `Reviewed the data${when} and nothing met the bar.`,
+  recentRuns: {
+    title: "Recent runs",
+    empty: "No runs yet.",
+    trigger: { scheduled: "Daily run", manual: "Run now", revision: "Revision" } as Record<
+      string,
+      string
+    >,
+    cards: (n: number) => `${n} card${n === 1 ? "" : "s"} added`,
+    droppedTitle: "Why candidates were dropped",
+    lane: (lane: string, n: number) => `${lane.replace(/_/g, " ")}: ${n}`,
+  },
   stateDisabled: "The agent is off.",
   stateDisabledBody: "Nothing runs and nothing is spent while it is off.",
   turnOn: "Turn on",
@@ -210,16 +242,26 @@ export const copy = {
       needsYou: "Needs you",
       inProgress: "On the roadmap",
       shipped: "Released",
-      other: "Archived and other",
+      other: "Not pursued and other",
     },
     emptyGroup: "Nothing here.",
-    steps: ["Accepted", "On the roadmap", "Prioritised", "Released"],
+    steps: ["Accepted", "Drafted", "Planning", "Building", "Released"],
     stepsLabel: "Roadmap progress",
+    notPursuing: "Not pursuing",
+    notPursuingLabel: "The Roadmap is not pursuing this idea",
+    // The stage the Roadmap shows (its words), then the old opportunity stages for an older backend.
     stage: {
-      new: "New",
-      prioritised: "Prioritised",
+      submitted: "Drafted, awaiting review",
+      accepted: "Planning",
+      planning: "Planning",
+      building: "Building",
+      shipped: "Released",
+      declined: "Not pursuing",
+      closed: "Not pursuing",
+      new: "Drafted",
+      prioritised: "Planning",
       released: "Released",
-      archived: "Archived",
+      archived: "Not pursuing",
     } as Record<string, string>,
     opportunityFallback: "Roadmap opportunity",
     removedFromRoadmap: (code: string | null) =>
@@ -264,8 +306,9 @@ export const copy = {
     switcher: "Agent sections",
     enabled: "Agent on",
     enabledTip: "The kill switch. Off means no runs and no spend.",
-    slackNotify: "Notify in Slack",
-    slackNotifyTip: "Posts a short note to Slack when cards need a decision.",
+    ownerOnly: "Only a Roadmap Owner can change these settings.",
+    noticesNote:
+      "New cards, a card that could not be filed, and proposed lessons are sent to the Roadmap Owners as notices.",
     budget: "Monthly budget (USD)",
     budgetTip:
       "Covers the agent's own analysis. When it is used up the agent stops until next month.",
