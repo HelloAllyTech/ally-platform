@@ -830,3 +830,13 @@ body {
 .bp-crisis-more[open] > .bp-stack {
   margin-top: 8px;
 }
+
+/* UX2 (§8): the memory consent question, its own small card. */
+.bp-consent__text {
+  margin: 0;
+}
+.bp-consent__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}

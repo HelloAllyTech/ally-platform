@@ -6,6 +6,7 @@ import { withoutStopLine } from '../safety/chat-notice';
 export { withoutStopLine } from '../safety/chat-notice';
 import { ActionsService } from '../actions/actions.service';
 import { LANGUAGE_CHOICE } from '../actions/action-copy';
+import { CONSENT_BUTTONS } from '../privacy/memory-consent-copy';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
 import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import {
@@ -289,6 +290,8 @@ export interface PublicFinal {
   blocked?: 'OUT_OF_CREDITS' | 'REMOVED_FROM_LIST';
   /** TF1 round 2 (Saathi B-2): the name this reply saved, for "Your name: … · Remove". */
   name?: string;
+  /** UX2 (§8): the memory consent question, as its own small card with two buttons. */
+  consent?: { messageId: string; text: string; yes: string; no: string };
 }
 
 /** The bot page's refusals, mapped onto the repo's `ErrorCode` contract (see error-code.enum.ts). */
@@ -1050,19 +1053,21 @@ export class BotPagePublicService {
       };
     }
 
-    // Stage 5 (D7): with memory on, the one consent question follows the agent's own reply (after the start notice).
-    const consentQuestion = await this.privacy?.consentQuestion({
-      chatbot,
-      contactId: contact.id,
-      decision,
-      text,
-    });
-    if (consentQuestion) {
-      decision = {
-        ...decision,
-        body: `${decision.body}\n\n${consentQuestion}`,
-      };
-    }
+    // Stage 5 (D7): with memory on, the one consent question follows the agent's own reply.
+    // UX2 (§8): on the page it is its own small card, never stuck onto an answer, and only once
+    // the person has written twice (their first question gets a plain answer).
+    const written = (
+      await this.conversations.recentHistory(conversation.id)
+    ).filter((m) => m.role === 'user').length;
+    const consentQuestion =
+      written >= 2
+        ? await this.privacy?.consentQuestion({
+            chatbot,
+            contactId: contact.id,
+            decision,
+            text,
+          })
+        : null;
 
     const outbound = await this.conversations.appendMessage(conversation.id, {
       channel: ConversationChannel.WEB,
@@ -1141,6 +1146,25 @@ export class BotPagePublicService {
       } satisfies AgentFallbackEvent);
     }
 
+    // UX2 (§8): the consent question as its own message, after the reply.
+    const consent = consentQuestion
+      ? {
+          messageId: (
+            await this.conversations.appendMessage(conversation.id, {
+              channel: ConversationChannel.WEB,
+              direction: WaMessageDirection.OUTBOUND,
+              role: ConversationMessageRole.ASSISTANT,
+              text: consentQuestion,
+              status: WaMessageStatus.SENT,
+              handledBy: WaHandledBy.TEMPLATE,
+              inReplyToId: inbound.id,
+            })
+          ).id,
+          text: consentQuestion,
+          ...CONSENT_BUTTONS[replyLanguageOf(text, decision.language)],
+        }
+      : null;
+
     const steps = doneSteps(decision);
     const confirmation = await this.confirmationFor(
       chatbot.id,
@@ -1194,6 +1218,7 @@ export class BotPagePublicService {
         ? { blocked: decision.blocked }
         : {}),
       ...(nameNotice ? { name: nameNotice.name } : {}),
+      ...(consent ? { consent } : {}),
     };
   }
 

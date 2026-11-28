@@ -652,7 +652,7 @@ describe('BotPagePublicService', () => {
       expect(final.rateable).toBe(false);
     });
 
-    it('stage 5: the consent question follows the agent’s own reply', async () => {
+    it('stage 5: the consent question follows the agent’s own reply, as its own card (UX2)', async () => {
       const h = harness(BotPageAccess.PUBLIC);
       const privacy = {
         beforeTurn: jest.fn().mockResolvedValue(null),
@@ -663,8 +663,30 @@ describe('BotPagePublicService', () => {
       Object.assign(h.engine, {
         isCrisisKeyword: jest.fn().mockResolvedValue(false),
       });
-      const final = await answer(h);
-      expect(final.reply).toMatch(/Can I remember\?$/);
+      // UX2 (§8): not on the first message: the first question gets a plain answer.
+      const first = await answer(h);
+      expect(first.reply).not.toMatch(/Can I remember/);
+      expect(first.consent).toBeUndefined();
+      expect(privacy.consentQuestion).not.toHaveBeenCalled();
+
+      // From the second, its own message and card with two buttons, never stuck onto the answer.
+      h.conversations.recentHistory.mockResolvedValue([
+        { role: 'user', content: 'how much?' },
+        { role: 'assistant', content: 'It is free.' },
+        { role: 'user', content: 'and when?' },
+      ]);
+      const second = await answer(h);
+      expect(second.reply).not.toMatch(/Can I remember/);
+      expect(second.consent).toMatchObject({
+        text: 'Can I remember?',
+        yes: 'Yes',
+        no: 'No',
+      });
+      expect(h.stored.at(-1)).toMatchObject({
+        direction: 'outbound',
+        text: 'Can I remember?',
+        handledBy: WaHandledBy.TEMPLATE,
+      });
     });
 
     it('stores no reply while a team member holds the chat (chunk 11a)', async () => {

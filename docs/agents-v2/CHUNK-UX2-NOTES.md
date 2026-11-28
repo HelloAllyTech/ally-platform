@@ -235,3 +235,14 @@ full block for helplines and on error screens, never hidden. Building it.
 - A code check (`_send_back_wrong_script`, ally-ai): a Hinglish reply to a Devanagari message is
   sent back once to be written in Devanagari; an English reply (Hindi not offered) is left alone.
   New rejection `wrong_script`. Tests: `tests/core/agent_runtime/test_reply_script.py`.
+
+## Memory consent card and "Show what I did" (§8)
+
+- Bot page: the consent question is no longer appended to the answer. From the person's second
+  message, it is stored as its own message and returned as `consent` (text + two buttons); the page
+  draws a small card whose buttons send the answer (parsed by the existing `consentAnswerOf`).
+  WhatsApp is unchanged (it still follows the reply as text).
+- "Show what I did:" was screen-reader text that came along whenever the chat was copied or read
+  as text; it is now the button's accessible name.
+- Still open in §8: first replies ~60 words with "Tell me more" (needs a use-case-suite run to show
+  accuracy doesn't drop, so it is not changed blind).

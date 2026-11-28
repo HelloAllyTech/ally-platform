@@ -328,10 +328,12 @@ export function StepsDone({ lines, copy }: { lines: string[]; copy: BotPageCopy 
         type="button"
         className="bp-done__toggle"
         aria-expanded={open}
+        // UX2 (§8): the label is the button's name, not hidden text, so copying the chat (or
+        // reading it as text) doesn't pick up "Show what I did:".
+        aria-label={`${open ? copy.steps.hide : copy.steps.show}: ${lines.join(" · ")}`}
         onClick={() => setOpen(o => !o)}
       >
-        <span className="ally-sr-only">{open ? copy.steps.hide : copy.steps.show}: </span>
-        <span aria-hidden={open || undefined}>{lines.join(" · ")}</span>
+        <span aria-hidden="true">{lines.join(" · ")}</span>
       </button>
       {open && (
         <ul className="bp-done__list">

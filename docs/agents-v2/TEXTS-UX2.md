@@ -316,3 +316,11 @@ Assistants without the Mental health pack, on the sign-in screens. Helplines and
 |---|---|---|
 | Compact line (numbers are tap-to-call) | Need urgent help? 112 · 14416 | तुरंत मदद चाहिए? 112 · 14416 |
 | Opens the full block | More help | और मदद |
+
+## The memory question as its own card (§8)
+
+The question's wording is unchanged (D7). New: the card's two buttons, in the reply's language.
+
+| | en | hi | Hinglish |
+|---|---|---|---|
+| Buttons | Yes · No | हाँ · नहीं | Haan · Nahin |

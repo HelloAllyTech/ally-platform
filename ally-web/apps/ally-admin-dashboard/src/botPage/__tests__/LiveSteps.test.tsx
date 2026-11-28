@@ -167,6 +167,11 @@ describe("the bot page", () => {
 
     const done = await screen.findByTestId("steps-done");
     expect(done).toHaveTextContent("Checked free times · Booked Thu 19 Nov, 11:00");
+    // UX2 (§8): no "Show what I did:" in the chat's text; it's the button's name.
+    expect(done.textContent).not.toMatch(/what I did/);
+    expect(
+      within(done).getByRole("button", { name: /^Show what I did: Checked free times/ }),
+    ).toBeTruthy();
     expect(screen.queryByTestId("live-step")).not.toBeInTheDocument();
     await user.click(within(done).getByRole("button"));
     expect(within(done).getByRole("button")).toHaveAttribute("aria-expanded", "true");

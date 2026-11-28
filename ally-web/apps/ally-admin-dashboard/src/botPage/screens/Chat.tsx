@@ -55,6 +55,8 @@ export interface ChatItem {
   unsent?: { action?: string };
   /** TF1 round 2: it replaced the text streamed in its place, so it appears without rising in. */
   inPlace?: boolean;
+  /** UX2 (§8): the memory consent question, its own small card with two buttons. */
+  consent?: { yes: string; no: string };
 }
 
 /** The reply being written: what the agent is doing, and the checked text revealed so far. */
@@ -248,10 +250,34 @@ export function Chat({
                 className={m.inPlace ? "bp-msg" : "bp-msg ally-rise"}
                 data-testid={m.inPlace ? "bp-reply-in-place" : undefined}
               >
-                <div className="bp-bubble bp-bubble--assistant">
-                  <span className="ally-sr-only">{branding.assistantName}: </span>
-                  {m.text}
-                </div>
+                {m.consent ? (
+                  <div className="bp-card bp-consent" data-testid="bp-consent">
+                    <p className="bp-consent__text">
+                      <span className="ally-sr-only">{branding.assistantName}: </span>
+                      {m.text}
+                    </p>
+                    {m.id === lastAssistantId && (
+                      <div className="bp-consent__actions">
+                        {[m.consent.yes, m.consent.no].map(answer => (
+                          <button
+                            key={answer}
+                            type="button"
+                            className="bp-pill"
+                            disabled={busy}
+                            onClick={() => onSend(answer)}
+                          >
+                            {answer}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="bp-bubble bp-bubble--assistant">
+                    <span className="ally-sr-only">{branding.assistantName}: </span>
+                    {m.text}
+                  </div>
+                )}
                 {m.confirmation && (
                   <ConfirmationCard
                     confirmation={m.confirmation}
