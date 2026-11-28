@@ -725,6 +725,22 @@ export class BuilderSessionService {
   }
 
   /**
+   * Stop the run a session has in flight, leaving the session itself as it is (Roadmap decline,
+   * US-18: the idea's plan session must survive a decline so it can be reopened). True when a
+   * run was stopped. The DB write always lands; GitHub's cancel is best effort, as in
+   * `cancelRun`. Throws only if the run lookup or the DB write fails.
+   */
+  async stopActiveRun(sessionId: string, userId: number): Promise<boolean> {
+    const run = await this.buildService.findCancellableRun(sessionId);
+    if (!run) return false;
+    await this.buildService.cancelRun(run, userId);
+    this.logger.info(
+      `Builder run ${run.id} of session ${sessionId} stopped by user ${userId}`,
+    );
+    return true;
+  }
+
+  /**
    * Best-effort cancel of whatever run the session still has in flight.
    *
    * Swallows its own failures: the session is already CANCELLED in the DB, and

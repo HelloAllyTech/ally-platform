@@ -76,6 +76,8 @@ interface PlannedReview {
   authorId: number;
   reason: string | null;
   undo: ReviewUndoItem;
+  /** Decline (US-18): whether it stopped someone's work — a builder assigned, or a run. */
+  stopped?: { builder: number | null; run: boolean };
 }
 
 const coded = (status: HttpStatus, code: string, message: string, extra = {}) =>
@@ -211,11 +213,18 @@ export class RoadmapReviewService implements OnModuleDestroy {
           : [null];
         const lead =
           session?.leadUserId == null ? null : Number(session.leadUserId);
+        // Only what the decision changed (US-15): the review state, and the builder when it
+        // moved. Planning matters only to undoing an accept, and only if it started since:
+        // a decline of an idea being planned undoes cleanly.
+        const planningMoved =
+          item.next.reviewState === 'accepted' &&
+          (session?.planningStarted === 'true') !==
+            (item.prev.planningStarted === true);
         if (
           !opp ||
           (opp.reviewState ?? null) !== item.next.reviewState ||
           (item.sessionId && lead !== item.next.leadUserId) ||
-          session?.planningStarted === 'true'
+          planningMoved
         ) {
           conflicts.push(item.code);
         }
@@ -253,15 +262,15 @@ export class RoadmapReviewService implements OnModuleDestroy {
     });
 
     for (const item of payload.items) {
-      if (item.sessionId) {
-        await this.events.record({
-          sessionId: item.sessionId,
-          kind: PlanEventKind.REVIEWED,
-          actorUserId: userId,
-          detail: { decision: 'undo', to: item.prev.reviewState },
-        });
-        await this.stage.sync(item.sessionId, userId);
-      }
+      // Against the idea too (US-19), so an idea with no session keeps its history.
+      await this.events.record({
+        sessionId: item.sessionId,
+        opportunityId: item.id,
+        kind: PlanEventKind.REVIEWED,
+        actorUserId: userId,
+        detail: { decision: 'undo', to: item.prev.reviewState },
+      });
+      if (item.sessionId) await this.stage.sync(item.sessionId, userId);
       this.broadcast.emit({
         kind: 'ITEM_CHANGED',
         actorId: userId,
@@ -434,6 +443,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
         this.cancelDecisionNotice(ref.id);
         await this.events.record({
           sessionId: session.id,
+          opportunityId: ref.id,
           kind: PlanEventKind.REVIEWED,
           actorUserId: userId,
           detail: { decision: 'accept', via: 'start_planning' },
@@ -509,6 +519,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
     await this.claimPlan(sessionId, userId, 'owner');
     await this.events.record({
       sessionId,
+      opportunityId: ref.id,
       kind: PlanEventKind.REVIEWED,
       actorUserId: userId,
       detail: { decision: 'accept', via: 'start_planning' },
@@ -907,13 +918,30 @@ export class RoadmapReviewService implements OnModuleDestroy {
          FROM "roadmap_opportunities" WHERE id = $1`,
       [ref.id],
     );
+    // The idea's linked session: a plan session, or an older idea's Builder interview.
     const session = ref.builderSessionId
-      ? await this.store.find(ref.builderSessionId)
+      ? await this.store.findLinked(ref.builderSessionId)
       : null;
     const prevLead =
       session?.leadUserId == null ? null : Number(session.leadUserId);
 
-    const nextLead = prevLead;
+    // US-15: a decline records what it replaced (in its event) and takes the builder off; a
+    // reopen puts back the review state and builder the decline replaced. A decline from before
+    // that was recorded reopens to awaiting review, as it always did.
+    const restore =
+      request.decision === 'reopen'
+        ? await this.declinedFrom(ref.id, session?.id ?? null)
+        : null;
+    let nextLead = prevLead;
+    if (request.decision === 'decline') nextLead = null;
+    if (
+      request.decision === 'reopen' &&
+      session &&
+      restore?.leadUserId != null &&
+      roleAtLeast(await this.roles.roleOf(restore.leadUserId), 'builder')
+    ) {
+      nextLead = restore.leadUserId;
+    }
     if (request.leadUserId != null) {
       // A builder is assigned only once the Owner has planned the idea and
       // closed the plan (lifecycle 2026-11-18), never straight from review.
@@ -927,7 +955,9 @@ export class RoadmapReviewService implements OnModuleDestroy {
         ? 'accepted'
         : request.decision === 'decline'
           ? 'declined'
-          : 'pending';
+          : restore && restore.reviewState !== 'declined'
+            ? restore.reviewState
+            : 'pending';
     return {
       request,
       item,
@@ -948,6 +978,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
             : null,
           declineReason: opp?.declineReason ?? null,
           leadUserId: prevLead,
+          planningStarted: session?.plan?.planningStarted === true,
         },
         next: { reviewState: nextState, leadUserId: nextLead },
       },
@@ -964,15 +995,31 @@ export class RoadmapReviewService implements OnModuleDestroy {
     });
 
     for (const p of planned) {
-      if (p.sessionId) {
-        await this.events.record({
-          sessionId: p.sessionId,
-          kind: PlanEventKind.REVIEWED,
-          actorUserId: userId,
-          // Never the reason: events are read by everyone who reads the idea.
-          detail: { decision: p.request.decision },
-        });
+      if (p.request.decision === 'decline') {
+        p.stopped = await this.stopWork(userId, p);
       }
+      // Against the idea (US-19), and its session when it has one.
+      await this.events.record({
+        sessionId: p.sessionId,
+        opportunityId: p.id,
+        kind: PlanEventKind.REVIEWED,
+        actorUserId: userId,
+        // Never the reason: events are read by everyone who reads the idea. A decline keeps
+        // what it replaced, which a reopen puts back (US-15).
+        detail:
+          p.request.decision === 'decline'
+            ? {
+                decision: 'decline',
+                restore: {
+                  reviewState: p.undo.prev.reviewState,
+                  leadUserId: p.undo.prev.leadUserId,
+                },
+                ...(p.stopped?.run ? { runStopped: true } : {}),
+              }
+            : p.request.decision === 'reopen'
+              ? { decision: 'reopen', to: p.undo.next.reviewState }
+              : { decision: p.request.decision },
+      });
       const kind =
         p.request.decision === 'accept'
           ? RoadmapNotificationKind.ACCEPTED
@@ -983,7 +1030,11 @@ export class RoadmapReviewService implements OnModuleDestroy {
         // Held until the undo window has passed (see scheduleDecisionNotice).
         this.scheduleDecisionNotice(userId, p, kind);
       }
-      if (p.sessionId && p.undo.next.leadUserId !== p.undo.prev.leadUserId) {
+      if (
+        p.sessionId &&
+        p.undo.next.leadUserId != null &&
+        p.undo.next.leadUserId !== p.undo.prev.leadUserId
+      ) {
         await this.afterLeadAssigned(
           userId,
           p.id,
@@ -1094,14 +1145,39 @@ export class RoadmapReviewService implements OnModuleDestroy {
       );
       // Undone (here or on another instance) or changed since: say nothing.
       if (row?.reviewState !== p.undo.next.reviewState) return;
+      const builder = p.stopped?.builder ?? null;
+      const workStopped = !!p.stopped && (builder !== null || p.stopped.run);
       await this.inbox.deliver({
         kind,
         itemId: p.id,
         sessionId: p.sessionId,
         actorUserId,
         // `reason` is an author-only key: the inbox strips it for everyone else.
-        payload: { code: p.code, ...(p.reason ? { reason: p.reason } : {}) },
+        payload: {
+          code: p.code,
+          ...(p.reason ? { reason: p.reason } : {}),
+          ...(workStopped ? { workStopped: true } : {}),
+        },
+        // The builder gets their own notice, below.
+        ...(builder !== null ? { excludeRecipientIds: [builder] } : {}),
       });
+      if (builder !== null) {
+        // US-18: the builder whose work stopped hears it, with the Owner's reason.
+        await this.inbox.deliver({
+          kind,
+          itemId: p.id,
+          sessionId: p.sessionId,
+          actorUserId,
+          payload: {
+            code: p.code,
+            workStopped: true,
+            ...(p.stopped?.run ? { runStopped: true } : {}),
+            ...(p.reason ? { stopReason: p.reason } : {}),
+          },
+          directRecipientIds: [builder],
+          onlyDirect: true,
+        });
+      }
     } catch (error) {
       this.logger.error(
         `Could not send the ${kind} notice for ${p.code}: ${
@@ -1231,6 +1307,69 @@ export class RoadmapReviewService implements OnModuleDestroy {
       detail: { by },
     });
     return this.planSession(created.id);
+  }
+
+  /**
+   * US-18: a decline stops the work on the idea. Its Builder agent run (if one is in flight) is
+   * cancelled, through the same path as cancelling a session's run; the session itself stays so
+   * a reopen finds it. Never fails the decline: a run that would not stop is logged. Returns
+   * who was building it and whether a run was stopped, for the notices.
+   */
+  private async stopWork(
+    userId: number,
+    p: PlannedReview,
+  ): Promise<{ builder: number | null; run: boolean }> {
+    let run = false;
+    if (p.sessionId) {
+      try {
+        run = await this.builderSessions.stopActiveRun(p.sessionId, userId);
+      } catch (error) {
+        this.logger.warn(
+          `[ROADMAP] ${p.code} declined, but its Builder run did not stop: ${
+            (error as Error)?.message ?? String(error)
+          }`,
+        );
+      }
+    }
+    return { builder: p.undo.prev.leadUserId, run };
+  }
+
+  /**
+   * What the idea's latest decline replaced (US-15), from its `reviewed` event; null for a
+   * decline recorded before declines kept it.
+   */
+  private async declinedFrom(
+    itemId: string,
+    sessionId: string | null,
+  ): Promise<{
+    reviewState: 'pending' | 'accepted' | 'declined' | null;
+    leadUserId: number | null;
+  } | null> {
+    const rows: { detail: unknown }[] = await this.dataSource.query(
+      `SELECT detail FROM "plan_events"
+        WHERE kind = $3 AND ("opportunityId" = $1 OR "sessionId" = $2)
+          AND detail->>'decision' = 'decline'
+        ORDER BY "at" DESC, id DESC LIMIT 1`,
+      [itemId, sessionId, PlanEventKind.REVIEWED],
+    );
+    const raw = rows?.[0]?.detail;
+    const detail = (typeof raw === 'string' ? JSON.parse(raw) : raw) as {
+      restore?: { reviewState?: unknown; leadUserId?: unknown };
+    } | null;
+    const restore = detail?.restore;
+    if (!restore) return null;
+    const state = restore.reviewState;
+    const lead = Number(restore.leadUserId);
+    return {
+      reviewState:
+        state === 'pending' || state === 'accepted' || state === 'declined'
+          ? state
+          : null,
+      leadUserId:
+        restore.leadUserId != null && Number.isInteger(lead) && lead > 0
+          ? lead
+          : null,
+    };
   }
 
   /** Never fails Start planning: a hand-off that could not be written is logged and skipped. */

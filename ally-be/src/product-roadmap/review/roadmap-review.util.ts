@@ -76,6 +76,12 @@ export interface ReviewUndoItem {
     reviewedAt: string | null;
     declineReason: string | null;
     leadUserId: number | null;
+    /**
+     * Whether planning had started when the decision was made. Undoing an accept compares it,
+     * so an undo never leaves a plan under way on an idea back in review. Absent on tokens
+     * from before US-15: read as "compare against not started".
+     */
+    planningStarted?: boolean;
   };
   next: { reviewState: string | null; leadUserId: number | null };
 }

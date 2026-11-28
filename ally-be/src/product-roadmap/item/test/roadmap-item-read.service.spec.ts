@@ -752,6 +752,49 @@ describe('RoadmapItemReadService.detail', () => {
     });
   });
 
+  it('reads the decision history of an idea with no session, from its own events (US-19)', async () => {
+    const { service, dataSource } = build([item(1, { createdBy: 1 })], {
+      events: [
+        {
+          kind: 'reviewed',
+          actorUserId: 2,
+          detail: { decision: 'decline' },
+          at: '2026-11-05T10:00:00Z',
+        },
+        {
+          kind: 'reviewed',
+          actorUserId: 2,
+          detail: { decision: 'undo', to: 'pending' },
+          at: '2026-11-05T10:00:05Z',
+        },
+      ],
+    });
+    const detail = await service.detail(ME, 'OPP-0001');
+    expect(detail.timeline.map((e) => e.kind)).toEqual([
+      'submitted',
+      'reviewed',
+      'reviewed',
+    ]);
+    const [, params] = (dataSource.query as jest.Mock).mock.calls.find(
+      ([sql]: [string]) => sql.includes('FROM "plan_events"'),
+    );
+    expect(params[0]).toBeNull();
+    expect(typeof params[1]).toBe('string');
+  });
+
+  it('offers an Owner Reopen on a declined idea, and the author New idea only (US-15)', async () => {
+    const declined = (createdBy: number) => [
+      item(1, { createdBy }, { reviewState: 'declined', declineReason: 'No' }),
+    ];
+    const owner = await build(declined(ME), {
+      roles: { [ME]: 'owner' },
+    }).service.detail(ME, 'OPP-0001');
+    expect(owner.can.reopen).toBe(true);
+    const author = await build(declined(ME)).service.detail(ME, 'OPP-0001');
+    expect(author.can.reopen).toBe(false);
+    expect(author.declineReason).toBe('No');
+  });
+
   it('shows a Viewer the board facts only (D2)', async () => {
     const { service } = build([planned()], { roles: { [ME]: 'viewer' } });
     const detail = await service.detail(ME, 'OPP-0001');

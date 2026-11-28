@@ -566,22 +566,25 @@ export class RoadmapItemReadService {
     core: ItemCore,
     sessionId: string | null,
   ): Promise<{ origin: ItemOrigin | null; timeline: ItemTimelineEntry[] }> {
-    const [sessionRows, eventRows] = sessionId
-      ? await Promise.all([
-          this.dataSource.query(
+    // The session's events and the idea's own (US-19: review decisions are stored against the
+    // idea, so one with no session still has its history).
+    const [sessionRows, eventRows] = await Promise.all([
+      sessionId
+        ? (this.dataSource.query(
             `SELECT "createdAt", "createdBy", plan->>'captureMode' AS "captureMode",
                     plan->>'draftText' AS "draftText"
                FROM "builder_sessions" WHERE id = $1`,
             [sessionId],
-          ) as Promise<Record<string, unknown>[]>,
-          this.dataSource.query(
-            `SELECT kind, "actorUserId", detail, "at" FROM "plan_events"
-              WHERE "sessionId" = $1 AND kind = ANY($2::varchar[])
-              ORDER BY "at" ASC, id ASC`,
-            [sessionId, TIMELINE_EVENT_KINDS],
-          ) as Promise<Record<string, unknown>[]>,
-        ])
-      : [[], []];
+          ) as Promise<Record<string, unknown>[]>)
+        : Promise.resolve([] as Record<string, unknown>[]),
+      this.dataSource.query(
+        `SELECT kind, "actorUserId", detail, "at" FROM "plan_events"
+          WHERE ("sessionId" = $1 OR "opportunityId" = $2)
+            AND kind = ANY($3::varchar[])
+          ORDER BY "at" ASC, id ASC`,
+        [sessionId, core.id, TIMELINE_EVENT_KINDS],
+      ) as Promise<Record<string, unknown>[]>,
+    ]);
     const origin = sessionRows[0] ?? null;
     const events = eventRows.map((e) => ({
       at: toIso(e.at) ?? '',
