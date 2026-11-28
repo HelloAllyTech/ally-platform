@@ -21,6 +21,7 @@ import { haptic } from "../../../motion";
 import { errorMessage } from "../drafts/draftUtils";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { primaryActionFor } from "../utils/primaryAction";
+import { planningStartedWhileWaiting, startPlanningToast } from "../utils/startPlanning";
 
 /**
  * The idea page's primary action for the Owner's steps and the builder's last one (lifecycle
@@ -272,6 +273,9 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
 }) => {
   const copy = en.roadmapV2.session;
   const [start, { isLoading }] = useStartRoadmapPlanningMutation();
+  // US-13: planning already started while it waited for review; starting it now accepts it.
+  const accepting = planningStartedWhileWaiting(item);
+  const help = accepting ? copy.acceptPlanningHelp : copy.startPlanningHelp;
   return (
     <span className={`inline-flex items-center gap-1 ${fullWidth ? "w-full" : ""}`}>
       <Button
@@ -281,22 +285,26 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
         disabled={isLoading}
         onClick={async () => {
           try {
-            await start(item.code).unwrap();
+            const outcome = startPlanningToast(item, await start(item.code).unwrap());
+            if (!outcome.ok) {
+              toast.error(outcome.message);
+              return;
+            }
             haptic(10);
-            toast.success(copy.planningStarted);
-          } catch {
-            toast.error(copy.startPlanningFailed);
+            toast.success(outcome.message);
+          } catch (error) {
+            toast.error(errorMessage(error) ?? copy.startPlanningFailed);
           }
         }}
       >
-        {copy.startPlanning}
+        {accepting ? copy.acceptPlanning : copy.startPlanning}
       </Button>
       {!fullWidth && (
-        <Tooltip label={copy.startPlanningHelp} align="bottom">
+        <Tooltip label={help} align="bottom">
           <button
             type="button"
             className="inline-flex cursor-pointer items-center"
-            aria-label={copy.startPlanningHelp}
+            aria-label={help}
           >
             <TooltipIcon />
           </button>

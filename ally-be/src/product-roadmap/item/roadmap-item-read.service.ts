@@ -852,14 +852,15 @@ export class RoadmapItemReadService {
           : {}),
       };
     }
-    // After submitting: the author may expand the idea into a plan themselves. Only while that is
-    // still theirs to do — nobody has started it, and they have not passed it to the Owners.
+    // After submitting: the author may expand the idea into a plan themselves once an Owner has
+    // accepted it (US-14). Only while that is still theirs to do — nobody has started it, and
+    // they have not passed it to the Owners.
     const offered = unread(RoadmapNotificationKind.PLAN_OFFERED);
     if (
       offered &&
       isAuthor &&
       c.leadId === null &&
-      (c.shownStage === 'submitted' || c.shownStage === 'accepted') &&
+      c.shownStage === 'accepted' &&
       c.session?.planningStarted !== true &&
       c.session?.authorPassed !== true &&
       planHolderOf(c.session, c.plannerId) === null

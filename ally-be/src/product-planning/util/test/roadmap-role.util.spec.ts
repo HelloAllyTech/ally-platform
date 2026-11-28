@@ -502,11 +502,49 @@ describe('the plan interview has one holder at a time', () => {
   const holder = { ...author, holdsPlanClaim: true };
   const started = { shownStage: 'planning', planningStarted: true } as const;
 
-  it('offers the author Start planning, and Ask the Owners, before it starts', () => {
-    const c = can('idea', author, { shownStage: 'submitted' });
+  it('offers the author Start planning once accepted, and Ask the Owners before it starts', () => {
+    const c = can('idea', author, { shownStage: 'accepted' });
     expect(c.startPlanning).toBe(true);
     expect(c.askOwnerToPlan).toBe(true);
     expect(c.takePlanning || c.releasePlanning || c.workPlan).toBe(false);
+  });
+
+  it('US-14: the author cannot plan an idea still awaiting review, only ask the Owners', () => {
+    const c = can('idea', author, { shownStage: 'submitted' });
+    expect(c.startPlanning).toBe(false);
+    expect(c.askOwnerToPlan).toBe(true);
+    // An interview the author started before this rule waits for the Owner: no spend meanwhile.
+    const stranded = can(
+      'idea',
+      { ...author, holdsPlanClaim: true },
+      { shownStage: 'submitted', planningStarted: true, planClaimed: true },
+    );
+    expect(stranded.workPlan).toBe(false);
+    expect(stranded.takePlanning).toBe(false);
+    expect(
+      can('idea', author, { shownStage: 'submitted', planningStarted: true })
+        .takePlanning,
+    ).toBe(false);
+  });
+
+  it('US-13: an Owner can always accept an idea whose author already started planning', () => {
+    for (const planClaimed of [false, true]) {
+      const c = can('owner', stranger, {
+        shownStage: 'submitted',
+        planningStarted: true,
+        planClaimed,
+      });
+      expect(c.startPlanning).toBe(true);
+      expect(c.takePlanning).toBe(false);
+      expect(c.decline).toBe(true);
+    }
+    // Once accepted it is Planning: the Owner can close the plan, then pick a builder.
+    const accepted = can('owner', stranger, {
+      shownStage: 'planning',
+      planningStarted: true,
+      planClaimed: true,
+    });
+    expect(accepted.closePlan).toBe(true);
   });
 
   it('never offers it to a stranger without the Owner role', () => {

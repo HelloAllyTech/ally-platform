@@ -10358,6 +10358,12 @@ export const en = {
         "Expands this idea into a plan, in its conversation. An Owner starting it also accepts the idea if it was waiting. Only one person runs the interview at a time, and you can hand it over part-way. Nobody builds it until an Owner closes the plan and assigns a builder.",
       planningStarted: "Planning started.",
       startPlanningFailed: "Couldn't start planning.",
+      // US-13: planning already started while the idea waited for review.
+      acceptPlanning: "Accept",
+      acceptPlanningHelp:
+        "Planning already started on this idea. Accept it so the plan can be finished and take a builder.",
+      planningAccepted: "Accepted. Planning carries on.",
+      planningUnchanged: "Nothing changed: planning had already started.",
       planInterview: {
         offerTitle: "Want to expand this idea into a plan?",
         offerBody:

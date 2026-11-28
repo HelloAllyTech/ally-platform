@@ -236,11 +236,18 @@ export function capabilitiesFor(
   const claimed = item.planClaimed === true;
   const holds = rel.holdsPlanClaim === true && claimed;
   const authorMay = idea && rel.isAuthor && item.authorPassed !== true;
+  // US-14: the author plans only once an Owner has accepted the idea (only the Owner expands an
+  // idea into a plan), so an idea awaiting review spends nothing on planning.
+  const authorMayPlan = authorMay && stage !== 'submitted';
   const planOpen =
     !item.hasLead &&
     !item.planClosed &&
     (stage === 'submitted' || stage === 'accepted' || stage === 'planning');
-  const canClaim = planOpen && !claimed && (owner || authorMay);
+  const canClaim = planOpen && !claimed && (owner || authorMayPlan);
+  // US-13: planning already started on an idea still awaiting review (an author started it
+  // before US-14). The Owner's Start planning accepts it, whoever holds the interview.
+  const acceptStarted =
+    owner && stage === 'submitted' && item.planningStarted && planOpen;
 
   return {
     // Votes are open while it is in To do: once a builder is assigned they lock, and the votes
@@ -257,10 +264,12 @@ export function capabilitiesFor(
     // handed to another.
     pickLead: owner && open && (item.planClosed || item.hasLead),
     startPlanning:
-      canClaim &&
-      (stage === 'submitted' || stage === 'accepted') &&
-      !item.planningStarted,
-    takePlanning: canClaim && item.planningStarted,
+      (canClaim &&
+        (stage === 'submitted' || stage === 'accepted') &&
+        !item.planningStarted) ||
+      acceptStarted,
+    // An idea awaiting review is taken on with Start planning (which accepts it), never taken up.
+    takePlanning: canClaim && item.planningStarted && stage !== 'submitted',
     releasePlanning: holds && planOpen && item.planningStarted,
     askOwnerToPlan:
       authorMay &&
@@ -294,9 +303,10 @@ export function capabilitiesFor(
       (owner || (builder && rel.isLead && item.hasLead)),
     // Closing the plan ends planning: reopen it to change the PRD again.
     // Held by someone: only the holder works it. Not held (older plans): an Owner or the builder.
-    // (An author's interview on an idea still awaiting review runs in the submitted stage.)
+    // Never while the idea awaits review (US-14): an interview an author started then waits
+    // for the Owner to accept it.
     workPlan:
-      (stage === 'planning' || (stage === 'submitted' && claimed)) &&
+      stage === 'planning' &&
       item.planningStarted &&
       !item.planClosed &&
       (claimed ? holds : leads),

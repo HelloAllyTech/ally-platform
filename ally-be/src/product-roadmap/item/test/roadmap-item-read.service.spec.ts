@@ -422,6 +422,21 @@ describe('RoadmapItemReadService.list', () => {
       });
     });
 
+    it('holds the offer until an Owner accepts the idea (US-14)', async () => {
+      const pending = item(
+        1,
+        { createdBy: AUTHOR, builderSessionId: 's1' },
+        { ...planSession('s1'), reviewState: 'pending' },
+      );
+      const { service } = build([pending], {
+        notices: [notice('plan_offered')],
+      });
+      const rows = await needsYou(service, AUTHOR);
+      expect(rows.map((r) => r.whyHere)).not.toContainEqual(
+        expect.objectContaining({ notice: 'planOffered' }),
+      );
+    });
+
     it('drops the offer once planning has started', async () => {
       const { service } = build(
         [filed({ sessionPlanStage: 'prd', planningStarted: true })],

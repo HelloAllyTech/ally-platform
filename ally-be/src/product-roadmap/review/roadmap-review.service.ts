@@ -396,7 +396,19 @@ export class RoadmapReviewService implements OnModuleDestroy {
           );
     if (!ref.builderSessionId && !item.can.startPlanning) throw refusal();
     const session = await this.ensurePlanSession(userId, ref);
-    if (session.plan?.planningStarted === true) return item;
+    if (session.plan?.planningStarted === true) {
+      // US-13: an author started planning while the idea still awaited review. The Owner's Start
+      // planning accepts it, so it can be finished and take a builder.
+      if (item.can.startPlanning && item.shownStage === 'submitted') {
+        return this.acceptStartedPlan(userId, ref, session.id);
+      }
+      // Never a silent no-op: the caller would report success when nothing changed.
+      throw coded(
+        HttpStatus.CONFLICT,
+        'planning_already_started',
+        `Planning has already started on ${ref.code}.`,
+      );
+    }
     if (!item.can.startPlanning) throw refusal();
 
     const asOwner = (await this.roles.roleOf(userId)) === 'owner';
@@ -465,6 +477,61 @@ export class RoadmapReviewService implements OnModuleDestroy {
     // and forget, so a busy lock or a model failure never fails Start planning.
     this.planTurns?.queueOpeningTurn(session.id, userId, ref.code, item.title);
     return this.reader.detail(userId, code);
+  }
+
+  /**
+   * US-13: an Owner takes on an idea whose planning already started while it awaited review.
+   * It is accepted; whoever holds the interview keeps it, and a free one becomes the Owner's.
+   * Nothing about the plan itself changes.
+   */
+  private async acceptStartedPlan(
+    userId: number,
+    ref: { id: string; code: string },
+    sessionId: string,
+  ): Promise<ItemDetail> {
+    const accepted = await this.dataSource.query(
+      `UPDATE "roadmap_opportunities"
+          SET "reviewState" = 'accepted', "reviewedBy" = $2, "reviewedAt" = now(),
+              "updatedBy" = $2, "updatedAt" = now()
+        WHERE id = $1 AND "reviewState" = 'pending'
+        RETURNING id`,
+      [ref.id, userId],
+    );
+    const rows = Array.isArray(accepted?.[0]) ? accepted[0] : accepted;
+    if (!rows?.length) {
+      throw new ConflictException(
+        `${ref.code} was reviewed by someone else a moment ago.`,
+      );
+    }
+    this.cancelDecisionNotice(ref.id);
+    // A free interview (the author handed it back) becomes the Owner's; a held one stays held.
+    // No opening turn: the author's start already had one.
+    await this.claimPlan(sessionId, userId, 'owner');
+    await this.events.record({
+      sessionId,
+      kind: PlanEventKind.REVIEWED,
+      actorUserId: userId,
+      detail: { decision: 'accept', via: 'start_planning' },
+    });
+    await this.stage.sync(sessionId, userId);
+    this.broadcast.emit({
+      kind: 'ITEM_CHANGED',
+      actorId: userId,
+      code: ref.code,
+      fields: ['reviewState', 'stage'],
+    });
+    await this.ideaNotices
+      .planningStarted({
+        actorUserId: userId,
+        itemId: ref.id,
+        code: ref.code,
+        sessionId,
+        acceptedNow: true,
+      })
+      .catch((e) =>
+        this.logger.warn(`Start planning notice failed: ${String(e)}`),
+      );
+    return this.reader.detail(userId, ref.code);
   }
 
   /**

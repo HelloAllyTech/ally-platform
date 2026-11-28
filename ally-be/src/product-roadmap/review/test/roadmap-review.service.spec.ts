@@ -531,8 +531,55 @@ describe('RoadmapReviewService', () => {
       leadUserId: null,
       plan: { planningStarted: true },
     }));
-    await service.startPlanning(OWNER, 'OPP-0001');
+    // US-13: never a silent success when nothing changed.
+    await expect(
+      service.startPlanning(OWNER, 'OPP-0001'),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'planning_already_started' }),
+    });
     expect(deps.planTurns.queueOpeningTurn).not.toHaveBeenCalled();
+    expect(deps.store.patchPlan).not.toHaveBeenCalled();
+  });
+
+  describe('an idea whose author started planning while it awaited review (US-13)', () => {
+    const stranded = () => {
+      const built = build({ stage: 'submitted', can: { startPlanning: true } });
+      built.deps.store.find.mockImplementation(async (id: string) => ({
+        id,
+        leadUserId: null,
+        plan: { planningStarted: true, planClaim: { userId: AUTHOR } },
+      }));
+      return built;
+    };
+
+    it("the Owner's Start planning accepts it, keeps the author's interview and queues no turn", async () => {
+      const { service, deps } = stranded();
+      await service.startPlanning(OWNER, 'OPP-0001');
+      expect(deps.dataSource.query).toHaveBeenCalledWith(
+        expect.stringContaining(`"reviewState" = 'accepted'`),
+        ['id-OPP-0001', OWNER],
+      );
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: PlanEventKind.REVIEWED,
+          detail: { decision: 'accept', via: 'start_planning' },
+        }),
+      );
+      expect(deps.store.patchPlan).not.toHaveBeenCalled();
+      expect(deps.planTurns.queueOpeningTurn).not.toHaveBeenCalled();
+      expect(deps.ideaNotices.planningStarted).toHaveBeenCalledWith(
+        expect.objectContaining({ acceptedNow: true }),
+      );
+    });
+
+    it('loses cleanly to another Owner who accepted it a moment ago', async () => {
+      const { service, deps } = stranded();
+      deps.dataSource.query.mockImplementation(async () => []);
+      await expect(service.startPlanning(OWNER, 'OPP-0001')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(deps.events.record).not.toHaveBeenCalled();
+    });
   });
 
   it('Close plan with open blockers stores the reason and the blockers', async () => {
