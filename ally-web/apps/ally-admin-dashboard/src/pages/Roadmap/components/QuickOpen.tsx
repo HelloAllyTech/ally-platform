@@ -11,9 +11,11 @@ import { ROUTES, en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { RoadmapIconButton } from "./RoadmapIconButton";
+import { displayCode } from "../../../constants/ideaCode";
 import { dialogVariants, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { useCanFileIdeas } from "../hooks/useCanFileIdeas";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { stageWord } from "../utils/copy";
+import { ideaStageWord } from "../utils/copy";
 
 type Entry =
   | { kind: "newIdea"; label: string }
@@ -52,6 +54,9 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
   const openerRef = useRef<HTMLElement | null>(null);
   const listId = useId();
   const navigate = useNavigate();
+  // "New idea" is only offered to someone who can save one (US-10): a Viewer would type into a form
+  // that can only answer 403.
+  const canFile = useCanFileIdeas();
 
   const { data, isFetching } = useSearchRoadmapQuery(debounced.trim(), { skip: !open });
 
@@ -66,11 +71,11 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
       .map(row => ({ kind: "idea" as const, row }));
     const newIdeaLabel = en.roadmapV2.newIdea.button;
     const newIdea: Entry[] =
-      !q || newIdeaLabel.toLowerCase().includes(q)
+      canFile && (!q || newIdeaLabel.toLowerCase().includes(q))
         ? [{ kind: "newIdea", label: newIdeaLabel }]
         : [];
     return [...newIdea, ...viewEntries, ...ideaEntries];
-  }, [data, debounced, views]);
+  }, [data, debounced, views, canFile]);
 
   useEffect(() => setHighlight(0), [debounced]);
 
@@ -202,11 +207,11 @@ export const QuickOpen: React.FC<QuickOpenProps> = ({
                       {entry.kind === "idea" ? (
                         <span className="relative flex min-w-0 flex-1 items-baseline gap-2">
                           <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
-                            {entry.row.code}
+                            {displayCode(entry.row.code)}
                           </span>
                           <span className="min-w-0 flex-1 truncate">{entry.row.title}</span>
                           <span className="shrink-0 text-xs text-typography-secondary">
-                            {stageWord(entry.row.stage ?? entry.row.shownStage)}
+                            {ideaStageWord(entry.row)}
                           </span>
                         </span>
                       ) : entry.kind === "view" ? (

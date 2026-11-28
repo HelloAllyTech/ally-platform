@@ -43,6 +43,10 @@ function build(
       plan: { successMeasure: { metric: 'Return', target: '52%' } },
     })),
     patchPlan: jest.fn(async () => undefined),
+    findLinked: jest.fn(async (id: string) => ({
+      id,
+      plan: { launch: null },
+    })),
   };
   const builderSessions = {
     getSessionDetail: jest.fn(async () => ({
@@ -68,7 +72,11 @@ function build(
     })),
   };
   const events = { record: jest.fn(async () => undefined) };
-  const inbox = { markSeen: jest.fn(async () => undefined) };
+  const inbox = {
+    markSeen: jest.fn(async () => undefined),
+    deliver: jest.fn(async () => []),
+  };
+  const outcomes = { recordObservation: jest.fn(async () => ({})) };
   const notifications = { emit: jest.fn() };
   const stage = { sync: jest.fn(async () => null) };
   const dataSource = { query: jest.fn(async () => [{ id: 'opp-1' }]) };
@@ -82,10 +90,13 @@ function build(
     notifications as never,
     stage as never,
     dataSource as never,
+    outcomes as never,
   );
   return {
     service,
     reader,
+    outcomes,
+    inbox,
     planStore,
     builderSessions,
     events,
@@ -250,6 +261,39 @@ describe('RoadmapItemBuildService', () => {
       expect(stage.sync).toHaveBeenCalledWith('s-1', 5);
     });
 
+    it('US-37/38: records the launch so the plan reaches Measuring, and tells everyone it shipped', async () => {
+      const { service, planStore, inbox, stage } = build({
+        can: { markReleased: true },
+        releases: [{ state: 'live', releasedAt: '2026-11-12T08:00:00.000Z' }],
+      });
+      await service.markReleased(5, 'OPP-0388');
+      expect(planStore.patchPlan).toHaveBeenCalledWith('s-1', {
+        launch: { items: [], launchedAt: '2026-11-12T08:00:00.000Z' },
+      });
+      // The launch is written before the stage is recomputed.
+      expect(
+        (planStore.patchPlan.mock.invocationCallOrder as number[])[0],
+      ).toBeLessThan((stage.sync.mock.invocationCallOrder as number[])[0]);
+      expect(inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'shipped',
+          itemId: 'o-1',
+          actorUserId: 5,
+          payload: expect.objectContaining({ code: 'OPP-0388' }),
+        }),
+      );
+    });
+
+    it('US-37: keeps a launch already recorded', async () => {
+      const { service, planStore } = build({ can: { markReleased: true } });
+      planStore.findLinked.mockResolvedValueOnce({
+        id: 's-1',
+        plan: { launch: { items: [], launchedAt: '2026-11-01T00:00:00.000Z' } },
+      } as never);
+      await service.markReleased(5, 'OPP-0388');
+      expect(planStore.patchPlan).not.toHaveBeenCalled();
+    });
+
     it('stamps now when not every release is live', async () => {
       const { service, dataSource } = build({
         can: { markReleased: true },
@@ -277,6 +321,31 @@ describe('RoadmapItemBuildService', () => {
       await expect(service.markReleased(5, 'OPP-0388')).rejects.toBeInstanceOf(
         ConflictException,
       );
+    });
+  });
+
+  describe('record outcome (US-39)', () => {
+    it('the builder or an Owner records a manual observation on a released idea', async () => {
+      const { service, outcomes } = build({
+        can: { recordOutcome: true },
+        shownStage: 'shipped',
+      });
+      await service.recordOutcome(5, 'OPP-0388', '2026-12-15', 'Return is 54%');
+      expect(outcomes.recordObservation).toHaveBeenCalledWith(
+        's-1',
+        5,
+        '2026-12-15',
+        'Return is 54%',
+        true,
+      );
+    });
+
+    it('refuses anyone the idea page does not offer it to', async () => {
+      const { service, outcomes } = build({ can: { recordOutcome: false } });
+      await expect(
+        service.recordOutcome(5, 'OPP-0388', '2026-12-15', 'x'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(outcomes.recordObservation).not.toHaveBeenCalled();
     });
   });
 });

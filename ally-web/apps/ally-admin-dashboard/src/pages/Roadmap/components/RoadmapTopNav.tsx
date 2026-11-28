@@ -7,14 +7,30 @@ import { hasFeature, hasPermissions } from "@utils";
 
 import { NewIdeaButton } from "./NewIdeaButton";
 import { RoadmapConceptsButton, RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
+import { PmAgentNavBadge } from "../../../components/sidebar/PmAgentNavBadge";
+import { RoadmapNavBadge as NeedsYouCount } from "../../../components/sidebar/RoadmapNavBadge";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
 import { useRoadmapRole } from "../RoadmapGate";
 
-type TopTab = "queue" | "drafts" | "bugs" | "updates" | "manual" | RoleTabKey;
+type TopTab =
+  | "queue"
+  | "drafts"
+  | "suggested"
+  | "bugs"
+  | "interviews"
+  | "updates"
+  | "manual"
+  | RoleTabKey;
 
-/** Which tab the URL is on. Anything under /roadmap that is not one of the others is the Queue. */
-const tabFor = (pathname: string): TopTab => {
+/**
+ * Which tab the URL is on. Anything under /roadmap that is not one of the others is the Queue.
+ * Pages of the frame that live outside /roadmap (User Interviews, Product updates) have their own
+ * tab, so the Queue is not underlined on them.
+ */
+export const tabFor = (pathname: string): TopTab => {
   if (pathname.startsWith(ROUTES.ROADMAP_DRAFTS)) return "drafts";
+  if (pathname.startsWith(ROUTES.ROADMAP_SUGGESTED)) return "suggested";
+  if (pathname.startsWith(ROUTES.USER_INTERVIEWS)) return "interviews";
   if (pathname.startsWith(ROUTES.ROADMAP_BUGS)) return "bugs";
   if (pathname.startsWith(ROUTES.PRODUCT_UPDATES)) return "updates";
   if (pathname.startsWith(ROUTES.ROADMAP_AGENT)) return "agent";
@@ -57,13 +73,15 @@ export const RoadmapTopNav: React.FC<{
     hasFeature(features, FeatureToggleKey.PRODUCT_UPDATES);
   // The Product Manual, for whoever holds its toggle (default on for every admin tier).
   const canSeeManual = hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL);
+  // The PM Agent's suggestions, for whoever holds its toggle (US-41: it lives in the Roadmap now).
+  const canSeeSuggested = hasFeature(features, FeatureToggleKey.PM_AGENT);
   const copy = en.roadmapV2;
   const active = tabFor(pathname);
   const roleTab =
     active === "agent" || active === "settings" || active === "measures" ? active : null;
   // A tab sits on the bar's bottom edge: the selected one draws its 2px underline over the border,
   // so the strip reads as one navigation level whichever page you are on.
-  const tab = (key: TopTab, label: string, to: string) => (
+  const tab = (key: TopTab, label: string, to: string, badge?: React.ReactNode) => (
     <Link
       key={key}
       to={to}
@@ -75,6 +93,7 @@ export const RoadmapTopNav: React.FC<{
       }`}
     >
       {label}
+      {badge && <span className="ml-2 inline-flex">{badge}</span>}
       {active === key && (
         <span className="absolute inset-x-0 -bottom-px h-0.5 bg-primary-500" aria-hidden />
       )}
@@ -90,9 +109,17 @@ export const RoadmapTopNav: React.FC<{
           <>
             <span className="my-3 w-px bg-border-light" aria-hidden />
             <nav aria-label={copy.title} className="flex items-stretch">
-              {tab("queue", copy.mobile.queue, ROUTES.ROADMAP)}
+              {tab("queue", copy.mobile.queue, ROUTES.ROADMAP, <NeedsYouCount />)}
               {tab("drafts", copy.mobile.drafts, ROUTES.ROADMAP_DRAFTS)}
+              {canSeeSuggested &&
+                tab(
+                  "suggested",
+                  en.pmAgent.tabLabel,
+                  ROUTES.ROADMAP_SUGGESTED,
+                  <PmAgentNavBadge />,
+                )}
               {tab("bugs", copy.mobile.bugs, ROUTES.ROADMAP_BUGS)}
+              {tab("interviews", en.nav.items.userInterviews, ROUTES.USER_INTERVIEWS)}
               {canSeeUpdates &&
                 tab(
                   "updates",

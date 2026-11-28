@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 import {
   computeCostUsd,
   computeServiceCostUsd,
 } from 'src/analytics/constants/llm-pricing.constants';
 import { BuilderSettings } from 'src/builder/entity/builder-settings.entity';
 import {
+  INTERVIEW_BUDGET_EXEMPT_TASK_IDS,
   PLAN_SPEND_COST_SCALE,
   PLANNING_DEFAULTS,
 } from '../constants/product-planning.constants';
@@ -160,8 +161,18 @@ export class PlanSpendService {
     );
   }
 
-  async summarize(sessionId: string): Promise<PlanSpendSummary> {
-    const rows = await this.repository.find({ where: { sessionId } });
+  async summarize(
+    sessionId: string,
+    opts?: { excludeTaskIds?: readonly string[] },
+  ): Promise<PlanSpendSummary> {
+    const rows = await this.repository.find({
+      where: {
+        sessionId,
+        ...(opts?.excludeTaskIds?.length
+          ? { taskId: Not(In([...opts.excludeTaskIds])) }
+          : {}),
+      },
+    });
     return PlanSpendService.summarizeRows(rows);
   }
 
@@ -223,24 +234,42 @@ export class PlanSpendService {
     sessionId: string,
     stage: PlanStage,
   ): Promise<PlanCeilingCheck> {
-    const [summary, settings] = await Promise.all([
-      this.summarize(sessionId),
+    const idea = stage === PlanStage.IDEA;
+    const [summary, settings, raised] = await Promise.all([
+      // The interview's own meter leaves dictation out (US-06); the plan's ceiling counts all.
+      this.summarize(
+        sessionId,
+        idea ? { excludeTaskIds: INTERVIEW_BUDGET_EXEMPT_TASK_IDS } : undefined,
+      ),
       this.settingsRepository.findOne({
         where: {},
         order: { createdAt: 'ASC' },
       }),
+      idea ? this.raisedIdeaCeiling(sessionId) : Promise.resolve(null),
     ]);
     const planCeiling =
       Number(settings?.planCeilingUsd) || PLANNING_DEFAULTS.PLAN_CEILING_USD;
     const ideaCeiling =
-      Number(settings?.planIdeaCeilingUsd) ||
-      PLANNING_DEFAULTS.IDEA_CEILING_USD;
+      raised ??
+      (Number(settings?.planIdeaCeilingUsd) ||
+        PLANNING_DEFAULTS.IDEA_CEILING_USD);
     return PlanSpendService.ceilingState(
       summary,
       stage,
       planCeiling,
       Math.min(ideaCeiling, planCeiling),
     );
+  }
+
+  /** An Owner's raised interview budget on this draft (US-06), or null when there is none. */
+  private async raisedIdeaCeiling(sessionId: string): Promise<number | null> {
+    const rows: { value: string | null }[] =
+      (await this.repository.manager.query(
+        `SELECT "plan"->>'ideaCeilingUsd' AS value FROM "builder_sessions" WHERE id = $1`,
+        [sessionId],
+      )) ?? [];
+    const value = Number(rows[0]?.value);
+    return Number.isFinite(value) && value > 0 ? value : null;
   }
 
   /** Pure, for tests. */

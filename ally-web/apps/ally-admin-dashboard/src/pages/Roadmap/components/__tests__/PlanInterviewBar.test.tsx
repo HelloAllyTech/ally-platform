@@ -8,6 +8,11 @@ import { PlanInterviewBar } from "../PlanInterviewBar";
 const ask = vi.fn(() => ({ unwrap: async () => ({}) }));
 const take = vi.fn(() => ({ unwrap: async () => ({}) }));
 const release = vi.fn(() => ({ unwrap: async () => ({}) }));
+const takeOver = vi.fn(() => ({ unwrap: async () => ({}) }));
+
+vi.mock("../../../../api/roadmapPlanning", () => ({
+  useTakeOverRoadmapPlanningMutation: () => [takeOver, { isLoading: false }],
+}));
 
 vi.mock("../../../../api/roadmapV2Flow", () => ({
   useAskRoadmapOwnerToPlanMutation: () => [ask, { isLoading: false }],
@@ -29,6 +34,33 @@ describe("PlanInterviewBar", () => {
     expect(screen.getByText(/want to expand this idea/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /ask the product owner/i }));
     await waitFor(() => expect(ask).toHaveBeenCalledWith("OPP-0001"));
+  });
+
+  it("says nothing about running the plan interview once the idea is Released", () => {
+    const { container } = render(
+      <PlanInterviewBar
+        item={item({}, {
+          shownStage: "shipped",
+          ideaStage: "released",
+          planHolder: { id: 3, name: "Asha", as: "owner" },
+        } as Partial<RoadmapItemDetail>)}
+      />,
+    );
+    expect(screen.queryByText(/is running the plan interview/i)).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("lets an Owner take over a plan someone else holds (US-27)", async () => {
+    render(
+      <PlanInterviewBar
+        item={item({ takeOverPlanning: true }, {
+          planHolder: { id: 5, name: "Asha", as: "author" },
+        } as Partial<RoadmapItemDetail>)}
+      />,
+    );
+    expect(screen.getByText(/asha is running the plan interview/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^take over$/i }));
+    await waitFor(() => expect(takeOver).toHaveBeenCalledWith("OPP-0001"));
   });
 
   it("offers Continue for a free interview, and takes it", async () => {

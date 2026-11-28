@@ -1,5 +1,6 @@
 import type {
   ItemStatusParts,
+  IdeaStage,
   ShownStage,
   SimpleStage,
 } from 'src/product-planning/util/plan-stage.util';
@@ -39,7 +40,33 @@ export type WhyHereDecision =
   | 'budget'
   | 'settleAnswer'
   | 'startBuild'
-  | 'unblock';
+  | 'unblock'
+  /** US-38: its work is live in production; the builder marks it Released. */
+  | 'markReleased'
+  /** US-40: accepted, and nobody has started the plan. The Owner starts it (or the author may). */
+  | 'startPlanning'
+  /** US-40: the plan interview stopped with nobody holding it (handed back or idle). An Owner carries on. */
+  | 'continuePlanning'
+  /** US-40: Plan is ready, and nobody builds it yet. An Owner picks a builder. */
+  | 'pickBuilder'
+  /** US-40: you are its builder and the work has not started. */
+  | 'startWork'
+  /** US-40: Released, and an outcome check is due. Its builder (an Owner while nobody is) records it. */
+  | 'recordOutcome';
+
+/**
+ * US-40: something you were told that waits on you, on an idea. A kind of its own (not `notice`)
+ * so the deployed bundle, which words only the notices it knows, shows nothing for it.
+ */
+export type WhyHereAlert =
+  /** The Owner set the idea to Not pursuing and stopped your work on it. */
+  | 'workStopped'
+  /** An Owner reopened an idea you build. */
+  | 'reopened'
+  /** An Owner took over the plan interview you held. */
+  | 'planTakenOver'
+  /** The planning agent did not run your last turn (a failure or the spend ceiling, US-24). */
+  | 'agentStopped';
 
 /** Why a row is in a view. */
 /** What moved on an idea you follow, when an unread notice says. */
@@ -71,6 +98,7 @@ export type WhyHere =
       by?: PersonRef;
     }
   | { kind: 'decision'; decision: WhyHereDecision; since: string }
+  | { kind: 'alert'; alert: WhyHereAlert; since: string; by?: PersonRef }
   | { kind: 'awaitingReview'; since: string }
   | { kind: 'needsLead'; since: string }
   | { kind: 'reassign'; idleDays: number }
@@ -83,10 +111,19 @@ export interface ItemRow {
   code: string;
   title: string;
   shownStage: ShownStage;
-  /** The stage in five words (Draft, Backlog, Being built, Shipped, Declined): what rows, filters and the tracker say. */
+  /** The older five-value stage. Kept on the wire for the deployed bundle; new surfaces read `ideaStage`. */
   stage: SimpleStage;
+  /**
+   * The one stage every surface shows (US-01): Rough idea, Drafted, Planning, Planned, Building,
+   * Released or Not pursuing. Rows, filters, tabs and the stepper read this.
+   */
+  ideaStage: IdeaStage;
   statusParts: ItemStatusParts;
   author: PersonRef;
+  /** Where the idea came from (US-51): staff | consumer | pm_agent | debrief | migrated_builder_session. */
+  source: string;
+  /** For a PM Agent idea: the admin who accepted its card. Not the author, and given no author powers. */
+  acceptedBy?: PersonRef;
   lead?: PersonRef;
   votes: number;
   /** Position in the composite-score queue (1 = first); null when the idea is not ranked. */
@@ -140,7 +177,14 @@ export interface ItemDetail extends ItemRow {
     repo: string;
     prNumber: number;
   }>;
-  outcome?: { review?: unknown };
+  outcome?: {
+    review?: unknown;
+    /**
+     * US-39: the next outcome review that waits for someone to record what they observed (a
+     * manual success measure, due today or earlier, not yet recorded). Absent when none waits.
+     */
+    due?: { dueDate: string; metric: string | null };
+  };
   spend?: { spentUsd: number; ceilingUsd: number };
   people: PersonRef[];
   can: ItemCan;
@@ -148,6 +192,11 @@ export interface ItemDetail extends ItemRow {
   planHolder?: { id: number; name: string; as: 'owner' | 'author' };
   watchLevel: RoadmapWatchLevel;
   reviewState?: 'pending' | 'accepted' | 'declined';
+  /**
+   * An Owner submitted the draft without the idea agent's check (US-05): its checks and quality
+   * bar were never graded. Present (true) only then.
+   */
+  notAgentChecked?: boolean;
   /** Present only for the author and Owners (D10, [FP-0992]). */
   declineReason?: string;
   /**

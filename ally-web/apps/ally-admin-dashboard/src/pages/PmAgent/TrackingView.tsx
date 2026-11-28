@@ -11,20 +11,47 @@ import {
 } from "@api";
 import type { PmCard, PmImpactCheck, PmImpactSummary } from "@types";
 
+import { usePmAgentAccess } from "./access";
 import { copy } from "./copy";
-import { absoluteTime, formatMetricValue, formatUsd, relativeTime, stepIndex } from "./format";
+import {
+  absoluteTime,
+  cardIdeaStage,
+  formatMetricValue,
+  formatUsd,
+  relativeTime,
+  ROADMAP_STEPS,
+  stepIndex,
+} from "./format";
 import { NeedsYouPanel } from "./NeedsYouPanel";
 import { InfoTip } from "../../components/ally-guide/InfoTip";
 import { ROUTES } from "../../constants/common";
+import { IDEA_STAGE_WORDS } from "../../constants/ideaStages";
+import { displayCode } from "../Roadmap/utils/ideaCode";
 
-/** Four steps. Done, current and not-reached are words (hidden visually) as well as marks. */
+const stageWord = (stage: string | null): string => (stage && IDEA_STAGE_WORDS[stage]) || "";
+
+/**
+ * Filing, then the Roadmap's stage words (US-01). Done, current and not-reached are words (hidden
+ * visually) as well as marks.
+ */
 export const Stepper: React.FC<{ card: PmCard }> = ({ card }) => {
-  const at = stepIndex(card.status, card.delivery?.roadmap?.stage);
-  if (at < 0) return null;
+  const at = stepIndex(card.status, card.delivery?.roadmap);
+  if (at < 0) {
+    // Declined, closed or archived on the Roadmap: say so, in the Roadmap's words.
+    return card.status === "roadmap_archived" ? (
+      <p
+        aria-label={copy.tracking.notPursuingLabel}
+        className="text-xs font-semibold text-typography-700"
+      >
+        <span aria-hidden="true">■ </span>
+        {copy.tracking.notPursuing}
+      </p>
+    ) : null;
+  }
   const stuck = card.status === "needs_attention";
   return (
     <ol aria-label={copy.tracking.stepsLabel} className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-      {copy.tracking.steps.map((label, i) => {
+      {[copy.tracking.filingStep, ...ROADMAP_STEPS.map(stageWord)].map((label, i) => {
         const state = i < at ? "done" : i === at ? "current" : "next";
         return (
           <li
@@ -142,8 +169,9 @@ const Row: React.FC<{
   shipped?: boolean;
   onRetry: (id: string) => void;
   onDismiss: (id: string) => void;
+  readOnly?: boolean;
   onFileAnyway: (id: string) => void;
-}> = ({ card, needsYou, shipped, onRetry, onDismiss, onFileAnyway }) => {
+}> = ({ card, needsYou, shipped, readOnly, onRetry, onDismiss, onFileAnyway }) => {
   const when = card.decidedAt ?? card.createdAt;
   const prs = card.delivery?.prs ?? [];
   const roadmap = card.delivery?.roadmap;
@@ -160,7 +188,7 @@ const Row: React.FC<{
         {roadmap && (
           <span>
             {roadmap.removed ? (
-              copy.tracking.removedFromRoadmap(roadmap.code)
+              copy.tracking.removedFromRoadmap(displayCode(roadmap.code))
             ) : (
               <>
                 <a
@@ -169,9 +197,9 @@ const Row: React.FC<{
                   rel="noreferrer noopener"
                   className="text-primary-700 underline"
                 >
-                  {roadmap.code ?? copy.tracking.opportunityFallback}
+                  {displayCode(roadmap.code) ?? copy.tracking.opportunityFallback}
                 </a>
-                {roadmap.stage ? ` · ${copy.tracking.stage[roadmap.stage]}` : ""}
+                {stageWord(cardIdeaStage(roadmap)) ? ` · ${stageWord(cardIdeaStage(roadmap))}` : ""}
               </>
             )}
           </span>
@@ -196,6 +224,7 @@ const Row: React.FC<{
       {needsYou && (
         <NeedsYouPanel
           card={card}
+          readOnly={readOnly}
           onRetry={onRetry}
           onDismiss={onDismiss}
           onFileAnyway={onFileAnyway}
@@ -210,10 +239,11 @@ const Group: React.FC<{
   cards: PmCard[];
   needsYou?: boolean;
   shipped?: boolean;
+  readOnly?: boolean;
   onRetry: (id: string) => void;
   onDismiss: (id: string) => void;
   onFileAnyway: (id: string) => void;
-}> = ({ title, cards, needsYou, shipped, onRetry, onDismiss, onFileAnyway }) => (
+}> = ({ title, cards, needsYou, shipped, readOnly, onRetry, onDismiss, onFileAnyway }) => (
   <section aria-label={title} className="flex flex-col gap-2">
     <h3 className="text-sm font-semibold uppercase tracking-wide text-typography-600">
       {title} <span className="font-normal">({cards.length})</span>
@@ -228,6 +258,7 @@ const Group: React.FC<{
             card={c}
             needsYou={needsYou}
             shipped={shipped}
+            readOnly={readOnly}
             onRetry={onRetry}
             onDismiss={onDismiss}
             onFileAnyway={onFileAnyway}
@@ -243,6 +274,7 @@ export const TrackingView: React.FC = () => {
   const [retryCard] = useRetryPmAgentCardMutation();
   const [dismissCard] = useDismissPmAgentCardMutation();
   const [fileAnywayCard] = useFileAnywayPmAgentCardMutation();
+  const { canReview } = usePmAgentAccess();
 
   const act = async (run: () => Promise<unknown>, ok: string) => {
     try {
@@ -280,6 +312,7 @@ export const TrackingView: React.FC = () => {
             title={copy.tracking.groups.needsYou}
             cards={t.needsYou}
             needsYou
+            readOnly={!canReview}
             onRetry={onRetry}
             onDismiss={onDismiss}
             onFileAnyway={onFileAnyway}

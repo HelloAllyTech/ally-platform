@@ -580,18 +580,43 @@ describe('BugHunterBoardService', () => {
       expect(fake.bugs[0].app).toBeNull();
     });
 
-    it('does nothing before Bug Hunter v2 is set up, and never throws', async () => {
-      fake.schemaPresent = false;
-      await service.enqueueReported({
-        opportunityId: 'opp-3',
-        description: 'x',
+    it('stores who reported it, and says the queue has it (US-12)', async () => {
+      const queued = await service.enqueueReported({
+        opportunityId: 'opp-5',
+        description: 'Crash on save',
+        repo: 'ally-web',
+        reporterUserId: 42,
       });
+      expect(queued).toBe(true);
+      expect(fake.bugs[0].payload).toMatchObject({
+        ref: 'opp-5',
+        reporterUserId: 42,
+      });
+      // A retry of the same report is idempotent and still answers true.
+      expect(
+        await service.enqueueReported({
+          opportunityId: 'opp-5',
+          description: 'Crash on save',
+          reporterUserId: 42,
+        }),
+      ).toBe(true);
+      expect(fake.bugs).toHaveLength(1);
+    });
+
+    it('fails loudly, not silently: no schema or a failed insert answers false and never throws, so the report is retried', async () => {
+      fake.schemaPresent = false;
+      expect(
+        await service.enqueueReported({
+          opportunityId: 'opp-3',
+          description: 'x',
+        }),
+      ).toBe(false);
       expect(fake.bugs).toHaveLength(0);
       fake.schemaPresent = true;
       fake.failInsert = true;
       await expect(
         service.enqueueReported({ opportunityId: 'opp-4', description: 'x' }),
-      ).resolves.toBeUndefined();
+      ).resolves.toBe(false);
     });
   });
 });

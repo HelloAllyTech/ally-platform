@@ -1,5 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsOptional } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class RecordExternalBuildDto {
   @ApiPropertyOptional({
@@ -38,4 +46,23 @@ export class SetRoadmapPreferencesDto {
   @IsOptional()
   @IsBoolean()
   weeklyDigest?: boolean;
+}
+
+export class RecordOutcomeDto {
+  @ApiProperty({
+    description:
+      'The outcome review date this observation is for (YYYY-MM-DD).',
+    example: '2026-12-15',
+  })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dueDate!: string;
+
+  @ApiProperty({
+    description:
+      'What was observed for the success measure, in plain words. The outcome reviewer judges it against the baseline and target.',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4000)
+  observed!: string;
 }

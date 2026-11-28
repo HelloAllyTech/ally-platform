@@ -50,7 +50,7 @@ const inputClass =
   "w-full rounded border border-border-light bg-white px-2 py-1.5 text-sm text-typography-primary focus:border-primary-600 focus:outline-none";
 
 /**
- * "What will be submitted" (audit rec. 6), at 5 of 5: the idea agent's statement, editable, or the
+ * "What will be submitted" (audit rec. 6), with every check met: the idea agent's statement, editable, or the
  * author's own words, as the summary beneath the title. The checks always grade the author's words;
  * this only picks what the idea says once filed. The author's words stay on the idea either way.
  */

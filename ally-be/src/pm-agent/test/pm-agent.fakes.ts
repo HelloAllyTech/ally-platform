@@ -236,6 +236,32 @@ export class FakeCardRepository {
       .map((c) => ({ ...c }));
   }
 
+  async pageByStatuses(
+    statuses: PmCardStatus[],
+    afterId: string | null,
+    limit: number,
+  ) {
+    return [...this.cards.values()]
+      .filter(
+        (c) => statuses.includes(c.status) && (!afterId || c.id > afterId),
+      )
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .slice(0, limit)
+      .map((c) => ({ ...c }));
+  }
+
+  async listOpenStale(before: Date, limit: number) {
+    return [...this.cards.values()]
+      .filter(
+        (c) =>
+          c.status === PmCardStatus.OPEN &&
+          new Date(c.evidenceFreshness ?? c.createdAt).getTime() <
+            before.getTime(),
+      )
+      .slice(0, limit)
+      .map((c) => ({ ...c }));
+  }
+
   async listTenantNames() {
     return ['Acme Health'];
   }
@@ -272,6 +298,18 @@ export class FakeOutboxRepository {
       }
     }
     return { affected: 0 };
+  }
+
+  async cancelOpenWith(_manager: unknown, cardId: string) {
+    for (const row of this.rows.values()) {
+      if (
+        row.cardId === cardId &&
+        row.status !== PmOutboxStatus.DONE &&
+        row.status !== PmOutboxStatus.CANCELLED
+      ) {
+        row.status = PmOutboxStatus.CANCELLED;
+      }
+    }
   }
 
   async findForCard(cardId: string) {

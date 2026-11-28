@@ -87,7 +87,9 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   productGoal!: string;
 
   /**
-   * LEGACY owner name. FK BY NAME to roadmap_opportunity_owners(name),
+   * LEGACY owner name. NOT shown anywhere in the Roadmap UI (US-45): the Roadmap's people are the
+   * author, the assigned builder and the Owners, all real accounts. Kept only for old saved views.
+   * FK BY NAME to roadmap_opportunity_owners(name),
    * ON UPDATE CASCADE ON DELETE SET NULL.
    *
    * Only authoritative while `ownerUserId` IS NULL — i.e. for rows migrated from the standalone
@@ -314,6 +316,21 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   selfChecked!: boolean;
 
   /**
+   * An Owner submitted this draft without the idea agent's check (it was down or off), so the
+   * eight checks and the quality bar were never graded. Shown as a flag from review onward so
+   * nobody reads it as agent-checked (US-05).
+   */
+  @Column({ type: 'boolean', default: false })
+  notAgentChecked!: boolean;
+
+  /**
+   * A bug report: when Bug Hunter's queue confirmed it has this one (US-12). Null means not yet,
+   * and an hourly sweep re-queues it. Backfilled to `createdAt` for bugs filed before it existed.
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  bugHunterQueuedAt?: Date | null;
+
+  /**
    * Manual rank WITHIN a lane, ascending. Not globally meaningful — two cards in different
    * months routinely share a position.
    *
@@ -388,6 +405,14 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
 
   @Column({ type: 'int' })
   updatedBy!: number;
+
+  /**
+   * The admin who accepted a PM Agent card into this idea. Stored apart from `createdBy` so the
+   * accepter is not read as the author: for a `pm_agent` row the read model shows the agent as
+   * author and gives `acceptedBy` no author powers. Null on every other row.
+   */
+  @Column({ type: 'int', nullable: true })
+  acceptedBy?: number | null;
 
   /**
    * Soft delete. This is why deleting an opportunity MUST also delete it from Weaviate:

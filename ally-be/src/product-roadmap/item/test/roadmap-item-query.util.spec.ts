@@ -72,8 +72,10 @@ describe('parseItemQuery', () => {
     });
     expect(q.filters).toEqual({
       q: 'streak',
-      // Finer stages read as the stage they fall in; unknown values are dropped.
-      stage: ['being_built', 'shipped', 'draft'],
+      // Older values read as the stage they fall in; unknown values are dropped. `planning` is
+      // now one of the seven stage words (US-01).
+      stage: ['shipped', 'draft'],
+      ideaStage: ['planning'],
       review: ['pending'],
       author: [12, 40],
       service: ['be', 'frontend'],
@@ -94,6 +96,8 @@ describe('matchesFilters', () => {
     expect(matchesFilters(row(), { q: 'streak' })).toBe(true);
     expect(matchesFilters(row(), { q: 'opp-388' })).toBe(true);
     expect(matchesFilters(row(), { q: '388' })).toBe(true);
+    // US-04: the displayed IDEA form finds the same idea.
+    expect(matchesFilters(row(), { q: 'IDEA-0388' })).toBe(true);
     expect(matchesFilters(row(), { q: 'ravi' })).toBe(true);
     expect(matchesFilters(row(), { q: 'hindi' })).toBe(false);
   });
@@ -147,7 +151,44 @@ describe('stage filter', () => {
     expect(stageOf({ shownStage: 'closed' }, 'declined')).toBe(true);
     expect(
       parseItemQuery({ stage: 'new,accepted,released,archived' }).filters.stage,
-    ).toEqual(['backlog', 'shipped', 'declined']);
+    ).toEqual(['backlog', 'declined']);
+    // `released` is also a stage word now, and means the same ideas.
+    expect(
+      parseItemQuery({ stage: 'new,accepted,released,archived' }).filters
+        .ideaStage,
+    ).toEqual(['released']);
+  });
+});
+
+describe('stage filter with the seven stage words (US-01)', () => {
+  it("reads the words from the same param and matches the idea's one stage", () => {
+    const f = parseItemQuery({ stage: 'drafted,planning,planned' }).filters;
+    expect(f.ideaStage).toEqual(['drafted', 'planning', 'planned']);
+    expect(f.stage).toBeUndefined();
+    expect(matchesFilters(row({ ideaStage: 'planned' }), f)).toBe(true);
+    expect(matchesFilters(row({ ideaStage: 'building' }), f)).toBe(false);
+  });
+
+  it('derives the word from the shown stage when a row has none', () => {
+    expect(
+      matchesFilters(row({ shownStage: 'submitted', ideaStage: undefined }), {
+        ideaStage: ['drafted'],
+      }),
+    ).toBe(true);
+    expect(
+      matchesFilters(row({ shownStage: 'closed', ideaStage: undefined }), {
+        ideaStage: ['not_pursuing'],
+      }),
+    ).toBe(true);
+  });
+
+  it('passes a row matching either the older stage or the word', () => {
+    expect(
+      matchesFilters(row({ ideaStage: 'released', shownStage: 'shipped' }), {
+        stage: ['backlog'],
+        ideaStage: ['released'],
+      }),
+    ).toBe(true);
   });
 });
 

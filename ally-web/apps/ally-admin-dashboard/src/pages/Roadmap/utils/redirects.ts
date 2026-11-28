@@ -9,8 +9,10 @@ import type { RoadmapRole } from "@types";
 
 export type MovedFrom = "productRoadmap" | "builder";
 
-/** The landing's name, as the banner says it: "Builder is now Roadmap → For you". */
+/** The landing's name, as the banner says it: "Builder is now Roadmap → Needs you". */
 export type MovedLanding =
+  | "needsYou"
+  /** Older router state only: For you became Needs you (US-40). */
   | "forYou"
   | "allIdeas"
   | "idea"
@@ -89,7 +91,7 @@ export const builderTarget = (
   const rest = pathname.replace(/\/+$/, "").split("/builder")[1] ?? "";
   const segment = rest.replace(/^\//, "").split("/")[0] ?? "";
   if (!segment || segment === "decisions") {
-    return { to: `${ROUTES.ROADMAP}?view=for-you`, from: "builder", landed: "forYou" };
+    return { to: `${ROUTES.ROADMAP}?view=needs-you`, from: "builder", landed: "needsYou" };
   }
   if (segment === "settings") {
     return canSeeSettings(role)

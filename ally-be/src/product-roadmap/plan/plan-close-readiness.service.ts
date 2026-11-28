@@ -28,6 +28,7 @@ import {
   PlanCheckService,
 } from './plan-check.service';
 import { PlanReadinessService } from './plan-readiness.service';
+import { PlanReadinessView, planReadinessView } from './plan-panel.util';
 import { PlanSession, PlanSessionStore } from './plan-session.store';
 import { PlanStageService } from './plan-stage.service';
 
@@ -78,7 +79,10 @@ export class PlanCloseReadinessService implements OnModuleInit {
    * The Close plan dialog's list, for whoever may close the plan or work it
    * (an Owner, or the builder already assigned to it).
    */
-  async forItem(userId: number, code: string): Promise<PlanCloseReadiness> {
+  async forItem(
+    userId: number,
+    code: string,
+  ): Promise<PlanCloseReadiness & { readiness: PlanReadinessView }> {
     const item = await this.reader.detail(userId, code);
     if (!item.can.closePlan && !item.can.workPlan && !item.can.reopenPlan) {
       throw new ForbiddenException(
@@ -90,7 +94,12 @@ export class PlanCloseReadinessService implements OnModuleInit {
       ? await this.store.findLinked(ref.builderSessionId)
       : null;
     if (!plan) throw new ConflictException('This idea has no plan yet.');
-    return this.assess(plan);
+    const gate = await this.assess(plan);
+    // US-02: the dialog reads the same readiness object as the plan panel and the PRD tab.
+    return {
+      ...gate,
+      readiness: planReadinessView(gate, plan.plan?.successMeasure),
+    };
   }
 
   /** The open blockers for one plan session. Never calls a model. */

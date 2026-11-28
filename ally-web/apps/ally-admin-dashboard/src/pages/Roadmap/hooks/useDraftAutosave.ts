@@ -23,7 +23,14 @@ export const AUTOSAVE_DELAY_MS = 800;
 /** The server's limit on a draft's text: the one Roadmap v2 idea limit. */
 export const DRAFT_TEXT_MAX = ROADMAP_IDEA_TEXT_MAX;
 
-export type AutosaveState = "idle" | "saving" | "saved" | "device" | "error";
+export type AutosaveState =
+  | "idle"
+  | "saving"
+  | "saved"
+  | "device"
+  | "error"
+  | "conflict"
+  | "forbidden";
 
 interface Options {
   /** The draft's code, or undefined on the New idea page until the first save creates it. */
@@ -46,7 +53,9 @@ interface Options {
  * device, and they go up as soon as the browser is back online.
  *
  * The page's own text always wins over what the server answers: an autosave never moves the
- * caret. A version conflict (another tab) keeps this text and saves it over the other one.
+ * caret. A version conflict (another tab) overwrites NOTHING: saving pauses, both versions are
+ * offered, and the person chooses (`resolveConflict`) [US-09]. A 403 is final: the words stay on
+ * the device, nothing retries, and the page says why [US-10].
  */
 export const useDraftAutosave = ({
   code,
@@ -67,7 +76,11 @@ export const useDraftAutosave = ({
   const [savedAt, setSavedAt] = useState<number | null>(
     server?.savedAt ? new Date(server.savedAt).getTime() : null,
   );
-  const [conflict, setConflict] = useState(false);
+  /** The other tab's draft, while a conflict waits for the person's choice. */
+  const [conflict, setConflict] = useState<RoadmapDraftDetail | null>(null);
+  const conflictRef = useRef<RoadmapDraftDetail | null>(null);
+  const [forbidden, setForbidden] = useState(false);
+  const forbiddenRef = useRef(false);
   const [hydrated, setHydrated] = useState(false);
 
   const versionRef = useRef<number | undefined>(server?.version);
@@ -121,6 +134,8 @@ export const useDraftAutosave = ({
 
   const flush = useCallback(async (): Promise<void> => {
     if (readOnly || !dirty.current) return;
+    // Paused: a conflict waits for a choice, and a 403 never retries.
+    if (conflictRef.current || forbiddenRef.current) return;
     if (inFlight.current) {
       await inFlight.current;
       if (!dirty.current) return;
@@ -139,11 +154,17 @@ export const useDraftAutosave = ({
             return;
           }
           creating.current = true;
-          const draft = await create({
-            text: snapshot.text.slice(0, DRAFT_TEXT_MAX),
-            ...(snapshot.goalId ? { goalId: snapshot.goalId } : {}),
-            captureMode,
-          }).unwrap();
+          let draft: RoadmapDraftDetail;
+          try {
+            draft = await create({
+              text: snapshot.text.slice(0, DRAFT_TEXT_MAX),
+              ...(snapshot.goalId ? { goalId: snapshot.goalId } : {}),
+              captureMode,
+            }).unwrap();
+          } catch (error) {
+            creating.current = false;
+            throw error;
+          }
           versionRef.current = draft.version;
           createdCode.current = draft.code;
           // Words typed while the draft was being made are the newest: keep them, unsynced.
@@ -176,14 +197,19 @@ export const useDraftAutosave = ({
             },
           }).unwrap();
         } catch (error) {
-          const data = (error as { data?: { code?: string } })?.data;
+          const data = (error as { data?: { code?: string; current?: RoadmapDraftDetail } })?.data;
           if (data?.code !== "draft_version_conflict") throw error;
-          // Another tab saved first. This page's words are what the person sees: keep them.
-          setConflict(true);
-          result = await patch({
-            code: current,
-            patch: { text: snapshot.text, goalId: snapshot.goalId },
-          }).unwrap();
+          // Another tab saved first. Overwrite nothing: pause, keep this screen's words (still
+          // dirty, on the device), and let the person choose which version stays.
+          const other = data.current ?? null;
+          if (other) {
+            conflictRef.current = other;
+            setConflict(other);
+            dirty.current = true;
+            setStatus("conflict");
+            return;
+          }
+          throw error;
         }
         versionRef.current = result.version;
         const synced = !dirty.current;
@@ -201,6 +227,13 @@ export const useDraftAutosave = ({
         creating.current = false;
         dirty.current = true;
         failed = true;
+        // A 403 is final: no retry can fix a missing role. The words stay on this device.
+        if ((error as { status?: unknown })?.status === 403) {
+          forbiddenRef.current = true;
+          setForbidden(true);
+          setStatus("forbidden");
+          return;
+        }
         const offline = isOfflineError(error);
         setStatus(offline ? "device" : "error");
         // Offline waits for the browser's "online"; anything else tries again a little later.
@@ -210,6 +243,7 @@ export const useDraftAutosave = ({
     inFlight.current = work;
     await work;
     inFlight.current = null;
+    if (conflictRef.current || forbiddenRef.current) return;
     if (retryIn !== null) scheduleRef.current?.(retryIn);
     else if (!failed && dirty.current && !timer.current) {
       scheduleRef.current?.(AUTOSAVE_DELAY_MS);
@@ -260,6 +294,41 @@ export const useDraftAutosave = ({
     [write],
   );
 
+  /** Settle a version conflict: this screen's words win, or the other tab's do. Never silent. */
+  const resolveConflict = useCallback(
+    (choice: "mine" | "theirs") => {
+      const other = conflictRef.current;
+      if (!other) return;
+      conflictRef.current = null;
+      setConflict(null);
+      versionRef.current = other.version;
+      if (choice === "mine") {
+        dirty.current = true;
+        setStatus("saving");
+        scheduleRef.current?.(0);
+        return;
+      }
+      dirty.current = false;
+      setTextState(other.text);
+      setGoalIdState(other.goal?.id ?? null);
+      setSavedAt(Date.now());
+      setStatus("saved");
+      const stored = currentCode();
+      if (stored) {
+        void deviceSet("drafts", stored, {
+          code: stored,
+          text: other.text,
+          goalId: other.goal?.id ?? null,
+          baseVersion: other.version,
+          updatedAt: Date.now(),
+          synced: true,
+        } satisfies DeviceDraft);
+      }
+    },
+
+    [],
+  );
+
   // Back online: send what the device holds.
   useEffect(() => {
     const onOnline = () => {
@@ -299,6 +368,8 @@ export const useDraftAutosave = ({
     status,
     savedAt,
     conflict,
+    resolveConflict,
+    forbidden,
     hydrated,
     /** Save now (before Check my idea or Submit, so the agent reads what's on screen). */
     flush,

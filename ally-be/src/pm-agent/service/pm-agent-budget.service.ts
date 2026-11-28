@@ -2,14 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { computeServiceCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
+import { PM_UNPRICED_MODEL_USD } from '../constants/pm-agent-pipeline.constants';
 import { istMonthStart } from '../util/ist.util';
 
 /**
  * What the agent has spent this IST calendar month: every `llm_usage` row labelled
  * `pm_agent` (or a finer `pm_agent_*` per-lane label), priced with the shared pricing
  * table. `llm_usage` stores quantities, not money, so pricing happens at read time,
- * exactly as the AI-usage analytics do. Unpriced models count as 0 and mark the figure
- * approximate.
+ * exactly as the AI-usage analytics do. A model the pricing table does not know is counted at
+ * the conservative PM_UNPRICED_MODEL_USD rate (the same one a run reserves at), never as $0, and
+ * marks the figure approximate: switching to an unpriced model used to make spend read as $0
+ * while every run still reserved $5/$25 per million tokens, so the cap silently stopped
+ * capping (US-61). Every model call the agent makes counts: lanes, the critic, the lessons job
+ * and the filing-time re-grade (`pm_agent` rows in `llm_usage`). The roadmap's own duplicate
+ * check at filing is a Roadmap call, labelled with its own task, and is not in this figure.
  */
 @Injectable()
 export class PmAgentBudgetService {
@@ -60,8 +66,16 @@ export class PmAgentBudgetService {
         },
         row.task,
       );
+      if (!priced) {
+        approximate = true;
+        if ((row.service || 'llm') === 'llm') {
+          spentUsd +=
+            (Number(row.prompt) / 1_000_000) * PM_UNPRICED_MODEL_USD.input +
+            (Number(row.completion) / 1_000_000) * PM_UNPRICED_MODEL_USD.output;
+          continue;
+        }
+      }
       spentUsd += costUsd;
-      if (!priced) approximate = true;
     }
     return { spentUsd: Number(spentUsd.toFixed(4)), approximate };
   }

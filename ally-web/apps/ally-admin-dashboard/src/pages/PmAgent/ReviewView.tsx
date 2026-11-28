@@ -18,6 +18,7 @@ import {
 } from "@api";
 import type { PmAgentStateResponse, PmCard, PmReasonChip } from "@types";
 
+import { usePmAgentAccess } from "./access";
 import { ActionBar } from "./ActionBar";
 import { copy } from "./copy";
 import { FeedbackDraft, FeedbackPanel } from "./FeedbackPanel";
@@ -74,6 +75,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [dismissCard] = useDismissPmAgentCardMutation();
   const [fileAnywayCard] = useFileAnywayPmAgentCardMutation();
   const controls = usePmAgentControls();
+  const { canReview, canConfigure } = usePmAgentAccess();
   const online = useOnline();
 
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -262,8 +264,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           }).unwrap(),
         {
           announcement: copy.announce.feedback(card.title),
-          onSuccess: () => {
-            toast.success(reviseNow ? copy.feedbackSentNow : copy.feedbackSent);
+          onSuccess: result => {
+            // Revise now that could not start is told, not hidden: the feedback is saved and
+            // waits for the next run.
+            const refused = (result as { reviseNow?: { started: boolean; message: string } })
+              ?.reviseNow;
+            if (reviseNow && refused && refused.started === false) toast.message(refused.message);
+            else toast.success(reviseNow ? copy.feedbackSentNow : copy.feedbackSent);
             setDrafts(prev => {
               const next = { ...prev };
               delete next[card.id];
@@ -371,6 +378,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         move(-1);
         return;
       }
+      // Deciding needs the Idea role: without it these keys do nothing (the buttons are hidden).
+      if (!canReview && (lower === "u" || lower === "a" || lower === "r" || lower === "f")) return;
       if (lower === "u") {
         const last = lastAccept.current;
         if (last && Date.now() < last.until) {
@@ -385,7 +394,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       else if (lower === "f" && !isNeedsYou(current) && isRecommendation(current)) {
         e.preventDefault();
         toggleFeedback(current);
-      } else if (/^[1-4]$/.test(key) && isQuestion(current) && !actionsDisabled) {
+      } else if (/^[1-4]$/.test(key) && canReview && isQuestion(current) && !actionsDisabled) {
         const n = Number(key) - 1;
         if (current.payload.options[n]) answer(current, { optionIndex: n });
       }
@@ -393,6 +402,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [
+    canReview,
     helpOpen,
     feedbackId,
     focus,
@@ -407,6 +417,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   ]);
 
   if (isFirstRun(state, cards.length) && state) {
+    // Setting the agent up is the Owner's; anyone else sees that, not a form that would 403.
+    if (!canConfigure) {
+      return <p className="text-sm text-typography-700">{copy.readOnlyAgent}</p>;
+    }
     return (
       <SetupPanel
         state={state}
@@ -423,6 +437,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     <StatusBanner
       state={state}
       disabled={actionsDisabled}
+      canConfigure={canConfigure}
       onRunNow={controls.runNow}
       onTurnOn={controls.turnOn}
       onOpenSettings={onOpenSettings}
@@ -472,6 +487,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           <NeedsYouPanel
             card={current}
             disabled={actionsDisabled}
+            readOnly={!canReview}
             onRetry={retry}
             onDismiss={dismiss}
             onFileAnyway={fileAnyway}
@@ -489,14 +505,25 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               onCancel={() => setFeedbackId(null)}
             />
           )}
-          <ActionBar
-            card={current}
-            sticky
-            disabled={actionsDisabled}
-            onAccept={() => accept(current)}
-            onReject={() => reject(current)}
-            onFeedback={() => toggleFeedback(current)}
-          />
+          {canReview ? (
+            <ActionBar
+              card={current}
+              sticky
+              disabled={actionsDisabled}
+              onAccept={() => accept(current)}
+              onReject={() => reject(current)}
+              onFeedback={() => toggleFeedback(current)}
+            />
+          ) : (
+            <p className="text-sm text-typography-600">{copy.readOnlyReview}</p>
+          )}
+        </>
+      ) : !canReview ? (
+        <>
+          {isQuestion(current) && (
+            <h2 className="text-xl font-semibold text-typography-900">{current.payload.title}</h2>
+          )}
+          <p className="text-sm text-typography-600">{copy.readOnlyReview}</p>
         </>
       ) : (
         isQuestion(current) && (
@@ -552,6 +579,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             state={state}
             disabled={actionsDisabled}
             running={controls.running}
+            canConfigure={canConfigure}
             onRunNow={controls.runNow}
           />
         </>

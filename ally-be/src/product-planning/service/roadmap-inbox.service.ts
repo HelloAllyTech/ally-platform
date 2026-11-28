@@ -33,6 +33,12 @@ export interface RoadmapInboxEvent {
   onlyDirect?: boolean;
   /** Never these people (e.g. those @mentioned, who get their own notice). */
   excludeRecipientIds?: number[];
+  /**
+   * Author-only payload keys this notice may show everyone it reaches. Only the DECLINED notice
+   * uses it: its watchers receive the decline reason (owner decision 2026-11-28, which narrows
+   * D10 / [FP-0992] for this one notice). The idea page's `declineReason` is unchanged.
+   */
+  sharedKeys?: string[];
 }
 
 /** One line in the inbox: every notice sharing a group key. */
@@ -50,8 +56,18 @@ export interface RoadmapInboxGroup {
   lastAt: string;
 }
 
-/** Payload keys only the idea's author may read (D10, [FP-0992]). */
+/**
+ * Payload keys only the idea's author may read (D10, [FP-0992]), unless an event names one in
+ * `sharedKeys`: the DECLINED notice's watchers receive the reason (owner decision 2026-11-28).
+ */
 const AUTHOR_ONLY_KEYS = ['reason', 'declineReason'];
+
+/** Builder alerts that go to an idea's builder, not to whoever opened the session (US-34). */
+const BUILDER_ALERTS_FOR_BUILDER: BuilderNotificationKind[] = [
+  BuilderNotificationKind.BUILD_FAILED,
+  BuilderNotificationKind.PRS_OPENED,
+  BuilderNotificationKind.BUILD_COMPLETED,
+];
 
 /**
  * The Roadmap v2 inbox (plans/roadmap-builder-merge §4.8, §5.6): one stream,
@@ -107,7 +123,10 @@ export class RoadmapInboxService {
             payload:
               recipientUserId === facts.authorUserId
                 ? payload
-                : RoadmapInboxService.withoutAuthorOnly(payload),
+                : RoadmapInboxService.withoutAuthorOnly(
+                    payload,
+                    event.sharedKeys,
+                  ),
             groupKey,
           }),
         ),
@@ -193,18 +212,64 @@ export class RoadmapInboxService {
     }
   }
 
-  /** Dual-write from BuilderNotificationService. The original recipient is always kept. */
-  fromBuilderNotification(
+  /**
+   * Dual-write from BuilderNotificationService. The original recipient is kept, except for the
+   * build alerts on an idea's session (US-34): build failed, pull requests opened and build
+   * completed go to the person who can act, the assigned builder (Owners while nobody is
+   * assigned), not to the idea's author, who usually holds only the Idea role.
+   */
+  async fromBuilderNotification(
     session: { id: string; createdBy: number },
     kind: BuilderNotificationKind,
     message: string,
   ): Promise<number[]> {
+    const payload = { source: 'builder', sourceKind: kind, message };
+    if (BUILDER_ALERTS_FOR_BUILDER.includes(kind)) {
+      const target = await this.builderOf(session.id);
+      if (target) {
+        return this.deliver({
+          kind: kindForBuilderNotification(kind),
+          itemId: target.itemId,
+          sessionId: session.id,
+          payload,
+          directRecipientIds: target.recipients,
+          onlyDirect: true,
+        });
+      }
+    }
     return this.deliver({
       kind: kindForBuilderNotification(kind),
       sessionId: session.id,
-      payload: { source: 'builder', sourceKind: kind, message },
+      payload,
       directRecipientIds: [session.createdBy],
     });
+  }
+
+  /**
+   * The idea a session belongs to and who builds it: the assigned builder, or every Owner while
+   * nobody is. Null for a session no idea points at (it keeps Builder's own recipient).
+   */
+  private async builderOf(
+    sessionId: string,
+  ): Promise<{ itemId: string; recipients: number[] } | null> {
+    try {
+      const rows: { id: string; leadUserId: number | null }[] =
+        await this.dataSource.query(
+          `SELECT o.id, s."leadUserId"
+             FROM "roadmap_opportunities" o
+             JOIN "builder_sessions" s ON s.id = o."builderSessionId"
+            WHERE o."builderSessionId" = $1 AND o."deletedAt" IS NULL
+            ORDER BY o."createdAt" ASC LIMIT 1`,
+          [sessionId],
+        );
+      const row = rows?.[0];
+      if (!row) return null;
+      const lead = row.leadUserId == null ? null : Number(row.leadUserId);
+      const recipients = lead ? [lead] : await this.roles.owners();
+      return { itemId: String(row.id), recipients };
+    } catch {
+      return null;
+    }
   }
 
   /** Dual-write from PlanNotificationService. The original recipient is always kept. */
@@ -365,10 +430,12 @@ export class RoadmapInboxService {
 
   static withoutAuthorOnly(
     payload: Record<string, unknown>,
+    sharedKeys: string[] = [],
   ): Record<string, unknown> {
-    if (!AUTHOR_ONLY_KEYS.some((key) => key in payload)) return payload;
+    const hidden = AUTHOR_ONLY_KEYS.filter((key) => !sharedKeys.includes(key));
+    if (!hidden.some((key) => key in payload)) return payload;
     const copy = { ...payload };
-    for (const key of AUTHOR_ONLY_KEYS) delete copy[key];
+    for (const key of hidden) delete copy[key];
     return copy;
   }
 
@@ -424,13 +491,16 @@ export class RoadmapInboxService {
     if (!itemId) return facts;
 
     const [row] = await this.dataSource.query(
-      `SELECT o."createdBy" AS "authorUserId", s."leadUserId" AS "leadUserId",
+      `SELECT CASE WHEN o.source IN ('pm_agent', 'debrief') THEN NULL ELSE o."createdBy" END AS "authorUserId",
+              s."leadUserId" AS "leadUserId",
               s.plan->>'planningStartedBy' AS "plannerUserId"
          FROM "roadmap_opportunities" o
          LEFT JOIN "builder_sessions" s ON s.id = o."builderSessionId"
         WHERE o.id = $1`,
       [itemId],
     );
+    // A PM Agent idea has no human author: the admin who accepted its card is not told, or
+    // set to follow it, as one (US-51).
     facts.authorUserId = row?.authorUserId ?? null;
     facts.leadUserId = row?.leadUserId ?? null;
     facts.plannerUserId =

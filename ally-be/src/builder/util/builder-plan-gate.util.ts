@@ -56,6 +56,18 @@ export function withPlanGate(
   };
 }
 
+/**
+ * True for a gate blocker only a person can clear (US-22): the specialist reviews (a person runs
+ * them and fixes or dismisses each finding), the technical design (a person drafts and approves
+ * it) and answers that differ (the settler chooses). The agent is not given these as work.
+ */
+export function isPersonOnlyBlocker(
+  blocker: Pick<PlanCloseReadiness['blockers'][number], 'kind' | 'text'>,
+): boolean {
+  if (blocker.kind === 'design' || blocker.kind === 'answers') return true;
+  return /\bcheck\b/i.test(blocker.text);
+}
+
 /** The block a plan session's turn carries beside its readiness. Null when nothing is open. */
 export function renderPlanGateBlock(
   readiness: Pick<BuilderPrdReadiness, 'sections'>,
@@ -63,14 +75,28 @@ export function renderPlanGateBlock(
 ): string | null {
   const extras = planGateExtras(readiness, gate);
   if (!extras.length) return null;
+  const personOnly = new Set(
+    (gate?.blockers ?? [])
+      .filter((b) => isPersonOnlyBlocker(b))
+      .map((b) => b.text),
+  );
+  const yours = extras.filter((text) => !personOnly.has(text));
+  const waiting = extras.length - yours.length;
   return [
     '<before_plan_closes>',
-    'Besides the readiness rows above, the Owner’s Close plan dialog lists these as open. ' +
-      'Until every one is resolved, do not tell anyone the PRD or the plan is ready or complete: ' +
-      'say what is left. You can set the success measure with set_success_measure. A person ' +
-      'drafts and approves the technical design from the Design tab, and chooses between ' +
-      'answers that differ: point them to it rather than claiming it is done.',
-    ...extras.map((text) => `- ${text}`),
+    'Besides the readiness rows above, the plan is not ready yet. ' +
+      'Until it is, do not tell anyone the PRD or the plan is ready or complete: say what is left.' +
+      (yours.length
+        ? ' These are yours to clear; you can set the success measure with set_success_measure:'
+        : ''),
+    ...yours.map((text) => `- ${text}`),
+    ...(waiting
+      ? [
+          `${waiting === 1 ? 'One more item waits' : `${waiting} more items wait`} on people ` +
+            '(the reviews, the technical design or answers that differ). They clear those on the ' +
+            'idea page; do not try to clear them yourself.',
+        ]
+      : []),
     '</before_plan_closes>',
   ].join('\n');
 }

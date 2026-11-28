@@ -815,6 +815,21 @@ export class DebriefPmAgentToolsService {
         'the brief needs a problem in your own words (quotes are removed) and at least one acceptance check',
       );
     }
+    // The Roadmap may already have it, from a person or the PM Agent: do not propose it twice
+    // (US-56). The roadmap's own duplicate check; it degrades to "none" if that is down.
+    const goal = await this.pm.handoffGoal();
+    if (goal) {
+      const duplicates = await this.pm.roadmapDuplicates(
+        `${handoff.problem}\n${handoff.expectedEffect}`,
+        goal,
+      );
+      if (duplicates.length) {
+        const first = duplicates[0];
+        refuse(
+          `the Roadmap already has ${first.code ?? 'an idea'} like this${first.reason ? ` (${first.reason})` : ''}; do not hand it over again`,
+        );
+      }
+    }
     return this.storeHandoff(claims, idea, {
       kind: 'builder',
       ...handoff,
@@ -1057,24 +1072,18 @@ export class DebriefPmAgentToolsService {
       agentRunId: claims.agentRunId,
       step: `${handoff.kind}_handoff`,
     });
-    // V2_AUTONOMY A8: Builder and Bug Hunter start on their own; a Builder
-    // pull request still waits for an engineer to merge.
+    // Hand-offs never start on their own (US-59). A Builder or Owner approves in the Debrief
+    // Console: a code change then goes to the Roadmap as an idea for the Owners to review, a
+    // defect becomes a bug report. Nothing is built from here.
     if (handoff.kind === 'builder' || handoff.kind === 'bug_hunter') {
-      const started = await this.pm.autoStartHandoff(idea.id);
       return {
         ok: true,
         idea_id: idea.id,
-        started: started.started,
-        ...(started.started
-          ? {
-              waiting_for:
-                handoff.kind === 'builder'
-                  ? 'nobody: Builder started; its pull request waits for an engineer to merge'
-                  : 'nobody: the bug was filed for Bug Hunter',
-            }
-          : {
-              waiting_for: `a person in the Debrief Console (${started.reason})`,
-            }),
+        started: false,
+        waiting_for:
+          handoff.kind === 'builder'
+            ? 'a Builder or Owner to approve it in the Debrief Console; it is then filed as an idea on the Roadmap for review. No code work starts from here'
+            : 'a Builder or Owner to approve it in the Debrief Console, which files the bug for Bug Hunter',
         ...(typeof handoff.quotesRemoved === 'number'
           ? { quotes_removed: handoff.quotesRemoved }
           : {}),

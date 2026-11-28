@@ -5,21 +5,22 @@ import { motion } from "framer-motion";
 
 import { Tag } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
-import type { RoadmapShownStage, RoadmapSimpleStage } from "@types";
+import type { RoadmapIdeaStage } from "@types";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
 import { trackerModel } from "../utils/copy";
 
 interface TrackerProps {
-  stage: RoadmapShownStage | RoadmapSimpleStage;
+  /** The one stage (US-01); `ideaStageOf(item)` gives it. */
+  stage: RoadmapIdeaStage;
   /** Phone: five thin segments and the stage word, not five labelled steps (§4.17). */
   compact?: boolean;
 }
 
 /**
- * The worded tracker: Submitted · Accepted · Planning · Building · Shipped (D20). A list with text,
- * never dots alone ("Stage 3 of 5: Planning"), so a screen reader hears the same thing the eye sees.
- * Declined replaces the tracker with a single labelled state.
+ * The worded tracker: Drafted · Planning · Planned · Building · Released (US-01, US-03). A list
+ * with text, never dots alone ("Stage 3 of 5: Planned"), so a screen reader hears the same thing the
+ * eye sees. Not pursuing replaces the tracker with a single labelled state; so does Rough idea.
  *
  * Motion: the connector fills left to right and the current dot scales in from 80% (§4.18
  * "Tracker advances"). Reduced motion lands on the same filled state with a fade.
@@ -31,11 +32,12 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false }) => {
 
   if (model.kind === "terminal") {
     return (
-      <p className="m-0" aria-label={copy.trackerLabel}>
-        <Tag type={model.stage === "declined" ? "red" : "gray"} size="sm" className="!m-0">
+      // A div, not a p: the Carbon Tag draws a div, which a paragraph cannot hold.
+      <div className="m-0" role="group" aria-label={copy.trackerLabel}>
+        <Tag type={model.stage === "not_pursuing" ? "red" : "gray"} size="sm" className="!m-0">
           {model.label}
         </Tag>
-      </p>
+      </div>
     );
   }
 

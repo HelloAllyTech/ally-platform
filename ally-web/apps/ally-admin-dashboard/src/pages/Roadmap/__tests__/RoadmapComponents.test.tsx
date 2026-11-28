@@ -145,11 +145,28 @@ describe("controls follow can{} — absent, never greyed out (§4.0 #14)", () =>
     expect(onApprove).toHaveBeenCalled();
   });
 
-  it("locks voting once the idea leaves the Backlog: the count stays, the control goes", () => {
-    wrap(<IdeaVotes item={detail({ vote: true }, { stage: "being_built" })} />);
+  it("locks voting when the server says so: the count stays, the control goes (US-16)", () => {
+    wrap(<IdeaVotes item={detail({ vote: false }, { stage: "backlog" })} />);
     expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
     expect(screen.getByText(en.roadmapV2.row.votes(23))).toBeInTheDocument();
-    expect(screen.getByTitle(en.roadmapV2.row.votesLocked)).toBeInTheDocument();
+    expect(screen.getByTitle(en.roadmapV2.row.votesClosed)).toBeInTheDocument();
+  });
+
+  it("follows the capability, not the legacy stage: open votes on any stage the server allows", () => {
+    wrap(<IdeaVotes item={detail({ vote: true }, { stage: "being_built" })} />);
+    expect(screen.getByRole("button", { name: "vote-button" })).toBeInTheDocument();
+  });
+
+  it("lets a voter take votes back from a declined idea, and nobody else (US-16)", () => {
+    const voted = wrap(
+      <IdeaVotes item={detail({ withdrawVote: true }, { stage: "declined", votedByMe: true })} />,
+    );
+    expect(screen.getByRole("button", { name: "vote-button" })).toBeInTheDocument();
+    voted.unmount();
+    wrap(
+      <IdeaVotes item={detail({ withdrawVote: true }, { stage: "declined", votedByMe: false })} />,
+    );
+    expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
   });
 
   it("gives the idea page the real VoteButton, keyed by the opportunity id", () => {
@@ -177,6 +194,59 @@ describe("controls follow can{} — absent, never greyed out (§4.0 #14)", () =>
       "aria-pressed",
       "false",
     );
+  });
+});
+
+describe("primaryActionFor follows the plan (US-28)", () => {
+  const parts = (over: Record<string, unknown>) => ({
+    stage: "planning" as const,
+    step: "prd" as const,
+    leadUserId: null,
+    prdPercent: 40,
+    openQuestions: 0,
+    designAwaitingApproval: false,
+    planClosed: null,
+    ...over,
+  });
+  const unled = { shownStage: "planning" as const, lead: undefined };
+  const owner = { closePlan: true, workPlan: true, approveDesign: true, pickLead: false };
+
+  it("reads Continue planning, then Approve design, then Plan is ready", () => {
+    expect(primaryActionFor(detail(owner, { ...unled, statusParts: parts({}) as never }))).toBe(
+      "continuePlanning",
+    );
+    expect(
+      primaryActionFor(
+        detail(owner, {
+          ...unled,
+          statusParts: parts({ step: "design", designAwaitingApproval: true }) as never,
+        }),
+      ),
+    ).toBe("approveDesign");
+    expect(
+      primaryActionFor(detail(owner, { ...unled, statusParts: parts({ step: "ready" }) as never })),
+    ).toBe("closePlan");
+  });
+
+  it("never offers Pick a builder before the plan is ready, and only it after", () => {
+    expect(
+      primaryActionFor(
+        detail(
+          { ...owner, closePlan: false, pickLead: true },
+          {
+            ...unled,
+            statusParts: parts({
+              planClosed: { byUserId: 1, at: "2026-11-18T10:00:00Z" },
+            }) as never,
+          },
+        ),
+      ),
+    ).toBe("pickLead");
+  });
+
+  it("labels Plan is ready with the new wording", () => {
+    expect(en.roadmapV2.session.closePlan).toBe("Plan is ready");
+    expect(en.roadmapV2.actions.continuePlanning).toBe("Continue planning");
   });
 });
 
@@ -302,7 +372,7 @@ describe("QueueRow", () => {
     vi.useFakeTimers();
     const onPrefetch = vi.fn();
     renderRow({ onPrefetch });
-    const button = screen.getByRole("button", { name: /Open OPP-388/ });
+    const button = screen.getByRole("button", { name: /Open IDEA-388/ });
     fireEvent.pointerEnter(button, { pointerType: "touch" });
     vi.advanceTimersByTime(200);
     expect(onPrefetch).not.toHaveBeenCalled();
@@ -315,6 +385,19 @@ describe("QueueRow", () => {
   it("on touch, the swipe actions are there, revealed by a swipe", () => {
     renderRow({ touch: true });
     expect(screen.getAllByText(en.roadmapV2.row.markRead).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Tracker markup", () => {
+  it("draws a terminal stage without putting a block inside a paragraph", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { container } = render(<Tracker stage="not_pursuing" />);
+    expect(container.querySelector("p")).toBeNull();
+    expect(screen.getByRole("group", { name: en.roadmapV2.trackerLabel })).toBeInTheDocument();
+    expect(
+      errors.mock.calls.filter(call => String(call[0]).includes("validateDOMNesting")),
+    ).toEqual([]);
+    errors.mockRestore();
   });
 });
 
@@ -426,18 +509,20 @@ describe("QueueList", () => {
     expect(screen.getByRole("button", { name: en.roadmapV2.updatedPill })).toBeInTheDocument();
   });
 
-  it("groups Leading by the five stages: anything with a builder is Building", () => {
+  it("groups Leading by the one stage (US-01), Building first", () => {
     const sections = sectionsFor("leading", {
       rows: [
-        row({ code: "OPP-1", stage: "being_built" }),
-        row({ code: "OPP-2", shownStage: "building", stage: "being_built" }),
-        row({ code: "OPP-3", shownStage: "shipped", stage: "shipped" }),
+        row({ code: "OPP-1", ideaStage: "building" }),
+        row({ code: "OPP-2", shownStage: "building", ideaStage: "building" }),
+        row({ code: "OPP-4", ideaStage: "planned" }),
+        row({ code: "OPP-3", shownStage: "shipped", ideaStage: "released" }),
       ],
-      total: 3,
+      total: 4,
     });
-    expect(sections.map(s => s.key)).toEqual(["being_built", "shipped"]);
+    expect(sections.map(s => s.key)).toEqual(["building", "planned", "released"]);
     expect(sections[0].rows.map(r => r.code)).toEqual(["OPP-1", "OPP-2"]);
     expect(sections[0].label).toBe("Building");
+    expect(sections[1].label).toBe("Planned");
   });
 });
 

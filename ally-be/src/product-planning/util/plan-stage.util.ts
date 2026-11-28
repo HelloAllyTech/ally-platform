@@ -38,7 +38,7 @@ export interface PlanStageFacts {
  * - After release: LAUNCHING until the checklist is done, then MEASURING until
  *   every scheduled outcome review has run, then LEARNED.
  * - Before release: BUILDING once any build exists, READY once the design is
- *   approved, DESIGN once the PRD is ready, PRD once planning has started
+ *   approved and the PRD is ready, DESIGN once the PRD is ready, PRD once planning has started
  *   (or a lead holds it), FILED otherwise.
  */
 export function derivePlanStage(facts: PlanStageFacts): PlanStage {
@@ -52,7 +52,9 @@ export function derivePlanStage(facts: PlanStageFacts): PlanStage {
     return PlanStage.MEASURING;
   }
   if (facts.buildStarted) return PlanStage.BUILDING;
-  if (facts.designApproved) return PlanStage.READY;
+  // US-02: ready means the whole plan is ready. An approved design on a PRD that no longer
+  // reads ready (it changed, or a review found something) is not READY: the PRD comes first.
+  if (facts.designApproved && facts.prdReady) return PlanStage.READY;
   if (facts.prdReady) return PlanStage.DESIGN;
   if (facts.leadUserId || facts.planningStarted === true) return PlanStage.PRD;
   return PlanStage.FILED;
@@ -89,7 +91,10 @@ export type ShownStage =
   | 'closed';
 
 /**
- * The stage the Roadmap shows people: five words, however the plan underneath is going.
+ * SUPERSEDED for display by `IdeaStage` (US-01, 2026-11-28); kept on the wire and for the `stage`
+ * filter's older values, which the deployed bundle still sends.
+ *
+ * The stage the Roadmap showed people: five words, however the plan underneath is going.
  * Draft is private to its author, then Backlog ("To do": filed, and planned by the Owner, with
  * nobody assigned to build it), Being built (an Owner assigned a builder), Shipped ("Released":
  * a person marked it), or Declined. `ShownStage` keeps the finer
@@ -139,6 +144,86 @@ export function simpleStageOf(
   }
 }
 
+/**
+ * US-01 (owner, 2026-11-28): the ONE stage every surface shows, in seven words: Rough idea,
+ * Drafted, Planning, Planned, Building, Released, Not pursuing. Rows, filters, tabs, the idea
+ * page's stepper, empty states, toasts, notifications, the timeline and the PM Agent's Suggested
+ * drafts all read this value; `ShownStage` and `SimpleStage` stay on the wire (the deployed admin
+ * bundle reads them) and keep the finer detail for the status line and the actions.
+ *
+ * - rough_idea: a private draft its author is still writing.
+ * - drafted: submitted, waiting for an Owner's review.
+ * - planning: accepted, and being planned.
+ * - planned: Plan is ready (with or without a builder chosen); no work has started.
+ * - building: real work exists: a Builder agent run, a linked pull request, outside mode, or the
+ *   brief was sent.
+ * - released: a person marked it released.
+ * - not_pursuing: declined, closed or archived.
+ */
+export type IdeaStage =
+  | 'rough_idea'
+  | 'drafted'
+  | 'planning'
+  | 'planned'
+  | 'building'
+  | 'released'
+  | 'not_pursuing';
+
+export const IDEA_STAGES: IdeaStage[] = [
+  'rough_idea',
+  'drafted',
+  'planning',
+  'planned',
+  'building',
+  'released',
+  'not_pursuing',
+];
+
+/** The words for each stage (the admin's copy map says the same; this one is for agents' tools). */
+export const IDEA_STAGE_LABELS: Record<IdeaStage, string> = {
+  rough_idea: 'Rough idea',
+  drafted: 'Drafted',
+  planning: 'Planning',
+  planned: 'Planned',
+  building: 'Building',
+  released: 'Released',
+  not_pursuing: 'Not pursuing',
+};
+
+/**
+ * Pure. The shown stage read as one of the seven words. `statusParts` decides Planning vs
+ * Planned: the plan is ready once an Owner pressed Plan is ready (`planClosed`) or the plan
+ * itself reached its ready step, which is also what lets a build start (US-33). A brief sent to
+ * Claude Code is work, so it reads Building even before a pull request exists.
+ */
+export function ideaStageOf(
+  shown: ShownStage,
+  parts?: ItemStatusParts | null,
+): IdeaStage {
+  switch (shown) {
+    case 'draft':
+      return 'rough_idea';
+    case 'submitted':
+      return 'drafted';
+    case 'accepted':
+      return 'planning';
+    case 'planning': {
+      if (parts?.stage !== 'planning') return 'planning';
+      if (parts.externalBuild) return 'building';
+      return parts.planClosed || parts.step === 'ready'
+        ? 'planned'
+        : 'planning';
+    }
+    case 'building':
+      return 'building';
+    case 'shipped':
+      return 'released';
+    case 'declined':
+    case 'closed':
+      return 'not_pursuing';
+  }
+}
+
 /** The tracker's five steps, in order (§4.9). */
 export const ITEM_TRACKER: ShownStage[] = [
   'submitted',
@@ -182,7 +267,7 @@ export interface ItemStageFacts {
         planningStarted?: boolean;
         closedBy?: number | null;
         closedAt?: string | null;
-        /** Draft readiness: the five checks. */
+        /** Draft readiness: the checks (`DRAFT_CHECK_ORDER`). */
         checksMet?: number;
         checksTotal?: number;
         /** The Owner closed the plan (lifecycle 2026-11-18). */
@@ -263,7 +348,10 @@ export type ItemStatusParts =
   | {
       stage: 'building';
       where: 'here' | 'claude_code';
-      /** How the assigned builder said they build it; null until they say. */
+      /**
+       * How it is being built, read from what happened (US-31): a Builder run is the agent;
+       * otherwise it is outside (chosen, brief sent, or a linked pull request).
+       */
       buildMode: ItemBuildMode | null;
       leadUserId: number | null;
       externalBuild: { byUserId: number; at: string } | null;
@@ -271,8 +359,8 @@ export type ItemStatusParts =
       openPrs: { number: number; ci: ItemCiState }[];
       mergedPrs: number;
       /**
-       * Kept for the P2 contract; always false since P4. A brief sent with no
-       * pull request yet is Planning with `externalBuild` set.
+       * Building outside the Builder agent with no pull request yet (US-32): Outside was chosen
+       * or the brief was sent, and nothing has been opened.
        */
       waitingForPr: boolean;
       releasing: boolean;
@@ -299,6 +387,8 @@ export type ItemStatusParts =
 export interface ItemStage {
   shownStage: ShownStage;
   statusParts: ItemStatusParts;
+  /** The one stage every surface shows (US-01). */
+  ideaStage: IdeaStage;
 }
 
 const PLANNING_STEP: Partial<Record<PlanStage, 'prd' | 'design' | 'ready'>> = {
@@ -324,16 +414,24 @@ const SHIPPED_STEP: Partial<
  * 3. Closed as not pursuing (plan) or archived (legacy stage) → Closed.
  * 4. Released, or the plan says shipped → Shipped.
  * 5. Awaiting the Owner's review → Submitted.
- * 6. Accepted (or never reviewed, which legacy rows are): Building once any
- *    build ran here, or once the brief went to Claude Code AND a pull request
- *    exists for the idea (P4, §4.5b); Planning once planning is under way, or
- *    the brief was sent and no pull request exists yet; Accepted otherwise.
+ * 6. Accepted (or never reviewed, which legacy rows are): Building once real
+ *    work exists (US-32): a build ran here, any pull request is linked (open or
+ *    merged), or the builder works outside the agent (chose Outside, or sent the
+ *    brief); Planning once planning is under way; Accepted otherwise.
  *
  * A legacy idea with no plan session is derived from `opportunity.stage` and
  * any Builder session opened from it. It never writes anything:
  * PlanStageService stays the only writer of the stage mirrors.
  */
 export function deriveItemStage(facts: ItemStageFacts): ItemStage {
+  const stage = deriveShownStage(facts);
+  return {
+    ...stage,
+    ideaStage: ideaStageOf(stage.shownStage, stage.statusParts),
+  };
+}
+
+function deriveShownStage(facts: ItemStageFacts): Omit<ItemStage, 'ideaStage'> {
   const { opportunity, plan } = facts;
   const leadUserId = plan?.leadUserId ?? null;
 
@@ -408,24 +506,29 @@ export function deriveItemStage(facts: ItemStageFacts): ItemStage {
     : !!facts.legacySession?.buildStarted;
   const openPrs = facts.build?.openPrs ?? [];
   const mergedPrs = facts.build?.mergedPrs ?? 0;
-  // Sent to Claude Code counts as building only once its work shows up as a
-  // pull request: until then nothing is being built that anyone can see.
-  const builtElsewhere =
-    !!externalBuild && (openPrs.length > 0 || mergedPrs > 0);
-  if (buildStarted || builtElsewhere) {
+  // US-31/US-32: Building is real work, and the build mode is read from what happened. A run
+  // here is the Builder agent. Outside it, the builder choosing Outside (or sending the brief,
+  // unless they since chose the agent) is work, and so is any linked pull request, open or merged.
+  const storedMode = plan?.buildMode ?? null;
+  const outsideWork =
+    storedMode === 'outside' ||
+    (!!externalBuild && storedMode !== 'builder_agent');
+  const anyPr = openPrs.length > 0 || mergedPrs > 0;
+  if (buildStarted || anyPr || outsideWork) {
     const where = buildStarted ? 'here' : 'claude_code';
     return {
       shownStage: 'building',
       statusParts: {
         stage: 'building',
         where,
-        buildMode: plan?.buildMode ?? null,
+        buildMode: buildStarted ? 'builder_agent' : 'outside',
         leadUserId,
         externalBuild,
         repos: facts.build?.repos ?? [],
         openPrs,
         mergedPrs,
-        waitingForPr: false,
+        // Building outside with no pull request yet ("Brief sent to Claude Code by …").
+        waitingForPr: !buildStarted && !anyPr,
         releasing: facts.build?.releasing ?? false,
         heldReason: facts.build?.heldReason ?? null,
         workLive: facts.build?.workLive ?? false,

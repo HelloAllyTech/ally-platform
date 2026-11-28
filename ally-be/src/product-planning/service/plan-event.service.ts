@@ -21,7 +21,10 @@ export class PlanEventService {
    */
   record(
     input: {
-      sessionId: string;
+      /** Null only with `opportunityId`: an idea with no plan session. */
+      sessionId: string | null;
+      /** The idea it is about; set on review decisions (US-19). */
+      opportunityId?: string | null;
       kind: PlanEventKind;
       actorUserId: number | null;
       detail?: Record<string, unknown> | null;
@@ -34,6 +37,7 @@ export class PlanEventService {
     return repository.save(
       repository.create({
         sessionId: input.sessionId,
+        opportunityId: input.opportunityId ?? null,
         kind: input.kind,
         actorUserId: input.actorUserId,
         detail: input.detail ?? null,

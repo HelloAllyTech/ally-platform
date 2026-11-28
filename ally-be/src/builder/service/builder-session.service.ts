@@ -31,7 +31,6 @@ import {
   BUILDER_ACTIVE_STATUSES,
   BUILDER_ARCHIVABLE_STATUSES,
   BuilderPrdVersionAuthor,
-  BuilderSessionKind,
   BuilderSessionStatus,
 } from '../enum/builder.enum';
 import { BuilderPrdReadiness } from '../type/builder-prd.type';
@@ -600,10 +599,10 @@ export class BuilderSessionService {
       // A plan's PRD reading ready for the first time runs the specialist
       // reviewers it needs (audit 2026-11-19, rec 2). In the background: the
       // turn or save that tipped it is not held up by them.
-      if (
-        next === BuilderSessionStatus.PRD_READY &&
-        session.kind === BuilderSessionKind.PLAN
-      ) {
+      // A Builder interview an idea links to is that idea's plan (US-21); the registry's
+      // reviewer run reads only plans and ideas' linked interviews, so any other build session
+      // is a no-op there.
+      if (next === BuilderSessionStatus.PRD_READY) {
         planGateRegistry.prdReadied(session.id);
       }
     }
@@ -722,6 +721,22 @@ export class BuilderSessionService {
       { archivedAt: null, updatedBy: userId },
     );
     return this.getSession(sessionId);
+  }
+
+  /**
+   * Stop the run a session has in flight, leaving the session itself as it is (Roadmap decline,
+   * US-18: the idea's plan session must survive a decline so it can be reopened). True when a
+   * run was stopped. The DB write always lands; GitHub's cancel is best effort, as in
+   * `cancelRun`. Throws only if the run lookup or the DB write fails.
+   */
+  async stopActiveRun(sessionId: string, userId: number): Promise<boolean> {
+    const run = await this.buildService.findCancellableRun(sessionId);
+    if (!run) return false;
+    await this.buildService.cancelRun(run, userId);
+    this.logger.info(
+      `Builder run ${run.id} of session ${sessionId} stopped by user ${userId}`,
+    );
+    return true;
   }
 
   /**

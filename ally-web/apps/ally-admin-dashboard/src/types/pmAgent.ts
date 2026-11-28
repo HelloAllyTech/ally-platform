@@ -36,7 +36,8 @@ export type PmCardStatus =
   | "answered"
   | "skipped"
   | "expired"
-  | "superseded";
+  | "superseded"
+  | "withdrawn";
 
 /** Derived by the backend for the UI. */
 export type PmAgentRunState =
@@ -143,6 +144,13 @@ export interface PmRoadmapDelivery {
   opportunityId: string;
   code: string | null;
   stage: "new" | "prioritised" | "released" | "archived" | null;
+  /**
+   * The stage the Roadmap shows for the idea (submitted | accepted | planning | building |
+   * shipped | declined | closed). Absent on an older backend.
+   */
+  shownStage?: string | null;
+  /** The one Roadmap stage (US-01): rough_idea … not_pursuing. Absent on an older backend. */
+  ideaStage?: string | null;
   removed: boolean;
 }
 
@@ -153,6 +161,15 @@ export interface PmDelivery {
   costUsd?: number | null;
   roadmap?: PmRoadmapDelivery;
   impact?: PmImpactSummary | null;
+}
+
+/** What the Roadmap idea page reads of the PM Agent card an idea came from. */
+export interface PmIdeaCard {
+  id: string;
+  title: string;
+  status: PmCardStatus;
+  createdAt: string;
+  impact: PmImpactSummary | null;
 }
 
 export interface PmRoadmapDuplicate {
@@ -207,6 +224,8 @@ export interface PmCard {
   needsYou?: PmNeedsYou | null;
   delivery?: PmDelivery | null;
   revisedFromCardId?: string | null;
+  /** Only on a feedback response whose Revise now could not start. */
+  reviseNow?: { started: false; message: string };
   /** Only on `GET /cards/:id`. */
   evidence?: PmEvidence[];
   events?: PmCardEvent[];
@@ -219,7 +238,8 @@ export interface PmSettings {
   runHourIst: number;
   mandate: string;
   pauseAutoBuild: boolean;
-  slackNotify: boolean;
+  /** Ignored by the backend since 2026-11: the Slack notice was never built. */
+  slackNotify?: boolean;
   /** Added in v1.1; absent on an older backend. */
   lessonsEnabled?: boolean;
   lessonsWeekday?: number;
@@ -228,9 +248,23 @@ export interface PmSettings {
 
 export type PmSettingsPatch = Partial<PmSettings>;
 
+/** What a run did, in plain words (the backend builds it). */
+export interface PmRunFunnel {
+  lanes: { lane: string; outcome: string; candidates: number; discarded: number }[];
+  proposed: number;
+  afterChecks: number | null;
+  afterCritic: number | null;
+  created: number;
+  dropped: { reason: string; count: number }[];
+  summary: string;
+}
+
 export interface PmRun {
   id?: string;
   status: string;
+  trigger?: string;
+  stopReasonText?: string | null;
+  funnel?: PmRunFunnel;
   startedAt?: string | null;
   finishedAt?: string | null;
   cardsCreated?: number | null;
@@ -266,6 +300,8 @@ export interface PmRunNowResponse {
   runId?: string;
   started: boolean;
   reason?: string;
+  /** For cooldown and daily_limit: when Run now may be used again (ISO). */
+  retryAt?: string;
 }
 
 export interface PmLessonsRunResponse {

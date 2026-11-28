@@ -1,3 +1,4 @@
+import { normaliseOpportunityCode } from '../util/item-release.util';
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
@@ -250,7 +251,7 @@ export class PlanRoadmapToolsService
   ): Promise<
     { ok: true; idea: Record<string, any> } | { ok: false; error: string }
   > {
-    const wanted = code.trim().toUpperCase();
+    const wanted = normaliseOpportunityCode(code) ?? code.trim().toUpperCase();
     if (!wanted)
       return { ok: false, error: 'Which idea? Give its code, e.g. OPP-0714.' };
     let item;

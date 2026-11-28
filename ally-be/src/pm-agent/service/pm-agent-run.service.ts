@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
@@ -19,6 +19,7 @@ import { PmAgentPipelineStore } from '../pipeline/pm-agent-pipeline.store';
 import { PmRunPipeline } from '../pipeline/pm-run-pipeline';
 import { istDate } from '../util/ist.util';
 import { PmAgentEventsService } from './pm-agent-events.service';
+import { PmAgentNoticeService } from './pm-agent-notice.service';
 import { PmAgentRunTrigger } from './pm-agent-run-trigger';
 
 /**
@@ -40,8 +41,10 @@ export class PmAgentRunService implements PmAgentRunTrigger {
     tools: PmLaneToolsService,
     context: PmAgentContextService,
     events: PmAgentEventsService,
+    @Optional() notices?: PmAgentNoticeService,
   ) {
     this.pipeline = new PmRunPipeline({
+      onCardsCreated: (count) => notices?.cardsWaiting(count),
       store,
       llm,
       toolbox: tools,
@@ -61,7 +64,10 @@ export class PmAgentRunService implements PmAgentRunTrigger {
     });
   }
 
-  async reviseNow(feedbackId: string, userId: number): Promise<void> {
+  async reviseNow(
+    feedbackId: string,
+    userId: number,
+  ): Promise<{ started: boolean; reason?: string }> {
     const result = await this.pipeline.start({
       trigger: PmRunTrigger.REVISION,
       userId,
@@ -73,6 +79,7 @@ export class PmAgentRunService implements PmAgentRunTrigger {
         `[PM_AGENT] Revise-now for ${feedbackId} deferred to the next run: ${result.reason}`,
       );
     }
+    return { started: result.started, reason: result.reason };
   }
 
   /** The scheduled run, awaited (the scheduler holds its lock for the duration). */

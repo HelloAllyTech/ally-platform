@@ -23,9 +23,13 @@ import {
 import { Response } from 'express';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
-import { RequireBuilderOrPlanRead } from '../guard/builder-plan-read.guard';
+import {
+  RequireBuilderOrPlanOwnerWrite,
+  RequireBuilderOrPlanRead,
+} from '../guard/builder-plan-read.guard';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { RequireBuilderOrRoadmapRole } from '../guard/builder-or-roadmap-role.guard';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
@@ -309,7 +313,7 @@ export class BuilderController {
   }
 
   @Patch('sessions/:sessionId/prd')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrPlanOwnerWrite({
     permissions: [PERMISSIONS.EDIT_BUILDER],
   })
   @ApiOperation({
@@ -329,7 +333,7 @@ export class BuilderController {
   }
 
   @Post('sessions/:sessionId/prd/review/findings/:findingId/dismiss')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrPlanOwnerWrite({
     permissions: [PERMISSIONS.EDIT_BUILDER],
   })
   @ApiOperation({
@@ -375,8 +379,9 @@ export class BuilderController {
   }
 
   @Get('repo-maps')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary: 'Repo knowledge packs with their freshness (staleness display)',
@@ -668,8 +673,9 @@ export class BuilderController {
   }
 
   @Get('scoreboard')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary:
@@ -680,8 +686,9 @@ export class BuilderController {
   }
 
   @Get('pipeline-health')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary:
@@ -692,8 +699,9 @@ export class BuilderController {
   }
 
   @Get('exemplars')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({ summary: 'Past builds and how they turned out' })
   listExemplars() {
@@ -701,8 +709,9 @@ export class BuilderController {
   }
 
   @Get('settings')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary: 'The kill switch, concurrency ceiling and defaults',
@@ -732,8 +741,9 @@ export class BuilderController {
   }
 
   @Patch('settings')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({ summary: 'Update Builder settings' })
   async updateSettings(
@@ -846,15 +856,16 @@ export class BuilderController {
       },
       user.id,
     );
-    // Switching Roadmap off is the rollback (Roadmap v2 P6): say plainly that nothing made
-    // on the Roadmap, nor anything the cutover copied, was deleted. Deletion is P7.
+    // The app no longer has a Roadmap switch (US-44), but the flag stays for operators: say
+    // plainly that nothing made on the Roadmap was deleted. The old pages are gone, so off is
+    // not a rollback.
     if (dto.roadmapV2Enabled === false) {
       return {
         ...saved,
         roadmapV2Off: {
           dataKept: true,
           message:
-            'Roadmap is off. Product Roadmap and Builder are back as they were, and everything made on the Roadmap is kept for when it is switched on again.',
+            'Roadmap is off for everyone. Everything made on the Roadmap is kept for when it is switched on again.',
         },
       };
     }

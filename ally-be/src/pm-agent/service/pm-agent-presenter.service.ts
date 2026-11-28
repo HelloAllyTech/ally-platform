@@ -105,6 +105,8 @@ export class PmAgentPresenterService {
           opportunityId: card.roadmapOpportunityId!,
           code: view?.code ?? null,
           stage: view?.stage ?? null,
+          shownStage: view?.shownStage ?? null,
+          ideaStage: view?.ideaStage ?? null,
           removed: view ? view.deleted : false,
         },
       });

@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { DebriefPmAgentService } from '../service/debrief-pm-agent.service';
 import { DebriefBuilderRequesterService } from '../service/debrief-builder-requester.service';
-import { builderProgressStage } from '../util/debrief-builder-progress.util';
 import {
   builderRequesters,
   DEBRIEF_PM_AGENT_REQUESTER,
@@ -30,15 +29,21 @@ const idea = (over: Record<string, any> = {}) => ({
   status: 'proposed',
   change: { route: 'B', ideaKind: 'needs_code' },
   evidence: { handoff: handoff() },
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
   ...over,
 });
 
 /** A PM agent service with only what approveHandoff reaches. */
-function pmService(builder: any, decisions: any) {
-  const query = jest.fn<Promise<any>, [string, any[]?]>(async () => []);
+function pmService(services: Record<string, any>, role = 'builder') {
+  const query = jest.fn<Promise<any>, [string, any[]?]>(async (sql: string) =>
+    sql.includes('roadmap_product_goals') ? [{ name: 'Activation' }] : [],
+  );
   const moduleRef = {
     get: jest.fn((cls: { name: string }) =>
-      cls.name === 'BuilderSessionService' ? builder : decisions,
+      cls.name === 'RoadmapRoleService'
+        ? { roleOf: async () => role }
+        : services[cls.name],
     ),
   };
   const svc = new DebriefPmAgentService(
@@ -56,139 +61,153 @@ function pmService(builder: any, decisions: any) {
   return { svc, query };
 }
 
-describe('autoStartHandoff: hand-offs start on their own (V2_AUTONOMY A8)', () => {
-  function auto(opts: { owner?: number | null; pausedUntil?: Date | null }) {
-    const builder = { createSession: jest.fn(async () => ({ id: SESSION })) };
-    const decisions = { startBackgroundTurn: jest.fn(async () => undefined) };
-    const { svc, query } = pmService(builder, decisions);
-    query.mockImplementation(async (sql: string) => {
-      if (sql.includes('FROM agent_lessons WHERE id')) return [idea()];
-      if (sql.includes('min(u.id)')) return [{ id: opts.owner ?? null }];
-      return [];
-    });
-    Object.defineProperty(svc, 'holds', {
-      value: { pausedUntil: jest.fn(async () => opts.pausedUntil ?? null) },
-    });
-    return { svc, query, builder };
-  }
+const roadmapServices = (over: Record<string, any> = {}) => ({
+  RoadmapOpportunityService: {
+    create: jest.fn(async () => ({ id: 'opp-1', code: 'OPP-0950' })),
+    createBugReport: jest.fn(async () => ({ id: 'bug-1' })),
+  },
+  RoadmapAiService: { findDuplicates: jest.fn(async () => ({ matches: [] })) },
+  RoadmapInboxService: { deliver: jest.fn(async () => [9]) },
+  ...over,
+});
 
-  it('starts Builder with nobody approving; the owner only holds the session', async () => {
-    const { svc, query, builder } = auto({ owner: 3 });
-    expect(await svc.autoStartHandoff(IDEA)).toEqual({
-      started: true,
-      stage: 'builder',
-      id: SESSION,
-    });
-    expect(builder.createSession).toHaveBeenCalledWith(3, expect.anything());
-    const handoffs = query.mock.calls
-      .filter((c: any[]) => c[1]?.[1] === 'handoff')
-      .map((c: any[]) => JSON.parse(c[1][2]));
-    expect(handoffs.pop()).toMatchObject({
-      status: 'filed',
-      decidedBy: null,
-      startedOnItsOwn: true,
-      answerer: 'pm_agent',
-    });
-    const approved = query.mock.calls.find((c: any[]) =>
-      String(c[0]).includes("status = 'approved'"),
-    );
-    expect(approved?.[1]).toEqual([IDEA, null]);
-  });
-
-  it('waits while code changes are paused, or with no owner to hold the session', async () => {
-    const paused = auto({ owner: 3, pausedUntil: new Date('2026-12-01') });
-    expect(await paused.svc.autoStartHandoff(IDEA)).toMatchObject({
-      started: false,
-      reason: expect.stringMatching(/paused until 2026-12-01/),
-    });
-    expect(paused.builder.createSession).not.toHaveBeenCalled();
-    const noOwner = auto({ owner: null });
-    expect(await noOwner.svc.autoStartHandoff(IDEA)).toMatchObject({
-      started: false,
-    });
+describe('hand-offs never start on their own (US-59)', () => {
+  it('the PM agent no longer has an automatic start or an owner of record (US-57)', () => {
+    const { svc } = pmService(roadmapServices());
+    expect((svc as any).autoStartHandoff).toBeUndefined();
+    expect((svc as any).ownerOfRecord).toBeUndefined();
   });
 });
 
-describe('approveHandoff: Hand to Builder', () => {
-  it('opens a session requested for the Debrief PM agent, stores the link, and starts the interview', async () => {
-    const builder = { createSession: jest.fn(async () => ({ id: SESSION })) };
-    const decisions = { startBackgroundTurn: jest.fn(async () => undefined) };
-    const { svc, query } = pmService(builder, decisions);
+describe('approveHandoff: needs-code goes to Roadmap review (US-56, US-11)', () => {
+  it('files an idea from the Debrief door, in review, by the approver, and starts nothing', async () => {
+    const services = roadmapServices();
+    const { svc, query } = pmService(services);
 
-    const out = await svc.approveHandoff(idea(), 7, undefined, 'pm_agent');
+    const out = await svc.approveHandoff(idea(), 7);
 
-    expect(out).toEqual({ stage: 'builder', id: SESSION });
-    expect(builder.createSession).toHaveBeenCalledWith(
+    expect(out).toEqual({ stage: 'roadmap', id: 'opp-1', code: 'OPP-0950' });
+    expect(services.RoadmapOpportunityService.create).toHaveBeenCalledWith(
       7,
       expect.objectContaining({
-        requestedBy: DEBRIEF_PM_AGENT_REQUESTER,
-        requestRef: IDEA,
-        handoffContext: expect.stringContaining('Acceptance checks'),
+        productGoal: 'Activation',
+        description: expect.stringContaining('Acceptance checks'),
       }),
+      expect.objectContaining({ source: 'debrief' }),
     );
-    expect(decisions.startBackgroundTurn).toHaveBeenCalledWith(
-      SESSION,
-      expect.stringContaining('Interview me into a PRD'),
-      7,
+    // In review, with the approver recorded as accepter and the Owners told.
+    const review = query.mock.calls.find((c) =>
+      String(c[0]).includes('"reviewState" = $2'),
+    );
+    expect(review?.[1]).toEqual(['opp-1', 'pending', 7]);
+    expect(services.RoadmapInboxService.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'submitted', itemId: 'opp-1' }),
     );
     const stored = query.mock.calls
-      .filter((c: any[]) => c[1]?.[1] === 'handoff')
-      .map((c: any[]) => JSON.parse(c[1][2]));
-    expect(stored.length).toBeGreaterThan(0);
-    for (const h of stored) {
-      expect(h).toMatchObject({
-        status: 'filed',
-        filedId: SESSION,
-        answerer: 'pm_agent',
-        decidedBy: 7,
-      });
-    }
+      .filter((c) => c[1]?.[1] === 'handoff')
+      .map((c) => JSON.parse(c[1]![2]));
+    expect(stored.pop()).toMatchObject({
+      status: 'filed',
+      filedId: 'opp-1',
+      filedCode: 'OPP-0950',
+      decidedBy: 7,
+    });
   });
 
-  it('defaults to the person answering, and a failed first turn does not fail the hand-off', async () => {
-    const builder = { createSession: jest.fn(async () => ({ id: SESSION })) };
-    const decisions = {
-      startBackgroundTurn: jest.fn(async () => {
-        throw new Error('locked');
-      }),
-    };
-    const { svc, query } = pmService(builder, decisions);
-    await expect(svc.approveHandoff(idea(), 7)).resolves.toEqual({
-      stage: 'builder',
-      id: SESSION,
+  it('does not file a hand-off the Roadmap already has, and says which idea it matches', async () => {
+    const services = roadmapServices({
+      RoadmapAiService: {
+        findDuplicates: jest.fn(async () => ({
+          matches: [{ id: 'opp-9', reason: 'same voice-note tool' }],
+        })),
+      },
     });
-    const last = query.mock.calls
-      .filter((c: any[]) => c[1]?.[1] === 'handoff')
-      .map((c: any[]) => JSON.parse(c[1][2]))
-      .pop();
-    expect(last.answerer).toBe('person');
+    const { svc, query } = pmService(services);
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('roadmap_product_goals')
+        ? [{ name: 'Activation' }]
+        : sql.includes('FROM roadmap_opportunities')
+          ? [{ id: 'opp-9', code: 'OPP-0009' }]
+          : [],
+    );
+
+    const out = await svc.approveHandoff(idea(), 7);
+
+    expect(out).toMatchObject({ stage: 'roadmap_duplicate', code: 'OPP-0009' });
+    expect(services.RoadmapOpportunityService.create).not.toHaveBeenCalled();
+    const stored = query.mock.calls
+      .filter((c) => c[1]?.[1] === 'handoff')
+      .map((c) => JSON.parse(c[1]![2]));
+    expect(stored.pop()).toMatchObject({
+      status: 'duplicate',
+      duplicateOf: { code: 'OPP-0009' },
+    });
+  });
+
+  it('a defect still becomes a bug report, by the approver', async () => {
+    const services = roadmapServices();
+    const { svc } = pmService(services);
+    const defect = idea({
+      change: { route: 'C', ideaKind: 'defect' },
+      evidence: {
+        handoff: handoff({
+          kind: 'bug_hunter',
+          summary: 'Crash on save, 12 runs.',
+        }),
+      },
+    });
+
+    expect(await svc.approveHandoff(defect, 7)).toMatchObject({
+      stage: 'bug_hunter',
+      id: 'bug-1',
+    });
   });
 });
 
-describe('builderProgressStage', () => {
-  it.each([
-    ['INTERVIEWING', [], 'interviewing'],
-    ['PRD_READY', [], 'interviewing'],
-    ['BUILDING', [], 'building'],
-    ['WAITING_FOR_INPUT', [], 'building'],
-    ['BUILDING', [{ state: 'open', merged: false }], 'pr_open'],
-    ['COMPLETED', [{ state: 'open', merged: false }], 'pr_open'],
-    ['COMPLETED', [{ state: 'closed', merged: true }], 'merged'],
-    [
-      'COMPLETED',
-      [
-        { state: 'closed', merged: true },
-        { state: 'open', merged: false },
-      ],
-      'pr_open',
-    ],
-    ['COMPLETED', [{ state: 'closed', merged: false }], 'closed'],
-    ['COMPLETED', [], 'closed'],
-    ['FAILED', [], 'closed'],
-    ['CANCELLED', [], 'closed'],
-    [null, [], 'closed'],
-  ])('%s with %j → %s', (status, prs, stage) => {
-    expect(builderProgressStage(status as any, prs as any)).toBe(stage);
+describe('approving a hand-off needs the Builder or Owner role (US-56)', () => {
+  const approveAs = (role: string) => {
+    const { svc, query } = pmService(roadmapServices(), role);
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM agent_lessons WHERE id')
+        ? [idea()]
+        : sql.includes('roadmap_product_goals')
+          ? [{ name: 'Activation' }]
+          : [],
+    );
+    return svc.approve(IDEA, 7);
+  };
+
+  it.each(['none', 'viewer', 'idea'])('%s is refused', async (role) => {
+    await expect(approveAs(role)).rejects.toThrow(/Builder or Owner role/);
+  });
+
+  it.each(['builder', 'owner'])('%s may approve', async (role) => {
+    await expect(approveAs(role)).resolves.toMatchObject({ stage: 'roadmap' });
+  });
+
+  it('a filing that fails is kept on the hand-off so Needs you shows it (US-58)', async () => {
+    const services = roadmapServices();
+    services.RoadmapOpportunityService.create.mockRejectedValue(
+      new Error('Roadmap is down'),
+    );
+    const { svc, query } = pmService(services);
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM agent_lessons WHERE id')
+        ? [idea()]
+        : sql.includes('roadmap_product_goals')
+          ? [{ name: 'Activation' }]
+          : [],
+    );
+
+    await expect(svc.approve(IDEA, 7)).rejects.toThrow('Roadmap is down');
+
+    const stored = query.mock.calls
+      .filter((c) => c[1]?.[1] === 'handoff')
+      .map((c) => JSON.parse(c[1]![2]));
+    expect(stored.pop()).toMatchObject({
+      status: 'waiting',
+      lastError: { message: 'Roadmap is down' },
+    });
   });
 });
 
@@ -451,102 +470,3 @@ describe('DebriefBuilderRequesterService: the Debrief PM agent answers Builder',
 });
 
 /** The idea card shows Builder's own options and answers in the feed's shape. */
-describe('the idea card answers Builder with its options', () => {
-  const question = {
-    id: 'q1',
-    prompt: 'Should the tool write anything?',
-    kind: 'singleSelect',
-    options: [
-      {
-        id: 'ro',
-        label: 'Read-only',
-        description: 'Safest',
-        recommended: true,
-      },
-      { id: 'rw', label: 'Read and write' },
-    ],
-  };
-  function setup() {
-    const current = {
-      ...idea({ status: 'approved' }),
-      evidence: {
-        handoff: handoff({
-          status: 'filed',
-          filedId: SESSION,
-          answerer: 'person',
-          decidedBy: 7,
-        }),
-      },
-    };
-    const decisions = {
-      pendingInterview: jest.fn(async () => ({
-        questions: [question],
-        brief: false,
-      })),
-      answer: jest.fn(async () => ({ ok: true, outcome: 'turn_started' })),
-    };
-    const query = jest.fn(async (sql: string) =>
-      sql.includes('FROM builder_sessions') ? [{ status: 'INTERVIEWING' }] : [],
-    );
-    const svc = new DebriefBuilderRequesterService(
-      { query } as any,
-      {} as any,
-      { getIdea: jest.fn(async () => current) } as any,
-      {} as any,
-      {} as any,
-      { get: jest.fn(() => decisions) } as any,
-    );
-    return { svc, decisions };
-  }
-
-  it("carries Builder's options, selection and free-text rule in the progress payload", async () => {
-    const { svc } = setup();
-    const view = await svc.progress(IDEA);
-    expect(view.waiting).toEqual({
-      kind: 'question',
-      questionId: 'q1',
-      prompt: question.prompt,
-      options: question.options,
-      selection: 'single',
-      minSelections: null,
-      allowCustom: true,
-      customPlaceholder: 'Your own answer…',
-      reason: null,
-    });
-  });
-
-  it('sends a picked option exactly as the Builder feed does', async () => {
-    const { svc, decisions } = setup();
-    await svc.answerAsPerson(IDEA, 7, 'q1', { selectedOptionIds: ['ro'] });
-    expect(decisions.answer).toHaveBeenCalledWith(
-      `question:${SESSION}:q1`,
-      { selectedOptionIds: ['ro'] },
-      7,
-      { surface: 'session' },
-    );
-  });
-
-  it('sends "Something else" words as the feed does, and the old text form as message', async () => {
-    const { svc, decisions } = setup();
-    await svc.answerAsPerson(IDEA, 7, 'q1', {
-      customValues: ['Read-only, but log it'],
-      message: 'Read-only, but log it',
-    });
-    expect(decisions.answer).toHaveBeenLastCalledWith(
-      `question:${SESSION}:q1`,
-      {
-        customValues: ['Read-only, but log it'],
-        message: 'Read-only, but log it',
-      },
-      7,
-      { surface: 'session' },
-    );
-    await svc.answerAsPerson(IDEA, 7, 'q1', { message: '  Just read  ' });
-    expect(decisions.answer).toHaveBeenLastCalledWith(
-      `question:${SESSION}:q1`,
-      { message: 'Just read' },
-      7,
-      { surface: 'session' },
-    );
-  });
-});

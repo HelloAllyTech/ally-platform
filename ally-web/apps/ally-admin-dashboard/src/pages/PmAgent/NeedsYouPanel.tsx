@@ -9,6 +9,8 @@ import { ROUTES } from "../../constants/common";
 export interface NeedsYouPanelProps {
   card: PmCard;
   disabled?: boolean;
+  /** The reader's role cannot decide on cards: show the reason, not the buttons. */
+  readOnly?: boolean;
   onRetry: (id: string) => void;
   onDismiss: (id: string) => void;
   /** Offered only when the roadmap's duplicate check stopped the card. */
@@ -22,6 +24,7 @@ export interface NeedsYouPanelProps {
 export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   card,
   disabled,
+  readOnly,
   onRetry,
   onDismiss,
   onFileAnyway,
@@ -58,23 +61,27 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2">
-        {canFileAnyway && (
-          <Button size="md" disabled={disabled} onClick={() => onFileAnyway?.(card.id)}>
-            {copy.fileAnyway}
-          </Button>
-        )}
-        {canRetry && !canFileAnyway && (
-          <Button size="md" disabled={disabled} onClick={() => onRetry(card.id)}>
-            {copy.retry}
-          </Button>
-        )}
-        {canDismiss && (
-          <Button kind="ghost" size="md" disabled={disabled} onClick={() => onDismiss(card.id)}>
-            {copy.dismiss}
-          </Button>
-        )}
-      </div>
+      {readOnly ? (
+        <p className="text-sm text-typography-600">{copy.readOnlyReview}</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {canFileAnyway && (
+            <Button size="md" disabled={disabled} onClick={() => onFileAnyway?.(card.id)}>
+              {copy.fileAnyway}
+            </Button>
+          )}
+          {canRetry && !canFileAnyway && (
+            <Button size="md" disabled={disabled} onClick={() => onRetry(card.id)}>
+              {copy.retry}
+            </Button>
+          )}
+          {canDismiss && (
+            <Button kind="ghost" size="md" disabled={disabled} onClick={() => onDismiss(card.id)}>
+              {copy.dismiss}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -6,6 +6,8 @@ import {
   HttpStatus,
   Param,
   Post,
+  Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -19,7 +21,12 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
-import { RoadmapPlanMessageDto } from './plan-gate.dto';
+import {
+  RoadmapPlanMessageDto,
+  RoadmapResolveFindingDto,
+  RoadmapSuccessMeasureDto,
+} from './plan-gate.dto';
+import { PlanPanelService } from './plan-panel.service';
 import { PlanCloseReadinessService } from './plan-close-readiness.service';
 import { PlanTurnService } from './plan-turn.service';
 
@@ -40,6 +47,7 @@ export class RoadmapPlanGateController {
     private readonly settings: PlanSettingsService,
     private readonly readiness: PlanCloseReadinessService,
     private readonly turns: PlanTurnService,
+    private readonly panel: PlanPanelService,
   ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
@@ -70,5 +78,64 @@ export class RoadmapPlanGateController {
   ) {
     await this.settings.assertRoadmapV2();
     return this.turns.send(user.id, code, dto.text, dto.briefResponse);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Get('items/:code/plan-state')
+  @ApiOperation({
+    summary:
+      "The plan panel: checks and findings, the success measure, readiness, the agent's working state and spend",
+  })
+  async planState(@Param('code') code: string, @CurrentUser() user: TokenUser) {
+    await this.settings.assertRoadmapV2();
+    return this.panel.state(user.id, code);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('items/:code/checks/run')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary:
+      'Run the specialist reviews in the background (or one with ?kind=); poll plan-state for progress',
+  })
+  async runChecks(
+    @Param('code') code: string,
+    @CurrentUser() user: TokenUser,
+    @Query('kind') kind?: string,
+  ) {
+    await this.settings.assertRoadmapV2();
+    return this.panel.runChecks(user.id, code, kind);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('items/:code/checks/:kind/findings/:findingId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Fix or Dismiss one review finding, with a reason (recorded)',
+  })
+  async resolveFinding(
+    @Param('code') code: string,
+    @Param('kind') kind: string,
+    @Param('findingId') findingId: string,
+    @Body() dto: RoadmapResolveFindingDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    await this.settings.assertRoadmapV2();
+    return this.panel.resolveFinding(user.id, code, kind, findingId, dto);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Put('items/:code/success-measure')
+  @ApiOperation({
+    summary:
+      'Set the success measure; once frozen a change needs a reason, which is recorded',
+  })
+  async setSuccessMeasure(
+    @Param('code') code: string,
+    @Body() dto: RoadmapSuccessMeasureDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    await this.settings.assertRoadmapV2();
+    return this.panel.setSuccessMeasure(user.id, code, dto.measure, dto.reason);
   }
 }

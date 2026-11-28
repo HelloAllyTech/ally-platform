@@ -1,3 +1,5 @@
+import { IDEA_STAGE_LABELS } from 'src/product-planning/util/plan-stage.util';
+import { displayIdeaCode } from 'src/product-roadmap/util/item-release.util';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { LoggerService } from 'src/logger/logger.service';
@@ -268,7 +270,7 @@ export class ManualChatToolsService {
         name: 'search_roadmap',
         description:
           'Search the roadmap for ideas and work like the one being discussed. Returns code, ' +
-          'title and stage (Draft, Backlog, Being built, Shipped, Declined). Check it before ' +
+          'title and stage (Rough idea, Drafted, Planning, Planned, Building, Released, Not pursuing). Check it before ' +
           'proposing a draft, and when asked whether something is planned.',
         input_schema: {
           type: 'object',
@@ -766,9 +768,9 @@ export class ManualChatToolsService {
       return {
         ok: true,
         items: items.slice(0, MANUAL_CHAT_LIMITS.ROADMAP_ROWS).map((i) => ({
-          code: i.code,
+          code: displayIdeaCode(i.code),
           title: i.title,
-          stage: i.stage,
+          stage: IDEA_STAGE_LABELS[i.ideaStage] ?? i.stage,
           votes: i.votes,
           goal: i.goal?.name ?? null,
           releasedAt: i.releasedAt,

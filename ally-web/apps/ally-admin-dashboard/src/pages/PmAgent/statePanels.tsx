@@ -53,6 +53,8 @@ const Box: React.FC<{
 export interface StatusBannerProps {
   state: PmAgentStateResponse | undefined;
   disabled?: boolean;
+  /** Owners only: Turn on, Run now and Open settings are hidden for anyone else (US-52). */
+  canConfigure?: boolean;
   onRunNow: () => void;
   onTurnOn: () => void;
   onOpenSettings: () => void;
@@ -61,6 +63,7 @@ export interface StatusBannerProps {
 export const StatusBanner: React.FC<StatusBannerProps> = ({
   state,
   disabled,
+  canConfigure = true,
   onRunNow,
   onTurnOn,
   onOpenSettings,
@@ -93,9 +96,11 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
             <span className="font-semibold">{copy.stateDisabled}</span> {copy.stateDisabledBody}
             {reason}
           </p>
-          <Button size="sm" disabled={disabled} onClick={onTurnOn}>
-            {copy.turnOn}
-          </Button>
+          {canConfigure && (
+            <Button size="sm" disabled={disabled} onClick={onTurnOn}>
+              {copy.turnOn}
+            </Button>
+          )}
         </Box>
       );
     case "budget_exhausted":
@@ -105,9 +110,11 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
             <span className="font-semibold">{copy.stateBudget}</span> {copy.stateBudgetBody}
             {reason}
           </p>
-          <Button size="sm" kind="tertiary" onClick={onOpenSettings}>
-            {copy.openSettings}
-          </Button>
+          {canConfigure && (
+            <Button size="sm" kind="tertiary" onClick={onOpenSettings}>
+              {copy.openSettings}
+            </Button>
+          )}
         </Box>
       );
     case "run_failed":
@@ -119,9 +126,11 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
               <span className="text-typography-700"> {state.lastRun.error}</span>
             ) : null}
           </p>
-          <Button size="sm" disabled={disabled} onClick={onRunNow}>
-            {copy.retry}
-          </Button>
+          {canConfigure && (
+            <Button size="sm" disabled={disabled} onClick={onRunNow}>
+              {copy.retry}
+            </Button>
+          )}
         </Box>
       );
     default:
@@ -134,8 +143,9 @@ export const EmptyPanel: React.FC<{
   state: PmAgentStateResponse | undefined;
   disabled?: boolean;
   running?: boolean;
+  canConfigure?: boolean;
   onRunNow: () => void;
-}> = ({ state, disabled, running, onRunNow }) => {
+}> = ({ state, disabled, running, canConfigure = true, onRunNow }) => {
   if (!state) return null;
   const kind = deriveStatusKind(state);
   const next = nextRunLabel(state.nextRunAt);
@@ -157,7 +167,7 @@ export const EmptyPanel: React.FC<{
       <p className="text-base text-typography-900" role="status">
         {message}
       </p>
-      {kind === "none" && (
+      {kind === "none" && canConfigure && (
         <Button kind="tertiary" size="md" disabled={disabled || running} onClick={onRunNow}>
           {copy.runNow}
         </Button>

@@ -13,6 +13,8 @@ import { resolveRouteMeta } from "@routes/routeMeta";
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoadmapPreferencesQuery: () => ({ data: undefined }),
+  // US-40: the Needs you count on the Queue tab.
+  useGetRoadmapNeedsYouQuery: () => ({ data: { count: 2, items: [], agents: [], unread: 0 } }),
   useSetRoadmapPreferencesMutation: () => [vi.fn(), { isLoading: false }],
 }));
 

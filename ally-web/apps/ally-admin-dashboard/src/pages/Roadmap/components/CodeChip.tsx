@@ -6,11 +6,12 @@ import { Link } from "react-router-dom";
 import { useGetRoadmapItemQuery } from "@api";
 import { ROUTES, en } from "@constants";
 
+import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, popVariants, useReducedMotionPreference } from "../../../motion";
-import { stageWord } from "../utils/copy";
+import { ideaStageWord } from "../utils/copy";
 
-/** An idea code written in prose: OPP-388. */
-export const IDEA_CODE_RE = /\bOPP-\d+\b/g;
+/** An idea code written in prose: IDEA-388, or the stored OPP-388 (US-04: both link). */
+export const IDEA_CODE_RE = /\b(?:OPP|IDEA)-\d+\b/g;
 
 /** Split text into plain strings and idea codes, in order. */
 export const splitCodes = (text: string): (string | { code: string })[] => {
@@ -57,7 +58,7 @@ export const CodeChip: React.FC<{ code: string }> = ({ code }) => {
         onFocus={() => setHovered(true)}
         onBlur={leave}
       >
-        {code}
+        {displayCode(code)}
       </Link>
       <AnimatePresence>
         {hovered && data && (
@@ -69,7 +70,7 @@ export const CodeChip: React.FC<{ code: string }> = ({ code }) => {
           >
             <span className="block font-semibold text-typography-primary">{data.title}</span>
             <span className="block text-typography-secondary">
-              {stageWord(data.shownStage)}
+              {ideaStageWord(data)}
               {data.lead?.name ? ` · ${en.roadmapV2.people.leads(data.lead.name)}` : ""}
             </span>
           </motion.span>

@@ -43,6 +43,7 @@ import { RulesTab } from "./room/RulesTab";
 import { PendingAsk, SessionPanel } from "./room/SessionPanel";
 import { Sheet } from "./room/Sheet";
 import { useBuilderLive, useOnline, useRoomLayout } from "./room/useRoomEnvironment";
+import { displayCode } from "../../constants/ideaCode";
 
 const strings = en.builder.room;
 const POLL_MS = 10_000;
@@ -916,7 +917,9 @@ export const BuilderRoom: React.FC = () => {
                 {strings.groups.upNext}
               </p>
               <p className="mt-2 text-xl leading-7">
-                <span className="mr-2 font-mono text-sm text-typography-500">{top.code}</span>
+                <span className="mr-2 font-mono text-sm text-typography-500">
+                  {displayCode(top.code)}
+                </span>
                 {top.title}
               </p>
               {top.assessment && (
@@ -1346,7 +1349,7 @@ export const BuilderRoom: React.FC = () => {
                   <div className="min-w-0">
                     <p className="text-sm">
                       <span className="mr-1.5 font-mono text-xs text-typography-500">
-                        {item.code}
+                        {displayCode(item.code)}
                       </span>
                       {item.title}
                     </p>

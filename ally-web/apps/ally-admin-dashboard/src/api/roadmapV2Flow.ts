@@ -21,7 +21,6 @@ import type {
   RoadmapQuestionAnswers,
   RoadmapReviewRequest,
   RoadmapReviewResult,
-  RoadmapSelfCheck,
   RoadmapSessionAnswers,
   RoadmapSimilarIdea,
   RoadmapSubmitChoice,
@@ -101,6 +100,10 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
               // or reload brings the detail. The counter moves now.
               draft.checksMet = data.checksMet;
               draft.checksTotal = data.checksTotal;
+              if (data.readiness) {
+                draft.readiness = data.readiness;
+                draft.canSubmit = data.readiness.ready;
+              }
             }),
           );
         } catch {
@@ -161,19 +164,6 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       onQueryStarted: (code, api) => writeDraft(code, api),
     }),
 
-    selfCheckRoadmapDraft: builder.mutation<
-      RoadmapDraftDetail,
-      { code: string; fields: RoadmapSelfCheck }
-    >({
-      query: ({ code, fields }) => ({
-        url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_SELF_CHECK(code),
-        method: HttpMethod.PUT,
-        body: fields,
-      }),
-      invalidatesTags: [draftsTag],
-      onQueryStarted: (arg, api) => writeDraft(arg.code, api),
-    }),
-
     getRoadmapDraftSimilar: builder.query<
       { matches: RoadmapSimilarIdea[] },
       { code: string; text: string }
@@ -199,15 +189,42 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       ],
     }),
 
-    // A title is required to submit (#342); `choice` picks what the summary says (audit rec. 6).
+    /** Owner only: raise this draft's assistant allowance so the interview can carry on. */
+    raiseRoadmapDraftIdeaCap: builder.mutation<
+      RoadmapDraftDetail,
+      { code: string; ideaCeilingUsd: number }
+    >({
+      query: ({ code, ideaCeilingUsd }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_IDEA_CAP(code),
+        method: HttpMethod.POST,
+        body: { ideaCeilingUsd },
+      }),
+      invalidatesTags: [draftsTag],
+      onQueryStarted: (arg, api) => writeDraft(arg.code, api),
+    }),
+
+    // The title is what the page previewed (US-08), sent so what is filed is what was shown;
+    // `choice` picks what the summary says (audit rec. 6). `skipAgentCheck` is the Owner's way
+    // past a dead idea agent (US-05).
     submitRoadmapDraft: builder.mutation<
       RoadmapSubmitResult,
-      { code: string; title: string; goalId?: string; choice?: RoadmapSubmitChoice }
+      {
+        code: string;
+        title?: string;
+        goalId?: string;
+        choice?: RoadmapSubmitChoice;
+        skipAgentCheck?: boolean;
+      }
     >({
-      query: ({ code, title, goalId, choice }) => ({
+      query: ({ code, title, goalId, choice, skipAgentCheck }) => ({
         url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_SUBMIT(code),
         method: HttpMethod.POST,
-        body: { title, ...(goalId ? { goalId } : {}), ...(choice ?? {}) },
+        body: {
+          ...(title ? { title } : {}),
+          ...(goalId ? { goalId } : {}),
+          ...(choice ?? {}),
+          ...(skipAgentCheck ? { skipAgentCheck: true } : {}),
+        },
       }),
       // The draft page hands the answer to the idea page itself, after the Submit motion plays
       // (the dashed outline turns solid first), so the swap never cuts it short.
@@ -355,6 +372,39 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, code) => [itemTag(code), listTag],
     }),
 
+    /** US-35: link pull requests by hand (the builder or an Owner). Linking never releases it. */
+    linkRoadmapPrs: builder.mutation<unknown, { code: string; prs: string[] }>({
+      query: ({ code, prs }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.LINKED_PRS(code),
+        method: HttpMethod.POST,
+        body: { prs },
+      }),
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+    }),
+
+    /** US-35: unlink a pull request that isn't the idea's work; it isn't linked again by its code. */
+    unlinkRoadmapPr: builder.mutation<unknown, { code: string; pr: string }>({
+      query: ({ code, pr }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.UNLINK_PR(code),
+        method: HttpMethod.POST,
+        body: { pr },
+      }),
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+    }),
+
+    /** US-39: record what was observed for a released idea's manual success measure. */
+    recordRoadmapOutcome: builder.mutation<
+      RoadmapItemDetail,
+      { code: string; dueDate: string; observed: string }
+    >({
+      query: ({ code, dueDate, observed }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.OUTCOME(code),
+        method: HttpMethod.POST,
+        body: { dueDate, observed },
+      }),
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+    }),
+
     // ── P3b: answers, comments, settling ────────────────────────────────────────────────────────
     getRoadmapSessionAnswers: builder.query<RoadmapSessionAnswers, string>({
       query: sessionId => ({
@@ -470,10 +520,10 @@ export const {
   useRoadmapDraftTurnMutation,
   useReopenRoadmapDraftCheckMutation,
   useSplitRoadmapDraftMutation,
-  useSelfCheckRoadmapDraftMutation,
   useGetRoadmapDraftSimilarQuery,
   useAddRoadmapDraftToMutation,
   useSubmitRoadmapDraftMutation,
+  useRaiseRoadmapDraftIdeaCapMutation,
   useRoadmapDictateMutation,
   useReviewRoadmapItemMutation,
   useReviewRoadmapBatchMutation,
@@ -489,6 +539,9 @@ export const {
   useOpenRoadmapConversationMutation,
   useSetRoadmapBuildModeMutation,
   useMarkRoadmapReleasedMutation,
+  useLinkRoadmapPrsMutation,
+  useUnlinkRoadmapPrMutation,
+  useRecordRoadmapOutcomeMutation,
   useGetRoadmapSessionAnswersQuery,
   usePostRoadmapAnswerMutation,
   usePostRoadmapCommentMutation,

@@ -89,10 +89,32 @@ export enum RoadmapOpportunitySource {
    * only by RoadmapOpportunityService.fileMigratedBuilderSession.
    */
   MIGRATED_BUILDER_SESSION = 'migrated_builder_session',
+  /**
+   * Filed by the Debrief PM agent from a "needs code" hand-off (src/debrief). Lands in review
+   * (`reviewState = 'pending'`) like every other door; never auto-started.
+   */
+  DEBRIEF = 'debrief',
 }
 
 /** The author name the board shows for a `pm_agent` opportunity. */
 export const PM_AGENT_AUTHOR_NAME = 'Product Manager Agent';
+
+/** The author name the board shows for a `debrief` opportunity. */
+export const DEBRIEF_AGENT_AUTHOR_NAME = 'Debrief agent';
+
+/**
+ * Sources whose idea has no human author: an agent filed it and the admin who accepted or
+ * approved it is recorded as `acceptedBy` (US-51), with no author powers.
+ */
+export const AGENT_SOURCES: readonly RoadmapOpportunitySource[] = [
+  RoadmapOpportunitySource.PM_AGENT,
+  RoadmapOpportunitySource.DEBRIEF,
+];
+
+export const agentAuthorName = (source?: string | null): string =>
+  source === RoadmapOpportunitySource.DEBRIEF
+    ? DEBRIEF_AGENT_AUTHOR_NAME
+    : PM_AGENT_AUTHOR_NAME;
 
 /**
  * The Owner's review of a submitted idea (plans/roadmap-builder-merge D10, §2.1a).

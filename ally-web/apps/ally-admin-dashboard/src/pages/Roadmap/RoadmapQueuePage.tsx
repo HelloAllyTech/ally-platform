@@ -25,6 +25,7 @@ import {
   useFilterOptions,
 } from "./components/FilterControls";
 import { IdeaView } from "./components/IdeaView";
+import { NeedsYouAgents } from "./components/NeedsYouAgents";
 import { QueueList } from "./components/QueueList";
 import { QueueSortSelect } from "./components/QueueSortSelect";
 import { QueueTab, QueueTabs } from "./components/QueueTabs";
@@ -41,14 +42,15 @@ import { useQueueTabOrder } from "./hooks/useQueueTabOrder";
 import { useQueueViewSorts } from "./hooks/useQueueViewSorts";
 import { hasReadingPane, useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { isRoadmapEntry, useRoadmapJobTimer } from "./hooks/useRoadmapJobTimer";
+import { useRoadmapNeedsYou } from "./hooks/useRoadmapNeedsYou";
 import { useRoadmapRealtime } from "./hooks/useRoadmapRealtime";
 import { useKeyboardInset } from "./hooks/useVisualViewport";
 import { useRoadmapRole } from "./RoadmapGate";
 import { TriageView } from "./triage/TriageView";
 import { queueKeyAction, stepSelection } from "./utils/keyboard";
-import { ROADMAP_PREF_KEYS, readPref, writePref } from "./utils/prefs";
 import {
   DEFAULT_VIEWS,
+  BEFORE_BUILDING,
   DEFAULT_VIEW_IDS,
   DefaultViewId,
   QueueFilters,
@@ -80,21 +82,12 @@ export const RoadmapQueuePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const state = useMemo(
-    () =>
-      decodeQueueState(searchParams, {
-        view: readPref<string | undefined>(ROADMAP_PREF_KEYS.lastView, undefined),
-      }),
-    [searchParams],
-  );
+  // No view in the URL opens Needs you (US-40).
+  const state = useMemo(() => decodeQueueState(searchParams), [searchParams]);
   const setState = useCallback(
     (next: QueueState, replace = true) => setSearchParams(encodeQueueState(next), { replace }),
     [setSearchParams],
   );
-
-  useEffect(() => {
-    writePref(ROADMAP_PREF_KEYS.lastView, state.view);
-  }, [state.view]);
 
   // ── data ────────────────────────────────────────────────────────────────────────────────────
   // The sort in force: the URL's, else (on a default view) the one this person chose for it, else
@@ -104,11 +97,11 @@ export const RoadmapQueuePage: React.FC = () => {
   const currentSort: RoadmapQueueSort =
     chosenSort ?? defaultSortFor(state.savedViewId ? "saved" : state.view);
   const queryState = useMemo(() => ({ ...state, sort: chosenSort }), [state, chosenSort]);
-  // To do is where an Owner triages: its own list and tools, on a default view only.
+  // Before building is where an Owner triages: its own list and tools, on a default view only.
   const triageMode = state.view === "todo" && !state.savedViewId && !!can.review;
 
   const [cursor, setCursor] = useState<string | undefined>();
-  // To do shows the whole Backlog (the triage list has no pages), the rest a page at a time.
+  // Before building shows every idea in it (the triage list has no pages), the rest a page at a time.
   const baseQuery = useMemo(
     () => ({ ...toItemsQuery(queryState), ...(triageMode ? { limit: "200" } : {}) }),
     [queryState, triageMode],
@@ -119,9 +112,15 @@ export const RoadmapQueuePage: React.FC = () => {
   const { data, currentData, isLoading, isFetching, isError, refetch } =
     useGetRoadmapItemsQuery(query);
 
-  // The To do count on its tab: how many ideas are in the Backlog.
-  const { data: backlog } = useGetRoadmapItemsQuery({ view: "all", stage: "backlog" });
+  // The count on the Before building tab: Drafted, Planning and Planned ideas (US-01).
+  const { data: backlog } = useGetRoadmapItemsQuery({
+    view: "all",
+    stage: BEFORE_BUILDING.join(","),
+  });
   const todoCount = backlog && "total" in backlog ? backlog.total : undefined;
+  // US-40: what waits on you, from the one notice API: the Needs you tab's count and its agent lines.
+  const needsYou = useRoadmapNeedsYou();
+  const needsYouView = state.view === "needs-you" && !state.savedViewId;
 
   const rows = useMemo(() => rowsOfItemsResponse(data), [data]);
   const filterOptions = useFilterOptions(rows, state.view !== "all" && !state.savedViewId);
@@ -163,7 +162,8 @@ export const RoadmapQueuePage: React.FC = () => {
 
   const openIdea = useCallback(
     (code: string) => {
-      const row = state.filters.needsYou ? rows.find(r => r.code === code) : undefined;
+      const row =
+        needsYouView || state.filters.needsYou ? rows.find(r => r.code === code) : undefined;
       if (row?.whyHere?.kind === "agentQuestion") {
         jobs.start("answer_from_notification", { itemId: code, restart: true });
       }
@@ -175,7 +175,7 @@ export const RoadmapQueuePage: React.FC = () => {
         navigate(ROUTES.ROADMAP_IDEA(code));
       }
     },
-    [withPane, setState, state, navigate, rows, jobs],
+    [withPane, setState, state, navigate, rows, jobs, needsYouView],
   );
 
   const closePane = useCallback(() => {
@@ -294,12 +294,12 @@ export const RoadmapQueuePage: React.FC = () => {
         id,
         label: copy.views[id],
         help: copy.viewsHelp[id],
-        badge: id === "todo" ? todoCount : undefined,
+        badge: id === "todo" ? todoCount : id === "needs-you" ? needsYou.count : undefined,
       }),
     );
     saved.views.forEach(view => map.set(view.id, { id: view.id, label: view.name }));
     return map;
-  }, [copy.views, copy.viewsHelp, saved.views, todoCount]);
+  }, [copy.views, copy.viewsHelp, saved.views, todoCount, needsYou.count]);
   const { views: tabIds, canReorder, reorder } = useQueueTabOrder([...tabLookup.keys()]);
   const tabs = tabIds.map(id => tabLookup.get(id)!).filter(Boolean);
   const onSelectTab = (id: string) => {
@@ -411,9 +411,13 @@ export const RoadmapQueuePage: React.FC = () => {
           </motion.span>
         </div>
       )}
+      {needsYouView && <NeedsYouAgents agents={needsYou.agents} />}
       <QueueList
         view="all"
         data={data}
+        emptyText={
+          needsYouView ? (needsYou.agents.length ? "" : copy.empty.needsYouView) : undefined
+        }
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}

@@ -6,6 +6,7 @@ import {
   RoadmapItemsQuery,
   RoadmapItemsResponse,
   RoadmapMeRole,
+  RoadmapNeedsYouSummary,
   RoadmapSearchResponse,
   RoadmapStarResponse,
   RoadmapWatchLevel,
@@ -42,6 +43,30 @@ const itemTag = (code: string) => ({ type: TAG_TYPES.ROADMAP_V2_ITEMS, id: code.
  */
 export const roadmapV2API = baseAPI.injectEndpoints({
   endpoints: builder => ({
+    /**
+     * US-40: what waits on you — ideas (each with why) and agent work that is not an idea yet —
+     * from the Roadmap's one notice API. The badge, the top tab and the Needs-you view read it.
+     * Tagged with the list, so anything that changes an idea refetches it.
+     */
+    getRoadmapNeedsYou: builder.query<RoadmapNeedsYouSummary, void>({
+      query: () => ({
+        url: ApiEndpoints.ROADMAP_V2.NOTIFICATIONS,
+        method: HttpMethod.GET,
+        params: { view: "needs-you" },
+      }),
+      providesTags: [listTag],
+    }),
+
+    /** Mark notices read by id (an agent line in Needs you). */
+    markRoadmapNoticesRead: builder.mutation<{ updated: number }, { ids: string[] }>({
+      query: body => ({
+        url: ApiEndpoints.ROADMAP_V2.NOTIFICATIONS_READ,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: [listTag],
+    }),
+
     /** Succeeds only while `roadmap_v2` is on (404 otherwise): the flag check for the whole area. */
     getRoadmapMeRole: builder.query<RoadmapMeRole, void>({
       query: () => ({ url: ApiEndpoints.ROADMAP_V2.ME_ROLE, method: HttpMethod.GET }),
@@ -203,6 +228,8 @@ export const patchEveryCachedRow = (
 
 export const {
   useGetRoadmapMeRoleQuery,
+  useGetRoadmapNeedsYouQuery,
+  useMarkRoadmapNoticesReadMutation,
   useGetRoadmapItemsQuery,
   useGetRoadmapItemQuery,
   usePrefetch: useRoadmapV2Prefetch,

@@ -24,6 +24,7 @@ import {
   queryForRange,
 } from "./utils/measures";
 import { canSeeMeasures } from "./utils/redirects";
+import { displayCode } from "../../constants/ideaCode";
 
 const t = () => en.roadmapV2Measures;
 
@@ -285,11 +286,13 @@ export const SpendPerIdea: React.FC<{ spend: RoadmapMetrics["spend"] }> = ({ spe
                       to={ROUTES.ROADMAP_IDEA(row.code)}
                       className="text-primary-700 hover:underline"
                     >
-                      <span className="font-mono text-xs">{row.code}</span> {row.title}
+                      <span className="font-mono text-xs">{displayCode(row.code)}</span> {row.title}
                     </Link>
                   ) : (
                     <span className="text-typography-600">
-                      {row.code && <span className="font-mono text-xs">{row.code} </span>}
+                      {row.code && (
+                        <span className="font-mono text-xs">{displayCode(row.code)} </span>
+                      )}
                       {copy.privateDraft}
                     </span>
                   )}

@@ -7,6 +7,7 @@ import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
+import { useTakeOverRoadmapPlanningMutation } from "../../../api/roadmapPlanning";
 import {
   useAskRoadmapOwnerToPlanMutation,
   useReleaseRoadmapPlanningMutation,
@@ -14,6 +15,14 @@ import {
 } from "../../../api/roadmapV2Flow";
 import { haptic } from "../../../motion";
 import { errorMessage } from "../drafts/draftUtils";
+
+const PLANNING_OVER_STAGES: readonly string[] = ["planned", "building", "released", "not_pursuing"];
+const PLANNING_OVER_SHOWN: readonly string[] = ["closed", "building", "shipped", "declined"];
+
+/** Planning is over once the plan is closed, whatever the idea went on to become. */
+export const planningOver = (item: RoadmapItemDetail): boolean =>
+  (!!item.ideaStage && PLANNING_OVER_STAGES.includes(item.ideaStage)) ||
+  PLANNING_OVER_SHOWN.includes(item.shownStage);
 
 /**
  * Who runs the plan interview. It has one holder at a time, so what shows here depends on who
@@ -30,6 +39,7 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
   const [take, takeState] = useTakeRoadmapPlanningMutation();
   const [release, releaseState] = useReleaseRoadmapPlanningMutation();
   const [ask, askState] = useAskRoadmapOwnerToPlanMutation();
+  const [takeOver, takeOverState] = useTakeOverRoadmapPlanningMutation();
   const size = fullWidth ? "lg" : "md";
   const width = fullWidth ? "w-full max-w-none" : "";
 
@@ -50,6 +60,10 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
       </button>
     </Tooltip>
   );
+
+  // Once the plan is closed (Planned, Building, Released, Not pursuing) the interview is over, and a
+  // line saying someone "is running" it would be false: nothing here applies any more.
+  if (planningOver(item)) return null;
 
   // Held by someone else, and nothing here is yours to do with it.
   const heldByOther =
@@ -111,6 +125,29 @@ export const PlanInterviewBar: React.FC<{ item: RoadmapItemDetail; fullWidth?: b
           {byAuthor ? copy.releaseAuthor : copy.release}
         </Button>
         {!fullWidth && help(byAuthor ? copy.releaseAuthorHelp : copy.releaseHelp)}
+      </span>
+    );
+  }
+
+  // US-27: an Owner takes over a plan someone else holds (a holder who went quiet).
+  if (can.takeOverPlanning && item.planHolder) {
+    const over = en.roadmapV2.planPanel;
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span className="text-sm text-typography-secondary">
+          {copy.heldBy(item.planHolder.name)}
+        </span>
+        <Button
+          kind="tertiary"
+          size={size}
+          disabled={takeOverState.isLoading}
+          onClick={() =>
+            run(() => takeOver(item.code).unwrap(), over.takenOver, over.takeOverFailed)
+          }
+        >
+          {over.takeOver}
+        </Button>
+        {!fullWidth && help(over.takeOverHelp)}
       </span>
     );
   }

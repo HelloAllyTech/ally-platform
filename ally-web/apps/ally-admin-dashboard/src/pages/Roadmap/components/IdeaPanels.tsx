@@ -9,12 +9,20 @@ import { en } from "@constants";
 import type { BuilderSessionDetail, RoadmapItemDetail } from "@types";
 
 import { CodeText } from "./CodeChip";
+import {
+  ClosedPrNotice,
+  LinkPrControl,
+  RecordOutcomeForm,
+  UnlinkPrButton,
+} from "./HandoverControls";
 import { ShipActions } from "./ReleaseDialog";
 import { usePlanPrdHandlers } from "./usePlanPrdHandlers";
 import { IdeaAgentFindingsForItem } from "../drafts/IdeaAgentFindings";
+import { PlanPanel, usePlanState } from "../session/PlanPanel";
 import { SimilarLine } from "../triage/TriageSummary";
 import { IdeaPanelTab, shortDate, usd } from "../utils/copy";
 import { outcomeLine } from "../utils/delight";
+import { designPrdReady, prdTabReadiness } from "../utils/planReadiness";
 import { whyRanksLine } from "../utils/whyRanks";
 
 const noopSave = async () => undefined;
@@ -153,16 +161,26 @@ export const PrdPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSess
 }) => {
   const copy = en.roadmapV2.idea;
   const handlers = usePlanPrdHandlers(item.sessionId);
+  // US-02: the tab's verdict is the plan's one readiness answer, not Builder's rubric alone (which
+  // can read ready while the measure, a review or the design is still open).
+  const planReadiness = usePlanState(item).data?.readiness;
   if (!item.sessionId || !session?.prd || !session.readiness) {
     return <p className="text-sm text-typography-secondary">{copy.prdNone}</p>;
   }
-  // The planner (an Owner, or the assigned builder) edits it here while planning; everyone else reads.
-  const works = !!item.can?.workPlan;
+  // The planner who can write through the session (an Owner, or the assigned builder) edits it
+  // here while planning (US-27: `editPrd`); everyone else, an author holding the interview
+  // included, reads it and works the plan through the agent, the checks and the measure.
+  const works = !!item.can?.editPrd;
   return (
     <ErrorBoundary variant="panel">
+      {item.shownStage === "planning" && (
+        <div className="mb-4">
+          <PlanPanel item={item} />
+        </div>
+      )}
       <PrdDocPanel
         prd={session.prd}
-        readiness={session.readiness}
+        readiness={prdTabReadiness(session.readiness, planReadiness)}
         versionNumber={session.prdVersionNumber}
         editable={works}
         lockedReason=""
@@ -182,6 +200,8 @@ export const DesignPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderS
 }) => {
   const copy = en.roadmapV2.idea;
   const state = item.design?.state ?? "none";
+  // US-02: "PRD ready" is the plan readiness's PRD row when the server sends it.
+  const planReadiness = usePlanState(item).data?.readiness;
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm font-medium text-typography-primary">{copy.designStates[state]}</p>
@@ -191,10 +211,10 @@ export const DesignPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderS
             sessionId={item.sessionId}
             design={session.prd?.technicalDesign ?? null}
             designReadiness={session.designReadiness}
-            prdReady={!!session.readiness?.ready}
+            prdReady={designPrdReady(session.readiness?.ready, planReadiness)}
             // Drafting (the planner) and approving (the lead or an Owner); for everyone else the
             // buttons are absent.
-            readOnly={!item.can?.approveDesign && !item.can?.workPlan}
+            readOnly={!item.can?.approveDesign && !item.can?.editPrd}
           />
         </ErrorBoundary>
       ) : (
@@ -214,6 +234,7 @@ export const BuildPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSe
   const ciWords = en.roadmapV2.status.ciWords;
   return (
     <div className="flex flex-col gap-4">
+      <ClosedPrNotice item={item} />
       {/* Absent for Viewers and for an idea with no session: then nothing is said about money. */}
       {item.spend && (
         <div className="flex flex-col gap-0.5">
@@ -248,11 +269,13 @@ export const BuildPanel: React.FC<{ item: RoadmapItemDetail; session?: BuilderSe
                   {pr.state}
                   {pr.ci ? ` · CI ${ciWords[pr.ci] ?? pr.ci}` : ""}
                 </span>
+                <UnlinkPrButton item={item} pr={pr} />
               </li>
             ))}
           </ul>
         </div>
       )}
+      <LinkPrControl item={item} />
       {runs.length > 0 && (
         <div className="flex flex-col gap-1">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-typography-secondary">
@@ -330,6 +353,7 @@ export const ShipPanel: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
           </ul>
         )}
       </div>
+      <RecordOutcomeForm item={item} />
       {outcomeLine(item.outcome?.review) && (
         <div className="flex flex-col gap-1">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-typography-secondary">

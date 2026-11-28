@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
@@ -53,49 +53,6 @@ export class ApproveIdeaDto extends ReasonDto {
   @IsOptional()
   @IsIn(BUILDER_ANSWERERS as unknown as string[])
   answerer?: BuilderAnswerer;
-}
-
-/**
- * Builder's waiting question answered from the idea card: the Builder feed's
- * answer shape (`AnswerBuilderDecisionDto`): option ids, the person's own
- * words, or both. `text` is the older one-line form, read as `message`.
- */
-export class BuilderAnswerDto {
-  @ApiProperty()
-  @IsString()
-  @MaxLength(80)
-  questionId!: string;
-
-  @ApiPropertyOptional({ type: [String], description: 'Picked option ids' })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsString({ each: true })
-  @MaxLength(80, { each: true })
-  selectedOptionIds?: string[];
-
-  @ApiPropertyOptional({
-    type: [String],
-    description: "The person's own words",
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(10)
-  @IsString({ each: true })
-  @MaxLength(4000, { each: true })
-  customValues?: string[];
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(4000)
-  message?: string;
-
-  @ApiPropertyOptional({ description: 'Older form of `message`' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(4000)
-  text?: string;
 }
 
 export class CardCorrectionDto {

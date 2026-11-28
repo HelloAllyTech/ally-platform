@@ -19,7 +19,11 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
-import { RecordExternalBuildDto, SetBuildModeDto } from './roadmap-build.dto';
+import {
+  RecordExternalBuildDto,
+  RecordOutcomeDto,
+  SetBuildModeDto,
+} from './roadmap-build.dto';
 import {
   BuildBriefResponse,
   RoadmapItemBuildService,
@@ -103,5 +107,21 @@ export class RoadmapItemBuildController {
   ): Promise<ItemDetail> {
     await this.settings.assertRoadmapV2();
     return this.build.markReleased(user.id, code);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('items/:code/outcome')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "The builder (or an Owner): record what was observed for a released idea's manual success measure",
+  })
+  async recordOutcome(
+    @Param('code') code: string,
+    @Body() dto: RecordOutcomeDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<ItemDetail> {
+    await this.settings.assertRoadmapV2();
+    return this.build.recordOutcome(user.id, code, dto.dueDate, dto.observed);
   }
 }

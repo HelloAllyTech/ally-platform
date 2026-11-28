@@ -69,13 +69,20 @@ export interface SessionFacts {
   /** The author handed the interview to the Owners. */
   authorPassed?: boolean;
   /** The Owner closed the plan (lifecycle 2026-11-18). */
-  planClosed?: { byUserId?: number; at?: string } | null;
+  planClosed?: {
+    byUserId?: number;
+    at?: string;
+    /** Closed with blockers still open (Plan is ready with a reason). */
+    notReady?: unknown;
+  } | null;
   /** How the assigned builder builds it. */
   buildMode?: { mode?: string; byUserId?: number; at?: string } | null;
   /** Questions whose answers conflict and wait for the settler (P3b). */
   openConflicts?: number;
   totalCostUsd: number;
   budgetUsd: number | null;
+  /** The latest outcome review's verdict (US-39); null before one has run. */
+  outcomeVerdict?: string | null;
 }
 
 export interface OpportunityFacts {
@@ -180,10 +187,19 @@ export function itemStageFacts(input: {
   planning: PlanningFacts;
   prs: PrFact[];
   releases: ReleaseFact[];
+  /** Why the release policy holds this idea's release (US-36), as the held rule; null when not held. */
+  heldReason?: string | null;
+  /** The latest outcome review's verdict (US-39); null before one has run. */
+  outcomeVerdict?: string | null;
 }): ItemStageFacts {
   const { opportunity: o, session } = input;
   const released = o.stage === 'released';
-  const isPlan = session?.kind === 'plan';
+  // US-21: an idea's linked Builder interview (`kind = 'build'`, ideas planned before plan
+  // sessions existed) is its plan, like a plan session: one stage rule, `planClosed` on the
+  // status, Pick a builder after close. Past review it reads as a started plan, the way the
+  // board already showed it (PlanSessionStore.adaptLinkedInterview says the same).
+  const legacyInterview = session?.kind === 'build';
+  const isPlan = session?.kind === 'plan' || legacyInterview;
   const reviewState =
     o.reviewState === 'pending' ||
     o.reviewState === 'accepted' ||
@@ -226,7 +242,9 @@ export function itemStageFacts(input: {
             ...(input.planFacts ?? mirrorPlanFacts(session, released)),
             ...(session.planningStarted !== null
               ? { planningStarted: session.planningStarted }
-              : {}),
+              : legacyInterview && reviewState !== 'pending'
+                ? { planningStarted: true }
+                : {}),
             closedBy: session.closed?.by ?? null,
             closedAt: iso(session.closed?.at),
             planClosed:
@@ -264,14 +282,56 @@ export function itemStageFacts(input: {
         merged.length > 0 &&
         input.releases.length > 0 &&
         input.releases.every((r) => r.state === 'live'),
-      heldReason: null,
+      heldReason: released ? null : (input.heldReason ?? null),
     },
     shipped: {
       liveSince: iso(o.releasedAt) ?? live[live.length - 1] ?? null,
       outcomeReviewAt: reviews?.dueDates?.[doneReviews] ?? null,
-      outcome: null,
+      outcome: outcomeOf(input.outcomeVerdict),
     },
   };
+}
+
+/**
+ * The one outcome record a row shows (US-39), from the latest outcome review: hit is a hit,
+ * partial and miss missed the target, and a review that could not judge (too early, broken
+ * measurement) says neither. Null before any review has run.
+ */
+export function outcomeOf(
+  verdict: string | null | undefined,
+): { hitTarget: boolean | null } | null {
+  if (!verdict) return null;
+  if (verdict === 'hit') return { hitTarget: true };
+  if (verdict === 'miss' || verdict === 'partial') return { hitTarget: false };
+  return { hitTarget: null };
+}
+
+/**
+ * Why a release is held for an idea (US-36), from the release policy's latest decision per
+ * service: held when a service the idea still waits on (a release row not yet live) is held and
+ * the decision names the idea. The first held rule is the reason. Pure.
+ */
+export function heldReasonFor(
+  opportunityId: string,
+  releases: Pick<ReleaseFact, 'service' | 'state'>[],
+  decisions: {
+    service: string | null;
+    decision: string | null;
+    opportunityIds: string[] | null;
+    heldReasons: { rule?: string }[] | null;
+  }[],
+): string | null {
+  const waiting = new Set(
+    releases.filter((r) => r.state !== 'live').map((r) => r.service),
+  );
+  for (const d of decisions) {
+    if (d.decision !== 'held' || !d.service) continue;
+    if (!(d.opportunityIds ?? []).includes(opportunityId)) continue;
+    if (waiting.size && !waiting.has(d.service)) continue;
+    const rule = (d.heldReasons ?? []).find((r) => r?.rule)?.rule;
+    return rule ?? d.service;
+  }
+  return null;
 }
 
 /** When the idea entered the stage it is shown in. */

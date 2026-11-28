@@ -138,6 +138,21 @@ describe('PlanCloseReadinessService', () => {
     ]);
   });
 
+  it('US-02: the Plan is ready dialog gets the same readiness object as the plan panel', async () => {
+    const { service } = gate({ planBlockers: ['Write the problem.'] });
+    const out = await service.forItem(5, 'OPP-1');
+    expect(out.ready).toBe(false);
+    expect(out.readiness).toMatchObject({ subject: 'plan', ready: false });
+    expect(out.readiness.blocker).toMatchObject({ who: 'agent' });
+    expect(out.readiness.items.map((i) => i.id)).toEqual([
+      'prd',
+      'measure',
+      'checks',
+      'design',
+      'answers',
+    ]);
+  });
+
   it('the dialog list is for an Owner or the builder working the plan only', async () => {
     const { service } = gate({ can: {} });
     await expect(service.forItem(5, 'OPP-1')).rejects.toBeInstanceOf(

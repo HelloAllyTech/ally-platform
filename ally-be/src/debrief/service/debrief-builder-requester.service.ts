@@ -13,11 +13,7 @@ import {
   builderRequesters,
   DEBRIEF_PM_AGENT_REQUESTER,
 } from '../../builder/util/builder-requesters.registry';
-import {
-  buildDecisionId,
-  BuilderDecisionOption,
-  questionChoices,
-} from '../../builder/type/builder-decision.type';
+import { buildDecisionId } from '../../builder/type/builder-decision.type';
 import type { BuilderQuestionEvent } from '../../builder/type/builder-sse.type';
 import type { BuilderDecisionService } from '../../builder/service/builder-decision.service';
 import { pmAgentAutonomy } from '../constants/debrief-owner-settings.constants';
@@ -27,8 +23,6 @@ import { stripQuotes } from '../util/debrief-pm-agent-rules.util';
 import {
   BUILDER_ANSWER_CAP_USD,
   BUILDER_ANSWERS_PER_SESSION,
-  BuilderProgressStage,
-  builderProgressStage,
 } from '../util/debrief-builder-progress.util';
 import { DebriefPmAgentService } from './debrief-pm-agent.service';
 import { DebriefPmAgentToolsService } from './debrief-pm-agent-tools.service';
@@ -78,59 +72,11 @@ interface BuilderAnswersResponse {
   error?: string | null;
 }
 
-/** What the idea card shows once an idea is with Builder. */
-export interface BuilderProgressView {
-  sessionId: string;
-  answerer: 'pm_agent' | 'person';
-  stage: BuilderProgressStage;
-  sessionStatus: string | null;
-  /** What Builder waits on a person for, if anything the card can show. */
-  waiting:
-    | {
-        kind: 'question';
-        questionId: string;
-        prompt: string;
-        /** Builder's own options, as its feed and session page show them. */
-        options: BuilderDecisionOption[];
-        /** One option, or several (`minSelections` at least). */
-        selection: 'single' | 'multi';
-        minSelections: number | null;
-        /** The idea card always keeps a "Something else" box (Builder takes words for any question). */
-        allowCustom: boolean;
-        customPlaceholder: string | null;
-        /** The PM agent left it for the person: why. Null in "I'll answer" mode. */
-        reason: string | null;
-      }
-    | { kind: 'brief' }
-    | { kind: 'pm_agent' }
-    | null;
-  answers: PmAgentBuilderAnswer[];
-  pullRequests: Array<{
-    repo: string;
-    number: number;
-    url: string;
-    state: string | null;
-    merged: boolean;
-  }>;
-}
-
 const emptyRecord = (): BuilderRecord => ({
   answers: [],
   escalated: [],
   costUsd: 0,
 });
-
-/** Builder's choices for its waiting question, as its own feed offers them. */
-function ideaCardChoices(q: BuilderQuestionEvent) {
-  const c = questionChoices(q);
-  return {
-    options: c.options,
-    selection: c.selection,
-    minSelections: c.minSelections,
-    allowCustom: c.allowCustom,
-    customPlaceholder: c.customPlaceholder,
-  };
-}
 
 /**
  * "Hand to Builder" (R2-20, plan §11.5): the PM agent as Builder's requester.
@@ -447,123 +393,5 @@ export class DebriefBuilderRequesterService implements OnModuleInit {
         `pm agent builder answers ${err.response?.status ?? 'network'}: ${err.message}`,
       );
     }
-  }
-
-  // --- The idea card ----------------------------------------------------------------
-
-  /** Where a handed-over idea stands in Builder (the idea card's progress line). */
-  async progress(ideaId: string): Promise<BuilderProgressView> {
-    const idea = await this.pm.getIdea(ideaId);
-    const h = idea.evidence?.handoff;
-    if (h?.kind !== 'builder' || h.status !== 'filed' || !h.filedId) {
-      throw new NotFoundException('this idea has not been handed to Builder');
-    }
-    const sessionId: string = h.filedId;
-    const answerer: 'pm_agent' | 'person' =
-      h.answerer === 'pm_agent' ? 'pm_agent' : 'person';
-    const [session] = await this.dataSource.query(
-      `SELECT status FROM builder_sessions WHERE id = $1 AND "deletedAt" IS NULL`,
-      [sessionId],
-    );
-    const prs: Array<{
-      repo: string;
-      prNumber: number;
-      prUrl: string;
-      state: string | null;
-      merged: boolean;
-    }> = await this.dataSource.query(
-      `SELECT repo, "prNumber", "prUrl", state, merged FROM builder_pull_requests
-        WHERE "sessionId" = $1 ORDER BY "createdAt"`,
-      [sessionId],
-    );
-    const status: string | null = session?.status ?? null;
-    const record: BuilderRecord = {
-      ...emptyRecord(),
-      ...(idea.evidence.builder ?? {}),
-    };
-    let waiting: BuilderProgressView['waiting'] = null;
-    if (status === 'INTERVIEWING' || status === 'PRD_READY') {
-      try {
-        const pending = await (
-          await this.decisions()
-        ).pendingInterview(sessionId);
-        const q = pending.questions[0];
-        if (pending.brief) waiting = { kind: 'brief' };
-        else if (q) {
-          const left = record.escalated.find((e) => e.questionId === q.id);
-          waiting =
-            answerer === 'pm_agent' && !left
-              ? { kind: 'pm_agent' }
-              : {
-                  kind: 'question',
-                  questionId: q.id,
-                  prompt: q.prompt,
-                  ...ideaCardChoices(q),
-                  reason: left?.reason ?? null,
-                };
-        }
-      } catch (e) {
-        this.logger.warn(
-          `[pm-agent] could not read Builder session ${sessionId}: ${(e as Error).message}`,
-        );
-      }
-    }
-    return {
-      sessionId,
-      answerer,
-      stage: builderProgressStage(status, prs),
-      sessionStatus: status,
-      waiting,
-      answers: record.answers,
-      pullRequests: prs.map((pr) => ({
-        repo: pr.repo,
-        number: pr.prNumber,
-        url: pr.prUrl,
-        state: pr.state,
-        merged: !!pr.merged,
-      })),
-    };
-  }
-
-  /**
-   * The person answers Builder's question from the idea card ("Send to Builder"):
-   * the same answer, in the same shape, the Builder feed sends, as them.
-   */
-  async answerAsPerson(
-    ideaId: string,
-    userId: number,
-    questionId: string,
-    answer: {
-      selectedOptionIds?: string[];
-      customValues?: string[];
-      message?: string;
-    },
-  ): Promise<{ ok: true }> {
-    const view = await this.progress(ideaId);
-    if (
-      view.waiting?.kind !== 'question' ||
-      view.waiting.questionId !== questionId
-    ) {
-      throw new ConflictException(
-        'Builder has moved on from that question. Open the Builder session to see where it is.',
-      );
-    }
-    await (
-      await this.decisions()
-    ).answer(
-      buildDecisionId('question', view.sessionId, questionId),
-      {
-        ...(answer.selectedOptionIds?.length
-          ? { selectedOptionIds: answer.selectedOptionIds }
-          : {}),
-        ...(answer.customValues?.length
-          ? { customValues: answer.customValues }
-          : {}),
-        ...(answer.message?.trim() ? { message: answer.message.trim() } : {}),
-      },
-      userId,
-      { surface: 'session' },
-    );
-    return { ok: true };
   }
 }

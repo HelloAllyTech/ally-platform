@@ -6,23 +6,23 @@ import { PlanNotificationKind } from '../enum/product-planning.enum';
 import { RoadmapInboxService } from './roadmap-inbox.service';
 
 /**
- * In-app notices for plan authors and leads (see PlanNotification).
+ * Plan notices for plan authors and leads, delivered into the Roadmap's one notice store,
+ * `roadmap_notifications` (US-40), which the Roadmap UI, the Needs-you view and the badge read.
  *
- * Never throws to its caller: a notice failing to save must not undo the take
- * on, the filing or the review it reports. Deduplicated: an unread notice of
- * the same kind for the same plan and person is refreshed, not repeated, which
- * is what keeps it to at most one per plan per person per kind.
+ * It used to write `plan_notifications` too ("shown only inside My ideas"). My ideas went with
+ * the first flow and nothing has read that table since, so the copy stopped (US-40): the table
+ * and `listFor` / `markRead` stay for history only.
+ *
+ * Never throws to its caller: a notice failing to save must not undo the take on, the filing or
+ * the review it reports.
  */
 @Injectable()
 export class PlanNotificationService {
   constructor(
+    /** Legacy `plan_notifications`: read by `listFor` only; no longer written. */
     @InjectRepository(PlanNotification)
     private readonly repository: Repository<PlanNotification>,
-    /**
-     * Roadmap v2's one inbox (plans/roadmap-builder-merge §5.6). Dual-written
-     * beside this table, which stays the one My ideas reads until cutover.
-     * Never throws.
-     */
+    /** The Roadmap's one notice store (plans/roadmap-builder-merge §5.6, US-40). Never throws. */
     @Optional() private readonly inbox?: RoadmapInboxService,
   ) {}
 
@@ -31,27 +31,14 @@ export class PlanNotificationService {
     sessionId: string,
     kind: PlanNotificationKind,
     message: string,
+    /**
+     * `inbox: false` sends nothing, for a notice whose Roadmap counterpart is sent by the action
+     * itself (Mark released sends SHIPPED to everyone who follows the idea, so the launched notice
+     * would repeat it there).
+     */
+    opts: { inbox?: boolean } = {},
   ): Promise<void> {
-    if (!recipientUserId) return;
-    try {
-      const unread = await this.repository.findOne({
-        where: { recipientUserId, sessionId, kind, readAt: IsNull() },
-      });
-      if (unread) {
-        await this.repository.update({ id: unread.id }, { message });
-      } else {
-        await this.repository.save(
-          this.repository.create({
-            recipientUserId,
-            sessionId,
-            kind,
-            message,
-          }),
-        );
-      }
-    } catch {
-      // Best effort by design; see the class comment.
-    }
+    if (!recipientUserId || opts.inbox === false) return;
     await this.inbox?.fromPlanNotification(
       recipientUserId,
       sessionId,

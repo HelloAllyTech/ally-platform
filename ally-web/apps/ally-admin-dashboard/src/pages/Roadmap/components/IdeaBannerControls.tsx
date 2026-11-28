@@ -8,6 +8,7 @@ import { en } from "@constants";
 import { ROADMAP_ITEM_SIZES } from "@types";
 import type { RoadmapItemDetail, RoadmapItemPatch, RoadmapItemSize } from "@types";
 
+import { RemoveBuilderButton } from "./HandoverControls";
 import { RoadmapDropdown } from "./RoadmapDropdown";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { LeadPicker } from "../triage/LeadPicker";
@@ -70,7 +71,7 @@ const ReadField: React.FC<{ label: string; children: React.ReactNode }> = ({ lab
 );
 
 /**
- * What the idea is about, in its banner: Goal, Builder, Planned month and Size, editable by
+ * What the idea is about, in its banner: Goal, Builder, Target month and Size, editable by
  * whoever the server says may change them (`can.editGoal` / `editLead` / `editMonth` /
  * `editSize`), plain text for everyone else, and the Released date once it is live. Saved the
  * moment a choice is made. A builder nobody may change is named in the people line below, not
@@ -156,6 +157,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
           />
         </>
       ) : null}
+      <RemoveBuilderButton item={item} />
 
       {item.can?.editMonth ? (
         <SelectField
@@ -182,6 +184,17 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
       ) : item.size ? (
         <ReadField label={banner.size}>{banner.sizes[item.size] ?? item.size}</ReadField>
       ) : null}
+
+      {item.notAgentChecked && (
+        <Tag
+          type="warm-gray"
+          size="md"
+          className="!m-0"
+          title={en.roadmapV2.review.notAgentCheckedHelp}
+        >
+          {en.roadmapV2.review.notAgentChecked}
+        </Tag>
+      )}
 
       {released && <ReadField label={banner.released}>{released}</ReadField>}
     </div>

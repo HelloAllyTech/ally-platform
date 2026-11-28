@@ -14,7 +14,12 @@ import { BuildModeControl, buildModeOf } from "./BuildModeControl";
 import { ShipActions } from "./ReleaseDialog";
 import { VoteControl } from "./VoteControl";
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
-import { DeclineButton, IdeaFlowAction, hasIdeaFlowAction } from "../triage/ReviewActions";
+import {
+  DeclineButton,
+  IdeaFlowAction,
+  MarkReleasedButton,
+  hasIdeaFlowAction,
+} from "../triage/ReviewActions";
 import { quietLine } from "../utils/copy";
 import { PRIMARY_ACTIONS_BUILT, primaryActionFor } from "../utils/primaryAction";
 
@@ -75,17 +80,23 @@ export const CopyLinkButton: React.FC<{ code: string; compact?: boolean }> = ({
 
 /** The idea's votes: the real VoteButton straight away (one record to load, not one per row). */
 export const IdeaVotes: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
-  // Votes open and close with the stage: you can add and take away votes only while the idea is in
-  // the Backlog. Past it the count stays, and it is locked.
-  const open = item.stage === "backlog";
+  // The server's capability alone decides (US-16): add and take away while `vote` holds; on an idea
+  // nobody will build (`withdrawVote`), only take back votes you hold. Otherwise the count stays.
+  const canAdd = !!item.can?.vote;
+  const canRemove = canAdd || (!!item.can?.withdrawVote && item.votedByMe);
+  const copy = en.roadmapV2.row;
   return (
-    <span title={open ? undefined : en.roadmapV2.row.votesLocked}>
+    <span title={canAdd || canRemove ? undefined : copy.votesClosed}>
       <VoteControl
         id={item.id}
         code={item.code}
         votes={item.votes}
         votedByMe={item.votedByMe}
-        canVote={!!item.can?.vote && open}
+        canVote={canAdd || canRemove}
+        canAdd={canAdd}
+        canRemove={canRemove}
+        lockedReason={copy.votesClosed}
+        withdrawOnlyHint={copy.votesWithdrawOnly}
       />
     </span>
   );
@@ -269,7 +280,11 @@ export const PrimaryAction: React.FC<{
   const action = primaryActionFor(props.item);
   // The Owner's own steps carry Decline already; beside the builder's, an Owner gets it too, up to
   // Released (lifecycle 2026-11-18).
-  const ownerStep = action === "startPlanning" || action === "closePlan" || action === "pickLead";
+  const ownerStep =
+    action === "startPlanning" ||
+    action === "continuePlanning" ||
+    action === "closePlan" ||
+    action === "pickLead";
   const decline =
     !ownerStep && !!props.item.can?.decline && !!props.item.lead ? (
       <DeclineButton item={props.item} fullWidth={props.fullWidth} />
@@ -295,6 +310,24 @@ export const PrimaryAction: React.FC<{
   );
 };
 
+/**
+ * US-32: Mark released stays reachable wherever the server allows it, so beside Build, Merge or
+ * Release it sits as a secondary button rather than waiting for its own turn.
+ */
+const withMarkReleased = (
+  item: RoadmapItemDetail,
+  fullWidth: boolean | undefined,
+  action: React.ReactNode,
+): React.ReactNode =>
+  item.can?.markReleased ? (
+    <div className={`flex flex-wrap items-center gap-2 ${fullWidth ? "w-full" : ""}`}>
+      <MarkReleasedButton item={item} secondary />
+      {action}
+    </div>
+  ) : (
+    action
+  );
+
 const PrimaryActionSlot: React.FC<{
   item: RoadmapItemDetail;
   onApproveDesign: () => void;
@@ -312,22 +345,29 @@ const PrimaryActionSlot: React.FC<{
     switch (action) {
       case "pickLead":
       case "startPlanning":
+      case "continuePlanning":
       case "closePlan":
       case "markReleased":
         // Rendered by IdeaFlowAction above.
         return null;
       case "build":
-        return <BuildMenu item={item} phone={phone} fullWidth={fullWidth} />;
+        return withMarkReleased(
+          item,
+          fullWidth,
+          <BuildMenu item={item} phone={phone} fullWidth={fullWidth} />,
+        );
       case "merge":
       case "release":
-        return (
+        return withMarkReleased(
+          item,
+          fullWidth,
           <ShipActions
             item={item}
             kind={action}
             phone={phone}
             fullWidth={fullWidth}
             onOpenBuild={onOpenDetails ? () => onOpenDetails("build") : undefined}
-          />
+          />,
         );
       default:
         return null;

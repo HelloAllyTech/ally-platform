@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { DataSource, QueryRunner } from 'typeorm';
@@ -25,6 +26,7 @@ import {
   PmAgentSettingsRepository,
 } from '../repository/pm-agent.repositories';
 import { PmAgentEventsService } from '../service/pm-agent-events.service';
+import { PmAgentNoticeService } from '../service/pm-agent-notice.service';
 import { istDate } from '../util/ist.util';
 import { appendLessonEvent, toLessonResponse } from './pm-lesson-admin';
 import { PmLessonsJob, PmLessonsRunSummary } from './pm-lessons-job';
@@ -83,6 +85,7 @@ export class PmAgentLessonsService {
     store: PmLessonsSqlStore,
     llm: PmAgentLlmService,
     context: PmAgentContextService,
+    @Optional() private readonly notices?: PmAgentNoticeService,
   ) {
     const port: PmLlmPort = {
       resolveTarget: (taskId, promptCode, cheap) =>
@@ -147,6 +150,9 @@ export class PmAgentLessonsService {
           `${summary.expired} expired, $${summary.spentUsd}`,
       );
       this.events.stateUpdated();
+      await this.notices
+        ?.lessonsProposed(summary.proposed)
+        .catch(() => undefined);
       return summary;
     } catch (error) {
       this.logger.error(

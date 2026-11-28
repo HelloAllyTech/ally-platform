@@ -700,7 +700,7 @@ describe("Settings › Autonomy, Score and Tests (v2, U4)", () => {
       </MemoryRouter>,
     );
 
-  it("Always asks a person: two locked kinds, then low confidence (on) and new models (off)", () => {
+  it("Always asks a person: three locked kinds (code hand-offs included), then low confidence (on) and new models (off)", () => {
     h.permissions = ["manage:admin:debrief-settings"];
     renderPage("#autonomy");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
@@ -711,10 +711,11 @@ describe("Settings › Autonomy, Score and Tests (v2, U4)", () => {
     expect(rows.map(r => r.querySelector("span span")?.textContent)).toEqual([
       "Crisis lines and support copy",
       "Budget increases",
+      "Code changes and bug reports",
       "Anything the Debrief PM agent is not confident about",
       "New models or providers",
     ]);
-    for (const r of rows.slice(0, 2)) {
+    for (const r of rows.slice(0, 3)) {
       expect(r).toHaveAttribute("data-locked", "true");
       expect(within(r).getByRole("checkbox")).toBeChecked();
       expect(within(r).getByRole("checkbox")).toBeDisabled();
@@ -724,7 +725,7 @@ describe("Settings › Autonomy, Score and Tests (v2, U4)", () => {
     expect(low).not.toBeDisabled();
     const models = screen.getByLabelText(a.askModels.name);
     expect(models).not.toBeChecked();
-    expect(rows[3]).toHaveTextContent("Off: model changes go through the same tests as prompts");
+    expect(rows[4]).toHaveTextContent("Off: model changes go through the same tests as prompts");
     // The old matrix and the judge-agreement block are gone.
     expect(screen.queryByTestId("autonomy-matrix")).toBeNull();
     expect(screen.queryByTestId("autonomy-agreement")).toBeNull();

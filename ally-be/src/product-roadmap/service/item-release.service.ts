@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -20,6 +21,9 @@ import {
   TagRef,
 } from 'src/github/service/github-actions.service';
 import { LoggerService } from 'src/logger/logger.service';
+import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
+import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
+import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import {
   MOBILE_PROMOTE_WORKFLOW,
   NO_RELEASE_SERVICE,
@@ -114,10 +118,12 @@ export interface ItemReleaseReconcileResult {
  *    `behind` / `identical`). Successful means the release workflow's run
  *    concluded `success`; a failed run still burns its tag (the tag is made
  *    before tests and deploy), so a tag alone proves nothing.
- * 4. **Release** an opportunity once every touched service of every merged
- *    pull request is live — however the release was cut — provided one of
- *    them drives release (Builder's own, or linked by hand). A code match
- *    alone never releases: features ship slice by slice under one code.
+ * 4. **Live**: once every touched service of every merged pull request is
+ *    live — however the release was cut — provided one of them drives release
+ *    (Builder's own, or linked by hand), the idea's builder is told it is live
+ *    and asked to mark it Released. Nothing here marks it Released: that is a
+ *    person's click (lifecycle 2026-11-18). A code match alone never counts:
+ *    features ship slice by slice under one code.
  *
  * This replaces `reconcileShippedOpportunities`' reading of
  * `builder_pull_requests.releaseState`, which stayed null whenever Builder's
@@ -139,12 +145,15 @@ export class ItemReleaseService {
     private readonly github: GithubActionsService,
     private readonly configService: AppConfigService,
     private readonly dataSource: DataSource,
+    /** Closed-PR and work-live notices (US-35, US-38). Optional so fixtures without it build. */
+    @Optional() private readonly inbox?: RoadmapInboxService,
+    @Optional() private readonly roles?: RoadmapRoleService,
   ) {}
 
   // ── Entry points ───────────────────────────────────────────────────────────
 
   /**
-   * The full pass: link, resolve, evaluate, release. Every 15 minutes, and
+   * The full pass: link, resolve, evaluate, count what is live (nothing is marked Released). Every 15 minutes, and
    * after a "Built elsewhere" link. Skipped (null) when another pass holds the
    * lock — the scheduler's 5- and 15-minute ticks fire together on the
    * quarter hour, under different scheduler locks.
@@ -191,8 +200,8 @@ export class ItemReleaseService {
 
   /**
    * The quick check, every 5 minutes: re-evaluate waiting rows against the
-   * newest successful releases, so an opportunity shows Released within
-   * minutes of its release workflow finishing. ally-be receives no GitHub
+   * newest successful releases, so an idea shows "live in production" within
+   * minutes of its release workflow finishing (a person then marks it Released). ally-be receives no GitHub
    * webhooks, so "on release completion" is this poll. Costs nothing while
    * nothing waits; a pending row is only compared again once its service's
    * newest release has moved (`checkedRef`).
@@ -211,7 +220,8 @@ export class ItemReleaseService {
 
   /**
    * "Built elsewhere": link pull requests to an opportunity by hand, so work
-   * built outside Builder reaches Released by the same detection.
+   * built outside Builder is tracked to production by the same detection. Linking
+   * never releases the idea: Released is a person's click (Mark released).
    */
   async linkPullRequests(
     userId: number,
@@ -244,6 +254,12 @@ export class ItemReleaseService {
     }
 
     for (const { repo, number } of refs.values()) {
+      // Linking by hand takes back an earlier "not this idea's work" (US-35).
+      await this.dataSource.query(
+        `DELETE FROM "item_link_suppressions"
+          WHERE "opportunityId" = $1 AND lower(repo) = lower($2) AND "prNumber" = $3`,
+        [opportunity.id, repo, number],
+      );
       const pr = await this.github.getPullRequest(repo, number);
       if (!pr) {
         throw new UnprocessableEntityException(
@@ -280,6 +296,44 @@ export class ItemReleaseService {
       ),
     );
 
+    return this.describe(opportunity.id, opportunity.code);
+  }
+
+  /**
+   * "Not this idea's work" (US-35): unlink a pull request linked by its code, by Builder or by
+   * hand. Its link and release rows go, and the automatic passes never link it to this idea
+   * again unless someone links it by hand. Unlinking never releases or un-releases anything.
+   */
+  async unlinkPullRequest(
+    userId: number,
+    code: string,
+    input: string,
+  ): Promise<LinkedPrsResponseDto> {
+    const opportunity = await this.findByCode(code);
+    const ref = parsePullRequestRef(input, this.monorepoFullName());
+    if (!ref) {
+      throw new BadRequestException(
+        `"${input}" is not a pull request. Paste a GitHub pull request link or number.`,
+      );
+    }
+    await this.dataSource.query(
+      `DELETE FROM "item_releases"
+        WHERE "opportunityId" = $1 AND lower(repo) = lower($2) AND "prNumber" = $3`,
+      [opportunity.id, ref.repo, ref.number],
+    );
+    await this.dataSource.query(
+      `DELETE FROM "item_linked_prs"
+        WHERE "opportunityId" = $1 AND lower(repo) = lower($2) AND "prNumber" = $3`,
+      [opportunity.id, ref.repo, ref.number],
+    );
+    await this.dataSource.query(
+      `INSERT INTO "item_link_suppressions" ("opportunityId", repo, "prNumber", "createdBy")
+       VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+      [opportunity.id, ref.repo, ref.number, userId],
+    );
+    this.logger.info(
+      `[ROADMAP-RELEASE] User ${userId} unlinked ${ref.repo}#${ref.number} from ${opportunity.code}.`,
+    );
     return this.describe(opportunity.id, opportunity.code);
   }
 
@@ -488,6 +542,13 @@ export class ItemReleaseService {
       },
     });
     if (!existing) {
+      // US-35: a pull request the builder said is not this idea's work stays unlinked.
+      if (
+        link.source !== ItemLinkSource.MANUAL &&
+        (await this.suppressed(link.opportunityId, link.repo, link.prNumber))
+      ) {
+        return { created: 0, resolved: true };
+      }
       const result = await this.linkRepository
         .createQueryBuilder()
         .insert()
@@ -527,6 +588,12 @@ export class ItemReleaseService {
     if (!existing.prUrl && link.prUrl) patch.prUrl = link.prUrl;
     if (Object.keys(patch).length > 0) {
       await this.linkRepository.update({ id: existing.id }, patch);
+    }
+    if (
+      existing.state === ItemLinkState.OPEN &&
+      patch.state === ItemLinkState.CLOSED
+    ) {
+      await this.tellPrClosed(existing);
     }
     return { created: 0, resolved: Boolean(existing.servicesResolvedAt) };
   }
@@ -587,6 +654,7 @@ export class ItemReleaseService {
             { id: link.id },
             { state: ItemLinkState.CLOSED },
           );
+          await this.tellPrClosed(link);
         }
         return false;
       }
@@ -1025,7 +1093,10 @@ export class ItemReleaseService {
         releases.filter((row) => row.opportunityId === id),
         { externalBuild: externalBuilds.has(id) },
       );
-      if (verdict.shipped) waiting += 1;
+      if (verdict.shipped) {
+        waiting += 1;
+        await this.tellWorkLive(id);
+      }
     }
     return waiting;
   }
@@ -1048,6 +1119,119 @@ export class ItemReleaseService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  private async suppressed(
+    opportunityId: string,
+    repo: string,
+    prNumber: number,
+  ): Promise<boolean> {
+    const rows: unknown[] = await this.dataSource.query(
+      `SELECT 1 FROM "item_link_suppressions"
+        WHERE "opportunityId" = $1 AND lower(repo) = lower($2) AND "prNumber" = $3
+        LIMIT 1`,
+      [opportunityId, repo, prNumber],
+    );
+    return Array.isArray(rows) && rows.length > 0;
+  }
+
+  /**
+   * Who acts on an idea's release: its assigned builder, or every Owner while nobody is
+   * assigned. Null when the idea is not in flight (released, archived, declined) or gone.
+   */
+  private async actorsFor(
+    opportunityId: string,
+  ): Promise<{ code: string; recipients: number[] } | null> {
+    const rows: {
+      code: string;
+      leadUserId: number | null;
+      stage: string;
+      reviewState: string | null;
+    }[] = await this.dataSource.query(
+      `SELECT o.code, o.stage, o."reviewState", s."leadUserId"
+         FROM "roadmap_opportunities" o
+         LEFT JOIN "builder_sessions" s ON s.id = o."builderSessionId"
+        WHERE o.id = $1 AND o."deletedAt" IS NULL`,
+      [opportunityId],
+    );
+    const row = rows?.[0];
+    if (!row) return null;
+    if (
+      !CANDIDATE_STAGES.includes(row.stage as RoadmapOpportunityStage) ||
+      row.reviewState === 'declined'
+    ) {
+      return null;
+    }
+    const lead = row.leadUserId == null ? null : Number(row.leadUserId);
+    const recipients = lead ? [lead] : ((await this.roles?.owners()) ?? []);
+    return { code: String(row.code), recipients };
+  }
+
+  /**
+   * US-35: a linked pull request was closed without merging. The idea page shows it; its
+   * builder (Owners while nobody is assigned) is told once, so nothing drops back unexplained.
+   * Never throws.
+   */
+  private async tellPrClosed(
+    link: Pick<ItemLinkedPr, 'opportunityId' | 'repo' | 'prNumber' | 'prUrl'>,
+  ): Promise<void> {
+    if (!this.inbox) return;
+    try {
+      const who = await this.actorsFor(link.opportunityId);
+      if (!who?.recipients.length) return;
+      await this.inbox.deliver({
+        kind: RoadmapNotificationKind.ACTIVITY,
+        itemId: link.opportunityId,
+        payload: {
+          code: who.code,
+          event: 'pr_closed',
+          repo: link.repo,
+          prNumber: link.prNumber,
+          ...(link.prUrl ? { url: link.prUrl } : {}),
+        },
+        directRecipientIds: who.recipients,
+        onlyDirect: true,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `[ROADMAP-RELEASE] Closed-PR notice failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  /**
+   * US-38: all of an idea's merged work is live in production. Its builder (Owners while nobody
+   * is assigned) is told once, to mark it Released; the Needs you row says the same until they do.
+   * Never throws.
+   */
+  private async tellWorkLive(opportunityId: string): Promise<void> {
+    if (!this.inbox) return;
+    try {
+      const told: unknown[] = await this.dataSource.query(
+        `SELECT 1 FROM "roadmap_notifications"
+          WHERE "itemId" = $1 AND kind = $2 AND payload->>'event' = 'work_live'
+          LIMIT 1`,
+        [opportunityId, RoadmapNotificationKind.DECISION_NEEDED],
+      );
+      if (Array.isArray(told) && told.length) return;
+      const who = await this.actorsFor(opportunityId);
+      if (!who?.recipients.length) return;
+      await this.inbox.deliver({
+        kind: RoadmapNotificationKind.DECISION_NEEDED,
+        itemId: opportunityId,
+        payload: { code: who.code, event: 'work_live' },
+        directRecipientIds: who.recipients,
+        onlyDirect: true,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `[ROADMAP-RELEASE] Work-live notice failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
 
   /** The linked pull requests and their release rows, for a response. */
   async describe(

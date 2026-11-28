@@ -1,10 +1,10 @@
 import { en } from "@constants";
 import type {
+  RoadmapIdeaStage,
   RoadmapItemDetail,
   RoadmapItemRow,
   RoadmapPersonRef,
   RoadmapShownStage,
-  RoadmapSimpleStage,
   RoadmapStatusParts,
   RoadmapTimelineEntry,
   RoadmapWhyHere,
@@ -39,51 +39,77 @@ export const usd = (value: number | null | undefined): string => {
   return n >= 100 || Number.isInteger(n) ? `$${Math.round(n)}` : `$${n.toFixed(2)}`;
 };
 
-export const stageWord = (stage: RoadmapShownStage | string | undefined): string =>
+/**
+ * The one stage an idea is shown in (US-01): the server's `ideaStage`. Older servers (and a few
+ * lighter payloads such as Similar ideas) omit it, so it is derived here from `shownStage` and the
+ * status line with the same rule as the server's `ideaStageOf`. This is the ONE place the
+ * Roadmap's finer stages become a stage word.
+ */
+export const ideaStageOf = (item: {
+  ideaStage?: RoadmapIdeaStage | null;
+  shownStage?: RoadmapShownStage | string | null;
+  statusParts?: RoadmapStatusParts | Record<string, unknown> | null;
+}): RoadmapIdeaStage => {
+  if (item.ideaStage) return item.ideaStage;
+  const parts = item.statusParts as RoadmapStatusParts | undefined;
+  switch (item.shownStage) {
+    case "draft":
+      return "rough_idea";
+    case "submitted":
+      return "drafted";
+    case "planning":
+      if (parts && parts.stage === "planning") {
+        if (parts.externalBuild) return "building";
+        if (parts.planClosed || parts.step === "ready") return "planned";
+      }
+      return "planning";
+    case "building":
+      return "building";
+    case "shipped":
+      return "released";
+    case "declined":
+    case "closed":
+      return "not_pursuing";
+    default:
+      return "planning";
+  }
+};
+
+/** The stage word for a stage id (US-01). Empty for an unknown value. */
+export const stageWord = (stage: RoadmapIdeaStage | string | null | undefined): string =>
   (stage && t().stages[stage]) || "";
 
-/** The tracker's steps: three, because the Roadmap shows five stages in all. Draft comes before them; Declined replaces them. */
-export const TRACKER_STEPS: RoadmapSimpleStage[] = ["backlog", "being_built", "shipped"];
+/** The stage word for an idea. */
+export const ideaStageWord = (item: Parameters<typeof ideaStageOf>[0]): string =>
+  stageWord(ideaStageOf(item));
+
+/**
+ * The stepper's steps (US-01, US-03): Drafted · Planning · Planned · Building · Released. A Rough
+ * idea (private draft) comes before them and Not pursuing replaces them.
+ */
+export const TRACKER_STEPS: RoadmapIdeaStage[] = [
+  "drafted",
+  "planning",
+  "planned",
+  "building",
+  "released",
+];
 
 export interface TrackerStep {
-  stage: RoadmapSimpleStage;
+  stage: RoadmapIdeaStage;
   label: string;
   state: "done" | "current" | "todo";
 }
 
 export type TrackerModel =
   | { kind: "steps"; steps: TrackerStep[]; currentIndex: number }
-  | { kind: "terminal"; stage: RoadmapSimpleStage; label: string };
+  | { kind: "terminal"; stage: RoadmapIdeaStage; label: string };
 
-/**
- * A finer stage read as the simple stage it falls in (an idea's own `stage` is better when known:
- * an accepted or planning idea is To do until an Owner assigns a builder, Building after).
- */
-export const simpleStageOfShown = (
-  stage: RoadmapShownStage | RoadmapSimpleStage,
-  hasLead = false,
-): RoadmapSimpleStage => {
-  switch (stage) {
-    case "submitted":
-      return "backlog";
-    case "accepted":
-    case "planning":
-      return hasLead ? "being_built" : "backlog";
-    case "building":
-      return "being_built";
-    case "closed":
-      return "declined";
-    default:
-      return stage;
+export const trackerModel = (stage: RoadmapIdeaStage): TrackerModel => {
+  if (stage === "not_pursuing" || stage === "rough_idea") {
+    return { kind: "terminal", stage, label: stageWord(stage) };
   }
-};
-
-export const trackerModel = (stage: RoadmapShownStage | RoadmapSimpleStage): TrackerModel => {
-  const simple = simpleStageOfShown(stage);
-  if (simple === "declined" || simple === "draft") {
-    return { kind: "terminal", stage: simple, label: stageWord(simple) };
-  }
-  const currentIndex = TRACKER_STEPS.indexOf(simple);
+  const currentIndex = TRACKER_STEPS.indexOf(stage);
   return {
     kind: "steps",
     currentIndex,
@@ -125,7 +151,7 @@ export const statusLine = (
 ): string => {
   const s = t().status;
   const parts = item.statusParts;
-  if (!isParts(parts)) return stageWord(item.shownStage);
+  if (!isParts(parts)) return ideaStageWord(item);
   const people = item.people;
   const join = (...bits: (string | null | undefined | false)[]) =>
     bits.filter((b): b is string => typeof b === "string" && b.length > 0).join(" · ");
@@ -216,7 +242,7 @@ export const statusLine = (
     case "closed":
       return parts.reason === "not_pursuing" ? s.notPursuing : s.archived;
     default:
-      return stageWord(item.shownStage);
+      return ideaStageWord(item);
   }
 };
 
@@ -235,6 +261,20 @@ export const whyHereLine = (why: RoadmapWhyHere | undefined, now: number = Date.
       return why.by?.name ? w.mention(why.by.name) : "";
     case "decision":
       return w.decisions[why.decision] ?? "";
+    case "alert":
+      // US-40: something you were told that waits on you, until you open the idea.
+      switch (why.alert) {
+        case "workStopped":
+          return w.alerts.workStopped;
+        case "reopened":
+          return w.alerts.reopened;
+        case "planTakenOver":
+          return w.alerts.planTakenOver(why.by?.name ?? "");
+        case "agentStopped":
+          return w.alerts.agentStopped;
+        default:
+          return "";
+      }
     case "awaitingReview":
       return w.waitingDays(daysSince(why.since, now));
     case "needsLead":
@@ -333,6 +373,8 @@ export const timelineLabel = (entry: RoadmapTimelineEntry): string | null => {
     case "reviewed":
       if (d.decision === "decline") return w.declined(who);
       if (d.decision === "reopen") return w.reopened(who);
+      // US-19: an undo is its own entry, never "Accepted by".
+      if (d.decision === "undo") return w.undone(who);
       return w.accepted(who);
     case "planning_started":
       return w.planningStarted(who);
@@ -346,6 +388,10 @@ export const timelineLabel = (entry: RoadmapTimelineEntry): string | null => {
       return w.planReopened(who);
     case "lead_assigned": {
       const from = personName(d.from);
+      // US-29: an Owner took the builder off it.
+      if (d.removed === true) {
+        return from ? w.builderRemoved(who, from) : null;
+      }
       const to = personName(d.to) ?? t().idea.unknownPerson;
       return from ? w.builderChanged(who, from, to) : w.builderAssigned(who, to);
     }

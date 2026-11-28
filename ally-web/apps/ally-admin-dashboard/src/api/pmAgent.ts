@@ -6,6 +6,7 @@ import {
   PmCardsResponse,
   PmFeedbackInput,
   PmHealth,
+  PmIdeaCard,
   PmLesson,
   PmLessonsRunResponse,
   PmMemoryFact,
@@ -44,6 +45,11 @@ export const pmAgentAPI = baseAPI.injectEndpoints({
         params: { status: (arg && arg.status) || PM_REVIEW_STATUSES },
       }),
       providesTags: [TAG_TYPES.PM_AGENT_CARDS],
+    }),
+
+    /** The PM Agent card behind a Roadmap idea, with its impact verdict (null for other ideas). */
+    getPmAgentIdeaCard: builder.query<{ card: PmIdeaCard | null }, string>({
+      query: code => ({ url: ApiEndpoints.PM_AGENT.IDEA_CARD(code), method: HttpMethod.GET }),
     }),
 
     getPmAgentCard: builder.query<PmCard, string>({
@@ -209,6 +215,7 @@ export const pmAgentAPI = baseAPI.injectEndpoints({
 
 export const {
   useGetPmAgentFeedStateQuery,
+  useGetPmAgentIdeaCardQuery,
   useGetPmAgentCardsQuery,
   useGetPmAgentCardQuery,
   useAcceptPmAgentCardMutation,

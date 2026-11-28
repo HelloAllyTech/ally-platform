@@ -1,5 +1,10 @@
 import { ROADMAP_READINESS_CRITERIA } from '../constants/product-roadmap.constants';
 import { isSingleIdeaEffort } from '../util/roadmap-quality.util';
+import {
+  buildReadiness,
+  Readiness,
+  ReadinessItem,
+} from '../util/roadmap-readiness.util';
 import type { PlanIdeaState } from 'src/product-planning/type/plan-record.type';
 
 /**
@@ -20,7 +25,11 @@ export const DRAFT_CHECK_ORDER = [
 ] as const;
 export type DraftCheckId = (typeof DRAFT_CHECK_ORDER)[number];
 
-/** "Fill it in yourself" (§4.13): one short field per check. */
+/**
+ * "Fill it in yourself" (§4.13), retired: the app no longer offers it and `PUT drafts/:code/self-check`
+ * answers 410. Kept only so a draft that already carries a `selfCheck` still files with its five
+ * lines (`composeDescription`) and the 410 route's DTO still parses. Nothing writes it any more.
+ */
 export const SELF_CHECK_FIELDS: Record<
   'who' | 'pain' | 'why' | 'goal' | 'outcome',
   { check: DraftCheckId; label: string }
@@ -32,9 +41,6 @@ export const SELF_CHECK_FIELDS: Record<
   outcome: { check: 'outcome', label: "How we'd know it worked" },
 };
 export const SELF_CHECK_FIELD_MAX = 200;
-
-/** Two failed copilot turns in a row offer Fill it in yourself (§4.13). */
-export const SELF_CHECK_AFTER_FAILURES = 2;
 
 export interface DraftCheck {
   id: DraftCheckId;
@@ -301,4 +307,157 @@ export function submitBlock(idea: PlanIdeaState | undefined | null): {
     };
   }
   return null;
+}
+
+/**
+ * Everything that stands between a draft and Submit, as one server-built answer (US-02, US-07).
+ * The draft page's Submit button, the checks panel's celebration, the phone bar and the My drafts
+ * list all read this and nothing else, so "ready" cannot mean one thing on the panel and another
+ * at the button. Pure.
+ *
+ * Items, in the order they must be fixed: the words, the eight checks, the quality bar, the size,
+ * the goal. `goalPicked` is whether a goal exists the server can file under (the author's own
+ * pick, else the agent's suggestion). The same shape is meant to carry plan readiness later
+ * (`subject: 'plan'`), so keep its consumers generic.
+ */
+export function draftReadiness(input: {
+  idea: PlanIdeaState | undefined | null;
+  text: string;
+  checks: DraftCheck[];
+  goalPicked: boolean;
+}): Readiness {
+  const { idea, checks } = input;
+  const hasText = !!input.text.trim();
+  const unmetChecks = checks.filter((c) => !c.met);
+  const checksMet = unmetChecks.length === 0;
+  const block = submitBlock(idea);
+  const splitDone = !!idea?.splitInto?.length;
+  const qualityMet = !!idea?.quality?.passed;
+  const sizeMet =
+    !splitDone && !!idea?.draft && isSingleIdeaEffort(idea.draft.effort);
+
+  const items: ReadinessItem[] = [
+    {
+      id: 'text',
+      label: 'The idea is written down',
+      met: hasText,
+      who: 'author',
+      where: 'text',
+      fix: 'Write your idea in the box first.',
+    },
+    ...checks.map(
+      (c): ReadinessItem => ({
+        id: c.id,
+        label: c.label,
+        met: c.met,
+        who: 'author',
+        where: 'checks',
+        fix: c.met
+          ? null
+          : (c.note ?? `Tell the idea agent more: ${c.label.toLowerCase()}.`),
+      }),
+    ),
+    {
+      id: 'quality_bar',
+      label: 'Reaches the quality bar',
+      met: qualityMet && !splitDone,
+      who: 'author',
+      where: 'quality',
+      fix:
+        !qualityMet && block?.code === 'quality_below_bar'
+          ? block.message
+          : splitDone
+            ? 'This idea was split. Submit the new drafts it was split into instead.'
+            : null,
+    },
+    {
+      id: 'size',
+      label: 'Small enough to be one idea',
+      met: sizeMet,
+      who: 'author',
+      where: 'size',
+      fix:
+        block && (block.code === 'needs_split' || block.code === 'not_sized')
+          ? block.message
+          : !sizeMet
+            ? 'The idea agent has not sized this yet.'
+            : null,
+    },
+    {
+      id: 'goal',
+      label: 'A goal is picked',
+      met: input.goalPicked,
+      who: 'author',
+      where: 'goal',
+      fix: 'Pick the goal this idea serves.',
+    },
+  ];
+
+  const checksTotal = checks.length;
+  let override: Parameters<typeof buildReadiness>[0]['blocker'];
+  if (!hasText) {
+    override = {
+      code: 'text_missing',
+      message: 'Write your idea in the box first.',
+      who: 'author',
+      where: 'text',
+    };
+  } else if (!checksMet) {
+    const met = checksTotal - unmetChecks.length;
+    override = {
+      code: 'checks_incomplete',
+      message: `${met} of ${checksTotal} checks are met. Answer the idea agent's questions to meet the rest.`,
+      who: 'author',
+      where: 'checks',
+    };
+  } else if (block) {
+    override = {
+      code: block.code,
+      message: block.message,
+      who: 'author',
+      where: block.code === 'quality_below_bar' ? 'quality' : 'size',
+    };
+  } else if (!input.goalPicked) {
+    override = {
+      code: 'goal_required',
+      message: 'Pick the goal this idea serves.',
+      who: 'author',
+      where: 'goal',
+    };
+  }
+  return buildReadiness({
+    subject: 'draft',
+    items,
+    readySummary: 'Ready to submit.',
+    blocker: override,
+  });
+}
+
+/**
+ * What Submit will file, before the author presses it (US-08): one title model and the text that
+ * goes under it. The title defaults to the idea agent's suggested title, else the first line of
+ * the author's words; the author can edit it, and that edited title is what is filed. The summary
+ * is the author's own words verbatim (`mine`, the default) or the agent's statement (`agent`).
+ * Pure; Submit uses the same functions, so the preview cannot drift from the filing.
+ */
+export interface DraftFiling {
+  title: string;
+  titleFrom: 'agent' | 'first_line';
+  summary: { mine: string; agent: string | null };
+}
+
+export function draftFiling(
+  idea: PlanIdeaState | undefined | null,
+  text: string,
+): DraftFiling {
+  const proposal = draftProposal(idea);
+  const agentTitle = (proposal?.title ?? '').trim();
+  return {
+    title: agentTitle || firstLine(text),
+    titleFrom: agentTitle ? 'agent' : 'first_line',
+    summary: {
+      mine: composeDescription(text, null),
+      agent: proposal?.statement ?? null,
+    },
+  };
 }

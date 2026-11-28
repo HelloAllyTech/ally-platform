@@ -10,15 +10,18 @@ import { LoggerService } from 'src/logger/logger.service';
 
 import { RoadmapAllocation } from '../entity/roadmap-allocation.entity';
 import { RoadmapOpportunity } from '../entity/roadmap-opportunity.entity';
-import {
-  RoadmapOpportunityStage,
-  RoadmapOpportunityType,
-} from '../enum/roadmap-opportunity.enum';
+import { RoadmapOpportunityType } from '../enum/roadmap-opportunity.enum';
 import { RoadmapAllocationRepository } from '../repository/roadmap-allocation.repository';
 import { RoadmapVoteGrantRepository } from '../repository/roadmap-vote-grant.repository';
 import { ROADMAP_VOTE_BALANCE_EXCEEDED_MARKER } from '../constants/product-roadmap.constants';
 import { currentPeriodKey } from '../util/roadmap-period.util';
 import { roundPoints } from '../util/roadmap-multiplier.util';
+import {
+  VOTE_LOCK_WORDS,
+  VoteLockReason,
+  voteLockReason,
+  votesWithdrawable,
+} from '../util/roadmap-vote-lock.util';
 import {
   VoteBudgetDto,
   SetAllocationResponseDto,
@@ -92,13 +95,21 @@ export class RoadmapAllocationService {
         // source needed a transaction-local GUC (app.bypass_stage_check) to defeat its
         // trigger; nothing here needs defeating.
         //
+        const existing = await manager.findOne(RoadmapAllocation, {
+          where: { userId, opportunityId, periodKey },
+        });
+        const previousVotes = existing?.votes ?? 0;
+        const delta = votes - previousVotes;
+
         // Voting follows the idea's stage as people see it, not the legacy board stage: it is open
-        // only in the Backlog (nobody leads it, not declined, not released). Anything else is
-        // locked, and the votes already cast stay.
+        // only in To do (nobody builds it, not declined, not released). Anything else is locked
+        // and the votes already cast stay, except on an idea nobody will build (declined or
+        // closed), where they can be taken back (US-16). Read before the delta's direction is
+        // judged, so a withdrawal is never refused as if it were a new vote.
         const locked = await this.lockedReason(manager, opportunity);
-        if (locked) {
+        if (locked && !(delta < 0 && votesWithdrawable(locked))) {
           throw new ConflictException(
-            `Votes can only be added while an idea is in the Backlog; this one is ${locked}. ` +
+            `Votes can only be added before an idea is built; this one is ${VOTE_LOCK_WORDS[locked]}. ` +
               `Existing votes are kept.`,
           );
         }
@@ -112,12 +123,6 @@ export class RoadmapAllocationService {
             `Votes can't be added to bug reports. Existing votes are kept.`,
           );
         }
-
-        const existing = await manager.findOne(RoadmapAllocation, {
-          where: { userId, opportunityId, periodKey },
-        });
-        const previousVotes = existing?.votes ?? 0;
-        const delta = votes - previousVotes;
 
         if (delta > 0) {
           const available = await this.grantRepository.availableBalance(
@@ -238,21 +243,19 @@ export class RoadmapAllocationService {
   private async lockedReason(
     manager: import('typeorm').EntityManager,
     opportunity: RoadmapOpportunity,
-  ): Promise<string | null> {
-    if (opportunity.reviewState === 'declined') return 'declined';
-    if (opportunity.stage === RoadmapOpportunityStage.RELEASED)
-      return 'released';
-    if (opportunity.stage === RoadmapOpportunityStage.ARCHIVED) return 'closed';
-    if (opportunity.builderSessionId) {
-      const [session] = await manager.query(
-        `SELECT "leadUserId", plan->'closed' AS closed
-           FROM "builder_sessions" WHERE id = $1`,
-        [opportunity.builderSessionId],
-      );
-      if (session?.closed && !session.closed.pendingConfirmation)
-        return 'closed';
-      if (session?.leadUserId != null) return 'being built';
-    }
-    return null;
+  ): Promise<VoteLockReason | null> {
+    const [session] = opportunity.builderSessionId
+      ? await manager.query(
+          `SELECT "leadUserId", plan->'closed' AS closed
+             FROM "builder_sessions" WHERE id = $1`,
+          [opportunity.builderSessionId],
+        )
+      : [null];
+    return voteLockReason({
+      reviewState: opportunity.reviewState ?? null,
+      stage: opportunity.stage,
+      notPursuing: !!session?.closed && !session.closed.pendingConfirmation,
+      hasLead: session?.leadUserId != null,
+    });
   }
 }

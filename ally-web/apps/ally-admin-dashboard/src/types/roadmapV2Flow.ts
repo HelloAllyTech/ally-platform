@@ -109,6 +109,58 @@ export interface RoadmapGoalRef {
   name: string;
 }
 
+/** Who can put a missing item right (US-02, US-07). */
+export type RoadmapReadinessWho =
+  | "author"
+  | "idea_agent"
+  | "owner"
+  | "builder"
+  | "system"
+  /** A plan's items: the plan agent, or whoever works the plan. */
+  | "agent"
+  | "planner";
+
+export interface RoadmapReadinessItem {
+  id: string;
+  label: string;
+  met: boolean;
+  who: RoadmapReadinessWho;
+  /** Where on the page the fix lives: text, checks, quality, size, goal. */
+  where: string | null;
+  fix: string | null;
+}
+
+/**
+ * The server's one answer to "what is still missing" (US-02). For a draft: the checks panel, the
+ * Submit button, the phone bar and My drafts. For a plan: the plan panel, the PRD tab's verdict,
+ * the Design tab's "PRD ready" and the Plan is ready dialog.
+ */
+export interface RoadmapReadiness {
+  subject: "draft" | "plan";
+  ready: boolean;
+  metCount: number;
+  total: number;
+  items: RoadmapReadinessItem[];
+  blocker: { code: string; message: string; who: RoadmapReadinessWho; where: string | null } | null;
+  /** A sentence fit for a button's reason, a phone bar or a list row. */
+  summary: string;
+}
+
+export interface RoadmapReadinessSummary {
+  ready: boolean;
+  metCount: number;
+  total: number;
+  summary: string;
+  blockerCode: string | null;
+}
+
+/** What Submit will file: the title and the text under each choice (US-08). */
+export interface RoadmapDraftFiling {
+  title: string;
+  titleFrom: "agent" | "first_line";
+  summary: { mine: string; agent: string | null };
+}
+
 export interface RoadmapDraftDetail {
   code: string;
   sessionId: string;
@@ -123,9 +175,15 @@ export interface RoadmapDraftDetail {
   checksMet: number;
   checksTotal: number;
   canSubmit: boolean;
+  /** One answer for the panel, the button, the phone bar and My drafts. Older servers omit it. */
+  readiness?: RoadmapReadiness;
+  /** How the idea agent is doing for this draft; the author sees a status, not a silent failure. */
+  agent?: { unavailable: boolean; failures: number; message: string | null };
+  /** Owner only: file the draft as it stands, flagged "not agent-checked". */
+  submitWithoutAgentCheck?: { allowed: boolean };
+  /** The title and summary Submit will file, shown before Submit. */
+  filing?: RoadmapDraftFiling;
   selfChecked: boolean;
-  /** The agent failed twice in a row: offer Fill it in yourself. */
-  selfCheckOffered: boolean;
   checkedAt: string | null;
   conversation: RoadmapDraftMessage[];
   /** Bumps on every save; sent back as baseVersion. */
@@ -135,7 +193,15 @@ export interface RoadmapDraftDetail {
   archivedAt: string | null;
   archiveAt: string | null;
   purgeAt: string | null;
-  spend: { spentUsd: number; ideaCapUsd: number; wrapUp: boolean };
+  spend: {
+    spentUsd: number;
+    ideaCapUsd: number;
+    wrapUp: boolean;
+    /** The closing turn already ran: the interview is done until an Owner raises the allowance. */
+    closed?: boolean;
+    /** An Owner can raise the allowance from this draft, up to this many dollars; null otherwise. */
+    canRaiseTo?: number | null;
+  };
   /** The one character limit for the idea's text; Submit files against the same one. Older servers omit it. */
   textMax?: number;
   /** The idea agent's statement and a short title, for "What will be submitted"; null until it has drafted one. */
@@ -180,6 +246,8 @@ export interface RoadmapDraftRow {
   archivedAt: string | null;
   archiveAt: string | null;
   purgeAt: string | null;
+  /** The same readiness as the draft page, compact. Older servers omit it. */
+  readiness?: RoadmapReadinessSummary;
 }
 
 export interface RoadmapSimilarIdea {
@@ -209,15 +277,8 @@ export interface RoadmapDraftPatchResult {
   savedAt: string;
   checksMet: number;
   checksTotal: number;
-}
-
-/** "Fill it in yourself": one short field per check (1..200 characters each). */
-export interface RoadmapSelfCheck {
-  who: string;
-  pain: string;
-  why: string;
-  goal: string;
-  outcome: string;
+  /** Worked out again after the edit. Older servers omit it. */
+  readiness?: RoadmapReadiness;
 }
 
 export interface RoadmapSubmitResult {

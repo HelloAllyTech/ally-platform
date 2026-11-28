@@ -74,7 +74,7 @@ describe('RoadmapInboxService', () => {
     expect(saved[0]).toMatchObject({ itemId: ITEM, kind: K.SHIPPED });
   });
 
-  it('gives the decline reason to the author only (D10)', async () => {
+  it('keeps the decline reason author-only unless the notice shares it (D10)', async () => {
     const { service, saved } = build();
     await service.deliver({
       kind: K.DECLINED,
@@ -88,6 +88,29 @@ describe('RoadmapInboxService', () => {
       reason: 'Overlaps another idea',
     });
     expect(voter.payload).toEqual({ byUserId: 3 });
+  });
+
+  it('shows a decline reason to watchers when the notice shares it (owner decision 2026-11-28)', async () => {
+    const { service, saved } = build();
+    await service.deliver({
+      kind: K.DECLINED,
+      itemId: ITEM,
+      payload: { byUserId: 3, reason: 'Overlaps another idea' },
+      sharedKeys: ['reason'],
+    });
+    for (const row of saved) {
+      expect(row.payload).toEqual({
+        byUserId: 3,
+        reason: 'Overlaps another idea',
+      });
+    }
+    // Only the key named is shared: the other author-only key still is not.
+    expect(
+      RoadmapInboxService.withoutAuthorOnly(
+        { reason: 'r', declineReason: 'd' },
+        ['reason'],
+      ),
+    ).toEqual({ reason: 'r' });
   });
 
   it('looks up Owners and voters only when the kind needs them', async () => {
@@ -126,6 +149,47 @@ describe('RoadmapInboxService', () => {
         message: 'A question is waiting.',
       },
     });
+  });
+
+  it('US-34: sends build failed to the assigned builder, not the idea author who opened the session', async () => {
+    const { service, saved, query } = build();
+    query.mockImplementationOnce(async () => [{ id: ITEM, leadUserId: 6 }]);
+    await service.fromBuilderNotification(
+      { id: 'session-1', createdBy: 1 },
+      BuilderNotificationKind.BUILD_FAILED,
+      'It stopped.',
+    );
+    expect(saved.map((r) => r.recipientUserId)).toEqual([6]);
+    expect(saved[0]).toMatchObject({ itemId: ITEM, kind: K.ACTIVITY });
+  });
+
+  it('US-34: with nobody assigned, PRs opened and build completed go to the Owners', async () => {
+    for (const kind of [
+      BuilderNotificationKind.PRS_OPENED,
+      BuilderNotificationKind.BUILD_COMPLETED,
+    ]) {
+      const { service, saved, query } = build({ ownerIds: [3, 5] });
+      query.mockImplementationOnce(async () => [
+        { id: ITEM, leadUserId: null },
+      ]);
+      await service.fromBuilderNotification(
+        { id: 'session-1', createdBy: 1 },
+        kind,
+        'Done.',
+      );
+      expect(saved.map((r) => r.recipientUserId)).toEqual([3, 5]);
+    }
+  });
+
+  it("US-34: a session no idea points at keeps Builder's own recipient", async () => {
+    const { service, saved, query } = build();
+    query.mockImplementation(async () => []);
+    await service.fromBuilderNotification(
+      { id: 'session-1', createdBy: 8 },
+      BuilderNotificationKind.BUILD_FAILED,
+      'It stopped.',
+    );
+    expect(saved.map((r) => r.recipientUserId)).toEqual([8]);
   });
 
   it('dual-writes a plan notice that maps to activity to its recipient only', async () => {

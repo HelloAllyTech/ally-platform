@@ -10,12 +10,13 @@ import { ROUTES, en } from "@constants";
 import { BottomSheet } from "./BottomSheet";
 import { MoreSheetContent } from "./RoadmapAreaNav";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { useRoadmapNeedsYou } from "../hooks/useRoadmapNeedsYou";
 import { useRoadmapRole } from "../RoadmapGate";
 
 interface RoadmapBottomBarProps {
   /** Slides away while scrolling down, back on scroll up (§4.17). */
   hidden: boolean;
-  /** For you → Needs you count, on the Queue item. */
+  /** The Needs you count on the Queue item; read from the one notice API when not given (US-40). */
   forYouCount?: number;
   /** Which tab the page is (Queue by default). */
   active?: "queue" | "drafts";
@@ -36,6 +37,8 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.mobile;
   const { role } = useRoadmapRole();
+  const needsYou = useRoadmapNeedsYou();
+  const count = forYouCount ?? needsYou.count;
   const [moreOpen, setMoreOpen] = useState(false);
   const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs";
   return (
@@ -58,14 +61,16 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
           >
             <span className="relative">
               <List size={20} aria-hidden />
-              {forYouCount ? (
-                <span className="absolute -right-3 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1 text-xs text-white">
-                  {forYouCount}
+              {count ? (
+                <span
+                  className="absolute -right-3 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1 text-xs text-white"
+                  aria-label={copy.forYouBadge(count)}
+                >
+                  {count}
                 </span>
               ) : null}
             </span>
             {copy.queue}
-            {forYouCount ? <span className="sr-only">{copy.forYouBadge(forYouCount)}</span> : null}
           </Link>
         </li>
         <li className="flex flex-1">

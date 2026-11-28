@@ -209,7 +209,11 @@ export class PlanStageService {
       who: number | null | undefined,
       kind: PlanNotificationKind,
       text: string,
-    ) => this.notifications.notify(who, plan.id, kind, text);
+      opts?: { inbox?: boolean },
+    ) =>
+      opts
+        ? this.notifications.notify(who, plan.id, kind, text, opts)
+        : this.notifications.notify(who, plan.id, kind, text);
     if (stage === PlanStage.DESIGN) {
       await tell(
         plan.createdBy,
@@ -227,6 +231,9 @@ export class PlanStageService {
         plan.createdBy,
         PlanNotificationKind.LAUNCHED,
         `"${title}" has launched. Its outcome will be reviewed on the dates set in the plan.`,
+        // US-37/38: reachable now Mark released records the launch. Its Roadmap SHIPPED notice
+        // went out with Mark released, to everyone who follows the idea, so not again here.
+        { inbox: false },
       );
     }
   }

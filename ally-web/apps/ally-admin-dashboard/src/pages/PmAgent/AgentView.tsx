@@ -26,8 +26,10 @@ import {
 } from "@api";
 import type { PmAgentStateResponse, PmLesson, PmSettingsPatch } from "@types";
 
+import { usePmAgentAccess } from "./access";
 import { copy } from "./copy";
 import { absoluteTime, formatPercent, formatUsd, relativeTime } from "./format";
+import { RecentRuns } from "./RecentRuns";
 import { usePmAgentControls } from "./usePmAgentControls";
 import { InfoTip } from "../../components/ally-guide/InfoTip";
 
@@ -87,6 +89,7 @@ export const validateSettings = (input: {
 const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) => {
   const { settings, budget } = state;
   const controls = usePmAgentControls();
+  const { canConfigure } = usePmAgentAccess();
   const [budgetText, setBudgetText] = useState(String(settings.monthlyBudgetUsd));
   const [cap, setCap] = useState(String(settings.queueCap));
   const [hour, setHour] = useState(String(settings.runHourIst));
@@ -159,137 +162,154 @@ const SettingsSection: React.FC<{ state: PmAgentStateResponse }> = ({ state }) =
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-4">
-        <NumberInput
-          id="pm-budget"
-          label={a.budget}
-          min={0}
-          step={10}
-          allowEmpty
-          value={budgetText}
-          onChange={(_e: unknown, { value }: { value: number | string }) =>
-            setBudgetText(String(value))
-          }
-          invalid={Boolean(errors.budget)}
-          invalidText={errors.budget ?? ""}
-        />
-        <div>
-          <NumberInput
-            id="pm-cap"
-            label={a.queueCap}
-            min={1}
-            max={10}
-            allowEmpty
-            value={cap}
-            onChange={(_e: unknown, { value }: { value: number | string }) => setCap(String(value))}
-            invalid={Boolean(errors.cap)}
-            invalidText={errors.cap ?? ""}
-          />
-          <InfoTip label={a.queueCapTip} ariaLabel="About the queue cap" />
-        </div>
-        <div>
-          <NumberInput
-            id="pm-hour"
-            label={a.runHour}
-            min={0}
-            max={23}
-            allowEmpty
-            value={hour}
-            onChange={(_e: unknown, { value }: { value: number | string }) =>
-              setHour(String(value))
-            }
-            invalid={Boolean(errors.hour)}
-            invalidText={errors.hour ?? ""}
-          />
-          <InfoTip label={a.runHourTip} ariaLabel="About the run hour" />
-        </div>
-      </div>
-
-      {hasLessons && (
-        <div className="flex flex-col gap-1">
-          <div className="flex items-end gap-2">
-            <Select
-              id="pm-lessons-weekday"
-              labelText={a.lessonsWeekday}
-              value={weekday}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setWeekday(e.target.value)}
-              invalid={Boolean(errors.weekday)}
-              invalidText={errors.weekday ?? ""}
-            >
-              {a.weekdays.map((name, i) => (
-                <SelectItem key={name} value={String(i)} text={name} />
-              ))}
-            </Select>
-            <InfoTip label={a.lessonsWeekdayTip} ariaLabel="About the lesson day" />
-          </div>
-        </div>
-      )}
-
-      <div>
-        <TextArea
-          id="pm-mandate"
-          labelText={a.mandate}
-          rows={5}
-          value={mandate}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
-          invalid={Boolean(errors.mandate)}
-          invalidText={errors.mandate ?? ""}
-        />
-        <InfoTip label={a.mandateTip} ariaLabel="About the mandate" />
-      </div>
-
-      <div>
-        <Button size="md" disabled={controls.saving} onClick={submit}>
-          {a.save}
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-neutral-500 pt-4">
-        <div className="flex items-center gap-2">
-          <CarbonToggle
-            id="pm-enabled"
-            labelText={a.enabled}
-            labelA="Off"
-            labelB="On"
-            toggled={settings.enabled}
-            onToggle={(v: boolean) => controls.save({ enabled: v })}
-          />
-          <InfoTip label={a.enabledTip} ariaLabel="About the kill switch" />
-        </div>
-        <div className="flex items-center gap-2">
-          <CarbonToggle
-            id="pm-slack"
-            labelText={a.slackNotify}
-            labelA="Off"
-            labelB="On"
-            toggled={settings.slackNotify}
-            onToggle={(v: boolean) => controls.save({ slackNotify: v })}
-          />
-          <InfoTip label={a.slackNotifyTip} ariaLabel="About Slack notifications" />
-        </div>
-        {hasLessons && (
-          <div className="flex items-center gap-2">
-            <CarbonToggle
-              id="pm-lessons-enabled"
-              labelText={a.lessonsEnabled}
-              labelA="Off"
-              labelB="On"
-              toggled={settings.lessonsEnabled ?? true}
-              onToggle={(v: boolean) => controls.save({ lessonsEnabled: v })}
+      {!canConfigure ? (
+        <ReadOnlySettings settings={settings} />
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-4">
+            <NumberInput
+              id="pm-budget"
+              label={a.budget}
+              min={0}
+              step={10}
+              allowEmpty
+              value={budgetText}
+              onChange={(_e: unknown, { value }: { value: number | string }) =>
+                setBudgetText(String(value))
+              }
+              invalid={Boolean(errors.budget)}
+              invalidText={errors.budget ?? ""}
             />
-            <InfoTip label={a.lessonsEnabledTip} ariaLabel="About weekly lessons" />
+            <div>
+              <NumberInput
+                id="pm-cap"
+                label={a.queueCap}
+                min={1}
+                max={10}
+                allowEmpty
+                value={cap}
+                onChange={(_e: unknown, { value }: { value: number | string }) =>
+                  setCap(String(value))
+                }
+                invalid={Boolean(errors.cap)}
+                invalidText={errors.cap ?? ""}
+              />
+              <InfoTip label={a.queueCapTip} ariaLabel="About the queue cap" />
+            </div>
+            <div>
+              <NumberInput
+                id="pm-hour"
+                label={a.runHour}
+                min={0}
+                max={23}
+                allowEmpty
+                value={hour}
+                onChange={(_e: unknown, { value }: { value: number | string }) =>
+                  setHour(String(value))
+                }
+                invalid={Boolean(errors.hour)}
+                invalidText={errors.hour ?? ""}
+              />
+              <InfoTip label={a.runHourTip} ariaLabel="About the run hour" />
+            </div>
           </div>
-        )}
-      </div>
+
+          {hasLessons && (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-end gap-2">
+                <Select
+                  id="pm-lessons-weekday"
+                  labelText={a.lessonsWeekday}
+                  value={weekday}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setWeekday(e.target.value)}
+                  invalid={Boolean(errors.weekday)}
+                  invalidText={errors.weekday ?? ""}
+                >
+                  {a.weekdays.map((name, i) => (
+                    <SelectItem key={name} value={String(i)} text={name} />
+                  ))}
+                </Select>
+                <InfoTip label={a.lessonsWeekdayTip} ariaLabel="About the lesson day" />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <TextArea
+              id="pm-mandate"
+              labelText={a.mandate}
+              rows={5}
+              value={mandate}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMandate(e.target.value)}
+              invalid={Boolean(errors.mandate)}
+              invalidText={errors.mandate ?? ""}
+            />
+            <InfoTip label={a.mandateTip} ariaLabel="About the mandate" />
+          </div>
+
+          <div>
+            <Button size="md" disabled={controls.saving} onClick={submit}>
+              {a.save}
+            </Button>
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-neutral-500 pt-4">
+            <div className="flex items-center gap-2">
+              <CarbonToggle
+                id="pm-enabled"
+                labelText={a.enabled}
+                labelA="Off"
+                labelB="On"
+                toggled={settings.enabled}
+                onToggle={(v: boolean) => controls.save({ enabled: v })}
+              />
+              <InfoTip label={a.enabledTip} ariaLabel="About the kill switch" />
+            </div>
+            {hasLessons && (
+              <div className="flex items-center gap-2">
+                <CarbonToggle
+                  id="pm-lessons-enabled"
+                  labelText={a.lessonsEnabled}
+                  labelA="Off"
+                  labelB="On"
+                  toggled={settings.lessonsEnabled ?? true}
+                  onToggle={(v: boolean) => controls.save({ lessonsEnabled: v })}
+                />
+                <InfoTip label={a.lessonsEnabledTip} ariaLabel="About weekly lessons" />
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };
+
+/** What a non-Owner sees of the agent's settings: the values, and who may change them. */
+const ReadOnlySettings: React.FC<{ settings: PmAgentStateResponse["settings"] }> = ({
+  settings,
+}) => (
+  <div className="flex flex-col gap-3">
+    <p className="text-sm text-typography-700">{a.ownerOnly}</p>
+    <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm text-typography-900">
+      <dt className="text-typography-700">{a.enabled}</dt>
+      <dd className="m-0">{settings.enabled ? "On" : "Off"}</dd>
+      <dt className="text-typography-700">{a.queueCap}</dt>
+      <dd className="m-0">{settings.queueCap}</dd>
+      <dt className="text-typography-700">{a.runHour}</dt>
+      <dd className="m-0">{settings.runHourIst}</dd>
+      <dt className="text-typography-700">{a.mandate}</dt>
+      <dd className="m-0 whitespace-pre-wrap">{settings.mandate}</dd>
+    </dl>
+  </div>
+);
 
 const FactRow: React.FC<{ id: string; value: string; active?: boolean }> = ({
   id,
   value,
   active,
 }) => {
+  const { canConfigure } = usePmAgentAccess();
   const [update] = useUpdatePmAgentMemoryMutation();
   const [remove] = useDeletePmAgentMemoryMutation();
   const [editing, setEditing] = useState(false);
@@ -360,14 +380,16 @@ const FactRow: React.FC<{ id: string; value: string; active?: boolean }> = ({
               <span className="ml-2 text-xs text-typography-600">({a.memoryInactive})</span>
             )}
           </p>
-          <span className="flex gap-1">
-            <Button size="sm" kind="tertiary" onClick={() => setEditing(true)}>
-              {a.memoryEdit}
-            </Button>
-            <Button size="sm" kind="ghost" onClick={del}>
-              {a.memoryRemove}
-            </Button>
-          </span>
+          {canConfigure && (
+            <span className="flex gap-1">
+              <Button size="sm" kind="tertiary" onClick={() => setEditing(true)}>
+                {a.memoryEdit}
+              </Button>
+              <Button size="sm" kind="ghost" onClick={del}>
+                {a.memoryRemove}
+              </Button>
+            </span>
+          )}
         </div>
       )}
     </li>
@@ -377,6 +399,7 @@ const FactRow: React.FC<{ id: string; value: string; active?: boolean }> = ({
 const LESSON_GROUPS = ["proposed", "active", "expired"] as const;
 
 const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
+  const { canReview, canConfigure } = usePmAgentAccess();
   const [confirm, { isLoading: confirming }] = useConfirmPmAgentLessonMutation();
   const [update] = useUpdatePmAgentMemoryMutation();
   const [remove] = useDeletePmAgentMemoryMutation();
@@ -477,7 +500,7 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
         )}
       </p>
       {!editing &&
-        (removing ? (
+        (!canReview && !canConfigure ? null : removing ? (
           <div
             className="flex flex-wrap items-center gap-2"
             role="group"
@@ -493,7 +516,7 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1">
-            {proposed && (
+            {proposed && canReview && (
               <>
                 <Button
                   size="sm"
@@ -509,12 +532,16 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
                 />
               </>
             )}
-            <Button size="sm" kind="tertiary" onClick={() => setEditing(true)}>
-              {a.lessonEdit}
-            </Button>
-            <Button size="sm" kind="ghost" onClick={() => setRemoving(true)}>
-              {a.lessonRemove}
-            </Button>
+            {canConfigure && (
+              <>
+                <Button size="sm" kind="tertiary" onClick={() => setEditing(true)}>
+                  {a.lessonEdit}
+                </Button>
+                <Button size="sm" kind="ghost" onClick={() => setRemoving(true)}>
+                  {a.lessonRemove}
+                </Button>
+              </>
+            )}
           </div>
         ))}
     </li>
@@ -522,6 +549,7 @@ const LessonRow: React.FC<{ lesson: PmLesson }> = ({ lesson }) => {
 };
 
 const LessonsSection: React.FC<{ lessons: PmLesson[] }> = ({ lessons }) => {
+  const { canConfigure } = usePmAgentAccess();
   const [runLessons, { isLoading: running }] = useRunPmAgentLessonsMutation();
   const run = async () => {
     try {
@@ -537,12 +565,14 @@ const LessonsSection: React.FC<{ lessons: PmLesson[] }> = ({ lessons }) => {
     <section aria-label={a.lessonsTitle} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-typography-900">{a.lessonsTitle}</h3>
-        <span className="flex items-center gap-1">
-          <Button kind="tertiary" size="sm" disabled={running} onClick={run}>
-            {running ? a.lessonsRunning : a.lessonsRun}
-          </Button>
-          <InfoTip label={a.lessonsRunTip} ariaLabel="About running the lesson review" />
-        </span>
+        {canConfigure && (
+          <span className="flex items-center gap-1">
+            <Button kind="tertiary" size="sm" disabled={running} onClick={run}>
+              {running ? a.lessonsRunning : a.lessonsRun}
+            </Button>
+            <InfoTip label={a.lessonsRunTip} ariaLabel="About running the lesson review" />
+          </span>
+        )}
       </div>
       {visible.length === 0 ? (
         <p className="text-sm text-typography-600">{a.lessonsEmpty}</p>
@@ -675,6 +705,7 @@ const HealthSection: React.FC = () => {
           </div>
         ))}
       </dl>
+      <RecentRuns />
       {lanes.length > 0 && (
         <div>
           <h3 className="mb-1 text-sm font-semibold text-typography-800">{a.spendByLane}</h3>

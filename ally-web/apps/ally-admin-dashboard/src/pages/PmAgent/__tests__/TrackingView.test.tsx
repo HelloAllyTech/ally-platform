@@ -43,6 +43,7 @@ describe("TrackingView", () => {
               opportunityId: "opp-1",
               code: "OPP-0901",
               stage: "prioritised",
+              shownStage: "planning",
               removed: false,
             },
           },
@@ -64,13 +65,18 @@ describe("TrackingView", () => {
     expect(screen.getByRole("region", { name: "Needs you" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "On the roadmap" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Released" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Archived and other" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "OPP-0901" })).toHaveAttribute(
+    expect(screen.getByRole("region", { name: "Not pursued and other" })).toBeInTheDocument();
+    // US-04: the code reads IDEA-nnnn; the stored OPP- form never shows.
+    expect(screen.getByRole("link", { name: "IDEA-0901" })).toHaveAttribute(
       "href",
       "/product-roadmap?opportunity=opp-1",
     );
-    expect(screen.getByText(/Prioritised$/, { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText("OPP-0902 was removed from the roadmap.")).toBeInTheDocument();
+    // The Roadmap's own words, not the retired opportunity stages.
+    expect(screen.getByText(/Planning$/, { selector: "span" })).toBeInTheDocument();
+    expect(screen.queryByText(/Prioritised/)).not.toBeInTheDocument();
+    // A removed idea reads as not pursued.
+    expect(screen.getByText("Not pursuing")).toBeInTheDocument();
+    expect(screen.getByText("IDEA-0902 was removed from the Roadmap.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     expect(screen.getAllByRole("list", { name: "Roadmap progress" }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/revert|build cost/i)).not.toBeInTheDocument();

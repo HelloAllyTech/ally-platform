@@ -39,6 +39,7 @@ import {
   RoadmapBugsPage,
   RoadmapFrame,
   RoadmapGate,
+  RoadmapSuggestedPage,
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
@@ -69,7 +70,6 @@ import {
   DebriefSessionPage,
   AgentLogsPage,
   PmAgentPage,
-  PmAgentFeed,
   Contacts,
   DebriefSettingsPage,
   RoleplaySessionLogs,
@@ -88,6 +88,7 @@ import { AdminShell } from "./AdminShell";
 import { DebriefsPmAgentRedirect } from "./DebriefsPmAgentRedirect";
 import { DefaultRedirect } from "./DefaultRedirect";
 import { NotFound } from "./NotFound";
+import { PmAgentRedirect } from "./PmAgentRedirect";
 import { PrivateLayout } from "./PrivateLayout";
 import { PublicRoute } from "./PublicRoute";
 import { AssistantHome } from "../pages/AssistantHome";
@@ -973,44 +974,57 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
+          {/* The PM Agent is part of the Roadmap now: Suggested drafts. The old address lands there. */}
+          <Route path={ROUTES.PM_AGENT} element={<PmAgentRedirect />} />
           <Route
-            path={ROUTES.PM_AGENT}
+            path={ROUTES.ROADMAP_SUGGESTED}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.PM_AGENT}>
-                <PmAgentFeed />
+              <PrivateLayout
+                requiredPermissions={[Permissions.VIEW_PRODUCT_ROADMAP]}
+                requiredFeature={FeatureToggleKey.PM_AGENT}
+                alsoRequiredFeatures={[FeatureToggleKey.PRODUCT_ROADMAP]}
+                fullBleed
+              >
+                <RoadmapGate fallback={<NotFound />}>
+                  <RoadmapFrame>
+                    <RoadmapSuggestedPage />
+                  </RoadmapFrame>
+                </RoadmapGate>
               </PrivateLayout>
             }
           />
           {/* The Builder tab: Now · Rules · History. Mission control's full list moved to
-            /builder/sessions, and /builder/decisions (linked from Slack) lands here. */}
+            /builder/sessions, and /builder/decisions (linked from Slack) lands here. The legacy
+            redirect wraps the toggle gate, not the other way round: an Owner without the `builder`
+            toggle who follows an old link still lands on Needs you instead of "not accessible". */}
           <Route
             path={ROUTES.BUILDER}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <BuilderRoom />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           <Route
             path={ROUTES.BUILDER_ALL_SESSIONS}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <Builder />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           <Route
             path={ROUTES.BUILDER_SESSION(":sessionId")}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <BuilderSession />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           <Route
@@ -1020,51 +1034,51 @@ export const RouteLayout: React.FC = () => {
           <Route
             path={ROUTES.BUILDER_SETTINGS}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <BuilderSettings />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           <Route
             path={ROUTES.BUILDER_PIPELINE}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <BuilderPipeline />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           <Route
             path={ROUTES.BUILDER_SCOREBOARD}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <BuilderScoreboard />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           <Route
             path={ROUTES.BUILDER_KNOWLEDGE}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <BuilderKnowledge />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           <Route
             path={ROUTES.BUILDER_EVAL}
             element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
-                <RoadmapLegacyRedirect from="builder">
+              <RoadmapLegacyRedirect from="builder">
+                <PrivateLayout requiredFeature={FeatureToggleKey.BUILDER}>
                   <BuilderEval />
-                </RoadmapLegacyRedirect>
-              </PrivateLayout>
+                </PrivateLayout>
+              </RoadmapLegacyRedirect>
             }
           />
           {/* Gated on the toggle AND the edit grant (one gate — a view-only session list is
