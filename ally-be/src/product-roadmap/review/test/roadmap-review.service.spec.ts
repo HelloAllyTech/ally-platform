@@ -520,6 +520,29 @@ describe('RoadmapReviewService', () => {
       expect(deps.events.record).toHaveBeenCalledWith(
         expect.objectContaining({ kind: PlanEventKind.LEAD_ASSIGNED }),
       );
+      // A person wrote it: the plan's author is them.
+      expect(deps.store.patchPlan).toHaveBeenCalledWith(
+        'new-session',
+        expect.objectContaining({ authorUserId: AUTHOR }),
+      );
+    });
+
+    it('a PM Agent idea gets a plan with no human author, not the accepting admin', async () => {
+      const { service, deps } = build({ noSession: true, stage: 'accepted' });
+      const base = deps.dataSource.query.getMockImplementation()!;
+      deps.dataSource.query.mockImplementation(async (sql: string) =>
+        sql.includes('SELECT description')
+          ? [{ description: 'From the agent.', source: 'pm_agent' }]
+          : base(sql),
+      );
+      await service.lead(OWNER, 'OPP-0001', {
+        action: 'assign',
+        leadUserId: BUILDER,
+      });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith(
+        'new-session',
+        expect.objectContaining({ authorUserId: null }),
+      );
     });
 
     it('keeps the winner and archives its own session when another Owner got there first', async () => {

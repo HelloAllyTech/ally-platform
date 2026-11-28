@@ -99,6 +99,12 @@ export interface PlanRecord {
    * the author accepted or edited them (`agent`). The author's words stay in `draftText` either way.
    */
   submittedAs?: 'author' | 'agent';
+  /**
+   * Who wrote the idea, when that is not the session's creator: null for a PM Agent or Debrief
+   * idea, whose session is created by the admin who accepted it. Absent on older sessions (read
+   * through `planAuthorId`).
+   */
+  authorUserId?: number | null;
   /** Set by Submit (P3): false until Start planning is pressed (P3b). */
   planningStarted?: boolean;
   planningStartedAt?: string | null;

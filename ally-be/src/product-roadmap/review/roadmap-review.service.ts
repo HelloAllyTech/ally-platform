@@ -1,3 +1,4 @@
+import { planAuthorId } from 'src/product-planning/util/plan-author.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -1402,7 +1403,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
     if (ref.builderSessionId) return this.planSession(ref.builderSessionId);
 
     const [opp] = await this.dataSource.query(
-      `SELECT description FROM "roadmap_opportunities" WHERE id = $1`,
+      `SELECT description, source FROM "roadmap_opportunities" WHERE id = $1`,
       [ref.id],
     );
     const created = await this.builderSessions.createSession(
@@ -1425,6 +1426,12 @@ export class RoadmapReviewService implements OnModuleDestroy {
       filedAt: now.toISOString(),
       planningStarted: false,
       lastActiveAt: now.toISOString(),
+      // The session's creator is whoever opens the plan; the idea's author is who wrote it, and an
+      // agent-filed idea (PM Agent, Debrief) has none: the accepting admin gets no author powers.
+      authorUserId: planAuthorId({
+        createdBy: Number(ref.createdBy),
+        source: opp?.source ?? null,
+      }),
     });
 
     const claimed: unknown = await this.dataSource.query(

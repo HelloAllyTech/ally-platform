@@ -1,3 +1,4 @@
+import { planAuthorId } from '../util/plan-author.util';
 import { ForbiddenException, HttpStatus, Injectable } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PLATFORM_WIDE_ONLY_MESSAGE } from 'src/authorization/service/tenant-scope.service';
@@ -11,6 +12,8 @@ export interface PlanAccessFacts {
   createdBy: number;
   visibility: BuilderSessionVisibility;
   leadUserId?: number | null;
+  /** The plan record: `authorUserId` names the idea's author when it is not `createdBy`. */
+  plan?: { authorUserId?: number | null } | null;
 }
 
 const IDEAS_REQUIRED_MESSAGE =
@@ -85,8 +88,13 @@ export class PlanAccessService {
    * draft is its author's alone.
    */
   async canRead(plan: PlanAccessFacts, userId: number): Promise<boolean> {
-    if (plan.createdBy === userId) return true;
-    if (plan.visibility === BuilderSessionVisibility.PRIVATE) return false;
+    // A private draft is its creator's; a shared plan's author is who wrote the idea, which for an
+    // agent-filed idea is nobody (the accepting admin reads it through their role like anyone).
+    if (plan.visibility === BuilderSessionVisibility.PRIVATE) {
+      return plan.createdBy === userId;
+    }
+    const author = planAuthorId(plan);
+    if (author !== null && author === userId) return true;
     return this.canIdeas(userId);
   }
 

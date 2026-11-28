@@ -1,3 +1,4 @@
+import { planAuthorId } from 'src/product-planning/util/plan-author.util';
 import {
   ForbiddenException,
   Injectable,
@@ -45,6 +46,8 @@ const TEXT_MAX = 4000;
 interface PlanFacts {
   id: string;
   createdBy: number;
+  /** Who wrote the idea; null for a PM Agent or Debrief idea (`planAuthorId`). */
+  authorId: number | null;
   leadUserId: number | null;
   itemId: string | null;
   code: string | null;
@@ -348,13 +351,16 @@ export class BuilderPlanConversationService {
         plan.leadUserId === userId &&
         roleAtLeast(role, 'builder')) ||
       (plan.leadUserId === null &&
-        plan.createdBy === userId &&
+        plan.authorId !== null &&
+        plan.authorId === userId &&
         roleAtLeast(role, 'idea'));
     if (!settles) {
       throw new ForbiddenException(
         plan.leadUserId
-          ? "Only this idea's lead can choose between answers."
-          : 'Only the author can choose between answers before there is a lead.',
+          ? "Only this idea's builder or an Owner can choose between answers."
+          : plan.authorId === null
+            ? 'Only an Owner can choose between answers on an idea an agent filed.'
+            : 'Only the author or an Owner can choose between answers before there is a builder.',
       );
     }
     const history = await this.messages.listBySession(sessionId);
@@ -426,7 +432,9 @@ export class BuilderPlanConversationService {
               s.plan->>'planningStartedBy' AS "planningStartedBy",
               (s.plan->>'planningStarted') = 'true' AS "planningStarted",
               (jsonb_typeof(s.plan->'planClosed') = 'object') AS "planClosed",
-              o.id AS "itemId", o.code, o."reviewState"
+              s.plan->'authorUserId' AS "authorUserId",
+              (COALESCE(s.plan, '{}'::jsonb) ? 'authorUserId') AS "authorUserIdSet",
+              o.id AS "itemId", o.code, o."reviewState", o.source
          FROM "builder_sessions" s
          LEFT JOIN "roadmap_opportunities" o
            ON o."builderSessionId" = s.id AND o."deletedAt" IS NULL
@@ -447,6 +455,16 @@ export class BuilderPlanConversationService {
     return {
       id: row.id,
       createdBy: Number(row.createdBy),
+      authorId: planAuthorId({
+        createdBy: Number(row.createdBy),
+        plan: row.authorUserIdSet
+          ? {
+              authorUserId:
+                row.authorUserId == null ? null : Number(row.authorUserId),
+            }
+          : null,
+        source: row.source ?? null,
+      }),
       leadUserId: row.leadUserId == null ? null : Number(row.leadUserId),
       itemId: row.itemId ?? null,
       code: row.code ?? null,
@@ -486,7 +504,7 @@ export class BuilderPlanConversationService {
     const relation: PlanPostAuthor['relation'] =
       plan.leadUserId === userId
         ? 'lead'
-        : plan.createdBy === userId
+        : plan.authorId !== null && plan.authorId === userId
           ? 'author'
           : role === 'none'
             ? 'viewer'
@@ -559,7 +577,7 @@ export class BuilderPlanConversationService {
 
   /** The lead; the author before a lead exists (D13). */
   private async settler(plan: PlanFacts): Promise<PlanPostAuthor | null> {
-    const id = plan.leadUserId ?? plan.createdBy;
+    const id = plan.leadUserId ?? plan.authorId;
     if (!id) return null;
     return this.author(plan, id, await this.roles.roleOf(id));
   }

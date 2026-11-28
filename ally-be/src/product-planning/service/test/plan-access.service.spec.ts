@@ -97,6 +97,15 @@ describe('PlanAccessService', () => {
       expect(await access.canRead(sharedPlan, OTHER)).toBe(true);
       expect(await access.canRead(sharedPlan, 5)).toBe(false);
     });
+
+    it('does not treat the admin who accepted an agent idea as its author', async () => {
+      // createdBy is the accepting admin; the stamp says the idea has no human author.
+      const agentPlan = { ...sharedPlan, plan: { authorUserId: null } };
+      expect(await build({}).canRead(agentPlan, AUTHOR)).toBe(false);
+      expect(await build({ [AUTHOR]: 'idea' }).canRead(agentPlan, AUTHOR)).toBe(
+        true,
+      );
+    });
   });
 
   describe('canEdit', () => {
