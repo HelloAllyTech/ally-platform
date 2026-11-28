@@ -12,6 +12,8 @@ import { FeatureToggleKey, ROUTES, en } from "@constants";
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoadmapPreferencesQuery: () => ({ data: undefined }),
+  // US-40: the Needs you count on the Queue tab.
+  useGetRoadmapNeedsYouQuery: () => ({ data: { count: 2, items: [], agents: [], unread: 0 } }),
   useSetRoadmapPreferencesMutation: () => [vi.fn(), { isLoading: false }],
   useGetPmAgentFeedStateQuery: () => ({ data: { queue: { open: 3, needsYou: 1 } } }),
 }));
@@ -56,9 +58,19 @@ describe("Roadmap's top tabs", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: en.roadmapV2.mobile.queue })).not.toHaveAttribute(
-      "aria-current",
-    );
+    const queue = screen.getByRole("link", {
+      name: new RegExp(`^${en.roadmapV2.mobile.queue}`),
+    });
+    expect(queue).not.toHaveAttribute("aria-current");
+  });
+
+  it("shows the Needs you count on the Queue tab, visibly (US-40)", () => {
+    withStore([], <RoadmapTopNav phone={false} />, ROUTES.ROADMAP);
+    const queue = screen.getByRole("link", {
+      name: new RegExp(`^${en.roadmapV2.mobile.queue}`),
+    });
+    expect(queue).toHaveTextContent("2");
+    expect(screen.getByLabelText(en.roadmapV2.mobile.forYouBadge(2))).toBeVisible();
   });
 
   it("shows Suggested drafts to a holder of the pm_agent toggle, with its count, and marks it current", () => {

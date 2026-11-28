@@ -9772,6 +9772,8 @@ export const en = {
     views: {
       // The five default views; they can't be removed.
       // The view ids stay (saved links use them); the words are the stage words (US-01).
+      // Needs you (US-40) is where the Roadmap opens: your next actions.
+      "needs-you": "Needs you",
       all: "All",
       todo: "Before building",
       building: "Building",
@@ -9779,6 +9781,8 @@ export const en = {
       declined: "Not pursuing",
     } as Record<string, string>,
     viewsHelp: {
+      "needs-you":
+        "What waits on you next, oldest first: ideas to review, plan, build or mark, and agent work to decide.",
       all: "Every idea, in every stage.",
       todo: "Drafted, Planning and Planned: ideas waiting for review, being planned, or planned with no work started yet.",
       building:
@@ -9863,7 +9867,21 @@ export const en = {
         startBuild: "Ready for you to build",
         unblock: "A build is waiting on you",
         markReleased: "Live in production. Mark it released",
+        // US-40: every hand-off names what to do next. The view tells you it is yours.
+        startPlanning: "Accepted. Start the plan",
+        continuePlanning: "Planning stopped with nobody on it. Carry on",
+        pickBuilder: "Plan is ready, pick a builder",
+        startWork: "Plan is ready. Start building",
+        recordOutcome: "Released. Check how it did",
       } as Record<string, string>,
+      /** US-40: notices that wait on you, until you open the idea. */
+      alerts: {
+        workStopped: "Not pursuing now. Your work on it stopped",
+        reopened: "Reopened. It is back with you",
+        planTakenOver: (name: string) =>
+          name ? `${name} took over your plan` : "An Owner took over your plan",
+        agentStopped: "The agent did not answer your last message",
+      },
       waitingDays: (days: number) =>
         days <= 0
           ? "Waiting for review since today"
@@ -10027,6 +10045,7 @@ export const en = {
     },
     empty: {
       needsYou: "Nothing needs you right now.",
+      needsYouView: "Nothing needs you right now. New hand-offs show up here first.",
       noMatches: "No ideas match these filters",
       allCaughtUp: "All caught up.",
       noIdeasTitle: "Every idea moves through the same stages",
@@ -10036,6 +10055,21 @@ export const en = {
       section: "Nothing here yet.",
       leading: "You aren't building any ideas yet.",
       all: "No ideas yet.",
+    },
+    /** US-40: agent work in Needs you that is not an idea yet, and who acts on it. */
+    needsYouAgents: {
+      label: "Agent work waiting on you",
+      suggestedDrafts: (n: number) =>
+        `${n} suggested ${n === 1 ? "draft" : "drafts"} from the PM Agent to review`,
+      pmCardStuck: (n: number) =>
+        `${n} PM Agent ${n === 1 ? "card" : "cards"} could not be filed. Decide what happens`,
+      lessonsProposed: (n: number) =>
+        `The PM Agent proposed ${n} ${n === 1 ? "lesson" : "lessons"} to confirm`,
+      debriefHandoff: (n: number) =>
+        `${n} Debrief ${n === 1 ? "hand-off" : "hand-offs"} waiting for a builder or Owner to approve`,
+      debriefHandoffFailed: (n: number) =>
+        `${n} Debrief ${n === 1 ? "hand-off" : "hand-offs"} could not be filed. Try again`,
+      open: "Open",
     },
     loadError: "Couldn't load the queue.",
     itemLoadError: "Couldn't load this idea.",
@@ -10807,6 +10841,7 @@ export const en = {
       more: "More",
       search: "Search",
       forYouBadge: (count: number) => `${count} waiting on you`,
+      needsYouBadge: (count: number) => `Needs you: ${count}`,
       filterSort: "Filter and sort",
       close: "Close",
     },

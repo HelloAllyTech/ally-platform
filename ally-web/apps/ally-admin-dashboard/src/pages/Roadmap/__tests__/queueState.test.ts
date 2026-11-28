@@ -20,9 +20,20 @@ import {
   toItemsQuery,
 } from "../utils/queueState";
 
-describe("the five default views", () => {
-  it("are All, To do, Building, Released and Not building, in that order", () => {
-    expect(DEFAULT_VIEW_IDS).toEqual(["all", "todo", "building", "released", "declined"]);
+describe("the default views", () => {
+  it("are Needs you, All, Before building, Building, Released and Not pursuing, in that order", () => {
+    expect(DEFAULT_VIEW_IDS).toEqual([
+      "needs-you",
+      "all",
+      "todo",
+      "building",
+      "released",
+      "declined",
+    ]);
+  });
+
+  it("Needs you (US-40) is what waits on you, oldest wait first", () => {
+    expect(DEFAULT_VIEWS["needs-you"]).toEqual({ filters: { needsYou: true }, sort: "waiting" });
   });
 
   it("split every idea into exactly one stage view, and All has no filter", () => {
@@ -71,6 +82,12 @@ describe("tab order", () => {
     expect(orderViews(["all", "todo"], ["gone", "todo", "todo", "nope"])).toEqual(["todo", "all"]);
     expect(orderViews(tabs, undefined)).toEqual(tabs);
   });
+
+  it("puts Needs you first for a saved order from before it existed, until the person moves it (US-40)", () => {
+    const tabs = ["needs-you", "all", "todo", "my-view"];
+    expect(orderViews(tabs, ["my-view", "all"])).toEqual(["needs-you", "my-view", "all", "todo"]);
+    expect(orderViews(tabs, ["all", "needs-you"])).toEqual(["all", "needs-you", "todo", "my-view"]);
+  });
 });
 
 describe("filter encoding", () => {
@@ -115,27 +132,25 @@ describe("filter encoding", () => {
 });
 
 describe("URL state", () => {
-  it("opens on All with nothing in the URL", () => {
+  it("opens on Needs you with nothing in the URL (US-40)", () => {
     expect(decodeQueueState(new URLSearchParams())).toEqual({
-      view: "all",
+      view: "needs-you",
       filters: {},
     });
   });
 
-  it("opens on each default view by its id, and remembers the last one", () => {
+  it("opens on each default view by its id", () => {
     for (const id of DEFAULT_VIEW_IDS) {
       expect(decodeQueueState(new URLSearchParams(`view=${id}`)).view).toBe(id);
     }
-    expect(decodeQueueState(new URLSearchParams(), { view: "building" }).view).toBe("building");
-    expect(decodeQueueState(new URLSearchParams("view=released"), { view: "building" }).view).toBe(
-      "released",
-    );
   });
 
   it("reads the old views as the view and filters they fall under now", () => {
     expect(readView("to-triage")).toEqual({ view: "todo", filters: {} });
     expect(readView("leading")).toEqual({ view: "all", filters: { ledByMe: true } });
-    expect(readView("for-you")).toEqual({ view: "all", filters: { needsYou: true } });
+    // The old For you link keeps working: it opens Needs you (US-40).
+    expect(readView("for-you")).toEqual({ view: "needs-you", filters: {} });
+    expect(decodeQueueState(new URLSearchParams("view=for-you")).view).toBe("needs-you");
     expect(readView("nonsense")).toBeNull();
     const state = decodeQueueState(new URLSearchParams("view=leading&goal=g1"));
     expect(state.view).toBe("all");
@@ -229,6 +244,13 @@ describe("saved views", () => {
     expect(stateFromSavedView({ view: "leading" }, "v2").filters).toEqual({
       ledByMe: true,
     });
+    // An old For you view keeps meaning "waits on me", as a filter on All.
+    expect(stateFromSavedView({ view: "for-you" }, "v3")).toMatchObject({
+      view: "all",
+      filters: { needsYou: true },
+    });
+    // A payload naming no view is an All view, not Needs you.
+    expect(stateFromSavedView({ goal: "g1" }, "v4").filters).toEqual({ goal: ["g1"] });
   });
 
   it("compares filters regardless of order", () => {

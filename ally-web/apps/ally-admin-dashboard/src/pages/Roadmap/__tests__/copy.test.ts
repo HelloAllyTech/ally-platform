@@ -143,6 +143,34 @@ describe("statusLine", () => {
 });
 
 describe("whyHereLine", () => {
+  it("words every hand-off and alert in Needs you (US-40)", () => {
+    expect(whyHereLine({ kind: "decision", decision: "pickBuilder" })).toBe(
+      "Plan is ready, pick a builder",
+    );
+    expect(whyHereLine({ kind: "decision", decision: "startWork" })).toBe(
+      "Plan is ready. Start building",
+    );
+    for (const decision of ["startPlanning", "continuePlanning", "recordOutcome"] as const) {
+      expect(whyHereLine({ kind: "decision", decision })).not.toBe("");
+    }
+    expect(whyHereLine({ kind: "alert", alert: "workStopped" })).toBe(
+      "Not pursuing now. Your work on it stopped",
+    );
+    expect(
+      whyHereLine({
+        kind: "alert",
+        alert: "planTakenOver",
+        by: { id: 7, name: "Asha", role: "owner" },
+      }),
+    ).toBe("Asha took over your plan");
+    expect(whyHereLine({ kind: "alert", alert: "planTakenOver" })).toBe(
+      "An Owner took over your plan",
+    );
+    expect(whyHereLine({ kind: "alert", alert: "agentStopped" })).not.toBe("");
+    // A newer server's alert this build does not know shows nothing.
+    expect(whyHereLine({ kind: "alert", alert: "nope" as never })).toBe("");
+  });
+
   const now = new Date("2026-11-09T10:00:00Z").getTime();
   it("writes each reason", () => {
     expect(

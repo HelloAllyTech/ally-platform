@@ -8,6 +8,7 @@ import { hasFeature, hasPermissions } from "@utils";
 import { NewIdeaButton } from "./NewIdeaButton";
 import { RoadmapConceptsButton, RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
 import { PmAgentNavBadge } from "../../../components/sidebar/PmAgentNavBadge";
+import { RoadmapNavBadge as NeedsYouCount } from "../../../components/sidebar/RoadmapNavBadge";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
 import { useRoadmapRole } from "../RoadmapGate";
 
@@ -108,7 +109,7 @@ export const RoadmapTopNav: React.FC<{
           <>
             <span className="my-3 w-px bg-border-light" aria-hidden />
             <nav aria-label={copy.title} className="flex items-stretch">
-              {tab("queue", copy.mobile.queue, ROUTES.ROADMAP)}
+              {tab("queue", copy.mobile.queue, ROUTES.ROADMAP, <NeedsYouCount />)}
               {tab("drafts", copy.mobile.drafts, ROUTES.ROADMAP_DRAFTS)}
               {canSeeSuggested &&
                 tab(

@@ -579,6 +579,9 @@ export const ApiEndpoints = {
     ITEM_WATCH: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/watch`,
     ITEM_STAR: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/star`,
     SEARCH: "/v1/roadmap/search",
+    /** US-40: the one notice store; `?view=needs-you` is what waits on you (the badge). */
+    NOTIFICATIONS: "/v1/roadmap/notifications",
+    NOTIFICATIONS_READ: "/v1/roadmap/notifications/read",
   },
   /** Roadmap v2 P8: the Owner's Measures. 404 while the flag is off, 403 for anyone but an Owner. */
   ROADMAP_V2_MEASURES: {

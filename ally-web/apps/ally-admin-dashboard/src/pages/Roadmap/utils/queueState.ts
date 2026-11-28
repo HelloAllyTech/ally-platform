@@ -22,9 +22,13 @@ import { displayCode, storedCode } from "./ideaCode";
  * - Building, Released, and Not pursuing (id `declined`).
  *
  * Rough idea never reaches the board: drafts are private to their author (My drafts).
+ *
+ * Needs you (US-40) comes first and is where the Roadmap opens: your next actions, oldest wait
+ * first, each with why. It is the one view not read from the stage.
  */
-export type DefaultViewId = "all" | "todo" | "building" | "released" | "declined";
+export type DefaultViewId = "needs-you" | "all" | "todo" | "building" | "released" | "declined";
 export const DEFAULT_VIEW_IDS: DefaultViewId[] = [
+  "needs-you",
   "all",
   "todo",
   "building",
@@ -115,6 +119,8 @@ export const DEFAULT_VIEWS: Record<
   DefaultViewId,
   { filters: QueueFilters; sort: RoadmapQueueSort }
 > = {
+  // US-40: the landing view. Oldest wait first, so the longest-waiting hand-off is on top.
+  "needs-you": { filters: { needsYou: true }, sort: "waiting" },
   all: { filters: {}, sort: "rank" },
   // Before building: ranked, so the Owner picks from the top.
   todo: { filters: { stage: [...BEFORE_BUILDING] }, sort: "rank" },
@@ -127,8 +133,9 @@ export const DEFAULT_VIEWS: Record<
 export const SAVED_VIEW_DEFAULT_SORT: RoadmapQueueSort = "rank";
 
 /**
- * Apply a person's saved tab order to the tabs there are (the five defaults and their saved views).
- * Ids that no longer exist are dropped; tabs the saved list doesn't mention follow, in order.
+ * Apply a person's saved tab order to the tabs there are (the default views and their saved views).
+ * Ids that no longer exist are dropped; tabs the saved list doesn't mention follow, in order, except
+ * Needs you, which leads for someone whose saved order predates it (US-40) until they move it.
  */
 export const orderViews = <T extends string>(
   allowed: T[],
@@ -137,7 +144,9 @@ export const orderViews = <T extends string>(
   const picked = (saved ?? []).filter(
     (id, i, all): id is T => allowed.includes(id as T) && all.indexOf(id) === i,
   );
-  return [...picked, ...allowed.filter(view => !picked.includes(view))];
+  const rest = allowed.filter(view => !picked.includes(view));
+  const lead = rest.filter(view => view === "needs-you");
+  return [...lead, ...picked, ...rest.filter(view => view !== "needs-you")];
 };
 
 /** The sort a default view opens on. Legacy view ids fall back to Rank. */
@@ -161,7 +170,8 @@ export const readView = (
     return { view: raw as DefaultViewId, filters: {} };
   if (raw === "to-triage") return { view: "todo", filters: {} };
   if (raw === "leading") return { view: "all", filters: { ledByMe: true } };
-  if (raw === "for-you") return { view: "all", filters: { needsYou: true } };
+  // The old For you link (`/roadmap?view=for-you`) opens Needs you (US-40).
+  if (raw === "for-you") return { view: "needs-you", filters: {} };
   return null;
 };
 
@@ -237,16 +247,14 @@ export const paramsToFilters = (
 };
 
 /**
- * Read the Queue's state from the URL. A view name from before the five default views reads as the
+ * Read the Queue's state from the URL. A view name from before the default views reads as the
  * view and filters it falls under now, so an old link or saved view still opens on the same ideas.
+ * With no view in the URL the Roadmap opens on Needs you (US-40), whatever view was last open:
+ * your next actions are the home, not a remembered tab.
  */
-export const decodeQueueState = (
-  search: URLSearchParams,
-  remembered?: { view?: string },
-): QueueState => {
+export const decodeQueueState = (search: URLSearchParams): QueueState => {
   const fromUrl = readView(search.get("view"));
-  const fromMemory = readView(remembered?.view);
-  const chosen = fromUrl ?? fromMemory ?? { view: "all" as DefaultViewId, filters: {} };
+  const chosen = fromUrl ?? { view: "needs-you" as DefaultViewId, filters: {} };
   const view = chosen.view;
 
   const rawSort = search.get("sort") as RoadmapQueueSort | null;
@@ -356,7 +364,8 @@ export const stateFromSavedView = (
   payload: Record<string, string>,
   savedViewId: string,
 ): QueueState => {
-  const decoded = decodeQueueState(new URLSearchParams(payload));
+  // A payload that names no view is an All view (Needs you is only where the page opens).
+  const decoded = decodeQueueState(new URLSearchParams({ view: "all", ...payload }));
   // A saved view is its own list: it starts from All, whatever view it was saved from. The
   // default view it was saved on (To do, say) is part of its filters, so nothing is lost.
   const filters = normaliseFilters({ ...DEFAULT_VIEWS[decoded.view].filters, ...decoded.filters });

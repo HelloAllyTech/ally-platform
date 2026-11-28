@@ -73,6 +73,11 @@ export const sectionsFor = (
 
 interface QueueListProps extends QueueRowActions {
   view: RoadmapQueueView;
+  /**
+   * What an empty, unfiltered list says instead of the view's own line (US-40: Needs you). An
+   * empty string shows nothing (something else on the page already says what waits).
+   */
+  emptyText?: string;
   data?: RoadmapItemsResponse;
   isLoading: boolean;
   isFetching: boolean;
@@ -130,6 +135,7 @@ export const QueueList: React.FC<QueueListProps> = ({
   settled = true,
   onLoadMore,
   onVisibleCodes,
+  emptyText,
   ...actions
 }) => {
   const reduced = useReducedMotionPreference();
@@ -193,6 +199,11 @@ export const QueueList: React.FC<QueueListProps> = ({
           </Button>
         </div>
       );
+    }
+    if (emptyText !== undefined) {
+      return emptyText ? (
+        <p className="p-6 text-sm text-typography-secondary">{emptyText}</p>
+      ) : null;
     }
     if (view === "to-triage") {
       return (

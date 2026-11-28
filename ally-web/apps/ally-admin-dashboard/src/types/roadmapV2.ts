@@ -181,7 +181,20 @@ export type RoadmapDecisionKind =
   /** A stopped build, or a PR handed to a person. */
   | "unblock"
   /** US-38: its work is live in production; the builder marks it Released. */
-  | "markReleased";
+  | "markReleased"
+  /** US-40: accepted, and nobody has started the plan (an Owner starts it). */
+  | "startPlanning"
+  /** US-40: the plan interview stopped with nobody holding it (an Owner carries on). */
+  | "continuePlanning"
+  /** US-40: Plan is ready, and nobody builds it yet (an Owner picks a builder). */
+  | "pickBuilder"
+  /** US-40: you are its builder and the work has not started. */
+  | "startWork"
+  /** US-40: Released, and an outcome check is due. */
+  | "recordOutcome";
+
+/** US-40: something you were told that waits on you, on an idea. */
+export type RoadmapWhyHereAlert = "workStopped" | "reopened" | "planTakenOver" | "agentStopped";
 
 /** What moved on an idea you follow, when an unread notice says. */
 export type RoadmapProgressNotice = "accepted" | "planReady" | "planClosed" | "comment";
@@ -205,6 +218,7 @@ export type RoadmapWhyHere =
       by?: RoadmapPersonRef;
     }
   | { kind: "decision"; decision: RoadmapDecisionKind; since?: string }
+  | { kind: "alert"; alert: RoadmapWhyHereAlert; since?: string; by?: RoadmapPersonRef }
   | { kind: "awaitingReview"; since: string }
   | { kind: "needsLead"; since: string }
   | { kind: "reassign"; idleDays: number }
@@ -448,4 +462,30 @@ export interface RoadmapPresenceEvent {
   kind: "viewing" | "typing";
   questionId?: string;
   at?: string;
+}
+
+/** Agent work that waits on a person and is not an idea yet (US-40). */
+export type RoadmapNeedsYouAgentKey =
+  | "suggestedDrafts"
+  | "pmCardStuck"
+  | "lessonsProposed"
+  | "debriefHandoff"
+  | "debriefHandoffFailed";
+
+export interface RoadmapNeedsYouAgentEntry {
+  key: RoadmapNeedsYouAgentKey;
+  count: number;
+  since: string | null;
+  /** The unread notices this line stands for, marked read when it is opened. */
+  noticeIds?: string[];
+}
+
+/** `GET /v1/roadmap/notifications?view=needs-you`: the badge and the Needs-you view (US-40). */
+export interface RoadmapNeedsYouSummary {
+  /** One per idea plus one per agent line. */
+  count: number;
+  items: RoadmapItemRow[];
+  agents: RoadmapNeedsYouAgentEntry[];
+  /** Unread notice groups. */
+  unread: number;
 }

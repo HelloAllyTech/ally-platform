@@ -123,7 +123,8 @@ export const useFilterOptions = (
           { value: "votedByMe", label: f.votedByMe },
           { value: "ledByMe", label: f.ledByMe },
           { value: "wroteByMe", label: f.wroteByMe },
-          { value: "needsYou", label: f.needsYou },
+          // Needs you is a view of its own now (US-40), not a hidden checkbox. A saved view that
+          // carries the flag still shows its chip.
         ],
       },
       { id: "month", label: f.month, options: monthOptions() },

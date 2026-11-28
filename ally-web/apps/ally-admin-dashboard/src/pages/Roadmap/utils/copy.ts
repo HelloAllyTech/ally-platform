@@ -261,6 +261,20 @@ export const whyHereLine = (why: RoadmapWhyHere | undefined, now: number = Date.
       return why.by?.name ? w.mention(why.by.name) : "";
     case "decision":
       return w.decisions[why.decision] ?? "";
+    case "alert":
+      // US-40: something you were told that waits on you, until you open the idea.
+      switch (why.alert) {
+        case "workStopped":
+          return w.alerts.workStopped;
+        case "reopened":
+          return w.alerts.reopened;
+        case "planTakenOver":
+          return w.alerts.planTakenOver(why.by?.name ?? "");
+        case "agentStopped":
+          return w.alerts.agentStopped;
+        default:
+          return "";
+      }
     case "awaitingReview":
       return w.waitingDays(daysSince(why.since, now));
     case "needsLead":

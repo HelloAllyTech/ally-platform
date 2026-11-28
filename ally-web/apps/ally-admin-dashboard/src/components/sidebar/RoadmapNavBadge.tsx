@@ -1,20 +1,15 @@
 import { FC } from "react";
 
-import { useGetRoadmapItemsQuery } from "@api";
 import { en } from "@constants";
+import { useRoadmapNeedsYou } from "@pages/Roadmap/hooks/useRoadmapNeedsYou";
 
 /**
- * Roadmap v2's badge: things waiting on you, the For you → Needs you count (plans §4.1, §4.8).
- * The same cache entry the Queue's For you view reads, polled slowly because it is on every page.
- * Mounted only on the Roadmap v2 entry, which shows only while `roadmap_v2` is on.
+ * The Roadmap's badge: how many things wait on you (US-40), from the Roadmap's one notice API
+ * (`GET /v1/roadmap/notifications?view=needs-you`) — ideas plus agent work that is not an idea yet.
+ * The same cache entry the Needs you tab, the top tab and the phone's bottom bar read.
  */
 export const RoadmapNavBadge: FC = () => {
-  const { data } = useGetRoadmapItemsQuery(
-    { view: "for-you" },
-    { pollingInterval: 60_000, skipPollingIfUnfocused: true },
-  );
-  const sections = data && "sections" in data ? (data.sections as { needsYou?: unknown }) : null;
-  const count = Array.isArray(sections?.needsYou) ? sections.needsYou.length : 0;
+  const { count } = useRoadmapNeedsYou();
   if (count === 0) return null;
   return (
     <span
