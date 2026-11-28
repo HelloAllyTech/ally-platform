@@ -89,7 +89,10 @@ export type ShownStage =
   | 'closed';
 
 /**
- * The stage the Roadmap shows people: five words, however the plan underneath is going.
+ * SUPERSEDED for display by `IdeaStage` (US-01, 2026-11-28); kept on the wire and for the `stage`
+ * filter's older values, which the deployed bundle still sends.
+ *
+ * The stage the Roadmap showed people: five words, however the plan underneath is going.
  * Draft is private to its author, then Backlog ("To do": filed, and planned by the Owner, with
  * nobody assigned to build it), Being built (an Owner assigned a builder), Shipped ("Released":
  * a person marked it), or Declined. `ShownStage` keeps the finer
@@ -173,6 +176,17 @@ export const IDEA_STAGES: IdeaStage[] = [
   'released',
   'not_pursuing',
 ];
+
+/** The words for each stage (the admin's copy map says the same; this one is for agents' tools). */
+export const IDEA_STAGE_LABELS: Record<IdeaStage, string> = {
+  rough_idea: 'Rough idea',
+  drafted: 'Drafted',
+  planning: 'Planning',
+  planned: 'Planned',
+  building: 'Building',
+  released: 'Released',
+  not_pursuing: 'Not pursuing',
+};
 
 /** The stepper's steps, in order: every stage but Not pursuing, which replaces it. */
 export const IDEA_STEPPER: IdeaStage[] = IDEA_STAGES.filter(

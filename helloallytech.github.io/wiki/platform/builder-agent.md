@@ -262,8 +262,8 @@ cannot be priced cannot be capped, and a ceiling that reads every run on one eng
 free is not a ceiling.
 
 Ideas on the Roadmap reach Builder through the Roadmap's own steps: an Owner plans the idea,
-closes the plan and assigns a builder, which is what makes it Building; the builder then
-picks Builder agent or builds outside it. **Released is always a person's click**, the
+says **Plan is ready** (the idea is then Planned) and assigns a builder; it becomes Building
+once real work exists (a Builder agent run, a linked pull request, or building outside it). **Released is always a person's click**, the
 assigned builder's or an Owner's. Nothing marks it automatically: a release watcher only
 notices when every pull request the session opened has merged **and** deployed, and the idea
 page then says "Live in production, waiting to be marked released". "Live" is deliberately
