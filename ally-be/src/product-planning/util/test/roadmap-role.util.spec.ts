@@ -140,13 +140,26 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
     }
   });
 
-  it('makes Declined and Closed read-only for everyone (§4.7)', () => {
+  it('makes Declined and Closed read-only for everyone (§4.7), but votes can be taken back and an Owner can reopen a decline', () => {
     for (const [rel, it] of everyCase()) {
       if (it.shownStage !== 'declined' && it.shownStage !== 'closed') continue;
       for (const role of ROLES) {
         const caps = capabilitiesFor(role, rel, it);
+        // US-16: votes are never trapped on it. US-15: an Owner can reopen a declined idea.
+        expect(caps.withdrawVote).toBe(role !== 'none');
+        expect(caps.reopen).toBe(
+          role === 'owner' && it.shownStage === 'declined',
+        );
         const acting = KEYS.filter(
-          (k) => caps[k] && !['watch', 'configure', 'pinView'].includes(k),
+          (k) =>
+            caps[k] &&
+            ![
+              'watch',
+              'configure',
+              'pinView',
+              'withdrawVote',
+              'reopen',
+            ].includes(k),
         );
         expect([role, it.shownStage, acting]).toEqual([
           role,
@@ -174,9 +187,9 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
   });
 
   describe('Viewer', () => {
-    it('sees, votes and comments; nothing else (D12, D17)', () => {
+    it('sees and votes; nothing else (D12, D17), and no comment box (US-17)', () => {
       const caps = can('viewer', stranger, { shownStage: 'submitted' });
-      expect(KEYS.filter((k) => caps[k])).toEqual(['vote', 'comment']);
+      expect(KEYS.filter((k) => caps[k])).toEqual(['vote']);
     });
   });
 
@@ -189,7 +202,8 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
         'building',
       ] as ShownStage[]) {
         expect(can('idea', stranger, { shownStage })).toMatchObject({
-          vote: shownStage !== 'building',
+          // Votes lock with a builder, not with the stage (US-17).
+          vote: true,
           comment: true,
           answer: true,
           watch: true,

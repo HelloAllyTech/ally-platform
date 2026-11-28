@@ -874,7 +874,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
     if (!owner) throw new ForbiddenException('Only an Owner reviews ideas.');
 
     if (request.decision === 'reopen') {
-      if (item.shownStage !== 'declined') {
+      if (!item.can.reopen) {
         throw new ConflictException(`${ref.code} is not declined.`);
       }
     } else if (request.decision === 'decline') {

@@ -97,11 +97,18 @@ export interface RoadmapCapabilityItem {
  */
 export interface RoadmapCapabilities {
   vote: boolean;
+  /**
+   * Take back votes on an idea nobody will build (declined or closed), so they are not trapped
+   * (US-16). Adding is `vote`; the control shows withdraw only to someone holding votes on it.
+   */
+  withdrawVote: boolean;
   comment: boolean;
   answer: boolean;
   watch: boolean;
   submit: boolean;
   review: boolean;
+  /** Reopen a declined idea, back to the review state it was declined from (US-15, an Owner). */
+  reopen: boolean;
   pickLead: boolean;
   startPlanning: boolean;
   /** Continue a started plan interview nobody holds now (an Owner, or the author who has not handed it over). */
@@ -142,11 +149,13 @@ export interface RoadmapCapabilities {
 
 export const NO_CAPABILITIES: RoadmapCapabilities = Object.freeze({
   vote: false,
+  withdrawVote: false,
   comment: false,
   answer: false,
   watch: false,
   submit: false,
   review: false,
+  reopen: false,
   pickLead: false,
   startPlanning: false,
   takePlanning: false,
@@ -251,13 +260,16 @@ export function capabilitiesFor(
 
   return {
     // Votes are open while it is in To do: once a builder is assigned they lock, and the votes
-    // already cast stay (RoadmapAllocationService.lockedReason says the same).
-    vote: open && !item.hasLead && stage !== 'building',
-    comment: live,
+    // already cast stay (voteLockReason says the same, and a spec holds the two together).
+    vote: open && !item.hasLead,
+    withdrawVote: terminal,
+    // Viewers read no conversation, so they get no comment box (US-17).
+    comment: live && idea,
     answer: draft ? idea && rel.isAuthor : live && idea,
     watch: shared && idea,
     submit: draft && idea && rel.isAuthor,
     review: owner && stage === 'submitted',
+    reopen: owner && stage === 'declined',
     decline: owner && open,
     // Assign (or change) the builder: only once the plan is closed. An idea
     // that already has a builder (assigned before plans closed) can always be
@@ -291,15 +303,18 @@ export function capabilitiesFor(
     merge: stage === 'building' && item.awaitingMerge && builds,
     release: live && item.releaseHeld && leads,
     raiseCeiling: live && item.hasPlan && leads,
-    close: owner && open,
+    // Retired (US-17): no route closes an idea; Decline is how an Owner stops one. The key
+    // stays for older clients.
+    close: false,
     configure: owner,
     star: live && owner,
     pinView: owner,
     exportBrief: builds && (stage === 'planning' || stage === 'building'),
     setBuildMode: builds && (stage === 'planning' || stage === 'building'),
+    // Someone has to be building it (US-17): it is Building, or a builder is assigned.
     markReleased:
       open &&
-      stage !== 'submitted' &&
+      (stage === 'building' || item.hasLead) &&
       (owner || (builder && rel.isLead && item.hasLead)),
     // Closing the plan ends planning: reopen it to change the PRD again.
     // Held by someone: only the holder works it. Not held (older plans): an Owner or the builder.
