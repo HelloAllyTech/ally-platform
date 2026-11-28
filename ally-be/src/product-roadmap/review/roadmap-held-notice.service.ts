@@ -177,6 +177,8 @@ export class RoadmapHeldNoticeService implements OnModuleInit {
           payload: {
             code: notice.code,
             workStopped: true,
+            // Marks the builder's own copy, which waits in their Needs you (US-40).
+            toBuilder: true,
             ...(notice.stopped?.run ? { runStopped: true } : {}),
             ...(notice.reason ? { stopReason: notice.reason } : {}),
           },

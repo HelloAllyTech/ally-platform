@@ -7,7 +7,6 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
-  OnModuleDestroy,
   Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -41,7 +40,10 @@ import {
   RoadmapHeldNoticeService,
 } from './roadmap-held-notice.service';
 import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
-import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
+import {
+  PLAN_TAKEN_OVER,
+  RoadmapItemReadService,
+} from '../item/roadmap-item-read.service';
 import type {
   ItemDetail,
   ItemRow,
@@ -55,7 +57,6 @@ import { REVIEW_REASON_MAX } from '../draft/roadmap-draft.dto';
 import { firstLine } from '../draft/roadmap-draft.util';
 import {
   readReviewUndo,
-  REVIEW_NOTICE_DELAY_MS,
   REVIEW_UNDO_TTL_MS,
   ReviewUndoItem,
   reviewUndoKey,
@@ -103,13 +104,10 @@ const coded = (status: HttpStatus, code: string, message: string, extra = {}) =>
  * answered 404 while `roadmap_v2` is off.
  */
 @Injectable()
-export class RoadmapReviewService implements OnModuleDestroy {
+export class RoadmapReviewService {
   private readonly logger = LoggerService.getInstance(
     RoadmapReviewService.name,
   );
-
-  /** In-process fallback: notices waiting out the undo window, by item id (no held-notice service). */
-  private readonly noticeTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(
     private readonly dataSource: DataSource,
@@ -133,8 +131,9 @@ export class RoadmapReviewService implements OnModuleDestroy {
     /** Start planning's dated hand-off (audit rec. 5). Optional so older fixtures still build. */
     @Optional() private readonly planHandoff?: PlanHandoffService,
     /**
-     * Review notices held durably through the undo window (S2-13). Optional so older fixtures
-     * still build: without it the notice waits on an in-process timer, as it used to.
+     * Review notices held durably through the undo window (S2-13, US-42). The module always
+     * provides it (optional only because it follows the optional parameters above). No notice
+     * waits on an in-process timer, which a restart or deploy would lose.
      */
     @Optional() private readonly heldNotices?: RoadmapHeldNoticeService,
   ) {}
@@ -667,6 +666,24 @@ export class RoadmapReviewService implements OnModuleDestroy {
       actorUserId: userId,
       detail: { as: 'owner', takeover: true, from },
     });
+    // US-42: the former holder is told, and it waits in their Needs you until they open the idea.
+    if (from !== null && from !== userId) {
+      await this.inbox.deliver({
+        kind: RoadmapNotificationKind.ACTIVITY,
+        itemId: ref.id,
+        sessionId: session.id,
+        actorUserId: userId,
+        directRecipientIds: [from],
+        onlyDirect: true,
+        payload: {
+          source: 'plan',
+          sourceKind: PLAN_TAKEN_OVER,
+          code: ref.code,
+          byUserId: userId,
+          message: `An Owner took over the plan for ${displayIdeaCode(ref.code)}. It carries on from your answers.`,
+        },
+      });
+    }
     this.broadcast.emit({
       kind: 'ITEM_CHANGED',
       actorId: userId,
@@ -1203,8 +1220,7 @@ export class RoadmapReviewService implements OnModuleDestroy {
    * The accepted, declined or reopened notice (author, voters and watchers) is sent only once
    * the undo window has passed, and only if the decision still stands then (S2-13). Held as a
    * row and swept every minute (RoadmapHeldNoticeService), so a restart inside the window loses
-   * nothing. A newer decision on the same idea replaces the held one. Without the service (an
-   * older fixture) it waits on an in-process timer.
+   * nothing. A newer decision on the same idea replaces the held one (US-42).
    */
   private async scheduleDecisionNotice(
     actorUserId: number,
@@ -1222,87 +1238,18 @@ export class RoadmapReviewService implements OnModuleDestroy {
       stopped: p.stopped ?? null,
       ...(p.request.decision === 'reopen' ? { reopened: true } : {}),
     };
-    this.cancelDecisionNotice(p.id);
-    if (this.heldNotices && (await this.heldNotices.hold(notice))) return;
-    const timer = setTimeout(() => {
-      this.noticeTimers.delete(p.id);
-      void this.sendDecisionNotice(notice);
-    }, REVIEW_NOTICE_DELAY_MS);
-    timer.unref?.();
-    this.noticeTimers.set(p.id, timer);
+    // Held as a row (replacing any held one for this idea) and sent by the one-minute sweep.
+    if (!this.heldNotices) {
+      this.logger.warn(
+        `No held-notice service: the ${kind} notice for ${p.code} is not sent.`,
+      );
+      return;
+    }
+    await this.heldNotices.hold(notice);
   }
 
   private cancelDecisionNotice(itemId: string): void {
-    const held = this.noticeTimers.get(itemId);
-    if (held) clearTimeout(held);
-    this.noticeTimers.delete(itemId);
     void this.heldNotices?.cancel([itemId]);
-  }
-
-  /** The in-process fallback: the same delivery the durable sweep makes. */
-  private async sendDecisionNotice(notice: HeldDecisionNotice): Promise<void> {
-    if (this.heldNotices) return this.heldNotices.deliver(notice);
-    try {
-      const [row] = await this.dataSource.query(
-        `SELECT "reviewState" FROM "roadmap_opportunities"
-          WHERE id = $1 AND "deletedAt" IS NULL`,
-        [notice.itemId],
-      );
-      // Undone (here or on another instance) or changed since: say nothing.
-      if (row?.reviewState !== notice.expectState) return;
-      const builder = notice.stopped?.builder ?? null;
-      const workStopped =
-        !!notice.stopped && (builder !== null || notice.stopped.run);
-      await this.inbox.deliver({
-        kind: notice.kind,
-        itemId: notice.itemId,
-        sessionId: notice.sessionId,
-        actorUserId: notice.actorUserId,
-        // `reason` is an author-only key, which the inbox strips for everyone else, except on a
-        // decline: its watchers receive the reason too (owner decision 2026-11-28).
-        payload: {
-          code: notice.code,
-          ...(notice.reason ? { reason: notice.reason } : {}),
-          ...(workStopped ? { workStopped: true } : {}),
-          ...(notice.reopened
-            ? { reopened: true, to: notice.expectState }
-            : {}),
-        },
-        ...(notice.kind === RoadmapNotificationKind.DECLINED
-          ? { sharedKeys: ['reason'] }
-          : {}),
-        // The builder gets their own notice, below.
-        ...(builder !== null ? { excludeRecipientIds: [builder] } : {}),
-      });
-      if (builder !== null) {
-        // US-18: the builder whose work stopped hears it, with the Owner's reason.
-        await this.inbox.deliver({
-          kind: notice.kind,
-          itemId: notice.itemId,
-          sessionId: notice.sessionId,
-          actorUserId: notice.actorUserId,
-          payload: {
-            code: notice.code,
-            workStopped: true,
-            ...(notice.stopped?.run ? { runStopped: true } : {}),
-            ...(notice.reason ? { stopReason: notice.reason } : {}),
-          },
-          directRecipientIds: [builder],
-          onlyDirect: true,
-        });
-      }
-    } catch (error) {
-      this.logger.error(
-        `Could not send the ${notice.kind} notice for ${notice.code}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
-  }
-
-  onModuleDestroy(): void {
-    for (const timer of this.noticeTimers.values()) clearTimeout(timer);
-    this.noticeTimers.clear();
   }
 
   private async afterLeadAssigned(

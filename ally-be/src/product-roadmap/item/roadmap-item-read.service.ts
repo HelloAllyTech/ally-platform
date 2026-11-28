@@ -111,6 +111,25 @@ const DECISION_WHY: Partial<Record<string, WhyHereDecision>> = {
   pr_needs_human: 'unblock',
   build_failed: 'unblock',
 };
+/** The Needs-you list never returns more than this (US-40). */
+const NEEDS_YOU_MAX = 200;
+/** ACTIVITY notices Needs you reads by their `payload.sourceKind` (US-40, US-42, US-24). */
+export const PLAN_TAKEN_OVER = 'plan_taken_over';
+export const TURN_NOT_RUN = 'turn_not_run';
+/**
+ * When the oldest outcome check still owed fell due (ISO), or null: a check is owed when more
+ * due dates have passed than checks were done (US-40). Pure.
+ */
+export const outcomeDueSince = (
+  session: Pick<SessionFacts, 'reviews'> | null,
+  now: number,
+): string | null => {
+  const dates = (session?.reviews?.dueDates ?? [])
+    .filter((d) => Number.isFinite(Date.parse(d)) && Date.parse(d) <= now)
+    .sort();
+  const done = Number(session?.reviews?.done ?? 0) || 0;
+  return dates.length > done ? (dates[done] ?? null) : null;
+};
 /** The release policy's latest decision per service is shared across requests this long (US-36). */
 const POLICY_TTL_MS = 60_000;
 const QUESTION_KINDS = ['question', 'brief'];
@@ -149,6 +168,12 @@ interface Notice {
   kind: string;
   createdAt: string;
   byUserId: number | null;
+  /** What an ACTIVITY notice is (payload.sourceKind): `plan_taken_over`, `turn_not_run`… */
+  sourceKind?: string | null;
+  /** The builder's own notice that a decline stopped their work (US-18, US-40). */
+  toBuilder?: boolean;
+  /** An accepted-kind notice that is really a reopen (S2-13). */
+  reopened?: boolean;
 }
 
 interface OpenAsk {
@@ -300,10 +325,7 @@ export class RoadmapItemReadService {
     if (f.ledByMe) visible = visible.filter((c) => c.leadId === userId);
     if (f.wroteByMe) visible = visible.filter((c) => c.authorId === userId);
     if (f.needsYou) {
-      visible = visible
-        .filter((c) => c.shownStage !== 'declined' && c.shownStage !== 'closed')
-        .map((c) => ({ ...c, whyHere: this.needsYouWhy(loaded, c) }))
-        .filter((c) => !!c.whyHere);
+      visible = this.needsYouCores(loaded, visible);
     }
     const order = compareRows(query.sort);
 
@@ -727,12 +749,7 @@ export class RoadmapItemReadService {
       c.shownStage !== 'declined' && c.shownStage !== 'closed';
     const cutoff = Date.now() - RECENTLY_SHIPPED_DAYS * DAY_MS;
 
-    const needsYou = claim(
-      cores
-        .filter(live)
-        .map((c) => ({ ...c, whyHere: this.needsYouWhy(loaded, c) }))
-        .filter((c) => !!c.whyHere),
-    );
+    const needsYou = claim(this.needsYouCores(loaded, cores));
     const progress = (c: ItemCore): ItemCore => {
       // What moved, from the newest unread notice that says (idea-to-plan audit rec 8).
       const latestNotice = [...c.notices]
@@ -777,6 +794,41 @@ export class RoadmapItemReadService {
         })),
     );
     return { needsYou, yourIdeas, watching, recentlyShipped };
+  }
+
+  /**
+   * The ideas that wait on the caller, each with why (US-40). Ideas no longer pursued are left
+   * out, except the one notice a builder must see there: the decline that stopped their work.
+   */
+  private needsYouCores(loaded: Loaded, cores: ItemCore[]): ItemCore[] {
+    return cores
+      .map((c) => {
+        const live = c.shownStage !== 'declined' && c.shownStage !== 'closed';
+        if (live) return { ...c, whyHere: this.needsYouWhy(loaded, c) };
+        const alert = RoadmapItemReadService.alertFor(loaded, c);
+        return {
+          ...c,
+          whyHere:
+            alert?.kind === 'alert' && alert.alert === 'workStopped'
+              ? alert
+              : undefined,
+        };
+      })
+      .filter((c) => !!c.whyHere);
+  }
+
+  /**
+   * The Needs-you list (US-40): every idea that waits on the caller, oldest wait first, as rows.
+   * The badge and the Needs-you view read this through `GET /v1/roadmap/notifications?view=needs-you`.
+   */
+  async needsYou(userId: number): Promise<ItemRow[]> {
+    const role = await this.roles.roleOf(userId);
+    if (role === 'none') return [];
+    const loaded = await this.loadAll(userId, role);
+    const cores = this.needsYouCores(loaded, loaded.cores).sort(
+      compareRows('waiting'),
+    );
+    return this.toRows(loaded, cores.slice(0, NEEDS_YOU_MAX));
   }
 
   /**
@@ -826,6 +878,9 @@ export class RoadmapItemReadService {
         since: latest(...c.releases.map((r) => r.releasedAt), c.stageSince),
       };
     }
+    // US-40: the builder's own next steps once the plan is ready.
+    const handoff = this.builderHandoff(loaded, c);
+    if (handoff) return handoff;
     const phase = c.session?.planStage === 'idea' ? 'idea' : 'plan';
     const question = c.decisions.find((d) => QUESTION_KINDS.includes(d.kind));
     if (question) {
@@ -882,6 +937,8 @@ export class RoadmapItemReadService {
         since: mention.createdAt,
       };
     }
+    const alert = RoadmapItemReadService.alertFor(loaded, c);
+    if (alert) return alert;
     const planReady = unread(RoadmapNotificationKind.PLAN_READY);
     if (planReady && isAuthor) {
       return {
@@ -946,6 +1003,123 @@ export class RoadmapItemReadService {
     }
     if (loaded.role === 'owner' && c.shownStage === 'submitted') {
       return { kind: 'awaitingReview', since: c.stageSince };
+    }
+    return RoadmapItemReadService.ownerHandoff(loaded, c);
+  }
+
+  /**
+   * US-40, the builder's hand-offs: you build it and the plan is ready but the work has not
+   * started; or it is Released and an outcome check is due (an Owner's while nobody builds it).
+   */
+  private builderHandoff(loaded: Loaded, c: ItemCore): WhyHere | undefined {
+    const { userId } = loaded;
+    const closedAt = c.session?.planClosed?.at;
+    if (
+      c.leadId === userId &&
+      closedAt &&
+      c.shownStage === 'planning' &&
+      c.stage.ideaStage === 'planned'
+    ) {
+      return { kind: 'decision', decision: 'startWork', since: closedAt };
+    }
+    const due = outcomeDueSince(c.session, Date.now());
+    if (
+      due &&
+      c.shownStage === 'shipped' &&
+      (c.leadId === userId || (c.leadId === null && loaded.role === 'owner'))
+    ) {
+      return { kind: 'decision', decision: 'recordOutcome', since: due };
+    }
+    return undefined;
+  }
+
+  /**
+   * US-40, notices that wait on you (one store: `roadmap_notifications`, read until you open the
+   * idea): your work was stopped by a decline, an idea you build was reopened, an Owner took over
+   * the plan interview you held, or the planning agent did not run your turn.
+   */
+  static alertFor(
+    loaded: Pick<Loaded, 'userId'>,
+    c: ItemCore,
+  ): WhyHere | undefined {
+    const find = (test: (n: Notice) => boolean) => c.notices.find(test);
+    const stopped = find(
+      (n) => n.kind === RoadmapNotificationKind.DECLINED && !!n.toBuilder,
+    );
+    if (stopped) {
+      return { kind: 'alert', alert: 'workStopped', since: stopped.createdAt };
+    }
+    const reopened = find(
+      (n) => n.kind === RoadmapNotificationKind.ACCEPTED && !!n.reopened,
+    );
+    if (reopened && c.leadId === loaded.userId) {
+      return { kind: 'alert', alert: 'reopened', since: reopened.createdAt };
+    }
+    const takenOver = find(
+      (n) =>
+        n.kind === RoadmapNotificationKind.ACTIVITY &&
+        n.sourceKind === PLAN_TAKEN_OVER,
+    );
+    if (takenOver) {
+      return {
+        kind: 'alert',
+        alert: 'planTakenOver',
+        since: takenOver.createdAt,
+        // Resolved to a name and role in toRows.
+        ...(takenOver.byUserId
+          ? { by: { id: takenOver.byUserId, name: '', role: 'none' as const } }
+          : {}),
+      };
+    }
+    const agent = find(
+      (n) =>
+        n.kind === RoadmapNotificationKind.ACTIVITY &&
+        n.sourceKind === TURN_NOT_RUN,
+    );
+    if (agent) {
+      return { kind: 'alert', alert: 'agentStopped', since: agent.createdAt };
+    }
+    return undefined;
+  }
+
+  /**
+   * US-40, the Owner's hand-offs, so the next actor always has an item: Plan is ready and nobody
+   * builds it yet; a plan interview stopped with nobody holding it (handed back, or freed after
+   * PLAN_CLAIM_IDLE_DAYS idle); an accepted idea nobody has started planning.
+   */
+  static ownerHandoff(
+    loaded: Pick<Loaded, 'role'>,
+    c: ItemCore,
+  ): WhyHere | undefined {
+    if (loaded.role !== 'owner' || c.leadId !== null) return undefined;
+    const closedAt = c.session?.planClosed?.at;
+    if (closedAt && c.shownStage === 'planning') {
+      return { kind: 'decision', decision: 'pickBuilder', since: closedAt };
+    }
+    if (closedAt) return undefined;
+    const holder = planHolderOf(c.session, c.plannerId);
+    if (
+      c.shownStage === 'planning' &&
+      c.session?.planningStarted === true &&
+      holder === null &&
+      c.stage.ideaStage === 'planning'
+    ) {
+      return {
+        kind: 'decision',
+        decision: 'continuePlanning',
+        since: c.lastActivityAt,
+      };
+    }
+    if (
+      c.shownStage === 'accepted' &&
+      c.session?.planningStarted !== true &&
+      holder === null
+    ) {
+      return {
+        kind: 'decision',
+        decision: 'startPlanning',
+        since: c.opp.reviewedAt ?? c.stageSince,
+      };
     }
     return undefined;
   }
@@ -1116,7 +1290,10 @@ export class RoadmapItemReadService {
             )
           : Promise.resolve([]),
         this.dataSource.query(
-          `SELECT "itemId", kind, "createdAt", payload->>'byUserId' AS "byUserId"
+          `SELECT "itemId", kind, "createdAt", payload->>'byUserId' AS "byUserId",
+                  payload->>'sourceKind' AS "sourceKind",
+                  payload->>'toBuilder' AS "toBuilder",
+                  payload->>'reopened' AS "reopened"
              FROM "roadmap_notifications"
             WHERE "recipientUserId" = $1 AND "readAt" IS NULL
               AND "itemId" = ANY($2::uuid[])
@@ -1332,6 +1509,9 @@ export class RoadmapItemReadService {
           kind: String(n.kind),
           createdAt: toIso(n.createdAt) ?? new Date(0).toISOString(),
           byUserId: n.byUserId == null ? null : num(n.byUserId) || null,
+          sourceKind: n.sourceKind == null ? null : String(n.sourceKind),
+          toBuilder: String(n.toBuilder) === 'true',
+          reopened: String(n.reopened) === 'true',
         }),
       );
       // Unread: something happened since you last opened it, or a notice
@@ -1577,7 +1757,10 @@ export class RoadmapItemReadService {
       if (c.whyHere?.kind === 'mention' && c.whyHere.by.id) {
         ids.add(c.whyHere.by.id);
       }
-      if (c.whyHere?.kind === 'notice' && c.whyHere.by?.id) {
+      if (
+        (c.whyHere?.kind === 'notice' || c.whyHere?.kind === 'alert') &&
+        c.whyHere.by?.id
+      ) {
         ids.add(c.whyHere.by.id);
       }
     }
@@ -1594,6 +1777,9 @@ export class RoadmapItemReadService {
     return cores.map((c) => {
       let whyHere = c.whyHere;
       if (whyHere?.kind === 'mention') {
+        whyHere = { ...whyHere, by: person(whyHere.by.id) };
+      }
+      if (whyHere?.kind === 'alert' && whyHere.by) {
         whyHere = { ...whyHere, by: person(whyHere.by.id) };
       }
       if (whyHere?.kind === 'notice' && whyHere.by) {

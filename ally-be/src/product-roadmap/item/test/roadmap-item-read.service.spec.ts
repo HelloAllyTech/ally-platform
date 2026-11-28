@@ -1,5 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
-import { RoadmapItemReadService } from '../roadmap-item-read.service';
+import {
+  outcomeDueSince,
+  RoadmapItemReadService,
+} from '../roadmap-item-read.service';
 import { parseItemQuery } from '../roadmap-item-query.util';
 
 /**
@@ -577,6 +580,205 @@ describe('RoadmapItemReadService.list', () => {
     expect(await codes({ wroteByMe: '1' })).toEqual(['OPP-0001']);
     expect(await codes({ ledByMe: '1' })).toEqual(['OPP-0002', 'OPP-0004']);
     expect(await codes({ needsYou: '1' })).toEqual(['OPP-0004']);
+  });
+
+  describe('Needs you covers every hand-off (US-40)', () => {
+    type Sections = {
+      sections: Record<string, { code: string; whyHere?: any }[]>;
+    };
+    const needsYou = async (service: RoadmapItemReadService, userId: number) =>
+      (
+        (await service.list(
+          userId,
+          parseItemQuery({ view: 'for-you' }),
+        )) as unknown as Sections
+      ).sections.needsYou;
+    const ITEM = '00000000-0000-0000-0000-000000000001';
+    const OWNER = 7;
+    const BUILDER = 8;
+    const closed = { byUserId: OWNER, at: ago(2) };
+    const planned = (over: Record<string, unknown> = {}) =>
+      item(
+        1,
+        { builderSessionId: 's1' },
+        {
+          ...planSession('s1', {
+            sessionPlanStage: 'prd',
+            planningStarted: true,
+            planningStartedBy: String(OWNER),
+            planClosedStamp: closed,
+            ...over,
+          }),
+          reviewState: 'accepted',
+        },
+      );
+
+    it('Plan is ready and nobody builds it: the Owner picks a builder', async () => {
+      const { service } = build([planned()], { roles: { [OWNER]: 'owner' } });
+      const [row] = await needsYou(service, OWNER);
+      expect(row.whyHere).toMatchObject({
+        kind: 'decision',
+        decision: 'pickBuilder',
+        since: closed.at,
+      });
+    });
+
+    it('the assigned builder is asked to start the work', async () => {
+      const { service } = build([planned({ leadUserId: BUILDER })], {
+        roles: { [OWNER]: 'owner', [BUILDER]: 'builder' },
+      });
+      const [row] = await needsYou(service, BUILDER);
+      expect(row.whyHere).toMatchObject({
+        kind: 'decision',
+        decision: 'startWork',
+      });
+      // Once a builder has it, the Owner no longer does.
+      expect(await needsYou(service, OWNER)).toEqual([]);
+    });
+
+    it('an accepted idea nobody has started planning waits for an Owner', async () => {
+      const accepted = item(
+        1,
+        { builderSessionId: 's1' },
+        { ...planSession('s1'), reviewState: 'accepted' },
+      );
+      const { service } = build([accepted], { roles: { [OWNER]: 'owner' } });
+      const [row] = await needsYou(service, OWNER);
+      expect(row.whyHere).toMatchObject({
+        kind: 'decision',
+        decision: 'startPlanning',
+      });
+    });
+
+    it('a plan interview nobody holds any more (idle or handed back) waits for an Owner', async () => {
+      const freed = planned({
+        planClosedStamp: null,
+        planClaim: null,
+        planClaimSet: true,
+      });
+      const { service } = build([freed], { roles: { [OWNER]: 'owner' } });
+      const [row] = await needsYou(service, OWNER);
+      expect(row.whyHere).toMatchObject({
+        kind: 'decision',
+        decision: 'continuePlanning',
+      });
+    });
+
+    it('a builder whose work a decline stopped sees it, though the idea is not pursued', async () => {
+      const declined = item(
+        1,
+        { builderSessionId: 's1' },
+        { ...planSession('s1'), reviewState: 'declined' },
+      );
+      const { service } = build([declined], {
+        roles: { [BUILDER]: 'builder' },
+        notices: [
+          {
+            itemId: ITEM,
+            kind: 'declined',
+            createdAt: ago(1),
+            byUserId: null,
+            toBuilder: 'true',
+          },
+        ],
+      });
+      const [row] = await needsYou(service, BUILDER);
+      expect(row.whyHere).toMatchObject({
+        kind: 'alert',
+        alert: 'workStopped',
+      });
+    });
+
+    it('the former plan holder is told an Owner took over, by name', async () => {
+      const { service } = build(
+        [planned({ planClosedStamp: null, planClaim: { userId: OWNER } })],
+        {
+          roles: { [OWNER]: 'owner' },
+          notices: [
+            {
+              itemId: ITEM,
+              kind: 'activity',
+              createdAt: ago(1),
+              byUserId: String(OWNER),
+              sourceKind: 'plan_taken_over',
+            },
+          ],
+        },
+      );
+      const [row] = await needsYou(service, ME);
+      expect(row.whyHere).toMatchObject({
+        kind: 'alert',
+        alert: 'planTakenOver',
+        by: { id: OWNER },
+      });
+    });
+
+    it('a turn the planning agent did not run waits for whoever sent it (US-24)', async () => {
+      const { service } = build(
+        [planned({ planClosedStamp: null, planClaim: { userId: ME } })],
+        {
+          notices: [
+            {
+              itemId: ITEM,
+              kind: 'activity',
+              createdAt: ago(1),
+              byUserId: null,
+              sourceKind: 'turn_not_run',
+            },
+          ],
+        },
+      );
+      const [row] = await needsYou(service, ME);
+      expect(row.whyHere).toMatchObject({
+        kind: 'alert',
+        alert: 'agentStopped',
+      });
+    });
+
+    it('needsYou() returns the same rows, oldest wait first', async () => {
+      const { service } = build(
+        [
+          planned(),
+          item(
+            2,
+            { builderSessionId: 's2' },
+            {
+              ...planSession('s2'),
+              id: '00000000-0000-0000-0000-000000000002',
+              reviewState: 'pending',
+            },
+          ),
+        ],
+        { roles: { [OWNER]: 'owner' } },
+      );
+      const rows = await service.needsYou(OWNER);
+      expect(rows.map((r) => r.whyHere?.kind)).toEqual(
+        expect.arrayContaining(['decision', 'awaitingReview']),
+      );
+      expect(rows).toHaveLength(2);
+    });
+  });
+
+  describe('outcomeDueSince (US-40)', () => {
+    it('is the oldest check still owed, or null', () => {
+      const now = Date.parse('2026-11-28T00:00:00Z');
+      const d1 = '2026-11-01T00:00:00.000Z';
+      const d2 = '2026-11-20T00:00:00.000Z';
+      const future = '2026-12-20T00:00:00.000Z';
+      expect(outcomeDueSince(null, now)).toBeNull();
+      expect(
+        outcomeDueSince({ reviews: { dueDates: [d2, d1], done: 0 } }, now),
+      ).toBe(d1);
+      expect(
+        outcomeDueSince({ reviews: { dueDates: [d1, d2], done: 1 } }, now),
+      ).toBe(d2);
+      expect(
+        outcomeDueSince({ reviews: { dueDates: [d1], done: 1 } }, now),
+      ).toBeNull();
+      expect(
+        outcomeDueSince({ reviews: { dueDates: [future], done: 0 } }, now),
+      ).toBeNull();
+    });
   });
 
   describe('agent-filed ideas (US-51)', () => {

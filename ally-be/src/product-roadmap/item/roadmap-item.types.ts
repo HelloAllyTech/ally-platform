@@ -42,7 +42,31 @@ export type WhyHereDecision =
   | 'startBuild'
   | 'unblock'
   /** US-38: its work is live in production; the builder marks it Released. */
-  | 'markReleased';
+  | 'markReleased'
+  /** US-40: accepted, and nobody has started the plan. The Owner starts it (or the author may). */
+  | 'startPlanning'
+  /** US-40: the plan interview stopped with nobody holding it (handed back or idle). An Owner carries on. */
+  | 'continuePlanning'
+  /** US-40: Plan is ready, and nobody builds it yet. An Owner picks a builder. */
+  | 'pickBuilder'
+  /** US-40: you are its builder and the work has not started. */
+  | 'startWork'
+  /** US-40: Released, and an outcome check is due. Its builder (an Owner while nobody is) records it. */
+  | 'recordOutcome';
+
+/**
+ * US-40: something you were told that waits on you, on an idea. A kind of its own (not `notice`)
+ * so the deployed bundle, which words only the notices it knows, shows nothing for it.
+ */
+export type WhyHereAlert =
+  /** The Owner set the idea to Not pursuing and stopped your work on it. */
+  | 'workStopped'
+  /** An Owner reopened an idea you build. */
+  | 'reopened'
+  /** An Owner took over the plan interview you held. */
+  | 'planTakenOver'
+  /** The planning agent did not run your last turn (a failure or the spend ceiling, US-24). */
+  | 'agentStopped';
 
 /** Why a row is in a view. */
 /** What moved on an idea you follow, when an unread notice says. */
@@ -74,6 +98,7 @@ export type WhyHere =
       by?: PersonRef;
     }
   | { kind: 'decision'; decision: WhyHereDecision; since: string }
+  | { kind: 'alert'; alert: WhyHereAlert; since: string; by?: PersonRef }
   | { kind: 'awaitingReview'; since: string }
   | { kind: 'needsLead'; since: string }
   | { kind: 'reassign'; idleDays: number }

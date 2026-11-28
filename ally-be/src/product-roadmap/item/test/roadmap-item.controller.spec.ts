@@ -45,6 +45,14 @@ function build(opts: { enabled?: boolean; role?: string } = {}) {
     markRead: jest.fn(async () => undefined),
     setStar: jest.fn(async () => ({ starred: true, starredBy: null })),
   };
+  const needsYou = {
+    summary: jest.fn(async () => ({
+      count: 0,
+      items: [],
+      agents: [],
+      unread: 0,
+    })),
+  };
   const controller = new RoadmapItemController(
     settings as never,
     roles as never,
@@ -53,8 +61,9 @@ function build(opts: { enabled?: boolean; role?: string } = {}) {
     items as never,
     reader as never,
     editor as never,
+    needsYou as never,
   );
-  return { controller, roles, ceiling, inbox, items, reader, editor };
+  return { controller, roles, ceiling, inbox, items, reader, editor, needsYou };
 }
 
 describe('RoadmapItemController', () => {
@@ -91,6 +100,20 @@ describe('RoadmapItemController', () => {
     ] as jest.Mock[]) {
       expect(fn).not.toHaveBeenCalled();
     }
+  });
+
+  it('notifications answers the grouped inbox, or with view=needs-you the Needs-you summary (US-40)', async () => {
+    const { controller, inbox, needsYou } = build();
+    await controller.notifications(user);
+    expect(inbox.listGrouped).toHaveBeenCalledWith(5);
+    expect(needsYou.summary).not.toHaveBeenCalled();
+    await expect(controller.notifications(user, 'needs-you')).resolves.toEqual({
+      count: 0,
+      items: [],
+      agents: [],
+      unread: 0,
+    });
+    expect(needsYou.summary).toHaveBeenCalledWith(5);
   });
 
   it('parses the queue query before handing it to the read model', async () => {

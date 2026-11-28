@@ -41,6 +41,7 @@ import {
 import { RoadmapItemLookupService } from './roadmap-item-lookup.service';
 import { RoadmapItemReadService } from './roadmap-item-read.service';
 import { RoadmapItemEditService } from './roadmap-item-edit.service';
+import { RoadmapNeedsYouService } from './roadmap-needs-you.service';
 import { parseItemQuery } from './roadmap-item-query.util';
 import type {
   ItemDetail,
@@ -72,6 +73,7 @@ export class RoadmapItemController {
     private readonly items: RoadmapItemLookupService,
     private readonly reader: RoadmapItemReadService,
     private readonly editor: RoadmapItemEditService,
+    private readonly needsYouReader?: RoadmapNeedsYouService,
   ) {}
 
   // ── P2: the read model (§5.2) ──────────────────────────────────────────────
@@ -217,9 +219,20 @@ export class RoadmapItemController {
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Get('notifications')
-  @ApiOperation({ summary: "The caller's inbox, one line per group" })
-  async notifications(@CurrentUser() user: TokenUser) {
+  @ApiOperation({
+    summary:
+      "The caller's inbox, one line per group; view=needs-you: what waits on them (ideas and agent work), the badge's one read",
+  })
+  async notifications(
+    @CurrentUser() user: TokenUser,
+    @Query('view') view?: string,
+  ) {
     await this.settings.assertRoadmapV2();
+    // US-40: the badge and the Needs-you view read this one API. Without `view` the answer is
+    // the grouped inbox, unchanged.
+    if (view === 'needs-you' && this.needsYouReader) {
+      return this.needsYouReader.summary(user.id);
+    }
     return this.inbox.listGrouped(user.id);
   }
 

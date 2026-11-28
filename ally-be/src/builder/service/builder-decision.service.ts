@@ -57,6 +57,8 @@ import {
   BUILDER_UNDO_WINDOW_MS,
 } from '../constants/builder.constants';
 import { BuilderLiveService } from './builder-live.service';
+import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
+import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
 import {
   BuilderHistoryAnswer,
   BuilderHistoryContext,
@@ -132,6 +134,8 @@ export class BuilderDecisionService implements OnModuleInit, OnModuleDestroy {
     private readonly historyService: BuilderHistoryService,
     // Optional so specs that build this positionally need not pass it.
     @Optional() private readonly liveService?: BuilderLiveService,
+    /** The Roadmap's one notice store: a turn that did not run waits in Needs you (US-24, US-40). */
+    @Optional() private readonly inbox?: RoadmapInboxService,
   ) {}
 
   onModuleInit(): void {
@@ -1372,6 +1376,20 @@ export class BuilderDecisionService implements OnModuleInit, OnModuleDestroy {
         }`,
       );
     }
+    // US-40: the person whose turn did not run is told, so it reaches their Needs you on the
+    // idea even when they are not looking at the transcript. Never throws.
+    await this.inbox?.deliver({
+      kind: RoadmapNotificationKind.ACTIVITY,
+      sessionId,
+      directRecipientIds: [userId],
+      onlyDirect: true,
+      payload: {
+        source: 'plan',
+        sourceKind: 'turn_not_run',
+        code: failure.code,
+        message: turnNoteText(failure),
+      },
+    });
   }
 }
 

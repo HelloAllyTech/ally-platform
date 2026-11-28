@@ -65,6 +65,7 @@ import { RoadmapPeopleController } from './item/roadmap-people.controller';
 import { RoadmapRoleAdminService } from './item/roadmap-role-admin.service';
 import { RoadmapItemLookupService } from './item/roadmap-item-lookup.service';
 import { RoadmapItemReadService } from './item/roadmap-item-read.service';
+import { RoadmapNeedsYouService } from './item/roadmap-needs-you.service';
 import { RoadmapItemEditService } from './item/roadmap-item-edit.service';
 import { PlanSessionStore } from './plan/plan-session.store';
 import { PlanStageService } from './plan/plan-stage.service';
@@ -253,6 +254,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapItemLookupService,
     // Roadmap v2's read model and its inline edits (P2).
     RoadmapItemReadService,
+    RoadmapNeedsYouService,
     RoadmapItemEditService,
     // Roadmap v2 P3: drafts, dictation, review and the lead.
     RoadmapDraftService,

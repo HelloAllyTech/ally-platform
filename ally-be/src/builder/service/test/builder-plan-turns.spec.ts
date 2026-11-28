@@ -4,7 +4,11 @@ import {
   answerStartsTurn,
   BuilderPlanConversationService,
 } from '../builder-plan-conversation.service';
-import { TURN_REFUSED_CODES, turnNoteText } from '../builder-decision.service';
+import {
+  BuilderDecisionService,
+  TURN_REFUSED_CODES,
+  turnNoteText,
+} from '../builder-decision.service';
 
 describe('a turn that did not run leaves a note (US-24)', () => {
   it('says the ceiling stopped it, who can raise it, and keeps the planner’s words', () => {
@@ -27,6 +31,35 @@ describe('a turn that did not run leaves a note (US-24)', () => {
     ]);
     expect(turnNoteText({ code: 'turn_failed', message: '' })).toContain(
       'stopped before it could answer',
+    );
+  });
+
+  it('also tells whoever sent the turn, in the Roadmap notices Needs you reads (US-40)', async () => {
+    const service = Object.create(BuilderDecisionService.prototype) as any;
+    service.logger = { warn: jest.fn() };
+    service.messageRepository = { appendMessage: jest.fn(async () => ({})) };
+    service.inbox = { deliver: jest.fn(async () => [4]) };
+    await service.writeTurnNote(
+      's1',
+      4,
+      { message: 'hi' },
+      {
+        code: 'turn_failed',
+        message: '',
+      },
+    );
+    expect(service.messageRepository.appendMessage).toHaveBeenCalled();
+    expect(service.inbox.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'activity',
+        sessionId: 's1',
+        directRecipientIds: [4],
+        onlyDirect: true,
+        payload: expect.objectContaining({
+          sourceKind: 'turn_not_run',
+          code: 'turn_failed',
+        }),
+      }),
     );
   });
 });

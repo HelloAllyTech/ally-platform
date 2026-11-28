@@ -9,7 +9,12 @@ import {
   RoadmapNotificationKind,
 } from 'src/product-planning/enum/product-planning.enum';
 import { RoadmapReviewService } from '../roadmap-review.service';
+import {
+  HeldDecisionNotice,
+  RoadmapHeldNoticeService,
+} from '../roadmap-held-notice.service';
 import { REVIEW_NOTICE_DELAY_MS } from '../roadmap-review.util';
+import { PLAN_TAKEN_OVER } from '../../item/roadmap-item-read.service';
 
 const OWNER = 1;
 const BUILDER = 2;
@@ -131,6 +136,33 @@ function build(
       ),
     },
     planHandoff: { attachAtStart: jest.fn(async () => true) },
+    // The durable held-notice store (US-42), its sweep stood in for by a test timer: the real
+    // service's delivery runs once the delay passes, unless the row was cancelled.
+    heldNotices: {} as Record<string, jest.Mock>,
+  };
+  const real = new RoadmapHeldNoticeService(
+    deps.dataSource as never,
+    deps.inbox as never,
+  );
+  const rows = new Map<string, NodeJS.Timeout>();
+  const cancel = (ids: string[]) =>
+    ids.forEach((id) => {
+      clearTimeout(rows.get(id));
+      rows.delete(id);
+    });
+  deps.heldNotices = {
+    hold: jest.fn(async (notice: HeldDecisionNotice) => {
+      cancel([notice.itemId]);
+      rows.set(
+        notice.itemId,
+        setTimeout(() => {
+          rows.delete(notice.itemId);
+          void real.deliver(notice);
+        }, REVIEW_NOTICE_DELAY_MS),
+      );
+      return true;
+    }),
+    cancel: jest.fn(async (ids: string[]) => cancel(ids)),
   };
   const service = new RoadmapReviewService(
     ...(Object.values(deps) as unknown as ConstructorParameters<
@@ -329,6 +361,8 @@ describe('RoadmapReviewService', () => {
           payload: {
             code: 'OPP-0001',
             workStopped: true,
+            // The builder's own copy waits in their Needs you (US-40).
+            toBuilder: true,
             runStopped: true,
             stopReason: 'Folded into the re-entry work.',
           },
@@ -1129,6 +1163,34 @@ describe('RoadmapReviewService', () => {
           detail: { as: 'owner', takeover: true, from: AUTHOR },
         }),
       );
+      // US-42: the former holder is told, directly, and it reaches their Needs you.
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.ACTIVITY,
+          itemId: 'id-OPP-0001',
+          directRecipientIds: [AUTHOR],
+          onlyDirect: true,
+          payload: expect.objectContaining({
+            sourceKind: PLAN_TAKEN_OVER,
+            byUserId: OWNER,
+          }),
+        }),
+      );
+    });
+
+    it('tells nobody when the Owner already held it', async () => {
+      const { service, deps } = build({
+        stage: 'planning',
+        can: { takeOverPlanning: true },
+      });
+      (deps.reader.detail as jest.Mock).mockResolvedValueOnce({
+        code: 'OPP-0001',
+        shownStage: 'planning',
+        can: { takeOverPlanning: true },
+        planHolder: null,
+      });
+      await service.takeOverPlanning(OWNER, 'OPP-0001');
+      expect(deps.inbox.deliver).not.toHaveBeenCalled();
     });
 
     it('refuses anyone the capability does not allow', async () => {
