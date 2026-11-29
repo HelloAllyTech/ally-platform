@@ -688,6 +688,140 @@ export class KbIngestService {
     }
   }
 
+  // ── Assistant book (P7): the one-off migration's staged version ──
+
+  /**
+   * Read one document into an assistant's book as a STAGED version, beside the version that
+   * answers today (plan P7, story X1). The same cut a book Re-sync makes (headings travel with
+   * their passage; pasted text re-reads its headings from the stored text), chaptered under
+   * `chatbotId` whether or not its flag is on yet, and embedded with `state = staged`, so nothing
+   * a customer sees changes until `KbBookMigrationService` flips the versions.
+   *
+   * What a Re-sync does that this does NOT: fetch a web page or file again (only the stored text
+   * is read, so nothing on the live row changes and a site that is down cannot fail it), delete
+   * the old version's vectors or rows (the rollback needs them), touch the document row, or ask
+   * the credits gate. It runs as Ally's cost (`allyPaidKind`): no creator, no payer, never the
+   * assistant's credits.
+   *
+   * Resumable: given the version a previous attempt staged, it chapters what was not chaptered
+   * and indexes only what is not indexed yet.
+   */
+  async stageBookVersion(
+    documentId: string,
+    chatbotId: string,
+    resumeVersion?: number | null,
+  ): Promise<{
+    version: number;
+    chunks: number;
+    live: number;
+    indexed: number;
+    summary: Record<string, unknown> | null;
+  }> {
+    const document = await this.documentRepository.findOne({
+      where: { id: documentId },
+    });
+    if (!document) throw new Error('The document no longer exists.');
+    if (document.archivedAt) throw new Error('The document is archived.');
+    if (document.sourceType === KbDocumentSourceType.MANUAL) {
+      throw new Error('Passages typed by hand are not re-read.');
+    }
+    if (!document.rawText?.trim()) {
+      throw new Error('The document has no stored text to read again.');
+    }
+
+    const existing = resumeVersion
+      ? await this.chunkRepository.find({
+          where: { documentId, chunkVersion: resumeVersion },
+          order: { chunkIndex: 'ASC' },
+        })
+      : [];
+    let version: number;
+    if (existing.length) {
+      version = resumeVersion!;
+    } else {
+      const [{ max }] = (await this.documentRepository.manager.query(
+        `SELECT COALESCE(MAX(chunk_version), 0) AS max FROM kb_document_chunks WHERE document_id = $1`,
+        [documentId],
+      )) as Array<{ max: number | string }>;
+      version = Math.max(Number(max), document.chunkVersion) + 1;
+    }
+
+    return usageContext.run(
+      {
+        runId: `book-migration:${document.id}:${version}`,
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.TEMPLATE_INDEX,
+        allyPaidKind: UsageKind.TEMPLATE_INDEX,
+        creatorUserId: null,
+        payerAccountId: null,
+        chatbotId,
+      },
+      async () => {
+        let rows = existing;
+        let summary: Record<string, unknown> | null = null;
+        if (!rows.length) {
+          const extracted: ExtractedDocument =
+            document.sourceType === KbDocumentSourceType.PASTE
+              ? await extractDocument({
+                  sourceType: KbDocumentSourceType.PASTE,
+                  text: document.rawText,
+                  headingsInSections: true,
+                })
+              : { text: document.rawText, pages: [], sections: [] };
+          const chunks = chunkDocument(
+            extracted,
+            KB_CHUNK_PROFILES[document.corpus],
+            { headingsWithPassage: true },
+          );
+          if (!chunks.length) {
+            throw new Error('The stored text produced no passages.');
+          }
+          if (chunks.length > KB_MAX_CHUNKS_PER_DOCUMENT) {
+            throw new Error(
+              `The stored text produced ${chunks.length} passages, over the ${KB_MAX_CHUNKS_PER_DOCUMENT} limit.`,
+            );
+          }
+          rows = await this.persistChunks(document, chunks, version);
+          await this.chunkRepository.carryOverHandChanges(document.id, version);
+        }
+        if (!this.chaptering) throw new Error('Chaptering is not wired.');
+        if (rows.some((r) => !r.chapterId)) {
+          summary = (await this.chaptering.chapterDocument(
+            chatbotId,
+            document,
+            rows,
+          )) as unknown as Record<string, unknown>;
+        }
+        const live = await this.liveRows(document.id, version);
+        const pending = new Set(
+          (
+            await this.chunkRepository.findPendingForDocument(
+              document.id,
+              version,
+            )
+          ).map((r) => r.id),
+        );
+        await this.indexChunks(
+          document,
+          live.filter((r) => pending.has(r.id)),
+          version,
+          undefined,
+          'staged',
+        );
+        return {
+          version,
+          chunks: rows.length,
+          live: live.length,
+          indexed: await this.chunkRepository.countIndexed(
+            document.id,
+            version,
+          ),
+          summary,
+        };
+      },
+    );
+  }
+
   // ── Assistant book (X3): hand-typed chunks, indexed one by one ──
 
   /**
@@ -856,6 +990,9 @@ export class KbIngestService {
     rows: { id: string; [key: string]: any }[],
     chunkVersion: number,
     batchGate?: () => Promise<boolean>,
+    // Assistant book (P7): the migration writes its version `staged`, out of retrieval until
+    // the cutover flips it. Everything else writes `live`, as before.
+    state: 'live' | 'staged' = 'live',
   ): Promise<{ paused: boolean }> {
     // Assistant book (P2): each chunk is embedded with its chapter's title.
     const chapterIds = [
@@ -918,7 +1055,7 @@ export class KbIngestService {
         chapter_id: row.chapterId ?? '',
         chapter_title: row.chapterId ? (titleOf.get(row.chapterId) ?? '') : '',
         chunk_version: row.chunkVersion ?? chunkVersion,
-        state: 'live',
+        state,
       }));
 
       try {
