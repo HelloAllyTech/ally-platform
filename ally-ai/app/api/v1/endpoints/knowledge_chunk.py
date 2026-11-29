@@ -38,6 +38,7 @@ from app.schemas.knowledge_chunk import (
     KnowledgeChunkBulkUpsertResponse,
     KnowledgeChunkDeleteResponse,
     KnowledgeChunkIdsResponse,
+    KnowledgeChunkRetiredDeleteResponse,
     KnowledgeChunkSearchRequest,
     KnowledgeChunkSearchResponse,
     KnowledgeChunkSingleDeleteResponse,
@@ -223,6 +224,39 @@ async def delete_retired_collection(
         )
 
 
+@router.delete(
+    "/document/{document_id}/retired",
+    response_model=KnowledgeChunkRetiredDeleteResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["knowledge_chunks"],
+)
+async def delete_retired_document_chunks(
+    document_id: UUID,
+    service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+):
+    """
+    Remove one document's RETIRED chunks, and only those (assistant book P9): the
+    versions a migration or a live regroup switched away from, called by ally-be's
+    purge once its retention window (the 7-day Undo) has passed. Live and staged
+    chunks never match. Always 200; `deleted: 0` is legitimate.
+    """
+    try:
+        deleted = await service.delete_retired_document_chunks(str(document_id))
+        return KnowledgeChunkRetiredDeleteResponse(
+            document_id=document_id, deleted=deleted
+        )
+    except VectorDBDeleteFailedException as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e)
+        )
+    except Exception:
+        logger.exception("Unexpected error deleting retired document chunks")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete retired chunks",
+        )
+
+
 @router.put(
     "/document/{document_id}/audience",
     response_model=KnowledgeChunkAudienceResponse,
@@ -340,6 +374,7 @@ async def search_knowledge_chunks(
             min_similarity=payload.min_similarity,
             document_ids=[str(d) for d in payload.document_ids],
             neighbours=False,
+            state=payload.state,
         )
         return KnowledgeChunkSearchResponse(hits=passages)
     except EmbeddingFailedException:

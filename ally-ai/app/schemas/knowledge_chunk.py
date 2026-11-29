@@ -275,6 +275,11 @@ class KnowledgeChunkStateResponse(BaseModel):
     updated: int = Field(..., description="Chunks written. 0 is legitimate")
 
 
+class KnowledgeChunkRetiredDeleteResponse(BaseModel):
+    document_id: UUID
+    deleted: int = Field(..., description="Retired chunks removed. 0 is legitimate")
+
+
 class KnowledgeChunkSingleDeleteResponse(BaseModel):
     chunk_id: UUID
     deleted: bool = Field(..., description="False when it was not in the index")
@@ -286,13 +291,16 @@ class KnowledgeChunkSearchRequest(BaseModel):
 
     Scoped to `document_ids`, which is REQUIRED and non-empty: this route searches
     one assistant's own documents, and an omitted scope must never mean "the whole
-    corpus". Only live chunks are returned, like every search.
+    corpus". Only live chunks are returned, like every search, unless `state` asks
+    for the staged set: the before-and-after check of a live regroup (P9) searches
+    the set that would answer after the switch. Never "retired".
     """
 
     query: str = Field(..., min_length=1, max_length=2000)
     document_ids: List[UUID] = Field(..., min_length=1, max_length=2000)
     limit: int = Field(20, ge=1, le=50)
     min_similarity: float = Field(0.0, ge=0.0, le=1.0)
+    state: Literal["live", "staged"] = "live"
 
 
 class KnowledgeChunkSearchHit(BaseModel):

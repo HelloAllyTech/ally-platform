@@ -330,6 +330,21 @@ class KnowledgeChunkService:
         logger.info(f"Deleted {deleted} chunk(s) for document {document_id}")
         return deleted
 
+    async def delete_retired_document_chunks(self, document_id: str) -> int:
+        """
+        Remove a document's RETIRED chunks only (assistant book P9, the purge): the
+        versions a P7 migration or a live regroup switched away from, once ally-be's
+        retention window has passed. Live and staged chunks are never matched, because
+        the filter is an equality on state = "retired" (an object with no state, written
+        before migration 011, is not matched either). Returns how many went.
+        """
+        deleted = await self.vector_db.delete_by_filter(
+            self.collection_name,
+            {"document_id": str(document_id), "state": ChunkState.RETIRED},
+        )
+        logger.info(f"Deleted {deleted} retired chunk(s) of document {document_id}")
+        return deleted
+
     async def set_document_audience(
         self,
         document_id: str,
@@ -374,6 +389,7 @@ class KnowledgeChunkService:
         document_ids: Optional[List[str]] = None,
         language: Optional[str] = None,
         neighbours: bool = True,
+        state: str = "live",
     ) -> List[Dict[str, Any]]:
         """
         Retrieve the passages most similar to a query string.
@@ -428,7 +444,15 @@ class KnowledgeChunkService:
         # FIELD-tokenised property, never `not_equal("retired")`: that matches objects
         # with no state at all (P0 spike, checks 5 and 6). Migration 011 backfilled
         # every older object to "live" before this filter could run.
-        filters: Dict[str, Any] = {"state": ChunkState.LIVE}
+        #
+        # `state` is "live" for every answer. Only the owner's search route passes
+        # "staged", for the before-and-after check of a live regroup (P9), and only
+        # with an explicit document scope. Retired chunks are never searchable.
+        if state not in (ChunkState.LIVE, ChunkState.STAGED):
+            raise ValueError(f"a search reads live or staged chunks, not {state!r}")
+        if state != ChunkState.LIVE and document_ids is None:
+            raise ValueError("a staged search needs an explicit document scope")
+        filters: Dict[str, Any] = {"state": state}
         if language:
             filters["language"] = language
         if document_ids is not None:
