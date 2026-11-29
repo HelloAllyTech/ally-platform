@@ -4,7 +4,7 @@ import {
   describePg,
   openTestDataSource,
 } from '../../whatsapp/shared-store/test/shared-store.pg';
-import { CreateAssistantCopilot1989470000000 } from '../../database/migrations/1989470000000-CreateAssistantCopilot';
+import { CreateAssistantCopilot1990400000000 } from '../../database/migrations/1990400000000-CreateAssistantCopilot';
 import { AssistantCopilotSession } from '../entity/assistant-copilot-session.entity';
 import { AssistantCopilotMessage } from '../entity/assistant-copilot-message.entity';
 import { AssistantCopilotDecisionNote } from '../entity/assistant-copilot-decision-note.entity';
@@ -33,7 +33,7 @@ describePg('Assistant copilot tables (Postgres)', () => {
   let dataSource: DataSource;
   let bot: string;
 
-  const migration = new CreateAssistantCopilot1989470000000();
+  const migration = new CreateAssistantCopilot1990400000000();
 
   beforeAll(async () => {
     dataSource = await openTestDataSource([

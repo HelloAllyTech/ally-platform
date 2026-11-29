@@ -1344,7 +1344,7 @@ share one cap; open reservations come from `manual_runs`.
 
 One saved copilot per assistant (assistant book plan P4), shared by its Owners (Authors) and Editors,
 and the **unified change history** that settings and knowledge changes share. Hand-written SQL,
-migration `1989470000000-CreateAssistantCopilot`, camelCase quoted columns like §3.19. **Not
+migration `1990400000000-CreateAssistantCopilot`, camelCase quoted columns like §3.19. **Not
 multi-tenant by column**: every table hangs off `chatbots` (FK ON DELETE CASCADE, so permanently
 deleting an assistant deletes its thread, notes, visits and history), and every route checks the
 chatbot membership first (build capability; the history reads with view). The copilot writes

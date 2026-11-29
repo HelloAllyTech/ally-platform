@@ -21,8 +21,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Everything cascades with the chatbot, so permanently deleting an assistant deletes its thread,
  * notes and history (story C1).
  */
-export class CreateAssistantCopilot1989470000000 implements MigrationInterface {
-  name = 'CreateAssistantCopilot1989470000000';
+export class CreateAssistantCopilot1990400000000 implements MigrationInterface {
+  name = 'CreateAssistantCopilot1990400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
