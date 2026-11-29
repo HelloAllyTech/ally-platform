@@ -36,6 +36,10 @@ module.exports = {
   moduleNameMapper: {
     '^src/(.*)$': '<rootDir>/$1',
   },
+  // `npm run start:dev` compiles into ../dist. With a dev server running, the rate-limit
+  // route spec failed locally (404 where 429 was due) and blocked the pre-commit hook,
+  // while CI (no dist) passed. Never resolve modules from the build output.
+  modulePathIgnorePatterns: ['<rootDir>/../dist/'],
   maxWorkers,
 
   // The memory valve applies EVERYWHERE, including CI, and that is a correction.

@@ -156,14 +156,30 @@ export class CourseCopilotLearnerProfileService {
     }));
   }
 
-  /** By slug, or by the manual's entry number ("5"). */
+  /**
+   * By slug, or by the manual's entry number ("5"). Underscores, spaces and other separators read
+   * as the slug's hyphens, and the profile's own name works too: an eval interview looped 20
+   * turns sending "medical_professionals_in_primary_care", which never matched
+   * "medical-professionals-in-primary-care".
+   */
   get(idOrNumber: string | number | null | undefined): LearnerProfile | null {
     if (idOrNumber === undefined || idOrNumber === null) return null;
     const key = String(idOrNumber).trim().toLowerCase();
     if (!key) return null;
+    const slug = (text: string) =>
+      text
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    const wanted = slug(key);
     return (
       this.all().find(
-        (profile) => profile.id === key || String(profile.number) === key,
+        (profile) =>
+          profile.id === key ||
+          String(profile.number) === key ||
+          profile.id === wanted ||
+          slug(profile.name) === wanted,
       ) ?? null
     );
   }

@@ -290,6 +290,36 @@ describe('runValidatedTurn', () => {
     ]);
   });
 
+  it('lets the agent replace a reply that still carries a problem it can disprove', async () => {
+    passes = [
+      pass([call('f1', 'finish_turn', { message: "I've updated the brief." })]),
+      pass([call('f2', 'finish_turn', { message: "I've changed the brief." })]),
+    ];
+    const rewriteReply = jest.fn((_message: string, keys: string[]) =>
+      keys.includes('claims_change') ? 'Nothing has changed yet.' : null,
+    );
+
+    const { frames } = await run(
+      makeAgent({
+        claimsChange: (message) => /\bI'?ve (changed|updated)\b/i.test(message),
+        rewriteReply,
+      }),
+    );
+
+    expect(tokens(frames)).toEqual(['Nothing has changed yet.']);
+    expect(rewriteReply).toHaveBeenCalledWith("I've changed the brief.", [
+      'claims_change',
+    ]);
+  });
+
+  it('never asks for a rewrite when the reply has no problem', async () => {
+    passes = [pass([call('f1', 'finish_turn', { message: 'All set.' })])];
+    const rewriteReply = jest.fn(() => 'replaced');
+    const { frames } = await run(makeAgent({ rewriteReply }));
+    expect(tokens(frames)).toEqual(['All set.']);
+    expect(rewriteReply).not.toHaveBeenCalled();
+  });
+
   it('after two rejections offers only editing and ending, then delivers whatever comes', async () => {
     let attempt = 0;
     passes = [

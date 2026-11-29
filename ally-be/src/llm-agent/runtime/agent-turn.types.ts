@@ -191,6 +191,12 @@ export interface ValidatedTurnAgent {
   claimsChange: (message: string) => boolean;
   /** The agent's own checks on a reply (a claim it can verify against its state). */
   extraProblems?: (ending: AgentTurnEnding) => Promise<AgentReplyProblem[]>;
+  /**
+   * A reply about to go out with problems still in it (already sent back once): the agent may
+   * return a message of its own to show instead, or null to deliver the reply as it is. For a
+   * claim the agent can disprove in code, such as "Done" while its own confirm card waits.
+   */
+  rewriteReply?: (message: string, problemKeys: string[]) => string | null;
 
   /** Run one tool. A throw becomes a failed result the model can repair from. */
   execute: (

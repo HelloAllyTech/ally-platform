@@ -354,11 +354,24 @@ export async function* runValidatedTurn(
       continue;
     }
 
+    const rewritten = problems.length
+      ? (agent.rewriteReply?.(
+          message,
+          problems.map((problem) => problem.key),
+        ) ?? null)
+      : null;
+    if (rewritten) {
+      logger.info(
+        `${agent.logTag} reply replaced by the agent: ${problems
+          .map((problem) => problem.key)
+          .join(', ')}`,
+      );
+    }
     yield* deliverReply(
       agent,
       turn,
       ending,
-      message,
+      rewritten ?? message,
       problems.map((problem) => problem.toUser),
     );
     return;
