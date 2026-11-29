@@ -83,7 +83,25 @@ export const assistantCopilotAPI = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, _e, { chatbotId }) => [
         { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+        { type: TAG_TYPES.ASSISTANT_CONFIG, id: chatbotId },
+        // A knowledge row's Undo changes the book (P8).
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:book` },
         TAG_TYPES.BOT_DRAFT,
+      ],
+    }),
+
+    /** Book plan P8: undo one knowledge operation by its id (the copilot's knowledge card). */
+    undoAssistantKnowledgeOperation: builder.mutation<
+      { operationId: string; undone: number },
+      { chatbotId: string; operationId: string }
+    >({
+      query: ({ chatbotId, operationId }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.UNDO_OPERATION(chatbotId, operationId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:book` },
       ],
     }),
   }),
@@ -97,4 +115,5 @@ export const {
   useGetAssistantCopilotSinceLastVisitQuery,
   useGetAssistantChangeHistoryQuery,
   useUndoAssistantChangeMutation,
+  useUndoAssistantKnowledgeOperationMutation,
 } = assistantCopilotAPI;

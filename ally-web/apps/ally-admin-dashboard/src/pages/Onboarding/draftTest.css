@@ -490,3 +490,41 @@
 .ally-dt__parts p {
   white-space: normal;
 }
+
+/* Book plan P8 (story F2): the version switch on a live assistant, and "Show how it answered
+   before" as two columns. Builder tooling, on the builder's own system. */
+.ally-dt__versions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 20px 6px;
+}
+.ally-dt__help {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ally-dt__compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.ally-dt__compare-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--ally-line, #e0e0e0);
+  background: var(--ally-sunken, #f4f4f4);
+}
+.ally-dt__compare-col p {
+  margin: 0;
+}
+.ally-dt__compare-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

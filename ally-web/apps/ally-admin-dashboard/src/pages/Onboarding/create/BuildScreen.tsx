@@ -463,6 +463,8 @@ export const BuildScreen: React.FC<{
       aiOff={copy.creditsOut ? B.credits.body : null}
       onReplyHash={copy.noteReplyHash}
       onCreditsRequired={copy.markCreditsOut}
+      // Book plan P8 (F2): in the workspace, a live assistant's test has the version switch.
+      versions={Boolean(copilotThread.data?.enabled && copy.live)}
     />
   );
 

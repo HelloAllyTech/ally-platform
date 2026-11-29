@@ -19,6 +19,8 @@ export type DraftTestResponse = TestChatbotResponse & {
     workingCopy?: boolean;
     /** The blank chatbot's canned starter reply (no model call). */
     starter?: boolean;
+    /** Book plan P8: on a live assistant, which version answered. */
+    version?: "working" | "live";
   };
 };
 

@@ -9,6 +9,7 @@ import slice from "@reducer/assistantCopilotReducer";
 const h = vi.hoisted(() => ({
   thread: null as unknown,
   undo: vi.fn(),
+  undoOperation: vi.fn(),
   confirm: vi.fn(),
   catchUp: vi.fn(),
   // An RTK mutation / lazy query hook whose trigger resolves `fn(arg)`.
@@ -32,6 +33,7 @@ vi.mock("@api", async importOriginal => ({
     refetch: vi.fn(),
   }),
   useUndoAssistantChangeMutation: h.unwrapping(arg => h.undo(arg)),
+  useUndoAssistantKnowledgeOperationMutation: h.unwrapping(arg => h.undoOperation(arg)),
   useAnswerAssistantCopilotConfirmationMutation: h.unwrapping(arg => h.confirm(arg)),
   useLazyGetAssistantCopilotCatchUpQuery: h.unwrapping(arg => h.catchUp(arg)),
 }));
@@ -198,5 +200,60 @@ describe("AssistantCopilotPanel", () => {
     });
     renderPanel();
     await waitFor(() => expect(screen.getByText("It serves volunteers.")).toBeInTheDocument());
+  });
+
+  it("a knowledge change (K10) says Live now and is undone by its operation", async () => {
+    h.undoOperation.mockReset();
+    h.thread = thread({
+      messages: [
+        message({
+          id: "a1",
+          changes: [
+            {
+              eventId: "op-1",
+              operationId: "op-1",
+              area: "knowledge",
+              field: "knowledge",
+              label: "Passage",
+              before: "Fees",
+              after: "Opening hours",
+              staged: false,
+              costNote: null,
+              tryIt: true,
+              undoable: true,
+              summary: "Moved a passage to “Opening hours”",
+            },
+          ],
+          confirmations: [
+            {
+              id: "c1",
+              field: "knowledge",
+              label: "Delete 2 passages",
+              before: ["Old fee list", "Duplicate fee list"],
+              after: null,
+              reason: "duplicates",
+              live: false,
+              messageId: "a1",
+              requestedBy: 1,
+              at: "2026-11-28T00:00:00Z",
+            },
+          ],
+        }),
+      ],
+    });
+    renderPanel();
+    const card = await screen.findByTestId("copilot-change");
+    expect(card).toHaveTextContent(S.change.knowledgeLive);
+    fireEvent.click(
+      screen.getByRole("button", { name: `${S.change.undo}: Moved a passage to “Opening hours”` }),
+    );
+    await waitFor(() =>
+      expect(h.undoOperation).toHaveBeenCalledWith({ chatbotId: "b1", operationId: "op-1" }),
+    );
+    expect(h.undo).not.toHaveBeenCalled();
+    const confirm = screen.getByTestId("copilot-confirm");
+    expect(confirm).toHaveTextContent("Delete 2 passages?");
+    expect(confirm).toHaveTextContent("Removes");
+    expect(confirm).toHaveTextContent("Duplicate fee list");
   });
 });

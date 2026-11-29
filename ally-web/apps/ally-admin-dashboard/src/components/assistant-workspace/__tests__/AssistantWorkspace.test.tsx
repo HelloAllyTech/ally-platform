@@ -16,7 +16,11 @@ const kb = vi.hoisted(() => ({
   requests: [] as unknown[],
 }));
 
-vi.mock("react-redux", () => ({ useSelector: () => 7 }));
+const dispatched = vi.hoisted(() => ({ actions: [] as unknown[] }));
+vi.mock("react-redux", () => ({
+  useSelector: () => 7,
+  useDispatch: () => (action: unknown) => dispatched.actions.push(action),
+}));
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg /> }));
 vi.mock("@components/assistant-copilot", () => ({
   AssistantCopilotPanel: ({ request }: { request?: unknown }) => {
@@ -64,6 +68,7 @@ vi.mock("@api", () => {
     hint: null,
   });
   return {
+    invalidateKnowledgeBook: (id: string) => ({ type: "invalidate-book", id }),
     useGetAssistantConfigQuery: () => ({
       data: {
         chatbotId: "bot",
@@ -96,8 +101,12 @@ vi.mock("@api", () => {
         undoSpy.calls.push(arg);
         return { unwrap: async () => ({}) };
       },
+      { isLoading: false },
     ],
     useGetBookSourcesQuery: () => ({ data: { sources: [] } }),
+    useApplyAssistantWaitingChangesMutation: () => [vi.fn(), { isLoading: false }],
+    useDiscardAssistantWaitingChangeMutation: () => [vi.fn(), { isLoading: false }],
+    useRestoreAssistantChangeMutation: () => [vi.fn(), { isLoading: false }],
     useGetChatbotDocumentsQuery: () => ({
       data: [{ id: "d", title: "Handbook.pdf", status: "processing", archived: false }],
     }),
@@ -112,6 +121,7 @@ beforeEach(() => {
   kb.enabled = false;
   kb.loading = false;
   kb.requests = [];
+  dispatched.actions = [];
   window.localStorage.clear();
   vi.stubGlobal(
     "matchMedia",
@@ -259,6 +269,78 @@ describe("AssistantWorkspace with the knowledge book (P3 in P6)", () => {
     expect(kb.requests.at(-1)).toMatchObject({
       context: { screen: "knowledge", passageId: "p-1", ask: "misplaced" },
     });
+  });
+});
+
+describe("AssistantWorkspace polish (book P8)", () => {
+  const knowledgeRow = {
+    id: "k1",
+    at: "2026-11-29T10:00:00Z",
+    area: "knowledge",
+    origin: "upload",
+    actor: "system",
+    who: null,
+    field: "knowledge.source_chaptered",
+    label: "Source",
+    before: null,
+    after: null,
+    summary: "Sorted “Guide” into chapters",
+    state: "live",
+    badge: "live_now",
+    undone: false,
+    action: null,
+  };
+
+  it("fills the window below where it starts, never shorter than its minimum", () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ top: 120 } as DOMRect);
+    vi.stubGlobal("innerHeight", 900);
+    show();
+    expect(screen.getByTestId("assistant-workspace").style.height).toBe(`${900 - 120 - 16}px`);
+    rect.mockRestore();
+  });
+
+  it("the drawer's title follows its tab: History, not Waiting to go live", () => {
+    render(
+      <AssistantWorkspace
+        chatbotId="bot"
+        canEdit
+        live
+        testPane={<p>test pane</p>}
+        todoCount={0}
+        hasSources
+        askTest={() => true}
+        onConfigChanged={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("open-waiting"));
+    const drawer = screen.getByTestId("workspace-drawer");
+    expect(drawer.querySelector("h2")?.textContent).toBe("Waiting to go live");
+    fireEvent.click(screen.getByRole("radio", { name: "History" }));
+    expect(drawer.querySelector("h2")?.textContent).toBe("History");
+    expect(screen.getByTestId("open-history").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("a knowledge change from elsewhere makes the book and its Working indicator read again", () => {
+    const { rerender } = show();
+    expect(dispatched.actions).toEqual([]);
+    state.history = [knowledgeRow];
+    act(() => {
+      rerender(
+        <AssistantWorkspace
+          chatbotId="bot"
+          canEdit
+          live={false}
+          testPane={<p>test pane</p>}
+          todoCount={3}
+          hasSources
+          askTest={() => true}
+          onConfigChanged={() => undefined}
+        />,
+      );
+    });
+    expect(dispatched.actions).toContainEqual({ type: "invalidate-book", id: "bot" });
   });
 });
 

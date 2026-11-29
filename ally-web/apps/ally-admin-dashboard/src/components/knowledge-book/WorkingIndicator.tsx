@@ -26,11 +26,25 @@ export const WorkingIndicator: React.FC<{
   const working = workingOf(sources);
   const [ready, setReady] = useState<Array<{ id: string; name: string }>>([]);
   const before = useRef<Set<string>>(new Set());
+  // When each of the assistant's own sources was last read, as of the previous look (null before
+  // the first). A read that starts and finishes between two looks is never seen "working", so a
+  // source that is ready with a newer read time than last time also counts as just finished (P8).
+  const lastRead = useRef<Map<string, string> | null>(null);
 
   // A source that was being read and now is ready becomes a notice, once.
   useEffect(() => {
     const now = new Set(working.active.map(a => a.id));
-    const finished = [...before.current]
+    const quick = new Set<string>();
+    const reads = new Map<string, string>();
+    for (const s of sources) {
+      if (s.shared || s.sourceType === "manual" || sourceState(s) !== "ready") continue;
+      const at = s.lastSyncedAt ?? s.summary?.at ?? "";
+      reads.set(s.id, at);
+      const seen = lastRead.current;
+      if (seen && at && seen.get(s.id) !== at) quick.add(s.id);
+    }
+    lastRead.current = reads;
+    const finished = [...new Set([...before.current, ...quick])]
       .filter(id => !now.has(id))
       .map(id => sources.find(s => s.id === id))
       .filter((s): s is BookSource => Boolean(s) && sourceState(s as BookSource) === "ready");

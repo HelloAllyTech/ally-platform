@@ -143,7 +143,7 @@ export const summaryLines = (source: BookSource): string[] | null => {
   const chapters = s.newChapters.length + s.reusedChapters.length;
   const name =
     source.sourceType === "url" && source.sourceUrl ? hostOf(source.sourceUrl) : sourceName(source);
-  const lines = [fill(BOOK.summary.added, { passages: s.chunks, name })];
+  const lines = [fill(plural(s.chunks, BOOK.summary.added), { name })];
   if (s.fallback) {
     lines.push(BOOK.summary.fallback);
   } else if (chapters > 0) {

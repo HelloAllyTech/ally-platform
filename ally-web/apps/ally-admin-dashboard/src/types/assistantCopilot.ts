@@ -21,6 +21,14 @@ export interface AssistantCopilotChange {
   summary: string;
   /** Set on the client after Undo. */
   undone?: boolean;
+  /**
+   * Book plan P8 (K10): a knowledge change. It is undone by its operation (its History row may not
+   * have arrived yet), and is always live at once.
+   */
+  area?: "setting" | "knowledge";
+  operationId?: string;
+  /** False when this card has no Undo (an archived source is restored from the Sources list). */
+  undoable?: boolean;
 }
 
 /** A change the person must confirm (safety, access …). */

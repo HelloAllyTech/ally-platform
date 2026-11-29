@@ -410,3 +410,23 @@
     flex-basis: 100%;
   }
 }
+
+/* The retrieval tester (book plan P8, K8): folded under the search until asked for. */
+.ally-kb__tester {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-kb__tester-panel,
+.ally-kb__tester-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-kb__tester-decision {
+  margin: 0;
+}
+.ally-kb__badge--cited {
+  background: var(--ally-accent-soft, #edf5ff);
+  color: var(--ally-accent, #0f62fe);
+}

@@ -138,6 +138,48 @@ export interface BookEditConflict {
 
 const base = (id: string) => `/v1/chatbots/${id}/book`;
 /** One tag per assistant's book: every read provides it, every change invalidates it. */
+/** The retrieval tester (book plan P8, K8): one passage a question would be answered from. */
+export interface BookTryHit {
+  chunkId: string;
+  chapterId: string | null;
+  chapterTitle: string | null;
+  documentId: string;
+  documentTitle: string;
+  text: string;
+  /** 0 to 1: how close the passage's meaning is to the question. */
+  similarity: number;
+  tokenCount: number;
+  rank: number;
+  /** At or above the decline threshold. */
+  strongEnough: boolean;
+  /** Among the passages the answer would read and cite. */
+  cited: boolean;
+}
+
+export type BookTryDecision = "answers" | "declines" | "general" | "unknown";
+
+export interface BookTryResult {
+  question: string;
+  decision: BookTryDecision;
+  reason:
+    | "above_threshold"
+    | "below_threshold"
+    | "no_hits"
+    | "general_allowed"
+    | "meaning_paused"
+    | "meaning_unavailable";
+  topSimilarity: number | null;
+  thresholds: {
+    minSimilarity: number;
+    declineSimilarity: number;
+    similarityBand: number;
+    maxPassages: number;
+  };
+  answerMode: string;
+  meaning: BookMeaningState;
+  hits: BookTryHit[];
+}
+
 const book = (id: string) => ({ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:book` });
 
 export const knowledgeBookApi = baseAPI.injectEndpoints({
@@ -217,12 +259,28 @@ export const knowledgeBookApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, _e, { id }) => [book(id)],
     }),
+    /** K8: which passages a question would be answered from, and answer or decline. */
+    tryBookQuestion: builder.mutation<BookTryResult, { id: string; question: string }>({
+      query: ({ id, question }) => ({
+        url: `${base(id)}/try`,
+        method: HttpMethod.POST,
+        body: { question },
+      }),
+    }),
     getBookChanges: builder.query<{ changes: BookChange[] }, string>({
       query: id => ({ url: `${base(id)}/changes`, method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [book(id)],
     }),
   }),
 });
+
+/**
+ * Make every knowledge-book read of one assistant fetch again (book plan P8): the workspace calls
+ * it when knowledge changed somewhere its own mutations don't see (the copilot, an Undo from the
+ * History, an upload finishing, a teammate).
+ */
+export const invalidateKnowledgeBook = (id: string) =>
+  knowledgeBookApi.util.invalidateTags([book(id)]);
 
 export const {
   useGetBookChaptersQuery,
@@ -236,4 +294,5 @@ export const {
   useArchiveBookSourceMutation,
   useRemoveBookSourceMutation,
   useGetBookChangesQuery,
+  useTryBookQuestionMutation,
 } = knowledgeBookApi;

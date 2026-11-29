@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 import {
+  invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
   useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
@@ -92,6 +93,43 @@ export const essentialsOf = (fields: AssistantConfigField[], hasSources: boolean
     },
     { id: "knowledge", label: WS.essentials.knowledge, done: hasSources },
   ];
+};
+
+/** The workspace never gets shorter than this, however small the window (it scrolls instead). */
+export const WORKSPACE_MIN_HEIGHT = 480;
+/** Room left under the workspace, so its bottom edge is not flush with the window's. */
+export const WORKSPACE_BOTTOM_GAP = 16;
+
+/**
+ * The height that makes the workspace end at the bottom of the window (P8: the panes stopped two
+ * thirds down and the page scrolled). The panes are flex children of a `height: 100%` chain that
+ * the surrounding pages do not complete, so the workspace measures where it starts and takes the
+ * rest of the window, again on resize. Null until measured (and in jsdom, where there is no layout).
+ */
+export const useFillViewport = (ref: React.RefObject<HTMLElement>): number | null => {
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof window === "undefined") return undefined;
+    const measure = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      if (!window.innerHeight) return;
+      setHeight(
+        Math.max(WORKSPACE_MIN_HEIGHT, Math.floor(window.innerHeight - top - WORKSPACE_BOTTOM_GAP)),
+      );
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    // A banner above (credits out) or the breadcrumb arriving moves the top.
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measure());
+    if (observer && el.parentElement) observer.observe(el.parentElement);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, [ref]);
+  return height;
 };
 
 /** How often the header asks about the knowledge book's sources while nothing is being read. */
@@ -213,6 +251,13 @@ export const AssistantWorkspace: React.FC<{
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
   const wide = useWorkspaceWide();
   const book = useKnowledgeBookEnabled(chatbotId);
+  const dispatch = useDispatch();
+  const root = useRef<HTMLDivElement>(null);
+  const height = useFillViewport(root);
+  /** The knowledge book reads again: a change made elsewhere (the copilot, Undo, a teammate). */
+  const refreshBook = useCallback(() => {
+    dispatch(invalidateKnowledgeBook(chatbotId));
+  }, [dispatch, chatbotId]);
 
   const config = useGetAssistantConfigQuery(chatbotId);
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
@@ -224,8 +269,10 @@ export const AssistantWorkspace: React.FC<{
     void config.refetch();
     void feed.refetch();
     if (live) void waiting.refetch();
+    // The copilot's knowledge tools (K10) and a knowledge Undo change the book too.
+    refreshBook();
     onConfigChanged();
-  }, [config, feed, live, waiting, onConfigChanged]);
+  }, [config, feed, live, waiting, onConfigChanged, refreshBook]);
 
   const setPanes = (next: PaneId[]) => {
     setOpen(next);
@@ -278,6 +325,13 @@ export const AssistantWorkspace: React.FC<{
 
   const formOpen = wide ? open.includes("form") : tab === "form";
   const newest = feed.fresh[0];
+  // A knowledge change that arrives from elsewhere (an upload finishing, a teammate, the copilot)
+  // makes the book and the header's Working indicator read again at once, instead of at the next
+  // slow poll: a job that starts and finishes between two polls was otherwise never seen (P8).
+  const newestKnowledge = feed.fresh.find(r => r.area === "knowledge")?.id;
+  useEffect(() => {
+    if (newestKnowledge) refreshBook();
+  }, [newestKnowledge, refreshBook]);
   const settingRows = feed.fresh.filter(r => r.area === "setting" && r.field);
   // Chips: changes since the workspace opened, one per field, while the form is folded.
   const chips: StripChip[] = useMemo(() => {
@@ -361,10 +415,12 @@ export const AssistantWorkspace: React.FC<{
 
   return (
     <div
+      ref={root}
       className="ally-v2 ally-ws"
       data-testid="assistant-workspace"
       aria-label={WS.region}
       role="region"
+      style={height ? { height } : undefined}
     >
       <header className="ally-ws__head">
         {wide && (
@@ -449,11 +505,12 @@ export const AssistantWorkspace: React.FC<{
               </Button>
             </div>
             <ChangeCentre
-              key={drawer}
               chatbotId={chatbotId}
               canEdit={canEdit}
               live={live}
               initial={drawer}
+              tab={drawer}
+              onTab={setDrawer}
               onChanged={refresh}
             />
           </aside>

@@ -80,6 +80,7 @@ export const apiMock = () => ({
   useResyncBookSourceMutation: mutation("resync"),
   useArchiveBookSourceMutation: mutation("archive"),
   useRemoveBookSourceMutation: mutation("remove"),
+  useTryBookQuestionMutation: mutation("try"),
   useCreateChatbotDocumentUploadUrlMutation: mutation("uploadUrl"),
   useCreatePrivateChatbotDocumentMutation: mutation("createDocument"),
 });

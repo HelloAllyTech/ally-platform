@@ -85,7 +85,9 @@ export const AgentTab: React.FC<{ bot: Chatbot; canEdit: boolean; onTest: () => 
         <EntityField label={t.modelLabel} help={t.modelHelp}>
           <Select
             id="agent-model"
-            labelText=""
+            // The field's visible label is EntityField's; this one names the select for screen
+            // readers (it had no programmatic label).
+            labelText={t.modelLabel}
             hideLabel
             disabled={!canEdit}
             value={draft.model ? `${draft.model.provider}::${draft.model.model}` : ""}

@@ -212,9 +212,17 @@ export const WaitingPanel: React.FC<{
                     {H.was}: {showValue(row.before)}
                   </span>
                   <span className="ally-small">
-                    {H.now}: {showValue(row.after)}
+                    {W.yours}: {showValue(row.after)}
                   </span>
                   {row.who && <span className="ally-small ally-ws__row-meta">{row.who}</span>}
+                  {row.changedSince && (
+                    <div className="ally-ws__conflict" role="note" data-testid="waiting-conflict">
+                      <span className="ally-badge ally-ws__tag">{W.conflict.tag}</span>
+                      <p className="ally-small">
+                        {W.conflict.body(showValue(row.changedSince.now))}
+                      </p>
+                    </div>
+                  )}
                 </div>
                 {canEdit && (
                   <Button
@@ -253,15 +261,26 @@ export const WaitingPanel: React.FC<{
   );
 };
 
-/** History and, on a live assistant, "Waiting to go live", as tabs: one place to undo. */
+/**
+ * History and, on a live assistant, "Waiting to go live", as tabs: one place to undo. Controlled
+ * when `tab` is given, so the drawer's title follows the tab (P8: it said "Waiting to go live"
+ * over the History).
+ */
 export const ChangeCentre: React.FC<{
   chatbotId: string;
   canEdit: boolean;
   live: boolean;
   initial?: "history" | "waiting";
+  tab?: "history" | "waiting";
+  onTab?: (tab: "history" | "waiting") => void;
   onChanged?: () => void;
-}> = ({ chatbotId, canEdit, live, initial = "history", onChanged }) => {
-  const [tab, setTab] = useState<"history" | "waiting">(live ? initial : "history");
+}> = ({ chatbotId, canEdit, live, initial = "history", tab: shown, onTab, onChanged }) => {
+  const [own, setOwn] = useState<"history" | "waiting">(live ? initial : "history");
+  const tab = shown ?? own;
+  const setTab = (next: "history" | "waiting") => {
+    setOwn(next);
+    onTab?.(next);
+  };
   return (
     <div className="ally-ws__centre" data-testid="change-centre">
       {live && (

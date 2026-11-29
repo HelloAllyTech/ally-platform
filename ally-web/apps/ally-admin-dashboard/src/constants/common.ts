@@ -1053,6 +1053,9 @@ export const ApiEndpoints = {
     HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
     UNDO: (chatbotId: string, eventId: string) =>
       `/v1/chatbots/${chatbotId}/change-history/${eventId}/undo`,
+    // Book plan P8: one knowledge operation by its id (the copilot's change card).
+    UNDO_OPERATION: (chatbotId: string, operationId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/operations/${operationId}/undo`,
     RESTORE: (chatbotId: string, eventId: string) =>
       `/v1/chatbots/${chatbotId}/change-history/${eventId}/restore`,
     // Book plan P6: the workspace (form through the config registry, Waiting to go live).

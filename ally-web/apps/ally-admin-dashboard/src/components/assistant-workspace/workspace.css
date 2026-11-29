@@ -263,7 +263,8 @@
   cursor: pointer;
 }
 .ally-ws__held,
-.ally-ws__confirm {
+.ally-ws__confirm,
+.ally-ws__conflict {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -273,8 +274,13 @@
   background: var(--ally-sunken);
 }
 .ally-ws__held p,
-.ally-ws__confirm p {
+.ally-ws__confirm p,
+.ally-ws__conflict p {
   margin: 0;
+}
+.ally-ws__conflict {
+  margin-top: 6px;
+  border-left-color: var(--ally-warn, #f1c21b);
 }
 .ally-ws__held-value {
   white-space: pre-wrap;

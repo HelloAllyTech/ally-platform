@@ -50,6 +50,11 @@ export interface AssistantWaitingChange {
   after: unknown;
   summary: string;
   who: string | null;
+  /**
+   * Book plan P8: the live value moved after this change was held (someone saved the field
+   * another way, such as the older settings form). Apply leaves it alone until someone chooses.
+   */
+  changedSince?: { now: unknown };
 }
 
 export interface AssistantApplyWaitingResult {

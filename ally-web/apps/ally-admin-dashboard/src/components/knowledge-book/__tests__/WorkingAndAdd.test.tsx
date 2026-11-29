@@ -42,6 +42,30 @@ describe("WorkingIndicator", () => {
     expect(screen.queryByTestId("ready-notice")).toBeNull();
   });
 
+  it("says Ready for a read that started and finished between two looks (P8)", () => {
+    const done = (at: string) =>
+      source({ id: "q", title: "Price list", lastSyncedAt: at, sourceType: "paste" });
+    const { rerender } = render(<WorkingIndicator sources={[done("2026-11-29T10:00:00Z")]} />);
+    // The first look announces nothing: it is how things already were.
+    expect(screen.queryByTestId("ready-notice")).toBeNull();
+    rerender(<WorkingIndicator sources={[done("2026-11-29T10:05:00Z")]} />);
+    expect(screen.getByTestId("ready-notice")).toHaveTextContent("Price list is ready.");
+    // A source added and finished between looks counts too; typed-by-hand passages never do.
+    rerender(
+      <WorkingIndicator
+        sources={[
+          done("2026-11-29T10:05:00Z"),
+          source({ id: "n", title: "New page", lastSyncedAt: "2026-11-29T10:06:00Z" }),
+          source({ id: "m", title: "Typed by hand", sourceType: "manual", lastSyncedAt: "x" }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByTestId("ready-notice").map(n => n.textContent)).toEqual([
+      expect.stringContaining("Price list"),
+      expect.stringContaining("New page"),
+    ]);
+  });
+
   it("does not say Ready for a source that stopped because it failed", () => {
     const { rerender } = render(<WorkingIndicator sources={[reading()]} />);
     rerender(

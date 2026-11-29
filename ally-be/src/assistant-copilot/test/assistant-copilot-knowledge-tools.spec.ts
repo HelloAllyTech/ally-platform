@@ -184,7 +184,7 @@ describe('Copilot knowledge tools (K10)', () => {
       knowledge: { op: 'delete', passageIds: ['p1', 'p2'] },
     });
     expect(t.book.deleteChunk).not.toHaveBeenCalled();
-    const cards = t.patched.at(-1).confirmations;
+    const cards = t.patched[t.patched.length - 1].confirmations;
     expect(Object.keys(cards)).toHaveLength(1);
   });
 
