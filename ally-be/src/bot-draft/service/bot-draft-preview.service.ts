@@ -269,6 +269,13 @@ export class BotDraftPreviewService {
       Boolean(config?.ownerNotes?.trim()) ||
       (draft.learned?.facts ?? []).length > 0;
     if (hasContent) return null;
+    // Knowledge added to the assistant itself (the book's pasted text or passages typed by hand, the
+    // first-time interview's knowledge step, a document added from the knowledge screen) is not in
+    // the draft's knowledgeDocumentIds, but the assistant answers from it: not blank any more.
+    const linked = await this.documents
+      .count({ where: { chatbotId: draft.chatbotId } })
+      .catch(() => 0);
+    if (linked > 0) return null;
     await this.access.assert(draft.chatbotId, ChatbotMemberRole.EDITOR);
     const crisis = await this.replies
       ?.isCrisisKeyword(dto.message, null, draft.chatbotId)
