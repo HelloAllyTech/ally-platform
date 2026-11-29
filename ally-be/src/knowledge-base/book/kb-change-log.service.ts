@@ -42,6 +42,8 @@ const KIND_LABEL: Record<KbChangeKind, string> = {
   source_removed: 'Source',
   book_migrated: 'Knowledge',
   book_migration_rolled_back: 'Knowledge',
+  book_regrouped: 'Knowledge',
+  book_regroup_undone: 'Knowledge',
 };
 
 /**

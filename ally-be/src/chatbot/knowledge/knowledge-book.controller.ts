@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -29,6 +30,7 @@ import {
   EditBookChunkDto,
 } from '../dto/knowledge-book.dto';
 import { ChatbotMemberRole } from '../enum/chatbot.enum';
+import { BookRegroupLockGuard } from './knowledge-book-regroup.controller';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -45,6 +47,8 @@ const userId = () => Number(ExecutionManager.getUserId() ?? 0);
 @ApiSecurity('access-token')
 @Controller('v1/chatbots')
 @CallerScopedRoute()
+// Assistant book P9: no edits while a reorganise is in flight (409 book_regrouping).
+@UseGuards(BookRegroupLockGuard)
 export class KnowledgeBookController {
   constructor(private readonly book: KbBookService) {}
 

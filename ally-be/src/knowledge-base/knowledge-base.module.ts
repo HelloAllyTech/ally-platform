@@ -33,6 +33,10 @@ import { PromptModule } from '../prompt/prompt.module';
 import { KbBookMigrationController } from './controller/kb-book-migration.controller';
 import { KbBookMigrationService } from './book/kb-book-migration.service';
 import { KbBookMigration } from './entity/kb-book-migration.entity';
+import { KbBookRegroup } from './entity/kb-book-regroup.entity';
+import { KbBookRegroupService } from './book/kb-book-regroup.service';
+import { KbBookPurgeService } from './book/kb-book-purge.service';
+import { KbBookPurgeController } from './controller/kb-book-purge.controller';
 
 /**
  * The knowledge corpora — the WhatsApp Q&A bot's, and the character library's.
@@ -57,6 +61,8 @@ import { KbBookMigration } from './entity/kb-book-migration.entity';
       KbChapter,
       KbChangeEvent,
       KbBookMigration,
+      // Assistant book (P9): live regroups.
+      KbBookRegroup,
       // Registered for one existence check when a document is targeted at organisations —
       // cheaper than importing the tenant module, which would couple two modules that
       // otherwise share nothing.
@@ -70,7 +76,12 @@ import { KbBookMigration } from './entity/kb-book-migration.entity';
     PromptModule,
   ],
   // Assistant book (P7): the staff-only one-off migration routes.
-  controllers: [KnowledgeBaseController, KbBookMigrationController],
+  // Assistant book (P9): the staff-only purge of retired knowledge.
+  controllers: [
+    KnowledgeBaseController,
+    KbBookMigrationController,
+    KbBookPurgeController,
+  ],
   providers: [
     KbDocumentRepository,
     KbDocumentChunkRepository,
@@ -86,6 +97,8 @@ import { KbBookMigration } from './entity/kb-book-migration.entity';
     KbChangeLogService,
     KbBookService,
     KbBookMigrationService,
+    KbBookRegroupService,
+    KbBookPurgeService,
   ],
   // KbIngestService: onboarding (chunk 20a) reads an upload's pages for "What we learned".
   exports: [
@@ -97,6 +110,8 @@ import { KbBookMigration } from './entity/kb-book-migration.entity';
     KbIngestProducer,
     // Assistant book (P2): the chatbot module's knowledge-book routes.
     KbBookService,
+    // Assistant book (P9): the Reorganise routes and the book's edit lock.
+    KbBookRegroupService,
   ],
 })
 export class KnowledgeBaseModule {}

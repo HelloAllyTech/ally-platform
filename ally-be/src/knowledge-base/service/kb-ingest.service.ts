@@ -705,11 +705,21 @@ export class KbIngestService {
    *
    * Resumable: given the version a previous attempt staged, it chapters what was not chaptered
    * and indexes only what is not indexed yet.
+   *
+   * P9 (a live regroup) passes `options`: `payer` makes it the author's usage (indexing, their
+   * creator and paying account; the caller has asked the credits gate) instead of Ally's, and
+   * `mapState: 'staged'` files the passages under the NEW chapter map being built, never the live
+   * one. Without options: exactly the P7 behaviour.
    */
   async stageBookVersion(
     documentId: string,
     chatbotId: string,
     resumeVersion?: number | null,
+    options: {
+      payer?: { creatorUserId: number | null; payerAccountId: string | null };
+      mapState?: 'live' | 'staged';
+      runPrefix?: string;
+    } = {},
   ): Promise<{
     version: number;
     chunks: number;
@@ -746,16 +756,26 @@ export class KbIngestService {
       version = Math.max(Number(max), document.chunkVersion) + 1;
     }
 
+    const runId = `${options.runPrefix ?? 'book-migration'}:${document.id}:${version}`;
     return usageContext.run(
-      {
-        runId: `book-migration:${document.id}:${version}`,
-        channel: UsageChannel.OWNER,
-        runKind: UsageKind.TEMPLATE_INDEX,
-        allyPaidKind: UsageKind.TEMPLATE_INDEX,
-        creatorUserId: null,
-        payerAccountId: null,
-        chatbotId,
-      },
+      options.payer
+        ? {
+            runId,
+            channel: UsageChannel.OWNER,
+            runKind: UsageKind.INDEXING,
+            creatorUserId: options.payer.creatorUserId,
+            payerAccountId: options.payer.payerAccountId,
+            chatbotId,
+          }
+        : {
+            runId,
+            channel: UsageChannel.OWNER,
+            runKind: UsageKind.TEMPLATE_INDEX,
+            allyPaidKind: UsageKind.TEMPLATE_INDEX,
+            creatorUserId: null,
+            payerAccountId: null,
+            chatbotId,
+          },
       async () => {
         let rows = existing;
         let summary: Record<string, unknown> | null = null;
@@ -790,6 +810,7 @@ export class KbIngestService {
             chatbotId,
             document,
             rows,
+            { mapState: options.mapState ?? 'live' },
           )) as unknown as Record<string, unknown>;
         }
         const live = await this.liveRows(document.id, version);
@@ -820,6 +841,43 @@ export class KbIngestService {
         };
       },
     );
+  }
+
+  /**
+   * Assistant book (P9): embed given rows of one document's version as `staged` (a live
+   * regroup's copy of the "typed by hand" passages under their new chapters). Never touches the
+   * live version or the document row. The caller sets the usage context (the author's credits).
+   * Returns how many of the rows are indexed.
+   */
+  async stageRows(
+    documentId: string,
+    rowIds: string[],
+    version: number,
+  ): Promise<number> {
+    if (!rowIds.length) return 0;
+    const document = await this.documentRepository.findOne({
+      where: { id: documentId },
+    });
+    if (!document) throw new Error('The document no longer exists.');
+    const rows = await this.chunkRepository.find({
+      where: {
+        id: In(rowIds),
+        documentId,
+        chunkVersion: version,
+        state: KbChunkState.LIVE,
+      },
+      order: { chunkIndex: 'ASC' },
+    });
+    const pending = rows.filter(
+      (r) => r.uploadStatus !== KbChunkUploadStatus.SUCCESS,
+    );
+    await this.indexChunks(document, pending, version, undefined, 'staged');
+    return this.chunkRepository.count({
+      where: {
+        id: In(rows.map((r) => r.id)),
+        uploadStatus: KbChunkUploadStatus.SUCCESS,
+      },
+    });
   }
 
   // ── Assistant book (X3): hand-typed chunks, indexed one by one ──

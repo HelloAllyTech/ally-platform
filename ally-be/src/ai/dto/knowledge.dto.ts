@@ -66,6 +66,8 @@ export interface KnowledgeChunkSearchRequest {
   document_ids: string[];
   limit?: number;
   min_similarity?: number;
+  /** Assistant book P9: the staged set of a live regroup (its before-and-after check). */
+  state?: 'live' | 'staged';
 }
 
 export interface KnowledgeChunkSearchHit {

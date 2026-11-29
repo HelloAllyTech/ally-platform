@@ -106,7 +106,12 @@ export class KbChapteringService {
     chatbotId: string,
     document: Pick<KbDocument, 'id' | 'title' | 'language' | 'sourceUrl'>,
     rows: ChapterRow[],
+    // Assistant book P9: a live regroup builds a NEW map beside the live one. Its chapters are
+    // made `staged`, and the map offered for reuse is the staged one it is building (never the
+    // live map it replaces). Everything else: the live map, as before.
+    options: { mapState?: 'live' | 'staged' } = {},
   ): Promise<ChapteringSummary> {
+    const mapState = options.mapState ?? 'live';
     const repeats = await this.repeatedElsewhere(chatbotId, document.id, rows);
     const fromWeb = Boolean(document.sourceUrl);
     const boiler = new Set(
@@ -120,7 +125,7 @@ export class KbChapteringService {
 
     const language = detectLanguage(content.map((r) => r.text));
     const existing = await this.dataSource.getRepository(KbChapter).find({
-      where: { chatbotId, state: 'live' },
+      where: { chatbotId, state: mapState },
       order: { position: 'ASC' },
       take: MAP_LIMIT,
     });
@@ -193,7 +198,7 @@ export class KbChapteringService {
           description,
           language,
           position: position++,
-          state: 'live',
+          state: mapState,
         }),
       );
       existing.push(chapter);
