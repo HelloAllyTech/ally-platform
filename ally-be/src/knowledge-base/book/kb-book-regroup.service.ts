@@ -377,6 +377,7 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
       if (entry.status === 'staged' || entry.status === 'live') continue;
       if (!(await this.stillRunning(job.id))) {
         await this.cleanupEntry(entry);
+        await this.dropOrphanStagedChapters(job.chatbotId);
         return;
       }
       try {
@@ -404,8 +405,10 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
         entry.error = toMessage(error);
       }
       if (!(await this.saveDocuments(job.id, job.documents, 'staging'))) {
-        // "Keep the old version" was pressed meanwhile: take back what this step wrote.
+        // "Keep the old version" was pressed meanwhile: take back what this step wrote,
+        // including chapters its chaptering made after the discard had cleaned up.
         await this.cleanupEntry(entry);
+        await this.dropOrphanStagedChapters(job.chatbotId);
         return;
       }
     }
@@ -425,6 +428,7 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
     if (!(await this.saveDocuments(job.id, job.documents, 'staging'))) {
       const hand = job.documents.find((e) => e.kind === 'hand');
       if (hand) await this.cleanupEntry(hand);
+      await this.dropOrphanStagedChapters(job.chatbotId);
       return;
     }
 
@@ -1057,6 +1061,21 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
     );
     await this.saveDocuments(job.id, fresh.documents, 'discarded');
     return this.status(chatbotId);
+  }
+
+  /**
+   * Staged chapters no passage points at, while no regroup is in flight: what a step that was
+   * still running when "Keep the old version" was pressed leaves behind.
+   */
+  private async dropOrphanStagedChapters(chatbotId: string): Promise<void> {
+    await this.dataSource.query(
+      `DELETE FROM kb_chapters ch
+        WHERE ch.chatbot_id = $1 AND ch.state = 'staged'
+          AND NOT EXISTS (SELECT 1 FROM kb_book_regroups r
+                           WHERE r.chatbot_id = $1 AND r.state = ANY($2::text[]))
+          AND NOT EXISTS (SELECT 1 FROM kb_document_chunks c WHERE c.chapter_id = ch.id)`,
+      [chatbotId, REGROUP_ACTIVE_STATES],
+    );
   }
 
   /** Take back a staged version: its vectors and rows go (they never answered). Idempotent. */
