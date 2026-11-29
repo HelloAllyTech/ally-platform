@@ -35,6 +35,7 @@ import { Chunk, chunkDocument } from '../util/chunker';
 import { KbChunkState, KbIngestStep } from '../enum/knowledge-base.enum';
 import { KbChapteringService } from '../book/kb-chaptering.service';
 import { KbChangeLogService } from '../book/kb-change-log.service';
+import { ChangeOrigin } from 'src/assistant-copilot/enum/assistant-copilot.enum';
 import { KbChapter } from '../entity/kb-chapter.entity';
 import { In } from 'typeorm';
 
@@ -651,6 +652,7 @@ export class KbIngestService {
         chatbotId,
         userId: null,
         kind: 'source_chaptered',
+        origin: ChangeOrigin.UPLOAD,
         summary: `Read “${document.title}” into ${
           summary.newChapters.length + summary.reusedChapters.length
         } chapter(s)`,
