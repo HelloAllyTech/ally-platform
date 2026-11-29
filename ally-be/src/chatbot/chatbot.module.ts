@@ -28,6 +28,7 @@ import { ChatbotReplyService } from './service/chatbot-reply.service';
 import { ChatbotSettingsService } from './service/chatbot-settings.service';
 import { ChatbotService } from './service/chatbot.service';
 import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
+import { KnowledgeBookController } from './knowledge/knowledge-book.controller';
 import { ConnectorService } from './service/connector.service';
 import { ConversationService } from './service/conversation.service';
 import { AlertOutboxService } from './safety/alert-outbox.service';
@@ -167,6 +168,7 @@ import {
     PublicAssistantInvitesController,
     // Customer data, knowledge and sharing (stage 5).
     ChatbotKnowledgeController,
+    KnowledgeBookController,
     KnowledgePoolController,
     StaffAssistantsController,
     // Stage 8: staff read-only view (owner grants + who looked; staff search).

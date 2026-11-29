@@ -467,6 +467,50 @@ class KnowledgeChunkProperties:
         description="When the vector was generated",
     )
 
+    # ── Knowledge book (assistant book P2, migration 011) ──────────────────────────
+    #
+    # STATE is what lets a set of chunks exist without answering (P9's staged regroup)
+    # and lets a document version be retired without deleting its vectors. Every
+    # search filters `state == "live"` — never `not_equal("retired")`, which matches
+    # objects with no state and disagrees with `aggregate` in 1.28.3 (P0 spike, checks
+    # 5 and 6). Old objects read back null, so migration 011 backfills them to live.
+    #
+    # FIELD tokenisation on the id-like and enum-like properties: with word
+    # tokenisation `equal("live")` also matched "not live", and an id with a hyphen
+    # was split into words (P0 spike, check 15).
+
+    STATE = wvc.Property(
+        name="state",
+        data_type=wvc.DataType.TEXT,
+        tokenization=wvc.Tokenization.FIELD,
+        index_filterable=True,
+        index_searchable=False,
+        description="live, staged or retired. Only live chunks are ever retrieved",
+    )
+
+    CHAPTER_ID = wvc.Property(
+        name="chapter_id",
+        data_type=wvc.DataType.TEXT,
+        tokenization=wvc.Tokenization.FIELD,
+        index_searchable=False,
+        description="ally-be kb_chapters.id this chunk is filed under; empty if none",
+    )
+
+    CHAPTER_TITLE = wvc.Property(
+        name="chapter_title",
+        data_type=wvc.DataType.TEXT,
+        description=(
+            "The chapter's title, embedded with the text and searched by keyword. "
+            "Denormalised like document_title"
+        ),
+    )
+
+    CHUNK_VERSION = wvc.Property(
+        name="chunk_version",
+        data_type=wvc.DataType.INT,
+        description="kb_document_chunks.chunk_version, for set-state by version",
+    )
+
     @classmethod
     def get_all_properties(cls):
         """Get all properties for the KnowledgeChunk collection"""
@@ -489,4 +533,22 @@ class KnowledgeChunkProperties:
             cls.TEXT_HASH,
             cls.EMBEDDING_MODEL,
             cls.EMBEDDED_AT,
+            cls.STATE,
+            cls.CHAPTER_ID,
+            cls.CHAPTER_TITLE,
+            cls.CHUNK_VERSION,
         ]
+
+    @classmethod
+    def book_properties(cls):
+        """The four properties migration 011 adds to an existing collection."""
+        return [cls.STATE, cls.CHAPTER_ID, cls.CHAPTER_TITLE, cls.CHUNK_VERSION]
+
+
+class ChunkState:
+    """Values of KnowledgeChunkProperties.STATE."""
+
+    LIVE = "live"
+    STAGED = "staged"
+    RETIRED = "retired"
+    ALL = (LIVE, STAGED, RETIRED)

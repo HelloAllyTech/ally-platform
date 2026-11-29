@@ -913,7 +913,14 @@ class WeaviateDB(VectorDB):
                     alpha=alpha,
                     limit=limit,
                     filters=query_filters,
-                    query_properties=["text", "document_title", "section_path"],
+                    # chapter_title (assistant book P2): empty on chunks with no
+                    # chapter, so bare-text assistants score exactly as before.
+                    query_properties=[
+                        "text",
+                        "document_title",
+                        "section_path",
+                        "chapter_title",
+                    ],
                     fusion_type=wvc.query.HybridFusion.RELATIVE_SCORE,
                     include_vector=True,
                     return_metadata=MetadataQuery(score=True),
@@ -964,6 +971,9 @@ class WeaviateDB(VectorDB):
             per_doc = [
                 Filter.by_property("document_id").equal(doc)
                 & Filter.by_property("chunk_index").contains_any(indexes)
+                # Only live neighbours (assistant book P2): a staged or retired
+                # chunk at the same position must never be joined to a hit.
+                & Filter.by_property("state").equal("live")
                 for doc, indexes in wanted.items()
                 if indexes
             ]

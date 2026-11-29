@@ -455,6 +455,9 @@ export enum LlmTask {
   EMBEDDING_SEARCH = 'embedding_search',
   EMBEDDING_INDEX = 'embedding_index',
 
+  /** Assistant book (P2): name and describe a document's chapters. */
+  KNOWLEDGE_BOOK_CHAPTERING = 'knowledge_book_chaptering',
+
   // Fallback for an un-mapped sender task (never drop a usage row).
   UNKNOWN = 'unknown',
 }

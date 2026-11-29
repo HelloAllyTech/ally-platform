@@ -212,3 +212,62 @@ export function scanForPii(
     distinctContacts,
   };
 }
+
+/**
+ * Assistant book (D5, K11): the text with every personal-data value the regex patterns find
+ * replaced by a placeholder, plus any `extraValues` (names found by the names scan), before a
+ * model reads it. EVERY match is masked, with no organisation exemption: a chapter title is
+ * seen by everyone who opens the book.
+ */
+export function maskPersonalData(
+  text: string,
+  extraValues: string[] = [],
+): string {
+  let out = text ?? '';
+  out = out.replace(EMAIL, '[email]');
+  out = out.replace(AADHAAR, '[id number]');
+  out = out.replace(PAN, '[id number]');
+  out = out.replace(PASSPORT, '[id number]');
+  out = out.replace(PHONE, (m) => {
+    const d = digitsOf(m);
+    return d.length >= 10 && d.length <= 13 ? '[phone]' : m;
+  });
+  for (const value of extraValues) {
+    const v = value.trim();
+    if (v.length < 3) continue;
+    out = out.replace(
+      new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
+      '[name]',
+    );
+  }
+  return out;
+}
+
+/**
+ * Assistant book (K11): whether a generated line (a chapter title or description) carries
+ * personal data: a regex match, or one of the values the scans found in the source.
+ */
+export function carriesPersonalData(
+  line: string,
+  foundValues: string[] = [],
+): boolean {
+  const text = line ?? '';
+  if (maskPersonalData(text) !== text) return true;
+  const lower = text.toLowerCase();
+  return foundValues.some((v) => {
+    const value = v.trim().toLowerCase();
+    if (value.length < 3) return false;
+    if (lower.includes(value)) return true;
+    // A part of a full name ("Sunita" of "Sunita Verma") is a finding too.
+    return value
+      .split(/\s+/)
+      .some(
+        (part) =>
+          part.length >= 3 &&
+          new RegExp(
+            `(^|[^\\p{L}])${part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`,
+            'iu',
+          ).test(text),
+      );
+  });
+}
