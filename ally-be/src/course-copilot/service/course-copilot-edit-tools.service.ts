@@ -316,10 +316,8 @@ export const EDIT_TOOL_DEFINITIONS: AgentToolDefinition[] = [
       'gives the raw numbers). ' +
       'How learners are doing on this course, as group numbers only (who finished, where they ' +
       'stop, items that take many attempts, quiz questions most get wrong first time), with ' +
-      'suggested edits. Needs at least 5 enrolled learners. Show the suggestions to the trainer ' +
-      'as one multiSelect question (one option per suggestion, the most useful recommended) and ' +
-      'apply the ones they pick with the edit tools; a "check_key" suggestion means read the ' +
-      'question with get_item first.',
+      'suggested edits. Needs at least 5 enrolled learners. With suggestions it shows the ' +
+      'trainer one pick-list itself and ends the turn; apply what they pick with the edit tools.',
     input_schema: { type: 'object', properties: {} },
   },
   {
@@ -1439,6 +1437,35 @@ export class CourseCopilotEditToolsService {
       outline,
     );
     await this.saveCoursePilotKey(context, 'analysis', analysis);
+    // The suggestions go to the trainer as one pick-list, raised here in code: told to ask, the
+    // model listed them in prose instead (local check, 2026-11-27).
+    if (analysis.enough && analysis.suggestions.length) {
+      const question = analysisQuestion(analysis);
+      return {
+        modelResult: {
+          ok: true,
+          learners: analysis.learners,
+          finished: analysis.finished,
+          summary: analysis.summary,
+          signals: analysis.signals.map((signal) => signal.text),
+          suggestions: analysis.suggestions.map((suggestion, index) => ({
+            optionId: `s${index + 1}`,
+            ...suggestion,
+          })),
+          questionId: question.id,
+          note:
+            'The trainer has been shown these suggestions as one multiSelect card; the turn ends ' +
+            'and NOTHING has changed. Your closing message: one or two sentences on what the ' +
+            'learner results show, then ask them to pick on the card. Never say you will make, ' +
+            'are making or made a change. Next turn, their answer names the picked optionIds: ' +
+            'apply only those with the edit tools (get_item first; a "check_key" suggestion ' +
+            'means read the question and its key).',
+        },
+        summary: `Analysed the course: ${analysis.learners} learners, ${analysis.signals.length} signal(s), ${analysis.suggestions.length} suggestion(s)`,
+        events: [{ event: 'question', data: question }],
+        endTurn: true,
+      };
+    }
     return {
       modelResult: {
         ok: true,
@@ -1450,11 +1477,9 @@ export class CourseCopilotEditToolsService {
         suggestions: analysis.suggestions,
         note: !analysis.enough
           ? 'Tell the trainer there are not enough learners yet to say how the course is going.'
-          : analysis.suggestions.length
-            ? 'Ask the trainer which suggestions to apply (multiSelect), then apply the picked ones.'
-            : analysis.signals.length
-              ? 'Tell the trainer what the signals show and offer to look at those items.'
-              : 'Tell the trainer nothing stands out yet.',
+          : analysis.signals.length
+            ? 'Tell the trainer what the signals show and offer to look at those items.'
+            : 'Tell the trainer nothing stands out yet.',
       },
       summary: analysis.enough
         ? `Analysed the course: ${analysis.learners} learners, ${analysis.signals.length} signal(s), ${analysis.suggestions.length} suggestion(s)`
@@ -1607,9 +1632,15 @@ export class CourseCopilotEditToolsService {
     return {
       modelResult: {
         ok: true,
+        // ok means the card went out, not that anything changed: models read ok as done.
+        applied: false,
         awaitingConfirmation: true,
         questionId,
-        note: 'The trainer has been asked to confirm; the turn ends. If they confirm, call this tool again with the same input.',
+        note:
+          'The trainer has been asked to confirm on a card; the turn ends and NOTHING has changed ' +
+          'yet. Your closing message must say so in one line and point to the card; never say ' +
+          'the change is done, live or under way. If they confirm, call this tool again with the ' +
+          'same input.',
       },
       summary: `Asked to confirm: ${copy.prompt}`,
       events: [{ event: 'question', data: question }],
@@ -1913,4 +1944,27 @@ export class CourseCopilotEditToolsService {
     this.logger.error(`Course Copilot edit tool ${name} failed: ${message}`);
     return this.refuse('tool_failed', `That change failed: ${message}`);
   }
+}
+
+/** The Analyst's suggestions as one pick-list question, the first (most useful) recommended. */
+export function analysisQuestion(analysis: {
+  summary: string;
+  suggestions: { change: string; cause: string; kind: string }[];
+}) {
+  return {
+    id: uuidv4(),
+    prompt: 'Which of these changes should I make?',
+    kind: 'multiSelect',
+    rationale: analysis.summary,
+    options: analysis.suggestions.map((suggestion, index) => ({
+      id: `s${index + 1}`,
+      label:
+        suggestion.change.length > 160
+          ? `${suggestion.change.slice(0, 159).trimEnd()}…`
+          : suggestion.change,
+      ...(suggestion.cause ? { description: suggestion.cause } : {}),
+      ...(index === 0 ? { recommended: true } : {}),
+    })),
+    allowCustom: true,
+  };
 }

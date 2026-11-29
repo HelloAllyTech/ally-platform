@@ -828,6 +828,17 @@ export class CourseCopilotOrchestratorService {
       unchangedField: COURSE_COPILOT_TURN_VOCABULARY.unchangedField,
       stateMoved: () => changesSoFar().length > 0,
       claimsChange: claimsCourseChange,
+      // "Done" while code's own confirm card waits: nothing changed, and the trainer must not be
+      // told it did. Sent back once already; if the model says it again, code says it plainly.
+      rewriteReply: (_message, problemKeys) =>
+        problemKeys.includes('claims_change') &&
+        [...turn.held, ...turn.questions.map((data) => ({ data }))].some(
+          (frame: any) =>
+            Array.isArray(frame?.data?.options) &&
+            frame.data.options.some((option: any) => option?.id === 'confirm'),
+        )
+          ? 'Nothing has changed yet. Confirm on the card and I will make the change.'
+          : null,
       extraProblems: async (ending) => {
         const { message } = ending;
         // Course Pilot: every question is a short choice.

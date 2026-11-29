@@ -159,6 +159,21 @@ export class CourseCopilotBriefService {
       );
     }
 
+    const profileId = patched?.learnerProfileId;
+    if (profileId != null && profileId !== '' && !brief.learnerProfileId) {
+      // Silently dropped, the stage never closed: an eval interview looped 20 turns on it.
+      const closest = this.learnerProfiles
+        .match(String(profileId).replace(/[_-]+/g, ' '), 3)
+        .map((m) => `${m.id} (${m.name})`);
+      rejectedValues.push(
+        `/learnerProfileId ${JSON.stringify(profileId)} is not a learner profile id, so it was NOT ` +
+          'stored. Use an id exactly as list_learner_profiles gives it' +
+          (closest.length ? `; the closest are: ${closest.join(', ')}` : '') +
+          '. When none fits exactly, record the closest one and put the difference in ' +
+          '/audience/groupNote.',
+      );
+    }
+
     // Nothing the trainer said may be lost: notes only ever grow. A patch that
     // shrinks them is almost always a `replace /notes` that meant `add`.
     const before = current?.notes?.length ?? 0;
