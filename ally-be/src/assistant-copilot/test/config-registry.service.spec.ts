@@ -18,6 +18,7 @@ function setup(
     roles?: ChatbotMemberRole[];
     live?: boolean;
     costLocked?: boolean;
+    book?: Record<string, jest.Mock>;
   } = {},
 ) {
   const draftConfig: Record<string, unknown> = { tone: 'warm', name: 'Saathi' };
@@ -90,6 +91,7 @@ function setup(
         [...events].reverse().find((e) => e.field === field && !e.undoneBy) ??
         null,
     ),
+    markOperationUndone: jest.fn(),
     markUndone: jest.fn(async (id, by) => {
       events.find((e) => e.id === id).undoneBy = by;
     }),
@@ -117,6 +119,7 @@ function setup(
     settings as never,
     ledger as never,
     changes as never,
+    options.book as never,
   );
   return {
     service,
@@ -249,6 +252,67 @@ describe('ConfigRegistryService', () => {
     });
     expect(result.applied).toEqual(['tone', 'answerMode']);
     expect(t.events[1].state).toBe(ChangeState.APPLIED);
+  });
+
+  it('refuses to apply a held change whose live value moved since (legacy form save, P8)', async () => {
+    const t = setup({ live: true });
+    await t.service.write(
+      'bot',
+      'answerMode',
+      'documents_and_general',
+      copilot,
+    );
+    // Someone saved through the legacy home form, straight to the live row.
+    t.chatbot.answerMode = 'documents_only_v2';
+    const moved = await t.service.heldChangedSince('bot');
+    expect([...moved.values()]).toEqual(['documents_only_v2']);
+    t.chatbots.update.mockClear();
+    const result = await t.service.applyWaiting('bot', 5);
+    expect(result.notApplied).toEqual([
+      { field: 'answerMode', errorCode: 'changed_since' },
+    ]);
+    expect(t.chatbots.update).not.toHaveBeenCalled();
+    expect(t.events[0].state).toBe(ChangeState.WAITING);
+  });
+
+  it('undoes a knowledge operation through the book service and marks all its rows (P8)', async () => {
+    const undoOperation = jest.fn(async () => ({
+      operationId: 'op-undo',
+      undone: 1,
+    }));
+    const t = setup({ book: { undoOperation } });
+    t.events.push({
+      id: 'k1',
+      area: ChangeArea.KNOWLEDGE,
+      field: 'knowledge.chunk_added',
+      operationId: 'op1',
+      detail: { kind: 'chunk_added' },
+      summary: 'Added a passage',
+      before: null,
+      after: { text: 'x' },
+    });
+    const result = await t.service.undo('bot', 'k1', 5);
+    expect(undoOperation).toHaveBeenCalledWith('bot', 5, 'op1', {
+      undoes: 'k1',
+      origin: ChangeOrigin.FORM,
+    });
+    expect(t.changes.markOperationUndone).toHaveBeenCalledWith(
+      'bot',
+      'op1',
+      'op-undo',
+    );
+    expect(result.event.summary).toBe('Undid: Added a passage');
+    // A source operation has no Undo here.
+    t.events.push({
+      id: 'k2',
+      area: ChangeArea.KNOWLEDGE,
+      operationId: 'op2',
+      detail: { kind: 'source_archived' },
+      summary: 'Archived',
+    });
+    await expect(t.service.undo('bot', 'k2', 5)).rejects.toMatchObject({
+      response: { errorCode: 'not_undoable' },
+    });
   });
 
   it('leaves a locked cost setting waiting when an Editor presses Apply', async () => {

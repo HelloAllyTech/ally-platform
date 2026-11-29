@@ -29,6 +29,13 @@ export interface KbChangeInput {
   operationId?: string;
   /** Where it was made: by hand on the knowledge screen (default) or by reading a source. */
   origin?: ChangeOrigin.FORM | ChangeOrigin.UPLOAD | ChangeOrigin.COPILOT;
+  /**
+   * The unified History row this change undoes (P8 knowledge Undo), so the undo itself never
+   * offers Undo. A uuid of `assistant_change_events`.
+   */
+  undoes?: string | null;
+  /** The copilot transcript row that made it, for a copilot change (K10). */
+  copilotMessageId?: string | null;
 }
 
 /** The History label of each knowledge operation's subject. */
@@ -36,6 +43,7 @@ const KIND_LABEL: Record<KbChangeKind, string> = {
   chunk_added: 'Passage',
   chunk_edited: 'Passage',
   chunk_deleted: 'Passage',
+  chunk_moved: 'Passage',
   source_chaptered: 'Source',
   source_resynced: 'Source',
   source_archived: 'Source',
@@ -113,6 +121,8 @@ export class KbChangeLogService {
         after: input.after ?? null,
         summary: input.summary,
         operationId,
+        undoes: input.undoes ?? null,
+        copilotMessageId: input.copilotMessageId ?? null,
         detail: { kind: input.kind, ...(input.subject ?? {}) },
       } satisfies AssistantChangeInput);
     } catch (error) {
@@ -122,6 +132,20 @@ export class KbChangeLogService {
         }`,
       );
     }
+  }
+
+  /** The entries of one operation, oldest first (Undo runs them newest first). */
+  async operation(
+    chatbotId: string,
+    operationId: string,
+  ): Promise<KbChangeEvent[]> {
+    return this.dataSource
+      .getRepository(KbChangeEvent)
+      .createQueryBuilder('e')
+      .where('e.chatbotId = :chatbotId', { chatbotId })
+      .andWhere(`e.subject->>'operationId' = :operationId`, { operationId })
+      .orderBy('e.createdAt', 'ASC')
+      .getMany();
   }
 
   async list(chatbotId: string, limit = 100): Promise<KbChangeEvent[]> {

@@ -306,4 +306,110 @@ describePg('Knowledge book (Postgres)', () => {
       botB,
     ]);
   });
+
+  // ── P8: the copilot's move (K10) and knowledge Undo ──
+
+  const chapter = async (bot: string, title: string) => {
+    const [row] = await ds.query(
+      `INSERT INTO kb_chapters (chatbot_id, title) VALUES ($1, $2) RETURNING id`,
+      [bot, title],
+    );
+    return row.id as string;
+  };
+
+  it('moves a passage to another own chapter: same row, re-embedded, one History entry', async () => {
+    const fees = await chapter(botA, 'Fees');
+    const hours = await chapter(botA, 'Opening hours');
+    const doc = await insertDoc('Guide', botA, [botA]);
+    const id = await insertChunk(doc, 0, 'Open nine to five.', fees);
+    const moved = await book.moveChunk(botA, 7, id, hours, {
+      origin: 'copilot' as never,
+    });
+    expect(moved.unchanged).toBe(false);
+    expect(vectorsDeleted).toEqual([id]);
+    expect(indexed).toEqual([[id]]);
+    const [row] = await ds.query(
+      `SELECT chapter_id, state FROM kb_document_chunks WHERE id = $1`,
+      [id],
+    );
+    expect(row).toEqual({ chapter_id: hours, state: 'live' });
+    const [change] = await book.changes(botA);
+    expect(change.kind).toBe('chunk_moved');
+    expect(change.summary).toBe('Moved a passage to “Opening hours”');
+    expect(change.before).toEqual({ chapterId: fees });
+    expect(change.subject.operationId).toBe(moved.operationId);
+  });
+
+  it('refuses a move to another assistant’s chapter', async () => {
+    const theirs = await chapter(botB, 'Theirs');
+    const doc = await insertDoc('Guide', botA, [botA]);
+    const id = await insertChunk(doc, 0, 'Words.');
+    await expect(book.moveChunk(botA, 7, id, theirs)).rejects.toThrow(
+      /not found/,
+    );
+  });
+
+  it('Undo of an add deletes the passage; Undo of a delete brings the same row back', async () => {
+    const added = await book.addChunk(botA, 7, { text: 'Parking is free.' });
+    const undoAdd = await book.undoOperation(botA, 7, added.operationId);
+    expect(undoAdd.undone).toBe(1);
+    const [row] = await ds.query(
+      `SELECT state FROM kb_document_chunks WHERE id = $1`,
+      [added.chunk.id],
+    );
+    expect(row.state).toBe('deleted');
+
+    const doc = await insertDoc('Hours', botA, [botA]);
+    const id = await insertChunk(doc, 0, 'Closed on Sundays.');
+    const opId = await book.deleteChunk(botA, 7, id);
+    await book.undoOperation(botA, 7, opId);
+    const [back] = await ds.query(
+      `SELECT state, upload_status FROM kb_document_chunks WHERE id = $1`,
+      [id],
+    );
+    expect(back.state).toBe('live');
+    expect((await book.search(botA, 'Sundays')).hits.map((h) => h.id)).toEqual([
+      id,
+    ]);
+  });
+
+  it('Undo of an edit brings the old words back as a new edit; Undo of a move moves it back', async () => {
+    const doc = await insertDoc('Fees', botA, [botA]);
+    const original = await insertChunk(doc, 0, 'Fees are 200 rupees.');
+    const edit = await book.editChunk(botA, 7, original, {
+      text: 'Fees are 250 rupees.',
+    });
+    await book.undoOperation(botA, 7, edit.operationId!);
+    expect((await book.search(botA, 'rupees')).hits.map((h) => h.text)).toEqual(
+      ['Fees are 200 rupees.'],
+    );
+
+    const a = await chapter(botA, 'A');
+    const b = await chapter(botA, 'B');
+    const id = await insertChunk(doc, 1, 'Moved words.', a);
+    const moved = await book.moveChunk(botA, 7, id, b);
+    await book.undoOperation(botA, 7, moved.operationId!);
+    const [row] = await ds.query(
+      `SELECT chapter_id FROM kb_document_chunks WHERE id = $1`,
+      [id],
+    );
+    expect(row.chapter_id).toBe(a);
+  });
+
+  it('Undo is refused, and nothing changes, when the passage moved on since', async () => {
+    const doc = await insertDoc('Fees', botA, [botA]);
+    const original = await insertChunk(doc, 0, 'Fees are 200 rupees.');
+    const first = await book.editChunk(botA, 7, original, {
+      text: 'Fees are 250 rupees.',
+    });
+    await book.editChunk(botA, 8, first.chunk.id, {
+      text: 'Fees are 300 rupees.',
+    });
+    await expect(
+      book.undoOperation(botA, 7, first.operationId!),
+    ).rejects.toMatchObject({ response: { errorCode: 'changed_since' } });
+    expect((await book.search(botA, 'rupees')).hits.map((h) => h.text)).toEqual(
+      ['Fees are 300 rupees.'],
+    );
+  });
 });

@@ -17,7 +17,7 @@ import { configField } from '../config/config-fields';
 
 export const ASSISTANT_COPILOT_TURN_VOCABULARY: ValidatedEndingVocabulary = {
   userNoun: 'author',
-  changeNoun: "the assistant's settings or decision notes",
+  changeNoun: "the assistant's settings, knowledge or decision notes",
   askingTool: 'ask_author',
   closingTool: 'finish_turn',
   unchangedField: 'unchangedBecause',
@@ -35,6 +35,10 @@ export const ASSISTANT_COPILOT_TURN_RULES = [
   'Never go live and never say the assistant is live because of you: only the author presses ' +
     'Go live. You may open a go-live step with `open_go_live_step`.',
   'After a change that affects answers, offer one fitting test question with `offer_try_it`.',
+  'New words for a passage, deleting passages and archiving a source are confirm cards ' +
+    '(`edit_passage`, `delete_passages`, `archive_source`): say you have put them in front of ' +
+    'the author, never that they are done. Before a clean-up that touches several passages, ' +
+    'say how many.',
 ];
 
 export const ASSISTANT_COPILOT_LOOKUP_TOOLS = new Set([
@@ -46,11 +50,17 @@ export const ASSISTANT_COPILOT_LOOKUP_TOOLS = new Set([
   'read_go_live_checklist',
   'read_history',
   'catch_up',
+  'list_chapters',
 ]);
 
 export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   'change_setting',
   'record_decision',
+  'add_passage',
+  'move_passage',
+  'edit_passage',
+  'delete_passages',
+  'archive_source',
 ]);
 
 export const ASSISTANT_COPILOT_ENDING_TOOLS = new Set([
@@ -99,6 +109,20 @@ export function describeAssistantCopilotAttempt(
       return 'Try-it question';
     case 'open_go_live_step':
       return 'Open a go-live step';
+    case 'list_chapters':
+      return 'Knowledge chapters';
+    case 'add_passage':
+      return 'Add a passage';
+    case 'move_passage':
+      return 'Move a passage';
+    case 'edit_passage':
+      return 'New words for a passage';
+    case 'delete_passages':
+      return Array.isArray(input.passageIds) && input.passageIds.length > 1
+        ? `Delete ${input.passageIds.length} passages`
+        : 'Delete a passage';
+    case 'archive_source':
+      return 'Archive a source';
     default:
       return name.replace(/_/g, ' ');
   }
@@ -110,8 +134,15 @@ export const ASSISTANT_COPILOT_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
   describeAttempt: describeAssistantCopilotAttempt,
   describeRead: (call: AgentReceiptCall) => {
     if (call.name === 'read_knowledge') {
+      const chapter = call.result?.passage?.chapter;
       const title = call.result?.passage?.sourceTitle;
-      return [title ? `Passage from "${clipText(title, 60)}"` : 'A passage'];
+      return [
+        chapter
+          ? `Passage in "${clipText(chapter, 60)}"`
+          : title
+            ? `Passage from "${clipText(title, 60)}"`
+            : 'A passage',
+      ];
     }
     if (call.name === 'research_knowledge') return null;
     return [describeAssistantCopilotAttempt(call.name, call.input)];
@@ -125,7 +156,7 @@ export const ASSISTANT_COPILOT_RECEIPT_VOCABULARY: AgentReceiptVocabulary = {
 
 /** Prose that tells the author something changed. Narrow on purpose (Builder's rule). */
 const CLAIMS_A_CHANGE =
-  /\b(I'?ve|I have|I)\s+(just\s+)?(updated|changed|set|switched|added|removed|renamed|rewrote|rewritten|saved|turned (on|off)|recorded|noted|lowered|raised)\b|\b(tone|greeting|instructions|name|model|languages?|rules?|settings?)\s+(is|are|has been|have been|was|were)\s+(now\s+)?(updated|changed|set|saved)\b/i;
+  /\b(I'?ve|I have|I)\s+(just\s+)?(updated|changed|set|switched|added|removed|renamed|rewrote|rewritten|saved|turned (on|off)|recorded|noted|lowered|raised|moved|deleted|archived)\b|\b(tone|greeting|instructions|name|model|languages?|rules?|settings?|passages?)\s+(is|are|has been|have been|was|were)\s+(now\s+)?(updated|changed|set|saved)\b/i;
 
 export function claimsAssistantChange(
   text: string | null | undefined,

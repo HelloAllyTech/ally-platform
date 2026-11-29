@@ -1659,6 +1659,23 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     configuredBy: 'OpenAIEmbeddingConstants.MODEL',
   },
   {
+    id: 'knowledge-book-search-embedding',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "An Author searches an assistant's knowledge book by meaning (assistant book P2, K7), or tries a question in its retrieval tester (P8, K8)",
+    detail:
+      'The query embedded once for a meaning search over the assistant’s own documents ' +
+      '(ally-ai `/knowledge-chunks/search`). Recorded as indexing usage on the assistant, the ' +
+      'same as its other knowledge spend; skipped (exact words only, or "paused") when the ' +
+      'owner has no credits. The tester calls no model beyond this: it ranks the hits and ' +
+      'applies the assistant’s own decline threshold in code.',
+    kind: AiTaskKind.EMBEDDING,
+    provider: 'openai',
+    defaultModel: 'text-embedding-3-small',
+    configuredBy: 'OpenAIEmbeddingConstants.MODEL',
+  },
+  {
     id: 'knowledge-index-embedding',
     task: LlmTask.EMBEDDING_INDEX,
     runtime: LlmRuntime.ALLY_AI,
@@ -4065,7 +4082,12 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'once, so a turn can take a pass or two more. Tools read every setting (config ' +
       'registry), list and read masked knowledge, change settings through their own services ' +
       '(confirm cards for safety, access and the like), keep decision notes, offer a Try-it ' +
-      'question and open go-live steps. Its Researcher and catch-up calls are their own rows. ' +
+      'question and open go-live steps. With the knowledge book on (assistant book P8, K10) it ' +
+      'also lists chapters, adds a passage and moves one to another chapter (live at once, ' +
+      'with Undo), and proposes new words, deletes and source archiving as confirm cards; ' +
+      'those writes call no model here, but each passage it adds or moves is embedded again ' +
+      '(the indexing row, charged to the assistant). Its Researcher and catch-up calls are ' +
+      'their own rows. ' +
       'Refused before any call when the owner-run or credits gate says no.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',

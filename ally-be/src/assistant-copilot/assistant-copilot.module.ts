@@ -5,6 +5,7 @@ import { ChatbotModule } from 'src/chatbot/chatbot.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
+import { KnowledgeBaseModule } from 'src/knowledge-base/knowledge-base.module';
 import { AssistantCopilotSession } from './entity/assistant-copilot-session.entity';
 import { AssistantCopilotMessage } from './entity/assistant-copilot-message.entity';
 import { AssistantCopilotDecisionNote } from './entity/assistant-copilot-decision-note.entity';
@@ -49,6 +50,8 @@ import { AssistantCopilotStatusController } from './controller/assistant-copilot
     LlmAgentModule,
     LlmUsageModule,
     PromptModule,
+    // Assistant book P8: knowledge Undo from the History, and the copilot's knowledge tools (K10).
+    KnowledgeBaseModule,
   ],
   controllers: [
     AssistantCopilotController,

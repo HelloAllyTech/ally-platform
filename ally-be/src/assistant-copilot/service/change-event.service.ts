@@ -113,6 +113,22 @@ export class ChangeEventService {
     await this.repo(manager).update({ id }, { undoneBy });
   }
 
+  /**
+   * A knowledge operation's rows were undone (P8): every unified row of the operation is marked,
+   * so none of them offers Undo again. `undoneBy` is the undoing row's id when known, else the
+   * undoing operation's id (its rows arrive through the change event, after this returns).
+   */
+  async markOperationUndone(
+    chatbotId: string,
+    operationId: string,
+    undoneBy: string,
+  ): Promise<void> {
+    await this.repo().update(
+      { chatbotId, operationId, undoneBy: IsNull() },
+      { undoneBy },
+    );
+  }
+
   async setState(ids: string[], state: ChangeState): Promise<void> {
     if (!ids.length) return;
     await this.repo().update({ id: In(ids) }, { state });
@@ -228,6 +244,44 @@ export function badgeOf(
   return null;
 }
 
+/** The knowledge operations whose Undo the book service can run (P8): passages, not sources. */
+export const UNDOABLE_KNOWLEDGE_KINDS = new Set([
+  'chunk_added',
+  'chunk_edited',
+  'chunk_deleted',
+  'chunk_moved',
+]);
+
+/** A knowledge row the History offers Undo on: a passage operation, not undone, not an undo. */
+export function knowledgeUndoable(
+  event: Pick<
+    AssistantChangeEvent,
+    'area' | 'operationId' | 'undoneBy' | 'undoes' | 'detail'
+  >,
+): boolean {
+  return (
+    event.area === ChangeArea.KNOWLEDGE &&
+    !!event.operationId &&
+    !event.undoneBy &&
+    !event.undoes &&
+    UNDOABLE_KNOWLEDGE_KINDS.has(String(event.detail?.kind ?? ''))
+  );
+}
+
+/**
+ * The summary as the row shows it now. A held change is recorded as "… changed, waiting to go
+ * live"; once applied that would mislead, so the History says it was applied instead.
+ */
+export function summaryNow(
+  event: Pick<AssistantChangeEvent, 'summary' | 'state'>,
+): string {
+  if (event.state === ChangeState.APPLIED) {
+    // COPY: needs approval
+    return event.summary.replace(/,? waiting to go live$/i, ', now live');
+  }
+  return event.summary;
+}
+
 export function toView(
   event: AssistantChangeEvent,
   names: Map<number, string>,
@@ -239,6 +293,12 @@ export function toView(
     !event.undoneBy &&
     !event.undoes &&
     event.state !== ChangeState.DISCARDED;
+  if (event.area === ChangeArea.KNOWLEDGE) {
+    return {
+      ...baseView(event, names),
+      action: knowledgeUndoable(event) ? 'undo' : null,
+    };
+  }
   return {
     id: event.id,
     at: new Date(event.at).toISOString(),
@@ -250,7 +310,7 @@ export function toView(
     label: event.label ?? null,
     before: event.before ?? null,
     after: event.after ?? null,
-    summary: event.summary,
+    summary: summaryNow(event),
     reason: event.reason ?? null,
     costNote: event.costNote ?? null,
     state: event.state,
@@ -263,5 +323,29 @@ export function toView(
       : newestPerField.get(event.field!) === event.id
         ? 'undo'
         : 'restore',
+  };
+}
+
+function baseView(
+  event: AssistantChangeEvent,
+  names: Map<number, string>,
+): Omit<AssistantChangeView, 'action'> {
+  return {
+    id: event.id,
+    at: new Date(event.at).toISOString(),
+    area: event.area,
+    origin: event.origin,
+    actor: event.actor,
+    who: event.userId ? (names.get(event.userId) ?? null) : null,
+    field: event.field ?? null,
+    label: event.label ?? null,
+    before: event.before ?? null,
+    after: event.after ?? null,
+    summary: summaryNow(event),
+    reason: event.reason ?? null,
+    costNote: event.costNote ?? null,
+    state: event.state,
+    badge: badgeOf(event),
+    undone: Boolean(event.undoneBy),
   };
 }

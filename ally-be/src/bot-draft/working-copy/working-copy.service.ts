@@ -22,7 +22,10 @@ import {
   ChangeOrigin,
   ChangeState,
 } from '../../assistant-copilot/enum/assistant-copilot.enum';
-import { configField } from '../../assistant-copilot/config/config-fields';
+import {
+  configField,
+  isOutsideStaged,
+} from '../../assistant-copilot/config/config-fields';
 import { Repository } from 'typeorm';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
 import { Chatbot } from '../../chatbot/entity/chatbot.entity';
@@ -491,6 +494,17 @@ export class WorkingCopyService {
     >;
     if (declineText) settings.declineText = declineText;
     else delete settings.declineText;
+    const held = await this.heldOutside(ctx.chatbot.id);
+    const rules = {
+      ...(ctx.chatbot.rules ?? { never: [] }),
+      never: working.extraNever as string[],
+    } as Chatbot['rules'];
+    for (const [key, value] of Object.entries(held.settings)) {
+      settings[key] = value;
+    }
+    if (held.avoidTopics) {
+      (rules as { avoid?: string[] }).avoid = held.avoidTopics;
+    }
     return {
       draft,
       waitFor,
@@ -505,13 +519,62 @@ export class WorkingCopyService {
           defaultLanguage: languages[0] ?? 'en',
         },
         settings: settings as Chatbot['settings'],
-        rules: {
-          ...(ctx.chatbot.rules ?? { never: [] }),
-          never: working.extraNever as string[],
-        },
+        rules,
         documentIds,
+        ...(held.answerMode ? { answerMode: held.answerMode } : {}),
+        ...(held.model !== undefined ? { model: held.model } : {}),
       },
     };
+  }
+
+  /**
+   * Assistant book P8 (story F2, "Your version"): answer settings held outside the working copy
+   * until Apply (P6: how it answers, the model, how much it reads, topics to avoid …), newest
+   * waiting value per field, so the working-copy test answers as the assistant will after Apply.
+   * Read straight from the change history (`assistant_change_events`): this module never imports
+   * the copilot module that writes it.
+   */
+  async heldOutside(chatbotId: string): Promise<{
+    settings: Record<string, unknown>;
+    answerMode?: Chatbot['answerMode'];
+    model?: Chatbot['model'];
+    avoidTopics?: string[];
+  }> {
+    const out: {
+      settings: Record<string, unknown>;
+      answerMode?: Chatbot['answerMode'];
+      model?: Chatbot['model'];
+      avoidTopics?: string[];
+    } = { settings: {} };
+    let rows: Array<{ field: string; after: unknown }> = [];
+    try {
+      rows = await this.chatbotDocuments.manager.query(
+        `SELECT DISTINCT ON (field) field, after FROM assistant_change_events
+          WHERE "chatbotId" = $1 AND state = 'waiting' AND "undoneBy" IS NULL
+            AND field IS NOT NULL
+          ORDER BY field, at DESC`,
+        [chatbotId],
+      );
+    } catch {
+      // No change history (the copilot's tables are not there): nothing is held.
+      return out;
+    }
+    for (const row of rows) {
+      const def = configField(row.field);
+      if (!def || !isOutsideStaged(def)) continue;
+      if (def.source === 'settings') out.settings[def.key] = row.after;
+      else if (def.source === 'chatbot' && def.key === 'answerMode') {
+        out.answerMode = row.after as Chatbot['answerMode'];
+      } else if (def.source === 'chatbot' && def.key === 'model') {
+        out.model = (row.after ?? null) as Chatbot['model'];
+      } else if (def.source === 'home' && def.key === 'avoidTopics') {
+        out.avoidTopics = Array.isArray(row.after)
+          ? (row.after as string[])
+          : [];
+      }
+      // `language` (the page's own language) does not change a test reply.
+    }
+    return out;
   }
 
   /**

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -53,4 +54,13 @@ export class BookSearchQueryDto {
   @IsOptional()
   @IsIn(['indexed', 'waiting'])
   status?: 'indexed' | 'waiting';
+}
+
+/** The retrieval tester (P8, K8): one question. */
+export class BookTryQuestionDto {
+  @ApiProperty({ maxLength: 500 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  question!: string;
 }

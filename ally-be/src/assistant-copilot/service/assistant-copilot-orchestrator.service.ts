@@ -113,13 +113,23 @@ const FALLBACK_SYSTEM_PROMPT =
 
 /**
  * Sent with a turn the knowledge book started (P3 "Ask the copilot to fix this" and "Doesn't
- * belong here"). The copilot has no knowledge-writing tool until K10 (P8), so it reads the
- * passage and says plainly what the author can do in the book.
+ * belong here"). With the book on, the copilot has its knowledge tools (K10, P8) and fixes it,
+ * asking first for new words or a delete; without them it says what the author can do.
+ * Either way a passage is named by its chapter, the name authors see in the book.
  */
 export const PASSAGE_HINT =
   'They asked from the knowledge book about the passage in <where passage>. Read it with ' +
-  'read_knowledge first. ask="fix" means its words are wrong; ask="misplaced" means it sits in ' +
-  'the wrong chapter. You cannot edit or move knowledge yourself yet: say what you found and ' +
+  'read_knowledge first, and name it to them by its chapter (the `chapter` field), never by ' +
+  'its section heading. ask="fix" means its words are wrong: propose new words with ' +
+  'edit_passage, or add a missing fact with add_passage. ask="misplaced" means it sits in the ' +
+  'wrong chapter: check list_chapters and move it with move_passage, or say no chapter fits.';
+
+/** The same hint for an assistant without the knowledge book (no knowledge tools). */
+export const PASSAGE_HINT_NO_TOOLS =
+  'They asked from the knowledge book about the passage in <where passage>. Read it with ' +
+  'read_knowledge first, and name it by its chapter (the `chapter` field) when it has one, ' +
+  'never by its section heading. ask="fix" means its words are wrong; ask="misplaced" means it ' +
+  'sits in the wrong chapter. You cannot edit or move knowledge here: say what you found and ' +
   'the one step they can take in the book (edit the passage, or delete it and add it again).';
 
 const TRUNCATION_NUDGE =
@@ -297,11 +307,19 @@ export class AssistantCopilotOrchestratorService {
       receipt: null,
     };
     const system = await this.systemBlocks();
+    // K10: the knowledge tools ride only on assistants with the knowledge book on.
+    const book = await this.tools.bookEnabled(chatbotId).catch(() => false);
     const messages: any[] = [
       ...(await this.replay(session, history, ctx)),
       {
         role: 'user',
-        content: await this.liveUserTurn(chatbotId, userId, userContent, input),
+        content: await this.liveUserTurn(
+          chatbotId,
+          userId,
+          userContent,
+          input,
+          book,
+        ),
       },
     ];
 
@@ -367,7 +385,7 @@ export class AssistantCopilotOrchestratorService {
           model,
           system,
           messages,
-          tools: () => this.tools.definitions(),
+          tools: () => this.tools.definitions({ book }),
           maxIterations: ASSISTANT_COPILOT_LIMITS.maxToolIterations,
           maxTokens: ASSISTANT_COPILOT_LIMITS.maxTokens,
           maxRetries: ASSISTANT_COPILOT_LIMITS.maxRetries,
@@ -521,6 +539,7 @@ export class AssistantCopilotOrchestratorService {
     userId: number,
     userContent: string,
     input: CopilotTurnInput,
+    book = false,
   ): Promise<string> {
     const parts: string[] = [];
     try {
@@ -547,7 +566,9 @@ export class AssistantCopilotOrchestratorService {
         where.passageId && where.ask ? ` ask="${escapeAttr(where.ask)}"` : '',
       ].join('');
       parts.push(`<where${attrs} />`);
-      if (where.passageId) parts.push(PASSAGE_HINT);
+      if (where.passageId) {
+        parts.push(book ? PASSAGE_HINT : PASSAGE_HINT_NO_TOOLS);
+      }
     }
     parts.push('', userContent);
     return parts.join('\n');

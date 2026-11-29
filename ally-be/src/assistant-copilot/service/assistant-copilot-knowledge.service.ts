@@ -20,8 +20,22 @@ export interface KnowledgeChunkView {
   id: string;
   sourceId: string;
   sourceTitle: string;
+  /**
+   * The chapter it is in (assistant book), the name authors see in the book. Null without the
+   * book, or for a passage not in a chapter yet.
+   */
+  chapter: string | null;
+  chapterId: string | null;
+  /** The heading inside the source it was cut from: a detail, never how authors name it. */
   section: string | null;
   text: string;
+}
+
+export interface KnowledgeChapterView {
+  id: string;
+  title: string;
+  description: string | null;
+  passages: number;
 }
 
 const HELD =
@@ -70,14 +84,21 @@ export class AssistantCopilotKnowledgeService {
     }));
   }
 
+  /** The book's own chapters (K10); empty without the knowledge book. */
+  async chapters(chatbotId: string): Promise<KnowledgeChapterView[]> {
+    return ownChapters(this.dataSource, chatbotId);
+  }
+
   /** One passage, masked; null when it is not this assistant's. */
   async readChunk(
     chatbotId: string,
     chunkId: string,
   ): Promise<KnowledgeChunkView | null> {
     const [row] = await this.dataSource.query(
-      `SELECT c.id, c.document_id, c.section_path, c.text, d.title, d.pii_review
+      `SELECT c.id, c.document_id, c.section_path, c.text, c.chapter_id, c.state,
+              ch.title AS chapter_title, d.title, d.pii_review
          FROM kb_document_chunks c JOIN kb_documents d ON d.id = c.document_id
+         LEFT JOIN kb_chapters ch ON ch.id = c.chapter_id
         WHERE c.id = $2 AND ${AssistantCopilotKnowledgeService.SCOPE}`,
       [chatbotId, chunkId],
     );
@@ -98,9 +119,12 @@ export class AssistantCopilotKnowledgeService {
       .slice(0, 300);
     if (!q) return [];
     const rows: Record<string, any>[] = await this.dataSource.query(
-      `SELECT c.id, c.document_id, c.section_path, c.text, d.title, d.pii_review
+      `SELECT c.id, c.document_id, c.section_path, c.text, c.chapter_id,
+              ch.title AS chapter_title, d.title, d.pii_review
          FROM kb_document_chunks c JOIN kb_documents d ON d.id = c.document_id
+         LEFT JOIN kb_chapters ch ON ch.id = c.chapter_id
         WHERE ${AssistantCopilotKnowledgeService.SCOPE}
+          AND c.state = 'live'
           AND (d.pii_review IS NULL OR d.pii_review <> 'needs_review')
           AND (to_tsvector('simple', c.text) @@ plainto_tsquery('simple', $2)
                OR c.text ILIKE '%' || $2 || '%')
@@ -114,6 +138,32 @@ export class AssistantCopilotKnowledgeService {
   }
 }
 
+/**
+ * The book's own chapters, for the copilot to name and to choose a move target (K10). Titles are
+ * masked like everything else it reads; shared chapters are left out (it never edits those).
+ */
+export async function ownChapters(
+  dataSource: DataSource,
+  chatbotId: string,
+): Promise<KnowledgeChapterView[]> {
+  const rows: Record<string, any>[] = await dataSource.query(
+    `SELECT ch.id, ch.title, ch.description,
+            (SELECT count(*) FROM kb_document_chunks c
+              WHERE c.chapter_id = ch.id AND c.state = 'live') AS passages
+       FROM kb_chapters ch
+      WHERE ch.chatbot_id = $1 AND ch.state = 'live'
+      ORDER BY ch.position ASC
+      LIMIT 200`,
+    [chatbotId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    title: maskPersonalText(String(r.title ?? '')),
+    description: r.description ? maskPersonalText(String(r.description)) : null,
+    passages: Number(r.passages ?? 0),
+  }));
+}
+
 function chunkView(row: Record<string, any>, max: number): KnowledgeChunkView {
   const held = row.pii_review === 'needs_review';
   const text = held
@@ -123,6 +173,8 @@ function chunkView(row: Record<string, any>, max: number): KnowledgeChunkView {
     id: row.id,
     sourceId: row.document_id,
     sourceTitle: maskPersonalText(row.title),
+    chapter: row.chapter_title ? maskPersonalText(row.chapter_title) : null,
+    chapterId: row.chapter_id ?? null,
     section: row.section_path ? maskPersonalText(row.section_path) : null,
     text,
   };
