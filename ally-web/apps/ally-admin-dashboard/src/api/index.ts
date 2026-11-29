@@ -82,3 +82,4 @@ export * from "./bugHunterV2";
 export * from "./productManual";
 export * from "./assistantCopilot";
 export * from "./knowledgeBook";
+export * from "./assistantWorkspace";

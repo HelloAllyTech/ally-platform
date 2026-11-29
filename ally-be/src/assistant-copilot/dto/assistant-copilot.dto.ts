@@ -1,12 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  Allow,
   IsArray,
   IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -157,4 +159,40 @@ export class RestoreChangeDto {
   @IsOptional()
   @IsIn(['after', 'before'])
   to?: 'after' | 'before';
+}
+
+/** One field written from the form (book plan P6), through the config registry. */
+export class ConfigFieldWriteDto {
+  @ApiProperty({
+    description:
+      "The new value; its shape is the field's own (see GET copilot/config)",
+  })
+  @Allow()
+  value!: unknown;
+
+  @ApiPropertyOptional({
+    description:
+      'The version the edit started from. 409 `stale_field` with the current value when it changed since.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  version?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The person confirmed a change that asks first (safety, access). Without it: 409 `confirm_required`.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  confirmed?: boolean;
+}
+
+/** "Apply all" in the Waiting panel, or some of the waiting changes. */
+export class ApplyWaitingDto {
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  ids?: string[];
 }

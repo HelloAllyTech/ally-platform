@@ -23,6 +23,7 @@ import { ChatbotConversation } from './entity/chatbot-conversation.entity';
 import { ChatbotMessage } from './entity/chatbot-message.entity';
 import { AgentRuntimeAlertThrottle } from './service/agent-runtime-alert-throttle.service';
 import { ChatbotAccessService } from './service/chatbot-access.service';
+import { CostLockService } from './service/cost-lock.service';
 import { ChatbotAudienceService } from './service/chatbot-audience.service';
 import { ChatbotReplyService } from './service/chatbot-reply.service';
 import { ChatbotSettingsService } from './service/chatbot-settings.service';
@@ -181,6 +182,8 @@ import {
     GlobalSettingsRepository,
     ConnectorRegistry,
     ChatbotAccessService,
+    // Assistant book P6: the Author's cost lock on the form's own routes.
+    CostLockService,
     ChatbotAudienceService,
     ChatbotSettingsService,
     ChatbotReplyService,
@@ -252,6 +255,7 @@ import {
     ChatbotStaffAccessService,
   ],
   exports: [
+    CostLockService,
     // The Checkup (chunk 20a-2) asks questions through Preview's path.
     ChatbotService,
     ConnectorRegistry,

@@ -1,0 +1,405 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { useSelector } from "react-redux";
+
+import {
+  useGetAssistantConfigQuery,
+  useGetAssistantWaitingChangesQuery,
+  useGetGoLiveChecklistQuery,
+  useUndoAssistantChangeMutation,
+} from "@api";
+import { AssistantCopilotPanel } from "@components/assistant-copilot";
+import { Button } from "@components/v2";
+import type { RootState } from "@store";
+import type { AssistantChangeHistoryRow, AssistantConfigField } from "@types";
+
+import { ChangeCentre } from "./ChangeCentre";
+import { WS } from "./copy";
+import { Essential, FormStrip, StripChip, WorkingIndicator } from "./FormStrip";
+import { RegistryForm } from "./RegistryForm";
+import { useChangeFeed } from "./useChangeFeed";
+import { WorkspacePanes, useWorkspaceWide } from "./WorkspacePanes";
+
+import "./workspace.css";
+
+export type PaneId = "form" | "copilot" | "test";
+const PANES: PaneId[] = ["form", "copilot", "test"];
+/** A new author starts with the copilot and the test; the form is the strip (story F1). */
+export const DEFAULT_OPEN: PaneId[] = ["copilot", "test"];
+/** How long the change toast stays (story C7: "about ten seconds"). */
+export const CHANGE_TOAST_MS = 10_000;
+
+const layoutKey = (userId: string | number | undefined) =>
+  `ally.workspace.open.${userId ?? "anon"}`;
+const widthsKey = (userId: string | number | undefined) =>
+  `ally.workspace.widths.${userId ?? "anon"}`;
+
+/** The panes this person had open last time, on this browser (story F1: "comes back, per person"). */
+export const readOpen = (key: string): PaneId[] => {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    if (Array.isArray(parsed)) {
+      const open = parsed.filter((p): p is PaneId => PANES.includes(p as PaneId));
+      if (open.length) return open;
+    }
+  } catch {
+    // fall through to the default
+  }
+  return DEFAULT_OPEN;
+};
+
+const writeOpen = (key: string, open: PaneId[]) => {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(open));
+  } catch {
+    // no storage: the layout lasts until the page closes
+  }
+};
+
+const filled = (value: unknown) =>
+  Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && value !== "";
+
+/** The five essentials (story B3), from the registry. Provisional until P5 and the design sessions. */
+export const essentialsOf = (fields: AssistantConfigField[], hasSources: boolean): Essential[] => {
+  const v = (name: string) => fields.find(f => f.name === name)?.value;
+  return [
+    {
+      id: "purpose",
+      label: WS.essentials.purpose,
+      done: filled(v("purposeNote")) || filled(v("purpose")),
+    },
+    { id: "audience", label: WS.essentials.audience, done: filled(v("audienceAge")) },
+    { id: "name", label: WS.essentials.name, done: filled(v("name")) },
+    {
+      id: "language",
+      label: WS.essentials.language,
+      done: filled(v("languages")) || filled(v("language")),
+    },
+    { id: "knowledge", label: WS.essentials.knowledge, done: hasSources },
+  ];
+};
+
+/** The change toast: the same one after every change, whoever made it (story C7). */
+const ChangeToast: React.FC<{
+  row: AssistantChangeHistoryRow;
+  canUndo: boolean;
+  onUndo: () => void;
+  onDone: () => void;
+}> = ({ row, canUndo, onUndo, onDone }) => {
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    const timer = setTimeout(() => done.current(), CHANGE_TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [row.id]);
+  return (
+    <div
+      className="ally-toast ally-ws__toast"
+      role="status"
+      aria-live="polite"
+      data-testid="change-toast"
+    >
+      <span>{row.summary}.</span>
+      {canUndo && (
+        <button
+          type="button"
+          onClick={() => {
+            onUndo();
+            onDone();
+          }}
+        >
+          {WS.toast.undo}
+        </button>
+      )}
+    </div>
+  );
+};
+
+/**
+ * The assistant workspace (book plan P6): the form, the saved copilot and the test side by side
+ * (stories F1, F2, C2, C7, C9, C12). It renders only where the server reports the copilot on; the
+ * caller keeps the old build screen otherwise.
+ *
+ * - Up to three panes from 1280px, resizable and remembered per person; tabs below, copilot first.
+ *   A new author gets copilot and test, with the form folded into a strip.
+ * - The form is driven by the config registry; a copilot change updates it live and never
+ *   overwrites what you are typing (held as Use / Dismiss).
+ * - One toast after every change, one History, and "Waiting to go live" with Apply all.
+ * - The "Working" indicator sits in the header; "Catch me up" is in the copilot pane.
+ */
+export const AssistantWorkspace: React.FC<{
+  chatbotId: string;
+  canEdit: boolean;
+  live: boolean;
+  /** The test pane (DraftTestPane), built by the caller. */
+  testPane: React.ReactNode;
+  /** The knowledge section's slot (P3 fills it; today's sources list until then). */
+  knowledge?: React.ReactNode;
+  /** "Before you go live", shown in the form until the assistant is live. */
+  goLive?: React.ReactNode;
+  /** How many things are left to add (story B5). */
+  todoCount: number;
+  hasSources: boolean;
+  /** "Try it": hand a question to the test pane. */
+  askTest: (question: string) => boolean;
+  /** The working copy and preview read their values again. */
+  onConfigChanged: () => void;
+}> = ({
+  chatbotId,
+  canEdit,
+  live,
+  testPane,
+  knowledge,
+  goLive,
+  todoCount,
+  hasSources,
+  askTest,
+  onConfigChanged,
+}) => {
+  const userId = useSelector((state: RootState) => state.user?.user?.id) as
+    | string
+    | number
+    | undefined;
+  const key = layoutKey(userId);
+  const [open, setOpen] = useState<PaneId[]>(() => readOpen(key));
+  const [tab, setTab] = useState<PaneId>("copilot");
+  const [focus, setFocus] = useState<{ field: string; n: number } | null>(null);
+  const [drawer, setDrawer] = useState<"history" | "waiting" | null>(null);
+  const [toasted, setToasted] = useState<string | null>(null);
+  const [noteDismissed, setNoteDismissed] = useState<string | null>(null);
+  const wide = useWorkspaceWide();
+
+  const config = useGetAssistantConfigQuery(chatbotId);
+  const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
+  const checklist = useGetGoLiveChecklistQuery(chatbotId, { skip: live });
+  const feed = useChangeFeed(chatbotId);
+  const [undo] = useUndoAssistantChangeMutation();
+
+  const refresh = useCallback(() => {
+    void config.refetch();
+    void feed.refetch();
+    if (live) void waiting.refetch();
+    onConfigChanged();
+  }, [config, feed, live, waiting, onConfigChanged]);
+
+  const setPanes = (next: PaneId[]) => {
+    setOpen(next);
+    writeOpen(key, next);
+  };
+  const toggle = (id: PaneId) => {
+    const isOpen = open.includes(id);
+    if (isOpen && open.length === 1) return;
+    setPanes(isOpen ? open.filter(p => p !== id) : PANES.filter(p => p === id || open.includes(p)));
+  };
+  const openForm = useCallback(
+    (field?: string | null) => {
+      if (!open.includes("form")) setPanes(PANES.filter(p => p === "form" || open.includes(p)));
+      setTab("form");
+      if (field === "goLive") {
+        requestAnimationFrame(() =>
+          document.getElementById("ws-section-goLive")?.scrollIntoView?.({ block: "start" }),
+        );
+      } else if (field) {
+        setFocus({ field, n: Date.now() });
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, key],
+  );
+
+  const formOpen = wide ? open.includes("form") : tab === "form";
+  const newest = feed.fresh[0];
+  const settingRows = feed.fresh.filter(r => r.area === "setting" && r.field);
+  // Chips: changes since the workspace opened, one per field, while the form is folded.
+  const chips: StripChip[] = useMemo(() => {
+    const byField = new Map<string, StripChip>();
+    for (const row of settingRows) {
+      if (!byField.has(row.field!)) {
+        byField.set(row.field!, {
+          id: row.id,
+          label: WS.strip.chip(row.label ?? row.field!),
+          field: row.field,
+        });
+      }
+    }
+    return [...byField.values()].slice(0, 4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feed.fresh]);
+
+  const fields = config.data?.fields ?? [];
+  const essentials = essentialsOf(fields, hasSources);
+  const steps = (checklist.data?.items ?? [])
+    .filter(i => !i.done)
+    .map(i => ({ item: i.item, label: WS.goLiveItems[i.item] ?? i.message }));
+  const waitingCount = waiting.data?.length ?? 0;
+  const previewNote = settingRows[0] && settingRows[0].id !== noteDismissed ? settingRows[0] : null;
+
+  const panes = [
+    {
+      id: "form",
+      label: WS.panes.form,
+      content: (
+        <RegistryForm
+          chatbotId={chatbotId}
+          canEdit={canEdit}
+          knowledge={knowledge}
+          goLive={goLive}
+          focus={focus}
+        />
+      ),
+    },
+    {
+      id: "copilot",
+      label: WS.panes.copilot,
+      content: (
+        <AssistantCopilotPanel
+          chatbotId={chatbotId}
+          context={{ screen: "workspace" }}
+          onTryIt={question => {
+            if (askTest(question) && !wide) setTab("test");
+          }}
+          onOpenStep={() => openForm("goLive")}
+          onConfigChanged={refresh}
+        />
+      ),
+    },
+    {
+      id: "test",
+      label: WS.panes.test,
+      content: (
+        <div className="ally-ws__test">
+          {previewNote && (
+            <p className="ally-ws__note" role="status" data-testid="preview-note">
+              <span className="ally-badge ally-badge--accent">
+                {WS.preview.changed(previewNote.summary)}
+              </span>
+              <button
+                type="button"
+                className="ally-ws__note-close"
+                aria-label={WS.preview.dismiss}
+                onClick={() => setNoteDismissed(previewNote.id)}
+              >
+                ×
+              </button>
+            </p>
+          )}
+          {testPane}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div
+      className="ally-v2 ally-ws"
+      data-testid="assistant-workspace"
+      aria-label={WS.region}
+      role="region"
+    >
+      <header className="ally-ws__head">
+        {wide && (
+          <div className="ally-ws__toggles" role="group" aria-label={WS.panes.toggles}>
+            {PANES.map(id => (
+              <button
+                key={id}
+                type="button"
+                className="ally-ws__toggle"
+                aria-pressed={open.includes(id)}
+                title={WS.panes.toggleHint(WS.panes[id], open.includes(id))}
+                disabled={open.includes(id) && open.length === 1}
+                onClick={() => toggle(id)}
+                data-testid={`toggle-${id}`}
+              >
+                {WS.panes[id]}
+              </button>
+            ))}
+          </div>
+        )}
+        <WorkingIndicator chatbotId={chatbotId} />
+        <div className="ally-ws__head-actions">
+          {live && (
+            <Button
+              variant="secondary"
+              aria-pressed={drawer === "waiting"}
+              onClick={() => setDrawer(d => (d === "waiting" ? null : "waiting"))}
+              data-testid="open-waiting"
+            >
+              {WS.head.waiting(waitingCount)}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            aria-pressed={drawer === "history"}
+            onClick={() => setDrawer(d => (d === "history" ? null : "history"))}
+            data-testid="open-history"
+          >
+            {WS.head.history}
+          </Button>
+        </div>
+      </header>
+
+      <div className="ally-ws__body">
+        <WorkspacePanes
+          panes={panes}
+          open={open}
+          tabOrder={["copilot", "test", "form"]}
+          tab={tab}
+          onTab={id => setTab(id as PaneId)}
+          storageKey={widthsKey(userId)}
+          label={WS.region}
+          strip={
+            !formOpen ? (
+              <FormStrip
+                essentials={essentials}
+                todoCount={todoCount}
+                goLiveSteps={steps}
+                live={live}
+                chips={chips}
+                onOpenForm={openForm}
+              />
+            ) : undefined
+          }
+        />
+        {drawer && (
+          <aside
+            className="ally-ws__drawer"
+            aria-label={drawer === "waiting" ? WS.waiting.title : WS.history.title}
+            data-testid="workspace-drawer"
+          >
+            <div className="ally-ws__drawer-head">
+              <h2 className="ally-heading ally-ws__drawer-title">
+                {drawer === "waiting" ? WS.waiting.title : WS.history.title}
+              </h2>
+              <Button variant="ghost" onClick={() => setDrawer(null)}>
+                {WS.head.close}
+              </Button>
+            </div>
+            <ChangeCentre
+              key={drawer}
+              chatbotId={chatbotId}
+              canEdit={canEdit}
+              live={live}
+              initial={drawer}
+              onChanged={refresh}
+            />
+          </aside>
+        )}
+      </div>
+
+      {newest && newest.id !== toasted && (
+        <ChangeToast
+          row={newest}
+          canUndo={canEdit && newest.action === "undo"}
+          onUndo={() =>
+            void undo({ chatbotId, eventId: newest.id })
+              .unwrap()
+              .then(refresh)
+              .catch(() => undefined)
+          }
+          onDone={() => setToasted(newest.id)}
+        />
+      )}
+    </div>
+  );
+};

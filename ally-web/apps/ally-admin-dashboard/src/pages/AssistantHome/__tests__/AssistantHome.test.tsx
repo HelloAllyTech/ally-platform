@@ -22,6 +22,8 @@ vi.mock("@api", async importOriginal => ({
   }),
   useGetBotPageQuery: () => ({ data: undefined }),
   useGetChatbotsQuery: () => ({ data: { chatbots: [mockBot] } }),
+  // Book plan P6: the saved copilot is off here, so the old Change panel stays.
+  useGetAssistantCopilotThreadQuery: () => ({ data: undefined }),
 }));
 
 // Each section is its own suite; here they are labelled stubs, so the test sees only the frame.

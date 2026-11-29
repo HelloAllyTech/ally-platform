@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import {
   useApplyBotTemplateMutation,
   useApplyDraftTemplateMutation,
+  useGetAssistantCopilotThreadQuery,
   useGetBotDraftQuery,
   useGetChatbotDocumentsQuery,
   usePatchBotDraftMutation,
@@ -13,6 +14,7 @@ import {
 import type { BotTemplateCard, BuildMode, StartPath } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
+import { AssistantWorkspace } from "@components/assistant-workspace";
 import { Button, Orb, SplitBuild } from "@components/v2";
 import type { TemplateAnswers } from "@types";
 
@@ -20,6 +22,7 @@ import { BuildBreadcrumb } from "./BuildBreadcrumb";
 import { Copilot } from "./Copilot";
 import { BUILD_COPY } from "./copy";
 import { DirectForm } from "./DirectForm";
+import { GoLiveSection } from "./GoLive";
 import {
   asList,
   asText,
@@ -33,6 +36,7 @@ import {
   suggestionsFor,
 } from "./logic";
 import { PendingBar } from "./PendingBar";
+import { SourcesSection } from "./Sources";
 import { StartPanel } from "./StartPanel";
 import { useDraftEvents } from "./useDraftEvents";
 import { useSources } from "./useSources";
@@ -110,6 +114,11 @@ export const BuildScreen: React.FC<{
   const [applyUseCase] = useApplyDraftTemplateMutation();
   const [patchDraft] = usePatchBotDraftMutation();
   const sources = useSources(draftId, wc?.chatbotId ?? null);
+  // Book plan P6: where the server reports the saved copilot on, the workspace (form, copilot and
+  // test side by side) replaces this screen's two halves. Off (the default), nothing changes.
+  const copilotThread = useGetAssistantCopilotThreadQuery(wc?.chatbotId ?? "", {
+    skip: !wc?.chatbotId,
+  });
 
   useEffect(() => {
     if (copy.gone) onGone?.();
@@ -442,6 +451,80 @@ export const BuildScreen: React.FC<{
     </div>
   );
 
+  const testPane = (
+    <DraftTestPane
+      draftId={draftId}
+      view={paneView}
+      fix={canEdit ? fix : undefined}
+      bridge={bridge}
+      settingsHash={copy.settingsHash}
+      usable={usable}
+      placeholder={archived ? B.archived : undefined}
+      aiOff={copy.creditsOut ? B.credits.body : null}
+      onReplyHash={copy.noteReplyHash}
+      onCreditsRequired={copy.markCreditsOut}
+    />
+  );
+
+  if (copilotThread.data?.enabled && !start && wc.chatbotId) {
+    const showGoLive = surface === "create" || !copy.live || wentLive;
+    return (
+      <div
+        className="ally-v2 ally-build ally-build--workspace"
+        data-testid="build-screen"
+        data-live={copy.live ? "1" : "0"}
+      >
+        {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
+        {surface === "create" && !crumbSlot && breadcrumb}
+        {copy.creditsOut && (
+          <div className="ally-build__credits" role="note" data-testid="build-credits">
+            <strong>{B.credits.title}.</strong> {B.credits.body}
+          </div>
+        )}
+        <AssistantWorkspace
+          chatbotId={wc.chatbotId}
+          canEdit={canEdit && !archived}
+          live={copy.live}
+          testPane={testPane}
+          // The knowledge book screens (P3) replace this slot; until then, today's sources list.
+          knowledge={
+            <SourcesSection
+              draftId={draftId}
+              chatbotId={wc.chatbotId}
+              pending={copy.pending}
+              creditsOut={copy.creditsOut}
+              disabled={!canEdit}
+              addAddress={sources.addAddress}
+              addFiles={sources.addFiles}
+              onCreditsOut={copy.markCreditsOut}
+            />
+          }
+          goLive={
+            showGoLive ? (
+              <GoLiveSection
+                draftId={draftId}
+                chatbotId={wc.chatbotId}
+                live={copy.live}
+                disabled={!canEdit}
+                onLive={() => {
+                  setWentLive(true);
+                  void copy.refresh();
+                }}
+                onCreditsOut={copy.markCreditsOut}
+                field={name => ({ name, copy, disabled: !canEdit })}
+                accessMode={draft.data?.draft?.access?.mode}
+              />
+            ) : undefined
+          }
+          todoCount={suggestions.length}
+          hasSources={hasSources}
+          askTest={question => bridge.ask(question)}
+          onConfigChanged={refreshAll}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className="ally-v2 ally-build"
@@ -449,24 +532,7 @@ export const BuildScreen: React.FC<{
       data-live={copy.live ? "1" : "0"}
     >
       {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
-      <SplitBuild
-        build={left}
-        test={
-          <DraftTestPane
-            draftId={draftId}
-            view={paneView}
-            fix={canEdit ? fix : undefined}
-            bridge={bridge}
-            settingsHash={copy.settingsHash}
-            usable={usable}
-            placeholder={archived ? B.archived : undefined}
-            aiOff={copy.creditsOut ? B.credits.body : null}
-            onReplyHash={copy.noteReplyHash}
-            onCreditsRequired={copy.markCreditsOut}
-          />
-        }
-        labels={SPLIT_COPY.layout}
-      />
+      <SplitBuild build={left} test={testPane} labels={SPLIT_COPY.layout} />
     </div>
   );
 };

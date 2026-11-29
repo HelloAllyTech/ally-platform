@@ -42,6 +42,7 @@ import {
   configField,
   costNoteFor,
   isCostField,
+  isOutsideStaged,
   isStagedField,
   needsConfirm,
 } from '../config/config-fields';
@@ -56,6 +57,11 @@ export interface ConfigFieldView {
   version: string;
   /** Waits for Apply on a live assistant. */
   staged: boolean;
+  /**
+   * P6: a change to it is waiting to go live, and `value` is that waiting value (outside the
+   * working copy; a working-copy field's value is its working value already).
+   */
+  pending: boolean;
   /** A change asks the person first. */
   confirm: boolean;
   role: 'build' | 'author';
@@ -155,9 +161,15 @@ export class ConfigRegistryService {
     const homeFields = await this.homeFields(chatbotId);
     const userLimits = await this.userLimits(chatbotId);
     const session = await this.session(chatbotId);
+    const waiting = ctx.live
+      ? await this.waitingOutside(chatbotId)
+      : new Map<string, AssistantChangeEvent>();
     const fields = CONFIG_FIELDS.map((field) => {
-      const value = this.readFrom(field, ctx, homeFields, userLimits);
-      return this.view(field, value, ctx.live);
+      const held = waiting.get(field.name);
+      const value = held
+        ? held.after
+        : this.readFrom(field, ctx, homeFields, userLimits);
+      return this.view(field, value, ctx.live, Boolean(held));
     });
     return {
       chatbotId,
@@ -175,7 +187,11 @@ export class ConfigRegistryService {
   ): Promise<{ field: ConfigFieldDef; value: unknown; version: string }> {
     const field = this.require(name);
     const ctx = await this.workingCopy.forChatbot(chatbotId);
-    const value = await this.readOne(field, ctx);
+    const held =
+      ctx.live && isOutsideStaged(field)
+        ? (await this.waitingOutside(chatbotId)).get(field.name)
+        : undefined;
+    const value = held ? held.after : await this.readOne(field, ctx);
     return { field, value, version: versionOf(value) };
   }
 
@@ -223,7 +239,14 @@ export class ConfigRegistryService {
     }
 
     const ctx = await this.workingCopy.forChatbot(chatbotId);
-    const before = await this.readOne(field, ctx);
+    const liveValue = await this.readOne(field, ctx);
+    // P6: on a live assistant an answer setting outside the working copy is held, not written. The
+    // form and the copilot see (and edit on top of) the waiting value.
+    const outside = ctx.live && isOutsideStaged(field);
+    const held = outside
+      ? (await this.waitingOutside(chatbotId)).get(field.name)
+      : undefined;
+    const before = held ? held.after : liveValue;
     const currentVersion = versionOf(before);
     if (options.version && options.version !== currentVersion) {
       throw new ConflictException({
@@ -236,6 +259,10 @@ export class ConfigRegistryService {
     const parsed = parseValue(field, value);
     if (needsConfirm(field, ctx.live) && !options.confirmed) {
       throw new ConfirmRequired(field, before, parsed, ctx.live);
+    }
+
+    if (outside) {
+      return this.hold(chatbotId, field, liveValue, parsed, options);
     }
 
     await this.writeTo(field, ctx, parsed, currentVersion, options, before);
@@ -306,6 +333,10 @@ export class ConfigRegistryService {
           'Something changed this since. Use "Restore this version" to bring a value back.',
         details: { field: event.field },
       });
+    }
+    if (event.state === ChangeState.WAITING) {
+      // A change still waiting to go live: Undo takes it out of the waiting list.
+      return this.discard(chatbotId, eventId, userId);
     }
     const result = await this.write(chatbotId, event.field, event.before, {
       actor: ChangeActor.PERSON,
@@ -382,6 +413,240 @@ export class ConfigRegistryService {
     return { costLocked: locked };
   }
 
+  // ── waiting to go live (P6) ────────────────────────────────────────────
+
+  /** The newest waiting change per field, for settings held outside the working copy. */
+  private async waitingOutside(
+    chatbotId: string,
+  ): Promise<Map<string, AssistantChangeEvent>> {
+    const rows = await this.changes.waiting(chatbotId);
+    const out = new Map<string, AssistantChangeEvent>();
+    for (const row of rows) {
+      const def = row.field ? configField(row.field) : null;
+      if (def && isOutsideStaged(def) && !out.has(def.name)) {
+        out.set(def.name, row);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Hold a change to an answer setting outside the working copy until Apply. The History row
+   * keeps the live value as its before, so the Waiting panel shows live → waiting; an earlier
+   * waiting change to the same field is superseded (discarded).
+   */
+  private async hold(
+    chatbotId: string,
+    field: ConfigFieldDef,
+    liveValue: unknown,
+    value: unknown,
+    options: ConfigWriteOptions,
+  ): Promise<ConfigWriteResult> {
+    const earlier = (await this.changes.waiting(chatbotId))
+      .filter((row) => row.field === field.name)
+      .map((row) => row.id);
+    await this.changes.setState(earlier, ChangeState.DISCARDED);
+    const costNote = costNoteFor(field, liveValue, value);
+    const event = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.SETTING,
+      origin: options.origin,
+      actor: options.actor,
+      userId: options.userId,
+      field: field.name,
+      label: field.label,
+      before: liveValue,
+      after: value,
+      summary: options.summary ?? `${field.label} changed, waiting to go live`,
+      reason: options.reason ?? null,
+      costNote,
+      state: ChangeState.WAITING,
+      undoes: options.undoes ?? null,
+      copilotMessageId: options.copilotMessageId ?? null,
+      detail: { held: 'outside_working_copy' },
+    });
+    return {
+      event,
+      field: field.name,
+      label: field.label,
+      before: liveValue,
+      after: value,
+      version: versionOf(value),
+      staged: true,
+      costNote,
+      tryIt: field.affectsAnswers,
+    };
+  }
+
+  /**
+   * "Discard" in the Waiting panel (C7), and Undo of a change still waiting: the change never
+   * goes live. A held setting is simply dropped; a working-copy field gets its live value back.
+   * Recorded as its own History line that says what it discarded.
+   */
+  async discard(
+    chatbotId: string,
+    eventId: string,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    const event = await this.changes.get(chatbotId, eventId);
+    const field = event.field ? configField(event.field) : null;
+    if (
+      !field ||
+      event.area !== ChangeArea.SETTING ||
+      event.state !== ChangeState.WAITING
+    ) {
+      throw new BadRequestException({
+        errorCode: 'not_waiting',
+        message: 'That change is not waiting to go live.',
+      });
+    }
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    let liveValue: unknown = event.before;
+    if (isStagedField(field)) {
+      const pending = await this.workingCopy.pending(ctx);
+      const change = pending.changes.find((c) => c.field === field.key);
+      if (change) {
+        liveValue = change.live;
+        const working = (
+          ctx.draft.draftConfig as unknown as Record<string, unknown>
+        )?.[field.key];
+        await this.workingCopy.editField(
+          ctx,
+          field.key,
+          change.live,
+          versionOf(working ?? null),
+          BotDraftActor.OWNER,
+          { record: false },
+        );
+      }
+    } else if (!isOutsideStaged(field)) {
+      throw new BadRequestException({
+        errorCode: 'not_waiting',
+        message: 'That change is not waiting to go live.',
+      });
+    }
+    const siblings = (await this.changes.waiting(chatbotId))
+      .filter((row) => row.field === field.name)
+      .map((row) => row.id);
+    await this.changes.setState(
+      [...new Set([event.id, ...siblings])],
+      ChangeState.DISCARDED,
+    );
+    const record = await this.changes.record({
+      chatbotId,
+      area: ChangeArea.SETTING,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      userId,
+      field: field.name,
+      label: field.label,
+      before: event.after,
+      after: liveValue,
+      summary: `Discarded: ${event.summary}`,
+      state: ChangeState.DISCARDED,
+      undoes: event.id,
+    });
+    await this.changes.markUndone(event.id, record.id);
+    return {
+      event: record,
+      field: field.name,
+      label: field.label,
+      before: event.after,
+      after: liveValue,
+      version: versionOf(liveValue),
+      staged: false,
+      costNote: null,
+      tryIt: false,
+    };
+  }
+
+  /**
+   * "Apply all" in the Waiting panel (C7, G4): the working copy's staged fields through its own
+   * Apply (its safety check and credits rule unchanged, failing closed), then each held setting
+   * through the service that owns it. `ids` narrows it to some waiting changes.
+   */
+  async applyWaiting(
+    chatbotId: string,
+    userId: number,
+    ids?: string[],
+  ): Promise<{
+    applied: string[];
+    notApplied: { field: string; errorCode: string }[];
+    warnings: { field: string; message: string }[];
+  }> {
+    const { roles } = await this.access.assertCan(
+      chatbotId,
+      ChatbotCapability.BUILD,
+      userId,
+    );
+    const isAuthor = can(roles, ChatbotCapability.MANAGE_PEOPLE);
+    const rows = (await this.changes.waiting(chatbotId)).filter(
+      (row) => !ids?.length || ids.includes(row.id),
+    );
+    const applied: string[] = [];
+    const notApplied: { field: string; errorCode: string }[] = [];
+    let warnings: { field: string; message: string }[] = [];
+
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    const workingFields = [
+      ...new Set(
+        rows
+          .map((row) => (row.field ? configField(row.field) : null))
+          .filter((def): def is ConfigFieldDef => !!def && isStagedField(def))
+          .map((def) => def.key),
+      ),
+    ];
+    if (workingFields.length && ctx.live) {
+      const result = await this.workingCopy.apply(ctx, workingFields);
+      applied.push(...result.applied);
+      notApplied.push(...result.notApplied);
+      warnings = result.warnings;
+    }
+
+    const held = new Map<string, AssistantChangeEvent>();
+    for (const row of rows) {
+      const def = row.field ? configField(row.field) : null;
+      if (def && isOutsideStaged(def) && !held.has(def.name)) {
+        held.set(def.name, row);
+      }
+    }
+    const locked = held.size
+      ? Boolean((await this.session(chatbotId))?.costLocked)
+      : false;
+    for (const [name, row] of held) {
+      const field = configField(name)!;
+      if (isCostField(field) && locked && !isAuthor) {
+        notApplied.push({ field: name, errorCode: 'cost_locked' });
+        continue;
+      }
+      const fresh = await this.workingCopy.forChatbot(chatbotId);
+      const current = await this.readOne(field, fresh);
+      await this.writeTo(
+        field,
+        fresh,
+        parseValue(field, row.after),
+        versionOf(current),
+        {
+          actor: ChangeActor.PERSON,
+          origin: ChangeOrigin.FORM,
+          userId,
+          confirmed: true,
+        },
+        current,
+      );
+      const same = (await this.changes.waiting(chatbotId))
+        .filter((r) => r.field === name)
+        .map((r) => r.id);
+      await this.changes.setState(
+        [...new Set([row.id, ...same])],
+        ChangeState.APPLIED,
+      );
+      applied.push(name);
+    }
+    return { applied, notApplied, warnings };
+  }
+
   // ── reading ────────────────────────────────────────────────────────────
 
   private require(name: string): ConfigFieldDef {
@@ -399,6 +664,7 @@ export class ConfigRegistryService {
     field: ConfigFieldDef,
     value: unknown,
     live: boolean,
+    pending = false,
   ): ConfigFieldView {
     return {
       name: field.name,
@@ -406,7 +672,8 @@ export class ConfigRegistryService {
       group: field.group,
       value,
       version: versionOf(value),
-      staged: live && isStagedField(field),
+      staged: live && (isStagedField(field) || isOutsideStaged(field)),
+      pending,
       confirm: needsConfirm(field, live),
       role: field.role,
       readOnly: field.readOnly ?? null,
