@@ -415,6 +415,14 @@ export enum LlmTask {
   // Also outside a session: the builder's Ally notes "Draft with Copilot".
   COURSE_COPILOT_ALLY_NOTES = 'course_copilot_ally_notes',
 
+  // The assistant copilot (src/assistant-copilot, book plan P4): one saved copilot per
+  // assistant. Every row carries metadata.chatbotId.
+  ASSISTANT_COPILOT_TURN = 'assistant_copilot_turn',
+  ASSISTANT_COPILOT_RESEARCHER = 'assistant_copilot_researcher',
+  ASSISTANT_COPILOT_SUMMARY = 'assistant_copilot_summary',
+  ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',
+  ASSISTANT_COPILOT_INTERVIEW_TURN = 'assistant_copilot_interview_turn',
+
   // The Ally guide (src/guide): the learner-facing course companion. One label
   // per role; every row carries metadata.guideThreadId and guideTurnId, and
   // the model comes from the thread's release (modelRouting), not from env.
@@ -454,6 +462,9 @@ export enum LlmTask {
   // search, and the passages embedded when a document is indexed.
   EMBEDDING_SEARCH = 'embedding_search',
   EMBEDDING_INDEX = 'embedding_index',
+
+  /** Assistant book (P2): name and describe a document's chapters. */
+  KNOWLEDGE_BOOK_CHAPTERING = 'knowledge_book_chaptering',
 
   // Fallback for an un-mapped sender task (never drop a usage row).
   UNKNOWN = 'unknown',

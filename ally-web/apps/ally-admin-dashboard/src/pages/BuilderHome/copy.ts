@@ -1,29 +1,31 @@
 /**
- * The builder's home (stage 2): the chatbots to open, and a Create button in the header. All new wording. // COPY: needs approval
+ * The builder's home (stage 2): the assistants to open, and a Create button in the header. All new wording. // COPY: needs approval
  */
 export const BUILDER_HOME = {
-  title: "Your Ally Chatbots",
+  title: "Your Ally Assistants",
   create: {
-    button: "Create new chatbot",
-    openLink: "Back to your chatbots",
+    button: "Create new assistant",
+    openLink: "Back to your assistants",
   },
   tabs: {
-    label: "Show chatbots",
+    label: "Show assistants",
     all: "All",
     active: "Active",
     archived: "Archived",
   },
   open: {
-    emptyTitle: "No Ally Chatbots here 😮",
-    emptyMember: "You haven't been added to a chatbot yet. Ask its author to add you.",
-    emptyCreate: "Create your first Ally chatbot and change the world 🚀",
-    loadFailed: "Could not load your chatbots.",
+    emptyTitle: "No Ally Assistants here 😮",
+    emptyMember: "You haven't been added to an assistant yet. Ask its author to add you.",
+    emptyCreate: "Create your first Ally assistant and change the world 🚀",
+    loadFailed: "Could not load your assistants.",
   },
-  archivedLoadFailed: "Could not load the archived chatbots.",
+  archivedLoadFailed: "Could not load the archived assistants.",
+  /** The card badge on an assistant whose interview or setup is not finished: kept until deleted. */
+  unfinished: "Unfinished",
   waiting: "{count} waiting for a person",
   narrow: {
-    title: "Open this on a laptop to create a chatbot",
-    body: "Creating a chatbot needs a wider screen. Open Ally on a laptop or desktop to create one, then manage it from any device.",
+    title: "Open this on a laptop to create an assistant",
+    body: "Creating an assistant needs a wider screen. Open Ally on a laptop or desktop to create one, then manage it from any device.",
   },
 } as const;
 

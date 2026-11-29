@@ -36,6 +36,8 @@ export interface AgentQuestionEvent {
   maxSelections?: number;
   /** Why this is being asked now; rendered as a subtitle on the card. */
   rationale?: string;
+  /** The assistant interview (book plan P5): the topic and its place ("Essentials 3 of 5"). */
+  interview?: { topic: string; stage: "essentials" | "deeper"; position: number; total: number };
 }
 
 /** Structured answer posted back with the next turn for select and dropdown cards. */

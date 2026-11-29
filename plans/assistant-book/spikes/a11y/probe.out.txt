@@ -1,0 +1,19 @@
+[probe] same node after switch: false; value kept: false; focus kept: false
+[probe] regions: 0
+[probe] separator aria-controls=null aria-valuetext=null
+[probe] separator after ArrowRight: 52
+[probe] axe wide: []
+[probe] arrow moves focus to Test: true; selected=true
+[probe] tabpanel tabIndex=null
+[probe] axe narrow: []
+[probe] group/radiogroup named by the question: 0
+[probe] first option accessible name: "AdultsRecommended18 and over"
+[probe] autofocus lands on recommended: true
+[probe] axe single: []
+[probe] free-text name source: aria-label/labelledby -> "Your answer…" (placeholder "Your answer…")
+[probe] focus after answer: BODY; live regions: 0
+[probe] after refusal: options back=1; alert=1
+[probe] disabled attr=true; aria-describedby=null
+✓ src/__a11y_spike__/a11y-probe.test.tsx (7 tests) 460ms
+Test Files  1 passed (1)
+Tests  7 passed (7)

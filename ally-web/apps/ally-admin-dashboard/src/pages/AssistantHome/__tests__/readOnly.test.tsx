@@ -36,6 +36,8 @@ vi.mock("@api", async importOriginal => ({
   }),
   useGetBotPageQuery: () => ({ data: { saved: true, link: "https://chat.example/b/sunrise" } }),
   useGetChatbotsQuery: () => ({ data: { chatbots: [mockBot] } }),
+  // Book plan P6: the saved copilot is off here, so the old Change panel stays.
+  useGetAssistantCopilotThreadQuery: () => ({ data: undefined }),
 }));
 
 // The section stub reports exactly what the home hands every section.

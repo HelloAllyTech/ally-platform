@@ -68,3 +68,6 @@ export * from "./debriefGuidanceMetrics";
 export * from "./roadmapV2Measures";
 export * from "./bugHunterV2";
 export * from "./productManual";
+export * from "./assistantCopilot";
+export * from "./assistantInterview";
+export * from "./assistantWorkspace";

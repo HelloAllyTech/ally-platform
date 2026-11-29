@@ -1,0 +1,491 @@
+/*
+ * The assistant book's knowledge screens (plan phase P3). A builder surface: Carbon (square
+ * corners, the .ally-v2 layer and line tokens) and IBM Plex Serif, inherited from the assistant
+ * home. Nothing here is a visitor surface, so nothing uses .brand-surface. Spacing tokens have
+ * fallbacks because they are defined on .ally-home and this may render elsewhere (P6 workspace).
+ * Meaning is never carried by colour alone: every state also has a word or a mark.
+ */
+
+.ally-kb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-4, 16px);
+}
+.ally-kb__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__head .ally-home__section-title {
+  margin: 0;
+}
+
+/* Help tooltip button: the home's round "?" a little smaller, beside the control it explains. */
+.ally-kb__help {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 13px;
+}
+.ally-kb__with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Working indicator and Ready notice */
+.ally-kb__working-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-2, 8px);
+}
+.ally-kb__working,
+.ally-kb__ready {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ally-space-3, 12px);
+  padding: var(--ally-space-3, 12px) var(--ally-space-4, 16px);
+  background: var(--ally-info-bg, #edf5ff);
+  color: var(--ally-ink, #161616);
+}
+.ally-kb__ready {
+  align-items: center;
+  background: var(--ally-good-bg, #defbe6);
+}
+.ally-kb__working-line {
+  margin: 0;
+}
+.ally-kb__spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border: 2px solid var(--ally-line-strong, #c6c6c6);
+  border-top-color: var(--ally-accent, #0f62fe);
+  border-radius: 50%;
+  animation: ally-kb-spin 0.9s linear infinite;
+}
+@keyframes ally-kb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ally-kb__spinner {
+    animation: none;
+    border-top-color: var(--ally-line-strong, #c6c6c6);
+    border-style: dotted;
+  }
+}
+
+/* After-upload summary */
+.ally-kb__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-2, 8px);
+}
+.ally-kb__summary p {
+  margin: 0;
+}
+.ally-kb__changes {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Add knowledge */
+.ally-kb__add-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__how {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ally-space-4, 16px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ally-kb__how-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+/* Empty and failure states */
+.ally-kb__empty,
+.ally-kb__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ally-space-3, 12px);
+  padding: var(--ally-space-4, 16px);
+  background: var(--ally-surface-2, #f4f4f4);
+}
+.ally-kb__empty p,
+.ally-kb__state p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+/* Tabs */
+.ally-kb__tabs {
+  display: flex;
+  gap: var(--ally-space-2, 8px);
+  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+}
+
+/* Search */
+.ally-kb__search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ally-space-2, 8px);
+  align-items: center;
+}
+.ally-kb__search-form .ally-input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ally-kb__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Chapters */
+.ally-kb__tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__tree-note {
+  margin: 0;
+}
+.ally-kb__chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ally-line, #e0e0e0);
+}
+.ally-kb__chapter {
+  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+  padding: 0;
+}
+.ally-kb__chapter-head {
+  margin: 0;
+  font: inherit;
+}
+.ally-kb__chapter-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ally-space-2, 8px);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--ally-space-2, 8px) 0;
+  border: 0;
+  background: transparent;
+  color: var(--ally-ink, #161616);
+  font: 500 15px/1.4 var(--ally-font-ui, serif);
+  text-align: left;
+  cursor: pointer;
+}
+.ally-kb__chapter-toggle:hover {
+  background: var(--ally-surface-2, #f4f4f4);
+}
+.ally-kb__chapter-title {
+  overflow-wrap: anywhere;
+}
+.ally-kb__chapter-count {
+  margin-left: auto;
+}
+.ally-kb__chevron {
+  width: 16px;
+  color: var(--ally-muted, #525252);
+}
+.ally-kb__chapter-sub {
+  margin: 0 0 var(--ally-space-2, 8px) 24px;
+}
+.ally-kb__chapter-body {
+  padding: 0 0 var(--ally-space-4, 16px) 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__chapter-body[hidden] {
+  display: none;
+}
+.ally-kb__shared-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Badges: always a word, never only a colour. */
+.ally-kb__badge--new {
+  background: var(--ally-accent-soft, rgba(15, 98, 254, 0.08));
+  color: var(--ally-accent, #0f62fe);
+}
+.ally-kb__badge--shared,
+.ally-kb__badge--source-archived {
+  background: var(--ally-surface-2, #f4f4f4);
+  color: var(--ally-ink-2, #393939);
+  border: 1px solid var(--ally-line-strong, #c6c6c6);
+}
+.ally-kb__badge--source-ready,
+.ally-kb__badge--ready {
+  background: var(--ally-good-bg, #defbe6);
+  color: var(--ally-good, #198038);
+}
+.ally-kb__badge--source-reading,
+.ally-kb__badge--gettingReady {
+  background: var(--ally-info-bg, #edf5ff);
+  color: var(--ally-info, #0043ce);
+}
+.ally-kb__badge--source-paused,
+.ally-kb__badge--source-review,
+.ally-kb__badge--waitingForCredits {
+  background: var(--ally-warn-bg, #fff2e8);
+  color: var(--ally-warn, #8a3800);
+}
+.ally-kb__badge--source-failed,
+.ally-kb__badge--failed {
+  background: transparent;
+  color: var(--ally-danger, #da1e28);
+  border: 1px solid var(--ally-danger, #da1e28);
+}
+.ally-kb__badge--byHand,
+.ally-kb__badge--edited {
+  background: var(--ally-surface-2, #f4f4f4);
+  color: var(--ally-ink-2, #393939);
+}
+
+/* Passages */
+.ally-kb__chunks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__chunk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ally-line, #e0e0e0);
+}
+.ally-kb__chunk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ally-space-3, 12px);
+  padding: var(--ally-space-3, 12px) 0;
+  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+}
+.ally-kb__chunk-main {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-2, 8px);
+}
+.ally-kb__chunk-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ally-ink, #161616);
+}
+.ally-kb__chunk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ally-space-2, 8px) var(--ally-space-3, 12px);
+}
+.ally-kb__chunk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ally-space-1, 4px);
+}
+.ally-kb__check {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+}
+.ally-kb__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ally-space-3, 12px);
+  min-height: 36px;
+}
+.ally-kb__select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ally-space-2, 8px);
+}
+
+/* Conflict: both texts, side by side where there is room */
+.ally-kb__conflict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-3, 12px);
+  padding: var(--ally-space-4, 16px);
+  background: var(--ally-warn-bg, #fff2e8);
+  border-left: 4px solid var(--ally-warn, #8a3800);
+}
+.ally-kb__conflict-title {
+  margin: 0;
+  font-weight: 600;
+}
+.ally-kb__versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__version-text {
+  margin: 4px 0 0;
+  padding: var(--ally-space-3, 12px);
+  background: var(--ally-surface, #ffffff);
+  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Steps of a source being read */
+.ally-kb__steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ally-space-1, 4px) var(--ally-space-4, 16px);
+  margin: var(--ally-space-1, 4px) 0 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--ally-muted, #525252);
+}
+.ally-kb__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ally-kb__step--done {
+  color: var(--ally-ink, #161616);
+}
+.ally-kb__step--now,
+.ally-kb__step--paused {
+  color: var(--ally-ink, #161616);
+  font-weight: 600;
+}
+.ally-kb__step-mark {
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+}
+
+/* On a narrow screen: single column, actions under the words */
+@media (max-width: 767px) {
+  .ally-kb__chapter-body {
+    padding-left: 8px;
+  }
+  .ally-kb__chapter-sub {
+    margin-left: 8px;
+  }
+  .ally-kb__chunk-actions {
+    flex-basis: 100%;
+  }
+}
+
+/* Reorganise (P9): estimate, progress, before-and-after review, Undo */
+.ally-kb__regroup-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-2, 8px);
+}
+.ally-kb__regroup-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ally-space-2, 8px);
+}
+.ally-kb__regroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ally-space-2, 8px);
+}
+.ally-kb__regroup p {
+  margin: 0;
+}
+.ally-kb__regroup-estimate,
+.ally-kb__regroup-examples {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-kb__regroup-examples {
+  list-style: none;
+  padding-left: 0;
+  gap: var(--ally-space-3, 12px);
+}
+.ally-kb__regroup-question {
+  font-weight: 600;
+}
+.ally-kb__regroup-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ally-space-3, 12px);
+  margin-top: 4px;
+}
+.ally-kb__regroup-answer {
+  border: 1px solid var(--ally-line, #e0e0e0);
+  padding: var(--ally-space-2, 8px) var(--ally-space-3, 12px);
+  min-width: 0;
+}
+.ally-kb__regroup-text {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 767px) {
+  .ally-kb__regroup-pair {
+    grid-template-columns: 1fr;
+  }
+}
+/* The retrieval tester (book plan P8, K8): folded under the search until asked for. */
+.ally-kb__tester {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-kb__tester-panel,
+.ally-kb__tester-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-kb__tester-decision {
+  margin: 0;
+}
+.ally-kb__badge--cited {
+  background: var(--ally-accent-soft, #edf5ff);
+  color: var(--ally-accent, #0f62fe);
+}

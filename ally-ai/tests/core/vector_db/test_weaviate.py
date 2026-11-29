@@ -1,6 +1,6 @@
 """Tests for WeaviateDB service."""
 
-from unittest.mock import ANY, AsyncMock, MagicMock
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -1066,6 +1066,33 @@ class TestWeaviateAudienceFiltering:
         for call in mock_collection.data.update.call_args_list:
             assert "vector" not in call.kwargs
             assert call.kwargs["properties"] == {"is_global": True, "tenant_ids": []}
+
+    @pytest.mark.asyncio
+    async def test_update_properties_by_filter_excludes_with_not_equal(
+        self, weaviate_db, mock_collection
+    ):
+        mock_collection.query.fetch_objects.side_effect = [
+            MagicMock(objects=[MagicMock(uuid=uuid4())]),
+        ]
+        with patch("app.core.vector_db.weaviate.Filter") as flt:
+            updated = await weaviate_db.update_properties_by_filter(
+                "KnowledgeChunk",
+                {"document_id": "doc-1"},
+                {"state": "retired"},
+                exclude={"chunk_version": 3},
+            )
+        assert updated == 1
+        flt.by_property.assert_any_call("chunk_version")
+        flt.by_property.return_value.not_equal.assert_called_once_with(3)
+
+    @pytest.mark.asyncio
+    async def test_update_properties_by_filter_exclude_alone_is_not_a_filter(
+        self, weaviate_db
+    ):
+        with pytest.raises(ValueError):
+            await weaviate_db.update_properties_by_filter(
+                "KnowledgeChunk", {}, {"state": "live"}, exclude={"chunk_version": 3}
+            )
 
     @pytest.mark.asyncio
     async def test_update_properties_by_filter_never_uses_the_cursor(

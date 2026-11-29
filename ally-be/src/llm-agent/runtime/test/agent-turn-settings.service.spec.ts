@@ -24,10 +24,11 @@ describe('AgentTurnSettingsService', () => {
     service = new AgentTurnSettingsService(repository as any);
   });
 
-  it('is on for both agents before anything is saved', async () => {
+  it('is on for every agent before anything is saved', async () => {
     await expect(service.get()).resolves.toEqual({
       courseCopilot: true,
       characterInterview: true,
+      assistantCopilot: true,
     });
     expect(repository.findOne).toHaveBeenCalledWith({
       where: { name: VALIDATED_AGENT_TURNS_SETTING },
@@ -45,6 +46,7 @@ describe('AgentTurnSettingsService', () => {
     await expect(service.get()).resolves.toEqual({
       courseCopilot: false,
       characterInterview: false,
+      assistantCopilot: true,
     });
   });
 
@@ -56,6 +58,7 @@ describe('AgentTurnSettingsService', () => {
     await expect(service.get()).resolves.toEqual({
       courseCopilot: true,
       characterInterview: true,
+      assistantCopilot: true,
     });
   });
 

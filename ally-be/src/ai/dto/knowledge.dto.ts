@@ -49,6 +49,37 @@ export interface KnowledgeChunkItemRequest {
   is_global: boolean;
   /** Mirrored from kb_document_tenants. Empty when the document is global. */
   tenant_ids: string[];
+  /**
+   * Assistant book (P2). The chapter title is embedded before the text; empty embeds the bare
+   * text as before. `state` defaults to live in ally-ai.
+   */
+  chapter_id?: string;
+  chapter_title?: string;
+  chunk_version?: number;
+  state?: 'live' | 'staged' | 'retired';
+}
+
+/** Assistant book (P2): the owner's search over one assistant's documents. */
+export interface KnowledgeChunkSearchRequest {
+  query: string;
+  /** Required and non-empty: ally-ai refuses an unscoped search. */
+  document_ids: string[];
+  limit?: number;
+  min_similarity?: number;
+  /** Assistant book P9: the staged set of a live regroup (its before-and-after check). */
+  state?: 'live' | 'staged';
+}
+
+export interface KnowledgeChunkSearchHit {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  chapter_id: string;
+  chapter_title: string;
+  chunk_index: number;
+  text: string;
+  section_path: string;
+  similarity: number;
 }
 
 export interface KnowledgeChunkAudienceRequest {

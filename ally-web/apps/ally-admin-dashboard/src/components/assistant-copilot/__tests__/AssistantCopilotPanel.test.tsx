@@ -1,0 +1,259 @@
+import { configureStore } from "@reduxjs/toolkit";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Provider } from "react-redux";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { en } from "@constants";
+import slice from "@reducer/assistantCopilotReducer";
+
+const h = vi.hoisted(() => ({
+  thread: null as unknown,
+  undo: vi.fn(),
+  undoOperation: vi.fn(),
+  confirm: vi.fn(),
+  catchUp: vi.fn(),
+  // An RTK mutation / lazy query hook whose trigger resolves `fn(arg)`.
+  unwrapping: (fn: (arg: unknown) => unknown) => () => [
+    (arg: unknown) => ({ unwrap: () => Promise.resolve(fn(arg)) }),
+    { isLoading: false, isFetching: false },
+  ],
+}));
+
+vi.mock("react-markdown", () => ({
+  default: ({ children }: { children: string }) => <div>{children}</div>,
+}));
+vi.mock("remark-gfm", () => ({ default: () => undefined }));
+
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetAssistantCopilotThreadQuery: () => ({
+    data: h.thread,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useUndoAssistantChangeMutation: h.unwrapping(arg => h.undo(arg)),
+  useUndoAssistantKnowledgeOperationMutation: h.unwrapping(arg => h.undoOperation(arg)),
+  useAnswerAssistantCopilotConfirmationMutation: h.unwrapping(arg => h.confirm(arg)),
+  useLazyGetAssistantCopilotCatchUpQuery: h.unwrapping(arg => h.catchUp(arg)),
+}));
+
+// eslint-disable-next-line import/first
+import { AssistantCopilotPanel } from "../AssistantCopilotPanel";
+
+const S = en.assistantCopilot;
+
+const message = (over: Record<string, unknown>) => ({
+  id: "r1",
+  seq: 1,
+  role: "assistant",
+  content: "I changed the tone. Want me to try a greeting?",
+  author: null,
+  createdBy: 1,
+  at: "2026-11-28T00:00:00Z",
+  deleted: false,
+  streaming: false,
+  questions: [],
+  confirmations: [],
+  tryIts: [],
+  openSteps: [],
+  changes: [],
+  receipt: null,
+  error: null,
+  ...over,
+});
+
+const thread = (over: Record<string, unknown> = {}) => ({
+  sessionId: "s1",
+  chatbotId: "b1",
+  enabled: true,
+  readOnly: false,
+  isAuthor: true,
+  costLocked: false,
+  firstVisit: false,
+  lastVisitAt: null,
+  messages: [],
+  ...over,
+});
+
+const renderPanel = (props: Partial<React.ComponentProps<typeof AssistantCopilotPanel>> = {}) => {
+  const store = configureStore({ reducer: { assistantCopilot: slice.reducer } });
+  return render(
+    <Provider store={store}>
+      <AssistantCopilotPanel chatbotId="b1" {...props} />
+    </Provider>,
+  );
+};
+
+describe("AssistantCopilotPanel", () => {
+  beforeEach(() => {
+    h.undo.mockReset();
+    h.confirm.mockReset();
+    h.catchUp.mockReset();
+  });
+
+  it("keeps the browser-only Copilot while the saved copilot is switched off", () => {
+    h.thread = thread({ enabled: false });
+    renderPanel({ fallback: <p>old copilot</p> });
+    expect(screen.getByText("old copilot")).toBeInTheDocument();
+    expect(screen.queryByTestId("assistant-copilot")).toBeNull();
+  });
+
+  it("shows the saved thread in a log region with each change's before, after and Undo", async () => {
+    const onConfigChanged = vi.fn();
+    h.thread = thread({
+      messages: [
+        message({ id: "u1", role: "user", content: "make it formal", author: "Asha" }),
+        message({
+          id: "a1",
+          seq: 2,
+          changes: [
+            {
+              eventId: "e1",
+              field: "tone",
+              label: "Tone",
+              before: "warm",
+              after: "formal",
+              staged: false,
+              costNote: null,
+              tryIt: true,
+              summary: "Tone updated",
+            },
+          ],
+        }),
+      ],
+    });
+    h.undo.mockReturnValue({ eventId: "e2" });
+    renderPanel({ onConfigChanged });
+    expect(screen.getByRole("log", { name: S.region })).toBeInTheDocument();
+    expect(screen.getByText("Asha")).toBeInTheDocument();
+    expect(screen.getByText("formal")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: `${S.change.undo}: Tone updated` }));
+    await waitFor(() => expect(h.undo).toHaveBeenCalledWith({ chatbotId: "b1", eventId: "e1" }));
+    await waitFor(() => expect(screen.getByText(/Undone/)).toBeInTheDocument());
+    expect(onConfigChanged).toHaveBeenCalled();
+  });
+
+  it("applies a confirm card only on the person's click", async () => {
+    h.thread = thread({
+      messages: [
+        message({
+          confirmations: [
+            {
+              id: "k1",
+              field: "accessMode",
+              label: "Who can chat",
+              before: "anyone",
+              after: "listed",
+              reason: "Staff only",
+              live: false,
+            },
+          ],
+        }),
+      ],
+    });
+    h.confirm.mockReturnValue({ accepted: true, change: null });
+    renderPanel();
+    const card = screen.getByRole("group", { name: S.confirm.heading("Who can chat") });
+    expect(card).toBeInTheDocument();
+    expect(h.confirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: S.confirm.confirm }));
+    await waitFor(() =>
+      expect(h.confirm).toHaveBeenCalledWith({
+        chatbotId: "b1",
+        confirmationId: "k1",
+        accept: true,
+      }),
+    );
+    await waitFor(() => expect(screen.getByText(S.confirm.confirmed)).toBeInTheDocument());
+  });
+
+  it("hands a Try-it question to the test pane and says it uses credit", () => {
+    const onTryIt = vi.fn();
+    h.thread = thread({
+      messages: [
+        message({ tryIts: [{ id: "t1", question: "How much does it cost?", field: null }] }),
+      ],
+    });
+    renderPanel({ onTryIt });
+    expect(screen.getByText(S.tryIt.note)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: `${S.tryIt.button}: How much does it cost?` }),
+    );
+    expect(onTryIt).toHaveBeenCalledWith("How much does it cost?");
+  });
+
+  it("is read only for staff on a support grant", () => {
+    h.thread = thread({ readOnly: true, messages: [message({})] });
+    renderPanel();
+    expect(screen.getByText(S.readOnly)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(S.placeholder)).toBeNull();
+  });
+
+  it("offers Catch me up on a first visit", async () => {
+    h.thread = thread({ firstVisit: true, messages: [message({})] });
+    h.catchUp.mockReturnValue({
+      kind: "catch_up",
+      lines: [{ text: "It serves volunteers.", source: null }],
+      reused: true,
+      builtAt: null,
+    });
+    renderPanel();
+    await waitFor(() => expect(screen.getByText("It serves volunteers.")).toBeInTheDocument());
+  });
+
+  it("a knowledge change (K10) says Live now and is undone by its operation", async () => {
+    h.undoOperation.mockReset();
+    h.thread = thread({
+      messages: [
+        message({
+          id: "a1",
+          changes: [
+            {
+              eventId: "op-1",
+              operationId: "op-1",
+              area: "knowledge",
+              field: "knowledge",
+              label: "Passage",
+              before: "Fees",
+              after: "Opening hours",
+              staged: false,
+              costNote: null,
+              tryIt: true,
+              undoable: true,
+              summary: "Moved a passage to “Opening hours”",
+            },
+          ],
+          confirmations: [
+            {
+              id: "c1",
+              field: "knowledge",
+              label: "Delete 2 passages",
+              before: ["Old fee list", "Duplicate fee list"],
+              after: null,
+              reason: "duplicates",
+              live: false,
+              messageId: "a1",
+              requestedBy: 1,
+              at: "2026-11-28T00:00:00Z",
+            },
+          ],
+        }),
+      ],
+    });
+    renderPanel();
+    const card = await screen.findByTestId("copilot-change");
+    expect(card).toHaveTextContent(S.change.knowledgeLive);
+    fireEvent.click(
+      screen.getByRole("button", { name: `${S.change.undo}: Moved a passage to “Opening hours”` }),
+    );
+    await waitFor(() =>
+      expect(h.undoOperation).toHaveBeenCalledWith({ chatbotId: "b1", operationId: "op-1" }),
+    );
+    expect(h.undo).not.toHaveBeenCalled();
+    const confirm = screen.getByTestId("copilot-confirm");
+    expect(confirm).toHaveTextContent("Delete 2 passages?");
+    expect(confirm).toHaveTextContent("Removes");
+    expect(confirm).toHaveTextContent("Duplicate fee list");
+  });
+});

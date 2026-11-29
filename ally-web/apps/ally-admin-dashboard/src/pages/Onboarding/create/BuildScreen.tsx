@@ -5,20 +5,28 @@ import { createPortal } from "react-dom";
 import {
   useApplyBotTemplateMutation,
   useApplyDraftTemplateMutation,
+  useGetAssistantCopilotThreadQuery,
+  useGetAssistantInterviewQuery,
   useGetBotDraftQuery,
   useGetChatbotDocumentsQuery,
   usePatchBotDraftMutation,
   useSetBuildModeMutation,
+  useStartAssistantInterviewMutation,
 } from "@api";
 import type { BotTemplateCard, BuildMode, StartPath } from "@api";
+import { AssistantCopilotPanel } from "@components/assistant-copilot";
+import { BookStart, INTERVIEW_COPY, InterviewScreen } from "@components/assistant-interview";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
+import { AssistantWorkspace } from "@components/assistant-workspace";
+import { useKnowledgeBookEnabled } from "@components/knowledge-book";
 import { Button, Orb, SplitBuild } from "@components/v2";
-import type { TemplateAnswers } from "@types";
+import type { AssistantCopilotRequest, TemplateAnswers } from "@types";
 
 import { BuildBreadcrumb } from "./BuildBreadcrumb";
 import { Copilot } from "./Copilot";
 import { BUILD_COPY } from "./copy";
 import { DirectForm } from "./DirectForm";
+import { GoLiveSection } from "./GoLive";
 import {
   asList,
   asText,
@@ -32,6 +40,7 @@ import {
   suggestionsFor,
 } from "./logic";
 import { PendingBar } from "./PendingBar";
+import { SourcesSection } from "./Sources";
 import { StartPanel } from "./StartPanel";
 import { useDraftEvents } from "./useDraftEvents";
 import { useSources } from "./useSources";
@@ -109,6 +118,29 @@ export const BuildScreen: React.FC<{
   const [applyUseCase] = useApplyDraftTemplateMutation();
   const [patchDraft] = usePatchBotDraftMutation();
   const sources = useSources(draftId, wc?.chatbotId ?? null);
+  // Book plan P6: where the server reports the saved copilot on, the workspace (form, copilot and
+  // test side by side) replaces this screen's two halves. Off (the default), nothing changes.
+  const copilotThread = useGetAssistantCopilotThreadQuery(wc?.chatbotId ?? "", {
+    skip: !wc?.chatbotId,
+  });
+  // Book plan P5: with the saved copilot on, a new assistant starts from two choices, and scratch
+  // opens the interview full screen until its essentials are in. Off, nothing here changes.
+  const copilotOn = Boolean(copilotThread.data?.enabled);
+  const interviewQuery = useGetAssistantInterviewQuery(wc?.chatbotId ?? "", {
+    skip: !wc?.chatbotId || !copilotOn,
+  });
+  const interview = interviewQuery.data?.enabled ? interviewQuery.data.state : null;
+  const [startInterview] = useStartAssistantInterviewMutation();
+  const book = useKnowledgeBookEnabled(wc?.chatbotId ?? "");
+  // The interview stays full screen while locked, and after the unlock until the author leaves
+  // it ("Try it now", "Finish for now"); a later visit to an unlocked assistant opens the workspace.
+  const [inInterview, setInInterview] = useState(false);
+  const [makeItYours, setMakeItYours] = useState<AssistantCopilotRequest | null>(null);
+  useEffect(() => {
+    if (interview?.started && interview.mode === "scratch" && !interview.unlocked) {
+      setInInterview(true);
+    }
+  }, [interview?.started, interview?.mode, interview?.unlocked]);
 
   useEffect(() => {
     if (copy.gone) onGone?.();
@@ -198,6 +230,7 @@ export const BuildScreen: React.FC<{
       writeSnapshot(draftId, versions);
       setSnapshot(versions);
       setTemplateNote({ name: result.template.name, indexing: result.sourcesIndexing });
+      await afterTemplate();
     });
 
   // TF1 S6: a use-case template applies whole to the draft (T1 "one click in setup").
@@ -205,7 +238,46 @@ export const BuildScreen: React.FC<{
     void begin("template", async () => {
       const { result } = await applyUseCase({ draftId, template: templateId, answers }).unwrap();
       setTemplateNote({ name: result.template.name, indexing: 0 });
+      await afterTemplate();
     });
+
+  /**
+   * A3, G5: after a template, the interview opens in "make it yours" mode in the copilot pane,
+   * asking only what the template leaves open. Never blocks the template: a failure here leaves
+   * the assistant as the template made it.
+   */
+  async function afterTemplate() {
+    if (!copilotOn || !wc?.chatbotId) return;
+    try {
+      await startInterview({ chatbotId: wc.chatbotId, mode: "template" }).unwrap();
+      setMakeItYours({
+        id: `make-it-yours-${Date.now()}`,
+        message: INTERVIEW_COPY.makeItYours,
+        context: { screen: "workspace" },
+        interview: { resume: true },
+      });
+    } catch {
+      // the template stands; the author can still talk to the copilot
+    }
+  }
+
+  // A2: scratch opens the interview at once, on a first question written by the server.
+  const onScratch = async () => {
+    if (!wc?.chatbotId) return;
+    setStartBusy(true);
+    setStartProblem(null);
+    try {
+      await startInterview({ chatbotId: wc.chatbotId, mode: "scratch" }).unwrap();
+      setInInterview(true);
+      setStartedPath("interview");
+      await chooseMode("copilot", "interview");
+      refreshAll();
+    } catch {
+      setStartProblem(INTERVIEW_COPY.start.startFailed);
+    } finally {
+      setStartBusy(false);
+    }
+  };
 
   const onWebsite = (address: string) =>
     void begin("website", async () => {
@@ -393,16 +465,33 @@ export const BuildScreen: React.FC<{
       ) : (
         <>
           <div hidden={currentMode !== "copilot"}>
-            <Copilot
-              copy={copy}
-              draftId={draftId}
-              canEdit={canEdit}
-              interview={startedPath === "interview"}
-              narration={narration}
-              suggestions={suggestions}
-              addAddress={sources.addAddress}
-              addFiles={sources.addFiles}
-            />
+            {(() => {
+              const browserCopilot = (
+                <Copilot
+                  copy={copy}
+                  draftId={draftId}
+                  canEdit={canEdit}
+                  interview={startedPath === "interview"}
+                  narration={narration}
+                  suggestions={suggestions}
+                  addAddress={sources.addAddress}
+                  addFiles={sources.addFiles}
+                />
+              );
+              // Book plan P4: the saved copilot replaces the browser-only one wherever the server
+              // has it switched on; while it is off (the default) the old Copilot stays.
+              return wc.chatbotId ? (
+                <AssistantCopilotPanel
+                  chatbotId={wc.chatbotId}
+                  context={{ screen: "build" }}
+                  onTryIt={question => bridge.ask(question)}
+                  onConfigChanged={refreshAll}
+                  fallback={browserCopilot}
+                />
+              ) : (
+                browserCopilot
+              );
+            })()}
           </div>
           <div hidden={currentMode !== "form"}>
             <DirectForm
@@ -424,6 +513,161 @@ export const BuildScreen: React.FC<{
     </div>
   );
 
+  const testPane = (
+    <DraftTestPane
+      draftId={draftId}
+      view={paneView}
+      fix={canEdit ? fix : undefined}
+      bridge={bridge}
+      settingsHash={copy.settingsHash}
+      usable={usable}
+      placeholder={archived ? B.archived : undefined}
+      aiOff={copy.creditsOut ? B.credits.body : null}
+      onReplyHash={copy.noteReplyHash}
+      onCreditsRequired={copy.markCreditsOut}
+      // Book plan P8 (F2): in the workspace, a live assistant's test has the version switch.
+      versions={Boolean(copilotThread.data?.enabled && copy.live)}
+    />
+  );
+
+  // While the interview's state is read, nothing: neither the old start nor the old Copilot may
+  // flash before the two choices or the interview.
+  if (
+    wc.chatbotId &&
+    (copilotThread.isLoading || (copilotOn && !interviewQuery.data && !interviewQuery.isError))
+  ) {
+    return (
+      <div className="ally-v2 ally-build ally-build--loading" data-testid="build-screen">
+        <Orb size={48} working />
+      </div>
+    );
+  }
+
+  if (copilotOn && start && wc.chatbotId && interviewQuery.data?.enabled) {
+    return (
+      <div className="ally-v2 ally-build ally-build--book" data-testid="build-screen">
+        {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
+        {surface === "create" && !crumbSlot && breadcrumb}
+        <BookStart
+          busy={startBusy}
+          problem={startProblem}
+          onScratch={() => void onScratch()}
+          renderTemplates={back => (
+            <div className="ally-build__left ally-build__left--create">
+              <StartPanel
+                busy={startBusy}
+                problem={startProblem}
+                creditsOut={copy.creditsOut}
+                templatesOffered={templatesOffered && wc.blank && !wc.template}
+                onTemplate={onTemplate}
+                onUseCase={onUseCase}
+                onWebsite={onWebsite}
+                onDocuments={onDocuments}
+                onInterview={() => void onScratch()}
+                initialView="template"
+                onBack={back}
+              />
+            </div>
+          )}
+        />
+      </div>
+    );
+  }
+
+  if (
+    copilotOn &&
+    wc.chatbotId &&
+    interview?.started &&
+    interview.mode === "scratch" &&
+    !interview.finished &&
+    (inInterview || !interview.unlocked)
+  ) {
+    return (
+      <div className="ally-v2 ally-build ally-build--interview" data-testid="build-screen">
+        {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
+        {surface === "create" && !crumbSlot && breadcrumb}
+        <InterviewScreen
+          chatbotId={wc.chatbotId}
+          draftId={draftId}
+          state={interview}
+          bookEnabled={book.enabled}
+          addFiles={sources.addFiles}
+          addAddress={sources.addAddress}
+          refresh={() => {
+            void interviewQuery.refetch();
+            refreshAll();
+          }}
+          onLeave={() => {
+            setInInterview(false);
+            void interviewQuery.refetch();
+            refreshAll();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (copilotThread.data?.enabled && !start && wc.chatbotId) {
+    const showGoLive = surface === "create" || !copy.live || wentLive;
+    return (
+      <div
+        className="ally-v2 ally-build ally-build--workspace"
+        data-testid="build-screen"
+        data-live={copy.live ? "1" : "0"}
+      >
+        {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
+        {surface === "create" && !crumbSlot && breadcrumb}
+        {copy.creditsOut && (
+          <div className="ally-build__credits" role="note" data-testid="build-credits">
+            <strong>{B.credits.title}.</strong> {B.credits.body}
+          </div>
+        )}
+        <AssistantWorkspace
+          chatbotId={wc.chatbotId}
+          canEdit={canEdit && !archived}
+          live={copy.live}
+          testPane={testPane}
+          // Without the knowledge book, today's sources list. With it on for this assistant the
+          // workspace shows the book (P3) here instead, and drops this list.
+          knowledge={
+            <SourcesSection
+              draftId={draftId}
+              chatbotId={wc.chatbotId}
+              pending={copy.pending}
+              creditsOut={copy.creditsOut}
+              disabled={!canEdit}
+              addAddress={sources.addAddress}
+              addFiles={sources.addFiles}
+              onCreditsOut={copy.markCreditsOut}
+            />
+          }
+          goLive={
+            showGoLive ? (
+              <GoLiveSection
+                draftId={draftId}
+                chatbotId={wc.chatbotId}
+                live={copy.live}
+                disabled={!canEdit}
+                onLive={() => {
+                  setWentLive(true);
+                  void copy.refresh();
+                }}
+                onCreditsOut={copy.markCreditsOut}
+                field={name => ({ name, copy, disabled: !canEdit })}
+                accessMode={draft.data?.draft?.access?.mode}
+              />
+            ) : undefined
+          }
+          todoCount={suggestions.length}
+          hasSources={hasSources}
+          askTest={question => bridge.ask(question)}
+          onConfigChanged={refreshAll}
+          initialRequest={makeItYours}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className="ally-v2 ally-build"
@@ -431,24 +675,7 @@ export const BuildScreen: React.FC<{
       data-live={copy.live ? "1" : "0"}
     >
       {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
-      <SplitBuild
-        build={left}
-        test={
-          <DraftTestPane
-            draftId={draftId}
-            view={paneView}
-            fix={canEdit ? fix : undefined}
-            bridge={bridge}
-            settingsHash={copy.settingsHash}
-            usable={usable}
-            placeholder={archived ? B.archived : undefined}
-            aiOff={copy.creditsOut ? B.credits.body : null}
-            onReplyHash={copy.noteReplyHash}
-            onCreditsRequired={copy.markCreditsOut}
-          />
-        }
-        labels={SPLIT_COPY.layout}
-      />
+      <SplitBuild build={left} test={testPane} labels={SPLIT_COPY.layout} />
     </div>
   );
 };

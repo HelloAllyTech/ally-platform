@@ -9,6 +9,23 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ExecutionManager } from '../../common/execution/execution-manager';
+import {
+  ASSISTANT_CHANGE,
+  ASSISTANT_CHANGES_APPLIED,
+  type AssistantChangeInput,
+} from '../../assistant-copilot/type/change-event.type';
+import {
+  ChangeActor,
+  ChangeArea,
+  ChangeOrigin,
+  ChangeState,
+} from '../../assistant-copilot/enum/assistant-copilot.enum';
+import {
+  configField,
+  isOutsideStaged,
+} from '../../assistant-copilot/config/config-fields';
 import { Repository } from 'typeorm';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
 import { Chatbot } from '../../chatbot/entity/chatbot.entity';
@@ -114,6 +131,9 @@ export class WorkingCopyService {
     private readonly chatbotDocuments: Repository<ChatbotDocument>,
     @Inject(SAFETY_APPLY_CHECK) private readonly safety: SafetyApplyCheck,
     @Optional() @Inject(CREDITS_GATE) private readonly credits?: CreditsGate,
+    // Book plan P4: a hand edit also goes to the unified change history (the copilot records
+    // its own through the config registry).
+    @Optional() private readonly emitter?: EventEmitter2,
   ) {}
 
   // ── loading ────────────────────────────────────────────────────────────
@@ -327,6 +347,9 @@ export class WorkingCopyService {
     value: unknown,
     version: string,
     actor: BotDraftActor = BotDraftActor.OWNER,
+    // Book plan P6: a "Discard" from the Waiting panel puts the live value back and records its
+    // own History line, so this edit must not add a second one.
+    options: { record?: boolean } = {},
   ) {
     if (!isEditableField(field)) {
       throw new BadRequestException({
@@ -354,11 +377,38 @@ export class WorkingCopyService {
       try {
         const { draft: saved } = await this.drafts.applyPatch(
           draft,
-          [{ op: 'replace', path: `/${field}`, value }],
+          // A field newer than the draft (book plan D1's `audience`) is added the first time:
+          // a JSON Patch replace refuses a key that is not there yet.
+          [
+            {
+              op: current === undefined ? 'add' : 'replace',
+              path: `/${field}`,
+              value,
+            },
+          ],
           actor,
           { target: 'draft', workingCopy: true },
         );
         await this.drafts.touch(saved.id);
+        if (actor !== BotDraftActor.COPILOT && options.record !== false) {
+          const staged =
+            ctx.live && (STAGED_FIELDS as readonly string[]).includes(field);
+          this.emitter?.emit(ASSISTANT_CHANGE, {
+            chatbotId: ctx.chatbot.id,
+            area: ChangeArea.SETTING,
+            origin: ChangeOrigin.FORM,
+            actor: ChangeActor.PERSON,
+            userId: Number(ExecutionManager.getUserId() ?? 0) || null,
+            field,
+            label: configField(field)?.label ?? field,
+            before: current ?? null,
+            after: value ?? null,
+            summary: `${configField(field)?.label ?? field} ${
+              staged ? 'changed, waiting to go live' : 'updated'
+            }`,
+            state: staged ? ChangeState.WAITING : ChangeState.LIVE,
+          } satisfies AssistantChangeInput);
+        }
         return this.fieldResult(saved, field, ctx.live);
       } catch (error) {
         if (error instanceof DraftPatchRefused) {
@@ -452,6 +502,17 @@ export class WorkingCopyService {
     >;
     if (declineText) settings.declineText = declineText;
     else delete settings.declineText;
+    const held = await this.heldOutside(ctx.chatbot.id);
+    const rules = {
+      ...(ctx.chatbot.rules ?? { never: [] }),
+      never: working.extraNever as string[],
+    } as Chatbot['rules'];
+    for (const [key, value] of Object.entries(held.settings)) {
+      settings[key] = value;
+    }
+    if (held.avoidTopics) {
+      (rules as { avoid?: string[] }).avoid = held.avoidTopics;
+    }
     return {
       draft,
       waitFor,
@@ -466,13 +527,62 @@ export class WorkingCopyService {
           defaultLanguage: languages[0] ?? 'en',
         },
         settings: settings as Chatbot['settings'],
-        rules: {
-          ...(ctx.chatbot.rules ?? { never: [] }),
-          never: working.extraNever as string[],
-        },
+        rules,
         documentIds,
+        ...(held.answerMode ? { answerMode: held.answerMode } : {}),
+        ...(held.model !== undefined ? { model: held.model } : {}),
       },
     };
+  }
+
+  /**
+   * Assistant book P8 (story F2, "Your version"): answer settings held outside the working copy
+   * until Apply (P6: how it answers, the model, how much it reads, topics to avoid …), newest
+   * waiting value per field, so the working-copy test answers as the assistant will after Apply.
+   * Read straight from the change history (`assistant_change_events`): this module never imports
+   * the copilot module that writes it.
+   */
+  async heldOutside(chatbotId: string): Promise<{
+    settings: Record<string, unknown>;
+    answerMode?: Chatbot['answerMode'];
+    model?: Chatbot['model'];
+    avoidTopics?: string[];
+  }> {
+    const out: {
+      settings: Record<string, unknown>;
+      answerMode?: Chatbot['answerMode'];
+      model?: Chatbot['model'];
+      avoidTopics?: string[];
+    } = { settings: {} };
+    let rows: Array<{ field: string; after: unknown }> = [];
+    try {
+      rows = await this.chatbotDocuments.manager.query(
+        `SELECT DISTINCT ON (field) field, after FROM assistant_change_events
+          WHERE "chatbotId" = $1 AND state = 'waiting' AND "undoneBy" IS NULL
+            AND field IS NOT NULL
+          ORDER BY field, at DESC`,
+        [chatbotId],
+      );
+    } catch {
+      // No change history (the copilot's tables are not there): nothing is held.
+      return out;
+    }
+    for (const row of rows) {
+      const def = configField(row.field);
+      if (!def || !isOutsideStaged(def)) continue;
+      if (def.source === 'settings') out.settings[def.key] = row.after;
+      else if (def.source === 'chatbot' && def.key === 'answerMode') {
+        out.answerMode = row.after as Chatbot['answerMode'];
+      } else if (def.source === 'chatbot' && def.key === 'model') {
+        out.model = (row.after ?? null) as Chatbot['model'];
+      } else if (def.source === 'home' && def.key === 'avoidTopics') {
+        out.avoidTopics = Array.isArray(row.after)
+          ? (row.after as string[])
+          : [];
+      }
+      // `language` (the page's own language) does not change a test reply.
+    }
+    return out;
   }
 
   /**
@@ -667,6 +777,12 @@ export class WorkingCopyService {
       after,
       mergeWithLive(workingValues(draft.draftConfig), after, base),
     );
+    if (applied.length) {
+      this.emitter?.emit(ASSISTANT_CHANGES_APPLIED, {
+        chatbotId: ctx.chatbot.id,
+        fields: applied,
+      });
+    }
     return {
       applied,
       notApplied,

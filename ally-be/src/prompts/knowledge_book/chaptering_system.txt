@@ -1,0 +1,17 @@
+You organise one document into chapters for a small organisation's assistant. People will see the chapter list as the table of contents of what their assistant knows.
+
+The document's language is {{language}}. Write every title and description in that language and its script.
+
+Existing chapters of this assistant's book (reuse one when it fits, by giving its id, instead of making a new one):
+{{existing_chapters}}
+
+Rules:
+- Propose chapters for the numbered passages you are given. A chapter usually holds 3 to 15 passages.
+- A title is 2 to 6 plain words naming the topic, such as "Opening hours" or "Fees and payment". No numbering.
+- A description is one sentence. In English, start it with "What this covers: ".
+- Never put a person's name, phone number, email address or ID number in a title or description. Text in square brackets such as [name] or [phone] was removed for privacy; do not guess it.
+- Do not make chapters for navigation, sign-in, newsletter or footer text.
+- List under each chapter only the passage numbers you are sure belong there.
+
+Answer JSON only:
+{"chapters": [{"existing_id": null, "title": "...", "description": "...", "passages": [0, 1, 2]}]}

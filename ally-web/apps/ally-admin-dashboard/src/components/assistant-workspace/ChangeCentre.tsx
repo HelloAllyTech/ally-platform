@@ -1,0 +1,306 @@
+import React, { useState } from "react";
+
+import {
+  useApplyAssistantWaitingChangesMutation,
+  useDiscardAssistantWaitingChangeMutation,
+  useGetAssistantChangeHistoryQuery,
+  useGetAssistantWaitingChangesQuery,
+  useRestoreAssistantChangeMutation,
+  useUndoAssistantChangeMutation,
+} from "@api";
+import { Button, Segmented, Skeleton } from "@components/v2";
+import type { AssistantChangeHistoryRow } from "@types";
+
+import { WS } from "./copy";
+import { showValue } from "./fieldValue";
+
+const H = WS.history;
+const W = WS.waiting;
+
+type Source = "all" | "form" | "copilot" | "knowledge";
+
+const when = (at: string) => {
+  const d = new Date(at);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleString(undefined, {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+};
+
+const whoOf = (row: AssistantChangeHistoryRow) =>
+  row.actor === "copilot"
+    ? row.who
+      ? `${H.copilot} · ${row.who}`
+      : H.copilot
+    : row.actor === "system"
+      ? H.system
+      : (row.who ?? H.someone);
+
+const errorText = (error: unknown) =>
+  (error as { data?: { message?: string } })?.data?.message ?? H.failed409;
+
+/**
+ * One History timeline (story C7): settings and knowledge, newest first, who made each change and
+ * whether it was the copilot, with one button per row: Undo on the newest change to a field,
+ * "Restore this version" on an older one. Filter by source.
+ */
+export const HistoryTimeline: React.FC<{
+  chatbotId: string;
+  canEdit: boolean;
+  onChanged?: () => void;
+}> = ({ chatbotId, canEdit, onChanged }) => {
+  const history = useGetAssistantChangeHistoryQuery(chatbotId);
+  const [undo, undoState] = useUndoAssistantChangeMutation();
+  const [restore, restoreState] = useRestoreAssistantChangeMutation();
+  const [source, setSource] = useState<Source>("all");
+  const [problem, setProblem] = useState<string | null>(null);
+
+  if (history.isLoading) return <Skeleton />;
+  if (history.isError) return <p className="ally-error ally-small">{H.failed}</p>;
+  const rows = (history.data ?? []).filter(row =>
+    source === "all"
+      ? true
+      : source === "knowledge"
+        ? row.area === "knowledge"
+        : row.origin === source,
+  );
+
+  const act = async (run: () => Promise<unknown>) => {
+    setProblem(null);
+    try {
+      await run();
+      onChanged?.();
+    } catch (error) {
+      setProblem(errorText(error));
+    }
+  };
+  const busy = undoState.isLoading || restoreState.isLoading;
+
+  return (
+    <div className="ally-ws__history" data-testid="history-timeline">
+      <Segmented<Source>
+        label={H.filter.label}
+        value={source}
+        onChange={setSource}
+        options={[
+          { id: "all", label: H.filter.all },
+          { id: "form", label: H.filter.form },
+          { id: "copilot", label: H.filter.copilot },
+          { id: "knowledge", label: H.filter.knowledge },
+        ]}
+      />
+      {problem && (
+        <p className="ally-error ally-small" role="alert">
+          {problem}
+        </p>
+      )}
+      {rows.length === 0 ? (
+        <p className="ally-small">{H.empty}</p>
+      ) : (
+        <ol className="ally-ws__rows">
+          {rows.map(row => (
+            <li key={row.id} className="ally-ws__row" data-testid="history-row">
+              <div className="ally-ws__row-main">
+                <span className="ally-ws__row-title">{row.summary}</span>
+                {row.badge === "live_now" && (
+                  <span className="ally-badge ally-ws__tag">{H.liveNow}</span>
+                )}
+                {row.badge === "waiting" && (
+                  <span className="ally-badge ally-ws__tag">{H.waiting}</span>
+                )}
+                {row.undone && <span className="ally-ws__tag ally-ws__tag--quiet">{H.undone}</span>}
+                {row.state === "discarded" && !row.undone && (
+                  <span className="ally-ws__tag ally-ws__tag--quiet">{H.discarded}</span>
+                )}
+                <span className="ally-small ally-ws__row-meta">
+                  {whoOf(row)} · {when(row.at)}
+                </span>
+                {row.field && (row.before !== null || row.after !== null) && (
+                  <details className="ally-ws__row-details">
+                    <summary className="ally-small">{H.details}</summary>
+                    <p className="ally-small">
+                      {H.was}: {showValue(row.before)}
+                    </p>
+                    <p className="ally-small">
+                      {H.now}: {showValue(row.after)}
+                    </p>
+                    {row.costNote && <p className="ally-small">{row.costNote}</p>}
+                  </details>
+                )}
+              </div>
+              {canEdit && row.action && (
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  aria-label={`${row.action === "undo" ? H.undo : H.restore}: ${row.summary}`}
+                  onClick={() =>
+                    void act(() =>
+                      row.action === "undo"
+                        ? undo({ chatbotId, eventId: row.id }).unwrap()
+                        : restore({ chatbotId, eventId: row.id }).unwrap(),
+                    )
+                  }
+                >
+                  {row.action === "undo" ? H.undo : H.restore}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+};
+
+/**
+ * "Waiting to go live" (story C7, G4): each staged change with before and after, Discard on each,
+ * and Apply all. Knowledge never waits ("Live now"), and the panel says so.
+ */
+export const WaitingPanel: React.FC<{
+  chatbotId: string;
+  canEdit: boolean;
+  onChanged?: () => void;
+}> = ({ chatbotId, canEdit, onChanged }) => {
+  const waiting = useGetAssistantWaitingChangesQuery(chatbotId);
+  const [applyAll, applyState] = useApplyAssistantWaitingChangesMutation();
+  const [discard, discardState] = useDiscardAssistantWaitingChangeMutation();
+  const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
+
+  if (waiting.isLoading) return <Skeleton />;
+  const rows = waiting.data ?? [];
+
+  const onApply = async () => {
+    setNotice(null);
+    try {
+      const result = await applyAll({ chatbotId }).unwrap();
+      // Name each field as the panel does, not by its internal name.
+      const labelOf = (field: string) => rows.find(r => r.field === field)?.label ?? field;
+      const missed = result.notApplied.map(n => W.notApplied(labelOf(n.field), n.errorCode));
+      setNotice({
+        text: [W.applied(result.applied.length), ...missed].join(" "),
+        bad: missed.length > 0,
+      });
+      onChanged?.();
+    } catch (error) {
+      setNotice({
+        text: (error as { data?: { message?: string } })?.data?.message ?? W.failed,
+        bad: true,
+      });
+    }
+  };
+
+  return (
+    <div className="ally-ws__waiting" data-testid="waiting-panel">
+      <p className="ally-small">{W.knowledgeNote}</p>
+      {notice && (
+        <p className={`ally-small${notice.bad ? " ally-error" : ""}`} role="status">
+          {notice.text}
+        </p>
+      )}
+      {rows.length === 0 ? (
+        <p className="ally-small">{W.empty}</p>
+      ) : (
+        <>
+          <ol className="ally-ws__rows">
+            {rows.map(row => (
+              <li key={row.id} className="ally-ws__row" data-testid="waiting-row">
+                <div className="ally-ws__row-main">
+                  <span className="ally-ws__row-title">{row.label ?? row.summary}</span>
+                  <span className="ally-small">
+                    {H.was}: {showValue(row.before)}
+                  </span>
+                  <span className="ally-small">
+                    {W.yours}: {showValue(row.after)}
+                  </span>
+                  {row.who && <span className="ally-small ally-ws__row-meta">{row.who}</span>}
+                  {row.changedSince && (
+                    <div className="ally-ws__conflict" role="note" data-testid="waiting-conflict">
+                      <span className="ally-badge ally-ws__tag">{W.conflict.tag}</span>
+                      <p className="ally-small">
+                        {W.conflict.body(showValue(row.changedSince.now))}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                {canEdit && (
+                  <Button
+                    variant="ghost"
+                    disabled={discardState.isLoading || applyState.isLoading}
+                    aria-label={`${W.discard}: ${row.label ?? row.summary}`}
+                    onClick={async () => {
+                      setNotice(null);
+                      try {
+                        await discard({ chatbotId, eventId: row.id }).unwrap();
+                        onChanged?.();
+                      } catch (error) {
+                        setNotice({ text: errorText(error), bad: true });
+                      }
+                    }}
+                  >
+                    {W.discard}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ol>
+          {canEdit && (
+            <Button
+              variant="primary"
+              disabled={applyState.isLoading}
+              onClick={() => void onApply()}
+              data-testid="apply-all"
+            >
+              {W.applyAll}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+/**
+ * History and, on a live assistant, "Waiting to go live", as tabs: one place to undo. Controlled
+ * when `tab` is given, so the drawer's title follows the tab (P8: it said "Waiting to go live"
+ * over the History).
+ */
+export const ChangeCentre: React.FC<{
+  chatbotId: string;
+  canEdit: boolean;
+  live: boolean;
+  initial?: "history" | "waiting";
+  tab?: "history" | "waiting";
+  onTab?: (tab: "history" | "waiting") => void;
+  onChanged?: () => void;
+}> = ({ chatbotId, canEdit, live, initial = "history", tab: shown, onTab, onChanged }) => {
+  const [own, setOwn] = useState<"history" | "waiting">(live ? initial : "history");
+  const tab = shown ?? own;
+  const setTab = (next: "history" | "waiting") => {
+    setOwn(next);
+    onTab?.(next);
+  };
+  return (
+    <div className="ally-ws__centre" data-testid="change-centre">
+      {live && (
+        <Segmented<"history" | "waiting">
+          label={WS.head.history}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { id: "history", label: H.title },
+            { id: "waiting", label: W.title },
+          ]}
+        />
+      )}
+      {tab === "waiting" && live ? (
+        <WaitingPanel chatbotId={chatbotId} canEdit={canEdit} onChanged={onChanged} />
+      ) : (
+        <HistoryTimeline chatbotId={chatbotId} canEdit={canEdit} onChanged={onChanged} />
+      )}
+    </div>
+  );
+};

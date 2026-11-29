@@ -1039,6 +1039,47 @@ export const ApiEndpoints = {
     EVAL_RUN_BY_ID: (id: string) => `/v1/builder/eval/runs/${id}`,
     EVAL_PROMPT_CANDIDATES: "/v1/builder/eval/prompt-candidates",
   },
+  // The assistant copilot (book plan P4): one saved thread per assistant.
+  ASSISTANT_COPILOT: {
+    THREAD: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot`,
+    // SSE — driven by useAssistantCopilotStream (fetch + getReader), not RTK Query.
+    STREAM: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/messages/stream`,
+    MESSAGE: (chatbotId: string, messageId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}`,
+    CONFIRMATION: (chatbotId: string, confirmationId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/confirmations/${confirmationId}`,
+    CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
+    HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
+    UNDO: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/undo`,
+    // Book plan P8: one knowledge operation by its id (the copilot's change card).
+    UNDO_OPERATION: (chatbotId: string, operationId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/operations/${operationId}/undo`,
+    RESTORE: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/restore`,
+    // Book plan P6: the workspace (form through the config registry, Waiting to go live).
+    CONFIG: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/config`,
+    CONFIG_FIELD: (chatbotId: string, field: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/config/${encodeURIComponent(field)}`,
+    COST_LOCK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/cost-lock`,
+    WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting`,
+    APPLY_WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting/apply`,
+    DISCARD: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/discard`,
+    STATUS: "/v1/assistant-copilot/status",
+    // Book plan P5: the interview and the first win (B10).
+    INTERVIEW: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview`,
+    INTERVIEW_START: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview/start`,
+    INTERVIEW_EXIT: (chatbotId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/interview/emergency-exit`,
+    INTERVIEW_FINISH: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview/finish`,
+    FIRST_WIN: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/first-win`,
+    FIRST_WIN_QUESTIONS: (chatbotId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/first-win/questions`,
+    PASSAGE: (chatbotId: string, chunkId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/passages/${chunkId}`,
+  },
   COURSE_COPILOT: {
     SESSIONS: "/v1/course-copilot/sessions",
     SESSION_BY_ID: (id: string) => `/v1/course-copilot/sessions/${id}`,
@@ -1891,6 +1932,11 @@ export const TAG_TYPES = {
   BUILDER_HISTORY: "builderHistory",
   BUILDER_RULES: "builderRules",
   BUILDER_THREAD: "builderThread",
+  // The assistant copilot. Also registered in baseApi.ts's `tagTypes`.
+  ASSISTANT_COPILOT_THREAD: "assistantCopilotThread",
+  ASSISTANT_CHANGE_HISTORY: "assistantChangeHistory",
+  ASSISTANT_CONFIG: "assistantConfig",
+  ASSISTANT_INTERVIEW: "assistantInterview",
   // Course Copilot. Also registered in baseApi.ts's `tagTypes`.
   COURSE_COPILOT_SESSIONS: "courseCopilotSessions",
   COURSE_COPILOT_SESSION: "courseCopilotSession",

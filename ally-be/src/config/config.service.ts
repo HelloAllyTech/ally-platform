@@ -1144,6 +1144,30 @@ export class AppConfigService {
     };
   }
 
+  /**
+   * The assistant copilot (assistant book plan P4). Off unless ASSISTANT_COPILOT_ENABLED is
+   * true: it ships dark, and this is its kill switch, read per turn. The model follows the
+   * `assistant_copilot_system` prompt row first, then ASSISTANT_COPILOT_MODEL, then Course
+   * Copilot's model (D7).
+   */
+  get assistantCopilot() {
+    return {
+      enabled:
+        String(
+          this.configService.get<string>('ASSISTANT_COPILOT_ENABLED', 'false'),
+        )
+          .trim()
+          .toLowerCase() === 'true',
+      model: this.configService.get<string>(
+        'ASSISTANT_COPILOT_MODEL',
+        this.courseCopilot.model,
+      ),
+      provider:
+        this.configService.get<string>('ASSISTANT_COPILOT_PROVIDER') ??
+        this.courseCopilot.provider,
+    };
+  }
+
   get courseCopilot() {
     return {
       // Interview/edit-loop model. The `course_copilot_interviewer_system`

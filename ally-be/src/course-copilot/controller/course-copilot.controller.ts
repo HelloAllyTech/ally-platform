@@ -3,8 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpException,
-  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -25,6 +23,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Response } from 'express';
+import { streamAgentTurnOverSse } from 'src/llm-agent/runtime/agent-sse.util';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { PlatformAdminOnly } from 'src/auth/decorators/platform-admin-only.decorator';
 import { CoursePilotStagesReportService } from '../service/course-pilot-stages-report.service';
@@ -377,88 +376,31 @@ export class CourseCopilotController {
     @CurrentUser() user: TokenUser,
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    // Stop proxies (nginx, the ALB) buffering the stream into one late blob.
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-
-    let clientGone = false;
-    res.on('close', () => {
-      if (!res.writableEnded) clientGone = true;
-    });
-    const safeWrite = (event: string, data: Record<string, any>): void => {
-      if (clientGone || res.writableEnded || res.destroyed) return;
-      try {
-        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-      } catch {
-        clientGone = true;
-      }
-    };
-
-    // One turn at a time per session: two streams would interleave tool loops
-    // over the same transcript and the same course.
     const lockKey = `${COURSE_COPILOT_TURN_LOCK_PREFIX}:${sessionId}`;
-    if (
-      !(await this.redisService.acquireLock(
-        lockKey,
-        COURSE_COPILOT_TURN_LOCK_TTL_SECONDS,
-      ))
-    ) {
-      safeWrite('error', {
+    await streamAgentTurnOverSse({
+      res,
+      frames: () => this.orchestrator.streamTurn(sessionId, dto, user.id),
+      lock: {
+        acquire: () =>
+          this.redisService.acquireLock(
+            lockKey,
+            COURSE_COPILOT_TURN_LOCK_TTL_SECONDS,
+          ),
+        release: () => this.redisService.releaseLock(lockKey),
+      },
+      heartbeatMs: COURSE_COPILOT_SSE_PING_INTERVAL_MS,
+      busy: {
         code: COURSE_COPILOT_ERROR_CODES.TURN_IN_PROGRESS,
         message:
           'A reply is still being written for this session. Wait for it to finish.',
-      });
-      res.end();
-      return;
-    }
-
-    const heartbeat = setInterval(
-      () => safeWrite('ping', { at: Date.now() }),
-      COURSE_COPILOT_SSE_PING_INTERVAL_MS,
-    );
-
-    try {
-      try {
-        for await (const frame of this.orchestrator.streamTurn(
-          sessionId,
-          dto,
-          user.id,
-        )) {
-          safeWrite(frame.event, frame.data);
-          // Stop / reload / closed tab: end the loop so the generator settles
-          // the transcript row and the lock is released now, not at its TTL.
-          if (clientGone) break;
-        }
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : String(error);
-        const code =
-          error instanceof NotFoundException
-            ? COURSE_COPILOT_ERROR_CODES.SESSION_NOT_FOUND
-            : COURSE_COPILOT_ERROR_CODES.STREAM_FAILED;
-        this.logger.error(
-          `Course Copilot stream failed for ${sessionId}: ${detail}`,
-        );
-        safeWrite('error', {
-          code,
-          message:
-            error instanceof HttpException ? detail : STREAM_FAILED_MESSAGE,
-        });
-      }
-    } finally {
-      clearInterval(heartbeat);
-      await this.redisService
-        .releaseLock(lockKey)
-        .catch((error) =>
-          this.logger.warn(
-            `Failed to release Course Copilot turn lock for ${sessionId}: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          ),
-        );
-      if (!res.writableEnded) res.end();
-    }
+      },
+      failure: {
+        notFoundCode: COURSE_COPILOT_ERROR_CODES.SESSION_NOT_FOUND,
+        code: COURSE_COPILOT_ERROR_CODES.STREAM_FAILED,
+        message: STREAM_FAILED_MESSAGE,
+      },
+      log: this.logger,
+      label: `Course Copilot ${sessionId}`,
+    });
   }
 }

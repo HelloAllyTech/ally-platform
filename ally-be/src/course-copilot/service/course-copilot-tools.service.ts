@@ -1,6 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { stripRecommendedMark } from '../util/course-copilot-option-label.util';
-import { v4 as uuidv4 } from 'uuid';
+import { buildAgentQuestion } from 'src/llm-agent/runtime/agent-question.util';
 import { LoggerService } from 'src/logger/logger.service';
 import { JsonPatchOp } from 'src/common/util/json-patch.util';
 import {
@@ -17,7 +16,6 @@ import { CourseCopilotSession } from '../entity/course-copilot-session.entity';
 import { CourseCopilotSessionStatus } from '../enum/course-copilot.enum';
 import { CourseCopilotSessionRepository } from '../repository/course-copilot.repository';
 import {
-  CourseCopilotQuestionOption,
   CourseCopilotSseFrame,
   CourseCopilotToolOutcome,
 } from '../type/course-copilot-sse.type';
@@ -1301,78 +1299,13 @@ export class CourseCopilotToolsService {
     return notes;
   }
 
-  /** Builder's question normalisation: ids minted here, one recommendation at most. */
+  /** Builder's question normalisation (the shared runtime's): ids minted here, one recommendation at most. */
   buildQuestion(
     input: Record<string, any>,
   ): Record<string, any> & { id: string; prompt: string } {
-    const selectKinds = ['singleSelect', 'multiSelect', 'dropdown'];
-    let kind = String(input?.kind ?? 'freeText');
-    if (![...selectKinds, 'freeText'].includes(kind)) kind = 'freeText';
-    const isSelect = selectKinds.includes(kind);
-    const options = isSelect ? this.normaliseOptions(input?.options) : [];
-    return {
-      id: uuidv4(),
-      prompt: String(input?.prompt ?? ''),
-      kind: isSelect && !options.length ? 'freeText' : kind,
-      ...(input?.rationale ? { rationale: String(input.rationale) } : {}),
-      ...(options.length ? { options } : {}),
-      // A select with no escape hatch forces a wrong answer: on by default.
-      allowCustom: isSelect
-        ? input?.allowCustom !== false
-        : Boolean(input?.allowCustom),
-      ...(input?.allowNone ? { allowNone: true } : {}),
-      ...(typeof input?.minSelections === 'number'
-        ? { minSelections: input.minSelections }
-        : {}),
-      ...(typeof input?.maxSelections === 'number'
-        ? { maxSelections: input.maxSelections }
-        : {}),
-    };
-  }
-
-  private normaliseOptions(raw: unknown): CourseCopilotQuestionOption[] {
-    if (!Array.isArray(raw)) return [];
-    const options = raw
-      .map((option) => {
-        if (typeof option === 'string') {
-          const mark = stripRecommendedMark(option);
-          const value = mark.label;
-          return value
-            ? {
-                id: value,
-                label: value,
-                ...(mark.marked ? { recommended: true } : {}),
-              }
-            : null;
-        }
-        if (option && typeof option === 'object') {
-          const source = option as Record<string, any>;
-          const rawLabel = String(source.label ?? source.id ?? '').trim();
-          const mark = stripRecommendedMark(rawLabel);
-          const label = mark.label;
-          const rawId = String(source.id ?? source.label ?? '').trim();
-          // An id copied from the marked label loses the mark too.
-          const id = rawId === rawLabel ? label : rawId;
-          if (!id || !label) return null;
-          return {
-            id,
-            label,
-            ...(source.description
-              ? { description: String(source.description) }
-              : {}),
-            ...(source.recommended || mark.marked ? { recommended: true } : {}),
-          };
-        }
-        return null;
-      })
-      .filter(Boolean) as CourseCopilotQuestionOption[];
-    let seen = false;
-    for (const option of options) {
-      if (!option.recommended) continue;
-      if (seen) delete option.recommended;
-      else seen = true;
-    }
-    return options;
+    const question = buildAgentQuestion(input);
+    // Course Copilot kept the prompt as the model wrote it.
+    return { ...question, prompt: String(input?.prompt ?? '') };
   }
 
   // ── Brief ────────────────────────────────────────────────────────────────

@@ -70,6 +70,9 @@ export const Login: React.FC = () => {
   const [loginSection, setLoginSection] = useState<any>(LoginSection.EMAIL);
   const [email, setEmail] = useState<string>("");
   const [emailError, setEmailError] = useState<string>("");
+  // Assistants sign-in is invite-only: an email with no account gets a plain explanation and
+  // a way to reach Ally, never a request form.
+  const [noAccount, setNoAccount] = useState<boolean>(false);
   const [otp, setOtp] = useState<string>("");
   const [countdown, setCountdown] = useState<number>(0);
   // The assistants login has no checkbox: it always remembers the email (the session itself
@@ -126,6 +129,10 @@ export const Login: React.FC = () => {
   useEffect(() => {
     if (generateOTPError) {
       const error = generateOTPError as any;
+      if (isAssistantsLogin && error?.status === 404) {
+        setNoAccount(true);
+        return;
+      }
       const errorData = error.data as { message: string } | undefined;
       const errorMessage = errorData?.message ?? en.auth.failedToGenerateOTP;
       toast.error(errorMessage);
@@ -133,7 +140,7 @@ export const Login: React.FC = () => {
       setLoginSection(LoginSection.OTP);
       setCountdown(RESEND_CODE_COUNTDOWN);
     }
-  }, [isGenerateOTPSuccess, generateOTPError, generateOTPData]);
+  }, [isGenerateOTPSuccess, generateOTPError, generateOTPData, isAssistantsLogin]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -171,6 +178,9 @@ export const Login: React.FC = () => {
     setEmail(newEmail?.toLowerCase());
     if (emailError) {
       setEmailError("");
+    }
+    if (noAccount) {
+      setNoAccount(false);
     }
   };
 
@@ -296,6 +306,26 @@ export const Login: React.FC = () => {
             placeholder={en.auth.enterEmailPlaceholder}
             className="w-full rounded-xs text-base sm:text-lg"
           />
+          {isAssistantsLogin && noAccount && (
+            <p
+              role="alert"
+              data-testid="assistants-login-no-account"
+              className="rounded-md border border-[#C4532D]/40 bg-[#C4532D]/10 px-3 py-2 text-base leading-relaxed text-[#2B2520]"
+            >
+              {en.assistantsShell.login.noAccount.message}
+              {en.assistantsShell.login.noAccount.contactEmail && (
+                <>
+                  {" "}
+                  <a
+                    className="font-semibold underline"
+                    href={`mailto:${en.assistantsShell.login.noAccount.contactEmail}`}
+                  >
+                    {en.assistantsShell.login.noAccount.contactEmail}
+                  </a>
+                </>
+              )}
+            </p>
+          )}
           <div
             className={`grid grid-cols-1 items-center gap-3 ${
               hasGoogle ? "sm:grid-cols-[1fr_auto_1fr] sm:gap-4" : ""

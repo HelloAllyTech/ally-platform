@@ -119,7 +119,7 @@ test("someone not on an assistant's team is told so, with the way back", async (
   await expect(page.getByTestId("assistant-no-access")).toContainText(
     "You don't have access to this assistant. Ask its owner to add you.",
   );
-  await page.getByRole("link", { name: "Back to Your Ally Chatbots" }).click();
+  await page.getByRole("link", { name: "Back to Your Ally Assistants" }).click();
   // With exactly one assistant, the list opens it straight away.
   await expect(page).toHaveURL(new RegExp(`/assistants(/${BOT_ID})?$`));
 });

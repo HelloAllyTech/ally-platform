@@ -204,6 +204,18 @@ describe('WorkingCopyService', () => {
       expect(h.chatbots.update).not.toHaveBeenCalled();
     });
 
+    it('adds a field the draft was made without (book plan D1, who it serves)', async () => {
+      const h = harness();
+      const result = await h.service.editField(
+        await h.ctx(),
+        'audience',
+        'Helpline volunteers',
+        fieldVersion(null),
+      );
+      expect(result).toMatchObject({ value: 'Helpline volunteers' });
+      expect(h.store.row().draftConfig.audience).toBe('Helpline volunteers');
+    });
+
     it('lets two edits to different fields both land (two tabs)', async () => {
       const h = harness();
       const tabA = await h.ctx();

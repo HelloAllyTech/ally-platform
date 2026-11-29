@@ -316,3 +316,75 @@ describe("DraftTestPane on the working copy (stage 3)", () => {
     expect(screen.queryByText(T.failed)).toBeNull();
   });
 });
+
+describe("DraftTestPane version switch and before (book plan P8, story F2)", () => {
+  const V = SPLIT_COPY.pane.versions;
+  const B = SPLIT_COPY.pane.before;
+
+  it("on a live assistant, asks the version chosen and says which one answered", async () => {
+    h.run.mockResolvedValueOnce(
+      reply("Yours.", { preview: { pendingDocuments: 0, version: "working" } }),
+    );
+    render(<DraftTestPane draftId="d1" view={view()} versions />);
+    expect(screen.getByRole("radio", { name: V.working })).toHaveAttribute("aria-checked", "true");
+    await ask("Fees?");
+    expect(h.run.mock.calls[0][0]).toMatchObject({ version: "working" });
+    expect(await screen.findByText("Yours.")).toBeTruthy();
+
+    h.run.mockResolvedValueOnce(
+      reply("Theirs.", { preview: { pendingDocuments: 0, version: "live" } }),
+    );
+    fireEvent.click(screen.getByRole("radio", { name: V.live }));
+    await ask("Fees?");
+    expect(h.run.mock.calls[1][0]).toMatchObject({ version: "live" });
+    await screen.findByText("Theirs.");
+    expect(screen.getAllByTestId("draft-test-answered-by").map(n => n.textContent)).toEqual([
+      expect.stringContaining(V.working),
+      expect.stringContaining(V.live),
+    ]);
+  });
+
+  it("before go-live there is no switch, and no version is sent", async () => {
+    h.run.mockResolvedValueOnce(reply("Hi."));
+    render(<DraftTestPane draftId="d1" view={view()} />);
+    expect(screen.queryByTestId("draft-test-versions")).toBeNull();
+    await ask("Hi?");
+    expect(h.run.mock.calls[0][0].version).toBeUndefined();
+  });
+
+  it("Show how it answered before puts the earlier answer to the same question beside the new one", async () => {
+    h.run.mockResolvedValueOnce(reply("Ten dollars."));
+    render(<DraftTestPane draftId="d1" view={view()} />);
+    await ask("Fees?");
+    await screen.findByText("Ten dollars.");
+    // Nothing to compare with yet, and not live: no button.
+    expect(screen.queryByTestId("draft-test-show-before")).toBeNull();
+    h.run.mockResolvedValueOnce(reply("Twelve dollars."));
+    await ask("Fees?");
+    await screen.findByText("Twelve dollars.");
+    const buttons = screen.getAllByTestId("draft-test-show-before");
+    fireEvent.click(buttons[buttons.length - 1]);
+    const compare = screen.getByTestId("draft-test-compare");
+    expect(within(compare).getByText(B.before)).toBeTruthy();
+    expect(within(compare).getByText("Ten dollars.")).toBeTruthy();
+    expect(within(compare).getByText("Twelve dollars.")).toBeTruthy();
+    expect(h.fallback).not.toHaveBeenCalled();
+  });
+
+  it("on a live assistant with nothing earlier, asks what customers get now, once", async () => {
+    h.run.mockResolvedValueOnce(
+      reply("New words.", { preview: { pendingDocuments: 0, version: "working" } }),
+    );
+    h.fallback.mockReturnValueOnce({ unwrap: async () => reply("Old words.") });
+    render(<DraftTestPane draftId="d1" view={view()} versions />);
+    await ask("Fees?");
+    await screen.findByText("New words.");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("draft-test-show-before"));
+    });
+    expect(h.fallback.mock.calls[0][0]).toMatchObject({ message: "Fees?", version: "live" });
+    const compare = await screen.findByTestId("draft-test-compare");
+    expect(within(compare).getByText(B.customers)).toBeTruthy();
+    expect(await within(compare).findByText("Old words.")).toBeTruthy();
+  });
+});

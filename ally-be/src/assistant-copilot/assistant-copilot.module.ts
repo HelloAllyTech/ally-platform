@@ -1,0 +1,87 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { BotDraftModule } from 'src/bot-draft/bot-draft.module';
+import { AiModule } from 'src/ai/ai.module';
+import { ChatbotTemplateInstall } from 'src/bot-draft/entity/chatbot-template-install.entity';
+import { ChatbotModule } from 'src/chatbot/chatbot.module';
+import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
+import { PromptModule } from 'src/prompt/prompt.module';
+import { LlmUsageModule } from 'src/analytics/llm-usage.module';
+import { KnowledgeBaseModule } from 'src/knowledge-base/knowledge-base.module';
+import { AssistantCopilotSession } from './entity/assistant-copilot-session.entity';
+import { AssistantCopilotMessage } from './entity/assistant-copilot-message.entity';
+import { AssistantCopilotDecisionNote } from './entity/assistant-copilot-decision-note.entity';
+import { AssistantCopilotAccessGrant } from './entity/assistant-copilot-access-grant.entity';
+import { AssistantCopilotVisit } from './entity/assistant-copilot-visit.entity';
+import { AssistantChangeEvent } from './entity/assistant-change-event.entity';
+import {
+  AssistantCopilotMessageRepository,
+  AssistantCopilotSessionRepository,
+} from './repository/assistant-copilot.repository';
+import { ChangeEventService } from './service/change-event.service';
+import { ConfigRegistryService } from './service/config-registry.service';
+import { AssistantCopilotAccessService } from './service/assistant-copilot-access.service';
+import { AssistantCopilotThreadService } from './service/assistant-copilot-thread.service';
+import { AssistantCopilotKnowledgeService } from './service/assistant-copilot-knowledge.service';
+import { AssistantCopilotMeteringService } from './service/assistant-copilot-metering.service';
+import { AssistantCopilotCatchUpService } from './service/assistant-copilot-catch-up.service';
+import { AssistantCopilotToolsService } from './service/assistant-copilot-tools.service';
+import { AssistantCopilotOrchestratorService } from './service/assistant-copilot-orchestrator.service';
+import { AssistantCopilotConfirmService } from './service/assistant-copilot-confirm.service';
+import { AssistantCopilotController } from './controller/assistant-copilot.controller';
+import { AssistantCopilotSupportController } from './controller/assistant-copilot-support.controller';
+import { AssistantCopilotStatusController } from './controller/assistant-copilot-status.controller';
+import { AssistantCopilotInterviewController } from './controller/assistant-copilot-interview.controller';
+import { AssistantCopilotInterviewService } from './service/assistant-copilot-interview.service';
+import { AssistantCopilotFirstWinService } from './service/assistant-copilot-first-win.service';
+
+/**
+ * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
+ * registry it writes through, and the unified change history the form shares. Billing is global
+ * (credits gate, usage events, ledger); Redis is global.
+ */
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      AssistantCopilotSession,
+      AssistantCopilotMessage,
+      AssistantCopilotDecisionNote,
+      AssistantCopilotAccessGrant,
+      AssistantCopilotVisit,
+      AssistantChangeEvent,
+      ChatbotTemplateInstall,
+    ]),
+    AiModule,
+    BotDraftModule,
+    ChatbotModule,
+    LlmAgentModule,
+    LlmUsageModule,
+    PromptModule,
+    // Assistant book P8: knowledge Undo from the History, and the copilot's knowledge tools (K10).
+    KnowledgeBaseModule,
+  ],
+  controllers: [
+    AssistantCopilotController,
+    AssistantCopilotSupportController,
+    AssistantCopilotStatusController,
+    AssistantCopilotInterviewController,
+  ],
+  providers: [
+    AssistantCopilotSessionRepository,
+    AssistantCopilotMessageRepository,
+    ChangeEventService,
+    ConfigRegistryService,
+    AssistantCopilotAccessService,
+    AssistantCopilotThreadService,
+    AssistantCopilotKnowledgeService,
+    AssistantCopilotMeteringService,
+    AssistantCopilotCatchUpService,
+    AssistantCopilotToolsService,
+    AssistantCopilotOrchestratorService,
+    AssistantCopilotConfirmService,
+    AssistantCopilotInterviewService,
+    AssistantCopilotFirstWinService,
+  ],
+  exports: [ChangeEventService, ConfigRegistryService],
+})
+export class AssistantCopilotModule {}

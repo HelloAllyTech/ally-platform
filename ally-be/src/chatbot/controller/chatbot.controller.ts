@@ -39,6 +39,7 @@ import { ChatbotMemberRole } from '../enum/chatbot.enum';
 import { CHATBOT_SECTIONS } from '../sections/chatbot-sections';
 import { ChatbotAccessService } from '../service/chatbot-access.service';
 import { ChatbotAudienceService } from '../service/chatbot-audience.service';
+import { CostLockService, sameSetting } from '../service/cost-lock.service';
 import {
   CHATBOT_ACTIVITY,
   type ChatbotActivityEvent,
@@ -76,6 +77,8 @@ export class ChatbotController {
     private readonly settings: ChatbotSettingsService,
     // TF1 round 2: a removal from the access list, for the assistant's History.
     @Optional() private readonly emitter?: EventEmitter2,
+    // Assistant book P6: the Author's cost lock, enforced on the form's routes too.
+    @Optional() private readonly costLock?: CostLockService,
   ) {}
 
   @Get('sections')
@@ -133,10 +136,19 @@ export class ChatbotController {
   @ChatbotRole(ChatbotMemberRole.EDITOR)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
   @ApiOperation({ summary: 'Change name, persona, modes or model' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateChatbotDto,
   ) {
+    if (dto.model !== undefined && this.costLock) {
+      const { chatbot, roles } = await this.access.assert(
+        id,
+        ChatbotMemberRole.EDITOR,
+      );
+      if (!sameSetting(dto.model, chatbot.model)) {
+        await this.costLock.assertMayChange(id, roles, ['model']);
+      }
+    }
     return this.chatbots.update(id, dto);
   }
 
@@ -196,7 +208,15 @@ export class ChatbotController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateChatbotSettingsDto,
   ) {
-    const { chatbot } = await this.access.assert(id, ChatbotMemberRole.EDITOR);
+    const { chatbot, roles } = await this.access.assert(
+      id,
+      ChatbotMemberRole.EDITOR,
+    );
+    const before = (chatbot.settings ?? {}) as Record<string, unknown>;
+    const after = (dto.settings ?? {}) as Record<string, unknown>;
+    if (this.costLock && !sameSetting(before.retrieval, after.retrieval)) {
+      await this.costLock.assertMayChange(id, roles, ['retrieval']);
+    }
     if (changesAdminOnlySetting(chatbot.settings, dto.settings)) {
       // Typing and abilities (hand_over) belong to the bot's owners (A1).
       await this.access.assert(id, ChatbotMemberRole.OWNER);

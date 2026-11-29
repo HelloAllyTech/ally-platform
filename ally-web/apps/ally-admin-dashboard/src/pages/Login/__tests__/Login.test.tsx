@@ -190,7 +190,11 @@ vi.mock("@constants", () => ({
         sendCode: "Send code",
         googleSignIn: "Sign in using Google",
         wordmarkName: "Ally",
-        wordmarkProduct: "chatbots",
+        wordmarkProduct: "assistants",
+        noAccount: {
+          message: "We don’t have an account for this email.",
+          contactEmail: "",
+        },
         useCases: [],
         capabilities: { heading: "", items: [] },
       },
@@ -756,14 +760,60 @@ describe("Login", () => {
       },
     );
 
-    it("shows the Ally chatbots wordmark ahead of the headline", () => {
+    it("shows the Ally assistants wordmark ahead of the headline", () => {
       renderAt("/assistants");
       const wordmark = screen.getByTestId("assistants-login-wordmark");
-      expect(wordmark).toHaveTextContent(/Ally\s*chatbots/);
+      expect(wordmark).toHaveTextContent(/Ally\s*assistants/);
       const headline = screen.getByRole("heading", { level: 1 });
       expect(
         wordmark.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    describe("an email with no account", () => {
+      const noAccountError = {
+        status: 404,
+        data: { message: "No account found associated with this email" },
+      };
+      const idle = { isLoading: false, isSuccess: false, data: undefined, error: undefined };
+
+      it("explains that sign-in is invite-only instead of showing a toast", async () => {
+        const { toast } = await import("sonner");
+        vi.mocked(toast.error).mockClear();
+        mockUseGenerateOTPMutation.mockReturnValue([
+          mockGenerateOTP,
+          { ...idle, error: noAccountError },
+        ] as any);
+        renderAt("/assistants");
+        const notice = screen.getByTestId("assistants-login-no-account");
+        expect(notice).toHaveAttribute("role", "alert");
+        expect(notice).toHaveTextContent("We don’t have an account for this email.");
+        // No request form: nothing to fill in beyond the email field already shown.
+        expect(screen.getAllByTestId("text-field-input")).toHaveLength(1);
+        expect(toast.error).not.toHaveBeenCalled();
+      });
+
+      it("does not show it on the standard login, where the server message is shown", async () => {
+        const { toast } = await import("sonner");
+        vi.mocked(toast.error).mockClear();
+        mockUseGenerateOTPMutation.mockReturnValue([
+          mockGenerateOTP,
+          { ...idle, error: noAccountError },
+        ] as any);
+        renderAt("/login");
+        expect(screen.queryByTestId("assistants-login-no-account")).toBeNull();
+        expect(toast.error).toHaveBeenCalledWith("No account found associated with this email");
+      });
+
+      it("clears the notice as soon as the email is edited", () => {
+        mockUseGenerateOTPMutation.mockReturnValue([
+          mockGenerateOTP,
+          { ...idle, error: noAccountError },
+        ] as any);
+        renderAt("/assistants");
+        fireEvent.change(screen.getByTestId("text-field-input"), { target: { value: "x@y.co" } });
+        expect(screen.queryByTestId("assistants-login-no-account")).toBeNull();
+      });
     });
 
     it("has no Remember Me checkbox and remembers the email by default", () => {

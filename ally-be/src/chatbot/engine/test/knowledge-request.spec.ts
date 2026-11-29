@@ -8,6 +8,8 @@ import {
   buildKnowledgeRequest,
   MAX_DECLINE_TEXT_CHARS,
   MAX_HISTORY_MESSAGES,
+  BOOK_DECLINE_OFFSET,
+  declineSimilarityFor,
 } from '../knowledge-request';
 import { purposePromptCodes } from '../chatbot-engine.service';
 import { chatbotFixture } from './engine.fixtures';
@@ -157,5 +159,50 @@ describe('historyBefore (Q4 H6: the live page and Try it send the same history)'
     expect(historyBefore({ text: said, history: before })).toEqual(before);
     const repeated = [{ role: 'user' as const, content: said }, ...before];
     expect(historyBefore({ text: said, history: repeated })).toEqual(repeated);
+  });
+});
+
+describe('declineSimilarityFor (assistant book, P7)', () => {
+  const gate = DEFAULT_WHATSAPP_SETTINGS.retrieval.declineSimilarity;
+
+  it('keeps the platform gate for an assistant without the book', () => {
+    const body = buildKnowledgeRequest(turn(), {}, KNOWLEDGE);
+    expect(body.decline_similarity).toBe(gate);
+  });
+
+  it('lowers the gate by the offset for a book assistant', () => {
+    const chatbot = chatbotFixture({ knowledgeBook: true } as Partial<Chatbot>);
+    const body = buildKnowledgeRequest(turn({ chatbot }), {}, KNOWLEDGE);
+    expect(body.decline_similarity).toBeCloseTo(gate - BOOK_DECLINE_OFFSET, 6);
+    expect(BOOK_DECLINE_OFFSET).toBe(0.04);
+  });
+
+  it("keeps a book assistant's own gate as written", () => {
+    const chatbot = chatbotFixture({
+      knowledgeBook: true,
+      settings: { retrieval: { declineSimilarity: 0.5 } },
+    } as Partial<Chatbot>);
+    // The effective settings already carry the bot's own value (applyOverride).
+    const settings = {
+      ...DEFAULT_WHATSAPP_SETTINGS,
+      retrieval: {
+        ...DEFAULT_WHATSAPP_SETTINGS.retrieval,
+        declineSimilarity: 0.5,
+      },
+    };
+    expect(declineSimilarityFor({ chatbot, settings })).toBe(0.5);
+  });
+
+  it('never goes under the retrieval floor', () => {
+    const chatbot = chatbotFixture({ knowledgeBook: true } as Partial<Chatbot>);
+    const settings = {
+      ...DEFAULT_WHATSAPP_SETTINGS,
+      retrieval: {
+        ...DEFAULT_WHATSAPP_SETTINGS.retrieval,
+        minSimilarity: 0.35,
+        declineSimilarity: 0.36,
+      },
+    };
+    expect(declineSimilarityFor({ chatbot, settings })).toBe(0.35);
   });
 });

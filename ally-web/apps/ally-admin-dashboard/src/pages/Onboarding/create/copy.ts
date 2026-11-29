@@ -4,15 +4,15 @@
  */
 // COPY: needs approval (every string in this file)
 export const BUILD_COPY = {
-  title: "New chatbot",
-  loading: "Getting your chatbot ready…",
-  loadFailed: "We couldn't open this chatbot. Try again.",
+  title: "New assistant",
+  loading: "Getting your assistant ready…",
+  loadFailed: "We couldn't open this assistant. Try again.",
   retry: "Try again",
-  tooManyBlanks: "You have three new chatbots that are still empty. Finish or remove one first.",
+  tooManyBlanks: "You have three new assistants that are still empty. Finish or remove one first.",
   start: {
     heading: "How would you like to start?",
     template: "Start from template",
-    templateHint: "A ready chatbot for a common use, with its knowledge included.",
+    templateHint: "A ready assistant for a common use, with its knowledge included.",
     scratch: "Start from scratch",
     scratchHint: "Build it from your website, your documents or a short interview.",
     website: "From your website",
@@ -30,7 +30,7 @@ export const BUILD_COPY = {
     removeFile: "Remove {name}",
     fileLimits: "PDF or Word files, up to 10 at a time, 20 MB each.",
     starterNote:
-      "Your test chatbot is on the right. Ask it something: it will answer once it knows a little.",
+      "Your test assistant is on the right. Ask it something: it will answer once it knows a little.",
   },
   modes: {
     label: "How to build",
@@ -54,7 +54,7 @@ export const BUILD_COPY = {
     applied: "Set up from the {name} template.",
     indexing: "Set up from the {name} template. {n} sources are still being read.",
     indexingOne: "Set up from the {name} template. 1 source is still being read.",
-    notBlank: "Templates can only be used on a new, empty chatbot.",
+    notBlank: "Templates can only be used on a new, empty assistant.",
     failedApply: "That didn't work. Nothing was changed. Try again.",
     fromTemplate: "From template",
   },
@@ -71,8 +71,8 @@ export const BUILD_COPY = {
       goLive: "Go live",
       access: "Who may chat",
     },
-    name: "Chatbot name",
-    nameHint: "Shown in your list of chatbots and on its page.",
+    name: "Assistant name",
+    nameHint: "Shown in your list of assistants and on its page.",
     assistantName: "Name it uses in chat",
     greeting: "Greeting",
     greetingHint: "The first thing people see.",
@@ -112,7 +112,7 @@ export const BUILD_COPY = {
   field: {
     saving: "Saving…",
     saved: "Saved",
-    savedLive: "In your test chatbot. Customers get it when you apply.",
+    savedLive: "In your test assistant. Customers get it when you apply.",
     notApplied: "Not applied",
     stale: "This changed somewhere else while you were typing. Your text is kept here.",
     reload: "Use theirs",
@@ -124,8 +124,8 @@ export const BUILD_COPY = {
     remove: "Remove",
   },
   pending: {
-    one: "1 change waits for Apply. Your test chatbot already uses it; customers don't yet.",
-    many: "{n} changes wait for Apply. Your test chatbot already uses them; customers don't yet.",
+    one: "1 change waits for Apply. Your test assistant already uses it; customers don't yet.",
+    many: "{n} changes wait for Apply. Your test assistant already uses them; customers don't yet.",
     apply: "Apply",
     applying: "Checking and applying…",
     applied: "Applied. Customers get these changes now.",
@@ -135,7 +135,7 @@ export const BUILD_COPY = {
     retry: "Try again",
     creditsSome:
       "Some changes need AI credits to check, so they were not applied. Contact Ally to add credits.",
-    notLive: "This chatbot isn't live yet, so your changes already apply as you make them.",
+    notLive: "This assistant isn't live yet, so your changes already apply as you make them.",
     failed: "That didn't work. Nothing was applied. Try again.",
     sources: "New sources",
   },
@@ -152,13 +152,13 @@ export const BUILD_COPY = {
     attach: "Attach files",
     thinking: "Working on it…",
     hello:
-      "Hi! I'll help you build this chatbot. Paste your website, attach documents, or tell me about your organisation.",
+      "Hi! I'll help you build this assistant. Paste your website, attach documents, or tell me about your organisation.",
     interviewHello: "Let's build it together. I'll ask a few questions.",
     proposalHeading: "Here's the change",
     apply: "Apply",
     discard: "Discard",
-    applied: "Done. The form and your test chatbot use it now.",
-    appliedLive: "Done. Your test chatbot uses it now; customers get it when you apply.",
+    applied: "Done. The form and your test assistant use it now.",
+    appliedLive: "Done. Your test assistant uses it now; customers get it when you apply.",
     discarded: "Left as it was.",
     refused: "I can't make that change.",
     nothing: "I couldn't find a change in that. Try saying it another way.",
@@ -186,7 +186,7 @@ export const BUILD_COPY = {
   },
   interview: [
     { field: "name", ask: "What's your organisation called?" },
-    { field: "introduction", ask: "How should the chatbot greet people? One or two sentences." },
+    { field: "introduction", ask: "How should the assistant greet people? One or two sentences." },
     {
       field: "ownerNotes",
       ask: "What should it help people with? Tell me what you do, where and when.",
@@ -247,8 +247,8 @@ export const BUILD_COPY = {
     termsOwnerOnly: "Only an author can accept the safety terms.",
     refused: "This can't go live yet. Finish the checklist first.",
   },
-  accessPlaceholder: "Save the chatbot first, then choose who may chat.",
-  archived: "This chatbot is archived, so it can't be tested.",
+  accessPlaceholder: "Save the assistant first, then choose who may chat.",
+  archived: "This assistant is archived, so it can't be tested.",
   checkup: {
     crisisTitle: "Crisis check",
     crisisBody: "Sends a message from someone at risk and checks it gets the crisis reply.",
@@ -309,11 +309,11 @@ export const PAUSED_REASON_COPY: Record<
   },
   no_payer: {
     // COPY: needs approval
-    site: "Paused: this chatbot has no billing account yet. Reading this website will resume once it has one.",
+    site: "Paused: this assistant has no billing account yet. Reading this website will resume once it has one.",
     // COPY: needs approval
-    document: "Paused: this chatbot has no billing account yet. It will be read once it has one.",
+    document: "Paused: this assistant has no billing account yet. It will be read once it has one.",
     // COPY: needs approval
-    note: "This chatbot has no billing account yet. Contact Ally to set one up.",
+    note: "This assistant has no billing account yet. Contact Ally to set one up.",
   },
   ledger_unavailable: {
     // COPY: needs approval

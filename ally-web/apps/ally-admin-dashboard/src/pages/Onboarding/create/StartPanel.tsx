@@ -39,6 +39,10 @@ export const StartPanel: React.FC<{
   onWebsite: (address: string) => void;
   onDocuments: (files: File[]) => void;
   onInterview: () => void;
+  /** Book plan P5: open on the template catalogue (the two-choice start's "template"). */
+  initialView?: "template";
+  /** With `initialView`: back to the two choices instead of the old start's choices. */
+  onBack?: () => void;
 }> = ({
   busy,
   problem,
@@ -49,8 +53,11 @@ export const StartPanel: React.FC<{
   onWebsite,
   onDocuments,
   onInterview,
+  initialView,
+  onBack,
 }) => {
-  const [view, setView] = useState<View>("choose");
+  const [view, setViewState] = useState<View>(initialView ?? "choose");
+  const setView = (next: View) => (next === "choose" && onBack ? onBack() : setViewState(next));
   const [address, setAddress] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [fileProblem, setFileProblem] = useState<string | null>(null);

@@ -1,0 +1,226 @@
+/*
+ * The first-time interview (book plan P5). A builder surface: Carbon white-theme tokens through
+ * `.ally-v2` (square corners, #f4f4f4 layer, #e0e0e0 borders) and IBM Plex Serif. One question at
+ * a time, mobile first: a single column that gains the first-win side panel from 1056px.
+ */
+.ally-iv {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  background: var(--ally-bg);
+  color: var(--ally-ink);
+  min-height: 100%;
+}
+
+.ally-iv__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-iv__stage {
+  font: 600 14px/1.3 var(--ally-font-ui);
+  letter-spacing: 0.02em;
+  color: var(--ally-ink-2);
+}
+.ally-iv__locked {
+  color: var(--ally-ink-2);
+}
+
+.ally-iv__strip {
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.ally-iv__strip-label {
+  font-weight: 600;
+}
+.ally-iv__strip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ally-iv__change {
+  margin-left: 6px;
+}
+
+.ally-iv__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+@media (min-width: 1056px) {
+  .ally-iv__body {
+    grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  }
+}
+
+.ally-iv__main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* Large type for the question itself (story B1). */
+.ally-iv__card .cds--tile > p:first-child {
+  font: 500 20px/1.35 var(--ally-font-display, var(--ally-font-ui));
+}
+.ally-iv__reply {
+  font: 400 16px/1.5 var(--ally-font-ui);
+  white-space: pre-wrap;
+}
+
+.ally-iv__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ally-iv__col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ally-iv__ready,
+.ally-iv__exit,
+.ally-iv__knowledge,
+.ally-iv__firstwin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ally-iv__ready-title,
+.ally-iv__knowledge-title,
+.ally-iv__firstwin-title {
+  font: 600 16px/1.4 var(--ally-font-ui);
+}
+.ally-iv__ready-phone {
+  display: none;
+}
+@media (max-width: 671px) {
+  .ally-iv__ready-wide {
+    display: none;
+  }
+  .ally-iv__ready-phone {
+    display: inline;
+  }
+}
+
+.ally-iv__firstwin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-iv__firstwin-list .cds--btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.ally-iv__firstwin-own {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ally-iv__answer {
+  border-top: 1px solid var(--ally-line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-iv__answer-q {
+  font-style: italic;
+}
+.ally-iv__passage {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--ally-line-strong);
+  background: var(--ally-layer, #f4f4f4);
+}
+.ally-iv__passage-text {
+  white-space: pre-wrap;
+  max-height: 12em;
+  overflow: auto;
+}
+
+.ally-iv__typing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.ally-iv__dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.ally-iv__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ally-ink-2);
+  animation: ally-iv-dot 1.2s infinite ease-in-out;
+}
+.ally-iv__dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.ally-iv__dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes ally-iv-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+/* Story X6: reduced motion gets a still indicator. */
+@media (prefers-reduced-motion: reduce) {
+  .ally-iv__dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.ally-iv__composer {
+  margin-top: 8px;
+}
+
+/* Starting: two choices, equal in weight (story A1), side by side from tablet width. */
+.ally-iv__choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 672px) {
+  .ally-iv__choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ally-iv__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+}
+.ally-iv__choice-title {
+  font: 600 18px/1.3 var(--ally-font-ui);
+}

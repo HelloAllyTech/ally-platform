@@ -22,6 +22,10 @@ const h = vi.hoisted(() => ({
   pane: null as unknown as Fn,
   templates: null as unknown,
   useCase: null as unknown as Fn,
+  // Book plan P5: the saved copilot and its interview, off unless a test turns them on.
+  copilotOn: false,
+  interview: undefined as unknown,
+  startInterview: null as unknown as Fn,
 }));
 
 const { USE_CASES } = vi.hoisted(() => ({
@@ -90,6 +94,14 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotSettingsQuery: () => ({ data: { overrides: {} }, isError: false }),
   useUpdateChatbotSettingsMutation: mutation(() => vi.fn()),
   useGetChatbotQuery: () => ({ data: undefined }),
+  // Book plan P5: the interview is off unless the copilot is (these tests keep it off).
+  useGetAssistantInterviewQuery: () => ({ data: h.interview, refetch: () => undefined }),
+  useStartAssistantInterviewMutation: () => [
+    (arg: unknown) => ({
+      unwrap: () => Promise.resolve(h.startInterview ? h.startInterview(arg) : { state: null }),
+    }),
+    { isLoading: false },
+  ],
   useAcceptSafetyTermsMutation: mutation(() => vi.fn()),
   useRunCrisisCheckMutation: mutation(() => vi.fn()),
   usePublishBotDraftMutation: mutation(() => vi.fn()),
@@ -98,8 +110,18 @@ vi.mock("@api", async importOriginal => ({
   useGetBotTemplatesQuery: () => ({ data: h.templates, isLoading: false, isError: false }),
   useGetTemplateCatalogueQuery: () => ({ data: USE_CASES, isLoading: false, isError: false }),
   useApplyDraftTemplateMutation: mutation(() => h.useCase),
+  // The saved copilot ships dark: off here, so the browser-only Copilot stays.
+  useGetAssistantCopilotThreadQuery: () => ({
+    data: { enabled: h.copilotOn, messages: [] },
+    isLoading: false,
+    isError: false,
+  }),
 }));
 vi.mock("../create/useDraftEvents", () => ({ useDraftEvents: () => undefined }));
+// Book plan P5: the workspace has its own suite; here it is only a place the screen can land.
+vi.mock("@components/assistant-workspace", () => ({
+  AssistantWorkspace: () => <div data-testid="workspace-stub" />,
+}));
 vi.mock("../DraftTestPane", () => ({
   DraftTestPane: (props: Record<string, unknown>) => {
     h.pane(props);
@@ -630,5 +652,40 @@ describe("Create and Build: a new, blank chatbot", () => {
     });
     expect(screen.getByText(BUILD_COPY.copilot.interviewHello)).toBeTruthy();
     expect(screen.getByText(BUILD_COPY.interview[0].ask)).toBeTruthy();
+  });
+});
+
+describe("Create and Build with the saved copilot on: the book start (P5)", () => {
+  beforeEach(() => {
+    h.copilotOn = true;
+    h.interview = { enabled: true, state: { started: false } };
+    h.startInterview = vi.fn(() => ({ enabled: true, state: { started: true } }));
+    h.wc = workingCopy({
+      blank: true,
+      touched: false,
+      buildMode: null,
+      fields: { ...workingCopy().fields, instructions: field(""), introduction: field("") },
+    });
+  });
+  afterEach(() => {
+    h.copilotOn = false;
+    h.interview = undefined;
+  });
+
+  it("offers exactly two choices, and scratch starts the interview", async () => {
+    renderScreen();
+    expect(screen.getByTestId("book-start")).toBeInTheDocument();
+    expect(screen.getByTestId("book-start-template")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("book-start-scratch"));
+    await waitFor(() =>
+      expect(h.startInterview).toHaveBeenCalledWith({ chatbotId: "b1", mode: "scratch" }),
+    );
+  });
+
+  it("the template choice opens the catalogue, with a way back to the two choices", () => {
+    renderScreen();
+    fireEvent.click(screen.getByTestId("book-start-template"));
+    expect(screen.queryByTestId("book-start")).toBeNull();
+    expect(screen.getByTestId("start-use-cases")).toBeInTheDocument();
   });
 });

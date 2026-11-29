@@ -688,6 +688,35 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'assistant-copilot',
+    name: 'Assistant copilot (saved copilot, interview and book of knowledge)',
+    whatItIs:
+      'One saved copilot per assistant that runs the setup interview for a new assistant, edits its ' +
+      'settings through the same field list the build form uses, adds and tidies its knowledge ' +
+      '(chapters and passages), and records every change with Undo. Dark until switched on.',
+    reuseWhen:
+      'A request wants AI help building or changing one assistant, a guided setup interview, a ' +
+      "change history with Undo for an assistant, or a way to organise an assistant's knowledge " +
+      'into chapters.',
+    extendVia:
+      'A new assistant setting: add it to the config field list (config-fields.ts) so the form and ' +
+      'the copilot share it. A new copilot tool: add it to the tools service and its registry row.',
+    modules: [
+      'ally-be:src/assistant-copilot',
+      'ally-be:src/knowledge-base/book',
+    ],
+    docs: ['ally-be:DATA_SCHEMA.md'],
+    adminRoute: '/assistants',
+    keywords: [
+      'assistant copilot',
+      'interview',
+      'change history',
+      'undo',
+      'knowledge book',
+      'chapters',
+    ],
+  },
+  {
     id: 'assistant-onboarding',
     name: 'New assistant setup (onboarding)',
     whatItIs:

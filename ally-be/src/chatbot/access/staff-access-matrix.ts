@@ -49,6 +49,8 @@
  * | GET  v1/chatbots/:id/safety-terms                       | GoLiveController.terms                    | setup         | Safety terms state |
  * | GET  v1/chatbots/:id/knowledge/review                   | ChatbotKnowledgeController.listReview     | setup         | Knowledge held for review (builder uploads) |
  * | GET  v1/chatbots/:id/knowledge/freshness                | ChatbotKnowledgeController.freshnessOf    | setup         | Knowledge age |
+ * | GET  v1/chatbots/:id/book/*, POST book/try (denied)    | KnowledgeBookController (5 reads + tester)         | setup         | Knowledge book (dark, P2; tester P8) |
+ * | GET  v1/chatbots/:id/book/regroup                      | KnowledgeBookRegroupController.status     | setup         | Where a reorganise stands (P9) |
  * | GET  v1/chatbots/:id/safety-translations                | ChatbotKnowledgeController.listTranslations | setup       | Safety text |
  * | GET  v1/chatbots/:id/checkup                            | CheckupController.view                    | setup         | Test results |
  * | GET  v1/chatbots/:id/checkup/cases                      | CheckupController.listCases               | setup         | Saved tests |
@@ -132,6 +134,29 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
     what: 'Knowledge review',
   },
   'ChatbotKnowledgeController.freshnessOf': { policy: S, what: 'Knowledge' },
+  // Assistant book (P2): the knowledge book is setup data, like the documents it is made from.
+  'KnowledgeBookController.chapters': { policy: S, what: 'Knowledge chapters' },
+  'KnowledgeBookController.chapterChunks': {
+    policy: S,
+    what: 'Knowledge passages',
+  },
+  'KnowledgeBookController.search': { policy: S, what: 'Knowledge search' },
+  'KnowledgeBookController.sources': { policy: S, what: 'Knowledge sources' },
+  'KnowledgeBookController.changes': {
+    policy: S,
+    what: 'Knowledge change log',
+  },
+  // Assistant book (P9): where a reorganise stands (setup data, like the book).
+  'KnowledgeBookRegroupController.status': {
+    policy: S,
+    what: 'Knowledge reorganise',
+  },
+  // Assistant book (P8): the retrieval tester (K8). It embeds the question on the assistant's
+  // credits, so a staff look-in may not run it, like Try it.
+  'KnowledgeBookController.tryQuestion': {
+    policy: D,
+    what: 'Knowledge retrieval tester',
+  },
   'ChatbotKnowledgeController.listTranslations': {
     policy: S,
     what: 'Safety translations',

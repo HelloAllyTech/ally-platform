@@ -1824,7 +1824,7 @@ export const en = {
     noAccess: "You don't have access to this assistant. Ask its owner to add you.",
     /** Someone who only has their assistant (chunk 6b): the one thing in its frame. */
     logOut: "Log out",
-    toYourAssistants: "Back to Your Ally Chatbots",
+    toYourAssistants: "Back to Your Ally Assistants",
     /** Someone with other Ally admin pages, inside the assistants area (no Sidebar there). */
     toAllyAdmin: "Back to Ally admin",
     /** The corner menu (stage 2). // COPY: needs approval */
@@ -1838,24 +1838,24 @@ export const en = {
       seatsAndPlan: "Seats and plan",
       changeLog: "Change log",
       signedInAs: "Signed in as",
-      /** The Change log tab: the public change log, narrowed to Ally Chatbots. */
+      /** The Change log tab: the public change log, narrowed to Ally Assistants. */
       changeLogPanel: {
         intro:
-          "Every release for Ally Chatbots, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
+          "Every release for Ally Assistants, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
         loading: "Loading updates…",
         loadFailed: "Could not load the change log.",
         retry: "Try again",
-        empty: "No updates yet. New releases for Ally Chatbots will appear here as they go live.",
+        empty: "No updates yet. New releases for Ally Assistants will appear here as they go live.",
         more: "Show more",
         kinds: { new: "New", improved: "Improved", fixed: "Fixed" } as Record<string, string>,
         shown: (shown: number, total: number) => `Showing ${shown} of ${total}`,
       },
-      /** The About tab: what Ally Chatbots is, how it works and who does what. */
+      /** The About tab: what Ally Assistants is, how it works and who does what. */
       aboutPanel: {
-        eyebrow: "Ally Chatbots",
-        title: "A chatbot your community can trust, built without code.",
+        eyebrow: "Ally Assistants",
+        title: "An assistant your community can trust, built without code.",
         intro:
-          "Ally Chatbots lets your organisation set up an assistant that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
+          "Ally Assistants lets your organisation set up an assistant that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
         stepsHeading: "How it works",
         steps: [
           {
@@ -1889,7 +1889,7 @@ export const en = {
           {
             title: "Editor",
             blurb:
-              "Changes what the chatbot knows and how it answers, and can take over conversations.",
+              "Changes what the assistant knows and how it answers, and can take over conversations.",
           },
           {
             title: "Responder",
@@ -1900,9 +1900,9 @@ export const en = {
     },
     /** The login screen a signed-out visitor sees on any /assistants page (its own wording and layout). */
     login: {
-      headline: "A chatbot your community can trust, ",
+      headline: "An assistant your community can trust, ",
       headlineEmphasis: "built without code.",
-      /** The wordmark at the top left: "Ally" and, in the orange block, "chatbots". */
+      /** The wordmark at the top left: "Ally" and, in the block beside it, "assistants". */
       sendCode: "Send code",
       googleSignIn: "Sign in using Google",
       capabilities: {
@@ -2070,7 +2070,14 @@ export const en = {
         },
       ],
       wordmarkName: "Ally",
-      wordmarkProduct: "chatbots",
+      wordmarkProduct: "assistants",
+      /** A visitor whose email has no account: the product is invite-only, so there is no request form. */
+      noAccount: {
+        message:
+          "We don’t have an account for this email. Ask your organisation’s Author to invite you, or write to Ally.",
+        /** The Ally contact address to write to. Empty until the real address is confirmed (story A0). */
+        contactEmail: "",
+      },
     },
   },
   whatsappBot: {
@@ -6409,6 +6416,61 @@ export const en = {
   // The shared agent chat (`components/agent-chat/`) — feed rows, question cards and the composer
   // that Builder, Course Copilot and the character interview all render. A feature whose wording
   // differs passes its own through the components' `strings` prop (see `characterInterview`).
+  // The assistant copilot (book plan P4). Copy is a first draft for the P0 design sessions.
+  assistantCopilot: {
+    title: "Copilot",
+    region: "Copilot conversation",
+    placeholder: "Ask the copilot, or tell it what to change…",
+    empty:
+      "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
+    readOnly: "You are reading this thread for a support case. You can't send messages.",
+    loading: "Loading the conversation…",
+    loadFailed: "The conversation didn't load. Try again.",
+    failed: "The copilot couldn't answer just now. Nothing was lost.",
+    you: "You",
+    copilot: "Copilot",
+    deleted: "Message deleted",
+    deleteMessage: "Delete message",
+    change: {
+      waiting: "Waiting to go live",
+      liveNow: "Applied",
+      undo: "Undo",
+      undone: "Undone",
+      undoFailed: "That couldn't be undone. It may have changed since.",
+      from: "Was",
+      to: "Now",
+      // Book plan P8 (K10). Stories G4: knowledge changes show "Live now".
+      knowledgeLive: "Live now",
+      // COPY: needs approval
+      removes: "Removes",
+    },
+    confirm: {
+      heading: (label: string) => `Change ${label.toLowerCase()}?`,
+      // COPY: needs approval (K10: "Delete 2 passages?", "Change a passage?")
+      knowledgeHeading: (label: string) => `${label}?`,
+      confirm: "Confirm",
+      decline: "Not now",
+      confirmed: "Confirmed",
+      declined: "Not changed",
+      failed: "That change couldn't be made.",
+    },
+    tryIt: {
+      button: "Try it",
+      note: "Sends this question to the test pane. Uses a little credit.",
+    },
+    openStep: "Open",
+    catchUp: {
+      button: "Catch me up",
+      heading: "Catch me up",
+      since: "Since you last looked",
+      nothing: "Nothing new since you last looked.",
+      failed: "The catch-up didn't load.",
+    },
+    announce: {
+      replied: "The copilot replied.",
+      changed: (summary: string) => `${summary}. Undo is available.`,
+    },
+  },
   agentChat: {
     chat: {
       placeholder: "Answer, or tell me something I haven't asked about…",
@@ -6441,6 +6503,12 @@ export const en = {
       selectedCountLabel: (count: number) => (count === 1 ? "1 selected" : `${count} selected`),
       minSelectionsHint: (min: number) => `pick at least ${min}`,
       answeredLabel: "Answered",
+      // Accessibility spike Q6, state-copy §6 ("A send was refused").
+      notSent: "Not sent. Try again.",
+      // COPY: needs approval (accessibility spike Q7: why the options can't be chosen yet)
+      waitingForReply: "Waiting for the reply",
+      // COPY: needs approval (accessibility spike Q10)
+      enterHint: "Enter sends. Shift+Enter adds a new line.",
     },
     // The receipt under an agent's reply (Course Copilot, the character interview). Builder's
     // own wording, with the PRD version, is en.builder.chat.receipt.

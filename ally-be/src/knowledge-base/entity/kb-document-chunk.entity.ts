@@ -1,6 +1,10 @@
 import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
-import { KbChunkUploadStatus } from '../enum/knowledge-base.enum';
+import {
+  KbChunkOrigin,
+  KbChunkState,
+  KbChunkUploadStatus,
+} from '../enum/knowledge-base.enum';
 
 /**
  * One retrievable passage of a corpus document.
@@ -83,4 +87,32 @@ export class KbDocumentChunk extends BaseWithoutTenantEntity {
 
   @Column({ type: 'int', name: 'chunk_version', default: 1 })
   chunkVersion!: number;
+
+  // ── Assistant book (P2) ──
+
+  /** The chapter this chunk is filed under (kb_chapters). Null outside the knowledge book. */
+  @Column({ type: 'uuid', name: 'chapter_id', nullable: true })
+  chapterId?: string | null;
+
+  @Column({
+    type: 'varchar',
+    length: 16,
+    default: KbChunkOrigin.SYSTEM,
+  })
+  origin!: KbChunkOrigin;
+
+  /** The edit that replaced this row. The row stays, so past citations still resolve. */
+  @Column({ type: 'uuid', name: 'superseded_by', nullable: true })
+  supersededBy?: string | null;
+
+  /** Only `live` rows are indexed or searched. */
+  @Column({ type: 'varchar', length: 16, default: KbChunkState.LIVE })
+  state!: KbChunkState;
+
+  /** For an edit: the document the original chunk came from (cited as that source). */
+  @Column({ type: 'uuid', name: 'source_document_id', nullable: true })
+  sourceDocumentId?: string | null;
+
+  @Column({ type: 'int', name: 'edited_by', nullable: true })
+  editedBy?: number | null;
 }

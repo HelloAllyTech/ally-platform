@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
+import { TooltipIcon } from "@assets";
 import { Button, Chip, Orb, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
@@ -33,6 +35,11 @@ const T_UNANSWERED = SPLIT_COPY.unanswered;
 const T_TRY = SPLIT_COPY.tryAs;
 const T_LIKELY = SPLIT_COPY.likely;
 const T_CHANNEL = SPLIT_COPY.channel;
+const T_VERSION = SPLIT_COPY.pane.versions;
+const T_BEFORE = SPLIT_COPY.pane.before;
+
+/** Book plan P8 (F2): which version a live assistant's test answers with. */
+export type TestVersion = "working" | "live";
 
 type Channel = "page" | "whatsapp" | "widget";
 const CHANNELS: { id: Channel; label: string }[] = [
@@ -88,6 +95,8 @@ type Item =
       parts?: ReplyParts;
       /** BT1: a Confirm tap's done card, marked "Test only, not saved". */
       confirmation?: PublicConfirmation & { testOnly?: string };
+      /** Book plan P8: on a live assistant, the version that answered. */
+      answeredBy?: TestVersion;
     }
   | { kind: "note"; id: string }
   | { kind: "info"; id: string; text: string };
@@ -138,6 +147,20 @@ const unansweredOf = (items: Item[]): { question: string; id: string }[] => {
   return [...latest.entries()]
     .filter(([, v]) => v.unanswered)
     .map(([question, v]) => ({ question, id: v.id }));
+};
+
+type AssistantItem = Extract<Item, { kind: "assistant" }>;
+
+/** The reply to the same question before this one (a "before" to compare with), if any. */
+export const earlierReplyTo = (items: Item[], reply: AssistantItem): AssistantItem | null => {
+  const at = items.indexOf(reply);
+  for (let n = at - 1; n >= 0; n -= 1) {
+    const item = items[n];
+    if (item.kind === "assistant" && item.question === reply.question && !item.starter) {
+      return item;
+    }
+  }
+  return null;
 };
 
 const creditsStatus = (error: unknown): boolean => {
@@ -237,6 +260,11 @@ export const DraftTestPane: React.FC<{
   onReplyHash?: (hash: string | undefined) => void;
   /** A test was refused with 402 `credits_required`. */
   onCreditsRequired?: () => void;
+  /**
+   * Book plan P8 (story F2): the assistant is live, so the pane offers the version switch ("What
+   * customers see" or "Your version") and compares a reply with what customers get now.
+   */
+  versions?: boolean;
 }> = ({
   draftId,
   view,
@@ -248,6 +276,7 @@ export const DraftTestPane: React.FC<{
   aiOff,
   onReplyHash,
   onCreditsRequired,
+  versions = false,
 }) => {
   const stream = useChatbotTestStream(ApiEndpoints.BOT_DRAFTS.TEST_STREAM);
   const [test] = useTestBotDraftMutation();
@@ -277,6 +306,13 @@ export const DraftTestPane: React.FC<{
   const persona = useRef(0);
   const [likelyRun, setLikelyRun] = useState(0);
   const [likelyBusy, setLikelyBusy] = useState(false);
+  const [version, setVersion] = useState<TestVersion>("working");
+  const versionChoice = useRef<TestVersion>("working");
+  versionChoice.current = version;
+  /** "Show how it answered before": per reply, what the comparison shows. */
+  const [compare, setCompare] = useState<
+    Record<string, { state: "open" | "asking" | "failed"; text?: string }>
+  >({});
   const unanswered = fix ? unansweredOf(items) : [];
   const shownCount = useThrottled(unanswered.length, true);
 
@@ -354,6 +390,7 @@ export const DraftTestPane: React.FC<{
         history,
         conversationId: conversation.current,
         ...(action ? { action } : {}),
+        ...(versions ? { version: versionChoice.current } : {}),
       };
       let arrived = "";
       try {
@@ -404,6 +441,7 @@ export const DraftTestPane: React.FC<{
             afterFix,
             ...(result.parts ? { parts: result.parts } : {}),
             ...(result.confirmation ? { confirmation: result.confirmation } : {}),
+            ...(result.preview?.version ? { answeredBy: result.preview.version } : {}),
           },
         ]);
         return true;
@@ -428,8 +466,50 @@ export const DraftTestPane: React.FC<{
       }
     },
 
-    [draftId, stream, test, onReplyHash, onCreditsRequired],
+    [draftId, stream, test, onReplyHash, onCreditsRequired, versions],
   );
+
+  /**
+   * "Show how it answered before" (story F2): beside a reply, the earlier answer to the same
+   * question when there is one; on a live assistant otherwise, the same question asked of the
+   * version customers see (a little credit; the button's hint says so). Nothing else changes.
+   */
+  const showBefore = async (reply: AssistantItem) => {
+    const id = reply.id;
+    if (compare[id]) {
+      setCompare(c => {
+        const next = { ...c };
+        delete next[id];
+        return next;
+      });
+      return;
+    }
+    const earlier = earlierReplyTo(itemsRef.current, reply);
+    if (earlier) {
+      setCompare(c => ({ ...c, [id]: { state: "open", text: earlier.text } }));
+      return;
+    }
+    setCompare(c => ({ ...c, [id]: { state: "asking" } }));
+    try {
+      const at = itemsRef.current.indexOf(reply);
+      const result = await test({
+        id: draftId,
+        message: reply.question,
+        history: historyOf(itemsRef.current.slice(0, Math.max(0, at)), true),
+        version: "live",
+      }).unwrap();
+      setCompare(c => ({ ...c, [id]: { state: "open", text: result.reply } }));
+    } catch (error) {
+      if (creditsStatus(error)) onCreditsRequired?.();
+      setCompare(c => ({ ...c, [id]: { state: "failed" } }));
+    }
+  };
+
+  // The copilot's "Try it" (book plan P4): a question it offers is asked here, as typed.
+  useEffect(() => {
+    bridge?.setAsker(question => void send(question, "new"));
+    return () => bridge?.setAsker(null);
+  }, [bridge, send]);
 
   /** After a change that landed: close the panel, say so, and ask the same question once more. */
   const reask = (question: string, replyId: string) => {
@@ -554,6 +634,24 @@ export const DraftTestPane: React.FC<{
           )}
         </div>
       </div>
+      {versions && (
+        <div className="ally-dt__versions" data-testid="draft-test-versions">
+          <Segmented<TestVersion>
+            label={T_VERSION.label}
+            value={version}
+            onChange={setVersion}
+            options={[
+              { id: "live", label: T_VERSION.live },
+              { id: "working", label: T_VERSION.working },
+            ]}
+          />
+          <Tooltip label={T_VERSION.help} align="bottom">
+            <button type="button" className="ally-dt__help" aria-label={T_VERSION.help}>
+              <TooltipIcon />
+            </button>
+          </Tooltip>
+        </div>
+      )}
       <div className="ally-dt__tools">
         <Segmented<Channel>
           label={T_CHANNEL.label}
@@ -725,6 +823,12 @@ export const DraftTestPane: React.FC<{
                 >
                   <span className="ally-dt__who">
                     {T.assistant}
+                    {versions && item.answeredBy && (
+                      <span className="ally-dt__older" data-testid="draft-test-answered-by">
+                        {" "}
+                        · {item.answeredBy === "live" ? T_VERSION.live : T_VERSION.working}
+                      </span>
+                    )}
                     {olderThanNow(item) && <span className="ally-dt__older"> · {T.older}</span>}
                   </span>
                   <p className={channel === "page" ? "bp-bubble bp-bubble--assistant" : undefined}>
@@ -770,6 +874,54 @@ export const DraftTestPane: React.FC<{
                       </p>
                     )}
                     {item.why && <ReplyDetails why={item.why} />}
+                    {!item.faded &&
+                      !item.starter &&
+                      item.answeredBy !== "live" &&
+                      (earlierReplyTo(items, item) || versions) && (
+                        <div className="ally-dt__actions">
+                          <Button
+                            variant="ghost"
+                            aria-expanded={Boolean(compare[item.id])}
+                            disabled={compare[item.id]?.state === "asking"}
+                            title={earlierReplyTo(items, item) ? undefined : T_BEFORE.credit}
+                            onClick={() => void showBefore(item)}
+                            data-testid="draft-test-show-before"
+                          >
+                            {compare[item.id] ? T_BEFORE.hide : T_BEFORE.show}
+                          </Button>
+                        </div>
+                      )}
+                    {compare[item.id] && (
+                      <div
+                        className="ally-dt__compare"
+                        role="group"
+                        aria-label={T_BEFORE.show}
+                        data-testid="draft-test-compare"
+                      >
+                        <div className="ally-dt__compare-col">
+                          <p className="ally-field__label">
+                            {earlierReplyTo(items, item) ? T_BEFORE.before : T_BEFORE.customers}
+                          </p>
+                          {compare[item.id].state === "asking" ? (
+                            <p className="ally-small" role="status">
+                              {T_BEFORE.asking}
+                            </p>
+                          ) : compare[item.id].state === "failed" ? (
+                            <p className="ally-small ally-error" role="alert">
+                              {T_BEFORE.failed}
+                            </p>
+                          ) : (
+                            <p className="ally-small ally-dt__compare-text">
+                              {compare[item.id].text}
+                            </p>
+                          )}
+                        </div>
+                        <div className="ally-dt__compare-col">
+                          <p className="ally-field__label">{T_BEFORE.now}</p>
+                          <p className="ally-small ally-dt__compare-text">{item.text}</p>
+                        </div>
+                      </div>
+                    )}
                     {fix && !item.faded && (
                       <div className="ally-dt__actions">
                         <Button

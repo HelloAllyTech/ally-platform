@@ -23,11 +23,15 @@ import { ChatbotConversation } from './entity/chatbot-conversation.entity';
 import { ChatbotMessage } from './entity/chatbot-message.entity';
 import { AgentRuntimeAlertThrottle } from './service/agent-runtime-alert-throttle.service';
 import { ChatbotAccessService } from './service/chatbot-access.service';
+import { CostLockService } from './service/cost-lock.service';
 import { ChatbotAudienceService } from './service/chatbot-audience.service';
 import { ChatbotReplyService } from './service/chatbot-reply.service';
 import { ChatbotSettingsService } from './service/chatbot-settings.service';
 import { ChatbotService } from './service/chatbot.service';
 import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
+import { KnowledgeBookController } from './knowledge/knowledge-book.controller';
+import { KnowledgeBookRegroupController } from './knowledge/knowledge-book-regroup.controller';
+import { KnowledgeTesterService } from './knowledge/knowledge-tester.service';
 import { ConnectorService } from './service/connector.service';
 import { ConversationService } from './service/conversation.service';
 import { AlertOutboxService } from './safety/alert-outbox.service';
@@ -167,6 +171,8 @@ import {
     PublicAssistantInvitesController,
     // Customer data, knowledge and sharing (stage 5).
     ChatbotKnowledgeController,
+    KnowledgeBookController,
+    KnowledgeBookRegroupController,
     KnowledgePoolController,
     StaffAssistantsController,
     // Stage 8: staff read-only view (owner grants + who looked; staff search).
@@ -176,9 +182,13 @@ import {
     GoLiveController,
   ],
   providers: [
+    // Assistant book P8: the retrieval tester (K8).
+    KnowledgeTesterService,
     GlobalSettingsRepository,
     ConnectorRegistry,
     ChatbotAccessService,
+    // Assistant book P6: the Author's cost lock on the form's own routes.
+    CostLockService,
     ChatbotAudienceService,
     ChatbotSettingsService,
     ChatbotReplyService,
@@ -250,6 +260,7 @@ import {
     ChatbotStaffAccessService,
   ],
   exports: [
+    CostLockService,
     // The Checkup (chunk 20a-2) asks questions through Preview's path.
     ChatbotService,
     ConnectorRegistry,

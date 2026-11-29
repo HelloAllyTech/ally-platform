@@ -443,10 +443,16 @@ class WeaviateDB(VectorDB):
         collection_name: str,
         filters: Dict[str, Any],
         properties: Dict[str, Any],
+        exclude: Optional[Dict[str, Any]] = None,
     ) -> int:
         """
         Merge properties into every object matching a filter. See
         VectorDB.update_properties_by_filter.
+
+        `exclude` is applied with `not_equal`, which matches objects where the property
+        is null (the P0 state spike), so "every version but 3" includes the pre-011
+        objects that carry no chunk_version. It only narrows: it never counts as the
+        required equality filter.
 
         Weaviate has no update-by-filter, so this collects the matching ids and then
         updates them one at a time. `data.update` is a MERGE — properties left out are
@@ -480,6 +486,11 @@ class WeaviateDB(VectorDB):
                 "update_properties_by_filter requires at least one property to write"
             )
 
+        conditions += [
+            Filter.by_property(key).not_equal(value)
+            for key, value in (exclude or {}).items()
+            if value is not None
+        ]
         where = conditions[0] if len(conditions) == 1 else Filter.all_of(conditions)
         updated = 0
 
@@ -913,7 +924,14 @@ class WeaviateDB(VectorDB):
                     alpha=alpha,
                     limit=limit,
                     filters=query_filters,
-                    query_properties=["text", "document_title", "section_path"],
+                    # chapter_title (assistant book P2): empty on chunks with no
+                    # chapter, so bare-text assistants score exactly as before.
+                    query_properties=[
+                        "text",
+                        "document_title",
+                        "section_path",
+                        "chapter_title",
+                    ],
                     fusion_type=wvc.query.HybridFusion.RELATIVE_SCORE,
                     include_vector=True,
                     return_metadata=MetadataQuery(score=True),
@@ -964,6 +982,9 @@ class WeaviateDB(VectorDB):
             per_doc = [
                 Filter.by_property("document_id").equal(doc)
                 & Filter.by_property("chunk_index").contains_any(indexes)
+                # Only live neighbours (assistant book P2): a staged or retired
+                # chunk at the same position must never be joined to a hit.
+                & Filter.by_property("state").equal("live")
                 for doc, indexes in wanted.items()
                 if indexes
             ]

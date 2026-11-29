@@ -385,6 +385,15 @@ export class TestChatbotDto {
     /^preview-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
   )
   conversationId?: string;
+
+  @ApiPropertyOptional({
+    enum: ['working', 'live'],
+    description:
+      "Assistant book P8, a live assistant's test pane only (`/v1/bot-drafts/:id/test`): `working` (default) is your version, with changes waiting to go live; `live` is what customers get now. Ignored elsewhere.",
+  })
+  @IsOptional()
+  @IsIn(['working', 'live'])
+  version?: 'working' | 'live';
 }
 
 export class BindConnectorDto {

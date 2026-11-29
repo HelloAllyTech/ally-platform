@@ -1,3 +1,4 @@
+import type { AskCopilot } from "@components/knowledge-book";
 import type { AssistantHomeView, Chatbot } from "@types";
 
 import type { PartId, SectionId } from "../sections";
@@ -13,4 +14,9 @@ export interface SectionProps {
   go: (section: SectionId, part?: PartId) => void;
   /** Opens Try it, with a question in the box when one is given (chunk 5b). */
   tryIt?: (question?: string) => void;
+  /**
+   * Opens the saved copilot with a knowledge passage attached (book P3/P4). Only when the copilot
+   * is on and the person can build; absent, the book leaves its passage actions out.
+   */
+  askCopilot?: AskCopilot;
 }

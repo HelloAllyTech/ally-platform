@@ -85,10 +85,16 @@ function requireBuffer(input: ExtractInput, label: string): Buffer {
 }
 
 /**
- * Pasted text carries no pages, but blank-line-separated ALL-CAPS or Title-Case single lines are
- * usually headings, so a light heuristic recovers a section trail. Deliberately conservative: a
- * false heading costs a slightly odd `section_path` on one chunk, while over-eager detection would
- * chop prose into single-sentence sections and destroy chunk coherence.
+ * Pasted text carries no pages, but short, unpunctuated lines that start with a capital or a digit
+ * are usually headings, so a light heuristic recovers a section trail. No blank line is required
+ * around them (crawled pages rarely have one). A false heading costs a slightly odd `section_path`
+ * and, before the book, a short chunk of its own; a book assistant's cut joins a heading-only
+ * section to the passage after it (`chunker.ts`, `headingsWithPassage`).
+ *
+ * Requiring blank-line separation was measured for P7 and not adopted: it would re-cut 144 to 166
+ * of 230 pasted documents differently from today (every pre-book re-index would change), and on
+ * book cuts it left more passages under 40 characters, not fewer
+ * (plans/assistant-book/spikes/paste-headings.md).
  */
 function extractPastedText(
   text: string,
