@@ -486,7 +486,8 @@ export const BuildScreen: React.FC<{
           canEdit={canEdit && !archived}
           live={copy.live}
           testPane={testPane}
-          // The knowledge book screens (P3) replace this slot; until then, today's sources list.
+          // Without the knowledge book, today's sources list. With it on for this assistant the
+          // workspace shows the book (P3) here instead, and drops this list.
           knowledge={
             <SourcesSection
               draftId={draftId}

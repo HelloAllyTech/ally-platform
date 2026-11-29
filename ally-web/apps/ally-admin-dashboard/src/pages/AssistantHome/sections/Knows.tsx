@@ -237,7 +237,7 @@ export const factsHeading = (facts: Pick<HomeFact, "sourceUrl" | "byOwner">[]): 
  * What the assistant answers from (chunk 20d): the facts read from the website (each correctable),
  * the owner's notes, the documents, and the questions it couldn't answer.
  */
-export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
+export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit, askCopilot }) => {
   const groups = useMemo(() => {
     const bySection = new Map<string, HomeFact[]>();
     for (const fact of home.facts) {
@@ -289,7 +289,7 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit }) => 
       </Group>
 
       {book ? (
-        <KnowledgeBook botId={bot.id} canEdit={canEdit} />
+        <KnowledgeBook botId={bot.id} canEdit={canEdit} onAskCopilot={askCopilot} />
       ) : (
         <Group title={t.documents} hint={t.documentsHint} testId="knows-documents">
           <DocumentsList botId={bot.id} canEdit={canEdit} />

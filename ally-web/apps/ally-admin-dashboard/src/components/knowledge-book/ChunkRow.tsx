@@ -17,6 +17,8 @@ import { errorMessage, PhoneContext } from "./hooks";
 import { InlineConfirm } from "../../pages/AssistantHome/ui/List";
 import { HomeSavesContext } from "../../pages/AssistantHome/useHomeField";
 
+import type { AskCopilot } from "./askCopilot";
+
 const BADGE_TEXT = {
   byHand: BOOK.chunk.byHand,
   edited: BOOK.chunk.edited,
@@ -41,7 +43,7 @@ export const ChunkRow: React.FC<{
   /** Present on a chapter's list: the box that adds this passage to a bulk selection. */
   selection?: { selected: boolean; onToggle: () => void };
   /** Opens the copilot with this passage attached (P4). Absent: the action isn't shown. */
-  onAskCopilot?: (chunk: BookChunk) => void;
+  onAskCopilot?: AskCopilot;
   /** Reload the chapter (after "Use theirs"). */
   onReload?: () => void;
 }> = ({ botId, chunk, canEdit, meta, selection, onAskCopilot, onReload }) => {
@@ -257,7 +259,7 @@ export const ChunkRow: React.FC<{
                     text: name,
                   },
                 )}
-                onClick={() => onAskCopilot(chunk)}
+                onClick={() => onAskCopilot(chunk, phone ? "fix" : "misplaced")}
               >
                 {phone ? BOOK.chunk.askCopilot : BOOK.chunk.doesntBelong}
               </Button>

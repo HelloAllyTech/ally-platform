@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 
 import { useDeleteBookChunkMutation, useGetBookChapterChunksQuery } from "@api";
-import type { BookChapter, BookChunk } from "@api";
+import type { BookChapter } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
@@ -9,6 +9,8 @@ import { AddPassage } from "./AddPassage";
 import { ChunkRow } from "./ChunkRow";
 import { BOOK, fill } from "./copy";
 import { InlineConfirm, ListSkeleton } from "../../pages/AssistantHome/ui/List";
+
+import type { AskCopilot } from "./askCopilot";
 
 /**
  * The passages of one open chapter (K1, K5, K6), in reading order. A shared chapter is read-only:
@@ -19,7 +21,7 @@ export const ChunkList: React.FC<{
   botId: string;
   chapter: BookChapter;
   canEdit: boolean;
-  onAskCopilot?: (chunk: BookChunk) => void;
+  onAskCopilot?: AskCopilot;
 }> = ({ botId, chapter, canEdit, onAskCopilot }) => {
   const query = useGetBookChapterChunksQuery({ id: botId, chapterId: chapter.id });
   const [remove] = useDeleteBookChunkMutation();

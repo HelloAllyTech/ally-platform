@@ -13,30 +13,41 @@ beforeEach(() => {
 });
 
 describe("useKnowledgeBookEnabled", () => {
-  it("is on once the chapters come back", () => {
-    book.chapters.data = { chapters: [], unfiled: 0 };
+  it("is on when the assistant says its knowledge book is on", () => {
+    book.chatbot.data = { id: "b", knowledgeBook: true };
     expect(renderHook(() => useKnowledgeBookEnabled("b")).result.current).toMatchObject({
       enabled: true,
       off: false,
     });
   });
 
-  it("is off on a 404, which is how ally-be says the book is not switched on", () => {
-    book.chapters.error = { status: 404 };
+  it("is off when the assistant says it is off, or an older ally-be leaves the field out", () => {
+    book.chatbot.data = { id: "b", knowledgeBook: false };
     expect(renderHook(() => useKnowledgeBookEnabled("b")).result.current).toMatchObject({
       enabled: false,
       off: true,
     });
+    book.chatbot.data = { id: "b" };
+    expect(renderHook(() => useKnowledgeBookEnabled("b")).result.current.off).toBe(true);
   });
 
-  it("is not confirmed while loading, or after a server error, so the old screens stay", () => {
-    book.chapters.isLoading = true;
-    expect(renderHook(() => useKnowledgeBookEnabled("b")).result.current.enabled).toBe(false);
-    book.chapters.isLoading = false;
-    book.chapters.error = { status: 500 };
+  it("is not confirmed while loading, or after a failed read, so the old screens stay", () => {
+    book.chatbot.isLoading = true;
+    expect(renderHook(() => useKnowledgeBookEnabled("b")).result.current).toMatchObject({
+      enabled: false,
+      loading: true,
+      off: false,
+    });
+    book.chatbot = { data: undefined, isLoading: false, isError: true };
     const state = renderHook(() => useKnowledgeBookEnabled("b")).result.current;
     expect(state.enabled).toBe(false);
     expect(state.off).toBe(false);
+  });
+
+  it("never asks the book routes whether the book is on", () => {
+    book.chatbot.data = { id: "b", knowledgeBook: false };
+    renderHook(() => useKnowledgeBookEnabled("b"));
+    expect(book.chapterReads).toBe(0);
   });
 });
 

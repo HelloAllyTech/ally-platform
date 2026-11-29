@@ -130,6 +130,20 @@ export interface AssistantChangeHistoryRow {
 export interface AssistantCopilotContext {
   screen?: string;
   field?: string;
+  /** A knowledge passage the person asked about from the knowledge book (P3). */
+  passageId?: string;
+  /** What they asked: fix its words, or it sits in the wrong chapter. */
+  ask?: "fix" | "misplaced";
+}
+
+/**
+ * A message another screen hands to the copilot, sent once when it arrives (the knowledge book's
+ * "Ask the copilot to fix this" and "Doesn't belong here"). A new `id` sends again.
+ */
+export interface AssistantCopilotRequest {
+  id: string;
+  message: string;
+  context: AssistantCopilotContext;
 }
 
 export interface AssistantCopilotSendOptions {

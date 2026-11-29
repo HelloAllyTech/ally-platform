@@ -5,13 +5,27 @@ import { useSelector } from "react-redux";
 import {
   useGetAssistantConfigQuery,
   useGetAssistantWaitingChangesQuery,
+  useGetBookSourcesQuery,
   useGetGoLiveChecklistQuery,
   useUndoAssistantChangeMutation,
 } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
+import {
+  KnowledgeBook,
+  WORKING_POLL_MS,
+  WorkingIndicator as BookWorkingIndicator,
+  copilotRequestFor,
+  isBusy,
+  useKnowledgeBookEnabled,
+} from "@components/knowledge-book";
+import type { AskCopilot } from "@components/knowledge-book";
 import { Button } from "@components/v2";
 import type { RootState } from "@store";
-import type { AssistantChangeHistoryRow, AssistantConfigField } from "@types";
+import type {
+  AssistantChangeHistoryRow,
+  AssistantConfigField,
+  AssistantCopilotRequest,
+} from "@types";
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
@@ -80,6 +94,31 @@ export const essentialsOf = (fields: AssistantConfigField[], hasSources: boolean
   ];
 };
 
+/** How often the header asks about the knowledge book's sources while nothing is being read. */
+export const BOOK_IDLE_POLL_MS = 15_000;
+
+/**
+ * The header's "Working" indicator with the knowledge book on: the book's own indicator (P3) with
+ * its plain step names (reading, organising into chapters, getting it ready to answer) and the
+ * "Ready" notice. It asks quickly while something is being read and slowly otherwise; the book on
+ * the form shares the same cached read.
+ */
+const BookWorking: React.FC<{ chatbotId: string; onOpenSources: () => void }> = ({
+  chatbotId,
+  onOpenSources,
+}) => {
+  const [poll, setPoll] = useState(BOOK_IDLE_POLL_MS);
+  const sources = useGetBookSourcesQuery(chatbotId, { pollingInterval: poll });
+  const list = sources.data?.sources;
+  const busy = isBusy(list);
+  useEffect(() => setPoll(busy ? WORKING_POLL_MS : BOOK_IDLE_POLL_MS), [busy]);
+  return (
+    <div className="ally-ws__working" data-testid="workspace-book-working">
+      <BookWorkingIndicator sources={list ?? []} onOpenSources={onOpenSources} />
+    </div>
+  );
+};
+
 /** The change toast: the same one after every change, whoever made it (story C7). */
 const ChangeToast: React.FC<{
   row: AssistantChangeHistoryRow;
@@ -134,7 +173,10 @@ export const AssistantWorkspace: React.FC<{
   live: boolean;
   /** The test pane (DraftTestPane), built by the caller. */
   testPane: React.ReactNode;
-  /** The knowledge section's slot (P3 fills it; today's sources list until then). */
+  /**
+   * The knowledge section's slot without the knowledge book (today's sources list). With the book
+   * on for this assistant the workspace shows the book there instead (P3).
+   */
   knowledge?: React.ReactNode;
   /** "Before you go live", shown in the form until the assistant is live. */
   goLive?: React.ReactNode;
@@ -168,7 +210,9 @@ export const AssistantWorkspace: React.FC<{
   const [drawer, setDrawer] = useState<"history" | "waiting" | null>(null);
   const [toasted, setToasted] = useState<string | null>(null);
   const [noteDismissed, setNoteDismissed] = useState<string | null>(null);
+  const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
   const wide = useWorkspaceWide();
+  const book = useKnowledgeBookEnabled(chatbotId);
 
   const config = useGetAssistantConfigQuery(chatbotId);
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
@@ -196,9 +240,9 @@ export const AssistantWorkspace: React.FC<{
     (field?: string | null) => {
       if (!open.includes("form")) setPanes(PANES.filter(p => p === "form" || open.includes(p)));
       setTab("form");
-      if (field === "goLive") {
+      if (field === "goLive" || field === "knowledge") {
         requestAnimationFrame(() =>
-          document.getElementById("ws-section-goLive")?.scrollIntoView?.({ block: "start" }),
+          document.getElementById(`ws-section-${field}`)?.scrollIntoView?.({ block: "start" }),
         );
       } else if (field) {
         setFocus({ field, n: Date.now() });
@@ -206,6 +250,30 @@ export const AssistantWorkspace: React.FC<{
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open, key],
+  );
+
+  // The knowledge book's passage actions open the copilot with the passage attached (K4, P4 C2).
+  const askCopilot: AskCopilot = useCallback(
+    (chunk, ask) => {
+      if (!open.includes("copilot")) {
+        setPanes(PANES.filter(p => p === "copilot" || open.includes(p)));
+      }
+      setTab("copilot");
+      setCopilotRequest(copilotRequestFor(chunk, ask));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, key],
+  );
+  // With the book on: the book. Without: the caller's slot. Not known yet: nothing, so the old
+  // list never flashes before the book.
+  const knowledgeSlot = book.enabled ? (
+    <KnowledgeBook
+      botId={chatbotId}
+      canEdit={canEdit}
+      onAskCopilot={canEdit ? askCopilot : undefined}
+    />
+  ) : book.loading ? null : (
+    knowledge
   );
 
   const formOpen = wide ? open.includes("form") : tab === "form";
@@ -243,7 +311,7 @@ export const AssistantWorkspace: React.FC<{
         <RegistryForm
           chatbotId={chatbotId}
           canEdit={canEdit}
-          knowledge={knowledge}
+          knowledge={knowledgeSlot}
           goLive={goLive}
           focus={focus}
         />
@@ -256,6 +324,7 @@ export const AssistantWorkspace: React.FC<{
         <AssistantCopilotPanel
           chatbotId={chatbotId}
           context={{ screen: "workspace" }}
+          request={copilotRequest}
           onTryIt={question => {
             if (askTest(question) && !wide) setTab("test");
           }}
@@ -316,7 +385,11 @@ export const AssistantWorkspace: React.FC<{
             ))}
           </div>
         )}
-        <WorkingIndicator chatbotId={chatbotId} />
+        {book.enabled ? (
+          <BookWorking chatbotId={chatbotId} onOpenSources={() => openForm("knowledge")} />
+        ) : (
+          <WorkingIndicator chatbotId={chatbotId} />
+        )}
         <div className="ally-ws__head-actions">
           {live && (
             <Button

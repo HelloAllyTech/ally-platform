@@ -10,11 +10,43 @@ const state = vi.hoisted(() => ({
   undo: (() => ({ unwrap: async () => ({}) })) as unknown as (...a: unknown[]) => unknown,
 }));
 const undoSpy = vi.hoisted(() => ({ calls: [] as unknown[] }));
+const kb = vi.hoisted(() => ({
+  enabled: false,
+  loading: false,
+  requests: [] as unknown[],
+}));
 
 vi.mock("react-redux", () => ({ useSelector: () => 7 }));
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg /> }));
 vi.mock("@components/assistant-copilot", () => ({
-  AssistantCopilotPanel: () => <textarea aria-label="copilot message" />,
+  AssistantCopilotPanel: ({ request }: { request?: unknown }) => {
+    if (request) kb.requests.push(request);
+    return <textarea aria-label="copilot message" />;
+  },
+}));
+vi.mock("@components/knowledge-book", () => ({
+  WORKING_POLL_MS: 3000,
+  isBusy: () => false,
+  useKnowledgeBookEnabled: () => ({ enabled: kb.enabled, loading: kb.loading, off: !kb.enabled }),
+  copilotRequestFor: (chunk: { id: string }, ask: string) => ({
+    id: `${chunk.id}:${ask}`,
+    message: "m",
+    context: { screen: "knowledge", passageId: chunk.id, ask },
+  }),
+  KnowledgeBook: ({
+    onAskCopilot,
+  }: {
+    onAskCopilot?: (chunk: { id: string }, ask: string) => void;
+  }) => (
+    <div data-testid="knowledge-book">
+      {onAskCopilot && (
+        <button type="button" onClick={() => onAskCopilot({ id: "p-1" }, "misplaced")}>
+          Doesn’t belong here
+        </button>
+      )}
+    </div>
+  ),
+  WorkingIndicator: () => <p>Organising into chapters</p>,
 }));
 vi.mock("@api", () => {
   const field = (name: string, value: unknown, group = "personality") => ({
@@ -65,6 +97,7 @@ vi.mock("@api", () => {
         return { unwrap: async () => ({}) };
       },
     ],
+    useGetBookSourcesQuery: () => ({ data: { sources: [] } }),
     useGetChatbotDocumentsQuery: () => ({
       data: [{ id: "d", title: "Handbook.pdf", status: "processing", archived: false }],
     }),
@@ -76,6 +109,9 @@ beforeEach(() => {
   media.matches = true;
   state.history = [];
   undoSpy.calls = [];
+  kb.enabled = false;
+  kb.loading = false;
+  kb.requests = [];
   window.localStorage.clear();
   vi.stubGlobal(
     "matchMedia",
@@ -181,6 +217,48 @@ describe("AssistantWorkspace (book plan P6)", () => {
     expect(screen.getByRole("button", { name: "Greeting updated" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(undoSpy.calls).toEqual([{ chatbotId: "bot", eventId: "e9" }]);
+  });
+});
+
+describe("AssistantWorkspace with the knowledge book (P3 in P6)", () => {
+  const openForm = () => fireEvent.click(screen.getByTestId("open-form"));
+
+  it("without the book: the caller's sources list in the knowledge slot and the old indicator", () => {
+    show();
+    openForm();
+    const slot = screen.getByTestId("workspace-knowledge-slot");
+    expect(slot.textContent).toBe("sources");
+    expect(screen.queryByTestId("workspace-book-working")).toBeNull();
+  });
+
+  it("with the book on: the book replaces the sources list and the header uses its steps", () => {
+    kb.enabled = true;
+    show();
+    openForm();
+    const slot = screen.getByTestId("workspace-knowledge-slot");
+    expect(slot.querySelector("[data-testid=knowledge-book]")).toBeTruthy();
+    expect(slot.textContent).not.toContain("sources");
+    expect(screen.getByTestId("workspace-book-working").textContent).toContain(
+      "Organising into chapters",
+    );
+    expect(screen.queryByText(/Reading Handbook\.pdf/)).toBeNull();
+  });
+
+  it("while the flag is not known yet: neither the book nor the old list flashes", () => {
+    kb.loading = true;
+    show();
+    openForm();
+    expect(screen.queryByTestId("workspace-knowledge-slot")).toBeNull();
+  });
+
+  it("a passage's Doesn’t belong here hands the copilot the passage", () => {
+    kb.enabled = true;
+    show();
+    openForm();
+    fireEvent.click(screen.getByRole("button", { name: "Doesn’t belong here" }));
+    expect(kb.requests.at(-1)).toMatchObject({
+      context: { screen: "knowledge", passageId: "p-1", ask: "misplaced" },
+    });
   });
 });
 

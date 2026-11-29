@@ -197,7 +197,7 @@ describe("ChunkRow", () => {
     unmount();
     renderRow({ onAskCopilot });
     fireEvent.click(screen.getByRole("button", { name: /doesn.t belong here/i }));
-    expect(onAskCopilot).toHaveBeenCalledWith(expect.objectContaining({ id: "ck-1" }));
+    expect(onAskCopilot).toHaveBeenCalledWith(expect.objectContaining({ id: "ck-1" }), "misplaced");
   });
 
   it("on a phone says 'Ask the copilot to fix this' instead", () => {

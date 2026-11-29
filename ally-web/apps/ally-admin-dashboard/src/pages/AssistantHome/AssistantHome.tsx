@@ -10,10 +10,13 @@ import {
 } from "@api";
 import { HomeCopilotPanel } from "@components/assistant-workspace";
 import { Button } from "@components/button";
+import { copilotRequestFor } from "@components/knowledge-book";
+import type { AskCopilot } from "@components/knowledge-book";
 import { ButtonVariant } from "@components/types";
 import { Toast } from "@components/v2";
 import { ROUTES } from "@constants";
 import { Chatbot, ChatbotStatus } from "@types";
+import type { AssistantCopilotRequest } from "@types";
 
 import { chatbotAccess } from "./access";
 import { ChangePanel } from "./ChangePanel";
@@ -114,6 +117,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         : null;
   const [panel, setPanel] = useState<Panel>(fromUrl.tryIt && !readOnly ? "try" : null);
   const [tryQuestion, setTryQuestion] = useState<string | undefined>();
+  const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
 
   // The page's one save status and "Changed · Undo" toast, fed by every field.
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -203,6 +207,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     setTryQuestion(question);
     setPanel("try");
   };
+  // The knowledge book's passage actions open the saved copilot with the passage attached.
+  const askCopilot: AskCopilot | undefined =
+    copilotOn && canEdit
+      ? (chunk, ask) => {
+          setCopilotRequest(copilotRequestFor(chunk, ask));
+          setPanel("change");
+        }
+      : undefined;
   const props = {
     bot,
     home: home.data,
@@ -210,6 +222,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     canManage,
     go,
     tryIt: readOnly ? undefined : tryIt,
+    askCopilot,
   };
 
   const panelLabel =
@@ -227,6 +240,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       canEdit={canEdit}
       live={bot.status === ChatbotStatus.LIVE}
       screen={section}
+      request={copilotRequest}
       onTryIt={question => tryIt(question)}
       onChanged={() => {
         void refetch();

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { useGetBookChaptersQuery, useGetBookSourcesQuery } from "@api";
-import type { BookChunk } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
@@ -17,6 +16,8 @@ import { WorkingIndicator } from "./WorkingIndicator";
 import { Group } from "../../pages/AssistantHome/fields";
 import { HelpToggle } from "../../pages/AssistantHome/ui/Help";
 import { ListSkeleton } from "../../pages/AssistantHome/ui/List";
+
+import type { AskCopilot } from "./askCopilot";
 
 import "./knowledgeBook.css";
 
@@ -38,7 +39,7 @@ export const KnowledgeBook: React.FC<{
   botId: string;
   /** Editors and Authors change knowledge; everyone else reads. */
   canEdit: boolean;
-  onAskCopilot?: (chunk: BookChunk) => void;
+  onAskCopilot?: AskCopilot;
 }> = ({ botId, canEdit, onAskCopilot }) => {
   const phone = useMedia(PHONE_QUERY);
   const editing = canEdit && !phone;

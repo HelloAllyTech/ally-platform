@@ -16,6 +16,9 @@ export const book = {
   chunks: { data: undefined as unknown, isLoading: false, isError: false, refetch: vi.fn() },
   search: { data: undefined as unknown, isFetching: false, isError: false, refetch: vi.fn() },
   changes: { data: undefined as unknown, isLoading: false, isError: false },
+  chatbot: { data: undefined as unknown, isLoading: false, isError: false },
+  /** How many times a component read the chapters. */
+  chapterReads: 0,
   searchArgs: [] as unknown[],
   calls: [] as Array<{ name: string; arg: unknown }>,
   /** What each mutation answers: a value, or an Error-like to reject with. */
@@ -32,6 +35,8 @@ export const book = {
     this.chunks = { data: undefined, isLoading: false, isError: false, refetch: vi.fn() };
     this.search = { data: undefined, isFetching: false, isError: false, refetch: vi.fn() };
     this.changes = { data: undefined, isLoading: false, isError: false };
+    this.chatbot = { data: undefined, isLoading: false, isError: false };
+    this.chapterReads = 0;
     this.searchArgs = [];
     this.calls = [];
     this.answers = {};
@@ -56,7 +61,11 @@ const mutation = (name: string) => () =>
 export const rejects = (error: unknown) => ({ __reject: true, error });
 
 export const apiMock = () => ({
-  useGetBookChaptersQuery: () => book.chapters,
+  useGetChatbotQuery: () => book.chatbot,
+  useGetBookChaptersQuery: () => {
+    book.chapterReads += 1;
+    return book.chapters;
+  },
   useGetBookSourcesQuery: () => book.sources,
   useGetBookChapterChunksQuery: () => book.chunks,
   useSearchBookQuery: (arg: unknown, options?: { skip?: boolean }) => {

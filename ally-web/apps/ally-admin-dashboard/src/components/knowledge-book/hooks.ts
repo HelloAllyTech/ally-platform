@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useState } from "react";
 
-import { useGetBookChaptersQuery } from "@api";
+import { useGetChatbotQuery } from "@api";
 
 /** The HTTP status of an RTK Query error, if it has one. */
 export const errorStatus = (error: unknown): number | undefined => {
@@ -18,18 +18,18 @@ export const errorMessage = (error: unknown): string | undefined => {
 };
 
 /**
- * Is the knowledge book on for this assistant? ally-be answers every book route 404 until the
- * assistant has the `knowledge_book` flag, so the chapters read is the answer: a result means on,
- * a 404 means off. Anything else (a network error, a server error) is "not confirmed", and the
- * caller keeps showing the knowledge screens it already had. This is the one place to switch to a
- * flag on the assistant itself if ally-be ever sends one.
+ * Is the knowledge book on for this assistant? ally-be says so on the assistant itself
+ * (`knowledgeBook` on the chatbot summary), so the answer comes with the read every assistant
+ * screen already makes: no probe of the book routes and no flash of the old screens. `off` is a
+ * confirmed "no"; while the assistant is loading, or if its read failed, neither is set and the
+ * caller keeps the knowledge screens it already had.
  */
 export const useKnowledgeBookEnabled = (
   botId: string,
 ): { enabled: boolean; loading: boolean; off: boolean } => {
-  const query = useGetBookChaptersQuery(botId, { skip: !botId });
-  const off = errorStatus(query.error) === 404;
-  return { enabled: Boolean(query.data) && !off, loading: query.isLoading, off };
+  const query = useGetChatbotQuery(botId, { skip: !botId });
+  const enabled = query.data?.knowledgeBook === true;
+  return { enabled, loading: query.isLoading, off: Boolean(query.data) && !enabled };
 };
 
 /** True while the media query matches (a phone, a reduced-motion setting). */

@@ -125,6 +125,8 @@ export interface Chatbot {
   setupDraftId?: string | null;
   /** When it was removed: an archived assistant is read-only. */
   archivedAt?: string | null;
+  /** Book plan P3: the knowledge book is on for this assistant. Absent from an older ally-be. */
+  knowledgeBook?: boolean;
   createdAt: string;
   updatedAt: string;
 }

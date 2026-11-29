@@ -7,6 +7,8 @@ import { ButtonVariant } from "@components/types";
 import { sourceName, sourceState, workingOf } from "./bookState";
 import { BOOK, fill } from "./copy";
 
+import "./knowledgeBook.css";
+
 /**
  * The "Working" indicator and the "Ready" notice (K1, K3, X6). While a source is being read it
  * shows the plain step ("Reading the handbook", "Organising into chapters", "Getting it ready to

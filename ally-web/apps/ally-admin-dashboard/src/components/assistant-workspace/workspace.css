@@ -66,6 +66,12 @@
   gap: 6px;
   margin: 0;
 }
+/* The knowledge book's indicator (P3) in the header: the same words, a slimmer box. */
+.ally-ws__head .ally-kb__working,
+.ally-ws__head .ally-kb__ready {
+  padding: 4px 10px;
+  align-items: center;
+}
 .ally-ws__working-dot {
   width: 8px;
   height: 8px;

@@ -1,11 +1,13 @@
 import React, { useId, useState } from "react";
 
-import type { BookChapter, BookChapters, BookChunk } from "@api";
+import type { BookChapter, BookChapters } from "@api";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkList } from "./ChunkList";
 import { BOOK, fill, plural } from "./copy";
 import { HelpTip } from "./HelpTip";
+
+import type { AskCopilot } from "./askCopilot";
 
 /**
  * One chapter (K1): its title, what it covers, its count and state, as a disclosure that opens its
@@ -19,7 +21,7 @@ const ChapterRow: React.FC<{
   open: boolean;
   canEdit: boolean;
   onToggle: () => void;
-  onAskCopilot?: (chunk: BookChunk) => void;
+  onAskCopilot?: AskCopilot;
 }> = ({ botId, chapter, isNew, open, canEdit, onToggle, onAskCopilot }) => {
   const panel = useId();
   // One line under the title: what it covers, where it is shared from, what is waiting.
@@ -95,7 +97,7 @@ export const ChapterTree: React.FC<{
   newIds: ReadonlySet<string>;
   seen: ReadonlySet<string>;
   onSeen: (id: string) => void;
-  onAskCopilot?: (chunk: BookChunk) => void;
+  onAskCopilot?: AskCopilot;
 }> = ({ botId, book, canEdit, newIds, seen, onSeen, onAskCopilot }) => {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const own = book.chapters.filter(c => !c.readOnly);

@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { Segmented } from "@components/v2";
+import type { AssistantCopilotRequest } from "@types";
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
@@ -22,8 +23,14 @@ export const HomeCopilotPanel: React.FC<{
   onTryIt?: (question: string) => void;
   onChanged: () => void;
   header?: React.ReactNode;
-}> = ({ chatbotId, canEdit, live, screen, onTryIt, onChanged, header }) => {
+  /** A message another section hands to the copilot (the knowledge book's passage actions). */
+  request?: AssistantCopilotRequest | null;
+}> = ({ chatbotId, canEdit, live, screen, onTryIt, onChanged, header, request }) => {
   const [tab, setTab] = useState<"copilot" | "history">("copilot");
+  // A handed-over request brings the copilot tab forward.
+  useEffect(() => {
+    if (request) setTab("copilot");
+  }, [request]);
   return (
     <div className="ally-v2 ally-ws__home" data-testid="home-copilot-panel">
       {header}
@@ -40,6 +47,7 @@ export const HomeCopilotPanel: React.FC<{
         <AssistantCopilotPanel
           chatbotId={chatbotId}
           context={{ screen }}
+          request={request}
           onTryIt={onTryIt}
           onConfigChanged={onChanged}
         />

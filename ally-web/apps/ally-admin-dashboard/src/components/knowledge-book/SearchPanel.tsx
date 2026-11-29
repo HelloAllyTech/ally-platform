@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useState } from "react";
 
 import { useSearchBookQuery } from "@api";
-import type { BookChapter, BookChunk, BookSearchHit, BookSearchStatus, BookSource } from "@api";
+import type { BookChapter, BookSearchHit, BookSearchStatus, BookSource } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
@@ -9,6 +9,8 @@ import { sourceName } from "./bookState";
 import { ChunkRow } from "./ChunkRow";
 import { BOOK, fill } from "./copy";
 import { ListSkeleton } from "../../pages/AssistantHome/ui/List";
+
+import type { AskCopilot } from "./askCopilot";
 
 /**
  * Search the book by words and meaning (K7). One box, filters for chapter, source and status. It
@@ -22,7 +24,7 @@ export const SearchPanel: React.FC<{
   chapters: BookChapter[];
   sources: BookSource[];
   canEdit: boolean;
-  onAskCopilot?: (chunk: BookChunk) => void;
+  onAskCopilot?: AskCopilot;
   /** Tells the screen whether a search is showing, so it can hold the chapter map back. */
   onActive?: (active: boolean) => void;
 }> = ({ botId, chapters, sources, canEdit, onAskCopilot, onActive }) => {

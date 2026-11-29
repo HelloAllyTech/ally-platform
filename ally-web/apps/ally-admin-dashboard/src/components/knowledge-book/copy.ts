@@ -163,10 +163,18 @@ export const BOOK = {
     doesntBelongLabel: "Doesn’t belong here: {text}",
     // COPY: needs approval
     doesntBelongHelp:
-      "Opens the copilot with this passage attached. Tell it what’s wrong and it asks the system to regroup. It’s a hint, not a guarantee.",
+      "Opens the copilot with this passage attached. It reads the passage and tells you where it belongs.",
     askCopilot: "Ask the copilot to fix this",
     askCopilotLabel: "Ask the copilot to fix this: {text}",
     shownFrom: "From {name}",
+  },
+
+  // The message a passage action sends to the copilot (K4). No passage text: see askCopilot.ts.
+  copilotAsk: {
+    // COPY: needs approval
+    fix: "Please help me fix a passage in the knowledge book.",
+    // COPY: needs approval
+    misplaced: "A passage in the knowledge book doesn’t belong where it is. Where should it go?",
   },
 
   // Bulk delete (K6).

@@ -9,7 +9,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 let bookOn = false;
 vi.mock("@components/knowledge-book", () => ({
-  KnowledgeBook: () => <div data-testid="knowledge-book">book</div>,
+  KnowledgeBook: ({ onAskCopilot }: { onAskCopilot?: unknown }) => (
+    <div data-testid="knowledge-book" data-ask={onAskCopilot ? "yes" : "no"}>
+      book
+    </div>
+  ),
   useKnowledgeBookEnabled: () => ({ enabled: bookOn, loading: false, off: !bookOn }),
 }));
 vi.mock("@api", () => ({
@@ -59,5 +63,14 @@ describe("What it knows with the knowledge book", () => {
     expect(screen.getByTestId("legacy-pages")).toBeInTheDocument();
     expect(screen.getByTestId("knows-notes")).toBeInTheDocument();
     expect(screen.getByTestId("unanswered")).toBeInTheDocument();
+  });
+
+  it("hands the copilot wire to the book only when the home gives one", () => {
+    bookOn = true;
+    const { unmount } = render(<KnowsSection {...props} />);
+    expect(screen.getByTestId("knowledge-book")).toHaveAttribute("data-ask", "no");
+    unmount();
+    render(<KnowsSection {...props} askCopilot={vi.fn()} />);
+    expect(screen.getByTestId("knowledge-book")).toHaveAttribute("data-ask", "yes");
   });
 });

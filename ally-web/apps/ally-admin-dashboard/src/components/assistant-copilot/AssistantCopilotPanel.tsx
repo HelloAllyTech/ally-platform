@@ -25,6 +25,7 @@ import {
   AssistantCopilotContext,
   AssistantCopilotFeedItem,
   AssistantCopilotOpenStep,
+  AssistantCopilotRequest,
   AssistantCopilotThread,
 } from "@types";
 
@@ -42,6 +43,11 @@ export interface AssistantCopilotPanelProps {
   onConfigChanged?: () => void;
   /** Shown instead of the panel when the copilot is switched off (the browser-only Copilot). */
   fallback?: React.ReactNode;
+  /**
+   * A message another screen hands over (the knowledge book's passage actions). Sent once per
+   * `id`, after any reply in flight, with its context over the panel's own.
+   */
+  request?: AssistantCopilotRequest | null;
 }
 
 const show = (value: unknown): string => {
@@ -179,7 +185,7 @@ export const AssistantCopilotPanel: React.FC<AssistantCopilotPanelProps> = props
 
 const AssistantCopilotThreadView: React.FC<
   AssistantCopilotPanelProps & { thread: AssistantCopilotThread; refetch: () => unknown }
-> = ({ chatbotId, context, onTryIt, onOpenStep, onConfigChanged, thread, refetch }) => {
+> = ({ chatbotId, context, onTryIt, onOpenStep, onConfigChanged, request, thread, refetch }) => {
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
@@ -221,6 +227,15 @@ const AssistantCopilotThreadView: React.FC<
     (text: string) => void stream.send(text, { context }),
     [stream, context],
   );
+
+  // A handed-over request goes out once, when nothing else is streaming. A read-only member never
+  // gets one (the knowledge book offers the actions only to those who can build).
+  const sentRequest = useRef<string | null>(null);
+  useEffect(() => {
+    if (!request || sentRequest.current === request.id || thread.readOnly || isStreaming) return;
+    sentRequest.current = request.id;
+    void stream.send(request.message, { context: { ...context, ...request.context } });
+  }, [request, thread.readOnly, isStreaming, stream, context]);
 
   const answer = useCallback(
     async (payload: AgentAnswerPayload) =>
