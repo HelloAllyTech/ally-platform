@@ -4125,6 +4125,29 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'assistant_copilot_catch_up',
   },
+  {
+    id: 'assistant-copilot-interview-turn',
+    task: LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "An Author or Editor answers a question in a new assistant's first-time interview (book plan P5), or resumes it",
+    detail:
+      'The copilot turn (same runner, tools and model as assistant-copilot-turn) while an interview ' +
+      'runs on the assistant: the system prompt gains the assistant_copilot_interview prompt and ' +
+      'every turn carries an <interview> block built in code from the saved settings (stage, next ' +
+      'topic, what is known; list in src/assistant-copilot/config/interview.config.ts). Questions ' +
+      'are checked in code before they reach the author (no repeat of an answered essential, ' +
+      'essentials first, a per-stage question limit). The first question of a scratch interview ' +
+      "is written by code, with no model call. The first-win questions (B10) reuse ally-ai's " +
+      'checkup question writer, its own row. Metered like any copilot turn.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'resolved',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
+    promptOverride: 'assistant_copilot_system',
+    configPath: 'assistantCopilot.model',
+  },
 ];
 
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [

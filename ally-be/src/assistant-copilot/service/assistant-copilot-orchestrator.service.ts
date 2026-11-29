@@ -72,6 +72,15 @@ import {
 } from './assistant-copilot-tools.service';
 import { AssistantCopilotMeteringService } from './assistant-copilot-metering.service';
 import { ConfigRegistryService } from './config-registry.service';
+import {
+  AssistantCopilotInterviewService,
+  InterviewTurnInput,
+} from './assistant-copilot-interview.service';
+import {
+  claimsInterviewReady,
+  questionProblem,
+  renderInterviewBlock,
+} from '../util/interview-state.util';
 
 /** One message from the panel. */
 export interface CopilotTurnInput {
@@ -88,7 +97,17 @@ export interface CopilotTurnInput {
     passageId?: string;
     ask?: 'fix' | 'misplaced';
   };
+  /** Book plan P5: an interview step (skip, change an earlier answer, resume), applied first. */
+  interview?: InterviewTurnInput;
 }
+
+/** The interview's instructions when the Skills Store row is unavailable (book plan P5). */
+export const FALLBACK_INTERVIEW_PROMPT =
+  'You are running the first-time interview for a new assistant. Follow the <interview> block on ' +
+  'each turn: ask exactly one question with ask_author about the NEXT topic (pass its id as ' +
+  'topic), save each answer straight away with change_setting, cite values already set, and use ' +
+  'mark_answered when the author keeps one. Never say the assistant is ready to try unless the ' +
+  'block says formUnlocked="true".';
 
 /**
  * The voice guide (C3), in code so a dashboard edit to the prompt cannot drop it. The prompt row
@@ -181,6 +200,7 @@ export class AssistantCopilotOrchestratorService {
     private readonly llmCompletion: LlmCompletionService,
     private readonly prompts: PromptSharedService,
     @Optional() private readonly turnSettings?: AgentTurnSettingsService,
+    @Optional() private readonly interview?: AssistantCopilotInterviewService,
   ) {}
 
   /** The kill switch and the per-agent validated-turns key, read per turn. */
@@ -202,6 +222,19 @@ export class AssistantCopilotOrchestratorService {
       return;
     }
     const reader = await this.access.assertMember(chatbotId, userId);
+    // P5: an interview step is kept before anything can refuse the turn (a skip survives a
+    // credits refusal or a model failure).
+    let interviewActive = false;
+    if (this.interview) {
+      try {
+        await this.interview.applyTurnInput(chatbotId, userId, input.interview);
+        interviewActive = await this.interview.active(chatbotId, userId);
+      } catch (error) {
+        this.logger.warn(
+          `Copilot ${chatbotId}: interview step not applied: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
     const session = await this.sessions.ensure(chatbotId, userId);
     const creatorUserId = reader.chatbot.createdBy ?? null;
     const text = String(input.message ?? '').slice(
@@ -287,6 +320,7 @@ export class AssistantCopilotOrchestratorService {
       creatorUserId,
       messageId: assistantRow.id,
       sideCalls: 0,
+      interview: interviewActive,
     };
     const turn: CopilotTurnState = {
       ...createValidatedTurnState(),
@@ -296,12 +330,18 @@ export class AssistantCopilotOrchestratorService {
       openSteps: [],
       receipt: null,
     };
-    const system = await this.systemBlocks();
+    const system = await this.systemBlocks(interviewActive);
     const messages: any[] = [
       ...(await this.replay(session, history, ctx)),
       {
         role: 'user',
-        content: await this.liveUserTurn(chatbotId, userId, userContent, input),
+        content: await this.liveUserTurn(
+          chatbotId,
+          userId,
+          userContent,
+          input,
+          interviewActive,
+        ),
       },
     ];
 
@@ -367,7 +407,7 @@ export class AssistantCopilotOrchestratorService {
           model,
           system,
           messages,
-          tools: () => this.tools.definitions(),
+          tools: () => this.tools.definitions(ctx),
           maxIterations: ASSISTANT_COPILOT_LIMITS.maxToolIterations,
           maxTokens: ASSISTANT_COPILOT_LIMITS.maxTokens,
           maxRetries: ASSISTANT_COPILOT_LIMITS.maxRetries,
@@ -381,8 +421,12 @@ export class AssistantCopilotOrchestratorService {
           stateMoved: () =>
             changed().length > 0 || turn.confirmations.length > 0,
           claimsChange: claimsAssistantChange,
-          extraProblems: async (ending) =>
-            assistantCopilotVoiceProblems(ending),
+          extraProblems: async (ending) => [
+            ...assistantCopilotVoiceProblems(ending),
+            ...(interviewActive
+              ? await this.interviewProblems(chatbotId, userId, ending)
+              : []),
+          ],
           execute: (name, toolInput) =>
             this.tools.execute(name, toolInput, ctx),
           describeAttempt: describeAssistantCopilotAttempt,
@@ -409,8 +453,12 @@ export class AssistantCopilotOrchestratorService {
               provider: providerName,
               model,
               usage,
-              taskId: ASSISTANT_COPILOT_AI_TASKS.TURN,
-              llmTask: LlmTask.ASSISTANT_COPILOT_TURN,
+              taskId: interviewActive
+                ? ASSISTANT_COPILOT_AI_TASKS.INTERVIEW_TURN
+                : ASSISTANT_COPILOT_AI_TASKS.TURN,
+              llmTask: interviewActive
+                ? LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN
+                : LlmTask.ASSISTANT_COPILOT_TURN,
             });
           },
           checkpoint,
@@ -498,11 +546,19 @@ export class AssistantCopilotOrchestratorService {
     return { provider: resolved, model };
   }
 
-  private async systemBlocks(): Promise<AgentSystemBlock[]> {
-    const prompt =
+  private async systemBlocks(interview = false): Promise<AgentSystemBlock[]> {
+    const base =
       (await this.prompts
         .getPromptByCode(ASSISTANT_COPILOT_PROMPTS.SYSTEM)
         .catch(() => null)) ?? FALLBACK_SYSTEM_PROMPT;
+    // P5: while the first-time interview runs, its own instructions follow the copilot's.
+    const prompt = interview
+      ? `${base}\n\n${
+          (await this.prompts
+            .getPromptByCode(ASSISTANT_COPILOT_PROMPTS.INTERVIEW)
+            .catch(() => null)) ?? FALLBACK_INTERVIEW_PROMPT
+        }`
+      : base;
     const protocol = renderTurnProtocol(
       ASSISTANT_COPILOT_TURN_VOCABULARY,
       ASSISTANT_COPILOT_TURN_RULES,
@@ -521,6 +577,7 @@ export class AssistantCopilotOrchestratorService {
     userId: number,
     userContent: string,
     input: CopilotTurnInput,
+    interview = false,
   ): Promise<string> {
     const parts: string[] = [];
     try {
@@ -549,8 +606,62 @@ export class AssistantCopilotOrchestratorService {
       parts.push(`<where${attrs} />`);
       if (where.passageId) parts.push(PASSAGE_HINT);
     }
+    if (interview && this.interview) {
+      try {
+        const { state, values } = await this.interview.snapshot(
+          chatbotId,
+          userId,
+        );
+        parts.push(renderInterviewBlock(state, values));
+      } catch {
+        parts.push('<interview>state unavailable this turn</interview>');
+      }
+    }
     parts.push('', userContent);
     return parts.join('\n');
+  }
+
+  /**
+   * The interview's checks on a reply (book plan P5), against the state as it is now (an answer
+   * saved earlier in the turn moves NEXT): a question must name an allowed topic, and the reply
+   * must not say the assistant is ready to try while the form is still locked (the Builder
+   * interview's premature-ready gap, decided in code, never by the model's say-so).
+   */
+  private async interviewProblems(
+    chatbotId: string,
+    userId: number,
+    ending: { name: string; input: Record<string, any>; message: string },
+  ) {
+    if (!this.interview) return [];
+    try {
+      const { state } = await this.interview.snapshot(chatbotId, userId);
+      const problems: { key: string; toModel: string; toUser: string }[] = [];
+      if (ending.name === ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool) {
+        const problem = questionProblem(state, ending.input?.topic);
+        if (problem) {
+          problems.push({
+            key: `interview_question:${String(ending.input?.topic ?? '')}`,
+            toModel: problem,
+            toUser: 'The copilot asked something out of turn in the interview.',
+          });
+        }
+      }
+      const said = `${ending.message ?? ''} ${ending.input?.prompt ?? ''}`;
+      if (!state.unlocked && claimsInterviewReady(said)) {
+        problems.push({
+          key: 'interview_claims_ready',
+          toModel:
+            'The assistant is not ready to try yet: the form and preview open once the ' +
+            `${state.essentialsTotal} essentials are in (${state.essentialsDone} done). Do not ` +
+            'say it is ready; ask the next question.',
+          toUser:
+            'The copilot said the assistant was ready before the essentials were in.',
+        });
+      }
+      return problems;
+    } catch {
+      return [];
+    }
   }
 
   private async replay(

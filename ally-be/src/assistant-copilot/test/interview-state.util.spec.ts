@@ -1,0 +1,276 @@
+import {
+  INTERVIEW_LIMITS,
+  INTERVIEW_TOPICS,
+  essentialTopics,
+} from '../config/interview.config';
+import {
+  computeInterviewState,
+  emptyInterviewMeta,
+  InterviewMeta,
+  isFilled,
+  readInterviewMeta,
+  renderInterviewBlock,
+} from '../util/interview-state.util';
+
+const blank = {
+  name: 'Your new Ally Chatbot 2911261',
+  purposeNote: '',
+  purpose: null,
+  audience: '',
+  languages: ['en'],
+  tone: 'warm',
+  introduction: '',
+};
+
+const scratch = (patch: Partial<InterviewMeta> = {}): InterviewMeta => ({
+  ...emptyInterviewMeta('scratch', new Date('2026-11-29T00:00:00Z')),
+  ...patch,
+});
+
+describe('interview config', () => {
+  it('has the five essentials of story B3, in order, and every topic id is unique', () => {
+    expect(essentialTopics().map((t) => t.id)).toEqual([
+      'purpose',
+      'audience',
+      'name',
+      'language',
+      'knowledge',
+    ]);
+    const ids = INTERVIEW_TOPICS.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('only the knowledge essential can be put off ("add later")', () => {
+    expect(
+      INTERVIEW_TOPICS.filter((t) => t.dontKnow === 'later').map((t) => t.id),
+    ).toEqual(['knowledge']);
+    expect(
+      INTERVIEW_TOPICS.filter((t) => t.stage === 'deeper').every(
+        (t) => t.dontKnow === 'todo',
+      ),
+    ).toBe(true);
+  });
+});
+
+describe('isFilled', () => {
+  it('treats empty text, placeholders and the default name as not filled', () => {
+    expect(isFilled('name', '')).toBe(false);
+    expect(isFilled('name', 'unchanged')).toBe(false);
+    expect(isFilled('name', 'Your assistant')).toBe(false);
+    expect(isFilled('name', 'Your new Ally Chatbot 2911261')).toBe(false);
+    expect(isFilled('name', 'Sunrise Helper')).toBe(true);
+    expect(isFilled('languages', [])).toBe(false);
+    expect(isFilled('languages', ['hi'])).toBe(true);
+  });
+});
+
+describe('computeInterviewState', () => {
+  it('no interview started: nothing is locked (an existing assistant)', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: null,
+    });
+    expect(state.started).toBe(false);
+    expect(state.unlocked).toBe(true);
+    expect(state.next).toBeNull();
+  });
+
+  it('a new scratch interview starts at the first essential, locked', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch(),
+    });
+    expect(state.stage).toBe('essentials');
+    expect(state.unlocked).toBe(false);
+    expect(state.essentialsDone).toBe(0);
+    expect(state.next).toMatchObject({
+      id: 'purpose',
+      position: 1,
+      total: 5,
+      answerStyle: 'typed',
+    });
+  });
+
+  it('the default English is not an answer until confirmed; confirming it counts', () => {
+    const values = {
+      ...blank,
+      purposeNote: 'Helps volunteers',
+      audience: 'Volunteers',
+      name: 'Shift Buddy',
+    };
+    const before = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: scratch(),
+    });
+    expect(before.next).toMatchObject({
+      id: 'language',
+      position: 4,
+      hasDefault: true,
+    });
+    expect(before.next?.current).toEqual(['en']);
+    const after = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: scratch({ covered: ['language'] }),
+    });
+    expect(after.next).toMatchObject({ id: 'knowledge', position: 5 });
+  });
+
+  it('unlocks when the five essentials are in; "add later" counts for knowledge', () => {
+    const values = { ...blank, purposeNote: 'x', audience: 'y', name: 'Z' };
+    const state = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: scratch({ covered: ['language'], later: ['knowledge'] }),
+    });
+    expect(state.essentialsDone).toBe(5);
+    expect(state.unlocked).toBe(true);
+    expect(state.unlockReason).toBe('essentials');
+    expect(state.stage).toBe('deeper');
+    expect(state.next).toMatchObject({ id: 'tone', stage: 'deeper' });
+    expect(state.todo).toEqual([
+      { id: 'knowledge', label: 'Something it knows' },
+    ]);
+    expect(state.canFinish).toBe(true);
+  });
+
+  it('a form edit that empties an essential sends the interview back, but never relocks', () => {
+    const meta = scratch({
+      covered: ['language'],
+      unlockedAt: '2026-11-29T01:00:00Z',
+      unlockReason: 'essentials',
+    });
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: '', audience: 'y', name: 'Z' },
+      hasSources: true,
+      meta,
+    });
+    expect(state.stage).toBe('essentials');
+    expect(state.next?.id).toBe('purpose');
+    expect(state.unlocked).toBe(true);
+  });
+
+  it('revisit asks an answered topic again, citing its value', () => {
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: 'x', audience: 'Volunteers', name: 'Z' },
+      hasSources: true,
+      meta: scratch({ covered: ['language'], revisit: 'audience' }),
+    });
+    expect(state.next).toMatchObject({
+      id: 'audience',
+      revisit: true,
+      current: 'Volunteers',
+    });
+  });
+
+  it('skipped deeper topics go to the to-do list and are not asked', () => {
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: 'x', audience: 'y', name: 'Z' },
+      hasSources: true,
+      meta: scratch({ covered: ['language'], skipped: ['tone'] }),
+    });
+    expect(state.next?.id).toBe('answerMode');
+    expect(state.todo).toEqual([{ id: 'tone', label: 'Tone' }]);
+  });
+
+  it('stops asking at the stage limit, and says so', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch({
+        asked: {
+          essentials: INTERVIEW_LIMITS.essentials.maxQuestions,
+          deeper: 0,
+        },
+      }),
+    });
+    expect(state.next).toBeNull();
+    expect(state.limitReached).toBe(true);
+    expect(renderInterviewBlock(state, blank)).toContain('question limit');
+  });
+
+  it('a template start unlocks at once and asks only the open template questions first', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: {
+        ...emptyInterviewMeta('template'),
+        unlockReason: 'template',
+        unlockedAt: 'x',
+      },
+      templateQuestions: [
+        {
+          key: 'helpline',
+          ask: 'Your helpline number?',
+          kind: 'phone',
+          answered: true,
+        },
+        {
+          key: 'hours',
+          ask: 'When are you open?',
+          kind: 'text',
+          answered: false,
+        },
+      ],
+    });
+    expect(state.unlocked).toBe(true);
+    expect(state.unlockReason).toBe('template');
+    expect(state.templateQuestions.map((q) => q.done)).toEqual([true, false]);
+    // Essentials still missing come first, even on a template start.
+    expect(state.next?.id).toBe('purpose');
+  });
+
+  it('emergency exit is reported as such', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch({ unlockedAt: 'x', unlockReason: 'credits' }),
+    });
+    expect(state.unlocked).toBe(true);
+    expect(state.emergency).toBe(true);
+  });
+
+  it('"Finish for now" stops the questions', () => {
+    const state = computeInterviewState({
+      values: { ...blank, purposeNote: 'x', audience: 'y', name: 'Z' },
+      hasSources: true,
+      meta: scratch({ covered: ['language'], finishedAt: 'x' }),
+    });
+    expect(state.finished).toBe(true);
+    expect(state.next).toBeNull();
+  });
+});
+
+describe('readInterviewMeta', () => {
+  it('reads a stored record leniently, and nothing from garbage', () => {
+    expect(readInterviewMeta(null)).toBeNull();
+    expect(readInterviewMeta({ mode: 'other' })).toBeNull();
+    expect(
+      readInterviewMeta({
+        mode: 'scratch',
+        later: 'x',
+        asked: { essentials: '2' },
+      }),
+    ).toMatchObject({
+      later: [],
+      asked: { essentials: 2, deeper: 0 },
+    });
+  });
+});
+
+describe('renderInterviewBlock', () => {
+  it('tells the copilot the next topic, its style and what is known', () => {
+    const state = computeInterviewState({
+      values: blank,
+      hasSources: false,
+      meta: scratch(),
+    });
+    const block = renderInterviewBlock(state, blank);
+    expect(block).toContain('NEXT: ask about "purpose"');
+    expect(block).toContain('Essentials 1 of 5');
+    expect(block).toContain('formUnlocked="false"');
+  });
+});

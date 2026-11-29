@@ -89,6 +89,7 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/design',
     '/purpose',
     '/purposeNote',
+    '/audience',
   ],
   [BotDraftActor.OWNER]: [
     '/name',
@@ -108,6 +109,7 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/design',
     '/purpose',
     '/purposeNote',
+    '/audience',
   ],
   // Book plan P4: the assistant copilot, on behalf of an Owner or Editor, through the config
   // registry. The owner's list without `/access`: who can use the assistant is never the
@@ -129,6 +131,7 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/design',
     '/purpose',
     '/purposeNote',
+    '/audience',
   ],
   // The server itself (undo, the crawl) isn't limited to these lists.
   [BotDraftActor.SYSTEM]: [],

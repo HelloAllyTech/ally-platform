@@ -55,6 +55,8 @@ export const EDITABLE_FIELDS = [
   'design',
   'purpose',
   'purposeNote',
+  // Book plan D1: who it serves, an interview essential.
+  'audience',
 ] as const;
 export type EditableField = (typeof EDITABLE_FIELDS)[number];
 

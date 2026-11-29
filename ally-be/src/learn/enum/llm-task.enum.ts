@@ -421,6 +421,7 @@ export enum LlmTask {
   ASSISTANT_COPILOT_RESEARCHER = 'assistant_copilot_researcher',
   ASSISTANT_COPILOT_SUMMARY = 'assistant_copilot_summary',
   ASSISTANT_COPILOT_CATCH_UP = 'assistant_copilot_catch_up',
+  ASSISTANT_COPILOT_INTERVIEW_TURN = 'assistant_copilot_interview_turn',
 
   // The Ally guide (src/guide): the learner-facing course companion. One label
   // per role; every row carries metadata.guideThreadId and guideTurnId, and
