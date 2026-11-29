@@ -1,0 +1,256 @@
+import React, { useEffect, useRef, useState } from "react";
+
+import { useGetBookChaptersQuery, useGetBookSourcesQuery } from "@api";
+import type { BookChunk } from "@api";
+import { Button } from "@components/button";
+import { ButtonVariant } from "@components/types";
+
+import { AddSource } from "./AddSource";
+import { isBusy, latestSummary, newChapterIds } from "./bookState";
+import { ChapterTree } from "./ChapterTree";
+import { BOOK } from "./copy";
+import { PHONE_QUERY, PhoneContext, useMedia, useSeen } from "./hooks";
+import { SearchPanel } from "./SearchPanel";
+import { SourcesList } from "./SourcesList";
+import { UploadSummary } from "./UploadSummary";
+import { WorkingIndicator } from "./WorkingIndicator";
+import { Group } from "../../pages/AssistantHome/fields";
+import { HelpToggle } from "../../pages/AssistantHome/ui/Help";
+import { ListSkeleton } from "../../pages/AssistantHome/ui/List";
+
+import "./knowledgeBook.css";
+
+/** How often to ask for progress while a source is being read. */
+export const WORKING_POLL_MS = 3000;
+
+type View = "chapters" | "sources";
+
+/**
+ * The assistant book's knowledge screen (P3, stories K1 to K8, K12): a chapter map the system
+ * keeps, passages to read, fix and add by hand, a search box for words and meaning, and one
+ * Sources list. It renders only for an assistant with the book on (see `KnowledgeBookGate`).
+ *
+ * On a phone it is for reading and searching (D13): no editing and no Sources list, and where a
+ * copilot is wired in, "Ask the copilot to fix this" covers edits. `onAskCopilot` is that wire: it
+ * opens the copilot panel (P4) with a passage attached. Without it the actions are left out.
+ */
+export const KnowledgeBook: React.FC<{
+  botId: string;
+  /** Editors and Authors change knowledge; everyone else reads. */
+  canEdit: boolean;
+  onAskCopilot?: (chunk: BookChunk) => void;
+}> = ({ botId, canEdit, onAskCopilot }) => {
+  const phone = useMedia(PHONE_QUERY);
+  const editing = canEdit && !phone;
+  const [view, setView] = useState<View>("chapters");
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [poll, setPoll] = useState(0);
+  const chapters = useGetBookChaptersQuery(botId, { pollingInterval: poll });
+  const sources = useGetBookSourcesQuery(botId, { pollingInterval: poll });
+  const chapterSeen = useSeen("chapter", botId);
+  const summarySeen = useSeen("summary", botId);
+
+  // Ask again while something is being read, and once more when it stops, so the chapters catch up.
+  const busy = isBusy(sources.data?.sources);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    setPoll(busy ? WORKING_POLL_MS : 0);
+    if (wasBusy.current && !busy) void chapters.refetch();
+    wasBusy.current = busy;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy]);
+
+  const list = sources.data?.sources ?? [];
+  const book = chapters.data;
+  const summaryOf = latestSummary(list);
+  const summaryKey = summaryOf ? `${summaryOf.id}:${summaryOf.summary?.at ?? ""}` : "";
+
+  if (!book && chapters.isLoading) {
+    return (
+      <Group testId="knowledge-book" title={BOOK.title}>
+        <p className="ally-small" role="status">
+          {BOOK.loading}
+        </p>
+        <ListSkeleton rows={3} />
+      </Group>
+    );
+  }
+  if (!book) {
+    return (
+      <Group testId="knowledge-book" title={BOOK.title}>
+        <div className="ally-kb__state" role="alert">
+          <p className="ally-error">{BOOK.loadFailed}</p>
+          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={chapters.refetch}>
+            {BOOK.retry}
+          </Button>
+        </div>
+      </Group>
+    );
+  }
+
+  const empty = book.chapters.length === 0 && book.unfiled === 0 && list.length === 0;
+
+  return (
+    <PhoneContext.Provider value={phone}>
+      <section
+        className="ally-card ally-home__group ally-kb"
+        data-testid="knowledge-book"
+        aria-labelledby="kb-title"
+      >
+        <div className="ally-kb__head">
+          <div className="ally-home__section-title">
+            <h3 id="kb-title" className="ally-home__group-title">
+              {BOOK.title}
+            </h3>
+            <HelpToggle label={BOOK.title}>
+              <p className="ally-small">{BOOK.help}</p>
+            </HelpToggle>
+          </div>
+          {editing && !adding && (
+            <Button
+              variant={ButtonVariant.PRIMARY}
+              type="button"
+              onClick={() => {
+                setAdded(false);
+                setAdding(true);
+              }}
+            >
+              {BOOK.empty.add}
+            </Button>
+          )}
+        </div>
+        <p className="ally-field__hint ally-home__group-hint">{BOOK.subtitle}</p>
+
+        {phone && (
+          <p className="ally-note" data-testid="phone-note">
+            {BOOK.phone.readOnly}
+          </p>
+        )}
+
+        <WorkingIndicator
+          sources={list}
+          onOpenSources={editing ? () => setView("sources") : undefined}
+        />
+
+        {summaryOf && !summarySeen.seen.has(summaryKey) && (
+          <UploadSummary
+            botId={botId}
+            source={summaryOf}
+            onDismiss={() => summarySeen.markSeen(summaryKey)}
+          />
+        )}
+
+        {adding && (
+          <AddSource
+            botId={botId}
+            onCancel={() => setAdding(false)}
+            onDone={() => {
+              setAdding(false);
+              setAdded(true);
+              void sources.refetch();
+              void chapters.refetch();
+            }}
+          />
+        )}
+        {added && (
+          <p className="ally-small" role="status" data-testid="added-note">
+            {BOOK.add.added}
+          </p>
+        )}
+
+        {empty ? (
+          <div className="ally-kb__empty" data-testid="book-empty">
+            <p>{editing ? BOOK.empty.text : BOOK.empty.readOnlyText}</p>
+            {editing && !adding && (
+              <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => setAdding(true)}>
+                {BOOK.empty.add}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <>
+            <SearchPanel
+              botId={botId}
+              chapters={book.chapters}
+              sources={list}
+              canEdit={editing}
+              onAskCopilot={onAskCopilot}
+              onActive={setSearching}
+            />
+            {!searching && (
+              <>
+                {editing && (
+                  <div className="ally-kb__tabs" role="tablist" aria-label={BOOK.tabs.label}>
+                    {(["chapters", "sources"] as const).map((tab, index, all) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        id={`kb-tab-${tab}`}
+                        aria-selected={view === tab}
+                        aria-controls={`kb-panel-${tab}`}
+                        tabIndex={view === tab ? 0 : -1}
+                        className="ally-home__part"
+                        onClick={() => setView(tab)}
+                        onKeyDown={event => {
+                          const step =
+                            event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                          if (!step) return;
+                          const next = all[(index + step + all.length) % all.length];
+                          setView(next);
+                          document.getElementById(`kb-tab-${next}`)?.focus();
+                        }}
+                      >
+                        {BOOK.tabs[tab]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {view === "chapters" || !editing ? (
+                  <div
+                    id="kb-panel-chapters"
+                    role={editing ? "tabpanel" : undefined}
+                    aria-labelledby={editing ? "kb-tab-chapters" : undefined}
+                  >
+                    <ChapterTree
+                      botId={botId}
+                      book={book}
+                      canEdit={editing}
+                      newIds={newChapterIds(list)}
+                      seen={chapterSeen.seen}
+                      onSeen={chapterSeen.markSeen}
+                      onAskCopilot={onAskCopilot}
+                    />
+                  </div>
+                ) : (
+                  <div id="kb-panel-sources" role="tabpanel" aria-labelledby="kb-tab-sources">
+                    <p className="ally-field__hint">{BOOK.sources.hint}</p>
+                    {sources.isLoading ? (
+                      <ListSkeleton rows={3} />
+                    ) : sources.isError ? (
+                      <div className="ally-kb__state" role="alert">
+                        <p className="ally-error">{BOOK.loadFailed}</p>
+                        <Button
+                          variant={ButtonVariant.TERTIARY}
+                          size="sm"
+                          type="button"
+                          onClick={sources.refetch}
+                        >
+                          {BOOK.retry}
+                        </Button>
+                      </div>
+                    ) : (
+                      <SourcesList botId={botId} sources={list} canEdit={editing} />
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </PhoneContext.Provider>
+  );
+};
