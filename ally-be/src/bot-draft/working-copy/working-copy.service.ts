@@ -374,7 +374,15 @@ export class WorkingCopyService {
       try {
         const { draft: saved } = await this.drafts.applyPatch(
           draft,
-          [{ op: 'replace', path: `/${field}`, value }],
+          // A field newer than the draft (book plan D1's `audience`) is added the first time:
+          // a JSON Patch replace refuses a key that is not there yet.
+          [
+            {
+              op: current === undefined ? 'add' : 'replace',
+              path: `/${field}`,
+              value,
+            },
+          ],
           actor,
           { target: 'draft', workingCopy: true },
         );

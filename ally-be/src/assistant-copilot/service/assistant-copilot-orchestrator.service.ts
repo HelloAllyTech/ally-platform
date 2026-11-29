@@ -415,7 +415,14 @@ export class AssistantCopilotOrchestratorService {
           askingTool: ASSISTANT_COPILOT_TURN_VOCABULARY.askingTool,
           isEdit: isAssistantCopilotEdit,
           isResearch: isAssistantCopilotLookup,
-          userWordsToApply: userWordsToApply(userContent, input.answer),
+          // P5: an interview step (skip, resume, change an earlier answer) is a move in the
+          // interview, not words the copilot must apply to a setting.
+          userWordsToApply:
+            input.interview?.skip ||
+            input.interview?.resume ||
+            input.interview?.revisit
+              ? null
+              : userWordsToApply(userContent, input.answer),
           unchangedField: ASSISTANT_COPILOT_TURN_VOCABULARY.unchangedField,
           // A confirm card is a change the person is now deciding on.
           stateMoved: () =>

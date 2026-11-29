@@ -4,10 +4,12 @@ import {
   essentialTopics,
 } from '../config/interview.config';
 import {
+  claimsInterviewReady,
   computeInterviewState,
   emptyInterviewMeta,
   InterviewMeta,
   isFilled,
+  questionProblem,
   readInterviewMeta,
   renderInterviewBlock,
 } from '../util/interview-state.util';
@@ -272,5 +274,39 @@ describe('renderInterviewBlock', () => {
     expect(block).toContain('NEXT: ask about "purpose"');
     expect(block).toContain('Essentials 1 of 5');
     expect(block).toContain('formUnlocked="false"');
+  });
+});
+
+describe('questionProblem and claimsInterviewReady (the turn checks)', () => {
+  const values = { ...blank, purposeNote: 'x' };
+  const state = computeInterviewState({
+    values,
+    hasSources: false,
+    meta: scratch(),
+  });
+
+  it('allows the next essential, refuses an answered one, a missing topic and deeper-first', () => {
+    expect(questionProblem(state, 'audience')).toBeNull();
+    expect(questionProblem(state, 'purpose')).toContain('already answered');
+    expect(questionProblem(state, '')).toContain('Pass the interview topic');
+    expect(questionProblem(state, 'tone')).toContain('essentials come first');
+    expect(questionProblem(state, 'nope')).toContain('No interview topic');
+  });
+
+  it('says nothing when no interview runs', () => {
+    const none = computeInterviewState({
+      values,
+      hasSources: false,
+      meta: null,
+    });
+    expect(questionProblem(none, undefined)).toBeNull();
+  });
+
+  it('spots a reply that says the assistant is ready, not one about a document', () => {
+    expect(claimsInterviewReady('Your assistant is ready to try!')).toBe(true);
+    expect(claimsInterviewReady("It's ready — try it now.")).toBe(true);
+    expect(
+      claimsInterviewReady('Your handbook is ready. What should we call it?'),
+    ).toBe(false);
   });
 });
