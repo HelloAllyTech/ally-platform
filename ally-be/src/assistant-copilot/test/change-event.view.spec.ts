@@ -1,4 +1,9 @@
-import { toView, badgeOf } from '../service/change-event.service';
+import {
+  ChangeEventService,
+  knowledgeUndoable,
+  toView,
+  badgeOf,
+} from '../service/change-event.service';
 import {
   ChangeActor,
   ChangeArea,
@@ -107,5 +112,64 @@ describe('History rows', () => {
     expect(
       badgeOf({ area: ChangeArea.SETTING, state: ChangeState.LIVE }),
     ).toBeNull();
+  });
+});
+
+describe('A reorganise switch in the History (P9)', () => {
+  const switched = (over: Partial<AssistantChangeEvent> = {}) =>
+    event({
+      area: ChangeArea.KNOWLEDGE,
+      field: 'knowledge.book_regrouped',
+      label: 'Knowledge',
+      operationId: 'op-regroup',
+      detail: { kind: 'book_regrouped', regroupId: 'r1' },
+      at: new Date('2026-11-20T10:00:00Z'),
+      ...over,
+    });
+  const day = 86_400_000;
+  const at = switched().at.getTime();
+
+  it('offers Undo for the same 7 days as the Reorganise panel, then not', () => {
+    expect(knowledgeUndoable(switched(), new Date(at + 6 * day))).toBe(true);
+    expect(knowledgeUndoable(switched(), new Date(at + 7 * day))).toBe(false);
+    expect(knowledgeUndoable(switched({ undoneBy: 'u1' }))).toBe(false);
+    expect(knowledgeUndoable(switched({ operationId: null }))).toBe(false);
+    // The undo's own row is never offered an Undo.
+    expect(
+      knowledgeUndoable(
+        switched({ detail: { kind: 'book_regroup_undone', undoes: 'op' } }),
+        new Date(at + day),
+      ),
+    ).toBe(false);
+    expect(
+      toView(switched({ at: new Date() }), new Map(), new Map()).action,
+    ).toBe('undo');
+  });
+
+  it('an undone reorganise marks the switch’s own History entry, wherever it was undone', async () => {
+    const service = new ChangeEventService({} as never);
+    const record = jest
+      .spyOn(service, 'record')
+      .mockResolvedValue({ id: 'row-undo' } as AssistantChangeEvent);
+    const mark = jest
+      .spyOn(service, 'markOperationUndone')
+      .mockResolvedValue(undefined);
+    const input = {
+      chatbotId: 'c1',
+      area: ChangeArea.KNOWLEDGE,
+      origin: ChangeOrigin.FORM,
+      actor: ChangeActor.PERSON,
+      summary: 'Undid the reorganise',
+    };
+    await service.onChange({
+      ...input,
+      detail: { kind: 'book_regroup_undone', undoes: 'op-regroup' },
+    });
+    expect(record).toHaveBeenCalled();
+    expect(mark).toHaveBeenCalledWith('c1', 'op-regroup', 'row-undo');
+
+    mark.mockClear();
+    await service.onChange({ ...input, detail: { kind: 'chunk_added' } });
+    expect(mark).not.toHaveBeenCalled();
   });
 });

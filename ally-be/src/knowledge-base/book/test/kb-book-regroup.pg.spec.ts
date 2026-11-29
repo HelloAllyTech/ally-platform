@@ -357,6 +357,31 @@ describePg('Knowledge book live regroup (Postgres)', () => {
     expect((await service.status(bot))!.state).toBe('undone');
   });
 
+  it('undoes from the History entry only the switch it records (P9 seam)', async () => {
+    await insertDoc('Hours', bot);
+    expect(await run()).toBe('ready');
+    await service.apply(bot, 9);
+    const { operationId } = (await service.status(bot))!;
+    await expect(
+      service.undoByOperation(bot, '00000000-0000-4000-8000-000000000000', 9),
+    ).rejects.toMatchObject({ status: 404 });
+
+    const undone = await service.undoByOperation(bot, operationId!, 9);
+    expect(await liveChapters()).toEqual(['Old Hours']);
+    const [row] = await ds.query(
+      `SELECT subject FROM kb_change_events WHERE chatbot_id = $1 AND kind = 'book_regroup_undone'`,
+      [bot],
+    );
+    // The undo's History entry names the switch it undid, so the History marks that one undone.
+    expect(row.subject).toMatchObject({
+      undoes: operationId,
+      operationId: undone.operationId,
+    });
+    await expect(
+      service.undoByOperation(bot, operationId!, 9),
+    ).rejects.toMatchObject({ response: { errorCode: 'already_undone' } });
+  });
+
   it('refuses Undo after people changed the knowledge since the switch', async () => {
     await insertDoc('Hours', bot);
     expect(await run()).toBe('ready');

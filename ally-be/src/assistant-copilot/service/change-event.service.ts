@@ -17,6 +17,7 @@ import {
   AssistantChangeView,
 } from '../type/change-event.type';
 import { CHANGE_HISTORY_RETENTION } from '../constants/assistant-copilot.constants';
+import { REGROUP_UNDO_DAYS } from 'src/knowledge-base/book/kb-book-regroup.service';
 
 const HISTORY_PAGE = 100;
 
@@ -75,7 +76,17 @@ export class ChangeEventService {
   @OnEvent(ASSISTANT_CHANGE, { async: true })
   async onChange(input: AssistantChangeInput): Promise<void> {
     try {
-      await this.record(input);
+      const row = await this.record(input);
+      // P9: undoing a reorganise (from the History or the Reorganise panel) marks the switch's
+      // own History entry undone, so neither place offers its Undo again.
+      const undoes = input.detail?.undoes;
+      if (
+        input.area === ChangeArea.KNOWLEDGE &&
+        input.detail?.kind === 'book_regroup_undone' &&
+        typeof undoes === 'string'
+      ) {
+        await this.markOperationUndone(input.chatbotId, undoes, row.id);
+      }
     } catch (error) {
       this.logger.warn(
         `Change for ${input.chatbotId} not recorded: ${error instanceof Error ? error.message : 'error'}`,
@@ -252,20 +263,40 @@ export const UNDOABLE_KNOWLEDGE_KINDS = new Set([
   'chunk_moved',
 ]);
 
-/** A knowledge row the History offers Undo on: a passage operation, not undone, not an undo. */
+/**
+ * P9: the switch to a reorganised book. The History offers its Undo for as long as the Reorganise
+ * panel does (`REGROUP_UNDO_DAYS`); the regroup service runs it (`KbBookRegroupService.undoByOperation`).
+ */
+export const REGROUP_KNOWLEDGE_KIND = 'book_regrouped';
+
+/**
+ * A knowledge row the History offers Undo on: a passage operation, or a reorganise switch inside
+ * its 7 days; not undone, not an undo. Whether the knowledge changed since is asked on Undo.
+ */
 export function knowledgeUndoable(
   event: Pick<
     AssistantChangeEvent,
     'area' | 'operationId' | 'undoneBy' | 'undoes' | 'detail'
-  >,
+  > & { at?: Date | string },
+  now: Date = new Date(),
 ): boolean {
-  return (
-    event.area === ChangeArea.KNOWLEDGE &&
-    !!event.operationId &&
-    !event.undoneBy &&
-    !event.undoes &&
-    UNDOABLE_KNOWLEDGE_KINDS.has(String(event.detail?.kind ?? ''))
-  );
+  if (
+    event.area !== ChangeArea.KNOWLEDGE ||
+    !event.operationId ||
+    event.undoneBy ||
+    event.undoes
+  ) {
+    return false;
+  }
+  const kind = String(event.detail?.kind ?? '');
+  if (kind === REGROUP_KNOWLEDGE_KIND) {
+    if (!event.at) return false;
+    return (
+      now.getTime() - new Date(event.at).getTime() <
+      REGROUP_UNDO_DAYS * 86_400_000
+    );
+  }
+  return UNDOABLE_KNOWLEDGE_KINDS.has(kind);
 }
 
 /**

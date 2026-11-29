@@ -263,6 +263,8 @@ export interface BookTryResult {
 }
 
 const book = (id: string) => ({ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:book` });
+/** P9: a switch or its Undo is a History entry, so the History reads again. */
+const history = (id: string) => ({ type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id });
 
 export const knowledgeBookApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
@@ -375,7 +377,7 @@ export const knowledgeBookApi = baseAPI.injectEndpoints({
     }),
     applyBookRegroup: builder.mutation<BookRegroup | null, string>({
       query: id => ({ url: `${base(id)}/regroup/apply`, method: HttpMethod.POST }),
-      invalidatesTags: (_r, _e, id) => [book(id)],
+      invalidatesTags: (_r, _e, id) => [book(id), history(id)],
     }),
     discardBookRegroup: builder.mutation<BookRegroup | null, string>({
       query: id => ({ url: `${base(id)}/regroup/discard`, method: HttpMethod.POST }),
@@ -383,7 +385,7 @@ export const knowledgeBookApi = baseAPI.injectEndpoints({
     }),
     undoBookRegroup: builder.mutation<BookRegroup | null, string>({
       query: id => ({ url: `${base(id)}/regroup/undo`, method: HttpMethod.POST }),
-      invalidatesTags: (_r, _e, id) => [book(id)],
+      invalidatesTags: (_r, _e, id) => [book(id), history(id)],
     }),
   }),
 });

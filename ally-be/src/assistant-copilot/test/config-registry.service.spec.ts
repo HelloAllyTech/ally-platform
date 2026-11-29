@@ -19,6 +19,7 @@ function setup(
     live?: boolean;
     costLocked?: boolean;
     book?: Record<string, jest.Mock>;
+    regroup?: Record<string, jest.Mock>;
   } = {},
 ) {
   const draftConfig: Record<string, unknown> = { tone: 'warm', name: 'Saathi' };
@@ -120,6 +121,7 @@ function setup(
     ledger as never,
     changes as never,
     options.book as never,
+    options.regroup as never,
   );
   return {
     service,
@@ -311,6 +313,62 @@ describe('ConfigRegistryService', () => {
       summary: 'Archived',
     });
     await expect(t.service.undo('bot', 'k2', 5)).rejects.toMatchObject({
+      response: { errorCode: 'not_undoable' },
+    });
+  });
+
+  it('undoes a reorganise switch from the History through the regroup’s own Undo (P9)', async () => {
+    const undoOperation = jest.fn();
+    const undoByOperation = jest.fn(async () => ({ operationId: 'op-back' }));
+    const t = setup({ book: { undoOperation }, regroup: { undoByOperation } });
+    t.events.push({
+      id: 'r1',
+      at: new Date(),
+      area: ChangeArea.KNOWLEDGE,
+      field: 'knowledge.book_regrouped',
+      label: 'Knowledge',
+      operationId: 'op-regroup',
+      detail: { kind: 'book_regrouped', regroupId: 'g1' },
+      summary: 'Switched to the reorganised knowledge',
+    });
+    const result = await t.service.undo('bot', 'r1', 5);
+    expect(undoByOperation).toHaveBeenCalledWith('bot', 'op-regroup', 5);
+    expect(undoOperation).not.toHaveBeenCalled();
+    expect(t.changes.markOperationUndone).toHaveBeenCalledWith(
+      'bot',
+      'op-regroup',
+      'op-back',
+    );
+    expect(result.event.summary).toBe(
+      'Undid: Switched to the reorganised knowledge',
+    );
+  });
+
+  it('passes the regroup’s refusal through: changed since, or past the 7 days (P9)', async () => {
+    const undoByOperation = jest.fn(async () => {
+      throw new ConflictException({
+        errorCode: 'changed_since',
+        message: '2 change(s) were made to the knowledge since the switch.',
+      });
+    });
+    const t = setup({ book: {}, regroup: { undoByOperation } });
+    t.events.push({
+      id: 'r1',
+      // Older than 7 days: the regroup service, not the History, says why.
+      at: new Date(Date.now() - 30 * 86_400_000),
+      area: ChangeArea.KNOWLEDGE,
+      operationId: 'op-regroup',
+      detail: { kind: 'book_regrouped' },
+      summary: 'Switched',
+    });
+    await expect(t.service.undo('bot', 'r1', 5)).rejects.toMatchObject({
+      response: { errorCode: 'changed_since' },
+    });
+    expect(t.changes.markOperationUndone).not.toHaveBeenCalled();
+    // Without the regroup service there is nothing that can undo it.
+    const bare = setup({ book: {} });
+    bare.events.push({ ...t.events[0] });
+    await expect(bare.service.undo('bot', 'r1', 5)).rejects.toMatchObject({
       response: { errorCode: 'not_undoable' },
     });
   });

@@ -47,8 +47,13 @@ import {
   isStagedField,
   needsConfirm,
 } from '../config/config-fields';
-import { ChangeEventService, knowledgeUndoable } from './change-event.service';
+import {
+  ChangeEventService,
+  knowledgeUndoable,
+  REGROUP_KNOWLEDGE_KIND,
+} from './change-event.service';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
+import { KbBookRegroupService } from 'src/knowledge-base/book/kb-book-regroup.service';
 
 /** One field as the copilot and the form read it. */
 export interface ConfigFieldView {
@@ -147,6 +152,8 @@ export class ConfigRegistryService {
     private readonly ledger: LedgerService,
     private readonly changes: ChangeEventService,
     @Optional() private readonly book?: KbBookService,
+    // P9: a reorganise switch is undone from the History through the regroup's own Undo.
+    @Optional() private readonly regroup?: KbBookRegroupService,
   ) {}
 
   fields(): ConfigFieldDef[] {
@@ -373,18 +380,29 @@ export class ConfigRegistryService {
         message: 'That change was already undone.',
       });
     }
-    if (!this.book || !knowledgeUndoable(event)) {
+    const regroup = event.detail?.kind === REGROUP_KNOWLEDGE_KIND;
+    // A reorganise switch: its window and "changed since" are the regroup's to judge, so the
+    // refusal reads the same as the Reorganise panel's.
+    if (
+      regroup
+        ? !this.regroup || !event.operationId || event.undoes
+        : !this.book || !knowledgeUndoable(event)
+    ) {
       throw new BadRequestException({
         errorCode: 'not_undoable',
         message: 'That change cannot be undone here.',
       });
     }
-    const result = await this.book.undoOperation(
-      chatbotId,
-      userId,
-      event.operationId!,
-      { undoes: event.id, origin: ChangeOrigin.FORM },
-    );
+    const result = regroup
+      ? await this.regroup!.undoByOperation(
+          chatbotId,
+          event.operationId!,
+          userId,
+        )
+      : await this.book!.undoOperation(chatbotId, userId, event.operationId!, {
+          undoes: event.id,
+          origin: ChangeOrigin.FORM,
+        });
     await this.changes.markOperationUndone(
       chatbotId,
       event.operationId!,
@@ -428,6 +446,25 @@ export class ConfigRegistryService {
         errorCode: 'already_undone',
         message: 'That change was already undone.',
       });
+    }
+    if (row?.detail?.kind === REGROUP_KNOWLEDGE_KIND) {
+      if (!this.regroup) {
+        throw new BadRequestException({
+          errorCode: 'not_undoable',
+          message: 'That change cannot be undone here.',
+        });
+      }
+      const undone = await this.regroup.undoByOperation(
+        chatbotId,
+        operationId,
+        userId,
+      );
+      await this.changes.markOperationUndone(
+        chatbotId,
+        operationId,
+        undone.operationId,
+      );
+      return { operationId: undone.operationId, undone: 1 };
     }
     const result = await this.book.undoOperation(
       chatbotId,

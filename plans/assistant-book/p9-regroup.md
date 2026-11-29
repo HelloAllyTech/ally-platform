@@ -93,7 +93,14 @@ Screenshots: `verification/p9-01` to `p9-04`.
 ## Not built here (see the P9 report)
 
 - Generated answers side by side (the review compares passages, not model replies).
-- An Undo button for the regroup in the unified History (P4/P8's knowledge Undo handles passage
-  operations; the regroup's Undo lives in the Reorganise panel).
-- The copilot's knowledge tools (P8) are not behind the lock; the switch refuses if they changed
-  the book meanwhile.
+
+Closed in the final integration (`book-final`):
+
+- **Undo from the History.** The `book_regrouped` entry offers Undo for the same 7 days as the
+  Reorganise panel. It runs the regroup's own Undo (`KbBookRegroupService.undoByOperation`, only
+  for the switch that entry records; a later switch makes it `not_latest`), so it refuses the same
+  way (`changed_since`, the window). Undoing from either place marks the entry undone.
+- **The copilot is behind the lock.** `KbBookService` checks `assertUnlocked` on every write, and
+  the copilot's `add_passage`, `move_passage`, `edit_passage`, `delete_passages` and
+  `archive_source` check it before acting or showing a card, so they answer the same plain
+  refusal; a card confirmed during a reorganise is refused and stays pending.

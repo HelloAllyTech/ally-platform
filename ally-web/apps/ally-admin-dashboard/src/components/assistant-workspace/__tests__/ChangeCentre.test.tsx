@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ChangeCentre } from "../ChangeCentre";
 
-const { undo, restore, applyAll, discard, row } = vi.hoisted(() => {
+const { undo, restore, applyAll, discard, row, extraRows } = vi.hoisted(() => {
   const undo = vi.fn(() => ({ unwrap: async () => ({}) }));
   const restore = vi.fn(() => ({ unwrap: async () => ({}) }));
   const applyAll = vi.fn(() => ({
@@ -38,7 +38,10 @@ const { undo, restore, applyAll, discard, row } = vi.hoisted(() => {
     ...over,
   });
 
-  return { undo, restore, applyAll, discard, row };
+  // Rows a single test adds to the History (P9's reorganise switch).
+  const extraRows: Array<Record<string, unknown>> = [];
+
+  return { undo, restore, applyAll, discard, row, extraRows };
 });
 
 vi.mock("@api", () => ({
@@ -63,6 +66,7 @@ vi.mock("@api", () => ({
         origin: "upload",
         actor: "system",
       }),
+      ...extraRows,
     ],
     isLoading: false,
     isError: false,
@@ -158,6 +162,50 @@ describe("ChangeCentre (story C7)", () => {
     render(<ChangeCentre chatbotId="bot" canEdit live tab="waiting" onTab={onTab} />);
     fireEvent.click(screen.getByRole("radio", { name: "History" }));
     expect(onTab).toHaveBeenCalledWith("history");
+  });
+
+  it("undoes a reorganise switch from the History, and says plainly why when it can't (P9)", async () => {
+    extraRows.push(
+      row({
+        id: "r1",
+        area: "knowledge",
+        origin: "form",
+        actor: "person",
+        field: "knowledge.book_regrouped",
+        label: "Knowledge",
+        before: null,
+        after: null,
+        summary: "Switched to the reorganised knowledge: 12 chapter(s), was 30",
+        badge: "live_now",
+        action: "undo",
+      }),
+    );
+    try {
+      const reason =
+        "2 change(s) were made to the knowledge since the switch. Undoing it would lose them, so it is not offered.";
+      undo.mockImplementationOnce(() => ({
+        unwrap: async () => {
+          throw { status: 409, data: { errorCode: "changed_since", message: reason } };
+        },
+      }));
+      const onChanged = vi.fn();
+      render(<ChangeCentre chatbotId="bot" canEdit live onChanged={onChanged} />);
+      fireEvent.click(screen.getByRole("radio", { name: "History" }));
+      const button = screen.getByRole("button", {
+        name: "Undo: Switched to the reorganised knowledge: 12 chapter(s), was 30",
+      });
+      fireEvent.click(button);
+      expect(undo).toHaveBeenLastCalledWith({ chatbotId: "bot", eventId: "r1" });
+      expect((await screen.findByRole("alert")).textContent).toBe(reason);
+      expect(onChanged).not.toHaveBeenCalled();
+
+      // Within the window and unchanged since: the same button undoes it.
+      fireEvent.click(button);
+      await waitFor(() => expect(onChanged).toHaveBeenCalled());
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      extraRows.length = 0;
+    }
   });
 
   it("offers no buttons to someone who can't edit", () => {

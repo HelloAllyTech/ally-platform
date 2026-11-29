@@ -953,6 +953,45 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
   async undo(chatbotId: string, userId: number) {
     const job = await this.latestApplied(chatbotId);
     if (!job) throw new BadRequestException('There is no switch to undo.');
+    await this.undoJob(job, userId);
+    return this.status(chatbotId);
+  }
+
+  /**
+   * Undo from the History (the `book_regrouped` entry): the same Undo as the Reorganise panel's,
+   * with the same 7 days and the same `changed_since` refusal, but only for the switch that entry
+   * records. An older switch is never undone by its own entry (a later one replaced its map).
+   * Returns the operation id of the History entry the undo records.
+   */
+  async undoByOperation(
+    chatbotId: string,
+    operationId: string,
+    userId: number,
+  ): Promise<{ operationId: string }> {
+    const job = await this.latestApplied(chatbotId);
+    if (!job || job.operationId !== operationId) {
+      const that = await this.dataSource
+        .getRepository(KbBookRegroup)
+        .findOne({ where: { chatbotId, operationId } });
+      if (!that) throw new NotFoundException('That reorganise was not found.');
+      if (that.state === 'undone') {
+        throw new ConflictException({
+          errorCode: 'already_undone',
+          message: 'That change was already undone.',
+        });
+      }
+      // COPY: needs approval
+      throw new ConflictException({
+        errorCode: 'not_latest',
+        message:
+          'A later reorganise replaced this one, so only the latest can be undone.',
+      });
+    }
+    return { operationId: await this.undoJob(job, userId) };
+  }
+
+  private async undoJob(job: KbBookRegroup, userId: number): Promise<string> {
+    const chatbotId = job.chatbotId;
     if (!undoOpen(job)) throw new ConflictException(REGROUP_COPY.undoExpired);
     if (await this.active(chatbotId)) {
       throw new ConflictException(REGROUP_COPY.running);
@@ -974,11 +1013,14 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
       ),
     );
     if (!claimed.length) throw new ConflictException(REGROUP_COPY.running);
-    await this.finishUndo(job.id, userId);
-    return this.status(chatbotId);
+    return this.finishUndo(job.id, userId);
   }
 
-  private async finishUndo(regroupId: string, userId: number | null) {
+  /** Finishes an undo (also after a restart); returns the History operation it records. */
+  private async finishUndo(
+    regroupId: string,
+    userId: number | null,
+  ): Promise<string> {
     const job = await this.row(regroupId);
     for (const entry of job.documents) {
       if (entry.status !== 'live' || !entry.newVersion) continue;
@@ -1018,7 +1060,7 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
         [job.oldChapterIds ?? []],
       );
     });
-    await this.changeLog.record({
+    const operationId = await this.changeLog.record({
       chatbotId: job.chatbotId,
       userId,
       kind: 'book_regroup_undone',
@@ -1034,6 +1076,7 @@ export class KbBookRegroupService implements OnApplicationBootstrap {
         WHERE id = $1`,
       [job.id],
     );
+    return operationId;
   }
 
   /** "Keep the old version": the staged set is deleted; nothing a customer saw changes. */
