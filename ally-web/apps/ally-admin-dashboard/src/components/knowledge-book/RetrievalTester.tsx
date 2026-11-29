@@ -106,7 +106,7 @@ export const RetrievalTester: React.FC<{
         >
           {open ? T.close : T.open}
         </Button>
-        <HelpTip label={T.help} name={T.open} />
+        <HelpTip label={T.help} name={T.helpName} />
       </div>
       {open && (
         <div id={panelId} className="ally-kb__tester-panel" role="region" aria-label={T.region}>

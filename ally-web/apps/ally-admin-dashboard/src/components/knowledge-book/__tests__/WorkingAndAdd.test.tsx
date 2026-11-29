@@ -45,7 +45,9 @@ describe("WorkingIndicator", () => {
   it("says Ready for a read that started and finished between two looks (P8)", () => {
     const done = (at: string) =>
       source({ id: "q", title: "Price list", lastSyncedAt: at, sourceType: "paste" });
-    const { rerender } = render(<WorkingIndicator sources={[done("2026-11-29T10:00:00Z")]} />);
+    // Before the first read the header passes no sources: that is not a baseline.
+    const { rerender } = render(<WorkingIndicator sources={[]} />);
+    rerender(<WorkingIndicator sources={[done("2026-11-29T10:00:00Z")]} />);
     // The first look announces nothing: it is how things already were.
     expect(screen.queryByTestId("ready-notice")).toBeNull();
     rerender(<WorkingIndicator sources={[done("2026-11-29T10:05:00Z")]} />);

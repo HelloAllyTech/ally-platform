@@ -72,14 +72,16 @@ describe("RetrievalTester (K8, book plan P8)", () => {
       "aria-expanded",
       "false",
     );
-    fireEvent.click(screen.getAllByRole("button", { name: "Try a question" })[0]);
+    // Its help button has a name of its own, so the toggle's name is unique.
+    expect(screen.getAllByRole("button", { name: "Try a question" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try a question" }));
     expect(screen.getByRole("region", { name: "Question tester" })).toBeTruthy();
   });
 
   it("ranks the passages with chapter and score, marks the ones it would use, and says it would answer", async () => {
     book.answers.try = result();
     render(<RetrievalTester botId={BOT} chapters={[]} sources={[]} canEdit />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Try a question" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Try a question" }));
     await ask("How much?");
     expect(book.calls).toContainEqual({ name: "try", arg: { id: BOT, question: "How much?" } });
     expect(screen.getByTestId("tester-decision")).toHaveTextContent(
@@ -112,14 +114,14 @@ describe("RetrievalTester (K8, book plan P8)", () => {
     const { unmount } = render(
       <RetrievalTester botId={BOT} chapters={[]} sources={[]} canEdit={false} />,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: "Try a question" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Try a question" }));
     await ask("How much?");
     expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
     unmount();
 
     book.answers.try = rejects({ status: 500 });
     render(<RetrievalTester botId={BOT} chapters={[]} sources={[]} canEdit />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Try a question" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Try a question" }));
     await ask("How much?");
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t try that question.");
   });

@@ -492,6 +492,6 @@ describe("a reader without edit rights", () => {
     expect(screen.queryByRole("button", { name: /\b(edit|delete|add)\b/i })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Sources" })).toBeNull();
     // The question tester only reads, so a reader may use it (K8).
-    expect(screen.getAllByRole("button", { name: "Try a question" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Try a question" })).toBeTruthy();
   });
 });

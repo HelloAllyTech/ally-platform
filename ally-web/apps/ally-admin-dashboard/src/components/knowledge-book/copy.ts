@@ -269,6 +269,8 @@ export const BOOK = {
     // COPY: needs approval
     open: "Try a question",
     // COPY: needs approval
+    helpName: "What the question tester does",
+    // COPY: needs approval
     close: "Hide the question tester",
     // COPY: needs approval
     help: "Type a question someone might ask. You’ll see which passages your assistant would answer from, how close each one is, and whether it would answer or say it doesn’t know. It doesn’t write an answer, and uses a very little credit to compare meanings.",

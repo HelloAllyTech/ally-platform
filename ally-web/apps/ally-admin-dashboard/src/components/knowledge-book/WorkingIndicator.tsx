@@ -34,6 +34,8 @@ export const WorkingIndicator: React.FC<{
   // A source that was being read and now is ready becomes a notice, once.
   useEffect(() => {
     const now = new Set(working.active.map(a => a.id));
+    // Nothing loaded yet (the header passes [] until the first read): no baseline to compare.
+    if (!sources.length && lastRead.current === null) return;
     const quick = new Set<string>();
     const reads = new Map<string, string>();
     for (const s of sources) {

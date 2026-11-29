@@ -127,7 +127,7 @@ describe("ChangeCentre (story C7)", () => {
     await waitFor(() => expect(discard).toHaveBeenCalledWith({ chatbotId: "bot", eventId: "w1" }));
     fireEvent.click(screen.getByTestId("apply-all"));
     expect(
-      await screen.findByText(/1 change applied\. model: an Author has locked this\./),
+      await screen.findByText(/1 change applied\. AI model: an Author has locked this\./),
     ).toBeTruthy();
     expect(onChanged).toHaveBeenCalled();
   });
@@ -147,7 +147,9 @@ describe("ChangeCentre (story C7)", () => {
     expect(conflicts[0].textContent).toContain("religion");
     fireEvent.click(screen.getByTestId("apply-all"));
     expect(
-      await screen.findByText(/avoidTopics: changed somewhere else since, so it was left waiting/),
+      await screen.findByText(
+        /Topics to avoid: changed somewhere else since, so it was left waiting/,
+      ),
     ).toBeTruthy();
   });
 

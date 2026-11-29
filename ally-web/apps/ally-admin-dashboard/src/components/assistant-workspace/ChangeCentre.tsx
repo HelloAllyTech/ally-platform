@@ -177,7 +177,9 @@ export const WaitingPanel: React.FC<{
     setNotice(null);
     try {
       const result = await applyAll({ chatbotId }).unwrap();
-      const missed = result.notApplied.map(n => W.notApplied(n.field, n.errorCode));
+      // Name each field as the panel does, not by its internal name.
+      const labelOf = (field: string) => rows.find(r => r.field === field)?.label ?? field;
+      const missed = result.notApplied.map(n => W.notApplied(labelOf(n.field), n.errorCode));
       setNotice({
         text: [W.applied(result.applied.length), ...missed].join(" "),
         bad: missed.length > 0,

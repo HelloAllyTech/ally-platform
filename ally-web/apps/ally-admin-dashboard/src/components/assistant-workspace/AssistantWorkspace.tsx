@@ -101,35 +101,87 @@ export const WORKSPACE_MIN_HEIGHT = 480;
 export const WORKSPACE_BOTTOM_GAP = 16;
 
 /**
- * The height that makes the workspace end at the bottom of the window (P8: the panes stopped two
- * thirds down and the page scrolled). The panes are flex children of a `height: 100%` chain that
- * the surrounding pages do not complete, so the workspace measures where it starts and takes the
- * rest of the window, again on resize. Null until measured (and in jsdom, where there is no layout).
+ * The height that makes the workspace end at the bottom of what the page shows (P8: the panes
+ * stopped two thirds down and the page scrolled). The panes are flex children of a `height: 100%`
+ * chain that the surrounding pages do not complete, so the workspace measures itself inside the
+ * area that scrolls (the app's main column, else the window): what is left below where it starts,
+ * minus whatever the page puts under it (the home's bottom padding). Again on resize and when the
+ * content above moves. Null until measured (and in jsdom, where there is no layout).
  */
 export const useFillViewport = (ref: React.RefObject<HTMLElement>): number | null => {
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || typeof window === "undefined") return undefined;
+    if (!el || typeof window === "undefined" || !window.innerHeight) return undefined;
+    const scroller = scrollingAncestor(el);
     const measure = () => {
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      if (!window.innerHeight) return;
-      setHeight(
-        Math.max(WORKSPACE_MIN_HEIGHT, Math.floor(window.innerHeight - top - WORKSPACE_BOTTOM_GAP)),
+      const box = el.getBoundingClientRect();
+      const top = scroller ? scroller.getBoundingClientRect().top : 0;
+      const visible = scroller ? scroller.clientHeight : window.innerHeight;
+      const scrolled = scroller ? scroller.scrollTop : window.scrollY;
+      // Where the workspace starts within the scrolled content, and what the page puts under it.
+      const start = box.top - top + scrolled;
+      const next = Math.max(
+        WORKSPACE_MIN_HEIGHT,
+        Math.floor(visible - start - Math.max(spaceBelow(el, scroller), WORKSPACE_BOTTOM_GAP)),
       );
+      setHeight(current => (current !== null && Math.abs(current - next) < 2 ? current : next));
     };
     measure();
     window.addEventListener("resize", measure);
     // A banner above (credits out) or the breadcrumb arriving moves the top.
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measure());
-    if (observer && el.parentElement) observer.observe(el.parentElement);
+    if (observer && scroller) observer.observe(scroller);
     return () => {
       window.removeEventListener("resize", measure);
       observer?.disconnect();
     };
   }, [ref]);
   return height;
+};
+
+/**
+ * What the page lays out under the workspace inside its scrolling area: each enclosing box's
+ * bottom padding, border and margin, and anything after it in the flow. Not the enclosing boxes'
+ * own heights, which stretch with the window and would make the measure chase itself.
+ */
+const spaceBelow = (el: HTMLElement, scroller: HTMLElement | null): number => {
+  let total = 0;
+  for (let node: HTMLElement | null = el; node && node !== scroller; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (node !== el) {
+      total += parseFloat(style.paddingBottom) || 0;
+      total += parseFloat(style.borderBottomWidth) || 0;
+    }
+    total += parseFloat(style.marginBottom) || 0;
+    // Only what stacks under it: a row (a side nav beside the page) adds no height below.
+    const parent = node.parentElement ? getComputedStyle(node.parentElement) : null;
+    const stacked =
+      !parent ||
+      parent.display === "block" ||
+      (parent.display.includes("flex") && parent.flexDirection.startsWith("column"));
+    for (
+      let next = stacked ? node.nextElementSibling : null;
+      next;
+      next = next.nextElementSibling
+    ) {
+      const position = getComputedStyle(next).position;
+      if (position === "absolute" || position === "fixed") continue;
+      total += (next as HTMLElement).offsetHeight || 0;
+    }
+    if (node.parentElement === document.body) break;
+  }
+  return total;
+};
+
+/** The nearest ancestor that scrolls vertically, or null for the window. */
+const scrollingAncestor = (el: HTMLElement): HTMLElement | null => {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return node;
+  }
+  return null;
 };
 
 /** How often the header asks about the knowledge book's sources while nothing is being read. */
