@@ -58,6 +58,8 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotsQuery: () => ({ data: mockList, isLoading: false, isError: false }),
   useGetMyPlanQuery: () => ({ data: undefined }),
+  // Book plan P6: the saved copilot is off here, so the 1280px floor stays.
+  useGetAssistantCopilotStatusQuery: () => ({ data: undefined, isLoading: false }),
   useArchiveChatbotMutation: () => [mockArchive, { isLoading: false }],
   useRestoreChatbotMutation: () => [mockRestore, { isLoading: false }],
   useGetArchivedChatbotsQuery: (_arg: unknown, options?: { skip?: boolean }) => {

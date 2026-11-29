@@ -169,3 +169,37 @@ describe("SplitBuild below 1280 px", () => {
     expect(screen.queryByRole("separator")).toBeNull();
   });
 });
+
+describe("SplitBuild across 1280 px (book plan P6, accessibility spike S1)", () => {
+  it("keeps both panes mounted, typed text and focus when the width crosses 1280 px", () => {
+    media.matches = true;
+    render(
+      <SplitBuild
+        labels={labels}
+        build={<input aria-label="typing here" defaultValue="" />}
+        test={<button type="button">test content</button>}
+      />,
+    );
+    const box = screen.getByLabelText("typing here") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "half a sentence" } });
+    box.focus();
+    setWide(false);
+    const after = screen.getByLabelText("typing here") as HTMLInputElement;
+    expect(after).toBe(box);
+    expect(after.value).toBe("half a sentence");
+    expect(document.activeElement).toBe(box);
+    setWide(true);
+    expect(screen.getByLabelText("typing here")).toBe(box);
+  });
+
+  it("names each pane as a region in wide mode, and the divider says what it resizes", () => {
+    renderSplit();
+    expect(screen.getByRole("region", { name: "Build" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Test" })).toBeTruthy();
+    const d = divider();
+    expect(d.getAttribute("aria-valuetext")).toBe("Build 50%");
+    expect(document.getElementById(d.getAttribute("aria-controls") as string)).toBe(
+      screen.getByRole("region", { name: "Build" }),
+    );
+  });
+});

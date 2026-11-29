@@ -1043,6 +1043,16 @@ export const ApiEndpoints = {
       `/v1/chatbots/${chatbotId}/change-history/${eventId}/undo`,
     RESTORE: (chatbotId: string, eventId: string) =>
       `/v1/chatbots/${chatbotId}/change-history/${eventId}/restore`,
+    // Book plan P6: the workspace (form through the config registry, Waiting to go live).
+    CONFIG: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/config`,
+    CONFIG_FIELD: (chatbotId: string, field: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/config/${encodeURIComponent(field)}`,
+    COST_LOCK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/cost-lock`,
+    WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting`,
+    APPLY_WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting/apply`,
+    DISCARD: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/discard`,
+    STATUS: "/v1/assistant-copilot/status",
   },
   COURSE_COPILOT: {
     SESSIONS: "/v1/course-copilot/sessions",
@@ -1895,6 +1905,7 @@ export const TAG_TYPES = {
   // The assistant copilot. Also registered in baseApi.ts's `tagTypes`.
   ASSISTANT_COPILOT_THREAD: "assistantCopilotThread",
   ASSISTANT_CHANGE_HISTORY: "assistantChangeHistory",
+  ASSISTANT_CONFIG: "assistantConfig",
   // Course Copilot. Also registered in baseApi.ts's `tagTypes`.
   COURSE_COPILOT_SESSIONS: "courseCopilotSessions",
   COURSE_COPILOT_SESSION: "courseCopilotSession",
