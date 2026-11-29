@@ -1,0 +1,100 @@
+import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
+import {
+  AssistantChangeHistoryRow,
+  AssistantCopilotCatchUp,
+  AssistantCopilotChange,
+  AssistantCopilotThread,
+} from "@types";
+
+import { baseAPI } from "./baseApi";
+
+/**
+ * The assistant copilot's non-streaming surface (book plan P4). The turn itself is an SSE stream
+ * driven by `useAssistantCopilotStream`. The thread is on the server, so a refresh or another
+ * device reads the same conversation.
+ */
+export const assistantCopilotAPI = baseAPI.injectEndpoints({
+  endpoints: builder => ({
+    getAssistantCopilotThread: builder.query<AssistantCopilotThread, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.THREAD(chatbotId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.ASSISTANT_COPILOT_THREAD, id: chatbotId },
+      ],
+    }),
+
+    answerAssistantCopilotConfirmation: builder.mutation<
+      { accepted: boolean; change: AssistantCopilotChange | null },
+      { chatbotId: string; confirmationId: string; accept: boolean }
+    >({
+      query: ({ chatbotId, confirmationId, accept }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CONFIRMATION(chatbotId, confirmationId),
+        method: HttpMethod.POST,
+        body: { accept },
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+      ],
+    }),
+
+    deleteAssistantCopilotMessage: builder.mutation<
+      { deleted: boolean },
+      { chatbotId: string; messageId: string }
+    >({
+      query: ({ chatbotId, messageId }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.MESSAGE(chatbotId, messageId),
+        method: HttpMethod.DELETE,
+      }),
+    }),
+
+    getAssistantCopilotCatchUp: builder.query<AssistantCopilotCatchUp, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.CATCH_UP(chatbotId),
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    getAssistantCopilotSinceLastVisit: builder.query<AssistantCopilotCatchUp | null, string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.SINCE_LAST_VISIT(chatbotId),
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    getAssistantChangeHistory: builder.query<AssistantChangeHistoryRow[], string>({
+      query: chatbotId => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.HISTORY(chatbotId),
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, chatbotId) => [
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+      ],
+    }),
+
+    undoAssistantChange: builder.mutation<
+      AssistantCopilotChange,
+      { chatbotId: string; eventId: string }
+    >({
+      query: ({ chatbotId, eventId }) => ({
+        url: ApiEndpoints.ASSISTANT_COPILOT.UNDO(chatbotId, eventId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id: chatbotId },
+        TAG_TYPES.BOT_DRAFT,
+      ],
+    }),
+  }),
+});
+
+export const {
+  useGetAssistantCopilotThreadQuery,
+  useAnswerAssistantCopilotConfirmationMutation,
+  useDeleteAssistantCopilotMessageMutation,
+  useLazyGetAssistantCopilotCatchUpQuery,
+  useGetAssistantCopilotSinceLastVisitQuery,
+  useGetAssistantChangeHistoryQuery,
+  useUndoAssistantChangeMutation,
+} = assistantCopilotAPI;

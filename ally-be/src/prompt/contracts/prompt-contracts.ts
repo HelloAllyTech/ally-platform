@@ -2360,3 +2360,56 @@ export const KNOWLEDGE_BOOK_CHAPTERING_SYSTEM = definePrompt(
     output: 'structured',
   },
 );
+
+/** src/prompts/assistant_copilot/system.txt */
+export const ASSISTANT_COPILOT_SYSTEM = definePrompt(
+  'assistant_copilot_system',
+  {},
+  {
+    name: 'Assistant copilot — System',
+    description:
+      "The saved copilot of one assistant (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model.",
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/researcher.txt */
+export const ASSISTANT_COPILOT_RESEARCHER = definePrompt(
+  'assistant_copilot_researcher',
+  {},
+  {
+    name: 'Assistant copilot — Knowledge reader',
+    description:
+      "Answers the copilot's question about an assistant's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message.",
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/history_summary.txt */
+export const ASSISTANT_COPILOT_HISTORY_SUMMARY = definePrompt(
+  'assistant_copilot_history_summary',
+  {},
+  {
+    name: 'Assistant copilot — Conversation summary',
+    description:
+      'Compresses the oldest turns of a long copilot thread into notes so they can leave the replayed transcript. Used as the system prompt; the turns go in the user message.',
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/catch_up.txt */
+export const ASSISTANT_COPILOT_CATCH_UP = definePrompt(
+  'assistant_copilot_catch_up',
+  {},
+  {
+    name: 'Assistant copilot — Catch me up',
+    description:
+      'Writes the "Catch me up" card (up to eight lines, each linked to its source) from decision notes, the change history and the to-do list. Never sees the thread or document text. JSON mode.',
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);

@@ -431,6 +431,12 @@ export const DraftTestPane: React.FC<{
     [draftId, stream, test, onReplyHash, onCreditsRequired],
   );
 
+  // The copilot's "Try it" (book plan P4): a question it offers is asked here, as typed.
+  useEffect(() => {
+    bridge?.setAsker(question => void send(question, "new"));
+    return () => bridge?.setAsker(null);
+  }, [bridge, send]);
+
   /** After a change that landed: close the panel, say so, and ask the same question once more. */
   const reask = (question: string, replyId: string) => {
     setFixing(null);

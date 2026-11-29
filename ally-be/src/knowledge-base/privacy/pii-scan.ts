@@ -271,3 +271,21 @@ export function carriesPersonalData(
       );
   });
 }
+
+/**
+ * Text with the contact details and identity numbers `scanForPii` finds replaced by a masked
+ * sample (first and last characters), for anything that hands knowledge text to a model or a
+ * person who should not see it whole: the assistant copilot's reads (D5, story C4). Names are
+ * left to the model scan, as in `scanForPii`; a document held for review is hidden by the caller.
+ */
+export function maskPersonalText(text: string | null | undefined): string {
+  let out = String(text ?? '');
+  for (const pattern of [EMAIL, AADHAAR, PAN, PASSPORT, PHONE]) {
+    out = out.replace(new RegExp(pattern.source, pattern.flags), (match) =>
+      pattern === PHONE && digitsOf(match).length < 10
+        ? match
+        : maskValue(match),
+    );
+  }
+  return out;
+}

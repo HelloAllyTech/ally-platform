@@ -109,6 +109,27 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/purpose',
     '/purposeNote',
   ],
+  // Book plan P4: the assistant copilot, on behalf of an Owner or Editor, through the config
+  // registry. The owner's list without `/access`: who can use the assistant is never the
+  // copilot's to patch here.
+  [BotDraftActor.COPILOT]: [
+    '/name',
+    '/assistantName',
+    '/introduction',
+    '/instructions',
+    '/tone',
+    '/languages',
+    '/topics',
+    '/ownerNotes',
+    '/suggestedQuestions',
+    '/prechat',
+    '/declineText',
+    '/extraNever',
+    '/branding',
+    '/design',
+    '/purpose',
+    '/purposeNote',
+  ],
   // The server itself (undo, the crawl) isn't limited to these lists.
   [BotDraftActor.SYSTEM]: [],
 };

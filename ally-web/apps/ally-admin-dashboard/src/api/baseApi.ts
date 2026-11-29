@@ -169,6 +169,8 @@ export const baseAPI = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: [
     TAG_TYPES.NOTIFICATIONS,
+    TAG_TYPES.ASSISTANT_COPILOT_THREAD,
+    TAG_TYPES.ASSISTANT_CHANGE_HISTORY,
     TAG_TYPES.USERS,
     TAG_TYPES.BOT_DRAFT,
     TAG_TYPES.CHECKUP,

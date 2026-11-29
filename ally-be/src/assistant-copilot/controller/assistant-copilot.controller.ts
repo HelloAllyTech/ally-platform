@@ -1,0 +1,391 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Res,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiSecurity,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Response } from 'express';
+import { CurrentUser } from 'src/auth/decorators/user.decorator';
+import { TokenUser } from 'src/auth/type/auth.types';
+import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
+import { ChatbotCan } from 'src/chatbot/access/chatbot-role.decorator';
+import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
+import { RedisService } from 'src/redis/service/redis.service';
+import { LoggerService } from 'src/logger/logger.service';
+import { streamAgentTurnOverSse } from 'src/llm-agent/runtime/agent-sse.util';
+import {
+  ASSISTANT_COPILOT_ERROR_CODES,
+  ASSISTANT_COPILOT_SSE_PING_INTERVAL_MS,
+  ASSISTANT_COPILOT_TURN_LOCK_PREFIX,
+  ASSISTANT_COPILOT_TURN_LOCK_TTL_SECONDS,
+} from '../constants/assistant-copilot.constants';
+import {
+  AnswerConfirmationDto,
+  ChangeHistoryQueryDto,
+  CopilotMessageDto,
+  CostLockDto,
+  DecisionNoteDto,
+  RestoreChangeDto,
+  SupportGrantDto,
+  UpdateDecisionNoteDto,
+} from '../dto/assistant-copilot.dto';
+import { AssistantCopilotOrchestratorService } from '../service/assistant-copilot-orchestrator.service';
+import { AssistantCopilotThreadService } from '../service/assistant-copilot-thread.service';
+import { AssistantCopilotAccessService } from '../service/assistant-copilot-access.service';
+import { AssistantCopilotCatchUpService } from '../service/assistant-copilot-catch-up.service';
+import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
+import { ConfigRegistryService } from '../service/config-registry.service';
+import { ChangeEventService } from '../service/change-event.service';
+
+const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
+const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
+
+const STREAM_FAILED =
+  'That turn could not be started. Your messages are all still here; send it again.';
+
+/**
+ * The assistant copilot (book plan P4), on the existing Assistants toggle and role checks (D8):
+ * the build capability (Owner, Editor) for everything about the copilot; view for the unified
+ * change history, which Responders may read (X2). Dark behind ASSISTANT_COPILOT_ENABLED.
+ */
+@ApiTags('Assistant copilot')
+@ApiBearerAuth()
+@ApiSecurity('access-token')
+@Controller('v1/chatbots')
+export class AssistantCopilotController {
+  private readonly logger = LoggerService.getInstance(
+    AssistantCopilotController.name,
+  );
+
+  constructor(
+    private readonly orchestrator: AssistantCopilotOrchestratorService,
+    private readonly thread: AssistantCopilotThreadService,
+    private readonly access: AssistantCopilotAccessService,
+    private readonly catchUp: AssistantCopilotCatchUpService,
+    private readonly confirm: AssistantCopilotConfirmService,
+    private readonly registry: ConfigRegistryService,
+    private readonly changes: ChangeEventService,
+    private readonly redis: RedisService,
+  ) {}
+
+  @Get(':id/copilot')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      "The assistant's copilot thread, whether the copilot is on, and this person's last visit",
+  })
+  async open(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    const [thread, enabled] = await Promise.all([
+      this.thread.open(id, user.id),
+      this.orchestrator.enabled(),
+    ]);
+    return { ...thread, enabled };
+  }
+
+  @Post(':id/copilot/messages/stream')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'Stream one copilot turn (SSE: token / tool_call / tool_result / question / confirm / change / try_it / open_step / decision_note / catch_up / receipt / error / done)',
+  })
+  async stream(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CopilotMessageDto,
+    @CurrentUser() user: TokenUser,
+    @Res() res: Response,
+  ) {
+    // One turn at a time per assistant: teammates' messages queue behind each other (C1).
+    const lockKey = `${ASSISTANT_COPILOT_TURN_LOCK_PREFIX}:${id}`;
+    await streamAgentTurnOverSse({
+      res,
+      frames: () => this.orchestrator.streamTurn(id, dto, user.id),
+      lock: {
+        acquire: () =>
+          this.redis.acquireLock(
+            lockKey,
+            ASSISTANT_COPILOT_TURN_LOCK_TTL_SECONDS,
+          ),
+        release: () => this.redis.releaseLock(lockKey),
+      },
+      heartbeatMs: ASSISTANT_COPILOT_SSE_PING_INTERVAL_MS,
+      busy: {
+        code: ASSISTANT_COPILOT_ERROR_CODES.TURN_IN_PROGRESS,
+        message:
+          'The copilot is answering a teammate right now. Send yours again in a moment.',
+      },
+      failure: {
+        notFoundCode: ASSISTANT_COPILOT_ERROR_CODES.SESSION_NOT_FOUND,
+        code: ASSISTANT_COPILOT_ERROR_CODES.STREAM_FAILED,
+        message: STREAM_FAILED,
+      },
+      log: this.logger,
+      label: `Assistant copilot ${id}`,
+    });
+  }
+
+  @Delete(':id/copilot/messages/:messageId')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({ summary: 'An Author deletes one copilot message' })
+  deleteMessage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.thread.deleteMessage(id, messageId, user.id);
+  }
+
+  @Post(':id/copilot/confirmations/:confirmationId')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'Confirm or decline a change the copilot asked about',
+  })
+  answerConfirmation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('confirmationId', ParseUUIDPipe) confirmationId: string,
+    @Body() dto: AnswerConfirmationDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.confirm.answer(id, confirmationId, dto.accept, user.id);
+  }
+
+  @Get(':id/copilot/catch-up')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      '"Catch me up": stored, rebuilt only when notes, history or the to-do list changed',
+  })
+  catchUpCard(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.catchUp.forMember(id, user.id);
+  }
+
+  @Get(':id/copilot/since-last-visit')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: '"Since you last looked", from this person’s own last visit',
+  })
+  sinceLastVisit(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.catchUp.sinceLastVisit(id, user.id);
+  }
+
+  @Get(':id/copilot/config')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'Every setting the copilot reads, with versions and rules',
+  })
+  config(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry.snapshot(id, user.id);
+  }
+
+  @Put(':id/copilot/cost-lock')
+  @ChatbotCan(ChatbotCapability.MANAGE_PEOPLE)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'An Author locks or unlocks the cost-affecting settings',
+  })
+  costLock(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CostLockDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry.setCostLock(id, dto.locked, user.id);
+  }
+
+  // ── decision notes ──
+
+  @Get(':id/copilot/notes')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  listNotes(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.thread.listNotes(id, user.id);
+  }
+
+  @Post(':id/copilot/notes')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  addNote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DecisionNoteDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.thread.addNote(id, user.id, dto);
+  }
+
+  @Patch(':id/copilot/notes/:noteId')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  updateNote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('noteId', ParseUUIDPipe) noteId: string,
+    @Body() dto: UpdateDecisionNoteDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.thread.updateNote(id, noteId, user.id, dto);
+  }
+
+  @Delete(':id/copilot/notes/:noteId')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  deleteNote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('noteId', ParseUUIDPipe) noteId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.thread.deleteNote(id, noteId, user.id);
+  }
+
+  // ── support access (Authors) ──
+
+  @Get(':id/copilot/support-access')
+  @ChatbotCan(ChatbotCapability.MANAGE_PEOPLE)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  listGrants(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.access.listGrants(id, user.id);
+  }
+
+  @Post(':id/copilot/support-access')
+  @ChatbotCan(ChatbotCapability.MANAGE_PEOPLE)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'Give one Ally staff member time-limited read access to the copilot',
+  })
+  grant(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SupportGrantDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.access.grant(id, user.id, dto);
+  }
+
+  @Delete(':id/copilot/support-access/:grantId')
+  @ChatbotCan(ChatbotCapability.MANAGE_PEOPLE)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  revoke(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('grantId', ParseUUIDPipe) grantId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.access.revoke(id, grantId, user.id);
+  }
+
+  // ── the unified change history (C7, G4) ──
+
+  @Get(':id/change-history')
+  @ChatbotCan(ChatbotCapability.VIEW)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      'Every change to this assistant, settings and knowledge, newest first, with its one button',
+  })
+  history(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ChangeHistoryQueryDto,
+  ) {
+    return this.changes.history(id, query);
+  }
+
+  @Get(':id/change-history/waiting')
+  @ChatbotCan(ChatbotCapability.VIEW)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({ summary: 'Settings changes waiting to go live' })
+  async waiting(@Param('id', ParseUUIDPipe) id: string) {
+    const rows = await this.changes.waiting(id);
+    const names = await this.changes.namesOf(rows.map((r) => r.userId));
+    return rows.map((r) => ({
+      id: r.id,
+      at: r.at,
+      field: r.field,
+      label: r.label,
+      before: r.before,
+      after: r.after,
+      summary: r.summary,
+      who: r.userId ? (names.get(r.userId) ?? null) : null,
+    }));
+  }
+
+  @Post(':id/change-history/:eventId/undo')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({ summary: 'Undo the newest change to a field' })
+  undo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry.undo(id, eventId, user.id).then(changeView);
+  }
+
+  @Post(':id/change-history/:eventId/restore')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'Restore the value an older change set, as a new change',
+  })
+  restore(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Body() dto: RestoreChangeDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry
+      .restore(id, eventId, user.id, dto.to ?? 'after')
+      .then(changeView);
+  }
+}
+
+function changeView(
+  result: Awaited<ReturnType<ConfigRegistryService['write']>>,
+) {
+  return {
+    eventId: result.event.id,
+    field: result.field,
+    label: result.label,
+    before: result.before,
+    after: result.after,
+    version: result.version,
+    staged: result.staged,
+    costNote: result.costNote,
+    tryIt: result.tryIt,
+    summary: result.event.summary,
+  };
+}

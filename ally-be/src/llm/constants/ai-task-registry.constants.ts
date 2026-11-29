@@ -4043,6 +4043,90 @@ const CONTEXT_LIBRARY_TASKS: AiTaskEntry[] = [
   },
 ];
 
+/* ────────────────────────────────────────────────────────────────────────────
+ * The assistant copilot — ally-be src/assistant-copilot (assistant book plan P4).
+ *
+ * One saved copilot per assistant, shared by its Authors and Editors. Every call
+ * is metered by the copilot itself: one usage_events row per model pass (kind
+ * change_by_chat, owner channel, the assistant's creator pays), because direct
+ * ally-be agent calls never reached the credits ledger. Dark behind
+ * ASSISTANT_COPILOT_ENABLED and validated_agent_turns.assistantCopilot.
+ * ──────────────────────────────────────────────────────────────────────────── */
+const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
+  {
+    id: 'assistant-copilot-turn',
+    task: LlmTask.ASSISTANT_COPILOT_TURN,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger: "An Author or Editor sends a message to their assistant's copilot",
+    detail:
+      'Streamed turn on the shared validated runner (src/llm-agent/runtime), capped at 8 tool ' +
+      'round-trips; a reply that breaks the voice checks (over ~420 characters, an open ' +
+      '"anything else?", a claim to have gone live) or claims a change nothing made goes back ' +
+      'once, so a turn can take a pass or two more. Tools read every setting (config ' +
+      'registry), list and read masked knowledge, change settings through their own services ' +
+      '(confirm cards for safety, access and the like), keep decision notes, offer a Try-it ' +
+      'question and open go-live steps. Its Researcher and catch-up calls are their own rows. ' +
+      'Refused before any call when the owner-run or credits gate says no.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'resolved',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
+    promptOverride: 'assistant_copilot_system',
+    // Drives AgentLlmProviderFactory directly, like Course Copilot.
+    configPath: 'assistantCopilot.model',
+  },
+  {
+    id: 'assistant-copilot-researcher',
+    task: LlmTask.ASSISTANT_COPILOT_RESEARCHER,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The copilot looks up what an assistant's knowledge says (research_knowledge)",
+    detail:
+      "Reads up to 12 matching passages (Postgres full-text over the assistant's own chunks, " +
+      'personal details masked first, sources held for review left out) and answers in two to ' +
+      'four sentences with the passage ids, so the copilot never reads long text itself.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_researcher',
+  },
+  {
+    id: 'assistant-copilot-summary',
+    task: LlmTask.ASSISTANT_COPILOT_SUMMARY,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger: "An assistant's copilot thread grows long",
+    detail:
+      'Summarises the oldest turns once the thread passes 40 messages (keeping the latest 16), ' +
+      'keyed by the last summarised seq so it runs once per boundary. A failure replays in full.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_history_summary',
+  },
+  {
+    id: 'assistant-copilot-catch-up',
+    task: LlmTask.ASSISTANT_COPILOT_CATCH_UP,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A teammate asks the copilot to catch them up, or opens it for the first time',
+    detail:
+      'Up to eight lines from decision notes, the change history and the go-live to-do list ' +
+      '(never the thread or document text), JSON mode. Stored on the thread and rebuilt only ' +
+      'when its inputs changed, so repeat opens cost nothing.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_catch_up',
+  },
+];
+
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...AI_LEARN_TASKS,
   ...ALLY_AI_TASKS,
@@ -4050,6 +4134,7 @@ export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...BUILDER_TASKS,
   ...BUG_HUNTER_TASKS,
   ...COURSE_COPILOT_TASKS,
+  ...ASSISTANT_COPILOT_TASKS,
   ...GUIDE_TASKS,
   ...CONTEXT_LIBRARY_TASKS,
 ];

@@ -211,3 +211,25 @@ export function renderAgentReceiptLine(receipt: AgentTurnReceipt): string {
   }
   return parts.join(' · ');
 }
+
+/**
+ * Tool calls a turn made that code refused, for the transcript row's
+ * metadata (a reply sent back is recorded as `sentBack` instead).
+ */
+export function refusedToolCalls(
+  results: { name: string; result: any }[],
+): { tool: string; error: string; message: string }[] {
+  return results
+    .filter(
+      (r) =>
+        r?.result?.ok === false &&
+        r.result.error &&
+        r.result.error !== 'not_delivered',
+    )
+    .slice(0, 12)
+    .map((r) => ({
+      tool: r.name,
+      error: String(r.result.error),
+      message: String(r.result.message ?? '').slice(0, 300),
+    }));
+}

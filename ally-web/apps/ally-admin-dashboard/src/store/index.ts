@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 
 import { baseAPI, evaluatorAPI } from "@api";
+import assistantCopilotSlice from "@reducer/assistantCopilotReducer";
 import eventsSlice from "@reducer/eventsReducer";
 import logsSlice from "@reducer/logsReducer";
 import reportUploadSlice from "@reducer/reportUploadReducer";
@@ -16,6 +17,7 @@ export const store = configureStore({
     reportUpload: reportUploadSlice.reducer,
     logs: logsSlice.reducer,
     socketStatus: socketStatusSlice.reducer,
+    assistantCopilot: assistantCopilotSlice.reducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

@@ -117,4 +117,6 @@ export enum BotDraftActor {
   BUILDER = 'builder',
   OWNER = 'owner',
   SYSTEM = 'system',
+  /** The assistant copilot (book plan P4), writing through the config registry. */
+  COPILOT = 'copilot',
 }

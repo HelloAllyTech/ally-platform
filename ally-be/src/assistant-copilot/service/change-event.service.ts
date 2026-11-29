@@ -1,0 +1,267 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, EntityManager, In, IsNull } from 'typeorm';
+import { LoggerService } from 'src/logger/logger.service';
+import { AssistantChangeEvent } from '../entity/assistant-change-event.entity';
+import {
+  ChangeArea,
+  ChangeOrigin,
+  ChangeState,
+} from '../enum/assistant-copilot.enum';
+import {
+  ASSISTANT_CHANGE,
+  ASSISTANT_CHANGES_APPLIED,
+  AssistantChangesApplied,
+  AssistantChangeInput,
+  AssistantChangeView,
+} from '../type/change-event.type';
+import { CHANGE_HISTORY_RETENTION } from '../constants/assistant-copilot.constants';
+
+const HISTORY_PAGE = 100;
+
+/**
+ * The unified change history (G4, C7): one store for every change to an assistant's settings
+ * and knowledge, whoever made it and wherever. The toast after a change and the History timeline
+ * both read it, so a change from the form or the copilot looks the same.
+ *
+ * The draft's own `events` keep only their latest 200; this keeps everything, pruned by
+ * `CHANGE_HISTORY_RETENTION` (`prune`).
+ */
+@Injectable()
+export class ChangeEventService {
+  private readonly logger = LoggerService.getInstance(ChangeEventService.name);
+
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  private repo(manager?: EntityManager) {
+    return (manager ?? this.dataSource.manager).getRepository(
+      AssistantChangeEvent,
+    );
+  }
+
+  async record(
+    input: AssistantChangeInput,
+    manager?: EntityManager,
+  ): Promise<AssistantChangeEvent> {
+    const repo = this.repo(manager);
+    return repo.save(
+      repo.create({
+        chatbotId: input.chatbotId,
+        area: input.area,
+        origin: input.origin,
+        actor: input.actor,
+        userId: input.userId ?? null,
+        field: input.field ?? null,
+        label: input.label ?? null,
+        before: input.before ?? null,
+        after: input.after ?? null,
+        summary: input.summary.slice(0, 500),
+        reason: input.reason ?? null,
+        costNote: input.costNote ?? null,
+        state: input.state ?? ChangeState.LIVE,
+        operationId: input.operationId ?? null,
+        undoes: input.undoes ?? null,
+        copilotMessageId: input.copilotMessageId ?? null,
+        detail: input.detail ?? null,
+      }),
+    );
+  }
+
+  /**
+   * Changes producers outside this module report (the form's hand edits, the working copy, and
+   * the knowledge book from P2). A failure loses one History line, never the change itself.
+   */
+  @OnEvent(ASSISTANT_CHANGE, { async: true })
+  async onChange(input: AssistantChangeInput): Promise<void> {
+    try {
+      await this.record(input);
+    } catch (error) {
+      this.logger.warn(
+        `Change for ${input.chatbotId} not recorded: ${error instanceof Error ? error.message : 'error'}`,
+      );
+    }
+  }
+
+  /** Apply on a live assistant: the fields' waiting changes become applied. */
+  @OnEvent(ASSISTANT_CHANGES_APPLIED, { async: true })
+  async onApplied(event: AssistantChangesApplied): Promise<void> {
+    try {
+      if (!event.fields.length) return;
+      await this.repo().update(
+        {
+          chatbotId: event.chatbotId,
+          field: In(event.fields),
+          state: ChangeState.WAITING,
+        },
+        { state: ChangeState.APPLIED },
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Waiting changes for ${event.chatbotId} not marked applied: ${error instanceof Error ? error.message : 'error'}`,
+      );
+    }
+  }
+
+  async get(chatbotId: string, id: string): Promise<AssistantChangeEvent> {
+    const event = await this.repo().findOne({ where: { id, chatbotId } });
+    if (!event) throw new NotFoundException('That change was not found.');
+    return event;
+  }
+
+  async markUndone(id: string, undoneBy: string, manager?: EntityManager) {
+    await this.repo(manager).update({ id }, { undoneBy });
+  }
+
+  async setState(ids: string[], state: ChangeState): Promise<void> {
+    if (!ids.length) return;
+    await this.repo().update({ id: In(ids) }, { state });
+  }
+
+  /** The newest change to a field that is still in force (not undone, not discarded). */
+  async latestFor(
+    chatbotId: string,
+    field: string,
+  ): Promise<AssistantChangeEvent | null> {
+    return this.repo().findOne({
+      where: {
+        chatbotId,
+        field,
+        undoneBy: IsNull(),
+        state: In([ChangeState.LIVE, ChangeState.WAITING, ChangeState.APPLIED]),
+      },
+      order: { at: 'DESC' },
+    });
+  }
+
+  /** Settings changes waiting to go live, newest first. */
+  async waiting(chatbotId: string): Promise<AssistantChangeEvent[]> {
+    return this.repo().find({
+      where: { chatbotId, state: ChangeState.WAITING, undoneBy: IsNull() },
+      order: { at: 'DESC' },
+    });
+  }
+
+  /** Changes since a moment, for "Since you last looked". */
+  async since(chatbotId: string, at: Date): Promise<AssistantChangeEvent[]> {
+    return this.repo()
+      .createQueryBuilder('e')
+      .where('e."chatbotId" = :chatbotId', { chatbotId })
+      .andWhere('e.at > :at', { at })
+      .orderBy('e.at', 'DESC')
+      .limit(HISTORY_PAGE)
+      .getMany();
+  }
+
+  /** The History timeline, newest first, with who made each change and its one button. */
+  async history(
+    chatbotId: string,
+    filter: { origin?: ChangeOrigin; area?: ChangeArea; limit?: number } = {},
+  ): Promise<AssistantChangeView[]> {
+    const events = await this.repo().find({
+      where: {
+        chatbotId,
+        ...(filter.origin ? { origin: filter.origin } : {}),
+        ...(filter.area ? { area: filter.area } : {}),
+      },
+      order: { at: 'DESC' },
+      take: Math.min(filter.limit ?? HISTORY_PAGE, 500),
+    });
+    const names = await this.namesOf(events.map((e) => e.userId));
+    // The newest change still in force per field gets Undo; older ones get Restore.
+    const newest = new Map<string, string>();
+    for (const event of events) {
+      if (
+        event.field &&
+        event.area === ChangeArea.SETTING &&
+        !event.undoneBy &&
+        !newest.has(event.field)
+      ) {
+        newest.set(event.field, event.id);
+      }
+    }
+    return events.map((event) => toView(event, names, newest));
+  }
+
+  async namesOf(
+    ids: (number | null | undefined)[],
+  ): Promise<Map<number, string>> {
+    const unique = [...new Set(ids.filter((id): id is number => !!id))];
+    const names = new Map<number, string>();
+    if (!unique.length) return names;
+    const rows: { id: number; name: string | null }[] =
+      await this.dataSource.query(
+        `SELECT id, name FROM users WHERE id = ANY($1::int[])`,
+        [unique],
+      );
+    for (const row of rows) if (row.name) names.set(row.id, row.name);
+    return names;
+  }
+
+  /**
+   * The retention rule: keep everything younger than `minDays`; past `maxPerAssistant` rows,
+   * delete the oldest beyond it. Returns how many rows went.
+   */
+  async prune(chatbotId: string, now = new Date()): Promise<number> {
+    const cutoff = new Date(
+      now.getTime() - CHANGE_HISTORY_RETENTION.minDays * 86_400_000,
+    );
+    const result = await this.dataSource.query(
+      `DELETE FROM assistant_change_events
+        WHERE id IN (
+          SELECT id FROM assistant_change_events
+           WHERE "chatbotId" = $1
+           ORDER BY at DESC
+          OFFSET $2
+        ) AND at < $3`,
+      [chatbotId, CHANGE_HISTORY_RETENTION.maxPerAssistant, cutoff],
+    );
+    return Array.isArray(result) ? Number(result[1] ?? 0) : 0;
+  }
+}
+
+export function badgeOf(
+  event: Pick<AssistantChangeEvent, 'area' | 'state'>,
+): AssistantChangeView['badge'] {
+  if (event.area === ChangeArea.KNOWLEDGE) return 'live_now';
+  if (event.state === ChangeState.WAITING) return 'waiting';
+  return null;
+}
+
+export function toView(
+  event: AssistantChangeEvent,
+  names: Map<number, string>,
+  newestPerField: Map<string, string>,
+): AssistantChangeView {
+  const undoable =
+    event.area === ChangeArea.SETTING &&
+    !!event.field &&
+    !event.undoneBy &&
+    !event.undoes &&
+    event.state !== ChangeState.DISCARDED;
+  return {
+    id: event.id,
+    at: new Date(event.at).toISOString(),
+    area: event.area,
+    origin: event.origin,
+    actor: event.actor,
+    who: event.userId ? (names.get(event.userId) ?? null) : null,
+    field: event.field ?? null,
+    label: event.label ?? null,
+    before: event.before ?? null,
+    after: event.after ?? null,
+    summary: event.summary,
+    reason: event.reason ?? null,
+    costNote: event.costNote ?? null,
+    state: event.state,
+    badge: badgeOf(event),
+    undone: Boolean(event.undoneBy),
+    action: !undoable
+      ? event.area === ChangeArea.SETTING && event.field && !event.undoneBy
+        ? 'restore'
+        : null
+      : newestPerField.get(event.field!) === event.id
+        ? 'undo'
+        : 'restore',
+  };
+}

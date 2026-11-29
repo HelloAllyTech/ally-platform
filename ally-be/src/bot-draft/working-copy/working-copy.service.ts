@@ -9,6 +9,20 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ExecutionManager } from '../../common/execution/execution-manager';
+import {
+  ASSISTANT_CHANGE,
+  ASSISTANT_CHANGES_APPLIED,
+  type AssistantChangeInput,
+} from '../../assistant-copilot/type/change-event.type';
+import {
+  ChangeActor,
+  ChangeArea,
+  ChangeOrigin,
+  ChangeState,
+} from '../../assistant-copilot/enum/assistant-copilot.enum';
+import { configField } from '../../assistant-copilot/config/config-fields';
 import { Repository } from 'typeorm';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
 import { Chatbot } from '../../chatbot/entity/chatbot.entity';
@@ -114,6 +128,9 @@ export class WorkingCopyService {
     private readonly chatbotDocuments: Repository<ChatbotDocument>,
     @Inject(SAFETY_APPLY_CHECK) private readonly safety: SafetyApplyCheck,
     @Optional() @Inject(CREDITS_GATE) private readonly credits?: CreditsGate,
+    // Book plan P4: a hand edit also goes to the unified change history (the copilot records
+    // its own through the config registry).
+    @Optional() private readonly emitter?: EventEmitter2,
   ) {}
 
   // ── loading ────────────────────────────────────────────────────────────
@@ -359,6 +376,25 @@ export class WorkingCopyService {
           { target: 'draft', workingCopy: true },
         );
         await this.drafts.touch(saved.id);
+        if (actor !== BotDraftActor.COPILOT) {
+          const staged =
+            ctx.live && (STAGED_FIELDS as readonly string[]).includes(field);
+          this.emitter?.emit(ASSISTANT_CHANGE, {
+            chatbotId: ctx.chatbot.id,
+            area: ChangeArea.SETTING,
+            origin: ChangeOrigin.FORM,
+            actor: ChangeActor.PERSON,
+            userId: Number(ExecutionManager.getUserId() ?? 0) || null,
+            field,
+            label: configField(field)?.label ?? field,
+            before: current ?? null,
+            after: value ?? null,
+            summary: `${configField(field)?.label ?? field} ${
+              staged ? 'changed, waiting to go live' : 'updated'
+            }`,
+            state: staged ? ChangeState.WAITING : ChangeState.LIVE,
+          } satisfies AssistantChangeInput);
+        }
         return this.fieldResult(saved, field, ctx.live);
       } catch (error) {
         if (error instanceof DraftPatchRefused) {
@@ -667,6 +703,12 @@ export class WorkingCopyService {
       after,
       mergeWithLive(workingValues(draft.draftConfig), after, base),
     );
+    if (applied.length) {
+      this.emitter?.emit(ASSISTANT_CHANGES_APPLIED, {
+        chatbotId: ctx.chatbot.id,
+        fields: applied,
+      });
+    }
     return {
       applied,
       notApplied,
