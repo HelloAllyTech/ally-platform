@@ -331,6 +331,22 @@ def test_feedback_applies_each_verdict_once(repo) -> None:
     assert fb.run_feedback(memory, store, load, lambda run: reader(repo)) == []
 
 
+def test_a_run_without_a_report_does_not_stop_the_other_verdicts(repo) -> None:
+    memory, store = in_memory(), InMemoryVerdicts()
+    store.add(verdict("not_a_bug", run_id="run-gone"))
+    store.add(verdict("not_a_bug", run_id="run-ok"))
+
+    def load(rid):
+        if rid == "run-gone":
+            raise FileNotFoundError(f"{rid}/report.json: no report")
+        return snapshot(run_id=rid)
+
+    done = fb.run_feedback(memory, store, load, lambda run: reader(repo))
+    assert [v.run_id for v, _ in done] == ["run-ok"]
+    # the one without a report stays unapplied, to be retried
+    assert [v.run_id for v in store.unapplied()] == ["run-gone"]
+
+
 def _labels(*names, by="maintainer"):
     return [{"name": n, "by": by} for n in names]
 

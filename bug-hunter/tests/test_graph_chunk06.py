@@ -6,6 +6,7 @@ the pattern, the reviewer never sees the scratchpad, risk_gate re-checks the dif
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -229,6 +230,10 @@ def test_happy_path_to_dry_run_pr_and_approval(config, repo, tmp_path) -> None:
         and state.patch.files_changed == ["ally-be/src/x.ts"]
         and state.patch.lines_changed == 2
     )
+    # paused at human_approval, the run still leaves the report feedback reads
+    saved = json.loads((tmp_path / "artefacts" / "report.json").read_text())
+    assert saved["status"] == "awaiting_human" and saved["pr_url"]
+    assert (tmp_path / "artefacts" / "report.md").is_file()
     assert state.verification and state.verification.passed
     assert state.review and state.review.verdict == "approve"
     assert state.risk_level == "low"
