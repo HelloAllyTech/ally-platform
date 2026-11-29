@@ -2,6 +2,7 @@ import {
   CONFIG_FIELDS,
   configField,
   costNoteFor,
+  isOutsideStaged,
   isStagedField,
   needsConfirm,
 } from '../config/config-fields';
@@ -42,8 +43,36 @@ describe('config registry fields', () => {
     expect(needsConfirm(configField('safetyPack')!, false)).toBe(true);
     expect(needsConfirm(configField('accessMode')!, false)).toBe(true);
     expect(needsConfirm(configField('model')!, false)).toBe(false);
-    expect(needsConfirm(configField('model')!, true)).toBe(true);
+    // P6: a live answer setting outside the working copy waits for Apply instead of asking.
+    expect(needsConfirm(configField('model')!, true)).toBe(false);
     expect(needsConfirm(configField('tone')!, true)).toBe(false);
+  });
+
+  it('stages answer settings outside the working copy, never safety, access or read-only ones', () => {
+    for (const name of [
+      'model',
+      'answerMode',
+      'retrieval',
+      'noAnswerMode',
+      'language',
+      'avoidTopics',
+    ]) {
+      expect([name, isOutsideStaged(configField(name)!)]).toEqual([name, true]);
+    }
+    for (const name of [
+      'tone',
+      'safetyPack',
+      'accessMode',
+      'crisisText',
+      'knowledgeSource',
+      'userLimits',
+      'pageLimits',
+    ]) {
+      expect([name, isOutsideStaged(configField(name)!)]).toEqual([
+        name,
+        false,
+      ]);
+    }
   });
 
   it('stages the working copy fields that wait for Apply', () => {

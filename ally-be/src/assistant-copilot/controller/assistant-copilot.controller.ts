@@ -36,7 +36,9 @@ import {
 } from '../constants/assistant-copilot.constants';
 import {
   AnswerConfirmationDto,
+  ApplyWaitingDto,
   ChangeHistoryQueryDto,
+  ConfigFieldWriteDto,
   CopilotMessageDto,
   CostLockDto,
   DecisionNoteDto,
@@ -51,6 +53,7 @@ import { AssistantCopilotCatchUpService } from '../service/assistant-copilot-cat
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { ConfigRegistryService } from '../service/config-registry.service';
 import { ChangeEventService } from '../service/change-event.service';
+import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -210,6 +213,32 @@ export class AssistantCopilotController {
     return this.registry.snapshot(id, user.id);
   }
 
+  @Patch(':id/copilot/config/:field')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'The workspace form saves one setting (book plan P6), through the same registry as the copilot',
+    description:
+      'Role checks, the cost lock, versions, confirm-first fields and staging all apply. On a live assistant an answer setting waits for Apply (`staged: true`). 409 `stale_field` / `confirm_required`, 403 `cost_locked` / `author_only` / `read_only_field`.',
+  })
+  writeField(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('field') field: string,
+    @Body() dto: ConfigFieldWriteDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry
+      .write(id, field, dto.value, {
+        actor: ChangeActor.PERSON,
+        origin: ChangeOrigin.FORM,
+        userId: user.id,
+        version: dto.version ?? null,
+        confirmed: Boolean(dto.confirmed),
+      })
+      .then(changeView);
+  }
+
   @Put(':id/copilot/cost-lock')
   @ChatbotCan(ChatbotCapability.MANAGE_PEOPLE)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
@@ -341,6 +370,35 @@ export class AssistantCopilotController {
       summary: r.summary,
       who: r.userId ? (names.get(r.userId) ?? null) : null,
     }));
+  }
+
+  @Post(':id/change-history/waiting/apply')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      '"Apply all" (or `ids`): the changes waiting to go live reach customers',
+    description:
+      "The working copy's fields go through its own Apply (safety check, credits rule); held settings through their own services. Returns `{applied, notApplied, warnings}`.",
+  })
+  applyWaiting(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ApplyWaitingDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry.applyWaiting(id, user.id, dto?.ids);
+  }
+
+  @Post(':id/change-history/:eventId/discard')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({ summary: 'Discard a change waiting to go live' })
+  discardWaiting(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry.discard(id, eventId, user.id).then(changeView);
   }
 
   @Post(':id/change-history/:eventId/undo')

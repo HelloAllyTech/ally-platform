@@ -329,7 +329,27 @@ export function isStagedField(field: ConfigFieldDef): boolean {
  * answer-shaping setting with no staged copy, once the assistant is live.
  */
 export function needsConfirm(field: ConfigFieldDef, live: boolean): boolean {
-  return field.confirm || Boolean(field.confirmWhenLive && live);
+  return (
+    field.confirm ||
+    Boolean(field.confirmWhenLive && live && !isOutsideStaged(field))
+  );
+}
+
+/**
+ * Book plan P6: a setting that shapes answers but lives outside the working copy (the model, how
+ * it answers, retrieval, the main language, topics to avoid …). On a live assistant a change to it
+ * is held in the change history as "waiting to go live" and written through its own service only
+ * when someone presses Apply, like a working-copy field. Before P6 these asked for a confirm and
+ * then went live at once. Confirm-only fields (safety, access) still ask, and go live on the click.
+ */
+export function isOutsideStaged(field: ConfigFieldDef): boolean {
+  return (
+    field.source !== 'working_copy' &&
+    field.source !== 'pack' &&
+    field.affectsAnswers &&
+    !field.confirm &&
+    !field.readOnly
+  );
 }
 
 /** Cost-affecting settings an Author can lock (X2). */

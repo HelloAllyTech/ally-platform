@@ -27,6 +27,7 @@ import { AssistantCopilotOrchestratorService } from './service/assistant-copilot
 import { AssistantCopilotConfirmService } from './service/assistant-copilot-confirm.service';
 import { AssistantCopilotController } from './controller/assistant-copilot.controller';
 import { AssistantCopilotSupportController } from './controller/assistant-copilot-support.controller';
+import { AssistantCopilotStatusController } from './controller/assistant-copilot-status.controller';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -49,7 +50,11 @@ import { AssistantCopilotSupportController } from './controller/assistant-copilo
     LlmUsageModule,
     PromptModule,
   ],
-  controllers: [AssistantCopilotController, AssistantCopilotSupportController],
+  controllers: [
+    AssistantCopilotController,
+    AssistantCopilotSupportController,
+    AssistantCopilotStatusController,
+  ],
   providers: [
     AssistantCopilotSessionRepository,
     AssistantCopilotMessageRepository,

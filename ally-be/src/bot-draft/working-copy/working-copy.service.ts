@@ -344,6 +344,9 @@ export class WorkingCopyService {
     value: unknown,
     version: string,
     actor: BotDraftActor = BotDraftActor.OWNER,
+    // Book plan P6: a "Discard" from the Waiting panel puts the live value back and records its
+    // own History line, so this edit must not add a second one.
+    options: { record?: boolean } = {},
   ) {
     if (!isEditableField(field)) {
       throw new BadRequestException({
@@ -376,7 +379,7 @@ export class WorkingCopyService {
           { target: 'draft', workingCopy: true },
         );
         await this.drafts.touch(saved.id);
-        if (actor !== BotDraftActor.COPILOT) {
+        if (actor !== BotDraftActor.COPILOT && options.record !== false) {
           const staged =
             ctx.live && (STAGED_FIELDS as readonly string[]).includes(field);
           this.emitter?.emit(ASSISTANT_CHANGE, {

@@ -47,6 +47,15 @@ function setup(
     editField: jest.fn(async (_c, field, value) => {
       draftConfig[field] = value;
     }),
+    pending: jest.fn(async () => ({
+      live: true,
+      changes: [{ field: 'tone', live: 'warm', working: draftConfig.tone }],
+    })),
+    apply: jest.fn(async (_c, fields: string[]) => ({
+      applied: fields,
+      notApplied: [],
+      warnings: [],
+    })),
   };
   const home = {
     get: jest.fn(async () => ({
@@ -83,6 +92,14 @@ function setup(
     ),
     markUndone: jest.fn(async (id, by) => {
       events.find((e) => e.id === id).undoneBy = by;
+    }),
+    waiting: jest.fn(async () =>
+      [...events]
+        .reverse()
+        .filter((e) => e.state === ChangeState.WAITING && !e.undoneBy),
+    ),
+    setState: jest.fn(async (ids: string[], state: ChangeState) => {
+      for (const e of events) if (ids.includes(e.id)) e.state = state;
     }),
   };
   const dataSource = {
@@ -166,17 +183,134 @@ describe('ConfigRegistryService', () => {
     });
   });
 
-  it('asks first for the model on a live assistant, and adds a cost note', async () => {
+  it('holds the model on a live assistant until Apply, with a cost note (P6)', async () => {
     const t = setup({ live: true });
     const model = { provider: 'anthropic', model: 'claude-opus-4' };
-    await expect(
-      t.service.write('bot', 'model', model, copilot),
-    ).rejects.toBeInstanceOf(ConfirmRequired);
-    const result = await t.service.write('bot', 'model', model, {
-      ...copilot,
-      confirmed: true,
-    });
+    const result = await t.service.write('bot', 'model', model, copilot);
+    expect(result).toMatchObject({ staged: true, before: null });
     expect(result.costNote).toMatch(/costs more/);
+    // Nothing reached the live row yet.
+    expect(t.chatbots.update).not.toHaveBeenCalled();
+    expect(t.events[0]).toMatchObject({
+      field: 'model',
+      state: ChangeState.WAITING,
+      before: null,
+      after: {
+        provider: 'anthropic',
+        model: 'claude-opus-4',
+        temperature: null,
+      },
+    });
+  });
+
+  it('shows the waiting value in the snapshot and edits on top of it, superseding the older one', async () => {
+    const t = setup({ live: true });
+    await t.service.write(
+      'bot',
+      'answerMode',
+      'documents_and_general',
+      copilot,
+    );
+    const snap = await t.service.snapshot('bot', 5);
+    const mode = snap.fields.find((f) => f.name === 'answerMode')!;
+    expect(mode).toMatchObject({
+      value: 'documents_and_general',
+      pending: true,
+      staged: true,
+      confirm: false,
+    });
+    await t.service.write('bot', 'answerMode', 'documents_only', {
+      ...copilot,
+      version: mode.version,
+    });
+    expect(t.events[0].state).toBe(ChangeState.DISCARDED);
+    expect(t.events[1]).toMatchObject({
+      state: ChangeState.WAITING,
+      before: 'documents_only',
+      after: 'documents_only',
+    });
+  });
+
+  it('applies held settings through their own service and the working copy through its Apply', async () => {
+    const t = setup({ live: true });
+    await t.service.write('bot', 'tone', 'formal', copilot);
+    await t.service.write(
+      'bot',
+      'answerMode',
+      'documents_and_general',
+      copilot,
+    );
+    const result = await t.service.applyWaiting('bot', 5);
+    expect(t.workingCopy.apply).toHaveBeenCalledWith(expect.anything(), [
+      'tone',
+    ]);
+    expect(t.chatbots.update).toHaveBeenCalledWith('bot', {
+      answerMode: 'documents_and_general',
+    });
+    expect(result.applied).toEqual(['tone', 'answerMode']);
+    expect(t.events[1].state).toBe(ChangeState.APPLIED);
+  });
+
+  it('leaves a locked cost setting waiting when an Editor presses Apply', async () => {
+    const t = setup({
+      live: true,
+      costLocked: true,
+      roles: [ChatbotMemberRole.EDITOR],
+    });
+    // An Author held it before the lock went on.
+    t.events.push({
+      id: 'held',
+      at: new Date(),
+      area: ChangeArea.SETTING,
+      field: 'retrieval',
+      before: { topK: 4 },
+      after: { topK: 8 },
+      state: ChangeState.WAITING,
+    });
+    const result = await t.service.applyWaiting('bot', 5);
+    expect(result.notApplied).toEqual([
+      { field: 'retrieval', errorCode: 'cost_locked' },
+    ]);
+    expect(t.settings.updateChatbotSettings).not.toHaveBeenCalled();
+  });
+
+  it('discards a held setting, and Undo of a waiting change discards it too', async () => {
+    const t = setup({ live: true });
+    const held = await t.service.write(
+      'bot',
+      'answerMode',
+      'documents_and_general',
+      copilot,
+    );
+    const result = await t.service.undo('bot', held.event.id, 5);
+    expect(result.event.summary).toMatch(/^Discarded: /);
+    expect(t.events[0].state).toBe(ChangeState.DISCARDED);
+    expect(t.events[0].undoneBy).toBe(result.event.id);
+    expect(t.chatbots.update).not.toHaveBeenCalled();
+  });
+
+  it('discards a working-copy change by putting the live value back without a second History line', async () => {
+    const t = setup({ live: true });
+    const staged = await t.service.write('bot', 'tone', 'formal', copilot);
+    await t.service.discard('bot', staged.event.id, 5);
+    expect(t.workingCopy.editField).toHaveBeenLastCalledWith(
+      expect.anything(),
+      'tone',
+      'warm',
+      versionOf('formal'),
+      BotDraftActor.OWNER,
+      { record: false },
+    );
+    expect(t.draftConfig.tone).toBe('warm');
+    expect(t.events[0].state).toBe(ChangeState.DISCARDED);
+  });
+
+  it('refuses to discard a change that is not waiting', async () => {
+    const t = setup();
+    const live = await t.service.write('bot', 'tone', 'formal', copilot);
+    await expect(t.service.discard('bot', live.event.id, 5)).rejects.toThrow(
+      /not waiting/,
+    );
   });
 
   it('refuses a read-only field, an Author-only field for an Editor, and a locked cost field', async () => {
