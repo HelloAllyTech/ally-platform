@@ -13,6 +13,7 @@ import { KbDocumentChunk } from '../../entity/kb-document-chunk.entity';
 import { KbDocument } from '../../entity/kb-document.entity';
 import { KbChangeLogService } from '../kb-change-log.service';
 import { KbBookService } from '../kb-book.service';
+import { CustomExceptionFilter } from '../../../exception/custom.exception.filter';
 
 /**
  * The knowledge book on real Postgres: the migration, chunk writes (add, edit as a superseding
@@ -180,6 +181,32 @@ describePg('Knowledge book (Postgres)', () => {
     ).rejects.toMatchObject({
       response: {
         errorCode: 'chunk_edit_conflict',
+        details: {
+          yours: 'Fees are 300 rupees.',
+          theirs: expect.objectContaining({ text: 'Fees are 250 rupees.' }),
+        },
+      },
+    });
+    // Both texts must survive the global exception filter, which passes only `details` on.
+    const refused = await book
+      .editChunk(botA, 8, original, { text: 'Fees are 300 rupees.' })
+      .catch((e: unknown) => e);
+    let body: Record<string, any> = {};
+    const res = {
+      status: () => res,
+      setHeader: () => res,
+      json: (b: Record<string, any>) => (body = b),
+    };
+    new CustomExceptionFilter({ emit: () => true } as never).catch(refused, {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'PUT', url: '/x' }),
+        getResponse: () => res,
+      }),
+    } as never);
+    expect(body).toMatchObject({
+      statusCode: 409,
+      errorCode: 'chunk_edit_conflict',
+      details: {
         yours: 'Fees are 300 rupees.',
         theirs: expect.objectContaining({ text: 'Fees are 250 rupees.' }),
       },

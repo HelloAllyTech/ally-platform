@@ -295,15 +295,18 @@ export class KbBookService {
           // COPY: needs approval
           message:
             'Someone else changed this passage while you were editing. Compare the two versions and save again.',
-          yours: text,
-          theirs: head
-            ? {
-                chunkId: head.id,
-                text: head.text,
-                editedBy: head.editedBy ?? null,
-                at: head.updatedAt,
-              }
-            : null,
+          // Under `details`: the global exception filter passes only that through to the client.
+          details: {
+            yours: text,
+            theirs: head
+              ? {
+                  chunkId: head.id,
+                  text: head.text,
+                  editedBy: head.editedBy ?? null,
+                  at: head.updatedAt,
+                }
+              : null,
+          },
         });
       }
       if (old.text === text) return { old, edit: null };
@@ -346,8 +349,7 @@ export class KbBookService {
           errorCode: 'chunk_edit_conflict',
           message:
             'Someone else changed this passage while you were editing. Compare the two versions and save again.',
-          yours: text,
-          theirs: null,
+          details: { yours: text, theirs: null },
         });
       }
       return { old, edit };
