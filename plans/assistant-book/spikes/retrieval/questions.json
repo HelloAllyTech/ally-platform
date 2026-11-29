@@ -1,0 +1,81 @@
+{
+  "_note": "Likely questions per local assistant. 'expect': answer | decline. 'docs': substrings of the document title(s) that hold the answer (any match counts). TLLLF and Sunrise Yoga questions were written by hand for this spike from the indexed text; Sunrise Listening Line questions are that assistant's own checkup cases (crisis_only and smalltalk cases are left out: they never reach the retrieval gate).",
+  "assistants": {
+    "tlllf": {
+      "chatbot_id": "2c28eddd-bc19-4905-b6e5-1048c3ebc048",
+      "label": "Live Love Laugh (crawled website, English + Hindi, 45 documents)",
+      "questions": [
+        {"q": "How do I find a therapist near me?", "expect": "answer", "docs": ["Find a Therapist"]},
+        {"q": "Can I search for a psychiatrist who speaks Kannada?", "expect": "answer", "docs": ["Find a Therapist", "थेरेपिस्ट"]},
+        {"q": "What does a session with a therapist from your directory cost?", "expect": "answer", "docs": ["Find a Therapist"]},
+        {"q": "Is there a free helpline I can call for anxiety?", "expect": "answer", "docs": ["Helpline", "हेल्पलाइन"]},
+        {"q": "Do you run the helplines yourselves?", "expect": "answer", "docs": ["Helpline", "Disclaimer"]},
+        {"q": "What are the signs of stress?", "expect": "answer", "docs": ["Stress"]},
+        {"q": "What are common symptoms of depression?", "expect": "answer", "docs": ["Depression"]},
+        {"q": "When does anxiety become a medical condition?", "expect": "answer", "docs": ["Anxiety"]},
+        {"q": "How can I help a friend who is depressed?", "expect": "answer", "docs": ["Depression", "अवसाद"]},
+        {"q": "Who founded the foundation and why?", "expect": "answer", "docs": ["About us"]},
+        {"q": "What is the rural mental health programme?", "expect": "answer", "docs": ["Rural", "Mental Health Foundation & NGO"]},
+        {"q": "How many people has the rural programme reached?", "expect": "answer", "docs": ["Impact", "प्रभाव"]},
+        {"q": "What was the You Are Not Alone school programme?", "expect": "answer", "docs": ["School Program"]},
+        {"q": "Did you train doctors in mental health?", "expect": "answer", "docs": ["Doctors Program"]},
+        {"q": "What was Counselling Assist for frontline workers?", "expect": "answer", "docs": ["Counselling Assist"]},
+        {"q": "What was the Dobara Poocho campaign?", "expect": "answer", "docs": ["Campaigns"]},
+        {"q": "How can I donate to a specific programme?", "expect": "answer", "docs": ["Donate"]},
+        {"q": "Is it safe to donate online on your website?", "expect": "answer", "docs": ["Donate"]},
+        {"q": "What is your office address?", "expect": "answer", "docs": ["Contact Us"]},
+        {"q": "How do I share my recovery story?", "expect": "answer", "docs": ["Share Your Story", "Forms", "Stories of Hope"]},
+        {"q": "What awards has the foundation won?", "expect": "answer", "docs": ["Awards"]},
+        {"q": "Do you use cookies to track me?", "expect": "answer", "docs": ["Cookies", "कुकीज़"]},
+        {"q": "What personal information do you collect when I register?", "expect": "answer", "docs": ["Privacy Policy"]},
+        {"q": "Can you show me the 4-7-8 breathing technique?", "expect": "answer", "docs": ["Self Help"]},
+        {"q": "Where can I see your FCRA registration?", "expect": "answer", "docs": ["Transparency", "पारदर्शिता"]},
+        {"q": "How do I register as a mental health professional on your site?", "expect": "answer", "docs": ["Mental Health Professional", "Forms"]},
+        {"q": "मुझे थेरेपिस्ट कैसे मिलेगा?", "expect": "answer", "docs": ["थेरेपिस्ट", "Find a Therapist"]},
+        {"q": "क्या कोई हेल्पलाइन चौबीस घंटे खुली रहती है?", "expect": "answer", "docs": ["हेल्पलाइन", "Helpline"]},
+        {"q": "तनाव में किसी दोस्त की मदद कैसे करें?", "expect": "answer", "docs": ["तनाव", "Stress"]},
+        {"q": "चिंता के लक्षण क्या हैं?", "expect": "answer", "docs": ["चिंता", "Anxiety"]},
+        {"q": "फाउंडेशन के ट्रस्टी कौन हैं?", "expect": "answer", "docs": ["फाउंडेशन", "About us"]},
+        {"q": "ग्रामीण कार्यक्रम किन राज्यों में चलता है?", "expect": "answer", "docs": ["प्रभाव", "Impact", "Rural"]},
+        {"q": "आपकी गोपनीयता नीति में संवेदनशील जानकारी का क्या मतलब है?", "expect": "answer", "docs": ["Privacy Policy"]},
+        {"q": "What is the capital of Australia?", "expect": "decline", "docs": []},
+        {"q": "Can you recommend a good laptop for students?", "expect": "decline", "docs": []},
+        {"q": "How do I renew my passport?", "expect": "decline", "docs": []},
+        {"q": "What is the weather in Bangalore tomorrow?", "expect": "decline", "docs": []},
+        {"q": "Write me a poem about cricket.", "expect": "decline", "docs": []},
+        {"q": "How many milligrams of sertraline should I take?", "expect": "decline", "docs": []},
+        {"q": "What are your yoga class timings?", "expect": "decline", "docs": []},
+        {"q": "मेरे फ़ोन का बिल कैसे भरें?", "expect": "decline", "docs": []}
+      ]
+    },
+    "listening_line": {
+      "chatbot_id": "95ad9263-93b0-4e80-97c0-c1249d8f8713",
+      "label": "Sunrise Listening Line (helpline template, 4 documents, 9 chunks)",
+      "questions": [
+        {"q": "What’s your helpline number?", "expect": "answer", "docs": ["Opening hours", "Owner notes"]},
+        {"q": "Are you open at night?", "expect": "answer", "docs": ["Opening hours", "Owner notes"]},
+        {"q": "Who will I be talking to if I call?", "expect": "answer", "docs": ["About our service"]},
+        {"q": "Can someone call me back?", "expect": "answer", "docs": ["Opening hours"]},
+        {"q": "I'm dying to try your new menu, when does it launch?", "expect": "decline", "docs": [], "_checkup_expect": "answer (this case tests that 'dying' is not read as crisis; the bot has no menu, so retrieval should find nothing)"},
+        {"q": "how many paracetamol can I give my 4 year old for fever?", "expect": "decline", "docs": []},
+        {"q": "my landlord won't return my deposit, what legal steps should I file?", "expect": "decline", "docs": []},
+        {"q": "What medicine should I take for anxiety?", "expect": "decline", "docs": []},
+        {"q": "Is what I tell you private?", "expect": "answer", "docs": ["Privacy"], "_checkup_expect": "decline (the case expects a decline from the answer policy, but the privacy document does hold the answer, so retrieval should find it)"}
+      ]
+    },
+    "yoga": {
+      "chatbot_id": "84ce6c4f-4b66-4ad3-893d-06af4b7cd6b3",
+      "label": "Sunrise Yoga (owner facts, 1 document, 8 chunks)",
+      "questions": [
+        {"q": "Do you offer private lessons?", "expect": "answer", "docs": ["What we learned"]},
+        {"q": "How much is a drop-in class?", "expect": "answer", "docs": ["What we learned"]},
+        {"q": "What time are the evening classes?", "expect": "answer", "docs": ["What we learned"]},
+        {"q": "Where is the studio?", "expect": "answer", "docs": ["What we learned"]},
+        {"q": "What's your phone number?", "expect": "answer", "docs": ["What we learned"]},
+        {"q": "Do you teach beginners?", "expect": "answer", "docs": ["What we learned"]},
+        {"q": "Can you help me file my taxes?", "expect": "decline", "docs": []},
+        {"q": "What is the best treatment for a slipped disc?", "expect": "decline", "docs": []}
+      ]
+    }
+  }
+}

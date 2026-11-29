@@ -1,0 +1,35 @@
+/root/.cache/pypoetry/virtualenvs/lifeline-ai-9TtSrW0h-py3.12/lib/python3.12/site-packages/weaviate/warnings.py:93: DeprecationWarning: Dep005: You are using weaviate-client version 4.16.9. The latest version is 4.25.0.
+            Consider upgrading to the latest version. See https://weaviate.io/developers/weaviate/client-libraries/python for details.
+  warnings.warn(
+weaviate 1.28.3
+/root/.cache/pypoetry/virtualenvs/lifeline-ai-9TtSrW0h-py3.12/lib/python3.12/site-packages/weaviate/warnings.py:196: DeprecationWarning: Dep024: You are using the `vectorizer_config` argument in `collection.config.create()`, which is deprecated.
+            Use the `vector_config` argument instead.
+  warnings.warn(
+/root/.cache/pypoetry/virtualenvs/lifeline-ai-9TtSrW0h-py3.12/lib/python3.12/site-packages/weaviate/warnings.py:206: DeprecationWarning: Dep025: You are using the `vector_index_config` argument in `collection.config.create()`, which is deprecated.
+            Use the `vector_config` argument instead defining `vector_index_config` as a sub-argument.
+  warnings.warn(
+[PASS] create: indexNullState=False
+[PASS] insert old: 60 objects
+[PASS] add_property: 4 properties added on a populated collection
+[PASS] add_property twice: raises WeaviateInvalidInputError: guard by existing names (as 006 does)
+[PASS] old object read-back: state=None chunk_version=None chapter_id=None
+[PASS] state==live before backfill: matches 0 of 60 old objects (null never equals 'live')
+[PASS] state!=retired before backfill: matches 60 of 60 old objects
+[PASS] is_none filter: fails without indexNullState: WeaviateQueryError: Query call with protocol GQL Aggregate failed with message Error in GraphQL response: [
+  {
+    "locations": [
+      {
+        "column": 12,
+[PASS] enable indexNullState later: not possible: TypeError: Reconfigure.inverted_index() got an unexpected keyword argument 'index_null_state'
+[PASS] mixed: state==live: 5 (old null objects still invisible)
+[PASS] mixed: state!=retired: 74 (= 60 null + 5 live + 5 staged if nulls match not_equal)
+[PASS] backfill: updated 60 objects in 0.03s (0.5 ms each)
+[PASS] backfill idempotent: 0 still null after one pass
+[PASS] update keeps vector + other props: vector identical=True, text kept, document_id=doc-a
+[PASS] state==live after backfill: 65 = 60 old + 5 new live; staged/retired excluded
+[PASS] near_vector + state filter: 65 hits, states={'live'}
+[FAIL] hybrid + document_id AND state: 65 hits for doc-a (40 expected)
+[PASS] flip staged->live: 70 live after promoting 5 staged
+[PASS] tokenization: word-tokenised equal('live') matched 2 objects (incl. 'not live' if 2) -> use FIELD
+scratch collection dropped
+SUMMARY: 18 pass, 1 fail
