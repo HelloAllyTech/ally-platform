@@ -132,6 +132,11 @@ export interface ChatbotSummary {
   blank: boolean;
   /** When it was removed: an archived bot is read-only. */
   archivedAt: Date | null;
+  /**
+   * Book plan P2/P3: the knowledge book is on for this assistant (chapters, passages, one Sources
+   * list). The web reads this instead of probing the book routes for a 404.
+   */
+  knowledgeBook: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -394,6 +399,7 @@ export class ChatbotService {
       setupDraftId: setups.get(bot.id)?.id ?? null,
       blank: blanks.has(bot.id),
       archivedAt: bot.archivedAt ?? null,
+      knowledgeBook: bot.knowledgeBook === true,
       createdAt: bot.createdAt,
       updatedAt: bot.updatedAt,
     }));

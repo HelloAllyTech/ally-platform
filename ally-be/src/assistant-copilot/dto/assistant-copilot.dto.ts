@@ -36,6 +36,10 @@ export class CopilotAnswerDto {
   none?: boolean;
 }
 
+/** The two ways the knowledge book hands a passage to the copilot (P3, K4). */
+export const COPILOT_PASSAGE_ASKS = ['fix', 'misplaced'] as const;
+export type CopilotPassageAsk = (typeof COPILOT_PASSAGE_ASKS)[number];
+
 export class CopilotContextDto {
   @ApiPropertyOptional({ description: 'The screen the person is on (C2).' })
   @IsOptional()
@@ -50,6 +54,23 @@ export class CopilotContextDto {
   @IsString()
   @MaxLength(80)
   field?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'A knowledge passage the person asked about from the knowledge book (P3).',
+  })
+  @IsOptional()
+  @IsUUID()
+  passageId?: string;
+
+  @ApiPropertyOptional({
+    enum: COPILOT_PASSAGE_ASKS,
+    description:
+      'What they asked about the passage: fix its words, or it is in the wrong chapter.',
+  })
+  @IsOptional()
+  @IsIn(COPILOT_PASSAGE_ASKS)
+  ask?: CopilotPassageAsk;
 }
 
 export class CopilotMessageDto {

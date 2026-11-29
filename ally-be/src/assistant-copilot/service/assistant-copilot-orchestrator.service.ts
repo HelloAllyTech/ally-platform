@@ -78,8 +78,16 @@ export interface CopilotTurnInput {
   message?: string;
   questionId?: string;
   answer?: AgentQuestionAnswer;
-  /** Where the person is (C2): the screen, and the field when there is one. */
-  context?: { screen?: string; field?: string };
+  /**
+   * Where the person is (C2): the screen, and the field when there is one. From the knowledge
+   * book, the passage they asked about and whether its words are wrong or its chapter is.
+   */
+  context?: {
+    screen?: string;
+    field?: string;
+    passageId?: string;
+    ask?: 'fix' | 'misplaced';
+  };
 }
 
 /**
@@ -102,6 +110,17 @@ const FALLBACK_SYSTEM_PROMPT =
   'read its settings and knowledge, change settings when asked, keep their decisions, and ' +
   'point them at what is left before go-live. For a real choice, ask with ask_author and mark ' +
   'one option recommended. You can only do what the person asking could do by hand.';
+
+/**
+ * Sent with a turn the knowledge book started (P3 "Ask the copilot to fix this" and "Doesn't
+ * belong here"). The copilot has no knowledge-writing tool until K10 (P8), so it reads the
+ * passage and says plainly what the author can do in the book.
+ */
+export const PASSAGE_HINT =
+  'They asked from the knowledge book about the passage in <where passage>. Read it with ' +
+  'read_knowledge first. ask="fix" means its words are wrong; ask="misplaced" means it sits in ' +
+  'the wrong chapter. You cannot edit or move knowledge yourself yet: say what you found and ' +
+  'the one step they can take in the book (edit the passage, or delete it and add it again).';
 
 const TRUNCATION_NUDGE =
   'Your previous message hit the output limit and nothing from it was saved. Do one change ' +
@@ -519,14 +538,16 @@ export class AssistantCopilotOrchestratorService {
         '<assistant>settings unavailable this turn — use read_config</assistant>',
       );
     }
-    if (input.context?.screen) {
-      parts.push(
-        `<where screen="${escapeAttr(input.context.screen)}"${
-          input.context.field
-            ? ` field="${escapeAttr(input.context.field)}"`
-            : ''
-        } />`,
-      );
+    const where = input.context;
+    if (where?.screen || where?.passageId) {
+      const attrs = [
+        where.screen ? ` screen="${escapeAttr(where.screen)}"` : '',
+        where.field ? ` field="${escapeAttr(where.field)}"` : '',
+        where.passageId ? ` passage="${escapeAttr(where.passageId)}"` : '',
+        where.passageId && where.ask ? ` ask="${escapeAttr(where.ask)}"` : '',
+      ].join('');
+      parts.push(`<where${attrs} />`);
+      if (where.passageId) parts.push(PASSAGE_HINT);
     }
     parts.push('', userContent);
     return parts.join('\n');

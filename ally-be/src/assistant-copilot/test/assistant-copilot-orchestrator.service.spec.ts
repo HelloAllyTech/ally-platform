@@ -21,9 +21,11 @@ function setup(
   const passes = [...(options.passes ?? [])];
   const rows: any[] = [];
   const recorded: any[] = [];
+  const requests: any[] = [];
   const provider = {
     name: 'fake',
-    async *stream() {
+    async *stream(request: unknown) {
+      requests.push(request);
       const next = passes.shift() ?? { content: [], stopReason: 'end_turn' };
       yield {
         type: 'final',
@@ -121,7 +123,7 @@ function setup(
       getPromptByCode: async () => null,
     } as never,
   );
-  return { service, rows, messages, tools, metering, recorded };
+  return { service, rows, messages, tools, metering, recorded, requests };
 }
 
 async function frames(gen: AsyncGenerator<any>) {
@@ -207,5 +209,53 @@ describe('AssistantCopilotOrchestratorService', () => {
       streaming: false,
       changes: [expect.anything()],
     });
+  });
+
+  it('tells the model which passage the knowledge book asked about', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [tool('f1', 'finish_turn', { message: 'Read it.' })],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    const passageId = '7d1f2c3e-1111-4222-8333-944455556666';
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'This passage doesn’t belong here.',
+          context: { screen: 'knowledge', passageId, ask: 'misplaced' },
+        },
+        5,
+      ),
+    );
+    const sent = JSON.stringify(t.requests[0]);
+    expect(sent).toContain(
+      `<where screen=\\"knowledge\\" passage=\\"${passageId}\\" ask=\\"misplaced\\" />`,
+    );
+    expect(sent).toContain('read_knowledge first');
+  });
+
+  it('sends no passage hint for an ordinary screen context', async () => {
+    const t = setup({
+      passes: [
+        {
+          content: [tool('f1', 'finish_turn', { message: 'Hi.' })],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        { message: 'hello', context: { screen: 'workspace' } },
+        5,
+      ),
+    );
+    const sent = JSON.stringify(t.requests[0]);
+    expect(sent).toContain('<where screen=\\"workspace\\" />');
+    expect(sent).not.toContain('read_knowledge first');
   });
 });

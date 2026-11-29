@@ -44,6 +44,12 @@ describe('ChatbotService and the agent run', () => {
       expect(bot).not.toHaveProperty('runtime');
       expect(bot).not.toHaveProperty('features');
     });
+
+    it('says whether the knowledge book is on (off unless the flag is set)', async () => {
+      expect((await service.get('bot-1')).knowledgeBook).toBe(false);
+      stored = { ...stored, knowledgeBook: true } as Chatbot;
+      expect((await service.get('bot-1')).knowledgeBook).toBe(true);
+    });
   });
 
   describe('Preview', () => {
