@@ -6,6 +6,10 @@ stories and the coding plan live in two Claude artifacts owned by the product le
 holds what the code work produces.
 
 - [p0-report.md](p0-report.md): **start here.** Phase P0 answers and open items.
+- [p7-migration.md](p7-migration.md): P7, the one-off move of existing assistants onto the book
+  (routes, real runs, production sizing), with the decline-gate sweep
+  ([spikes/retrieval/threshold-sweep.md](spikes/retrieval/threshold-sweep.md)) and the paste
+  heading decision ([spikes/paste-headings.md](spikes/paste-headings.md)).
 - [weaviate-state-spike.md](weaviate-state-spike.md): the `state` property and the exact steps
   for migration 011.
 - [retrieval-baseline.md](retrieval-baseline.md): bare vs chapter-titled embeddings.
