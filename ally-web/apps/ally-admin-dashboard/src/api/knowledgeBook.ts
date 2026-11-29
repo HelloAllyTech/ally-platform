@@ -136,6 +136,88 @@ export interface BookEditConflict {
   theirs: { chunkId: string; text: string; editedBy: number | null; at: string } | null;
 }
 
+/** P9: where a "Reorganise" stands (ally-be `KbBookRegroupService.view`). */
+export type BookRegroupState =
+  | "queued"
+  | "staging"
+  | "waiting_credits"
+  | "comparing"
+  | "ready"
+  | "applying"
+  | "applied"
+  | "undone"
+  | "discarded"
+  | "failed";
+
+export interface BookRegroupEstimate {
+  sources: number;
+  passages: number;
+  handPassages: number;
+  chaptersNow: number;
+  /** The author's share, in US dollars. */
+  costUsd: number;
+  worstCaseUsd: number;
+  /** What Ally pays (template documents). */
+  allyPaysUsd: number;
+  minutes: number;
+  questions: number;
+}
+
+export interface BookRegroupAnswer {
+  declined: boolean;
+  similarity: number | null;
+  text: string | null;
+  chapterTitle: string | null;
+  documentTitle: string | null;
+}
+
+export interface BookRegroupReview {
+  questions: number;
+  fromCheckup: number;
+  fromPassages: number;
+  differ: number;
+  declinesBefore: number;
+  declinesAfter: number;
+  gate: number;
+  chaptersBefore: number;
+  chaptersAfter: number;
+  examples: Array<{ question: string; before: BookRegroupAnswer; after: BookRegroupAnswer }>;
+  at: string;
+}
+
+export interface BookRegroup {
+  id: string;
+  state: BookRegroupState;
+  step: "waiting" | "reading" | "credits" | "comparing" | "ready" | "switching" | "failed" | "done";
+  /** True while it holds the book's edit lock. */
+  locked: boolean;
+  progress: { done: number; total: number; current: string | null };
+  estimate: BookRegroupEstimate | null;
+  review: BookRegroupReview | null;
+  skipped: Array<{ documentId: string; title: string; reason: string }>;
+  error: string | null;
+  startedAt: string | null;
+  appliedAt: string | null;
+  undoneAt: string | null;
+  discardedAt: string | null;
+  undoUntil: string | null;
+  canUndo: boolean;
+  operationId: string | null;
+}
+
+/** `GET book/regroup/estimate`: what "Reorganise" shows before it runs. */
+export interface BookRegroupPlan {
+  live: boolean;
+  available: boolean;
+  reason: string | null;
+  estimate: BookRegroupEstimate;
+  skipped: Array<{ documentId: string; title: string; reason: string }>;
+  /** Sources still being read: a reorganise waits for them. */
+  busy: string[];
+  canSpend: boolean;
+  current: BookRegroup | null;
+}
+
 const base = (id: string) => `/v1/chatbots/${id}/book`;
 /** One tag per assistant's book: every read provides it, every change invalidates it. */
 const book = (id: string) => ({ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:book` });
@@ -221,6 +303,38 @@ export const knowledgeBookApi = baseAPI.injectEndpoints({
       query: id => ({ url: `${base(id)}/changes`, method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [book(id)],
     }),
+    // P9: "Reorganise" (a live regroup), its estimate, the switch, Undo and "Keep the old version".
+    getBookRegroup: builder.query<{ regroup: BookRegroup | null }, string>({
+      query: id => ({ url: `${base(id)}/regroup`, method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [book(id)],
+    }),
+    getBookRegroupEstimate: builder.query<BookRegroupPlan, string>({
+      query: id => ({ url: `${base(id)}/regroup/estimate`, method: HttpMethod.GET }),
+      keepUnusedDataFor: 0,
+    }),
+    startBookRegroup: builder.mutation<BookRegroup, string>({
+      query: id => ({ url: `${base(id)}/regroup`, method: HttpMethod.POST }),
+      invalidatesTags: (_r, _e, id) => [book(id)],
+    }),
+    retryBookRegroup: builder.mutation<
+      { regroup: BookRegroup | null } | BookRegroup | null,
+      string
+    >({
+      query: id => ({ url: `${base(id)}/regroup/retry`, method: HttpMethod.POST }),
+      invalidatesTags: (_r, _e, id) => [book(id)],
+    }),
+    applyBookRegroup: builder.mutation<BookRegroup | null, string>({
+      query: id => ({ url: `${base(id)}/regroup/apply`, method: HttpMethod.POST }),
+      invalidatesTags: (_r, _e, id) => [book(id)],
+    }),
+    discardBookRegroup: builder.mutation<BookRegroup | null, string>({
+      query: id => ({ url: `${base(id)}/regroup/discard`, method: HttpMethod.POST }),
+      invalidatesTags: (_r, _e, id) => [book(id)],
+    }),
+    undoBookRegroup: builder.mutation<BookRegroup | null, string>({
+      query: id => ({ url: `${base(id)}/regroup/undo`, method: HttpMethod.POST }),
+      invalidatesTags: (_r, _e, id) => [book(id)],
+    }),
   }),
 });
 
@@ -236,4 +350,11 @@ export const {
   useArchiveBookSourceMutation,
   useRemoveBookSourceMutation,
   useGetBookChangesQuery,
+  useGetBookRegroupQuery,
+  useLazyGetBookRegroupEstimateQuery,
+  useStartBookRegroupMutation,
+  useRetryBookRegroupMutation,
+  useApplyBookRegroupMutation,
+  useDiscardBookRegroupMutation,
+  useUndoBookRegroupMutation,
 } = knowledgeBookApi;
