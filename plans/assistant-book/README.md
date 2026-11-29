@@ -10,6 +10,8 @@ holds what the code work produces.
   (routes, real runs, production sizing), with the decline-gate sweep
   ([spikes/retrieval/threshold-sweep.md](spikes/retrieval/threshold-sweep.md)) and the paste
   heading decision ([spikes/paste-headings.md](spikes/paste-headings.md)).
+- [p9-regroup.md](p9-regroup.md): P9, "Reorganise" on a live assistant (staged map, before-and-after
+  check, switch, 7-day Undo, lock) and the purge of retired sets, with the real run.
 - [weaviate-state-spike.md](weaviate-state-spike.md): the `state` property and the exact steps
   for migration 011.
 - [retrieval-baseline.md](retrieval-baseline.md): bare vs chapter-titled embeddings.
