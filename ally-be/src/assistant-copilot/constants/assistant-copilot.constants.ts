@@ -2,13 +2,6 @@
  * The assistant copilot's limits, codes and switches (assistant book plan, P4).
  */
 
-/**
- * The kill switch: an environment variable, off unless set (the copilot ships dark, D8). Read
- * per turn, so turning it off stops the next turn without a deploy. The validated-turns key
- * `assistantCopilot` (global_settings `validated_agent_turns`) is the second, per-agent switch.
- */
-export const ASSISTANT_COPILOT_SWITCH = 'ASSISTANT_COPILOT_ENABLED';
-
 export const ASSISTANT_COPILOT_PROMPTS = {
   SYSTEM: 'assistant_copilot_system',
   RESEARCHER: 'assistant_copilot_researcher',

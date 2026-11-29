@@ -226,6 +226,3 @@ export const topicById = (id: string): InterviewTopic | undefined =>
 
 export const essentialTopics = (): InterviewTopic[] =>
   INTERVIEW_TOPICS.filter((topic) => topic.stage === 'essentials');
-
-export const deeperTopics = (): InterviewTopic[] =>
-  INTERVIEW_TOPICS.filter((topic) => topic.stage === 'deeper');

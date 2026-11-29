@@ -21,7 +21,6 @@ import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
   ChatbotCapability,
-  ChatbotMemberRole,
 } from 'src/chatbot/enum/chatbot.enum';
 import { can } from 'src/chatbot/access/chatbot-roles';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
@@ -1030,9 +1029,3 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       return value;
   }
 }
-
-/** The roles that hold an assistant's copilot (story X2): Owner and Editor. */
-export const COPILOT_ROLES = [
-  ChatbotMemberRole.OWNER,
-  ChatbotMemberRole.EDITOR,
-];

@@ -93,8 +93,8 @@ worktree.
 
 Nothing can be sized in production until ally-ai (`except_chunk_version`) and then ally-be
 (migration `1990750000000` and the routes) are released; both are dark until staff call the run.
-After that, with a platform-admin account seeded for the workspace's `scripts/prod-read.sh` (GET only; it
-lives in `ally-code/scripts/`, outside this repo):
+After that, with a platform-admin account seeded for the workspace's read-only production script (GET only; it
+lives in the ally-code workspace's `scripts/` folder, outside this repo):
 
 ```bash
 scripts/prod-read.sh /v1/support/knowledge-book-migration 'includeLive=true'             # quick size
@@ -109,7 +109,7 @@ passages is about $8. Retired vectors stay in Weaviate until P9's purge exists: 
 `vectorsToRetire` more objects on disk.
 
 Before that release, the only read-only numbers are Postgres counts, which need the production
-database access that is not set up (`scripts/prod-db-readonly.README.md`).
+database access that is not set up (see the workspace's prod-db-readonly README).
 
 ## Running it, when the time comes
 
