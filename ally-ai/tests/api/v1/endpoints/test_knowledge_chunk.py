@@ -388,6 +388,24 @@ class TestKnowledgeBookEndpoints(_ResolvedKeyAPITest):
         assert response.json()["updated"] == 3
         assert setter.call_args.args == (str(doc), "retired", 1)
 
+    def test_set_state_except_a_version(self, client: TestClient):
+        doc = uuid4()
+        with patch(f"{SERVICE}.set_document_state", return_value=5) as setter:
+            response = client.put(
+                f"/api/v1/knowledge-chunks/document/{doc}/state",
+                json={"state": "live", "except_chunk_version": 4},
+            )
+        assert response.status_code == 200
+        assert setter.call_args.args == (str(doc), "live")
+        assert setter.call_args.kwargs == {"except_chunk_version": 4}
+
+    def test_set_state_refuses_both_version_filters(self, client: TestClient):
+        response = client.put(
+            f"/api/v1/knowledge-chunks/document/{uuid4()}/state",
+            json={"state": "live", "chunk_version": 1, "except_chunk_version": 4},
+        )
+        assert response.status_code == 422
+
     def test_set_state_failure_is_503(self, client: TestClient):
         with patch(
             f"{SERVICE}.set_document_state",

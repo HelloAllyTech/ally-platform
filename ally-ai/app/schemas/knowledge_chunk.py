@@ -254,6 +254,20 @@ class KnowledgeChunkStateRequest(BaseModel):
     chunk_version: Optional[int] = Field(
         None, ge=0, description="Only this version; None means every version"
     )
+    except_chunk_version: Optional[int] = Field(
+        None,
+        ge=0,
+        description=(
+            "Every version but this one, including chunks with no version (written "
+            "before migration 011). Not together with chunk_version"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _one_version_filter(self):
+        if self.chunk_version is not None and self.except_chunk_version is not None:
+            raise ValueError("give chunk_version or except_chunk_version, not both")
+        return self
 
 
 class KnowledgeChunkStateResponse(BaseModel):

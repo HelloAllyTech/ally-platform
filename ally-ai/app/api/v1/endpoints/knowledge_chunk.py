@@ -287,9 +287,18 @@ async def set_document_state(
     re-embedding. Always 200; `updated: 0` is legitimate.
     """
     try:
-        updated = await service.set_document_state(
-            str(document_id), payload.state, payload.chunk_version
-        )
+        if payload.except_chunk_version is not None:
+            # Assistant book P7: the migration retires (or brings back) every version
+            # but its own, including chunks written before migration 011.
+            updated = await service.set_document_state(
+                str(document_id),
+                payload.state,
+                except_chunk_version=payload.except_chunk_version,
+            )
+        else:
+            updated = await service.set_document_state(
+                str(document_id), payload.state, payload.chunk_version
+            )
         return KnowledgeChunkStateResponse(document_id=document_id, updated=updated)
     except VectorDBUpdateFailedException as e:
         # Surfaced: a half-applied state change leaves two versions answering, or none.

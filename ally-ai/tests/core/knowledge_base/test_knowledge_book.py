@@ -152,6 +152,23 @@ async def test_set_document_state_by_version(service, vector_db):
 
 
 @pytest.mark.asyncio
+async def test_set_document_state_except_a_version(service, vector_db):
+    vector_db.update_properties_by_filter.return_value = 7
+    assert await service.set_document_state(DOC, "retired", except_chunk_version=3) == 7
+    call = vector_db.update_properties_by_filter.call_args
+    _, filters, props = call.args
+    assert filters == {"document_id": DOC}
+    assert props == {"state": "retired"}
+    assert call.kwargs["exclude"] == {"chunk_version": 3}
+
+
+@pytest.mark.asyncio
+async def test_set_document_state_refuses_both_version_filters(service):
+    with pytest.raises(ValueError):
+        await service.set_document_state(DOC, "live", 2, except_chunk_version=3)
+
+
+@pytest.mark.asyncio
 async def test_set_document_state_rejects_an_unknown_state(service):
     with pytest.raises(ValueError):
         await service.set_document_state(DOC, "not live")

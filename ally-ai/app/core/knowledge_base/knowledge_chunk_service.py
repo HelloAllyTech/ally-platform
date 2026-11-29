@@ -489,9 +489,12 @@ class KnowledgeChunkService:
         document_id: str,
         state: str,
         chunk_version: Optional[int] = None,
+        except_chunk_version: Optional[int] = None,
     ) -> int:
         """
-        Set `state` on every chunk of a document (optionally one version of it).
+        Set `state` on every chunk of a document (optionally one version of it, or every
+        version but one: `except_chunk_version`, which includes chunks with no version,
+        so the P7 migration can retire or bring back the pre-book set around its own).
         Returns how many were written. Activating a staged set is "live"; retiring a
         version keeps its vectors but takes them out of retrieval.
 
@@ -501,14 +504,31 @@ class KnowledgeChunkService:
         if state not in ChunkState.ALL:
             raise ValueError(f"unknown chunk state {state!r}")
         filters: Dict[str, Any] = {"document_id": str(document_id)}
+        if chunk_version is not None and except_chunk_version is not None:
+            raise ValueError("give chunk_version or except_chunk_version, not both")
         if chunk_version is not None:
             filters["chunk_version"] = int(chunk_version)
-        updated = await self.vector_db.update_properties_by_filter(
-            self.collection_name, filters, {"state": state}
+        exclude = (
+            {"chunk_version": int(except_chunk_version)}
+            if except_chunk_version is not None
+            else None
         )
+        if exclude:
+            updated = await self.vector_db.update_properties_by_filter(
+                self.collection_name, filters, {"state": state}, exclude=exclude
+            )
+        else:
+            updated = await self.vector_db.update_properties_by_filter(
+                self.collection_name, filters, {"state": state}
+            )
         logger.info(
             f"Set state={state} on {updated} chunk(s) of document {document_id}"
             + (f" version {chunk_version}" if chunk_version is not None else "")
+            + (
+                f" except version {except_chunk_version}"
+                if except_chunk_version is not None
+                else ""
+            )
         )
         return updated
 
