@@ -2732,13 +2732,16 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      'A source is read into an assistant that has the knowledge book on (assistant book P2: upload, crawl, paste or re-sync)',
+      'A source is read into an assistant that has the knowledge book on (assistant book P2: upload, crawl, paste or re-sync), ' +
+      "or Ally staff run the one-off book migration on an existing assistant (P7, v1/support/knowledge-book-migration/run), at Ally's cost",
     detail:
       'One call per document (per 40 passages on long ones, a retry when over 10% of passages are left out): names ' +
       "and describes chapters in the document's language, reusing the book's existing chapter map. Input is masked " +
       '(regex patterns plus the names scan) and passages are cut to 500 characters. Code assigns every passage, merges ' +
       'small chapters and refuses titles carrying personal data. Not run without the per-assistant knowledge_book ' +
-      'flag. A failed call files the document under one chapter. KbChapteringService.',
+      "flag, except by the P7 migration, which chapters an assistant's own indexed documents (never held, shared or " +
+      'hand-typed ones) before switching the flag on, as Ally-paid usage (template_index, no creator or payer). ' +
+      'A failed call files the document under one chapter. KbChapteringService; KbBookMigrationService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',

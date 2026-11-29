@@ -30,6 +30,9 @@ import { KbChapteringService } from './book/kb-chaptering.service';
 import { KbChangeLogService } from './book/kb-change-log.service';
 import { KbBookService } from './book/kb-book.service';
 import { PromptModule } from '../prompt/prompt.module';
+import { KbBookMigrationController } from './controller/kb-book-migration.controller';
+import { KbBookMigrationService } from './book/kb-book-migration.service';
+import { KbBookMigration } from './entity/kb-book-migration.entity';
 
 /**
  * The knowledge corpora — the WhatsApp Q&A bot's, and the character library's.
@@ -53,6 +56,7 @@ import { PromptModule } from '../prompt/prompt.module';
       // Assistant book (P2).
       KbChapter,
       KbChangeEvent,
+      KbBookMigration,
       // Registered for one existence check when a document is targeted at organisations —
       // cheaper than importing the tenant module, which would couple two modules that
       // otherwise share nothing.
@@ -65,7 +69,8 @@ import { PromptModule } from '../prompt/prompt.module';
     // Assistant book (P2): the chaptering prompt from the Skills Store.
     PromptModule,
   ],
-  controllers: [KnowledgeBaseController],
+  // Assistant book (P7): the staff-only one-off migration routes.
+  controllers: [KnowledgeBaseController, KbBookMigrationController],
   providers: [
     KbDocumentRepository,
     KbDocumentChunkRepository,
@@ -80,6 +85,7 @@ import { PromptModule } from '../prompt/prompt.module';
     KbChapteringService,
     KbChangeLogService,
     KbBookService,
+    KbBookMigrationService,
   ],
   // KbIngestService: onboarding (chunk 20a) reads an upload's pages for "What we learned".
   exports: [

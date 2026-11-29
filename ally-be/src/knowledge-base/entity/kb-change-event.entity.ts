@@ -14,7 +14,10 @@ export type KbChangeKind =
   | 'source_chaptered'
   | 'source_resynced'
   | 'source_archived'
-  | 'source_removed';
+  | 'source_removed'
+  // Assistant book P7: the one-off migration moved the assistant onto the book, or back.
+  | 'book_migrated'
+  | 'book_migration_rolled_back';
 
 /**
  * One entry per knowledge operation on an assistant, with before and after (assistant book P2).
