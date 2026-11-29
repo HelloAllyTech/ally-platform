@@ -400,7 +400,9 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                 <span
                   className={`ally-badge ally-list-page__status ally-list-page__status--${bot.status}`}
                 >
-                  {t.status[bot.status]}
+                  {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
+                    ? c.unfinished
+                    : t.status[bot.status]}
                 </span>
               </span>
               {bot.description && (

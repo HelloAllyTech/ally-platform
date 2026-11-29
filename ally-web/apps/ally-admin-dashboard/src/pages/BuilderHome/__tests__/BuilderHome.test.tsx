@@ -113,14 +113,14 @@ describe("BuilderHome", () => {
     delete window.matchMedia;
   });
 
-  it("offers Create new chatbot as one button at the right end of the tab row, above the chatbots to open", () => {
+  it("offers Create new assistant as one button at the right end of the tab row, above the assistants to open", () => {
     renderHome();
-    const create = screen.getByRole("button", { name: "Create new chatbot" });
+    const create = screen.getByRole("button", { name: "Create new assistant" });
     const bar = screen.getByTestId("builder-home").querySelector(".ally-list-page__tabbar");
     expect(bar?.contains(create)).toBe(true);
     expect(bar?.lastElementChild).toBe(create);
     expect(screen.getByRole("tablist").contains(create)).toBe(false);
-    expect(screen.queryByRole("heading", { name: "Create new chatbot" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Create new assistant" })).toBeNull();
     expect(screen.getByTestId("choice-open")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Open a chatbot" })).toBeNull();
   });
@@ -131,11 +131,11 @@ describe("BuilderHome", () => {
     document.body.appendChild(slot);
     try {
       renderHome();
-      expect(slot.querySelector("h1")?.textContent).toBe("Your Ally Chatbots");
-      expect(within(slot).queryByRole("button", { name: "Create new chatbot" })).toBeNull();
+      expect(slot.querySelector("h1")?.textContent).toBe("Your Ally Assistants");
+      expect(within(slot).queryByRole("button", { name: "Create new assistant" })).toBeNull();
       const page = screen.getByTestId("builder-home");
       expect(page.querySelector("h1")).toBeNull();
-      expect(within(page).getByRole("button", { name: "Create new chatbot" })).toBeTruthy();
+      expect(within(page).getByRole("button", { name: "Create new assistant" })).toBeTruthy();
     } finally {
       slot.remove();
     }
@@ -174,7 +174,7 @@ describe("BuilderHome", () => {
   it("hides Create from someone who cannot create", () => {
     mockList = { chatbots: [bot(), bot({ id: "bot-2", name: "Second" })], canCreate: false };
     renderHome();
-    expect(screen.queryByRole("button", { name: "Create new chatbot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create new assistant" })).toBeNull();
     expect(screen.getByText("Second")).toBeTruthy();
   });
 
@@ -249,6 +249,25 @@ describe("BuilderHome", () => {
     expect(screen.getByText("Policy helper")).toBeTruthy();
     fireEvent.click(screen.getByText("Policy helper"));
     expect(screen.getByTestId("where").textContent).toBe("/assistants/new/draft-1");
+  });
+
+  it("marks a draft with an unfinished setup as Unfinished, and a normal draft as not live yet", () => {
+    mockList = {
+      chatbots: [
+        bot({
+          id: "u1",
+          name: "Half done",
+          status: ChatbotStatus.DRAFT,
+          setupDraftId: "draft-1",
+          documentCount: 2,
+        }),
+        bot({ id: "d2", name: "Built, not live", status: ChatbotStatus.DRAFT }),
+      ],
+      canCreate: true,
+    };
+    renderHome();
+    expect(screen.getByText("Unfinished")).toBeTruthy();
+    expect(screen.getByText("Not live yet")).toBeTruthy();
   });
 
   // TF1 F5: before go-live the home was reachable only by URL.
@@ -394,7 +413,7 @@ describe("BuilderHome", () => {
     it("shows one empty state on All when there is nothing at all", () => {
       mockList = { chatbots: [], canCreate: true };
       renderHome();
-      expect(screen.getByText("No Ally Chatbots here 😮")).toBeTruthy();
+      expect(screen.getByText("No Ally Assistants here 😮")).toBeTruthy();
       expect(screen.queryByTestId("archived-empty")).toBeNull();
     });
   });
@@ -402,14 +421,14 @@ describe("BuilderHome", () => {
   describe("Create", () => {
     it("goes to the create screen on a wide screen", () => {
       renderHome();
-      fireEvent.click(screen.getByRole("button", { name: "Create new chatbot" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create new assistant" }));
       expect(screen.getByTestId("where").textContent).toBe("/assistants/new");
     });
 
     it("below 1280px creates nothing and says to open it on a laptop", () => {
       setWidth(1100);
       renderHome();
-      fireEvent.click(screen.getByRole("button", { name: "Create new chatbot" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create new assistant" }));
       expect(screen.getByTestId("where").textContent).toBe("/assistants");
       expect(screen.getByTestId("narrow-note").textContent).toContain("laptop");
     });

@@ -46,7 +46,7 @@ describe("ChangeLogPanel", () => {
   });
   afterEach(cleanup);
 
-  it("asks the public feed for Ally Chatbots updates only, ten at a time", () => {
+  it("asks the public feed for Ally Assistants updates only, ten at a time", () => {
     feed.state.data = { updates: [], count: 0 };
     render(<ChangeLogPanel />);
     expect(feed.calls[0]).toEqual({ area: "WhatsApp assistant", limit: 10 });
