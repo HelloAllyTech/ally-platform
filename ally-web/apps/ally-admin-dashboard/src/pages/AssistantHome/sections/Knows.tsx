@@ -8,6 +8,7 @@ import {
   useUpdateChatbotDocumentMutation,
 } from "@api";
 import { Button } from "@components/button";
+import { KnowledgeBook, useKnowledgeBookEnabled } from "@components/knowledge-book";
 import { ButtonVariant } from "@components/types";
 import { SourceChip } from "@components/v2";
 import type { HomeFact } from "@types";
@@ -249,6 +250,11 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit }) => 
     }));
   }, [home.facts]);
 
+  // The assistant book (plan phase P3), when the server says it is on for this assistant: chapters,
+  // passages and one Sources list in place of the Documents list. The page list above stays: it
+  // forgets details learned from a page, which is not a book source.
+  const book = useKnowledgeBookEnabled(bot.id).enabled;
+
   return (
     <>
       <SectionHead
@@ -282,9 +288,13 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit }) => 
         <Notes botId={bot.id} canEdit={canEdit} />
       </Group>
 
-      <Group title={t.documents} hint={t.documentsHint} testId="knows-documents">
-        <DocumentsList botId={bot.id} canEdit={canEdit} />
-      </Group>
+      {book ? (
+        <KnowledgeBook botId={bot.id} canEdit={canEdit} />
+      ) : (
+        <Group title={t.documents} hint={t.documentsHint} testId="knows-documents">
+          <DocumentsList botId={bot.id} canEdit={canEdit} />
+        </Group>
+      )}
 
       <UnansweredList botId={bot.id} canEdit={canEdit} testId="knows-unanswered" />
     </>

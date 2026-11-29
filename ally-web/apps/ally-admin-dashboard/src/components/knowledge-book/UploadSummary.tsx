@@ -1,0 +1,75 @@
+import React, { useState } from "react";
+
+import { useGetBookChangesQuery } from "@api";
+import type { BookSource } from "@api";
+import { Button } from "@components/button";
+import { ButtonVariant } from "@components/types";
+
+import { summaryLines } from "./bookState";
+import { BOOK } from "./copy";
+import { dateTime } from "../../pages/AssistantHome/dates";
+
+/**
+ * The plain summary after an upload, crawl or re-sync (K3): what was added and how it was sorted,
+ * with "See what changed" (the knowledge change log). The story also asks for one Undo for the
+ * whole operation; ally-be has no route for that yet, so none is shown rather than a dead button.
+ */
+export const UploadSummary: React.FC<{
+  botId: string;
+  source: BookSource;
+  onDismiss: () => void;
+}> = ({ botId, source, onDismiss }) => {
+  const [showing, setShowing] = useState(false);
+  const changes = useGetBookChangesQuery(botId, { skip: !showing });
+  const lines = summaryLines(source);
+  if (!lines) return null;
+  return (
+    <section
+      className="ally-kb__summary ally-card"
+      aria-labelledby={`sum-${source.id}`}
+      data-testid="upload-summary"
+    >
+      <h3 id={`sum-${source.id}`} className="ally-home__subhead">
+        {BOOK.summary.heading}
+      </h3>
+      <p>{lines.join(" ")}</p>
+      <div className="ally-btn-row">
+        <Button
+          variant={ButtonVariant.TERTIARY}
+          size="sm"
+          type="button"
+          aria-expanded={showing}
+          onClick={() => setShowing(s => !s)}
+        >
+          {showing ? BOOK.summary.hide : BOOK.summary.see}
+        </Button>
+        <Button variant={ButtonVariant.TEXT} size="sm" type="button" onClick={onDismiss}>
+          {BOOK.summary.dismiss}
+        </Button>
+      </div>
+      {showing && (
+        <div data-testid="summary-changes">
+          <h4 className="ally-label">{BOOK.summary.changesHeading}</h4>
+          {changes.isLoading ? (
+            <p className="ally-small">{BOOK.loading}</p>
+          ) : changes.isError ? (
+            <p className="ally-error" role="alert">
+              {BOOK.summary.changesFailed}
+            </p>
+          ) : changes.data?.changes.length ? (
+            <ul className="ally-kb__changes">
+              {changes.data.changes.slice(0, 20).map(change => (
+                <li key={change.id}>
+                  <span>{change.summary}</span>{" "}
+                  <span className="ally-small">{dateTime(change.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ally-small">{BOOK.summary.changesEmpty}</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
