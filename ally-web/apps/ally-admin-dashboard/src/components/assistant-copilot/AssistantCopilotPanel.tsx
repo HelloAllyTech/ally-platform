@@ -18,6 +18,7 @@ import {
   ChatMessage,
   announcementFor,
 } from "@components/agent-chat";
+import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
@@ -220,7 +221,17 @@ const AssistantCopilotThreadView: React.FC<
     }
   }, [thread, chatbotId, loadCatchUp]);
 
-  const latest = announcementFor(messages);
+  // An interview question is read with its place ("Essentials, question 3 of 5: …").
+  const latest = announcementFor(messages, m => {
+    const place = m.question?.interview;
+    return place
+      ? INTERVIEW_COPY.announcePosition(
+          place.stage === "essentials" ? "Essentials" : "Going deeper",
+          place.position,
+          place.total,
+        )
+      : "";
+  });
   const heard = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     // The first read is the saved thread, not news.
@@ -252,7 +263,10 @@ const AssistantCopilotThreadView: React.FC<
     }
     const timer = setTimeout(() => {
       sentRequest.current = request.id;
-      void sendTurn(request.message, { context: { ...context, ...request.context } });
+      void sendTurn(request.message, {
+        context: { ...context, ...request.context },
+        ...(request.interview ? { interview: request.interview } : {}),
+      });
     }, 0);
     return () => clearTimeout(timer);
   }, [request, thread.readOnly, isStreaming, sendTurn, context]);
@@ -312,8 +326,47 @@ const AssistantCopilotThreadView: React.FC<
   const readOnly = thread.readOnly;
   const busy = isStreaming || confirmState.isLoading || undoState.isLoading;
 
+  // B7: the interview resumed in this pane. Under its newest open question, the same
+  // "I don't know yet" / "Skip for now" as the full-screen card (book plan P5).
+  const openInterviewCard = [...messages].reverse().find(m => m.role === "assistant" && m.question);
+  const interviewTopic =
+    openInterviewCard?.question?.interview &&
+    !openInterviewCard.answeredWith &&
+    !openInterviewCard.answeredAnswer
+      ? openInterviewCard.question.interview
+      : null;
+
   const renderExtras = (message: AssistantCopilotFeedItem) => (
     <div className="flex flex-col gap-2">
+      {interviewTopic && message.id === openInterviewCard?.id && !readOnly && (
+        <div>
+          <Button
+            kind="ghost"
+            size="sm"
+            disabled={busy}
+            data-testid="copilot-interview-skip"
+            onClick={() => {
+              const label =
+                interviewTopic.topic === "knowledge"
+                  ? INTERVIEW_COPY.addLater
+                  : interviewTopic.stage === "essentials"
+                    ? INTERVIEW_COPY.dontKnow
+                    : INTERVIEW_COPY.skip;
+              void stream.send(label, {
+                context,
+                questionId: openInterviewCard?.question?.id,
+                interview: { skip: interviewTopic.topic },
+              });
+            }}
+          >
+            {interviewTopic.topic === "knowledge"
+              ? INTERVIEW_COPY.addLater
+              : interviewTopic.stage === "essentials"
+                ? INTERVIEW_COPY.dontKnow
+                : INTERVIEW_COPY.skip}
+          </Button>
+        </div>
+      )}
       {(message.changes ?? []).map(change => (
         <ChangeCard key={change.eventId} change={change} onUndo={onUndo} busy={busy || readOnly} />
       ))}

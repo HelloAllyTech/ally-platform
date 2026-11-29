@@ -79,6 +79,7 @@ export const mapCopilotRowsToFeed = (
       deleted: row.deleted,
       isStreaming: row.streaming,
       error: row.error?.message,
+      errorCode: row.error?.code,
       changes: row.changes ?? [],
       confirmations: row.confirmations ?? [],
       tryIts: row.tryIts ?? [],
@@ -165,12 +166,18 @@ const slice = createSlice({
     },
     failTurn(
       state,
-      action: PayloadAction<{ chatbotId: string; message: string; retryable?: boolean }>,
+      action: PayloadAction<{
+        chatbotId: string;
+        message: string;
+        retryable?: boolean;
+        code?: string;
+      }>,
     ) {
       const row = current(threadOf(state, action.payload.chatbotId));
       if (row) {
         row.error = action.payload.message;
         row.retryable = action.payload.retryable;
+        if (action.payload.code) row.errorCode = action.payload.code;
       }
     },
     endTurn(state, action: PayloadAction<{ chatbotId: string; interrupted?: boolean }>) {

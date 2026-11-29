@@ -1065,6 +1065,17 @@ export const ApiEndpoints = {
     DISCARD: (chatbotId: string, eventId: string) =>
       `/v1/chatbots/${chatbotId}/change-history/${eventId}/discard`,
     STATUS: "/v1/assistant-copilot/status",
+    // Book plan P5: the interview and the first win (B10).
+    INTERVIEW: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview`,
+    INTERVIEW_START: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview/start`,
+    INTERVIEW_EXIT: (chatbotId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/interview/emergency-exit`,
+    INTERVIEW_FINISH: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview/finish`,
+    FIRST_WIN: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/first-win`,
+    FIRST_WIN_QUESTIONS: (chatbotId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/first-win/questions`,
+    PASSAGE: (chatbotId: string, chunkId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/passages/${chunkId}`,
   },
   COURSE_COPILOT: {
     SESSIONS: "/v1/course-copilot/sessions",
@@ -1922,6 +1933,7 @@ export const TAG_TYPES = {
   ASSISTANT_COPILOT_THREAD: "assistantCopilotThread",
   ASSISTANT_CHANGE_HISTORY: "assistantChangeHistory",
   ASSISTANT_CONFIG: "assistantConfig",
+  ASSISTANT_INTERVIEW: "assistantInterview",
   // Course Copilot. Also registered in baseApi.ts's `tagTypes`.
   COURSE_COPILOT_SESSIONS: "courseCopilotSessions",
   COURSE_COPILOT_SESSION: "courseCopilotSession",

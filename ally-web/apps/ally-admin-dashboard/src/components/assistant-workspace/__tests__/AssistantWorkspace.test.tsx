@@ -3,7 +3,7 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AssistantWorkspace, essentialsOf } from "../AssistantWorkspace";
+import { AssistantWorkspace, essentialsFrom } from "../AssistantWorkspace";
 
 const state = vi.hoisted(() => ({
   history: [] as Record<string, unknown>[],
@@ -64,6 +64,23 @@ vi.mock("@api", () => {
     hint: null,
   });
   return {
+    // Book plan P5: the essentials come from the server's interview state.
+    useGetAssistantInterviewQuery: () => ({
+      data: {
+        enabled: true,
+        state: {
+          started: false,
+          essentials: [
+            { id: "purpose", label: "What it is for", done: true },
+            { id: "audience", label: "Who it serves", done: true },
+            { id: "name", label: "Name", done: true },
+            { id: "language", label: "Language", done: true },
+            { id: "knowledge", label: "Something it knows", done: false },
+          ],
+        },
+      },
+      refetch: () => undefined,
+    }),
     useGetAssistantConfigQuery: () => ({
       data: {
         chatbotId: "bot",
@@ -262,9 +279,22 @@ describe("AssistantWorkspace with the knowledge book (P3 in P6)", () => {
   });
 });
 
-describe("essentialsOf", () => {
-  it("counts the five essentials from the registry and the sources", () => {
-    const done = essentialsOf([], false).filter(e => e.done);
-    expect(done).toHaveLength(0);
+describe("essentialsFrom", () => {
+  it("takes the essentials, labels and order from the server's interview state", () => {
+    expect(essentialsFrom(null)).toEqual([]);
+    expect(
+      essentialsFrom({
+        essentials: [
+          {
+            id: "name",
+            label: "Name",
+            stage: "essentials",
+            done: true,
+            later: false,
+            skipped: false,
+          },
+        ],
+      } as never),
+    ).toEqual([{ id: "name", label: "Name", done: true }]);
   });
 });
