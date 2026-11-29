@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BotDraftModule } from 'src/bot-draft/bot-draft.module';
+import { AiModule } from 'src/ai/ai.module';
+import { ChatbotTemplateInstall } from 'src/bot-draft/entity/chatbot-template-install.entity';
 import { ChatbotModule } from 'src/chatbot/chatbot.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
@@ -29,6 +31,9 @@ import { AssistantCopilotConfirmService } from './service/assistant-copilot-conf
 import { AssistantCopilotController } from './controller/assistant-copilot.controller';
 import { AssistantCopilotSupportController } from './controller/assistant-copilot-support.controller';
 import { AssistantCopilotStatusController } from './controller/assistant-copilot-status.controller';
+import { AssistantCopilotInterviewController } from './controller/assistant-copilot-interview.controller';
+import { AssistantCopilotInterviewService } from './service/assistant-copilot-interview.service';
+import { AssistantCopilotFirstWinService } from './service/assistant-copilot-first-win.service';
 
 /**
  * The assistant copilot (assistant book plan, P4): one saved copilot per assistant, the config
@@ -44,7 +49,9 @@ import { AssistantCopilotStatusController } from './controller/assistant-copilot
       AssistantCopilotAccessGrant,
       AssistantCopilotVisit,
       AssistantChangeEvent,
+      ChatbotTemplateInstall,
     ]),
+    AiModule,
     BotDraftModule,
     ChatbotModule,
     LlmAgentModule,
@@ -57,6 +64,7 @@ import { AssistantCopilotStatusController } from './controller/assistant-copilot
     AssistantCopilotController,
     AssistantCopilotSupportController,
     AssistantCopilotStatusController,
+    AssistantCopilotInterviewController,
   ],
   providers: [
     AssistantCopilotSessionRepository,
@@ -71,6 +79,8 @@ import { AssistantCopilotStatusController } from './controller/assistant-copilot
     AssistantCopilotToolsService,
     AssistantCopilotOrchestratorService,
     AssistantCopilotConfirmService,
+    AssistantCopilotInterviewService,
+    AssistantCopilotFirstWinService,
   ],
   exports: [ChangeEventService, ConfigRegistryService],
 })

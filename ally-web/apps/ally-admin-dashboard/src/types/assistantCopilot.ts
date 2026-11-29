@@ -67,6 +67,8 @@ export interface AssistantCopilotFeedItem extends AgentChatMessage {
   deleted?: boolean;
   /** The server row id, once known (for delete). */
   serverId?: string;
+  /** The error's code (credits, an outage), so a screen can tell them apart (book plan P5). */
+  errorCode?: string;
 }
 
 /** A transcript row as `GET v1/chatbots/:id/copilot` returns it. */
@@ -152,12 +154,16 @@ export interface AssistantCopilotRequest {
   id: string;
   message: string;
   context: AssistantCopilotContext;
+  /** Book plan P5: an interview step sent with the message (Resume interview). */
+  interview?: { skip?: string; revisit?: string; resume?: boolean };
 }
 
 export interface AssistantCopilotSendOptions {
   questionId?: string;
   answer?: AgentStructuredAnswer;
   context?: AssistantCopilotContext;
+  /** Book plan P5: an interview step, applied by the server before the model runs. */
+  interview?: { skip?: string; revisit?: string; resume?: boolean };
 }
 
 export type AssistantCopilotStreamEvent =

@@ -411,3 +411,11 @@
 .ally-build--workspace {
   height: auto;
 }
+/* Book plan P5: the emergency-exit banner (SC §6), above the panes. */
+.ally-ws__banner {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-layer, #f4f4f4);
+  font: 400 14px/1.4 var(--ally-font-ui);
+}

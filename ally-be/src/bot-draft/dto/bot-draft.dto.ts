@@ -139,6 +139,12 @@ export class BotDraftDto {
   @IsString()
   @MaxLength(600)
   purposeNote?: string;
+
+  /** Who it serves, in the author's words (book plan D1). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  audience?: string;
 }
 
 // ── requests ────────────────────────────────────────────────────────────

@@ -41,6 +41,10 @@ import { AssistantCopilotKnowledgeService } from './assistant-copilot-knowledge.
 import { AssistantCopilotThreadService } from './assistant-copilot-thread.service';
 import { AssistantCopilotMeteringService } from './assistant-copilot-metering.service';
 import { AssistantCopilotCatchUpService } from './assistant-copilot-catch-up.service';
+import {
+  AssistantCopilotInterviewService,
+  interviewTag,
+} from './assistant-copilot-interview.service';
 
 /** What a turn's tools run with. Fixed for the turn. */
 export interface CopilotToolContext {
@@ -52,6 +56,8 @@ export interface CopilotToolContext {
   messageId: string;
   /** Counts side calls (Researcher) so each gets its own usage row. */
   sideCalls: number;
+  /** Book plan P5: the first-time interview runs on this assistant. */
+  interview?: boolean;
 }
 
 /**
@@ -332,7 +338,30 @@ const ASK_AUTHOR = askToolDefinition(
     'choice (tone, how it answers, language, rules) use singleSelect with 2-4 options, each ' +
     'with a one-line description, and exactly one recommended:true. For an open fact (a name, ' +
     'what it is for) use freeText. The author can always type their own answer.',
+  {
+    topic: {
+      type: 'string',
+      description:
+        'During the first-time interview only: the topic id this question is about, from NEXT ' +
+        'in the <interview> block.',
+    },
+  },
 );
+
+/** Book plan P5: offered only while the interview runs. */
+const MARK_ANSWERED: AgentToolDefinition = {
+  name: 'mark_answered',
+  description:
+    'Interview only: the author answered or confirmed a topic that the saved settings cannot ' +
+    'show by themselves (they kept English, kept the suggested tone, answered a template ' +
+    'question). Save any new value with change_setting first. An essential with no saved value ' +
+    'is refused.',
+  input_schema: {
+    type: 'object',
+    properties: { topic: { type: 'string' } },
+    required: ['topic'],
+  },
+};
 
 /**
  * The copilot's tool belt and what each tool does. Writes go through the config registry, so the
@@ -356,6 +385,7 @@ export class AssistantCopilotToolsService {
     private readonly llmCompletion: LlmCompletionService,
     private readonly prompts: PromptSharedService,
     @Optional() private readonly book?: KbBookService,
+    @Optional() private readonly interview?: AssistantCopilotInterviewService,
   ) {}
 
   /** Whether this assistant has the knowledge book on (the K10 tools are offered only then). */
@@ -369,7 +399,9 @@ export class AssistantCopilotToolsService {
     }
   }
 
-  definitions(options: { book?: boolean } = {}): AgentToolDefinition[] {
+  definitions(
+    options: { book?: boolean } & Pick<CopilotToolContext, 'interview'> = {},
+  ): AgentToolDefinition[] {
     const knowledge = options.book
       ? [
           LIST_CHAPTERS,
@@ -381,6 +413,7 @@ export class AssistantCopilotToolsService {
         ]
       : [];
     return [
+      ...(options.interview && this.interview ? [MARK_ANSWERED] : []),
       READ_CONFIG,
       LIST_KNOWLEDGE,
       READ_KNOWLEDGE,
@@ -570,6 +603,8 @@ export class AssistantCopilotToolsService {
         };
       }
       case 'ask_author': {
+        if (ctx.interview && this.interview)
+          return this.askInInterview(input, ctx);
         const question = buildAgentQuestion(input, { alwaysAllowCustom: true });
         return {
           modelResult: {
@@ -595,6 +630,34 @@ export class AssistantCopilotToolsService {
       case 'delete_passages':
       case 'archive_source':
         return this.knowledgeTool(name, input, ctx);
+      case 'mark_answered': {
+        if (!ctx.interview || !this.interview) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'no_interview',
+              message: 'No interview is running.',
+            },
+            summary: 'No interview',
+          };
+        }
+        const topic = String(input.topic ?? '');
+        const marked = await this.interview.markAnswered(
+          ctx.chatbotId,
+          ctx.userId,
+          topic,
+        );
+        return marked.ok
+          ? { modelResult: { ok: true, topic }, summary: `Answered: ${topic}` }
+          : {
+              modelResult: {
+                ok: false,
+                error: 'not_answered',
+                message: marked.message,
+              },
+              summary: `Not marked: ${topic}`,
+            };
+      }
       case 'finish_turn':
         return { modelResult: { ok: true }, summary: 'Replied' };
       default:
@@ -681,6 +744,7 @@ export class AssistantCopilotToolsService {
         },
         summary: change.summary,
         events: [{ event: 'change', data: change }],
+        ...(await this.coverInterviewTopic(ctx, result.field)),
       };
     } catch (error) {
       if (error instanceof ConfirmRequired) {
@@ -1007,6 +1071,66 @@ export class AssistantCopilotToolsService {
       [pending.id]: pending,
     };
     await this.sessions.patchMetadata(ctx.sessionId, { confirmations });
+  }
+
+  /**
+   * An interview question (book plan P5): checked against the stage machine (no repeat of an
+   * answered essential, essentials first, the stage's limit), counted, and tagged with its place
+   * ("Essentials 3 of 5") for the card and the announcement. A refusal does not end the turn, so
+   * the model reads why and asks the right thing.
+   */
+  private async askInInterview(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const topic = String(input.topic ?? '').trim();
+    const recorded = await this.interview!.recordQuestion(
+      ctx.chatbotId,
+      ctx.userId,
+      topic,
+    );
+    if (!recorded.ok) {
+      return {
+        modelResult: { ok: false, error: 'not_now', message: recorded.message },
+        summary: `Question not asked: ${clipText(recorded.message, 80)}`,
+      };
+    }
+    const question = {
+      ...buildAgentQuestion(input, { alwaysAllowCustom: true }),
+      interview: interviewTag(
+        topic,
+        recorded.stage,
+        recorded.position,
+        recorded.total,
+      ),
+    };
+    return {
+      modelResult: {
+        ok: true,
+        questionId: question.id,
+        note: 'Question delivered; the author answers in their next message.',
+      },
+      summary: `Asked: ${question.prompt}`,
+      events: [{ event: 'question', data: question as never }],
+      endTurn: true,
+    };
+  }
+
+  /** A setting the copilot changed answers its interview topic. Never fails the change. */
+  private async coverInterviewTopic(
+    ctx: CopilotToolContext,
+    field: string,
+  ): Promise<Record<string, never>> {
+    if (ctx.interview && this.interview) {
+      await this.interview
+        .noteFieldChanged(ctx.chatbotId, ctx.userId, field)
+        .catch((error) =>
+          this.logger.warn(
+            `Interview ${ctx.chatbotId}: topic not covered: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
+    }
+    return {};
   }
 
   /** A change the person must confirm: kept on the session, shown as a card (C6). */

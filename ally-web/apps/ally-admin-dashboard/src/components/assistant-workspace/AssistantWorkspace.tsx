@@ -5,12 +5,14 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
+  useGetAssistantInterviewQuery,
   useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
   useGetGoLiveChecklistQuery,
   useUndoAssistantChangeMutation,
 } from "@api";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
+import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
 import {
   KnowledgeBook,
   WORKING_POLL_MS,
@@ -22,11 +24,7 @@ import {
 import type { AskCopilot } from "@components/knowledge-book";
 import { Button } from "@components/v2";
 import type { RootState } from "@store";
-import type {
-  AssistantChangeHistoryRow,
-  AssistantConfigField,
-  AssistantCopilotRequest,
-} from "@types";
+import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState } from "@types";
 
 import { ChangeCentre } from "./ChangeCentre";
 import { WS } from "./copy";
@@ -72,28 +70,13 @@ const writeOpen = (key: string, open: PaneId[]) => {
   }
 };
 
-const filled = (value: unknown) =>
-  Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && value !== "";
-
-/** The five essentials (story B3), from the registry. Provisional until P5 and the design sessions. */
-export const essentialsOf = (fields: AssistantConfigField[], hasSources: boolean): Essential[] => {
-  const v = (name: string) => fields.find(f => f.name === name)?.value;
-  return [
-    {
-      id: "purpose",
-      label: WS.essentials.purpose,
-      done: filled(v("purposeNote")) || filled(v("purpose")),
-    },
-    { id: "audience", label: WS.essentials.audience, done: filled(v("audienceAge")) },
-    { id: "name", label: WS.essentials.name, done: filled(v("name")) },
-    {
-      id: "language",
-      label: WS.essentials.language,
-      done: filled(v("languages")) || filled(v("language")),
-    },
-    { id: "knowledge", label: WS.essentials.knowledge, done: hasSources },
-  ];
-};
+/**
+ * The five essentials (story B3), as the server's interview state reports them. The list, its
+ * order and its labels live only in ally-be `config/interview.config.ts` (book plan P5), so the
+ * design sessions change them in one place; nothing here repeats them.
+ */
+export const essentialsFrom = (state: InterviewState | null | undefined): Essential[] =>
+  (state?.essentials ?? []).map(e => ({ id: e.id, label: e.label, done: e.done }));
 
 /** The workspace never gets shorter than this, however small the window (it scrolls instead). */
 export const WORKSPACE_MIN_HEIGHT = 480;
@@ -272,11 +255,14 @@ export const AssistantWorkspace: React.FC<{
   goLive?: React.ReactNode;
   /** How many things are left to add (story B5). */
   todoCount: number;
+  /** Kept for callers; the essentials now come from the server's interview state (P5). */
   hasSources: boolean;
   /** "Try it": hand a question to the test pane. */
   askTest: (question: string) => boolean;
   /** The working copy and preview read their values again. */
   onConfigChanged: () => void;
+  /** Book plan P5: a first message for the copilot pane (a template's "make it yours"). */
+  initialRequest?: AssistantCopilotRequest | null;
 }> = ({
   chatbotId,
   canEdit,
@@ -285,9 +271,9 @@ export const AssistantWorkspace: React.FC<{
   knowledge,
   goLive,
   todoCount,
-  hasSources,
   askTest,
   onConfigChanged,
+  initialRequest = null,
 }) => {
   const userId = useSelector((state: RootState) => state.user?.user?.id) as
     | string
@@ -300,7 +286,14 @@ export const AssistantWorkspace: React.FC<{
   const [drawer, setDrawer] = useState<"history" | "waiting" | null>(null);
   const [toasted, setToasted] = useState<string | null>(null);
   const [noteDismissed, setNoteDismissed] = useState<string | null>(null);
-  const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
+  const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(
+    initialRequest,
+  );
+  useEffect(() => {
+    if (initialRequest) setCopilotRequest(initialRequest);
+  }, [initialRequest]);
+  const interviewQuery = useGetAssistantInterviewQuery(chatbotId);
+  const interview = interviewQuery.data?.state ?? null;
   const wide = useWorkspaceWide();
   const book = useKnowledgeBookEnabled(chatbotId);
   const dispatch = useDispatch();
@@ -320,11 +313,12 @@ export const AssistantWorkspace: React.FC<{
   const refresh = useCallback(() => {
     void config.refetch();
     void feed.refetch();
+    void interviewQuery.refetch();
     if (live) void waiting.refetch();
     // The copilot's knowledge tools (K10) and a knowledge Undo change the book too.
     refreshBook();
     onConfigChanged();
-  }, [config, feed, live, waiting, onConfigChanged, refreshBook]);
+  }, [config, feed, interviewQuery, live, waiting, onConfigChanged, refreshBook]);
 
   const setPanes = (next: PaneId[]) => {
     setOpen(next);
@@ -401,8 +395,24 @@ export const AssistantWorkspace: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed.fresh]);
 
-  const fields = config.data?.fields ?? [];
-  const essentials = essentialsOf(fields, hasSources);
+  const essentials = essentialsFrom(interview);
+  // B7: the interview continues in the copilot pane, at the next unanswered or skipped question.
+  const canResume = Boolean(
+    canEdit &&
+    interview?.started &&
+    (interview.next || interview.finished) &&
+    interview.stage !== "done",
+  );
+  const resumeInterview = () => {
+    if (!open.includes("copilot")) setPanes(PANES.filter(p => p === "copilot" || open.includes(p)));
+    setTab("copilot");
+    setCopilotRequest({
+      id: `resume-${Date.now()}`,
+      message: INTERVIEW_COPY.carryOn,
+      context: { screen: "workspace" },
+      interview: { resume: true },
+    });
+  };
   const steps = (checklist.data?.items ?? [])
     .filter(i => !i.done)
     .map(i => ({ item: i.item, label: WS.goLiveItems[i.item] ?? i.message }));
@@ -498,6 +508,11 @@ export const AssistantWorkspace: React.FC<{
         ) : (
           <WorkingIndicator chatbotId={chatbotId} />
         )}
+        {canResume && (
+          <Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
+            {INTERVIEW_COPY.resume}
+          </Button>
+        )}
         <div className="ally-ws__head-actions">
           {live && (
             <Button
@@ -519,6 +534,19 @@ export const AssistantWorkspace: React.FC<{
           </Button>
         </div>
       </header>
+
+      {interview?.emergency && (
+        <p className="ally-ws__banner" role="status" data-testid="interview-emergency">
+          {interview.unlockReason === "credits"
+            ? INTERVIEW_COPY.creditsOut
+            : INTERVIEW_COPY.aiDownBanner}{" "}
+          {interview.unlockReason !== "credits" && canResume && (
+            <button type="button" className="ally-link" onClick={resumeInterview}>
+              {INTERVIEW_COPY.tryAgain}
+            </button>
+          )}
+        </p>
+      )}
 
       <div className="ally-ws__body">
         <WorkspacePanes

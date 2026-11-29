@@ -6503,6 +6503,12 @@ export const en = {
       selectedCountLabel: (count: number) => (count === 1 ? "1 selected" : `${count} selected`),
       minSelectionsHint: (min: number) => `pick at least ${min}`,
       answeredLabel: "Answered",
+      // Accessibility spike Q6, state-copy §6 ("A send was refused").
+      notSent: "Not sent. Try again.",
+      // COPY: needs approval (accessibility spike Q7: why the options can't be chosen yet)
+      waitingForReply: "Waiting for the reply",
+      // COPY: needs approval (accessibility spike Q10)
+      enterHint: "Enter sends. Shift+Enter adds a new line.",
     },
     // The receipt under an agent's reply (Course Copilot, the character interview). Builder's
     // own wording, with the PRD version, is en.builder.chat.receipt.

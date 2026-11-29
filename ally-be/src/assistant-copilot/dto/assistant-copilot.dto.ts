@@ -1,3 +1,4 @@
+import { CopilotInterviewTurnDto } from './assistant-copilot-interview.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -97,6 +98,13 @@ export class CopilotMessageDto {
   @ValidateNested()
   @Type(() => CopilotContextDto)
   context?: CopilotContextDto;
+
+  /** Book plan P5: an interview step (skip, change an earlier answer, resume), applied first. */
+  @ApiPropertyOptional({ type: CopilotInterviewTurnDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CopilotInterviewTurnDto)
+  interview?: CopilotInterviewTurnDto;
 }
 
 export class AnswerConfirmationDto {

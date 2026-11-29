@@ -138,6 +138,8 @@ import { BotDraftService } from './service/bot-draft.service';
   // AssistantHomeService and WorkingCopyService: the assistant copilot's config registry writes
   // through them (book plan P4).
   exports: [
+    // Book plan P5: the interview reads a template start's open questions.
+    TemplateRegistryService,
     BotDraftService,
     SiteCrawlService,
     AssistantHomeService,

@@ -14,6 +14,8 @@ export const ASSISTANT_COPILOT_PROMPTS = {
   RESEARCHER: 'assistant_copilot_researcher',
   HISTORY_SUMMARY: 'assistant_copilot_history_summary',
   CATCH_UP: 'assistant_copilot_catch_up',
+  /** P5: the first-time interview's instructions, added to the system prompt while it runs. */
+  INTERVIEW: 'assistant_copilot_interview',
 } as const;
 
 /** AI task registry ids, one per model call. */
@@ -22,6 +24,8 @@ export const ASSISTANT_COPILOT_AI_TASKS = {
   RESEARCHER: 'assistant-copilot-researcher',
   SUMMARY: 'assistant-copilot-summary',
   CATCH_UP: 'assistant-copilot-catch-up',
+  /** P5: a copilot turn while the interview runs (the turn's own model, the interview prompt). */
+  INTERVIEW_TURN: 'assistant-copilot-interview-turn',
 } as const;
 
 export const ASSISTANT_COPILOT_LIMITS = {

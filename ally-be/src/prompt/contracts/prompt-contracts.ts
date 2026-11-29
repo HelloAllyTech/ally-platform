@@ -2413,3 +2413,16 @@ export const ASSISTANT_COPILOT_CATCH_UP = definePrompt(
     output: 'structured',
   },
 );
+
+/** src/prompts/assistant_copilot/interview.txt */
+export const ASSISTANT_COPILOT_INTERVIEW = definePrompt(
+  'assistant_copilot_interview',
+  {},
+  {
+    name: 'Assistant copilot — First-time interview',
+    description:
+      "How the saved copilot runs a new assistant's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: refused here until the interview has a replay eval.",
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+  },
+);

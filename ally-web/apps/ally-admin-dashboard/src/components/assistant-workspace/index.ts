@@ -1,4 +1,4 @@
-export { AssistantWorkspace, DEFAULT_OPEN, essentialsOf, readOpen } from "./AssistantWorkspace";
+export { AssistantWorkspace, DEFAULT_OPEN, essentialsFrom, readOpen } from "./AssistantWorkspace";
 export { ChangeCentre, HistoryTimeline, WaitingPanel } from "./ChangeCentre";
 export { HomeCopilotPanel } from "./HomeCopilotPanel";
 export { RegistryForm } from "./RegistryForm";

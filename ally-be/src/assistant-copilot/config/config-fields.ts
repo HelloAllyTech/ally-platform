@@ -158,6 +158,10 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   wc('purposeNote', 'What it is for, in your words', 'personality', {
     affectsAnswers: true,
   }),
+  // Book plan D1 (P5): who it serves, in the author's words; an interview essential.
+  wc('audience', 'Who it serves', 'personality', {
+    hint: 'a few words, e.g. "volunteers on the night shift"',
+  }),
   wc('prechat', 'Questions before the chat', 'channels'),
   wc('branding', 'Branding', 'channels'),
   wc('design', 'Look and feel', 'channels'),
