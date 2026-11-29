@@ -354,6 +354,9 @@ export class KbIngestService {
   private async headingAware(document: KbDocument): Promise<boolean> {
     if (document.sourceType !== KbDocumentSourceType.PASTE) return false;
     if (document.tags?.includes('onboarding')) return true;
+    // Assistant book: a book assistant's pasted text re-reads its headings too, so a reindex
+    // keeps each heading with its passage instead of re-cutting the bare stored text.
+    if (await this.isBookDocument(document)) return true;
     if (!document.ownerChatbotId) return false;
     const rows = await this.documentRepository.manager.query<
       { safety_pack: string | null }[]
@@ -361,6 +364,14 @@ export class KbIngestService {
       document.ownerChatbotId,
     ]);
     return Boolean(rows[0]?.safety_pack);
+  }
+
+  /** Whether the document's assistant has the knowledge book on (P2). Never throws. */
+  private async isBookDocument(document: KbDocument): Promise<boolean> {
+    if (!this.chaptering) return false;
+    return Boolean(
+      await this.chaptering.bookOwnerFor(document).catch(() => null),
+    );
   }
 
   /**
@@ -436,7 +447,13 @@ export class KbIngestService {
 
     // Sized by the corpus, not by the document: how big a passage should be is a property of
     // what will read it. `corpus` is immutable, so a document's chunks are stable.
-    const chunks = chunkDocument(extracted, KB_CHUNK_PROFILES[document.corpus]);
+    // Assistant book: headings travel with the passage under them and never stand alone, for a
+    // document whose assistant has the book on. Everything else cuts exactly as before.
+    const chunks = chunkDocument(
+      extracted,
+      KB_CHUNK_PROFILES[document.corpus],
+      { headingsWithPassage: await this.isBookDocument(document) },
+    );
 
     if (!chunks.length) {
       throw new Error(

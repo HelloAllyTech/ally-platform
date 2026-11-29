@@ -25,6 +25,22 @@ export interface Chunk {
   tokenCount: number;
 }
 
+/** How a document is cut beyond its size profile. */
+export interface ChunkOptions {
+  /**
+   * Assistant book: every heading travels with the passage under it, and no chunk is a heading
+   * alone. A section that starts just after its heading is moved back to start AT it (HTML, DOCX,
+   * EPUB and plain-paste sections all start after their heading line, which leaves the heading at
+   * the END of the previous chunk), and a section with no body of its own (a heading followed by
+   * another heading, or a short line the paste heuristic took for a heading) joins the section
+   * after it. Off, the cut is exactly as it was, so pre-book documents chunk as before.
+   *
+   * Why: heading-only chunks ("Opening hours", "Contact us") are short, so they sit very close to
+   * any question that names them and outrank the passage that actually answers it.
+   */
+  headingsWithPassage?: boolean;
+}
+
 /** A candidate split point with its span, produced by the splitting hierarchy. */
 interface Piece {
   text: string;
@@ -60,11 +76,17 @@ interface Piece {
 export function chunkDocument(
   extracted: ExtractedDocument,
   profile: KbChunkProfile = KB_CHUNK_PROFILES[KbCorpus.WHATSAPP_QA],
+  options: ChunkOptions = {},
 ): Chunk[] {
   const { text } = extracted;
   if (!text.trim()) return [];
 
-  const spans = sectionSpans(text, extracted.sections);
+  const spans = options.headingsWithPassage
+    ? joinHeadingOnlySpans(
+        text,
+        sectionSpans(text, anchorAtHeadings(text, extracted.sections)),
+      )
+    : sectionSpans(text, extracted.sections);
   const chunks: Chunk[] = [];
 
   for (const span of spans) {
@@ -133,6 +155,96 @@ function sectionSpans(
     }
   }
   return spans;
+}
+
+type Span = { path: string | null; start: number; end: number };
+
+/** The last step of a heading trail ("Services > Opening hours" → "Opening hours"). */
+const headingOf = (path: string | null): string =>
+  (path ?? '').split(' > ').pop()?.trim() ?? '';
+
+/**
+ * Move each section's start back over its own heading line when the heading sits just before it
+ * (separated only by whitespace), so the heading opens its section instead of closing the one
+ * before. A section already starting at its heading is left alone.
+ */
+function anchorAtHeadings(
+  text: string,
+  sections: ExtractedSection[],
+): ExtractedSection[] {
+  return sections.map((section) => {
+    const heading = headingOf(section.path);
+    if (!heading) return section;
+    let at = section.start;
+    while (at > 0 && /\s/.test(text[at - 1])) at -= 1;
+    const before = at - heading.length;
+    if (before >= 0 && text.slice(before, at) === heading) {
+      return { ...section, start: before };
+    }
+    return section;
+  });
+}
+
+/**
+ * True when a span holds nothing but headings: every non-blank line is its own heading, or the
+ * span's single line is a short title-like line with no sentence punctuation (the preamble span of
+ * a document whose first section starts after its heading).
+ */
+function isHeadingOnly(text: string, span: Span): boolean {
+  const lines = text
+    .slice(span.start, span.end)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) return true;
+  const heading = headingOf(span.path);
+  if (heading && lines.every((l) => l === heading)) return true;
+  return (
+    lines.length === 1 &&
+    lines[0].length <= 80 &&
+    !/[.!?;:]$/.test(lines[0]) &&
+    lines[0].split(/\s+/).length <= 10 &&
+    // Only a line that is a heading of something: the next span's path names it, or this span
+    // is the untitled preamble before the first heading.
+    (span.path === null || heading === lines[0])
+  );
+}
+
+/**
+ * Join every heading-only span to the span after it (its heading then opens that section's first
+ * chunk), carrying the later span's path. A heading-only span at the very end joins the span
+ * before it; a document that is nothing but one heading keeps it, rather than producing no chunk.
+ */
+function joinHeadingOnlySpans(text: string, spans: Span[]): Span[] {
+  const out: Span[] = [];
+  let pending: Span | null = null;
+  for (const span of spans) {
+    if (isHeadingOnly(text, span)) {
+      pending = pending
+        ? {
+            path: span.path ?? pending.path,
+            start: pending.start,
+            end: span.end,
+          }
+        : { ...span };
+      continue;
+    }
+    out.push(
+      pending
+        ? {
+            path: span.path ?? pending.path,
+            start: pending.start,
+            end: span.end,
+          }
+        : span,
+    );
+    pending = null;
+  }
+  if (pending) {
+    const last = out.pop();
+    out.push(last ? { ...last, end: pending.end } : pending);
+  }
+  return out;
 }
 
 /**

@@ -113,6 +113,7 @@ describe('KbIngestService: knowledge book', () => {
     );
     return {
       service,
+      documentRepository,
       updates,
       aiService,
       chunkRepository,
@@ -150,6 +151,23 @@ describe('KbIngestService: knowledge book', () => {
     expect(changeLog.record).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'source_chaptered' }),
     );
+  });
+
+  it('keeps each heading with the passage under it, and never saves a heading alone', async () => {
+    const { service, chunkRepository, documentRepository } = build();
+    documentRepository.findOne.mockResolvedValue({
+      ...doc,
+      rawText:
+        'Opening hours\nOpen nine to five, Monday to Friday.\n\nFees\nFees are 200 rupees a session.',
+    });
+    await service.run('doc-1', 'reindex');
+    const saved = chunkRepository.create.mock.calls.map(
+      ([row]: [{ text: string }]) => row.text,
+    );
+    expect(saved.length).toBeGreaterThan(0);
+    for (const text of saved)
+      expect(text).not.toMatch(/^(Opening hours|Fees)$/);
+    expect(saved[0]).toMatch(/^Opening hours\nOpen nine to five/);
   });
 
   it('without the flag, no chapter step runs', async () => {
