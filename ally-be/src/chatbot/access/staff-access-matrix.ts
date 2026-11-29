@@ -50,6 +50,7 @@
  * | GET  v1/chatbots/:id/knowledge/review                   | ChatbotKnowledgeController.listReview     | setup         | Knowledge held for review (builder uploads) |
  * | GET  v1/chatbots/:id/knowledge/freshness                | ChatbotKnowledgeController.freshnessOf    | setup         | Knowledge age |
  * | GET  v1/chatbots/:id/book/*                            | KnowledgeBookController (5 reads)         | setup         | Knowledge book (dark, P2) |
+ * | GET  v1/chatbots/:id/book/regroup                      | KnowledgeBookRegroupController.status     | setup         | Where a reorganise stands (P9) |
  * | GET  v1/chatbots/:id/safety-translations                | ChatbotKnowledgeController.listTranslations | setup       | Safety text |
  * | GET  v1/chatbots/:id/checkup                            | CheckupController.view                    | setup         | Test results |
  * | GET  v1/chatbots/:id/checkup/cases                      | CheckupController.listCases               | setup         | Saved tests |
@@ -144,6 +145,11 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'KnowledgeBookController.changes': {
     policy: S,
     what: 'Knowledge change log',
+  },
+  // Assistant book (P9): where a reorganise stands (setup data, like the book).
+  'KnowledgeBookRegroupController.status': {
+    policy: S,
+    what: 'Knowledge reorganise',
   },
   'ChatbotKnowledgeController.listTranslations': {
     policy: S,

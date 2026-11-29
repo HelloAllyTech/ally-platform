@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { useGetBookChaptersQuery, useGetBookSourcesQuery } from "@api";
+import { useGetBookChaptersQuery, useGetBookRegroupQuery, useGetBookSourcesQuery } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
@@ -9,6 +9,8 @@ import { isBusy, latestSummary, newChapterIds } from "./bookState";
 import { ChapterTree } from "./ChapterTree";
 import { BOOK } from "./copy";
 import { PHONE_QUERY, PhoneContext, useMedia, useSeen } from "./hooks";
+import { Reorganise, regroupWorkingLabel } from "./Reorganise";
+import { REORGANISE } from "./reorganiseCopy";
 import { SearchPanel } from "./SearchPanel";
 import { SourcesList } from "./SourcesList";
 import { UploadSummary } from "./UploadSummary";
@@ -50,6 +52,20 @@ export const KnowledgeBook: React.FC<{
   const [poll, setPoll] = useState(0);
   const chapters = useGetBookChaptersQuery(botId, { pollingInterval: poll });
   const sources = useGetBookSourcesQuery(botId, { pollingInterval: poll });
+  // P9: a "Reorganise" in flight is polled like a source being read, and locks editing.
+  const [regroupPoll, setRegroupPoll] = useState(0);
+  const regroupQuery = useGetBookRegroupQuery(botId, { pollingInterval: regroupPoll });
+  const regroup = regroupQuery.data?.regroup ?? null;
+  const regroupLabel = regroupWorkingLabel(regroup);
+  const regroupLocked = Boolean(regroup?.locked);
+  const regroupRunning = Boolean(regroupLabel);
+  const wasRegrouping = useRef(false);
+  useEffect(() => {
+    setRegroupPoll(regroupRunning ? WORKING_POLL_MS : 0);
+    if (wasRegrouping.current && !regroupRunning) void chapters.refetch();
+    wasRegrouping.current = regroupRunning;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [regroupRunning]);
   const chapterSeen = useSeen("chapter", botId);
   const summarySeen = useSeen("summary", botId);
 
@@ -109,7 +125,7 @@ export const KnowledgeBook: React.FC<{
               <p className="ally-small">{BOOK.help}</p>
             </HelpToggle>
           </div>
-          {editing && !adding && (
+          {editing && !adding && !regroupLocked && (
             <Button
               variant={ButtonVariant.PRIMARY}
               type="button"
@@ -133,7 +149,15 @@ export const KnowledgeBook: React.FC<{
         <WorkingIndicator
           sources={list}
           onOpenSources={editing ? () => setView("sources") : undefined}
+          regroupLabel={regroupLabel}
         />
+
+        {regroupLocked && !editing && (
+          <p className="ally-note" data-testid="regroup-locked-note">
+            {REORGANISE.locked}
+          </p>
+        )}
+        {!empty && <Reorganise botId={botId} canEdit={editing} regroup={regroup} />}
 
         {summaryOf && !summarySeen.seen.has(summaryKey) && (
           <UploadSummary

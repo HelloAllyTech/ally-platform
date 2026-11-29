@@ -388,6 +388,24 @@ class TestKnowledgeBookEndpoints(_ResolvedKeyAPITest):
         assert response.json()["updated"] == 3
         assert setter.call_args.args == (str(doc), "retired", 1)
 
+    def test_set_state_except_a_version(self, client: TestClient):
+        doc = uuid4()
+        with patch(f"{SERVICE}.set_document_state", return_value=5) as setter:
+            response = client.put(
+                f"/api/v1/knowledge-chunks/document/{doc}/state",
+                json={"state": "live", "except_chunk_version": 4},
+            )
+        assert response.status_code == 200
+        assert setter.call_args.args == (str(doc), "live")
+        assert setter.call_args.kwargs == {"except_chunk_version": 4}
+
+    def test_set_state_refuses_both_version_filters(self, client: TestClient):
+        response = client.put(
+            f"/api/v1/knowledge-chunks/document/{uuid4()}/state",
+            json={"state": "live", "chunk_version": 1, "except_chunk_version": 4},
+        )
+        assert response.status_code == 422
+
     def test_set_state_failure_is_503(self, client: TestClient):
         with patch(
             f"{SERVICE}.set_document_state",
@@ -425,3 +443,52 @@ class TestKnowledgeBookEndpoints(_ResolvedKeyAPITest):
         assert response.json()["hits"][0]["chunk_id"] == hit["chunk_id"]
         assert search.call_args.kwargs["document_ids"] == [str(doc)]
         assert search.call_args.kwargs["neighbours"] is False
+
+    def test_search_staged_set_passes_state(self, client: TestClient):
+        doc = uuid4()
+        with patch(f"{SERVICE}.search", return_value=[]) as search:
+            response = client.post(
+                "/api/v1/knowledge-chunks/search",
+                json={"query": "hours", "document_ids": [str(doc)], "state": "staged"},
+            )
+        assert response.status_code == 200
+        assert search.call_args.kwargs["state"] == "staged"
+
+    def test_search_defaults_to_live_and_refuses_retired(self, client: TestClient):
+        doc = uuid4()
+        with patch(f"{SERVICE}.search", return_value=[]) as search:
+            ok = client.post(
+                "/api/v1/knowledge-chunks/search",
+                json={"query": "hours", "document_ids": [str(doc)]},
+            )
+            bad = client.post(
+                "/api/v1/knowledge-chunks/search",
+                json={
+                    "query": "hours",
+                    "document_ids": [str(doc)],
+                    "state": "retired",
+                },
+            )
+        assert ok.status_code == 200
+        assert search.call_args.kwargs["state"] == "live"
+        assert bad.status_code == 422
+
+    def test_delete_retired_chunks_of_a_document(self, client: TestClient):
+        doc = uuid4()
+        with patch(
+            f"{SERVICE}.delete_retired_document_chunks", return_value=7
+        ) as purge:
+            response = client.delete(f"/api/v1/knowledge-chunks/document/{doc}/retired")
+        assert response.status_code == 200
+        assert response.json() == {"document_id": str(doc), "deleted": 7}
+        purge.assert_called_once_with(str(doc))
+
+    def test_delete_retired_failure_is_503(self, client: TestClient):
+        with patch(
+            f"{SERVICE}.delete_retired_document_chunks",
+            side_effect=VectorDBDeleteFailedException("down"),
+        ):
+            response = client.delete(
+                f"/api/v1/knowledge-chunks/document/{uuid4()}/retired"
+            )
+        assert response.status_code == 503

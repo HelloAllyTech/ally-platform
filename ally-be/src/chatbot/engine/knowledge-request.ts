@@ -44,6 +44,38 @@ export function historyBefore(
 }
 
 /**
+ * Assistant book (P7): how much lower the decline gate sits for an assistant with the knowledge
+ * book on. Book chunks are longer (a heading travels with its passage) and are embedded with a
+ * chapter title, so their similarities run lower: on the 58-question set the median top similarity
+ * of an answerable question fell from 0.575 to 0.539. Swept on that set
+ * (plans/assistant-book/spikes/retrieval/threshold-sweep.md): 0.42 → 0.38 keeps every
+ * out-of-scope question declined (14 of 14, the highest scores 0.369) and cuts false declines from
+ * 7 to 4 of 44. An offset rather than a number, so the platform's tuning of the bare gate still
+ * moves it.
+ */
+export const BOOK_DECLINE_OFFSET = 0.04;
+
+/**
+ * The decline gate for this turn. An assistant with the knowledge book on gets the platform gate
+ * lowered by BOOK_DECLINE_OFFSET, unless its own settings set a gate (that is kept as written).
+ * Never under the retrieval floor. Every other assistant: exactly as before.
+ */
+export function declineSimilarityFor(
+  turn: Pick<ChatTurn, 'chatbot' | 'settings'>,
+): number {
+  const { retrieval } = turn.settings;
+  const own = turn.chatbot.settings?.retrieval?.declineSimilarity;
+  if (turn.chatbot.knowledgeBook !== true || typeof own === 'number') {
+    return retrieval.declineSimilarity;
+  }
+  return Math.max(
+    retrieval.minSimilarity,
+    Math.round((retrieval.declineSimilarity - BOOK_DECLINE_OFFSET) * 1000) /
+      1000,
+  );
+}
+
+/**
  * The ONE place the knowledge request is built. v1 sends it to `/knowledge-agent/answer` as is;
  * v2 sends it to `/agent/run` with the run's identity added (`buildAgentRunRequest`). A
  * field added here reaches both engines, so they cannot drift apart.
@@ -64,7 +96,7 @@ export function buildKnowledgeRequest(
     channel: turn.channel.type,
     top_k: settings.retrieval.topK,
     min_similarity: settings.retrieval.minSimilarity,
-    decline_similarity: settings.retrieval.declineSimilarity,
+    decline_similarity: declineSimilarityFor(turn),
     max_passages: settings.retrieval.maxPassages,
     max_context_tokens: settings.retrieval.maxContextTokens,
     similarity_band: settings.retrieval.similarityBand,

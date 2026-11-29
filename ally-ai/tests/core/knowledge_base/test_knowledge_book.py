@@ -152,9 +152,59 @@ async def test_set_document_state_by_version(service, vector_db):
 
 
 @pytest.mark.asyncio
+async def test_set_document_state_except_a_version(service, vector_db):
+    vector_db.update_properties_by_filter.return_value = 7
+    assert await service.set_document_state(DOC, "retired", except_chunk_version=3) == 7
+    call = vector_db.update_properties_by_filter.call_args
+    _, filters, props = call.args
+    assert filters == {"document_id": DOC}
+    assert props == {"state": "retired"}
+    assert call.kwargs["exclude"] == {"chunk_version": 3}
+
+
+@pytest.mark.asyncio
+async def test_set_document_state_refuses_both_version_filters(service):
+    with pytest.raises(ValueError):
+        await service.set_document_state(DOC, "live", 2, except_chunk_version=3)
+
+
+@pytest.mark.asyncio
 async def test_set_document_state_rejects_an_unknown_state(service):
     with pytest.raises(ValueError):
         await service.set_document_state(DOC, "not live")
+
+
+@pytest.mark.asyncio
+async def test_staged_search_filters_state_staged_in_scope(service, vector_db):
+    """P9: the before-and-after check reads the staged set, scoped to documents."""
+    vector_db.near_vector_search.return_value = []
+    await service.search(
+        "q", ChunkAudience.unrestricted(), document_ids=[DOC], state="staged"
+    )
+    filters = vector_db.near_vector_search.call_args.kwargs["filters"]
+    assert filters["state"] == "staged"
+    assert filters["document_id"] == [DOC]
+
+
+@pytest.mark.asyncio
+async def test_search_never_reads_retired_or_unscoped_staged(service, vector_db):
+    with pytest.raises(ValueError):
+        await service.search(
+            "q", ChunkAudience.unrestricted(), document_ids=[DOC], state="retired"
+        )
+    with pytest.raises(ValueError):
+        await service.search("q", ChunkAudience.unrestricted(), state="staged")
+    vector_db.near_vector_search.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_delete_retired_matches_only_retired_state(service, vector_db):
+    """P9 purge: an equality on retired, so live and staged chunks never match."""
+    vector_db.delete_by_filter.return_value = 4
+    assert await service.delete_retired_document_chunks(DOC) == 4
+    vector_db.delete_by_filter.assert_awaited_once_with(
+        "KnowledgeChunk", {"document_id": DOC, "state": "retired"}
+    )
 
 
 @pytest.mark.asyncio

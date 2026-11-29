@@ -17,6 +17,9 @@ export const book = {
   search: { data: undefined as unknown, isFetching: false, isError: false, refetch: vi.fn() },
   changes: { data: undefined as unknown, isLoading: false, isError: false },
   chatbot: { data: undefined as unknown, isLoading: false, isError: false },
+  /** P9: the regroup status read and the lazy estimate. */
+  regroup: { data: undefined as unknown, isLoading: false, isError: false },
+  estimate: { data: undefined as unknown, isFetching: false, isError: false },
   /** How many times a component read the chapters. */
   chapterReads: 0,
   searchArgs: [] as unknown[],
@@ -36,6 +39,8 @@ export const book = {
     this.search = { data: undefined, isFetching: false, isError: false, refetch: vi.fn() };
     this.changes = { data: undefined, isLoading: false, isError: false };
     this.chatbot = { data: undefined, isLoading: false, isError: false };
+    this.regroup = { data: undefined, isLoading: false, isError: false };
+    this.estimate = { data: undefined, isFetching: false, isError: false };
     this.chapterReads = 0;
     this.searchArgs = [];
     this.calls = [];
@@ -82,4 +87,18 @@ export const apiMock = () => ({
   useRemoveBookSourceMutation: mutation("remove"),
   useCreateChatbotDocumentUploadUrlMutation: mutation("uploadUrl"),
   useCreatePrivateChatbotDocumentMutation: mutation("createDocument"),
+  // P9: Reorganise.
+  useGetBookRegroupQuery: () => book.regroup,
+  useLazyGetBookRegroupEstimateQuery: () =>
+    [
+      (arg: unknown) => {
+        book.calls.push({ name: "estimate", arg });
+      },
+      book.estimate,
+    ] as const,
+  useStartBookRegroupMutation: mutation("regroupStart"),
+  useRetryBookRegroupMutation: mutation("regroupRetry"),
+  useApplyBookRegroupMutation: mutation("regroupApply"),
+  useDiscardBookRegroupMutation: mutation("regroupDiscard"),
+  useUndoBookRegroupMutation: mutation("regroupUndo"),
 });

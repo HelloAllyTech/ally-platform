@@ -1,6 +1,6 @@
 """Tests for VectorDB base class."""
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock
 
 import pytest
@@ -60,6 +60,7 @@ class ConcreteVectorDB(VectorDB[MagicMock]):
         collection_name: str,
         filters: Dict[str, Any],
         properties: Dict[str, Any],
+        exclude: Optional[Dict[str, Any]] = None,
     ) -> int:
         """Concrete implementation of update_properties_by_filter."""
         return 0

@@ -32,7 +32,9 @@ from weaviate.classes.query import Filter, MetadataQuery
 
 # Same constants and helpers as baseline.py (which runs on import, so they are repeated here).
 MODEL = "text-embedding-3-small"
-FLOOR, LIMIT, ALPHA = 0.35, 8, 0.5
+# FLOOR can be lowered for the P7 threshold sweep (FLOOR=0.2), so the sweep sees hits
+# under today's 0.35 retrieval floor too.
+FLOOR, LIMIT, ALPHA = float(os.environ.get("FLOOR", "0.35")), 8, 0.5
 SUFFIX = re.compile(r"\s*\|\s*(Live Love Laugh.*|TLLLF|The Live Love Laugh Foundation|लिव लव लाफ)\s*$")
 
 

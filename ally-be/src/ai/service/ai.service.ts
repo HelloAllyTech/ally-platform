@@ -542,16 +542,47 @@ export class AiService {
     );
   }
 
-  /** Assistant book (P2): activate or retire a document's chunks, optionally one version. */
+  /**
+   * Assistant book (P9): delete one document's RETIRED chunks, and only those: the purge, once
+   * the 7-day Undo window of a live regroup or migration has passed. Live and staged chunks are
+   * never matched (ally-ai filters on state = retired). 0 is a legitimate count.
+   */
+  async deleteRetiredKnowledgeChunks(
+    documentId: string,
+    corpus: KnowledgeCorpus,
+  ) {
+    return this.makeRequest<
+      { document_id: string; deleted: number },
+      undefined
+    >(
+      withCorpus(
+        `${ENDPOINTS.KNOWLEDGE_CHUNK_SET_STATE}/${documentId}/retired`,
+        corpus,
+      ),
+      undefined,
+      true,
+      'delete',
+      undefined,
+      false,
+      60_000,
+    );
+  }
+
+  /**
+   * Assistant book (P2): activate or retire a document's chunks, optionally one version. P7:
+   * or every version but one (`exceptChunkVersion`), which includes chunks written before
+   * ally-ai migration 011 with no version at all.
+   */
   async setKnowledgeDocumentState(
     documentId: string,
     state: 'live' | 'staged' | 'retired',
     corpus: KnowledgeCorpus,
     chunkVersion?: number,
+    exceptChunkVersion?: number,
   ) {
     return this.makeRequest<
       { document_id: string; updated: number },
-      { state: string; chunk_version?: number }
+      { state: string; chunk_version?: number; except_chunk_version?: number }
     >(
       withCorpus(
         `${ENDPOINTS.KNOWLEDGE_CHUNK_SET_STATE}/${documentId}/state`,
@@ -560,6 +591,9 @@ export class AiService {
       {
         state,
         ...(chunkVersion !== undefined ? { chunk_version: chunkVersion } : {}),
+        ...(exceptChunkVersion !== undefined
+          ? { except_chunk_version: exceptChunkVersion }
+          : {}),
       },
       true,
       'put',

@@ -1648,7 +1648,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.EMBEDDING_SEARCH,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'An assistant searches its knowledge while answering (search_knowledge)',
+      'An assistant searches its knowledge while answering (search_knowledge), or the before-and-after check of a ' +
+      'knowledge book "Reorganise" searches up to 40 questions against the live and the staged sets (P9)',
     detail:
       'The query embedded for one knowledge search inside an agent run. Recorded so Ally admin ' +
       '→ Costs can bill it to the assistant (CR1); the same call as corpus-embedding, counted ' +
@@ -1662,7 +1663,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     id: 'knowledge-index-embedding',
     task: LlmTask.EMBEDDING_INDEX,
     runtime: LlmRuntime.ALLY_AI,
-    trigger: "An assistant's document is indexed or re-indexed",
+    trigger:
+      'An assistant\'s document is indexed or re-indexed, including a knowledge book "Reorganise" re-embedding every passage under its new chapter title (P9)',
     detail:
       'The passages of one indexing batch. Recorded per batch so the creator is billed for ' +
       're-indexing (CR1).',
@@ -2732,13 +2734,20 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      'A source is read into an assistant that has the knowledge book on (assistant book P2: upload, crawl, paste or re-sync)',
+      'A source is read into an assistant that has the knowledge book on (assistant book P2: upload, crawl, paste or re-sync), ' +
+      "or Ally staff run the one-off book migration on an existing assistant (P7, v1/support/knowledge-book-migration/run), at Ally's cost, " +
+      'or an Author or Editor presses "Reorganise" on the knowledge book (P9, POST v1/chatbots/:id/book/regroup), live assistants included',
     detail:
       'One call per document (per 40 passages on long ones, a retry when over 10% of passages are left out): names ' +
       "and describes chapters in the document's language, reusing the book's existing chapter map. Input is masked " +
       '(regex patterns plus the names scan) and passages are cut to 500 characters. Code assigns every passage, merges ' +
       'small chapters and refuses titles carrying personal data. Not run without the per-assistant knowledge_book ' +
-      'flag. A failed call files the document under one chapter. KbChapteringService.',
+      "flag, except by the P7 migration, which chapters an assistant's own indexed documents (never held, shared or " +
+      'hand-typed ones) before switching the flag on, as Ally-paid usage (template_index, no creator or payer). ' +
+      'A failed call files the document under one chapter. P9 "Reorganise" re-chapters every own, indexed source into a NEW ' +
+      'staged map (the staged map, not the live one, is offered for reuse), charged to the author as indexing usage through ' +
+      'the credits gate (it waits at $0); template documents stay Ally-paid. KbChapteringService; KbBookMigrationService; ' +
+      'KbBookRegroupService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',

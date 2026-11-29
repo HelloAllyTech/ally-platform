@@ -33,8 +33,9 @@ export class KbChapter extends BaseWithoutTenantEntity {
   @Column({ type: 'int', default: 0 })
   position!: number;
 
+  /** `staged`: a live regroup's new map (P9), invisible to every read until the switch. */
   @Column({ type: 'varchar', length: 16, default: 'live' })
-  state!: 'live' | 'archived';
+  state!: 'live' | 'archived' | 'staged';
 
   @Column({ type: 'int', name: 'created_by', nullable: true })
   createdBy?: number | null;

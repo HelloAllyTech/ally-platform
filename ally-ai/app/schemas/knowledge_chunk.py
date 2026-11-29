@@ -254,11 +254,30 @@ class KnowledgeChunkStateRequest(BaseModel):
     chunk_version: Optional[int] = Field(
         None, ge=0, description="Only this version; None means every version"
     )
+    except_chunk_version: Optional[int] = Field(
+        None,
+        ge=0,
+        description=(
+            "Every version but this one, including chunks with no version (written "
+            "before migration 011). Not together with chunk_version"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _one_version_filter(self):
+        if self.chunk_version is not None and self.except_chunk_version is not None:
+            raise ValueError("give chunk_version or except_chunk_version, not both")
+        return self
 
 
 class KnowledgeChunkStateResponse(BaseModel):
     document_id: UUID
     updated: int = Field(..., description="Chunks written. 0 is legitimate")
+
+
+class KnowledgeChunkRetiredDeleteResponse(BaseModel):
+    document_id: UUID
+    deleted: int = Field(..., description="Retired chunks removed. 0 is legitimate")
 
 
 class KnowledgeChunkSingleDeleteResponse(BaseModel):
@@ -272,13 +291,16 @@ class KnowledgeChunkSearchRequest(BaseModel):
 
     Scoped to `document_ids`, which is REQUIRED and non-empty: this route searches
     one assistant's own documents, and an omitted scope must never mean "the whole
-    corpus". Only live chunks are returned, like every search.
+    corpus". Only live chunks are returned, like every search, unless `state` asks
+    for the staged set: the before-and-after check of a live regroup (P9) searches
+    the set that would answer after the switch. Never "retired".
     """
 
     query: str = Field(..., min_length=1, max_length=2000)
     document_ids: List[UUID] = Field(..., min_length=1, max_length=2000)
     limit: int = Field(20, ge=1, le=50)
     min_similarity: float = Field(0.0, ge=0.0, le=1.0)
+    state: Literal["live", "staged"] = "live"
 
 
 class KnowledgeChunkSearchHit(BaseModel):

@@ -22,7 +22,9 @@ export const WorkingIndicator: React.FC<{
   sources: readonly BookSource[];
   /** Shown beside the steps; the Sources list opens from here (P6 header). */
   onOpenSources?: () => void;
-}> = ({ sources, onOpenSources }) => {
+  /** P9: the plain step of a "Reorganise" in flight, shown as one more working line. */
+  regroupLabel?: string | null;
+}> = ({ sources, onOpenSources, regroupLabel }) => {
   const working = workingOf(sources);
   const [ready, setReady] = useState<Array<{ id: string; name: string }>>([]);
   const before = useRef<Set<string>>(new Set());
@@ -51,6 +53,17 @@ export const WorkingIndicator: React.FC<{
 
   return (
     <div className="ally-kb__working-region" role="status" aria-live="polite">
+      {regroupLabel && (
+        <div className="ally-kb__working" data-testid="working-regroup">
+          <span className="ally-kb__spinner" aria-hidden="true" />
+          <div>
+            <p className="ally-kb__working-line">
+              <strong>{BOOK.working.label}:</strong> {regroupLabel}
+            </p>
+            <p className="ally-small">{BOOK.working.leave}</p>
+          </div>
+        </div>
+      )}
       {first && (
         <div className="ally-kb__working" data-testid="working">
           <span className="ally-kb__spinner" aria-hidden="true" />
