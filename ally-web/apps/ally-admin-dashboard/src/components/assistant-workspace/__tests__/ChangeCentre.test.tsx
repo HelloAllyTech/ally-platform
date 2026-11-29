@@ -79,6 +79,17 @@ vi.mock("@api", () => ({
         summary: "",
         who: null,
       },
+      {
+        id: "w2",
+        at: "",
+        field: "avoidTopics",
+        label: "Topics to avoid",
+        before: [],
+        after: ["politics"],
+        summary: "",
+        who: null,
+        changedSince: { now: ["religion"] },
+      },
     ],
     isLoading: false,
   }),
@@ -116,9 +127,37 @@ describe("ChangeCentre (story C7)", () => {
     await waitFor(() => expect(discard).toHaveBeenCalledWith({ chatbotId: "bot", eventId: "w1" }));
     fireEvent.click(screen.getByTestId("apply-all"));
     expect(
-      await screen.findByText(/1 change applied\. model: an Author has locked this\./),
+      await screen.findByText(/1 change applied\. AI model: an Author has locked this\./),
     ).toBeTruthy();
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("flags a held change whose live value moved since, instead of applying over it (P8)", async () => {
+    applyAll.mockImplementationOnce(() => ({
+      unwrap: async () => ({
+        applied: ["model"],
+        notApplied: [{ field: "avoidTopics", errorCode: "changed_since" }],
+        warnings: [],
+      }),
+    }));
+    render(<ChangeCentre chatbotId="bot" canEdit live initial="waiting" />);
+    const conflicts = screen.getAllByTestId("waiting-conflict");
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].textContent).toContain("Changed since");
+    expect(conflicts[0].textContent).toContain("religion");
+    fireEvent.click(screen.getByTestId("apply-all"));
+    expect(
+      await screen.findByText(
+        /Topics to avoid: changed somewhere else since, so it was left waiting/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("a controlled tab reports the switch, so the drawer's title can follow it (P8)", () => {
+    const onTab = vi.fn();
+    render(<ChangeCentre chatbotId="bot" canEdit live tab="waiting" onTab={onTab} />);
+    fireEvent.click(screen.getByRole("radio", { name: "History" }));
+    expect(onTab).toHaveBeenCalledWith("history");
   });
 
   it("offers no buttons to someone who can't edit", () => {

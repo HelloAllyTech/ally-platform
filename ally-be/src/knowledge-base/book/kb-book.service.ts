@@ -12,6 +12,7 @@ import { usageContext } from 'src/billing/context/usage-context';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { LoggerService } from 'src/logger/logger.service';
 import { encode } from 'gpt-tokenizer';
+import { randomUUID } from 'crypto';
 import { KbChapter } from '../entity/kb-chapter.entity';
 import { KbDocumentChunk } from '../entity/kb-document-chunk.entity';
 import { KbDocument } from '../entity/kb-document.entity';
@@ -27,6 +28,31 @@ import { KbIngestProducer } from '../producer/kb-ingest.producer';
 import { KbIngestService } from '../service/kb-ingest.service';
 import { KnowledgeBaseService } from '../service/knowledge-base.service';
 import { KbChangeLogService } from './kb-change-log.service';
+import { ChangeOrigin } from 'src/assistant-copilot/enum/assistant-copilot.enum';
+
+/**
+ * Who asked for a knowledge change, for its History line (P8): the knowledge screen by default,
+ * or the copilot (K10). An Undo passes the History row it reverses, and its own summary.
+ */
+export interface BookChangeOptions {
+  origin?: ChangeOrigin.FORM | ChangeOrigin.COPILOT;
+  operationId?: string;
+  undoes?: string | null;
+  summary?: string;
+  copilotMessageId?: string | null;
+}
+
+/** What the retrieval tester (K8) reads: the answering path's meaning search, scored. */
+export interface SemanticHit {
+  chunkId: string;
+  chapterId: string | null;
+  chapterTitle: string | null;
+  documentId: string;
+  documentTitle: string;
+  text: string;
+  similarity: number;
+  tokenCount: number;
+}
 
 /** The tag of an assistant's "typed by hand" source (D2). */
 export const TYPED_BY_HAND_TAG = 'typed-by-hand';
@@ -222,6 +248,7 @@ export class KbBookService {
     chatbotId: string,
     userId: number,
     input: { text: string; chapterId?: string | null },
+    options: BookChangeOptions = {},
   ) {
     const { createdBy } = await this.assertBook(chatbotId);
     const text = this.cleanText(input.text);
@@ -255,17 +282,23 @@ export class KbBookService {
       [chunk.id],
       createdBy ?? userId,
     );
-    await this.changeLog.record({
+    const operationId = await this.changeLog.record({
       chatbotId,
       userId,
       kind: 'chunk_added',
-      summary: 'Added a passage by hand',
+      summary:
+        options.summary ??
+        (options.origin === ChangeOrigin.COPILOT
+          ? 'Added a passage'
+          : 'Added a passage by hand'),
       subject: { chunkId: chunk.id, chapterId },
       after: { text },
+      ...this.logOptions(options),
     });
     return {
       chunk: { ...this.entityView(chunk), indexing: outcome },
       waitingForCredits: outcome === 'waiting',
+      operationId,
     };
   }
 
@@ -283,6 +316,7 @@ export class KbBookService {
     userId: number,
     chunkId: string,
     input: { text: string },
+    options: BookChangeOptions = {},
   ) {
     const { createdBy } = await this.assertBook(chatbotId);
     const text = this.cleanText(input.text);
@@ -364,11 +398,12 @@ export class KbBookService {
       [result.edit.id],
       createdBy ?? userId,
     );
-    await this.changeLog.record({
+    const operationId = await this.changeLog.record({
+      ...this.logOptions(options),
       chatbotId,
       userId,
       kind: 'chunk_edited',
-      summary: 'Edited a passage',
+      summary: options.summary ?? 'Edited a passage',
       subject: {
         chunkId: result.edit.id,
         supersedes: result.old.id,
@@ -380,11 +415,17 @@ export class KbBookService {
     return {
       chunk: { ...this.entityView(result.edit), indexing: outcome },
       waitingForCredits: outcome === 'waiting',
+      operationId,
     };
   }
 
   /** Delete a chunk by hand: it stops answering at once; the row stays for citations. */
-  async deleteChunk(chatbotId: string, userId: number, chunkId: string) {
+  async deleteChunk(
+    chatbotId: string,
+    userId: number,
+    chunkId: string,
+    options: BookChangeOptions = {},
+  ): Promise<string> {
     await this.assertBook(chatbotId);
     const old = await this.dataSource.transaction(async (manager) => {
       const row = await this.ownChunkForUpdate(chatbotId, chunkId, manager);
@@ -401,14 +442,305 @@ export class KbBookService {
       return row;
     });
     await this.deleteVector(old.id);
-    await this.changeLog.record({
+    return this.changeLog.record({
+      ...this.logOptions(options),
       chatbotId,
       userId,
       kind: 'chunk_deleted',
-      summary: 'Deleted a passage',
+      summary: options.summary ?? 'Deleted a passage',
       subject: { chunkId: old.id, chapterId: old.chapterId ?? null },
       before: { text: old.text },
     });
+  }
+
+  /**
+   * Put a passage in another of the assistant's own chapters (K10, the copilot's "this belongs
+   * elsewhere"). The words are unchanged, so the row is kept (past citations still resolve) and
+   * only its chapter changes; it is embedded again because the chapter title is part of what is
+   * embedded. Like any system placement it is a hint: a later re-read of the source may sort it
+   * again (K4).
+   */
+  async moveChunk(
+    chatbotId: string,
+    userId: number,
+    chunkId: string,
+    chapterId: string,
+    options: BookChangeOptions = {},
+  ) {
+    const { createdBy } = await this.assertBook(chatbotId);
+    const target = await this.ownChapterOrNull(chatbotId, chapterId);
+    const moved = await this.dataSource.transaction(async (manager) => {
+      const row = await this.ownChunkForUpdate(chatbotId, chunkId, manager);
+      if (row.state !== KbChunkState.LIVE) {
+        throw new ConflictException(
+          // COPY: needs approval
+          'This passage was already changed or deleted. Refresh to see the latest version.',
+        );
+      }
+      if ((row.chapterId ?? null) === target) {
+        return { row, from: null, unchanged: true };
+      }
+      await manager.query(
+        `UPDATE kb_document_chunks SET chapter_id = $2, upload_status = $3, "updatedAt" = now()
+          WHERE id = $1`,
+        [row.id, target, KbChunkUploadStatus.PENDING],
+      );
+      return { row, from: row.chapterId ?? null, unchanged: false };
+    });
+    if (moved.unchanged) {
+      return { chunkId, unchanged: true, operationId: null };
+    }
+    const titles = await this.chapterTitles(chatbotId, [moved.from, target]);
+    // The old vector carries the old chapter title: replace it under the same id.
+    await this.deleteVector(chunkId);
+    const outcome = await this.indexNow(
+      chatbotId,
+      [chunkId],
+      createdBy ?? userId,
+    );
+    const operationId = await this.changeLog.record({
+      ...this.logOptions(options),
+      chatbotId,
+      userId,
+      kind: 'chunk_moved',
+      summary:
+        options.summary ??
+        `Moved a passage to “${titles.get(target ?? '') ?? 'another chapter'}”`,
+      subject: { chunkId, chapterId: target },
+      before: { chapterId: moved.from },
+      after: { chapterId: target },
+    });
+    return {
+      chunkId,
+      unchanged: false,
+      indexing: outcome,
+      waitingForCredits: outcome === 'waiting',
+      operationId,
+    };
+  }
+
+  /**
+   * Undo one knowledge operation (P8, the History's Undo on a knowledge row): each passage change
+   * in it is reversed, newest first, as a new operation that says what it undid.
+   *
+   * - added: the passage is deleted;
+   * - edited: the words from before come back, as another edit (D2: never in place);
+   * - deleted: the same row answers again (it was kept for citations) and is indexed again;
+   * - moved: it goes back to the chapter it was in.
+   *
+   * Refused with 409, and nothing changes, when the passage moved on since (someone edited or
+   * deleted it after). Source operations (re-read, archive, remove) are not undone here.
+   */
+  async undoOperation(
+    chatbotId: string,
+    userId: number,
+    operationId: string,
+    options: {
+      undoes?: string | null;
+      origin?: BookChangeOptions['origin'];
+    } = {},
+  ): Promise<{ operationId: string; undone: number }> {
+    const { createdBy } = await this.assertBook(chatbotId);
+    const entries = (await this.changeLog.operation(chatbotId, operationId))
+      .filter((e) =>
+        [
+          'chunk_added',
+          'chunk_edited',
+          'chunk_deleted',
+          'chunk_moved',
+        ].includes(e.kind),
+      )
+      .reverse();
+    if (!entries.length) {
+      throw new BadRequestException({
+        errorCode: 'not_undoable',
+        // COPY: needs approval
+        message: 'That change cannot be undone here.',
+      });
+    }
+    const undoId = randomUUID();
+    const opts: BookChangeOptions = {
+      origin: options.origin ?? ChangeOrigin.FORM,
+      operationId: undoId,
+      undoes: options.undoes ?? null,
+    };
+    const changedSince = () =>
+      new ConflictException({
+        errorCode: 'changed_since',
+        // COPY: needs approval
+        message:
+          'This passage changed after that, so it can’t be undone. Edit it in the book instead.',
+      });
+    let undone = 0;
+    for (const entry of entries) {
+      const subject = entry.subject ?? {};
+      const summary = `Undid: ${entry.summary}`;
+      switch (entry.kind) {
+        case 'chunk_added': {
+          const live = await this.isLive(String(subject.chunkId ?? ''));
+          if (!live) throw changedSince();
+          await this.deleteChunk(chatbotId, userId, String(subject.chunkId), {
+            ...opts,
+            summary,
+          });
+          break;
+        }
+        case 'chunk_edited': {
+          const editId = String(entry.after?.chunkId ?? subject.chunkId ?? '');
+          if (!(await this.isLive(editId))) throw changedSince();
+          await this.editChunk(
+            chatbotId,
+            userId,
+            editId,
+            { text: String(entry.before?.text ?? '') },
+            { ...opts, summary },
+          );
+          break;
+        }
+        case 'chunk_deleted': {
+          const id = String(subject.chunkId ?? '');
+          const restored = await this.dataSource.transaction(
+            async (manager) => {
+              const row = await this.ownChunkForUpdate(chatbotId, id, manager);
+              if (row.state !== KbChunkState.DELETED || row.supersededBy) {
+                return false;
+              }
+              await manager.query(
+                `UPDATE kb_document_chunks SET state = $2, upload_status = $3, "updatedAt" = now()
+                WHERE id = $1`,
+                [id, KbChunkState.LIVE, KbChunkUploadStatus.PENDING],
+              );
+              return true;
+            },
+          );
+          if (!restored) throw changedSince();
+          await this.indexNow(chatbotId, [id], createdBy ?? userId);
+          await this.changeLog.record({
+            ...this.logOptions({ ...opts, summary }),
+            chatbotId,
+            userId,
+            kind: 'chunk_added',
+            summary,
+            subject: { chunkId: id, chapterId: subject.chapterId ?? null },
+            after: { text: entry.before?.text ?? null },
+          });
+          break;
+        }
+        case 'chunk_moved': {
+          const id = String(subject.chunkId ?? '');
+          if (!(await this.isLive(id))) throw changedSince();
+          const back = (entry.before?.chapterId as string | null) ?? null;
+          if (back) {
+            await this.moveChunk(chatbotId, userId, id, back, {
+              ...opts,
+              summary,
+            });
+          } else {
+            // It had no chapter: put it back among the unfiled passages.
+            await this.dataSource.query(
+              `UPDATE kb_document_chunks SET chapter_id = NULL, upload_status = $2,
+                      "updatedAt" = now() WHERE id = $1`,
+              [id, KbChunkUploadStatus.PENDING],
+            );
+            await this.deleteVector(id);
+            await this.indexNow(chatbotId, [id], createdBy ?? userId);
+            await this.changeLog.record({
+              ...this.logOptions({ ...opts, summary }),
+              chatbotId,
+              userId,
+              kind: 'chunk_moved',
+              summary,
+              subject: { chunkId: id, chapterId: null },
+              before: { chapterId: subject.chapterId ?? null },
+              after: { chapterId: null },
+            });
+          }
+          break;
+        }
+      }
+      undone += 1;
+    }
+    return { operationId: undoId, undone };
+  }
+
+  /**
+   * Meaning search over the assistant's documents with the answering path's own floor (K8, the
+   * retrieval tester): the ranked hits with their scores, re-read from Postgres so each is a live
+   * row in scope. Uses the same paid search as `search`; with no credits `meaning` is "paused" and
+   * there are no hits. Thresholds are the caller's, never changed here.
+   */
+  async semanticHits(
+    chatbotId: string,
+    query: string,
+    options: { limit: number; minSimilarity: number },
+  ): Promise<{
+    hits: SemanticHit[];
+    meaning: 'on' | 'paused' | 'unavailable' | 'off';
+  }> {
+    const { createdBy } = await this.assertBook(chatbotId);
+    const q = (query ?? '').trim();
+    const ids = (await this.scope(chatbotId)).map((d) => d.id);
+    if (!q || !ids.length) return { hits: [], meaning: 'off' };
+    const canSpend = this.limits
+      ? await this.limits.ownerCanSpend({ chatbotId, creatorUserId: createdBy })
+      : true;
+    if (!canSpend) return { hits: [], meaning: 'paused' };
+    let raw: Array<{ chunk_id: string; similarity: number }> = [];
+    try {
+      const res = await usageContext.run(
+        {
+          channel: UsageChannel.OWNER,
+          runKind: UsageKind.INDEXING,
+          creatorUserId: createdBy ?? null,
+          chatbotId,
+        },
+        () =>
+          this.aiService.searchKnowledgeChunks(
+            {
+              query: q.slice(0, 2000),
+              document_ids: ids,
+              limit: Math.min(Math.max(options.limit, 1), 50),
+              min_similarity: Math.max(0, Math.min(1, options.minSimilarity)),
+            },
+            KbCorpus.WHATSAPP_QA,
+          ),
+      );
+      raw = res?.hits ?? [];
+    } catch (error) {
+      this.logger.warn(
+        `Tester search failed on ${chatbotId}: ${error instanceof Error ? error.message : ''}`,
+      );
+      return { hits: [], meaning: 'unavailable' };
+    }
+    if (!raw.length) return { hits: [], meaning: 'on' };
+    const rows: Array<Record<string, any>> = await this.dataSource.query(
+      `SELECT c.id, c.document_id, c.chapter_id, c.text, c.token_count,
+              d.title AS document_title, ch.title AS chapter_title
+         FROM kb_document_chunks c
+         JOIN kb_documents d ON d.id = c.document_id AND d.archived_at IS NULL
+         LEFT JOIN kb_chapters ch ON ch.id = c.chapter_id
+        WHERE c.id = ANY($1::uuid[]) AND c.document_id = ANY($2::uuid[])
+          AND c.state = 'live'`,
+      [raw.map((h) => h.chunk_id), ids],
+    );
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const hits: SemanticHit[] = [];
+    for (const h of raw) {
+      const r = byId.get(h.chunk_id);
+      if (!r) continue;
+      hits.push({
+        chunkId: r.id,
+        chapterId: r.chapter_id ?? null,
+        chapterTitle: r.chapter_title ?? null,
+        documentId: r.document_id,
+        documentTitle: r.document_title ?? '',
+        text: r.text,
+        similarity: Number(h.similarity ?? 0),
+        tokenCount: Number(r.token_count ?? 0),
+      });
+    }
+    hits.sort((a, b) => b.similarity - a.similarity);
+    return { hits, meaning: 'on' };
   }
 
   // ── Search (K7) ──
@@ -611,7 +943,12 @@ export class KbBookService {
   }
 
   /** Archive one of the assistant's own sources: it stops answering, its rows stay. */
-  async archive(chatbotId: string, userId: number, documentId: string) {
+  async archive(
+    chatbotId: string,
+    userId: number,
+    documentId: string,
+    options: BookChangeOptions = {},
+  ) {
     await this.assertBook(chatbotId);
     const doc = await this.ownDocument(chatbotId, documentId);
     if (doc.sourceType === KbDocumentSourceType.MANUAL) {
@@ -621,6 +958,7 @@ export class KbBookService {
     }
     await this.knowledge.archiveForChatbot(chatbotId, doc.id);
     await this.changeLog.record({
+      ...this.logOptions(options),
       chatbotId,
       userId,
       kind: 'source_archived',
@@ -673,6 +1011,41 @@ export class KbBookService {
   }
 
   // ── Helpers ──
+
+  /** The change-log fields a caller's options set. */
+  private logOptions(options: BookChangeOptions) {
+    return {
+      ...(options.origin ? { origin: options.origin } : {}),
+      ...(options.operationId ? { operationId: options.operationId } : {}),
+      ...(options.undoes ? { undoes: options.undoes } : {}),
+      ...(options.copilotMessageId
+        ? { copilotMessageId: options.copilotMessageId }
+        : {}),
+    };
+  }
+
+  private async isLive(chunkId: string): Promise<boolean> {
+    if (!chunkId) return false;
+    const [row] = await this.dataSource.query(
+      `SELECT 1 FROM kb_document_chunks WHERE id = $1 AND state = 'live'`,
+      [chunkId],
+    );
+    return Boolean(row);
+  }
+
+  private async chapterTitles(
+    chatbotId: string,
+    ids: Array<string | null>,
+  ): Promise<Map<string, string>> {
+    const wanted = ids.filter((id): id is string => !!id);
+    if (!wanted.length) return new Map();
+    const rows: Array<{ id: string; title: string }> =
+      await this.dataSource.query(
+        `SELECT id, title FROM kb_chapters WHERE chatbot_id = $1 AND id = ANY($2::uuid[])`,
+        [chatbotId, wanted],
+      );
+    return new Map(rows.map((r) => [r.id, r.title]));
+  }
 
   private cleanText(text: string): string {
     const t = (text ?? '').replace(/\r\n/g, '\n').trim();

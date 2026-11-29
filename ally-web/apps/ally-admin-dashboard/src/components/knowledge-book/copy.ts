@@ -67,7 +67,10 @@ export const BOOK = {
   // After-upload summary (K3).
   summary: {
     heading: "What just happened",
-    added: "Added {passages} passages from {name}.",
+    added: {
+      one: "Added 1 passage from {name}.",
+      other: "Added {n} passages from {name}.",
+    },
     sorted: "Sorted into {chapters} ({fresh} new).",
     sortedNone: "Sorted into {chapters}.",
     chapters: { one: "{n} chapter", other: "{n} chapters" },
@@ -103,7 +106,10 @@ export const BOOK = {
     waiting: "{n} waiting for credits",
     whatItCovers: "What this covers: {text}",
     // COPY: needs approval
-    unfiled: "{n} passages aren’t in a chapter yet",
+    unfiled: {
+      one: "1 passage isn’t in a chapter yet",
+      other: "{n} passages aren’t in a chapter yet",
+    },
     // COPY: needs approval
     unfiledHelp:
       "These were read before chapters were switched on, or sorting them didn’t finish. Use Re-sync on their source to sort them.",
@@ -182,11 +188,14 @@ export const BOOK = {
     selected: "{n} selected",
     delete: "Delete {n}",
     clear: "Clear selection",
-    question: "Delete {n} passages? The assistant stops using them at once.",
-    confirm: "Delete {n} passages",
+    question: {
+      one: "Delete 1 passage? The assistant stops using it at once.",
+      other: "Delete {n} passages? The assistant stops using them at once.",
+    },
+    confirm: { one: "Delete 1 passage", other: "Delete {n} passages" },
     keep: "Keep them",
     // COPY: needs approval
-    done: "{n} passages deleted",
+    done: { one: "1 passage deleted", other: "{n} passages deleted" },
     // COPY: needs approval
     partial: "{done} deleted. {failed} couldn’t be deleted.",
   },
@@ -252,6 +261,59 @@ export const BOOK = {
     searching: "Searching…",
     // COPY: needs approval
     unfiledChapter: "Not in a chapter",
+  },
+
+  // Retrieval tester (K8, book plan P8). Stories K8: ranked, with the chapter and the score;
+  // the passages that would be cited are marked; any result opens to edit.
+  tester: {
+    // COPY: needs approval
+    open: "Try a question",
+    // COPY: needs approval
+    helpName: "What the question tester does",
+    // COPY: needs approval
+    close: "Hide the question tester",
+    // COPY: needs approval
+    help: "Type a question someone might ask. You’ll see which passages your assistant would answer from, how close each one is, and whether it would answer or say it doesn’t know. It doesn’t write an answer, and uses a very little credit to compare meanings.",
+    // COPY: needs approval
+    region: "Question tester",
+    // COPY: needs approval
+    label: "A question someone might ask",
+    // COPY: needs approval
+    placeholder: "For example: What are your fees?",
+    // COPY: needs approval
+    submit: "Try it",
+    // COPY: needs approval
+    trying: "Looking…",
+    decision: {
+      // COPY: needs approval
+      answers: "It would answer from the passages marked “Would be used”.",
+      // COPY: needs approval
+      general:
+        "Nothing here is close enough, so it would answer from general knowledge and say so.",
+      // COPY: needs approval
+      declines: "It would say it doesn’t know: the closest passage scores {top}, under {need}.",
+      // COPY: needs approval
+      noHits: "It would say it doesn’t know: no passage is close to this question.",
+      // COPY: needs approval
+      paused: "Meaning search is paused: no credits. Try again when credits are back.",
+      // COPY: needs approval
+      unavailable: "The tester isn’t available right now. Try again in a minute.",
+    },
+    // COPY: needs approval
+    estimate:
+      "An estimate: when it really answers it may also translate the question and read the passages next to these.",
+    // COPY: needs approval
+    score: "Score {score}",
+    // COPY: needs approval
+    rank: "#{n}",
+    // stories K8: "Chunks that would be cited are marked"
+    cited: "Would be used",
+    // COPY: needs approval
+    tooWeak: "Too far to answer from",
+    // COPY: needs approval
+    failed: "Couldn’t try that question. Check your connection, then try again.",
+    // COPY: needs approval
+    results: { one: "1 passage found", other: "{n} passages found" },
   },
 
   // Sources (K12).

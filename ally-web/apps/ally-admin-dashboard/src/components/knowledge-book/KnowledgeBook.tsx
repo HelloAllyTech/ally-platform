@@ -11,6 +11,7 @@ import { BOOK } from "./copy";
 import { PHONE_QUERY, PhoneContext, useMedia, useSeen } from "./hooks";
 import { Reorganise, regroupWorkingLabel } from "./Reorganise";
 import { REORGANISE } from "./reorganiseCopy";
+import { RetrievalTester } from "./RetrievalTester";
 import { SearchPanel } from "./SearchPanel";
 import { SourcesList } from "./SourcesList";
 import { UploadSummary } from "./UploadSummary";
@@ -204,6 +205,15 @@ export const KnowledgeBook: React.FC<{
               onAskCopilot={onAskCopilot}
               onActive={setSearching}
             />
+            {!searching && (
+              <RetrievalTester
+                botId={botId}
+                chapters={book.chapters}
+                sources={list}
+                canEdit={editing}
+                onAskCopilot={onAskCopilot}
+              />
+            )}
             {!searching && (
               <>
                 {editing && (

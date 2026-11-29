@@ -27,8 +27,10 @@ import { ChatbotRole } from '../access/chatbot-role.decorator';
 import {
   AddBookChunkDto,
   BookSearchQueryDto,
+  BookTryQuestionDto,
   EditBookChunkDto,
 } from '../dto/knowledge-book.dto';
+import { KnowledgeTesterService } from './knowledge-tester.service';
 import { ChatbotMemberRole } from '../enum/chatbot.enum';
 import { BookRegroupLockGuard } from './knowledge-book-regroup.controller';
 
@@ -50,7 +52,10 @@ const userId = () => Number(ExecutionManager.getUserId() ?? 0);
 // Assistant book P9: no edits while a reorganise is in flight (409 book_regrouping).
 @UseGuards(BookRegroupLockGuard)
 export class KnowledgeBookController {
-  constructor(private readonly book: KbBookService) {}
+  constructor(
+    private readonly book: KbBookService,
+    private readonly tester: KnowledgeTesterService,
+  ) {}
 
   @Get(':id/book/chapters')
   @ChatbotRole(ChatbotMemberRole.VIEWER)
@@ -131,6 +136,21 @@ export class KnowledgeBookController {
       documentId: query.documentId,
       status: query.status,
     });
+  }
+
+  @Post(':id/book/try')
+  @HttpCode(200)
+  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      'Retrieval tester (K8): which passages a question would be answered from, their scores, and whether it would answer or decline. Meaning search only; no model call',
+  })
+  tryQuestion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: BookTryQuestionDto,
+  ) {
+    return this.tester.test(id, dto.question);
   }
 
   @Get(':id/book/sources')

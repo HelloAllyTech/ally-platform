@@ -11,6 +11,8 @@ export type KbChangeKind =
   | 'chunk_added'
   | 'chunk_edited'
   | 'chunk_deleted'
+  /** A passage placed in another chapter (P8, the copilot's move): a new row, the same words. */
+  | 'chunk_moved'
   | 'source_chaptered'
   | 'source_resynced'
   | 'source_archived'

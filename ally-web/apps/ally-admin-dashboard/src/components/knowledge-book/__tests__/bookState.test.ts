@@ -145,6 +145,18 @@ describe("summaryLines", () => {
     );
   });
 
+  it("says 'Added 1 passage', not '1 passages' (book P8 polish)", () => {
+    expect(
+      summaryLines(
+        source({
+          sourceType: "url",
+          sourceUrl: "https://yourcharity.org",
+          summary: { chunks: 1, newChapters: [], reusedChapters: [] },
+        }),
+      )?.[0],
+    ).toBe("Added 1 passage from yourcharity.org.");
+  });
+
   it("says '1 chapter', not '1 chapters'", () => {
     expect(
       summaryLines(

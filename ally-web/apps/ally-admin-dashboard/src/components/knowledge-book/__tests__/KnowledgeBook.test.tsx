@@ -488,7 +488,10 @@ describe("a reader without edit rights", () => {
     withBook();
     renderBook({ canEdit: false });
     fireEvent.click(screen.getByRole("button", { name: /Volunteering/ }));
-    expect(screen.queryByRole("button", { name: /edit|delete|add/i })).toBeNull();
+    // Whole words: the question tester's help mentions "credit", which is not an edit.
+    expect(screen.queryByRole("button", { name: /\b(edit|delete|add)\b/i })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Sources" })).toBeNull();
+    // The question tester only reads, so a reader may use it (K8).
+    expect(screen.getByRole("button", { name: "Try a question" })).toBeTruthy();
   });
 });

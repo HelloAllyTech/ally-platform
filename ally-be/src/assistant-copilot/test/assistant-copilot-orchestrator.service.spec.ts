@@ -12,6 +12,7 @@ const tool = (id: string, name: string, input: Record<string, any>) => ({
 
 function setup(
   options: {
+    book?: boolean;
     enabled?: boolean;
     passes?: Pass[];
     gate?: () => Promise<void>;
@@ -53,6 +54,7 @@ function setup(
     }),
   };
   const tools = {
+    bookEnabled: jest.fn(async () => Boolean(options.book)),
     definitions: () => [
       { name: 'read_config', description: '', input_schema: {} },
       { name: 'change_setting', description: '', input_schema: {} },
@@ -236,6 +238,37 @@ describe('AssistantCopilotOrchestratorService', () => {
       `<where screen=\\"knowledge\\" passage=\\"${passageId}\\" ask=\\"misplaced\\" />`,
     );
     expect(sent).toContain('read_knowledge first');
+    expect(sent).toContain('never by its section heading');
+    expect(sent).toContain('You cannot edit or move knowledge here');
+  });
+
+  it('with the knowledge book on, the passage hint points at the knowledge tools (K10)', async () => {
+    const t = setup({
+      book: true,
+      passes: [
+        {
+          content: [tool('f1', 'finish_turn', { message: 'Read it.' })],
+          stopReason: 'tool_use',
+        },
+      ],
+    });
+    await frames(
+      t.service.streamTurn(
+        'bot',
+        {
+          message: 'Wrong chapter.',
+          context: {
+            screen: 'knowledge',
+            passageId: '7d1f2c3e-1111-4222-8333-944455556666',
+            ask: 'misplaced',
+          },
+        },
+        5,
+      ),
+    );
+    const sent = JSON.stringify(t.requests[0]);
+    expect(sent).toContain('move_passage');
+    expect(sent).not.toContain('You cannot edit or move knowledge here');
   });
 
   it('sends no passage hint for an ordinary screen context', async () => {

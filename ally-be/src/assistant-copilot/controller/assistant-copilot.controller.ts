@@ -360,7 +360,12 @@ export class AssistantCopilotController {
   async waiting(@Param('id', ParseUUIDPipe) id: string) {
     const rows = await this.changes.waiting(id);
     const names = await this.changes.namesOf(rows.map((r) => r.userId));
+    const moved = await this.registry
+      .heldChangedSince(id)
+      .catch(() => new Map<string, unknown>());
     return rows.map((r) => ({
+      // P8: the live value moved after this was held (the legacy form saved it): a conflict.
+      ...(moved.has(r.id) ? { changedSince: { now: moved.get(r.id) } } : {}),
       id: r.id,
       at: r.at,
       field: r.field,
@@ -399,6 +404,21 @@ export class AssistantCopilotController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.registry.discard(id, eventId, user.id).then(changeView);
+  }
+
+  @Post(':id/change-history/operations/:operationId/undo')
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'Undo one knowledge operation (all its passages) by its operation id: the copilot change card',
+  })
+  undoOperation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('operationId', ParseUUIDPipe) operationId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.registry.undoKnowledgeOperation(id, operationId, user.id);
   }
 
   @Post(':id/change-history/:eventId/undo')

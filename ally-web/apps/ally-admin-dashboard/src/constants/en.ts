@@ -6439,9 +6439,15 @@ export const en = {
       undoFailed: "That couldn't be undone. It may have changed since.",
       from: "Was",
       to: "Now",
+      // Book plan P8 (K10). Stories G4: knowledge changes show "Live now".
+      knowledgeLive: "Live now",
+      // COPY: needs approval
+      removes: "Removes",
     },
     confirm: {
       heading: (label: string) => `Change ${label.toLowerCase()}?`,
+      // COPY: needs approval (K10: "Delete 2 passages?", "Change a passage?")
+      knowledgeHeading: (label: string) => `${label}?`,
       confirm: "Confirm",
       decline: "Not now",
       confirmed: "Confirmed",

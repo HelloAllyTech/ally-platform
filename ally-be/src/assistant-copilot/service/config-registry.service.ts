@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -46,7 +47,8 @@ import {
   isStagedField,
   needsConfirm,
 } from '../config/config-fields';
-import { ChangeEventService } from './change-event.service';
+import { ChangeEventService, knowledgeUndoable } from './change-event.service';
+import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
 
 /** One field as the copilot and the form read it. */
 export interface ConfigFieldView {
@@ -144,6 +146,7 @@ export class ConfigRegistryService {
     private readonly settings: ChatbotSettingsService,
     private readonly ledger: LedgerService,
     private readonly changes: ChangeEventService,
+    @Optional() private readonly book?: KbBookService,
   ) {}
 
   fields(): ConfigFieldDef[] {
@@ -313,6 +316,9 @@ export class ConfigRegistryService {
     userId: number,
   ): Promise<ConfigWriteResult> {
     const event = await this.changes.get(chatbotId, eventId);
+    if (event.area === ChangeArea.KNOWLEDGE) {
+      return this.undoKnowledge(chatbotId, event, userId);
+    }
     if (event.area !== ChangeArea.SETTING || !event.field) {
       throw new BadRequestException({
         errorCode: 'not_undoable',
@@ -347,6 +353,96 @@ export class ConfigRegistryService {
       summary: `Undid: ${event.summary}`,
     });
     await this.changes.markUndone(event.id, result.event.id);
+    return result;
+  }
+
+  /**
+   * Undo a knowledge operation from the History or the toast (P8): the book service reverses the
+   * whole operation (its passages, newest first) as a new operation that names what it undid, and
+   * every row of the original is marked undone. Knowledge is live at once, so nothing waits.
+   */
+  private async undoKnowledge(
+    chatbotId: string,
+    event: AssistantChangeEvent,
+    userId: number,
+  ): Promise<ConfigWriteResult> {
+    await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    if (event.undoneBy) {
+      throw new ConflictException({
+        errorCode: 'already_undone',
+        message: 'That change was already undone.',
+      });
+    }
+    if (!this.book || !knowledgeUndoable(event)) {
+      throw new BadRequestException({
+        errorCode: 'not_undoable',
+        message: 'That change cannot be undone here.',
+      });
+    }
+    const result = await this.book.undoOperation(
+      chatbotId,
+      userId,
+      event.operationId!,
+      { undoes: event.id, origin: ChangeOrigin.FORM },
+    );
+    await this.changes.markOperationUndone(
+      chatbotId,
+      event.operationId!,
+      result.operationId,
+    );
+    return {
+      // The undo's own History rows arrive through the change event; the toast reads this one.
+      event: { ...event, summary: `Undid: ${event.summary}` },
+      field: event.field ?? 'knowledge',
+      label: event.label ?? 'Knowledge',
+      before: event.after,
+      after: event.before,
+      version: '',
+      staged: false,
+      costNote: null,
+      tryIt: false,
+    };
+  }
+
+  /**
+   * Undo a knowledge operation by its id (P8): the copilot's change card knows the operation it
+   * made before its History row has arrived. Same rules as Undo from the History.
+   */
+  async undoKnowledgeOperation(
+    chatbotId: string,
+    operationId: string,
+    userId: number,
+  ): Promise<{ operationId: string; undone: number }> {
+    await this.access.assertCan(chatbotId, ChatbotCapability.BUILD, userId);
+    if (!this.book) {
+      throw new BadRequestException({
+        errorCode: 'not_undoable',
+        message: 'That change cannot be undone here.',
+      });
+    }
+    const row = await this.dataSource
+      .getRepository(AssistantChangeEvent)
+      .findOne({ where: { chatbotId, operationId } });
+    if (row?.undoneBy) {
+      throw new ConflictException({
+        errorCode: 'already_undone',
+        message: 'That change was already undone.',
+      });
+    }
+    const result = await this.book.undoOperation(
+      chatbotId,
+      userId,
+      operationId,
+      {
+        undoes: row?.id ?? null,
+        origin: ChangeOrigin.FORM,
+      },
+    );
+    await this.changes.markOperationUndone(
+      chatbotId,
+      operationId,
+      result.operationId,
+    );
     return result;
   }
 
@@ -622,6 +718,13 @@ export class ConfigRegistryService {
       }
       const fresh = await this.workingCopy.forChatbot(chatbotId);
       const current = await this.readOne(field, fresh);
+      // A held change is a snapshot over the live value it saw. If the live value moved since
+      // (the legacy home form saves straight to it), applying would silently overwrite that save:
+      // refuse this one and let the person choose (Discard, or change it again).
+      if (versionOf(current) !== versionOf(row.before ?? null)) {
+        notApplied.push({ field: name, errorCode: 'changed_since' });
+        continue;
+      }
       await this.writeTo(
         field,
         fresh,
@@ -645,6 +748,27 @@ export class ConfigRegistryService {
       applied.push(name);
     }
     return { applied, notApplied, warnings };
+  }
+
+  /**
+   * Held changes whose live value moved after they were held (P8): event id → the live value now.
+   * The Waiting panel shows these as a conflict instead of applying over the newer save.
+   */
+  async heldChangedSince(chatbotId: string): Promise<Map<string, unknown>> {
+    const out = new Map<string, unknown>();
+    const held = await this.waitingOutside(chatbotId);
+    if (!held.size) return out;
+    const ctx = await this.workingCopy.forChatbot(chatbotId);
+    if (!ctx.live) return out;
+    for (const [name, row] of held) {
+      const field = configField(name);
+      if (!field) continue;
+      const current = await this.readOne(field, ctx);
+      if (versionOf(current) !== versionOf(row.before ?? null)) {
+        out.set(row.id, current);
+      }
+    }
+    return out;
   }
 
   // ── reading ────────────────────────────────────────────────────────────

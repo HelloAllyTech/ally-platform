@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 import {
+  invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
   useGetAssistantWaitingChangesQuery,
   useGetBookSourcesQuery,
@@ -92,6 +93,95 @@ export const essentialsOf = (fields: AssistantConfigField[], hasSources: boolean
     },
     { id: "knowledge", label: WS.essentials.knowledge, done: hasSources },
   ];
+};
+
+/** The workspace never gets shorter than this, however small the window (it scrolls instead). */
+export const WORKSPACE_MIN_HEIGHT = 480;
+/** Room left under the workspace, so its bottom edge is not flush with the window's. */
+export const WORKSPACE_BOTTOM_GAP = 16;
+
+/**
+ * The height that makes the workspace end at the bottom of what the page shows (P8: the panes
+ * stopped two thirds down and the page scrolled). The panes are flex children of a `height: 100%`
+ * chain that the surrounding pages do not complete, so the workspace measures itself inside the
+ * area that scrolls (the app's main column, else the window): what is left below where it starts,
+ * minus whatever the page puts under it (the home's bottom padding). Again on resize and when the
+ * content above moves. Null until measured (and in jsdom, where there is no layout).
+ */
+export const useFillViewport = (ref: React.RefObject<HTMLElement>): number | null => {
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof window === "undefined" || !window.innerHeight) return undefined;
+    const scroller = scrollingAncestor(el);
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      const top = scroller ? scroller.getBoundingClientRect().top : 0;
+      const visible = scroller ? scroller.clientHeight : window.innerHeight;
+      const scrolled = scroller ? scroller.scrollTop : window.scrollY;
+      // Where the workspace starts within the scrolled content, and what the page puts under it.
+      const start = box.top - top + scrolled;
+      const next = Math.max(
+        WORKSPACE_MIN_HEIGHT,
+        Math.floor(visible - start - Math.max(spaceBelow(el, scroller), WORKSPACE_BOTTOM_GAP)),
+      );
+      setHeight(current => (current !== null && Math.abs(current - next) < 2 ? current : next));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    // A banner above (credits out) or the breadcrumb arriving moves the top.
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measure());
+    if (observer && scroller) observer.observe(scroller);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, [ref]);
+  return height;
+};
+
+/**
+ * What the page lays out under the workspace inside its scrolling area: each enclosing box's
+ * bottom padding, border and margin, and anything after it in the flow. Not the enclosing boxes'
+ * own heights, which stretch with the window and would make the measure chase itself.
+ */
+const spaceBelow = (el: HTMLElement, scroller: HTMLElement | null): number => {
+  let total = 0;
+  for (let node: HTMLElement | null = el; node && node !== scroller; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (node !== el) {
+      total += parseFloat(style.paddingBottom) || 0;
+      total += parseFloat(style.borderBottomWidth) || 0;
+    }
+    total += parseFloat(style.marginBottom) || 0;
+    // Only what stacks under it: a row (a side nav beside the page) adds no height below.
+    const parent = node.parentElement ? getComputedStyle(node.parentElement) : null;
+    const stacked =
+      !parent ||
+      parent.display === "block" ||
+      (parent.display.includes("flex") && parent.flexDirection.startsWith("column"));
+    for (
+      let next = stacked ? node.nextElementSibling : null;
+      next;
+      next = next.nextElementSibling
+    ) {
+      const position = getComputedStyle(next).position;
+      if (position === "absolute" || position === "fixed") continue;
+      total += (next as HTMLElement).offsetHeight || 0;
+    }
+    if (node.parentElement === document.body) break;
+  }
+  return total;
+};
+
+/** The nearest ancestor that scrolls vertically, or null for the window. */
+const scrollingAncestor = (el: HTMLElement): HTMLElement | null => {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return node;
+  }
+  return null;
 };
 
 /** How often the header asks about the knowledge book's sources while nothing is being read. */
@@ -213,6 +303,13 @@ export const AssistantWorkspace: React.FC<{
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
   const wide = useWorkspaceWide();
   const book = useKnowledgeBookEnabled(chatbotId);
+  const dispatch = useDispatch();
+  const root = useRef<HTMLDivElement>(null);
+  const height = useFillViewport(root);
+  /** The knowledge book reads again: a change made elsewhere (the copilot, Undo, a teammate). */
+  const refreshBook = useCallback(() => {
+    dispatch(invalidateKnowledgeBook(chatbotId));
+  }, [dispatch, chatbotId]);
 
   const config = useGetAssistantConfigQuery(chatbotId);
   const waiting = useGetAssistantWaitingChangesQuery(chatbotId, { skip: !live });
@@ -224,8 +321,10 @@ export const AssistantWorkspace: React.FC<{
     void config.refetch();
     void feed.refetch();
     if (live) void waiting.refetch();
+    // The copilot's knowledge tools (K10) and a knowledge Undo change the book too.
+    refreshBook();
     onConfigChanged();
-  }, [config, feed, live, waiting, onConfigChanged]);
+  }, [config, feed, live, waiting, onConfigChanged, refreshBook]);
 
   const setPanes = (next: PaneId[]) => {
     setOpen(next);
@@ -278,6 +377,13 @@ export const AssistantWorkspace: React.FC<{
 
   const formOpen = wide ? open.includes("form") : tab === "form";
   const newest = feed.fresh[0];
+  // A knowledge change that arrives from elsewhere (an upload finishing, a teammate, the copilot)
+  // makes the book and the header's Working indicator read again at once, instead of at the next
+  // slow poll: a job that starts and finishes between two polls was otherwise never seen (P8).
+  const newestKnowledge = feed.fresh.find(r => r.area === "knowledge")?.id;
+  useEffect(() => {
+    if (newestKnowledge) refreshBook();
+  }, [newestKnowledge, refreshBook]);
   const settingRows = feed.fresh.filter(r => r.area === "setting" && r.field);
   // Chips: changes since the workspace opened, one per field, while the form is folded.
   const chips: StripChip[] = useMemo(() => {
@@ -361,10 +467,12 @@ export const AssistantWorkspace: React.FC<{
 
   return (
     <div
+      ref={root}
       className="ally-v2 ally-ws"
       data-testid="assistant-workspace"
       aria-label={WS.region}
       role="region"
+      style={height ? { height } : undefined}
     >
       <header className="ally-ws__head">
         {wide && (
@@ -449,11 +557,12 @@ export const AssistantWorkspace: React.FC<{
               </Button>
             </div>
             <ChangeCentre
-              key={drawer}
               chatbotId={chatbotId}
               canEdit={canEdit}
               live={live}
               initial={drawer}
+              tab={drawer}
+              onTab={setDrawer}
               onChanged={refresh}
             />
           </aside>

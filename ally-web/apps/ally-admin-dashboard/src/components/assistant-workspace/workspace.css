@@ -121,6 +121,9 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
+  /* The containing block of the visually hidden labels inside (position: absolute), so they
+     scroll inside the pane instead of making the page itself scroll (P8). */
+  position: relative;
   background: var(--ally-surface);
 }
 .ally-ws__panes:not(.ally-ws__panes--tabs) .ally-ws__pane {
@@ -263,7 +266,8 @@
   cursor: pointer;
 }
 .ally-ws__held,
-.ally-ws__confirm {
+.ally-ws__confirm,
+.ally-ws__conflict {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -273,8 +277,13 @@
   background: var(--ally-sunken);
 }
 .ally-ws__held p,
-.ally-ws__confirm p {
+.ally-ws__confirm p,
+.ally-ws__conflict p {
   margin: 0;
+}
+.ally-ws__conflict {
+  margin-top: 6px;
+  border-left-color: var(--ally-warn, #f1c21b);
 }
 .ally-ws__held-value {
   white-space: pre-wrap;
@@ -389,4 +398,16 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* P8: the workspace measures its own height to end at the bottom of the page (useFillViewport),
+   so the box around it takes the workspace's height instead of a guessed viewport sum, which
+   left an empty band below the panes and made the page scroll. */
+.ally-build__home:has(> .ally-build--workspace),
+.ally-home[data-section] .ally-build__home:has(> .ally-build--workspace) {
+  height: auto;
+  min-height: 0;
+}
+.ally-build--workspace {
+  height: auto;
 }

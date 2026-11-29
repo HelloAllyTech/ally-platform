@@ -7,7 +7,7 @@ import { ButtonVariant } from "@components/types";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkRow } from "./ChunkRow";
-import { BOOK, fill } from "./copy";
+import { BOOK, fill, plural } from "./copy";
 import { InlineConfirm, ListSkeleton } from "../../pages/AssistantHome/ui/List";
 
 import type { AskCopilot } from "./askCopilot";
@@ -49,9 +49,7 @@ export const ChunkList: React.FC<{
     const failed = results.filter(r => r.status === "rejected").length;
     const done = targets.length - failed;
     setPicked(new Set());
-    setMessage(
-      failed ? fill(BOOK.bulk.partial, { done, failed }) : fill(BOOK.bulk.done, { n: done }),
-    );
+    setMessage(failed ? fill(BOOK.bulk.partial, { done, failed }) : plural(done, BOOK.bulk.done));
   };
 
   if (query.isLoading) return <ListSkeleton rows={3} />;
@@ -114,8 +112,8 @@ export const ChunkList: React.FC<{
       )}
       {confirming && (
         <InlineConfirm
-          question={fill(BOOK.bulk.question, { n: selected.length })}
-          confirmLabel={fill(BOOK.bulk.confirm, { n: selected.length })}
+          question={plural(selected.length, BOOK.bulk.question)}
+          confirmLabel={plural(selected.length, BOOK.bulk.confirm)}
           cancelLabel={BOOK.bulk.keep}
           onConfirm={() => void deleteSelected()}
           onCancel={() => setConfirming(false)}

@@ -31,6 +31,7 @@ import { ChatbotService } from './service/chatbot.service';
 import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
 import { KnowledgeBookController } from './knowledge/knowledge-book.controller';
 import { KnowledgeBookRegroupController } from './knowledge/knowledge-book-regroup.controller';
+import { KnowledgeTesterService } from './knowledge/knowledge-tester.service';
 import { ConnectorService } from './service/connector.service';
 import { ConversationService } from './service/conversation.service';
 import { AlertOutboxService } from './safety/alert-outbox.service';
@@ -181,6 +182,8 @@ import {
     GoLiveController,
   ],
   providers: [
+    // Assistant book P8: the retrieval tester (K8).
+    KnowledgeTesterService,
     GlobalSettingsRepository,
     ConnectorRegistry,
     ChatbotAccessService,

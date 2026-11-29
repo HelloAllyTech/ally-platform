@@ -8,6 +8,7 @@ import {
   useGetAssistantCopilotThreadQuery,
   useLazyGetAssistantCopilotCatchUpQuery,
   useUndoAssistantChangeMutation,
+  useUndoAssistantKnowledgeOperationMutation,
 } from "@api";
 import {
   AgentAnswerPayload,
@@ -53,6 +54,8 @@ export interface AssistantCopilotPanelProps {
 const show = (value: unknown): string => {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "string") return value;
+  // A delete card lists the passages it would remove, one per line (K10).
+  if (Array.isArray(value) && value.every(v => typeof v === "string")) return value.join("\n");
   return JSON.stringify(value);
 };
 
@@ -70,19 +73,30 @@ const ChangeCard: React.FC<{
     <p className="font-medium">
       {change.summary}{" "}
       <span className="text-typography-600">
-        · {change.undone ? S.change.undone : change.staged ? S.change.waiting : S.change.liveNow}
+        ·{" "}
+        {change.undone
+          ? S.change.undone
+          : change.staged
+            ? S.change.waiting
+            : change.area === "knowledge"
+              ? S.change.knowledgeLive
+              : S.change.liveNow}
       </span>
     </p>
-    <p className="mt-1 break-words">
-      <span className="text-typography-600">{S.change.from}: </span>
-      {show(change.before)}
-    </p>
-    <p className="break-words">
-      <span className="text-typography-600">{S.change.to}: </span>
-      {show(change.after)}
-    </p>
+    {(change.before !== null || change.area !== "knowledge") && (
+      <p className="mt-1 break-words whitespace-pre-line">
+        <span className="text-typography-600">{S.change.from}: </span>
+        {show(change.before)}
+      </p>
+    )}
+    {(change.after !== null || change.area !== "knowledge") && (
+      <p className="break-words whitespace-pre-line">
+        <span className="text-typography-600">{S.change.to}: </span>
+        {show(change.after)}
+      </p>
+    )}
     {change.costNote && <p className="mt-1">{change.costNote}</p>}
-    {!change.undone && (
+    {!change.undone && change.undoable !== false && (
       <Button
         kind="ghost"
         size="sm"
@@ -111,16 +125,23 @@ const ConfirmCard: React.FC<{
       data-testid="copilot-confirm"
     >
       <p id={headingId} className="font-medium">
-        {S.confirm.heading(card.label)}
+        {card.field === "knowledge"
+          ? S.confirm.knowledgeHeading(card.label)
+          : S.confirm.heading(card.label)}
       </p>
-      <p className="mt-1 break-words">
-        <span className="text-typography-600">{S.change.from}: </span>
+      <p className="mt-1 break-words whitespace-pre-line">
+        <span className="text-typography-600">
+          {card.field === "knowledge" && card.after === null ? S.change.removes : S.change.from}
+          :{" "}
+        </span>
         {show(card.before)}
       </p>
-      <p className="break-words">
-        <span className="text-typography-600">{S.change.to}: </span>
-        {show(card.after)}
-      </p>
+      {!(card.field === "knowledge" && card.after === null) && (
+        <p className="break-words whitespace-pre-line">
+          <span className="text-typography-600">{S.change.to}: </span>
+          {show(card.after)}
+        </p>
+      )}
       {card.reason && <p className="mt-1 text-typography-600">{card.reason}</p>}
       {card.answer ? (
         <p className="mt-2 font-medium">
@@ -189,6 +210,7 @@ const AssistantCopilotThreadView: React.FC<
   const dispatch = useDispatch();
   const [answerConfirmation, confirmState] = useAnswerAssistantCopilotConfirmationMutation();
   const [undoChange, undoState] = useUndoAssistantChangeMutation();
+  const [undoOperation, undoOperationState] = useUndoAssistantKnowledgeOperationMutation();
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -260,14 +282,18 @@ const AssistantCopilotThreadView: React.FC<
     async (change: AssistantCopilotChange) => {
       setNotice(null);
       try {
-        await undoChange({ chatbotId, eventId: change.eventId }).unwrap();
+        if (change.operationId) {
+          await undoOperation({ chatbotId, operationId: change.operationId }).unwrap();
+        } else {
+          await undoChange({ chatbotId, eventId: change.eventId }).unwrap();
+        }
         dispatch(actions.markUndone({ chatbotId, eventId: change.eventId }));
         onConfigChanged?.();
       } catch {
         setNotice(S.change.undoFailed);
       }
     },
-    [chatbotId, dispatch, onConfigChanged, undoChange],
+    [chatbotId, dispatch, onConfigChanged, undoChange, undoOperation],
   );
 
   const onConfirm = useCallback(
@@ -299,7 +325,8 @@ const AssistantCopilotThreadView: React.FC<
   );
 
   const readOnly = thread.readOnly;
-  const busy = isStreaming || confirmState.isLoading || undoState.isLoading;
+  const busy =
+    isStreaming || confirmState.isLoading || undoState.isLoading || undoOperationState.isLoading;
 
   const renderExtras = (message: AssistantCopilotFeedItem) => (
     <div className="flex flex-col gap-2">

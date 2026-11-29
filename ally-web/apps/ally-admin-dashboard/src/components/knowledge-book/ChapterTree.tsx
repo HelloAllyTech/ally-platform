@@ -158,7 +158,7 @@ export const ChapterTree: React.FC<{
       )}
       {book.unfiled > 0 && (
         <p className="ally-note" data-testid="unfiled">
-          {fill(BOOK.chapter.unfiled, { n: book.unfiled })}. {BOOK.chapter.unfiledHelp}
+          {plural(book.unfiled, BOOK.chapter.unfiled)}. {BOOK.chapter.unfiledHelp}
         </p>
       )}
       {canEdit && <AddPassage botId={botId} chapters={own} />}

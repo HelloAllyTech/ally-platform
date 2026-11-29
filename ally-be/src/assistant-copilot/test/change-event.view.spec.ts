@@ -34,7 +34,7 @@ describe('History rows', () => {
     expect(toView(event({ id: 'e2' }), names, newest).who).toBe('Asha');
   });
 
-  it('never offers Undo on an undo itself or on knowledge', () => {
+  it('never offers Undo on an undo itself, or on knowledge with no operation', () => {
     const newest = new Map([['tone', 'e1']]);
     expect(toView(event({ undoes: 'e0' }), new Map(), newest).action).toBe(
       'restore',
@@ -46,6 +46,55 @@ describe('History rows', () => {
         newest,
       ).action,
     ).toBeNull();
+  });
+
+  it('offers Undo on a passage operation (P8), never on a source operation or an undone one', () => {
+    const knowledge = (over: Partial<AssistantChangeEvent>) =>
+      event({
+        area: ChangeArea.KNOWLEDGE,
+        field: 'knowledge.chunk_added',
+        operationId: 'op1',
+        detail: { kind: 'chunk_added' },
+        ...over,
+      });
+    expect(toView(knowledge({}), new Map(), new Map()).action).toBe('undo');
+    expect(
+      toView(
+        knowledge({ detail: { kind: 'chunk_moved' } }),
+        new Map(),
+        new Map(),
+      ).action,
+    ).toBe('undo');
+    expect(
+      toView(
+        knowledge({ detail: { kind: 'source_archived' } }),
+        new Map(),
+        new Map(),
+      ).action,
+    ).toBeNull();
+    expect(
+      toView(knowledge({ undoneBy: 'x' }), new Map(), new Map()).action,
+    ).toBeNull();
+    expect(
+      toView(knowledge({ undoes: 'e0' }), new Map(), new Map()).action,
+    ).toBeNull();
+  });
+
+  it('an applied held change no longer says it is waiting to go live', () => {
+    const held = event({
+      summary: 'How it answers changed, waiting to go live',
+      state: ChangeState.APPLIED,
+    });
+    expect(toView(held, new Map(), new Map()).summary).toBe(
+      'How it answers changed, now live',
+    );
+    expect(
+      toView(
+        { ...held, state: ChangeState.WAITING } as AssistantChangeEvent,
+        new Map(),
+        new Map(),
+      ).summary,
+    ).toBe('How it answers changed, waiting to go live');
   });
 
   it('labels knowledge "Live now" and staged settings "Waiting"', () => {

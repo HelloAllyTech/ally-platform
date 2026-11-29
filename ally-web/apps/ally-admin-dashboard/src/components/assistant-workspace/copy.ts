@@ -230,11 +230,22 @@ export const WS = {
         ? `${field}: needs credits to apply.`
         : code === "cost_locked"
           ? `${field}: an Author has locked this.`
-          : `${field}: not applied.`,
+          : code === "changed_since"
+            ? `${field}: changed somewhere else since, so it was left waiting. Discard it, or change it again.`
+            : `${field}: not applied.`,
     // COPY: needs approval
     failed: "Apply didn't finish. Nothing was lost; try again.",
     // COPY: needs approval
     knowledgeNote: "Knowledge edits are live as soon as they are ready, so they never wait here.",
+    // COPY: needs approval
+    yours: "Waiting",
+    conflict: {
+      // COPY: needs approval
+      tag: "Changed since",
+      // COPY: needs approval
+      body: (now: string) =>
+        `Someone saved this another way after you changed it. It now says: ${now}. Apply leaves it alone; discard yours, or change it again.`,
+    },
   },
   preview: {
     // stories F2: "Greeting updated"

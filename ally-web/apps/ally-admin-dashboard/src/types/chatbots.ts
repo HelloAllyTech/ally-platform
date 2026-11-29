@@ -242,6 +242,11 @@ export interface TestChatbotRequest {
   conversationId?: string;
   /** BT1: a tap's token from a reply's parts; `message` is then the label tapped. */
   action?: string;
+  /**
+   * Book plan P8 (story F2), a live assistant's test pane: `working` is your version (with what
+   * waits to go live), `live` what customers get now.
+   */
+  version?: "working" | "live";
 }
 
 /** What a streamed Preview reply is doing now (ally-be relays ally-ai's codes). */

@@ -521,6 +521,34 @@ export const SPLIT_COPY = {
     updated: "Updated just now",
     older: "older settings",
     askAgain: "Ask the same question again",
+    // Book plan P8, story F2: the version switch and "Show how it answered before".
+    versions: {
+      // stories F2
+      live: "What customers see",
+      working: "Your version",
+      // COPY: needs approval
+      label: "Which version answers",
+      // COPY: needs approval
+      help: "Your version includes changes waiting to go live. What customers see is the assistant as it answers people now. Each question uses a little credit either way.",
+    },
+    before: {
+      // stories F2
+      show: "Show how it answered before",
+      // COPY: needs approval
+      hide: "Hide the earlier answer",
+      // COPY: needs approval
+      before: "Before",
+      // COPY: needs approval
+      now: "Now",
+      // COPY: needs approval
+      customers: "What customers get now",
+      // COPY: needs approval
+      asking: "Asking the version customers see…",
+      // COPY: needs approval
+      failed: "Couldn't get the earlier answer. Try again in a moment.",
+      // COPY: needs approval
+      credit: "Asks the version customers see, which uses a little credit.",
+    },
     announce: "Assistant updated",
     progress: {
       running: "Learned {n} of up to {max} pages",

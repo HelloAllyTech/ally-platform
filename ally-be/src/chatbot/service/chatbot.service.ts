@@ -156,6 +156,12 @@ export interface ChatbotTestOverride {
   documentIds?: string[];
   /** Write nothing to the chatbot row, not even `lastTestedAt`. */
   readOnly?: boolean;
+  /**
+   * Assistant book P8: answer settings held outside the working copy until Apply (how it answers,
+   * the model), so "Your version" in the test pane answers as it will after Apply.
+   */
+  answerMode?: Chatbot['answerMode'];
+  model?: Chatbot['model'];
 }
 
 export interface ChatbotTestResult {
@@ -1135,6 +1141,8 @@ export class ChatbotService {
         ? { settings: { ...(chatbot.settings ?? {}), ...server.settings } }
         : {}),
       ...(server?.rules ? { rules: server.rules } : {}),
+      ...(server?.answerMode ? { answerMode: server.answerMode } : {}),
+      ...(server && server.model !== undefined ? { model: server.model } : {}),
     };
     const settings = await this.settingsService.getForChatbot(bot);
     const me = await this.chatbotRepository.manager.query<
