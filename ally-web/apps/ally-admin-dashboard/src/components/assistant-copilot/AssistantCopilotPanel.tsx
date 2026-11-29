@@ -10,10 +10,13 @@ import {
   useUndoAssistantChangeMutation,
 } from "@api";
 import {
+  AgentAnnouncement,
+  AgentAnnouncer,
   AgentAnswerPayload,
   AgentReceipt,
   ChatComposer,
   ChatMessage,
+  announcementFor,
 } from "@components/agent-chat";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
@@ -192,7 +195,8 @@ const AssistantCopilotThreadView: React.FC<
   const [loadCatchUp, catchUpState] = useLazyGetAssistantCopilotCatchUpQuery();
   const [catchUp, setCatchUp] = useState<AssistantCopilotCatchUp | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
+  // Accessibility spike Q3: one live region for the conversation, each reply or question once.
+  const [announcement, setAnnouncement] = useState<AgentAnnouncement | null>(null);
 
   const stream = useAssistantCopilotStream(chatbotId, () => {
     refetch();
@@ -216,12 +220,19 @@ const AssistantCopilotThreadView: React.FC<
     }
   }, [thread, chatbotId, loadCatchUp]);
 
-  const lastReply = messages.filter(m => m.role === "assistant" && !m.isStreaming).length;
-  const replies = useRef(lastReply);
+  const latest = announcementFor(messages);
+  const heard = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (lastReply > replies.current) setAnnouncement(S.announce.replied);
-    replies.current = lastReply;
-  }, [lastReply]);
+    // The first read is the saved thread, not news.
+    if (heard.current === undefined) {
+      heard.current = latest?.key ?? null;
+      return;
+    }
+    if (latest && latest.key !== heard.current) {
+      heard.current = latest.key;
+      setAnnouncement(latest);
+    }
+  }, [latest?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = useCallback(
     (text: string) => void stream.send(text, { context }),
@@ -288,7 +299,7 @@ const AssistantCopilotThreadView: React.FC<
           }),
         );
         if (result.change) {
-          setAnnouncement(S.announce.changed(result.change.summary));
+          setAnnouncement({ key: card.id, text: S.announce.changed(result.change.summary) });
           onConfigChanged?.();
         }
       } catch {
@@ -399,8 +410,9 @@ const AssistantCopilotThreadView: React.FC<
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
         role="log"
         aria-label={S.region}
-        aria-live="polite"
-        aria-relevant="additions"
+        // The announcer below speaks each finished reply once; the log itself stays quiet, so a
+        // streamed reply is never read token by token.
+        aria-live="off"
       >
         {messages.length === 0 && <p className="text-typography-600">{S.empty}</p>}
         {messages.map(message => (
@@ -424,9 +436,7 @@ const AssistantCopilotThreadView: React.FC<
         ))}
       </div>
 
-      <p className="sr-only" role="status" aria-live="polite">
-        {announcement}
-      </p>
+      <AgentAnnouncer announcement={announcement} skipInitial={false} />
 
       {readOnly ? (
         <p className="text-sm text-typography-600">{S.readOnly}</p>
