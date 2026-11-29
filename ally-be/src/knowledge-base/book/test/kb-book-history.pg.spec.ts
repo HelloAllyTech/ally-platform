@@ -164,7 +164,7 @@ describePg('Knowledge book in the unified change history (Postgres)', () => {
     );
   });
 
-  it('shows knowledge changes in the History as "Live now", with no Undo of a setting', async () => {
+  it('shows knowledge changes in the History as "Live now", undone as a knowledge operation', async () => {
     await book.addChunk(bot, 7, { text: 'Closed on Sundays.' });
     await settle();
     const view = await history.history(bot, { area: 'knowledge' as never });
@@ -175,7 +175,9 @@ describePg('Knowledge book in the unified change history (Postgres)', () => {
         badge: 'live_now',
         summary: 'Added a passage by hand',
         label: 'Passage',
-        action: null,
+        // P8: a passage operation is undone from the History by the book service (not as a
+        // setting); before P8 the History offered no Undo on knowledge at all.
+        action: 'undo',
       }),
     );
   });
