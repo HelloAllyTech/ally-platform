@@ -10,6 +10,17 @@ import { HelpTip } from "./HelpTip";
 import type { AskCopilot } from "./askCopilot";
 
 /**
+ * "What this covers: …" once. ally-be's chaptering prompt already starts an English description
+ * with those words, so they are added only when the description does not carry them (another
+ * language, or an older row). Found in the browser as "What this covers: What this covers: …".
+ */
+export const coversLine = (description: string | null | undefined): string | null => {
+  const text = description?.trim();
+  if (!text) return null;
+  return /^what this covers\s*:/i.test(text) ? text : fill(BOOK.chapter.whatItCovers, { text });
+};
+
+/**
  * One chapter (K1): its title, what it covers, its count and state, as a disclosure that opens its
  * passages. A shared chapter says so in words (not only a colour) and names where it comes from;
  * it is read-only here. "New" stays until the chapter has been opened.
@@ -26,7 +37,7 @@ const ChapterRow: React.FC<{
   const panel = useId();
   // One line under the title: what it covers, where it is shared from, what is waiting.
   const sentences = [
-    chapter.description ? fill(BOOK.chapter.whatItCovers, { text: chapter.description }) : null,
+    coversLine(chapter.description),
     chapter.readOnly && chapter.sharedFrom
       ? fill(BOOK.chapter.sharedFrom, { name: chapter.sharedFrom })
       : null,

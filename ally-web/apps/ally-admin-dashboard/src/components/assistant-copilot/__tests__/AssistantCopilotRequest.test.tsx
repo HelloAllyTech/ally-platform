@@ -1,5 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { render } from "@testing-library/react";
+import { StrictMode } from "react";
+
+import { render, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,9 +65,11 @@ const request = (id: string) => ({
 const renderPanel = (props: Partial<React.ComponentProps<typeof AssistantCopilotPanel>>) => {
   const store = configureStore({ reducer: { assistantCopilot: slice.reducer } });
   const ui = (p: typeof props) => (
-    <Provider store={store}>
-      <AssistantCopilotPanel chatbotId="b1" context={{ screen: "workspace" }} {...p} />
-    </Provider>
+    <StrictMode>
+      <Provider store={store}>
+        <AssistantCopilotPanel chatbotId="b1" context={{ screen: "workspace" }} {...p} />
+      </Provider>
+    </StrictMode>
   );
   const view = render(ui(props));
   return { ...view, again: (p: typeof props) => view.rerender(ui(p)) };
@@ -78,31 +82,34 @@ beforeEach(() => {
 });
 
 describe("AssistantCopilotPanel request", () => {
-  it("sends a handed-over request once, with the passage context over the panel's", () => {
+  it("sends a handed-over request once (even under StrictMode), with the passage context", async () => {
     const first = request("r1");
     const view = renderPanel({ request: first });
-    expect(h.send).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
     expect(h.send).toHaveBeenCalledWith(first.message, {
       context: { screen: "knowledge", passageId: "p-1", ask: "fix" },
     });
     view.again({ request: first });
+    await new Promise(r => setTimeout(r, 10));
     expect(h.send).toHaveBeenCalledTimes(1);
     view.again({ request: request("r2") });
-    expect(h.send).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(h.send).toHaveBeenCalledTimes(2));
   });
 
-  it("waits while a reply is streaming, then sends", () => {
+  it("waits while a reply is streaming, then sends", async () => {
     h.streaming = true;
     const view = renderPanel({ request: request("r1") });
+    await new Promise(r => setTimeout(r, 10));
     expect(h.send).not.toHaveBeenCalled();
     h.streaming = false;
     view.again({ request: request("r1") });
-    expect(h.send).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
   });
 
-  it("never sends for a read-only member", () => {
+  it("never sends for a read-only member", async () => {
     h.readOnly = true;
     renderPanel({ request: request("r1") });
+    await new Promise(r => setTimeout(r, 10));
     expect(h.send).not.toHaveBeenCalled();
   });
 });

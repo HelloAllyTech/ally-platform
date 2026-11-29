@@ -77,8 +77,19 @@ export const ConflictView: React.FC<{
 
 /** The body of a 409 from `PUT book/chunks/:id`, or null when the error is something else. */
 export const conflictOf = (error: unknown): BookEditConflict | null => {
-  const e = error as { status?: unknown; data?: Partial<BookEditConflict> } | undefined;
-  return e?.status === 409 && e.data?.errorCode === "chunk_edit_conflict"
-    ? (e.data as BookEditConflict)
-    : null;
+  const e = error as
+    | {
+        status?: unknown;
+        data?: Partial<BookEditConflict> & { details?: Partial<BookEditConflict> };
+      }
+    | undefined;
+  if (e?.status !== 409 || e.data?.errorCode !== "chunk_edit_conflict") return null;
+  // ally-be's exception filter puts the two texts under `details`; read them from either place.
+  const both = e.data.details ?? e.data;
+  return {
+    errorCode: "chunk_edit_conflict",
+    message: e.data.message ?? "",
+    yours: both.yours ?? "",
+    theirs: both.theirs ?? null,
+  };
 };

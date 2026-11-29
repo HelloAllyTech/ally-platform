@@ -140,6 +140,29 @@ describe("ChunkRow", () => {
     expect(book.calls).toHaveLength(1);
   });
 
+  it("reads both texts from ally-be's real 409 body, where they sit under details", async () => {
+    book.answers.edit = rejects({
+      status: 409,
+      data: {
+        statusCode: 409,
+        errorCode: "chunk_edit_conflict",
+        message: "Someone else changed this passage while you were editing.",
+        details: {
+          yours: "Mine",
+          theirs: { chunkId: "ck-9", text: "Theirs", editedBy: 2, at: "2026-11-29T05:08:35Z" },
+        },
+      },
+    });
+    renderRow();
+    fireEvent.click(screen.getByRole("button", { name: /^edit passage/i }));
+    fireEvent.change(screen.getByLabelText("Passage text"), { target: { value: "Mine" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const view = await screen.findByTestId("chunk-conflict");
+    expect(view).toHaveTextContent("Theirs");
+    expect(view).toHaveTextContent("Mine");
+    expect(within(view).getByRole("button", { name: "Keep mine" })).toBeInTheDocument();
+  });
+
   it("only offers a way out when the other version is gone", async () => {
     book.answers.edit = rejects({
       status: 409,

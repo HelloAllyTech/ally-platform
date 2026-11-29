@@ -172,7 +172,10 @@ export const knowledgeBookApi = baseAPI.injectEndpoints({
         method: HttpMethod.PUT,
         body: { text },
       }),
-      invalidatesTags: (_r, _e, { id }) => [book(id)],
+      // Only a saved edit refreshes the book. A refused one (409, someone saved first) must not:
+      // the refetch drops the superseded passage from the list, which unmounted the conflict view
+      // and lost the author's text before they could see both versions (found in the browser).
+      invalidatesTags: (_r, error, { id }) => (error ? [] : [book(id)]),
     }),
     deleteBookChunk: builder.mutation<void, { id: string; chunkId: string }>({
       query: ({ id, chunkId }) => ({

@@ -230,12 +230,21 @@ const AssistantCopilotThreadView: React.FC<
 
   // A handed-over request goes out once, when nothing else is streaming. A read-only member never
   // gets one (the knowledge book offers the actions only to those who can build).
+  // Sent from a timer the cleanup cancels: under React's StrictMode (dev) an effect runs, is
+  // cleaned up and runs again, and the stream hook's unmount cleanup aborts a fetch started in the
+  // first run. Found in the browser: the turn ran on the server but the panel never showed it.
   const sentRequest = useRef<string | null>(null);
+  const { send: sendTurn } = stream;
   useEffect(() => {
-    if (!request || sentRequest.current === request.id || thread.readOnly || isStreaming) return;
-    sentRequest.current = request.id;
-    void stream.send(request.message, { context: { ...context, ...request.context } });
-  }, [request, thread.readOnly, isStreaming, stream, context]);
+    if (!request || sentRequest.current === request.id || thread.readOnly || isStreaming) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      sentRequest.current = request.id;
+      void sendTurn(request.message, { context: { ...context, ...request.context } });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [request, thread.readOnly, isStreaming, sendTurn, context]);
 
   const answer = useCallback(
     async (payload: AgentAnswerPayload) =>
