@@ -28,6 +28,7 @@ import { KbIngestProducer } from '../producer/kb-ingest.producer';
 import { KbIngestService } from '../service/kb-ingest.service';
 import { KnowledgeBaseService } from '../service/knowledge-base.service';
 import { KbChangeLogService } from './kb-change-log.service';
+import { KbBookRegroupService } from './kb-book-regroup.service';
 import { ChangeOrigin } from 'src/assistant-copilot/enum/assistant-copilot.enum';
 
 /**
@@ -106,6 +107,8 @@ export class KbBookService {
     private readonly knowledge: KnowledgeBaseService,
     private readonly changeLog: KbChangeLogService,
     @Optional() private readonly limits?: LimitsService,
+    // P9: the per-assistant regroup lock. Optional so specs build without it.
+    @Optional() private readonly regroup?: KbBookRegroupService,
   ) {}
 
   // ── Flag and scope ──
@@ -123,6 +126,24 @@ export class KbBookService {
       );
     }
     return { createdBy: row.created_by };
+  }
+
+  /**
+   * 409 `book_regrouping` while a reorganise is in flight (P9): a change to the book then would be
+   * lost at the switch. Every write below checks it, so the copilot's knowledge tools, a confirmed
+   * copilot card and an Undo from the History refuse exactly as the book's own routes do.
+   */
+  async assertUnlocked(chatbotId: string): Promise<void> {
+    await this.regroup?.assertUnlocked(chatbotId);
+  }
+
+  /** The book is on and not locked by a reorganise: what every write asks first. */
+  private async assertWritable(
+    chatbotId: string,
+  ): Promise<{ createdBy: number | null }> {
+    const book = await this.assertBook(chatbotId);
+    await this.assertUnlocked(chatbotId);
+    return book;
   }
 
   /** The assistant's documents (own and attached), not archived, with whether each is shared. */
@@ -250,7 +271,7 @@ export class KbBookService {
     input: { text: string; chapterId?: string | null },
     options: BookChangeOptions = {},
   ) {
-    const { createdBy } = await this.assertBook(chatbotId);
+    const { createdBy } = await this.assertWritable(chatbotId);
     const text = this.cleanText(input.text);
     const chapterId = await this.ownChapterOrNull(chatbotId, input.chapterId);
     const chunk = await this.dataSource.transaction(async (manager) => {
@@ -318,7 +339,7 @@ export class KbBookService {
     input: { text: string },
     options: BookChangeOptions = {},
   ) {
-    const { createdBy } = await this.assertBook(chatbotId);
+    const { createdBy } = await this.assertWritable(chatbotId);
     const text = this.cleanText(input.text);
     const result = await this.dataSource.transaction(async (manager) => {
       const old = await this.ownChunkForUpdate(chatbotId, chunkId, manager);
@@ -426,7 +447,7 @@ export class KbBookService {
     chunkId: string,
     options: BookChangeOptions = {},
   ): Promise<string> {
-    await this.assertBook(chatbotId);
+    await this.assertWritable(chatbotId);
     const old = await this.dataSource.transaction(async (manager) => {
       const row = await this.ownChunkForUpdate(chatbotId, chunkId, manager);
       if (row.state !== KbChunkState.LIVE) {
@@ -467,7 +488,7 @@ export class KbBookService {
     chapterId: string,
     options: BookChangeOptions = {},
   ) {
-    const { createdBy } = await this.assertBook(chatbotId);
+    const { createdBy } = await this.assertWritable(chatbotId);
     const target = await this.ownChapterOrNull(chatbotId, chapterId);
     const moved = await this.dataSource.transaction(async (manager) => {
       const row = await this.ownChunkForUpdate(chatbotId, chunkId, manager);
@@ -540,7 +561,7 @@ export class KbBookService {
       origin?: BookChangeOptions['origin'];
     } = {},
   ): Promise<{ operationId: string; undone: number }> {
-    const { createdBy } = await this.assertBook(chatbotId);
+    const { createdBy } = await this.assertWritable(chatbotId);
     const entries = (await this.changeLog.operation(chatbotId, operationId))
       .filter((e) =>
         [
@@ -905,7 +926,7 @@ export class KbBookService {
 
   /** Read a source again: a web page is fetched again, a file re-cut from its stored text. */
   async resync(chatbotId: string, userId: number, documentId: string) {
-    await this.assertBook(chatbotId);
+    await this.assertWritable(chatbotId);
     const doc = await this.ownDocument(chatbotId, documentId);
     if (doc.sourceType === KbDocumentSourceType.MANUAL) {
       throw new BadRequestException(
@@ -949,7 +970,7 @@ export class KbBookService {
     documentId: string,
     options: BookChangeOptions = {},
   ) {
-    await this.assertBook(chatbotId);
+    await this.assertWritable(chatbotId);
     const doc = await this.ownDocument(chatbotId, documentId);
     if (doc.sourceType === KbDocumentSourceType.MANUAL) {
       throw new BadRequestException(
@@ -974,7 +995,7 @@ export class KbBookService {
    * one is archived and detached. Rows stay, so recorded citations still resolve.
    */
   async remove(chatbotId: string, userId: number, documentId: string) {
-    await this.assertBook(chatbotId);
+    await this.assertWritable(chatbotId);
     const docs = await this.scope(chatbotId);
     const inScope = docs.find((d) => d.id === documentId);
     const doc = await this.dataSource

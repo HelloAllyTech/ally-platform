@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import {
   AssistantCopilotToolsService,
   KNOWLEDGE_TOOL_NAMES,
@@ -6,6 +6,7 @@ import {
 } from '../service/assistant-copilot-tools.service';
 import { AssistantCopilotConfirmService } from '../service/assistant-copilot-confirm.service';
 import { ChangeOrigin } from '../enum/assistant-copilot.enum';
+import { REGROUP_COPY } from '../../knowledge-base/book/kb-book-regroup.service';
 import {
   isAssistantCopilotEdit,
   isAssistantCopilotLookup,
@@ -23,9 +24,17 @@ const passage = (id: string, chapter: string | null = 'Fees') => ({
   text: `Words of ${id}`,
 });
 
-function setup(options: { bookOn?: boolean } = {}) {
+/** P9's refusal while a reorganise is in flight, as `KbBookRegroupService.assertUnlocked` throws it. */
+const LOCKED = REGROUP_COPY.locked;
+const regrouping = () =>
+  new ConflictException({ errorCode: 'book_regrouping', message: LOCKED });
+
+function setup(options: { bookOn?: boolean; regrouping?: boolean } = {}) {
   const patched: any[] = [];
   const book = {
+    assertUnlocked: jest.fn(async () => {
+      if (options.regrouping) throw regrouping();
+    }),
     assertBook: jest.fn(async () => {
       if (options.bookOn === false) throw new NotFoundException('off');
       return { createdBy: 1 };
@@ -227,12 +236,59 @@ describe('Copilot knowledge tools (K10)', () => {
   });
 });
 
+describe('Copilot knowledge tools while a reorganise is in flight (P9 lock)', () => {
+  const calls = {
+    add_passage: { text: 'Parking is free.' },
+    move_passage: { passageId: 'p1', chapterId: 'ch-Hours' },
+    edit_passage: { passageId: 'p1', text: 'Fees are 250 rupees.' },
+    delete_passages: { passageIds: ['p1'] },
+    archive_source: { sourceId: 'doc' },
+  } as const;
+
+  it.each(Object.keys(calls))(
+    '%s answers the book’s own plain refusal, changes nothing and shows no card',
+    async (name) => {
+      const t = setup({ regrouping: true });
+      const outcome = await t.service.execute(
+        name,
+        calls[name as keyof typeof calls] as never,
+        ctx(),
+      );
+      expect(t.book.assertUnlocked).toHaveBeenCalledWith('bot');
+      expect(outcome.modelResult).toEqual({
+        ok: false,
+        error: 'book_regrouping',
+        message: LOCKED,
+      });
+      expect(outcome.events ?? []).toEqual([]);
+      expect(outcome.endTurn).toBeFalsy();
+      expect(t.book.addChunk).not.toHaveBeenCalled();
+      expect(t.book.moveChunk).not.toHaveBeenCalled();
+      expect(t.patched).toEqual([]);
+    },
+  );
+
+  it('reading the chapters still works', async () => {
+    const t = setup({ regrouping: true });
+    const outcome = await t.service.execute('list_chapters', {}, ctx());
+    expect(outcome.modelResult.ok).toBe(true);
+  });
+});
+
 describe('Confirming a knowledge card (K10)', () => {
-  const build = (card: Record<string, any>) => {
+  const build = (card: Record<string, any>, regroupingNow = false) => {
+    const locked = async () => {
+      if (regroupingNow) throw regrouping();
+    };
+    // Typed with the book service's arguments, so the tests can read what each call was given.
+    const write = () =>
+      jest.fn<Promise<void>, [string, number, string, Record<string, any>]>(
+        locked,
+      );
     const book = {
-      editChunk: jest.fn(),
-      deleteChunk: jest.fn(),
-      archive: jest.fn(),
+      editChunk: write(),
+      deleteChunk: write(),
+      archive: write(),
     };
     const sessions = {
       ensure: jest.fn(async () => ({
@@ -272,6 +328,24 @@ describe('Confirming a knowledge card (K10)', () => {
       summary: 'Deleted 2 passages',
       undoable: true,
     });
+  });
+
+  it('a card confirmed while a reorganise runs is refused by the book and stays pending', async () => {
+    const t = build(
+      {
+        id: 'c1',
+        field: 'knowledge',
+        label: 'Delete a passage',
+        knowledge: { op: 'delete', passageIds: ['p1'] },
+        messageId: 'm2',
+      },
+      true,
+    );
+    await expect(t.service.answer('bot', 'c1', true, 5)).rejects.toMatchObject({
+      response: { errorCode: 'book_regrouping', message: LOCKED },
+    });
+    // The card was not settled, so the author can confirm it once the reorganise is done.
+    expect(t.sessions.patchMetadata).not.toHaveBeenCalled();
   });
 
   it('declining changes nothing', async () => {

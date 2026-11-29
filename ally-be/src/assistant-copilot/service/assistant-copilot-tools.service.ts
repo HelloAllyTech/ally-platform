@@ -771,8 +771,9 @@ export class AssistantCopilotToolsService {
   /**
    * The K10 knowledge tools. Everything goes through the book service (P2), so a change lands in
    * the unified History with an operation id and an Undo, behind the same per-assistant flag
-   * (the service refuses when the book is off). Adding and moving are live at once (knowledge is
-   * "Live now", G4); new words, deletes and archiving are confirm cards (C6, K10).
+   * (the service refuses when the book is off) and the same reorganise lock (P9). Adding and
+   * moving are live at once (knowledge is "Live now", G4); new words, deletes and archiving are
+   * confirm cards (C6, K10).
    */
   private async knowledgeTool(
     name: string,
@@ -796,6 +797,10 @@ export class AssistantCopilotToolsService {
       copilotMessageId: ctx.messageId,
     };
     try {
+      // P9: while a reorganise is in flight the book refuses changes (they would be lost at the
+      // switch). Checked before any card is shown, so the copilot never offers a change it cannot
+      // make; the book service checks again when a card is confirmed.
+      await this.book.assertUnlocked(ctx.chatbotId);
       switch (name) {
         case 'add_passage': {
           const text = String(input.text ?? '').trim();
