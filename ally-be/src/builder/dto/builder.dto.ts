@@ -579,14 +579,6 @@ export class UpdateBuilderSettingsDto {
 
   @ApiPropertyOptional({
     description:
-      'The roadmap_v2 flag: one Roadmap tab for ideas and builds. Off, every /v1/roadmap route answers 404.',
-  })
-  @IsOptional()
-  @IsBoolean()
-  roadmapV2Enabled?: boolean;
-
-  @ApiPropertyOptional({
-    description:
       "The most a lead may raise their idea's spend ceiling to (USD). An Owner may set any amount.",
   })
   @IsOptional()

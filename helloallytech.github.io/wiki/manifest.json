@@ -342,8 +342,8 @@
         "agents",
         "reference"
       ],
-      "last_reconciled": "2026-11-18",
-      "words": 11548,
+      "last_reconciled": "2026-11-30",
+      "words": 11568,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -679,8 +679,8 @@
         "nestjs",
         "api"
       ],
-      "last_reconciled": "2026-11-20",
-      "words": 7869,
+      "last_reconciled": "2026-11-30",
+      "words": 7870,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-be.md",
       "skip_reason": ""
     },

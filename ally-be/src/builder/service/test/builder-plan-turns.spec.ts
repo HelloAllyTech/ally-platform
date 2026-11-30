@@ -121,7 +121,6 @@ describe('the answers panel on an idea planned in a Builder interview (US-21)', 
     new BuilderPlanConversationService(
       { query: jest.fn(async () => [row]) } as never,
       { listBySession: jest.fn(async () => []) } as never,
-      { assertRoadmapV2: jest.fn() } as never,
       { roleOf: jest.fn(async () => 'idea') } as never,
       {} as never,
       {} as never,

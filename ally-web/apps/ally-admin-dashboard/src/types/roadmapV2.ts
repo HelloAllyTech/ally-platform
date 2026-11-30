@@ -1,6 +1,6 @@
 /**
  * Roadmap v2's read model, as the P2 API contract defines it (plans/roadmap-builder-merge §5.2).
- * Every route lives under `/v1/roadmap` and answers 404 while `roadmap_v2` is off.
+ * Every route lives under `/v1/roadmap`.
  *
  * Status parts and "why here" arrive as data; the frontend writes every word, so every surface
  * says the same thing in the same copy (§4.9).

@@ -79,8 +79,7 @@ const BUILDER_ALERTS_FOR_BUILDER: BuilderNotificationKind[] = [
  *
  * Every write is best effort: a notice that fails to save must never fail or
  * slow down the thing it reports, so `deliver` and the dual-write entry points
- * never throw. While roadmap_v2 is off nothing reads these tables; the rows
- * accumulate so the inbox is not empty on switch day.
+ * never throw.
  */
 @Injectable()
 export class RoadmapInboxService {

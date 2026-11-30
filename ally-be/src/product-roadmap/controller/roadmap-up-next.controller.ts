@@ -31,8 +31,8 @@ export class RoadmapUpNextController {
   @ApiOperation({
     summary: 'Prioritised opportunities not yet started, in roadmap order',
   })
-  upNext(@CurrentUser() user: TokenUser) {
-    return this.upNextService.upNext(user.id);
+  upNext() {
+    return this.upNextService.upNext();
   }
 
   @Post('up-next/:opportunityId/start')
@@ -42,13 +42,10 @@ export class RoadmapUpNextController {
   })
   @ApiOperation({
     summary:
-      'Start an opportunity: open its Builder session and run the first interview turn server-side',
+      'Refused: ideas are planned and built from the Roadmap, so this answers 409',
   })
-  start(
-    @Param('opportunityId', ParseUUIDPipe) opportunityId: string,
-    @CurrentUser() user: TokenUser,
-  ) {
-    return this.upNextService.start(user.id, opportunityId);
+  start() {
+    return this.upNextService.start();
   }
 
   @Post('sessions/:sessionId/put-back')

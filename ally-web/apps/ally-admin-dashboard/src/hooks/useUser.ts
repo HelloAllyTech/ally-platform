@@ -149,9 +149,10 @@ export const useUser = () => {
     skip: !isAuthenticated,
   });
 
-  // Roadmap v2 (dark behind `roadmap_v2`): its routes answer 404 while the flag is off, so a
-  // successful role read is the flag check. Asked only by people who can see the board at all,
-  // so nobody else issues a request that could only fail.
+  // Roadmap access is the person's Roadmap role and nothing else: Idea, Builder or Owner shows
+  // it in the nav, none does not. Asked only by people who can see the board at all (the role
+  // read is guarded by that toggle and permission), so nobody else issues a request that could
+  // only fail.
   const canSeeRoadmap =
     isAuthenticated &&
     hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&

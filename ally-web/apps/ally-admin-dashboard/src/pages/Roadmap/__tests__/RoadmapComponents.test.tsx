@@ -573,7 +573,7 @@ describe("sidebar entry", () => {
     features: ["product_roadmap"],
     savedOrder: undefined,
   };
-  it("appears only while roadmap_v2 is on", () => {
+  it("appears only for someone with a Roadmap role", () => {
     const off = deriveNavigationItems(args).map(i => i.id);
     const on = deriveNavigationItems({ ...args, roadmapV2: true }).map(i => i.id);
     expect(off).not.toContain("roadmap-v2");

@@ -67,7 +67,7 @@ export const roadmapV2API = baseAPI.injectEndpoints({
       invalidatesTags: [listTag],
     }),
 
-    /** Succeeds only while `roadmap_v2` is on (404 otherwise): the flag check for the whole area. */
+    /** The caller's Roadmap role: anything other than none shows the Roadmap. */
     getRoadmapMeRole: builder.query<RoadmapMeRole, void>({
       query: () => ({ url: ApiEndpoints.ROADMAP_V2.ME_ROLE, method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.ROADMAP_V2_ROLE],

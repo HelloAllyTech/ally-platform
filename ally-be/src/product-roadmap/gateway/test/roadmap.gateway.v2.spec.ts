@@ -3,14 +3,11 @@ import { RoadmapEvents } from '../../enum/roadmap-events.enum';
 import { RoadmapEvent } from '../../type/roadmap-event.type';
 
 /** Roadmap v2's idea rooms, presence relay and item-changed fan-out (§4.12, §5.7b). */
-function build(enabled = true) {
+function build() {
   let listener: ((event: RoadmapEvent) => void) | undefined;
   const notifications = {
     addListener: jest.fn((fn) => (listener = fn)),
     removeListener: jest.fn(),
-  };
-  const planSettings = {
-    getRoadmapV2: jest.fn(async () => ({ enabled })),
   };
   const dataSource = {
     query: jest.fn(async () => [{ name: 'Ana' }]),
@@ -18,7 +15,6 @@ function build(enabled = true) {
   const gateway = new RoadmapGateway(
     { webSocketMiddleware: jest.fn(() => jest.fn()) } as never,
     notifications as never,
-    planSettings as never,
     dataSource as never,
   );
   const emitted: { rooms: string[]; event: string; payload: unknown }[] = [];
@@ -58,7 +54,6 @@ function build(enabled = true) {
     client,
     relayed,
     emitted,
-    planSettings,
     dataSource,
     fire: (event: RoadmapEvent) => listener?.(event),
   };
@@ -88,24 +83,14 @@ describe('RoadmapGateway (Roadmap v2)', () => {
     expect(JSON.stringify(relayed)).not.toContain('example.org');
   });
 
-  it('reads the name once per socket and the flag once per window', async () => {
-    const { gateway, client, dataSource, planSettings } = build();
+  it('reads the name once per socket', async () => {
+    const { gateway, client, dataSource } = build();
     await gateway.handlePresence(client, { code: 'OPP-1', kind: 'viewing' });
     await gateway.handlePresence(client, { code: 'OPP-1', kind: 'viewing' });
     expect(dataSource.query).toHaveBeenCalledTimes(1);
-    expect(planSettings.getRoadmapV2).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores presence and joins while roadmap_v2 is off, and junk payloads always', async () => {
-    const off = build(false);
-    await off.gateway.handlePresence(off.client, {
-      code: 'OPP-1',
-      kind: 'viewing',
-    });
-    await off.gateway.handleJoinItem(off.client, { code: 'OPP-1' });
-    expect(off.relayed).toEqual([]);
-    expect(off.client.join).not.toHaveBeenCalled();
-
+  it('ignores junk payloads', async () => {
     const on = build();
     await on.gateway.handlePresence(on.client, {
       code: 'DROP TABLE',

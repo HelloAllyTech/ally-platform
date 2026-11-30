@@ -1,7 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PlanOutcomeService } from '../plan-outcome.service';
 
-function build(opts: { roadmapOn?: boolean; reminded?: string[] } = {}) {
+function build(opts: { reminded?: string[] } = {}) {
   const plan = {
     id: 's-1',
     title: 'Streak reminders',
@@ -35,10 +35,6 @@ function build(opts: { roadmapOn?: boolean; reminded?: string[] } = {}) {
     patchPlan: jest.fn(async () => undefined),
   };
   const notifications = { notify: jest.fn(async () => undefined) };
-  const settings = {
-    get: jest.fn(async () => ({ enabled: false })),
-    getRoadmapV2: jest.fn(async () => ({ enabled: opts.roadmapOn ?? true })),
-  };
   const reviews = {
     findOne: jest.fn(async () => null),
     find: jest.fn(),
@@ -52,29 +48,19 @@ function build(opts: { roadmapOn?: boolean; reminded?: string[] } = {}) {
     { writeAgentChunk: jest.fn() } as never,
     { record: jest.fn() } as never,
     notifications as never,
-    settings as never,
     reviews as never,
     { findOne: jest.fn() } as never,
   );
-  return { service, store, notifications, settings };
+  return { service, store, notifications };
 }
 
 describe('PlanOutcomeService (US-39)', () => {
   const now = new Date('2026-11-28T00:00:00Z');
 
-  it('runs while the Roadmap is on, even with the old planning flag off', async () => {
+  it('runs whatever the old planning flag says', async () => {
     const { service, notifications } = build();
     await service.sweep(now);
     expect(notifications.notify).toHaveBeenCalledTimes(1);
-  });
-
-  it('does nothing while the Roadmap is off', async () => {
-    const { service, notifications } = build({ roadmapOn: false });
-    await expect(service.sweep(now)).resolves.toEqual({
-      scheduled: 0,
-      reviewed: 0,
-    });
-    expect(notifications.notify).not.toHaveBeenCalled();
   });
 
   it('reminds a manual measure once per due date, not every day', async () => {

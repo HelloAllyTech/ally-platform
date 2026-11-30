@@ -716,10 +716,9 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
-          {/* Roadmap v2 (plans/roadmap-builder-merge), dark behind roadmap_v2. The gate asks
-            /v1/roadmap/me/role, which answers 404 while the flag is off: then these URLs are the
-            ordinary not-found page and nothing else changes. Product Roadmap and Builder above
-            are untouched. */}
+          {/* Roadmap v2 (plans/roadmap-builder-merge). The gate asks /v1/roadmap/me/role: a role of
+            none (or a failed read) makes these URLs the ordinary not-found page. Product Roadmap
+            and Builder above are untouched. */}
           <Route
             path={ROUTES.ROADMAP}
             element={
@@ -891,7 +890,7 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
-          {/* User Interviews, out of the Roadmap into its own entry (D14), once roadmap_v2 is on. */}
+          {/* User Interviews, out of the Roadmap into its own entry (D14), for anyone with a Roadmap role. */}
           <Route
             path={ROUTES.USER_INTERVIEWS}
             element={

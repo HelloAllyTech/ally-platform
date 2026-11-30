@@ -14,7 +14,6 @@ import {
   RoadmapDigestFeedService,
   WeeklyIdeaNews,
 } from 'src/product-planning/service/roadmap-digest-feed.service';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 
 import { LOW_CONFIDENCE } from '../constants/product-update.constants';
 import { ProductUpdateSourceStatus } from '../entity/product-update-source.entity';
@@ -65,7 +64,6 @@ export type DigestOutcome =
 export type WeeklyIdeasOutcome =
   | 'not-due'
   | 'not-production'
-  | 'roadmap-v2-off'
   | 'already-sent'
   | { sent: number; skipped: number; failed: number };
 
@@ -113,7 +111,6 @@ export class ProductUpdateDigestService {
     private readonly redisService: RedisService,
     private readonly roadmapVoting: RoadmapVotingAnalyticsService,
     private readonly roadmapFeed: RoadmapDigestFeedService,
-    private readonly planSettings: PlanSettingsService,
     private readonly recipients: ProductUpdateRecipientsService,
   ) {}
 
@@ -123,8 +120,7 @@ export class ProductUpdateDigestService {
    * The hourly tick's weekly half: on Monday, in the digest hour, each person
    * who turned "Your ideas this week" on gets one email about the ideas they
    * filed — only if something happened to one of them. Production only, like
-   * the team digest, and never while roadmap_v2 is off (its links open the
-   * new idea page). Nobody gets it without opting in: the preference is the
+   * the team digest. Nobody gets it without opting in: the preference is the
    * only way in, and it defaults to off.
    */
   async sendWeeklyIdeasIfDue(
@@ -136,9 +132,6 @@ export class ProductUpdateDigestService {
       return 'not-due';
     }
     if (!digestAllowed) return 'not-production';
-    if (!(await this.planSettings.getRoadmapV2()).enabled) {
-      return 'roadmap-v2-off';
-    }
     const lockKey = `roadmap:weekly-ideas:${toBusinessDateString(now)}`;
     if (!(await this.redisService.acquireLock(lockKey, 20 * 60 * 60))) {
       return 'already-sent';

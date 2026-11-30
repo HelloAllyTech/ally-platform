@@ -21,7 +21,6 @@ import {
 } from 'src/product-planning/enum/product-planning.enum';
 import { PlanEventService } from 'src/product-planning/service/plan-event.service';
 import { PlanNotificationService } from 'src/product-planning/service/plan-notification.service';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { RoadmapOpportunity } from '../entity/roadmap-opportunity.entity';
 import { PlanAiService, PLANNING_PROMPTS } from './plan-ai.service';
 import { PlanSession, PlanSessionStore } from './plan-session.store';
@@ -62,7 +61,6 @@ export class PlanOutcomeService {
     private readonly agentChunks: ContextAgentChunkService,
     private readonly events: PlanEventService,
     private readonly notifications: PlanNotificationService,
-    private readonly settings: PlanSettingsService,
     @InjectRepository(PlanOutcomeReview)
     private readonly reviews: Repository<PlanOutcomeReview>,
     @InjectRepository(RoadmapOpportunity)
@@ -80,13 +78,11 @@ export class PlanOutcomeService {
    * Daily: schedule review dates for plans that just shipped, then run every
    * review that is due. Manual measures wait for the builder's observation, and
    * are reminded once per due date (US-39), not every day.
-   * Runs while the Roadmap (v2) is on (US-39), not the retired planning flag.
+   * Runs whatever the retired planning flag says (US-39).
    */
   async sweep(
     now = new Date(),
   ): Promise<{ scheduled: number; reviewed: number }> {
-    const settings = await this.settings.getRoadmapV2();
-    if (!settings.enabled) return { scheduled: 0, reviewed: 0 };
     const live = await this.store.repository
       .createQueryBuilder('s')
       .addSelect('s.plan')

@@ -246,14 +246,8 @@ export class BuilderSettings extends BaseWithoutTenantEntity {
 
   // ── Roadmap v2 (plans/roadmap-builder-merge) ─────────────────────────────
 
-  /**
-   * The `roadmap_v2` flag: one Roadmap tab for ideas and builds. Off by
-   * default, and while it is off every `/v1/roadmap/*` route answers 404 and
-   * nothing built for it changes what production does. One switch at cutover
-   * (D8), no pilot.
-   */
-  @Column({ type: 'boolean', default: false })
-  roadmapV2Enabled!: boolean;
+  // The `roadmapV2Enabled` column (migration 1983000000000) is retired: nothing reads or writes
+  // it any more, Roadmap is always on, and it is left in the table until a later migration drops it.
 
   /** The most a lead may raise their idea's ceiling to; an Owner may set any amount. */
   @Column({ type: 'numeric', precision: 10, scale: 4, default: 200 })

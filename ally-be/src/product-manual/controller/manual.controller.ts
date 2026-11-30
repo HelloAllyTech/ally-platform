@@ -21,7 +21,6 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import { roleAtLeast } from 'src/product-planning/util/roadmap-role.util';
 import {
@@ -60,7 +59,6 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @Controller({ path: 'product-manual', version: '1' })
 export class ManualController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly roles: RoadmapRoleService,
     private readonly pages: ManualPageService,
     private readonly search: ManualSearchService,
@@ -71,7 +69,6 @@ export class ManualController {
 
   /** Roadmap v2 on, and the caller holds a roadmap role (Idea or above when `write`). */
   private async gate(userId: number, write = false): Promise<void> {
-    await this.settings.assertRoadmapV2();
     const role = await this.roles.roleOf(userId);
     if (role === 'none') {
       throw new ForbiddenException('You do not have access to the Roadmap.');

@@ -306,8 +306,7 @@ export const RoadmapPolicyCard: React.FC<{ settings: RoadmapV2SettingsFields | u
 };
 
 /**
- * Roadmap → Settings (Owner, §4.1): Roadmap (strategy, goals, ranking) and Agent (the roadmap_v2
- * switch, release policy and window, held paths, limits, then Builder's own settings: autonomy,
+ * Roadmap → Settings (Owner, §4.1): Roadmap (strategy, goals, ranking) and Agent (the release policy and window, held paths, limits, then Builder's own settings: autonomy,
  * models, budgets, concurrency). The Emergency group — kill switch and Resume — comes first, and on
  * a phone it stays pinned at the top while the rest scrolls (§4.17).
  */

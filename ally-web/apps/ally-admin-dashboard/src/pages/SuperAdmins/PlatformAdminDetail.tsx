@@ -154,7 +154,7 @@ export const PlatformAdminDetail: React.FC<PlatformAdminDetailProps> = ({ admin,
   const isRestricted = (adminTenantsData?.count ?? 0) > 0;
 
   // Roadmap v2 (§3.2): one "Roadmap role" radio in place of the three toggles it writes together.
-  // Answers only for an Owner while roadmap_v2 is on; otherwise the toggles stay as they are.
+  // Answers only for an Owner; otherwise the toggles stay as they are.
   const me = useSelector((state: RootState) => state.user.user);
   // CR1: an Ally team member who creates assistants is on the internal plan; their Tokens and
   // Plan are for holders of manage_costs (ally-be checks it too).

@@ -9,7 +9,6 @@ import {
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 import { DataSource } from 'typeorm';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { WebSocketAuthMiddleware } from 'src/auth/middlewares/ws-auth.middleware';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { LoggerService } from 'src/logger/logger.service';
@@ -28,8 +27,6 @@ const BOARD_ROOM = 'roadmap:board';
 const itemRoom = (code: string) => `roadmap:item:${code}`;
 const ITEM_CODE = /^[A-Z]{1,8}-?\d{1,9}$/;
 const PRESENCE_KINDS = ['viewing', 'typing'] as const;
-/** How long the gateway trusts its last read of the roadmap_v2 flag. */
-const FLAG_TTL_MS = 30_000;
 
 /** A code as the client sent it, or null when it is not one. */
 const itemCode = (value: unknown): string | null => {
@@ -67,12 +64,9 @@ export class RoadmapGateway
 {
   private readonly logger = LoggerService.getInstance(RoadmapGateway.name);
 
-  private v2Flag: { at: number; on: boolean } | null = null;
-
   constructor(
     private readonly webSocketAuthMiddleware: WebSocketAuthMiddleware,
     private readonly notifications: RoadmapNotificationService,
-    private readonly planSettings: PlanSettingsService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -124,7 +118,7 @@ export class RoadmapGateway
   @WithExecutionContext(ExecutionContextPropagation.SUPPORTS)
   async handleJoinItem(client: any, payload: { code?: string }): Promise<void> {
     const code = itemCode(payload?.code);
-    if (!client.data?.user || !code || !(await this.roadmapV2On())) return;
+    if (!client.data?.user || !code) return;
     await client.join(itemRoom(code));
   }
 
@@ -153,7 +147,7 @@ export class RoadmapGateway
     const user = client.data?.user;
     const code = itemCode(payload?.code);
     const kind = PRESENCE_KINDS.find((k) => k === payload?.kind);
-    if (!user || !code || !kind || !(await this.roadmapV2On())) return;
+    if (!user || !code || !kind) return;
     const questionId =
       typeof payload?.questionId === 'string' && payload.questionId.length <= 64
         ? payload.questionId
@@ -168,22 +162,6 @@ export class RoadmapGateway
       ...(questionId ? { questionId } : {}),
       at: new Date().toISOString(),
     });
-  }
-
-  private async roadmapV2On(): Promise<boolean> {
-    const now = Date.now();
-    if (this.v2Flag && now - this.v2Flag.at < FLAG_TTL_MS)
-      return this.v2Flag.on;
-    let on = false;
-    try {
-      on = (await this.planSettings.getRoadmapV2()).enabled;
-    } catch (error) {
-      this.logger.warn(
-        `[ROADMAP] Could not read the roadmap_v2 flag: ${(error as Error)?.message}`,
-      );
-    }
-    this.v2Flag = { at: now, on };
-    return on;
   }
 
   /** The person's name, read once per socket. Never the username, which can be an email. */

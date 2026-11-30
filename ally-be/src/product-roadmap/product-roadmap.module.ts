@@ -102,7 +102,6 @@ import { GithubModule } from 'src/github/github.module';
 import { ReleaseModule } from 'src/release/release.module';
 import { ReleasePolicyLog } from './entity/release-policy-log.entity';
 import { RoadmapReleaseController } from './controller/roadmap-release.controller';
-import { RoadmapV2EnabledGuard } from './guard/roadmap-v2-enabled.guard';
 import { ReleasePlanService } from './service/release-plan.service';
 import { ReleasePolicyService } from './service/release-policy.service';
 import { ReleasePolicySettingsService } from './service/release-policy-settings.service';
@@ -228,7 +227,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     BugHunterApprovalsModule,
   ],
   controllers: [
-    // Roadmap v2 (plans/roadmap-builder-merge): 404 while roadmap_v2 is off.
+    // Roadmap (plans/roadmap-builder-merge).
     RoadmapItemController,
     // P3: New idea, drafts, dictation, review and the lead.
     RoadmapDraftController,
@@ -341,7 +340,6 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
       useClass: LoggingReleasePolicyOwnerNotifier,
     },
     ReleasePolicySchedulerRegistrationService,
-    RoadmapV2EnabledGuard,
     // Classifies a reported bug's repo at intake (RoadmapOpportunityService.create).
     // realtime
     RoadmapGateway,

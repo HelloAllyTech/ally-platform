@@ -104,13 +104,7 @@ describe('Product Manual controller metadata', () => {
 const user = { id: 5 } as never;
 const detail = { slug: 'a', title: 'A' };
 
-function reader(opts: { enabled?: boolean; role?: string } = {}) {
-  const settings = {
-    assertRoadmapV2: jest.fn(async () => {
-      if (opts.enabled === false) throw new NotFoundException();
-      return { enabled: true };
-    }),
-  };
+function reader(opts: { role?: string } = {}) {
   const roles = { roleOf: jest.fn(async () => opts.role ?? 'idea') };
   const pages = {
     list: jest.fn(async () => [
@@ -137,7 +131,6 @@ function reader(opts: { enabled?: boolean; role?: string } = {}) {
   const changes = { list: jest.fn(async () => []) };
   const state = { state: jest.fn(async () => ({ agentState: 'idle' })) };
   const controller = new ManualController(
-    settings as never,
     roles as never,
     pages as never,
     search as never,
@@ -145,27 +138,10 @@ function reader(opts: { enabled?: boolean; role?: string } = {}) {
     changes as never,
     state as never,
   );
-  return { controller, settings, roles, pages, search, graph, changes, state };
+  return { controller, roles, pages, search, graph, changes, state };
 }
 
 describe('ManualController', () => {
-  it('answers 404 on every route while Roadmap v2 is off, before touching any service', async () => {
-    const r = reader({ enabled: false });
-    const calls: Promise<unknown>[] = [
-      r.controller.tree(user),
-      r.controller.page('a', user),
-      r.controller.find(user, 'abc'),
-      r.controller.map(user),
-      r.controller.changeLog(user),
-      r.controller.revert('a', { revisionId: 'x' }, user),
-      r.controller.state(user),
-    ];
-    for (const call of calls)
-      await expect(call).rejects.toBeInstanceOf(NotFoundException);
-    expect(r.pages.list).not.toHaveBeenCalled();
-    expect(r.state.state).not.toHaveBeenCalled();
-  });
-
   it('answers 403 to a caller with no roadmap role', async () => {
     const r = reader({ role: 'none' });
     await expect(r.controller.tree(user)).rejects.toBeInstanceOf(
@@ -249,13 +225,7 @@ describe('ManualController', () => {
 });
 
 describe('ManualAdminController', () => {
-  function admin(enabled = true) {
-    const settings = {
-      assertRoadmapV2: jest.fn(async () => {
-        if (!enabled) throw new NotFoundException();
-        return { enabled: true };
-      }),
-    };
+  function admin() {
     const manualSettings = {
       get: jest.fn(async () => ({ enabled: false, monthlyBudgetUsd: 100 })),
       update: jest.fn(async () => ({ enabled: true, monthlyBudgetUsd: 150 })),
@@ -275,7 +245,6 @@ describe('ManualAdminController', () => {
     };
     const pages = { markAllReleased: jest.fn(async () => 4) };
     const controller = new ManualAdminController(
-      settings as never,
       manualSettings as never,
       state as never,
       proposals as never,
@@ -284,7 +253,6 @@ describe('ManualAdminController', () => {
     );
     return {
       controller,
-      settings,
       manualSettings,
       state,
       proposals,
@@ -292,21 +260,6 @@ describe('ManualAdminController', () => {
       pages,
     };
   }
-
-  it('answers 404 on every route while Roadmap v2 is off', async () => {
-    const a = admin(false);
-    const calls: Promise<unknown>[] = [
-      a.controller.getSettings(),
-      a.controller.updateSettings({}, user),
-      a.controller.runs(),
-      a.controller.listProposals(),
-      a.controller.dismiss('id'),
-      a.controller.importPages({ pages: [] }, user),
-      a.controller.markReleased(),
-    ];
-    for (const call of calls)
-      await expect(call).rejects.toBeInstanceOf(NotFoundException);
-  });
 
   it('patches settings as the caller', async () => {
     const a = admin();

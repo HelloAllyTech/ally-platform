@@ -81,7 +81,7 @@ const toggles = [
 // The organizations the opened admin is restricted to; none = unrestricted.
 let adminTenantCount = 0;
 
-// Roadmap v2's role radio (§3.2): answered only for an Owner while roadmap_v2 is on.
+// Roadmap v2's role radio (§3.2): answered only for an Owner.
 const mockSetRoadmapRole = vi.fn();
 let roadmapRoleEntry: Record<string, unknown> | undefined;
 let roadmapRoleList: { users: Record<string, unknown>[] } | undefined;
@@ -349,7 +349,7 @@ describe("SuperAdmins", () => {
     expect(mockAddOwner).toHaveBeenCalledWith(1);
   });
 
-  describe("Roadmap role radio (roadmap_v2 on, caller is an Owner)", () => {
+  describe("Roadmap role radio (caller is an Owner)", () => {
     it("is absent while the role route doesn't answer, and the three toggles stay", () => {
       withToggles(roadmapToggles);
       render(<SuperAdmins />);

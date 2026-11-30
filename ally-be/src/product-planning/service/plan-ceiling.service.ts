@@ -75,10 +75,8 @@ export class PlanCeilingReachedException extends ConflictException {
  * covering interview, design and build). Rev 5.2 checked it only on idea
  * turns; this is the check the other doors call.
  *
- * Applies to `kind='plan'` sessions only, and only while `roadmap_v2` is on:
- * with the flag off every method here is a no-op, so no turn, run or review
- * that runs today can be refused by it. A Builder session that is not a plan
- * keeps its own `budgetUsd` exactly as before.
+ * Applies to `kind='plan'` sessions only. A Builder session that is not a
+ * plan keeps its own `budgetUsd` exactly as before.
  *
  * Spend is the plan's ledger (copilot, interviewer, specialists, priced as
  * they happen) plus the session's runner spend (`totalCostUsd`: design and
@@ -106,23 +104,6 @@ export class PlanCeilingService {
     return Number.isFinite(value) && value > 0 && raised !== null
       ? { ceilingUsd: value, raised: true }
       : { ceilingUsd: settingsCeilingUsd, raised: false };
-  }
-
-  /**
-   * Whether the flag is on. A failure to read it counts as off: an
-   * unreadable settings row must not start refusing turns that run today.
-   */
-  private async flagOn(): Promise<boolean> {
-    try {
-      return (await this.settings.getRoadmapV2()).enabled;
-    } catch (error) {
-      this.logger.warn(
-        `Roadmap v2 flag unreadable, treating as off: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-      return false;
-    }
   }
 
   private async session(sessionId: string): Promise<SessionRow | null> {
@@ -162,29 +143,28 @@ export class PlanCeilingService {
 
   /**
    * The check before any spend. Read before the work, never mid-call: work
-   * that started under the ceiling finishes. No-op with the flag off or for a
-   * session that is not a plan.
+   * that started under the ceiling finishes. No-op for a session that is not
+   * a plan.
    */
   async assertWithinCeiling(
     sessionId: string | null | undefined,
     point: PlanSpendPoint,
   ): Promise<void> {
-    if (!sessionId || !(await this.flagOn())) return;
+    if (!sessionId) return;
     const state = await this.state(sessionId);
     if (state?.exceeded) throw new PlanCeilingReachedException(point, state);
   }
 
   /**
    * The same check where refusing is not possible (the runner reporting a
-   * finished phase): answers the state instead of throwing. Null with the
-   * flag off or for a non-plan session. Never throws.
+   * finished phase): answers the state instead of throwing. Null for a
+   * non-plan session. Never throws.
    */
   async checkAt(
     sessionId: string,
     point: PlanSpendPoint,
   ): Promise<PlanCeilingState | null> {
     try {
-      if (!(await this.flagOn())) return null;
       const state = await this.state(sessionId);
       if (state?.exceeded) {
         this.logger.info(
@@ -208,7 +188,7 @@ export class PlanCeilingService {
     userId: number,
     ceilingUsd: number,
   ): Promise<PlanCeilingState> {
-    const settings = await this.settings.assertRoadmapV2();
+    const settings = await this.settings.getRoadmapV2();
     if (!Number.isFinite(ceilingUsd) || ceilingUsd <= 0) {
       throw new BadRequestException('Give the new ceiling in US dollars.');
     }

@@ -9483,7 +9483,7 @@ export const en = {
    */
   /**
    * Roadmap v2 P4 (plans/roadmap-builder-merge §4.1, §4.5b, §4.14, §4.15, §4.17, §4.18): the Agent
-   * and Settings tabs, Build ▾ and the build brief, Release, the Roadmap role radio, switch day and
+   * and Settings tabs, Build ▾ and the build brief, Release, the Roadmap role radio and
    * the earned moments. Words follow the §4.9 list.
    */
   // Roadmap flow fixes, hand over to release (US-29, US-35, US-39).
@@ -9521,11 +9521,6 @@ export const en = {
     outcomeFailed: "Couldn't record the outcome.",
   },
   roadmapV2Tools: {
-    /** What the Roadmap pages show while the server's roadmap_v2 flag is off (US-44). */
-    off: {
-      title: "The Roadmap is switched off",
-      body: "Nothing is lost: every idea, draft and setting is kept and comes back when it is switched on again. There is no switch in the app. Ask the platform team to turn it on.",
-    },
     tabs: {
       queue: "Queue",
       agent: "Builder agent",

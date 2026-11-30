@@ -64,7 +64,6 @@ describe('RoadmapIdeaBuildGateService (US-33)', () => {
   const build = (
     row: Record<string, unknown> | null,
     detail: Record<string, unknown> = {},
-    roadmapOn = true,
   ) => {
     const dataSource = { query: jest.fn(async () => (row ? [row] : [])) };
     const reader = {
@@ -76,13 +75,9 @@ describe('RoadmapIdeaBuildGateService (US-33)', () => {
         ...detail,
       })),
     };
-    const settings = {
-      getRoadmapV2: jest.fn(async () => ({ enabled: roadmapOn })),
-    };
     const service = new RoadmapIdeaBuildGateService(
       dataSource as never,
       reader as never,
-      settings as never,
     );
     service.onModuleInit();
     return { service, reader };
@@ -109,16 +104,12 @@ describe('RoadmapIdeaBuildGateService (US-33)', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('leaves sessions no idea points at, and the Roadmap switched off, to Builder', async () => {
+  it('leaves sessions no idea points at to Builder', async () => {
     const none = build(null);
     await expect(
       none.service.assertCanStartBuild('s-1', 5),
     ).resolves.toBeUndefined();
-    const off = build(live, {}, false);
-    await expect(
-      off.service.assertCanStartBuild('s-1', 5),
-    ).resolves.toBeUndefined();
-    expect(off.reader.detail).not.toHaveBeenCalled();
+    expect(none.reader.detail).not.toHaveBeenCalled();
   });
 
   it('stops automatic work on a declined, closed or archived idea, and only those', async () => {
