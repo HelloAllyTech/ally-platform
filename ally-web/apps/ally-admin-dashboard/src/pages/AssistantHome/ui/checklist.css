@@ -1,5 +1,5 @@
 /* UX2 (§2): the home's checklist. Admin skin tokens (`.ally-v2`). */
-.ally-check {
+.ally-checklist {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -51,7 +51,7 @@
   margin: 0;
   padding: 0;
 }
-.ally-check .ally-check__item {
+.ally-checklist .ally-check__item {
   width: 100%;
   height: auto;
   min-height: 40px;
@@ -69,10 +69,10 @@
   white-space: normal;
   font-size: 15px;
 }
-.ally-check .ally-check__item:hover {
+.ally-checklist .ally-check__item:hover {
   background: var(--ally-surface);
 }
-.ally-check .ally-check__item[data-next] {
+.ally-checklist .ally-check__item[data-next] {
   background: var(--ally-surface);
   border-left-color: var(--ally-accent);
 }
@@ -131,13 +131,13 @@
 .ally-check__item[data-state="failed"] .ally-check__line {
   color: var(--ally-danger);
 }
-.ally-check .ally-check__toggle {
+.ally-checklist .ally-check__toggle {
   height: auto;
   padding: 2px 4px;
   margin-left: auto;
   font-size: 14px;
 }
-.ally-check--ready {
+.ally-checklist--ready {
   flex-direction: row;
   align-items: center;
   gap: 10px;
@@ -220,7 +220,7 @@
 .ally-check__stage-title {
   gap: 8px;
 }
-.ally-check .ally-check__item {
+.ally-checklist .ally-check__item {
   margin: 0;
   justify-items: start;
   justify-content: start;
