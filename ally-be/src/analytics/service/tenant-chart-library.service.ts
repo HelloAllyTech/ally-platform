@@ -1,3 +1,4 @@
+import { basisFor } from '../constants/tenant-chart-basis.constants';
 import {
   BadRequestException,
   ForbiddenException,
@@ -521,6 +522,7 @@ export class TenantChartLibraryService {
         filters: filtersOf(this.supportedScopes(entry)),
         state: availability.state,
         reason: availability.reason,
+        basis: basisFor(entry.id, entry.needs.length > 0),
       };
     });
     return {

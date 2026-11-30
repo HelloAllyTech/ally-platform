@@ -64,6 +64,16 @@ export interface StatisticsChartEntry {
   state: StatisticsChartState;
   /** Why the chart is sparse or unavailable; null when available. */
   reason: string | null;
+  /** How the chart is counted. Absent from a backend older than the explanations. */
+  basis?: StatisticsChartBasis;
+}
+
+/** How a chart is counted: keys into the locale files under `statisticsLibrary.basis` and `.glossary`. */
+export interface StatisticsChartBasis {
+  counts: string;
+  period: "selected" | "last90" | "allTime" | "today";
+  /** The defined words the chart relies on, each with an entry in the glossary. */
+  terms: string[];
 }
 
 /** The tabs of the page that show charts. */
