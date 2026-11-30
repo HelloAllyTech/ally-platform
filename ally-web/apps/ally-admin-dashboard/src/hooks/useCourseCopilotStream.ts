@@ -463,6 +463,13 @@ export const useCourseCopilotStream = ({
           if (receipt && id) patchMessage(id, { receipt, toolNotes: undefined });
           break;
         }
+        case "suggested_actions": {
+          // Ready replies for the next step, shown as chips under this reply, as on a reload.
+          const actions = Array.isArray(event.data?.actions) ? event.data.actions : [];
+          const id = currentAssistantIdRef.current;
+          if (id && actions.length) patchMessage(id, { suggestedActions: actions });
+          break;
+        }
         case "error": {
           flushTokens();
           sawErrorRef.current = true;

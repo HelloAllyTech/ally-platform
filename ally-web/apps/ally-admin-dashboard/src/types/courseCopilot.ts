@@ -554,6 +554,8 @@ export type CourseCopilotStreamEvent =
   | { type: "build_started"; data: { jobCount: number; estimateUsd?: number } }
   /** Once per turn, just before `done`. */
   | { type: "receipt"; data: AgentTurnReceipt }
+  /** Ready replies when the turn left the trainer no card to answer. */
+  | { type: "suggested_actions"; data: { actions: CourseCopilotSuggestedAction[] } }
   | { type: "error"; data: { code: string; message: string } }
   | { type: "done"; data: CourseCopilotDoneEvent }
   | { type: "ping"; data: { at: number } };
