@@ -336,6 +336,17 @@ export interface CoursePilotStageAgent {
   role: string;
   state: "ran" | "running" | "off" | "not_run";
   detail?: string;
+  /** The model(s) this helper actually called in the session, e.g. "gpt-5-mini". */
+  model?: string;
+}
+
+/** One helper's model calls in the session, from the usage log. */
+export interface CoursePilotModelUse {
+  agent: string;
+  provider: string;
+  model: string;
+  calls: number;
+  costUsd: number;
 }
 
 export interface CoursePilotStageRow {
@@ -365,6 +376,7 @@ export interface CoursePilotStagesReport {
   staged: boolean;
   sessionStatus: CourseCopilotSessionStatus;
   stages: CoursePilotStageRow[];
+  models?: CoursePilotModelUse[];
 }
 
 export interface CourseCopilotBudget {
