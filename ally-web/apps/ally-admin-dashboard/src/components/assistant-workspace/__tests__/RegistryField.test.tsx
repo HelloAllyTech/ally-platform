@@ -37,6 +37,32 @@ describe("RegistryField (book plan P6)", () => {
     expect(await screen.findByText("Saved")).toBeTruthy();
   });
 
+  it("shows a setting whose hint lists its values as a dropdown, never a native select, and saves the pick", async () => {
+    const save = vi.fn(async () => saved("v2"));
+    const field = { ...tone("friendly", "v1"), hint: "warm | professional | friendly | formal" };
+    const { container } = render(<RegistryField field={field} disabledReason={null} save={save} />);
+    expect(container.querySelector("select")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tone: friendly" }));
+    expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
+      "warm",
+      "professional",
+      "friendly",
+      "formal",
+    ]);
+    fireEvent.click(screen.getByRole("option", { name: "formal" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("formal", "v1", false));
+  });
+
+  it("keeps an older saved value that is not in the list visible until one is picked", () => {
+    const field = {
+      ...tone("warm and plain", "v1"),
+      hint: "warm | professional | friendly | formal",
+    };
+    render(<RegistryField field={field} disabledReason={null} save={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Tone: warm and plain" })).toBeTruthy();
+  });
+
   it("takes a copilot change at once when you are not typing, and says so", () => {
     const { rerender } = render(
       <RegistryField field={tone("warm", "v1")} disabledReason={null} save={vi.fn()} />,

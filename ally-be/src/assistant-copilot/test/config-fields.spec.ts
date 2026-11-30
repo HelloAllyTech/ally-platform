@@ -6,6 +6,7 @@ import {
   isStagedField,
   needsConfirm,
 } from '../config/config-fields';
+import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { EDITABLE_FIELDS } from '../../bot-draft/working-copy/staged-fields';
 import { HOME_FIELDS } from '../../bot-draft/home/home-fields';
 
@@ -33,6 +34,12 @@ describe('config registry fields', () => {
       ),
     );
     expect(EDITABLE_FIELDS.filter((f) => !covered.has(f))).toEqual([]);
+  });
+
+  it('hints exactly the tones a draft accepts, so the copilot and the form offer only those', () => {
+    expect(configField('tone')?.hint).toBe(BOT_DRAFT_TONES.join(' | '));
+    // The workspace form turns a `a | b | c` hint into a dropdown.
+    expect(configField('tone')?.hint).toContain(' | ');
   });
 
   it('never lets the copilot press Go live', () => {

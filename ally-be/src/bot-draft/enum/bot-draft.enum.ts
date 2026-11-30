@@ -1,3 +1,15 @@
+/**
+ * The tones a draft can have. The draft's validation, the copilot's field hint and the workspace
+ * form's dropdown all read this list, so they cannot drift apart.
+ */
+export const BOT_DRAFT_TONES = [
+  'warm',
+  'professional',
+  'friendly',
+  'formal',
+] as const;
+export type BotDraftTone = (typeof BOT_DRAFT_TONES)[number];
+
 /** Where a draft is in its life. */
 export enum BotDraftStatus {
   ACTIVE = 'active',

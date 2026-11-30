@@ -1,4 +1,4 @@
-import { SafetyPackId } from '../enum/bot-draft.enum';
+import { BotDraftTone, SafetyPackId } from '../enum/bot-draft.enum';
 
 /**
  * Ally template chatbots (stage 3): finished starting points with real knowledge, owned by Ally and
@@ -36,7 +36,7 @@ export interface LibraryTemplate {
   persona: {
     /** `{name}` is the organisation's name. */
     greeting: string;
-    tone: 'warm' | 'professional' | 'friendly' | 'formal';
+    tone: BotDraftTone;
     instructions: string;
   };
   /** The owner's own rules, on top of the safety pack. */

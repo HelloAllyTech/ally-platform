@@ -25,7 +25,13 @@ import {
   PrechatFieldDto,
 } from '../../chatbot/dto/bot-page.dto';
 import { BOT_PAGE_BOUNDS } from '../../chatbot/type/bot-page.type';
-import { DesignId, PurposeId, SafetyPackId } from '../enum/bot-draft.enum';
+import {
+  BOT_DRAFT_TONES,
+  BotDraftTone,
+  DesignId,
+  PurposeId,
+  SafetyPackId,
+} from '../enum/bot-draft.enum';
 
 export class BotDraftAccessDto {
   @IsIn(['public', 'organisation', 'invite'])
@@ -60,8 +66,8 @@ export class BotDraftDto {
   @MaxLength(4000)
   instructions!: string;
 
-  @IsIn(['warm', 'professional', 'friendly', 'formal'])
-  tone!: 'warm' | 'professional' | 'friendly' | 'formal';
+  @IsIn([...BOT_DRAFT_TONES])
+  tone!: BotDraftTone;
 
   @IsArray()
   @ArrayMinSize(1)
