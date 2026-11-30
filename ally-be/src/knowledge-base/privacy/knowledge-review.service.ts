@@ -177,6 +177,19 @@ export class KnowledgeReviewService {
 
   /** Names, by a model. Empty when no model is wired or the call fails. */
   private async scanNames(text: string): Promise<PiiFinding[]> {
+    const names = await this.findNames(text);
+    return names.length
+      ? [{ kind: 'name', sample: maskValue(names[0]), count: names.length }]
+      : [];
+  }
+
+  /**
+   * The names of private individuals in a text, by the names scan. Empty when no model is wired
+   * or the call fails. Also used by the assistant book's chaptering (D5, K11) to mask names before
+   * the chaptering model reads the text and to refuse a title that carries one; the values never
+   * leave this process.
+   */
+  async findNames(text: string): Promise<string[]> {
     if (!this.llm || !text.trim()) return [];
     try {
       const result = await this.llm.complete({
@@ -196,16 +209,13 @@ export class KnowledgeReviewService {
       const parsed = JSON.parse(result.text || '{}') as { names?: unknown };
       // TF1 round 2, N-3: a person named in their public role ("the centre manager, Ms.
       // Kavita Meena") is the organisation's contact, not a private individual.
-      const names = Array.isArray(parsed.names)
+      return Array.isArray(parsed.names)
         ? parsed.names.filter(
             (n): n is string =>
               typeof n === 'string' &&
               n.trim().length > 2 &&
               !inPublicRole(text, n),
           )
-        : [];
-      return names.length
-        ? [{ kind: 'name', sample: maskValue(names[0]), count: names.length }]
         : [];
     } catch (error) {
       this.logger.warn(

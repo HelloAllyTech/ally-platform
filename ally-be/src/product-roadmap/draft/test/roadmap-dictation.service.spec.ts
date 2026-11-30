@@ -82,14 +82,21 @@ describe('RoadmapDictationService', () => {
     expect(deps.transcription.transcribe).not.toHaveBeenCalled();
   });
 
-  it("refuses at the draft's $1 idea cap; typing still works", async () => {
+  it("is not held back by the interview's budget: a spent draft can still dictate (US-06)", async () => {
     const { service, deps } = build({ spent: 1.0 });
-    const error = await service
-      .dictate(7, { audio: audio(), durationMs: 5_000, code: 'OPP-0900' })
-      .catch((e) => e);
-    expect(error.getStatus()).toBe(409);
-    expect(error.getResponse()).toMatchObject({ code: 'idea_cap_reached' });
-    expect(deps.transcription.transcribe).not.toHaveBeenCalled();
+    const result = await service.dictate(7, {
+      audio: audio(),
+      durationMs: 5_000,
+      code: 'OPP-0900',
+    });
+    expect(result.text).toBeTruthy();
+    expect(deps.spend.checkCeiling).not.toHaveBeenCalled();
+    // Only the plan's overall ceiling can stop it, and it is still written to the ledger.
+    expect(deps.ceiling.assertWithinCeiling).toHaveBeenCalledWith(
+      'draft-session',
+      'dictation',
+    );
+    expect(deps.spend.record).toHaveBeenCalledTimes(1);
   });
 
   it("on a shared idea, checks the caller can write there and the idea's ceiling", async () => {

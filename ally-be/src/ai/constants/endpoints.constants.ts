@@ -60,6 +60,12 @@ export const ENDPOINTS = {
   // repeat the name in `confirm`.
   KNOWLEDGE_CHUNK_RETIRED_COLLECTION:
     'api/v1/knowledge-chunks/retired-collection',
+  // Assistant book (P2). One chunk by id (the id is appended), a document's state (`/{id}/state`
+  // appended to the `.../document` path above), and the owner's search: scoped to the
+  // assistant's document ids, live chunks only, metered (it embeds the query).
+  KNOWLEDGE_CHUNK_ONE: 'api/v1/knowledge-chunks',
+  KNOWLEDGE_CHUNK_SET_STATE: 'api/v1/knowledge-chunks/document',
+  KNOWLEDGE_CHUNK_SEARCH: 'api/v1/knowledge-chunks/search',
   // Context Library (docs/context-library/PLAN.md). One Weaviate collection per Context
   // Library collection and index version (`Ctx<Collection>_v{N}`), named in a `collection`
   // query parameter that ally-ai validates against that pattern. Postgres `cl_chunks` is the

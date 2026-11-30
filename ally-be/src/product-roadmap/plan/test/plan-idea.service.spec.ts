@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { BuilderSessionVisibility } from 'src/builder/enum/builder.enum';
 import { PlanStage } from 'src/product-planning/enum/product-planning.enum';
-import { IDEA_WRAP_UP_REPLY, PlanIdeaService } from '../plan-idea.service';
+import { PlanIdeaService } from '../plan-idea.service';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -81,19 +81,13 @@ function build(over: Record<string, any> = {}) {
   const service = new PlanIdeaService(
     deps.store,
     deps.view,
-    deps.stage,
     deps.builderSessions,
     deps.messages,
-    deps.copilot,
-    deps.opportunityService,
-    deps.roadmapBuilder,
     deps.access,
     deps.settings,
-    deps.spend,
     deps.events,
     deps.notifications,
     deps.dataSource,
-    deps.opportunities,
   );
   return { service, deps, plan };
 }
@@ -118,125 +112,6 @@ describe('PlanIdeaService', () => {
     expect(deps.events.record).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'parked' }),
     );
-  });
-
-  it('runs a copilot turn on the session and holds its verdict server-side', async () => {
-    const { service, deps } = build();
-    await service.turn('p1', 7, 'It is about learners');
-    expect(deps.copilot.takeTurn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        messages: [{ role: 'admin', content: 'my idea' }],
-      }),
-      7,
-    );
-    expect(deps.store.patchPlan).toHaveBeenCalledWith(
-      'p1',
-      expect.objectContaining({
-        idea: expect.objectContaining({
-          gates: [{ id: 'who_it_affects', met: false, note: '' }],
-        }),
-      }),
-    );
-  });
-
-  it('wraps up instead of calling the model once the idea share is spent', async () => {
-    const { service, deps } = build({
-      deps: {
-        spend: {
-          checkCeiling: jest.fn(async () => ({ state: 'wrap_up' })),
-          record: jest.fn(),
-        },
-      },
-    });
-    await service.turn('p1', 7, 'more');
-    expect(deps.copilot.takeTurn).not.toHaveBeenCalled();
-    expect(deps.messages.appendMessage).toHaveBeenLastCalledWith(
-      'p1',
-      expect.objectContaining({ content: IDEA_WRAP_UP_REPLY }),
-    );
-  });
-
-  it('refuses a turn past the plan ceiling before writing anything (Roadmap v2)', async () => {
-    const { service, deps } = build();
-    const assertWithinCeiling = jest
-      .fn()
-      .mockRejectedValue(new Error('This idea has spent $100.00'));
-    (service as any).ceiling = { assertWithinCeiling };
-
-    await expect(service.turn('p1', 7, 'more')).rejects.toThrow(/has spent/);
-    expect(assertWithinCeiling).toHaveBeenCalledWith('p1', 'copilot_turn');
-    expect(deps.messages.appendMessage).not.toHaveBeenCalled();
-    expect(deps.copilot.takeTurn).not.toHaveBeenCalled();
-  });
-
-  it('refuses to file until every criterion is met, naming what is missing', async () => {
-    const { service } = build({
-      plan: {
-        plan: { idea: { gates: [{ id: 'outcome', met: false }], draft: null } },
-      },
-    });
-    await expect(service.file('p1', 7)).rejects.toThrow(/outcome/);
-  });
-
-  it('files once: creates the opportunity, links it, shares the session and hands off', async () => {
-    const { service, deps } = build({
-      plan: {
-        plan: {
-          idea: {
-            gates: [{ id: 'a', met: true }],
-            draft: {
-              description: 'Help learners return',
-              productGoal: 'Engagement',
-              effort: 'm',
-            },
-            readinessToken: 'tok',
-            brief: { b: 1 },
-          },
-        },
-      },
-    });
-    await service.file('p1', 7);
-    expect(deps.opportunityService.create).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({
-        description: 'Help learners return',
-        readinessToken: 'tok',
-        productGoal: 'Engagement',
-      }),
-      { canManage: false, enforceReadiness: true },
-    );
-    expect(deps.opportunities.update).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'opp1' }),
-      { builderSessionId: 'p1' },
-    );
-    expect(deps.store.update).toHaveBeenCalledWith(
-      'p1',
-      expect.objectContaining({ visibility: 'shared' }),
-    );
-    expect(deps.builderSessions.attachHandoffContext).toHaveBeenCalledWith(
-      'p1',
-      'handoff',
-    );
-    expect(deps.events.record).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'filed' }),
-    );
-  });
-
-  it('a second click while filing is in flight files nothing', async () => {
-    const { service, deps } = build({
-      plan: {
-        plan: {
-          idea: {
-            gates: [{ id: 'a', met: true }],
-            draft: { description: 'x', productGoal: 'g', effort: null },
-            readinessToken: 'tok',
-          },
-        },
-      },
-      deps: { dataSource: { query: jest.fn(async () => []) } },
-    });
-    await service.file('p1', 7);
-    expect(deps.opportunityService.create).not.toHaveBeenCalled();
   });
 
   it('archives a quiet draft at 30 days and warns 7 days before', async () => {

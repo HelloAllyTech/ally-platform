@@ -14,6 +14,7 @@ import { LeadPicker } from "./LeadPicker";
 import { TriageReviewMode } from "./TriageReviewMode";
 import { todoNextStep, workingDaysSince } from "./triageUtils";
 import { triageExit, undoLastReview, useReviewActions } from "./useReviewActions";
+import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
 import { IdeaView } from "../components/IdeaView";
 import { RoadmapBreakpoint, hasReadingPane } from "../hooks/useRoadmapBreakpoint";
@@ -135,7 +136,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
       const toClose = list.filter(r => todoNextStep(r) === "closePlan");
       for (const r of toPlan) {
         markLeaving([r.code], "assign");
-        if (!(await actions.startPlanning(r.code))) unmark([r.code]);
+        if (!(await actions.startPlanning(r.code, r))) unmark([r.code]);
       }
       if (toAssign.length) setLeadFor(toAssign);
       else if (toClose.length) {
@@ -402,7 +403,7 @@ const TriageRow: React.FC<{
                 </span>
               )}
               <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
-                {row.code}
+                {displayCode(row.code)}
               </span>
               {stageLabel && (
                 <span className="shrink-0 rounded-sm bg-neutral-100 px-1.5 text-xs text-typography-secondary">

@@ -1,3 +1,4 @@
+import { normaliseOpportunityCode } from '../util/item-release.util';
 import {
   ForbiddenException,
   Injectable,
@@ -55,7 +56,13 @@ export class RoadmapSweepService {
   async keep(userId: number, codes: string[]): Promise<{ kept: number }> {
     await this.assertOwner(userId);
     const clean = [
-      ...new Set(codes.map((c) => String(c).trim().toUpperCase())),
+      ...new Set(
+        codes.map(
+          (c) =>
+            normaliseOpportunityCode(String(c)) ??
+            String(c).trim().toUpperCase(),
+        ),
+      ),
     ].filter(Boolean);
     if (!clean.length) {
       throw new UnprocessableEntityException('Name at least one idea to keep.');
@@ -129,7 +136,9 @@ export class RoadmapSweepService {
 
   private async assertOwner(userId: number): Promise<void> {
     if (!globalCapabilities(await this.roles.roleOf(userId)).review) {
-      throw new ForbiddenException('Only an Owner can sweep To do.');
+      throw new ForbiddenException(
+        'Only an Owner can sweep ideas before building.',
+      );
     }
   }
 }

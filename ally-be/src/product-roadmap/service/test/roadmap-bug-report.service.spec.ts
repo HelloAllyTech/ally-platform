@@ -54,8 +54,10 @@ describe('RoadmapOpportunityService.createBugReport', () => {
 
     // Bug Hunter's queue: a filed bug enters it (BugHunterBoardService.enqueueReported)
     const bugHunterV2 = {
-      enqueueReported: jest.fn().mockResolvedValue(undefined),
+      enqueueReported: jest.fn().mockResolvedValue(true),
     };
+    // Marks a bug as queued so the hourly retry leaves it alone (US-12).
+    const bugIntake = { markQueued: jest.fn().mockResolvedValue(undefined) };
     // Repo classification is best-effort and unrelated to most of what these
     // tests assert — "unclassified" keeps the created finding's repo null.
     const repoClassifier = {
@@ -101,6 +103,7 @@ describe('RoadmapOpportunityService.createBugReport', () => {
       { suggestTitle: jest.fn().mockResolvedValue('A title') } as never, // roadmapAi
       bugHunterV2 as never,
       repoClassifier as never,
+      bugIntake as never,
     );
 
     return {
@@ -108,6 +111,7 @@ describe('RoadmapOpportunityService.createBugReport', () => {
       opportunityRepository,
       bugHunterV2,
       repoClassifier,
+      bugIntake,
     };
   };
 
@@ -124,6 +128,28 @@ describe('RoadmapOpportunityService.createBugReport', () => {
     expect(bugHunterV2.enqueueReported).toHaveBeenCalledWith(
       expect.objectContaining({ repo: 'ally-web' }),
     );
+  });
+
+  it('queues the report with its reporter, marks it queued, and tells the reporter the truth (US-12)', async () => {
+    const { service, bugHunterV2, bugIntake } = build(false);
+    const result = await service.createBugReport(7, 'tenant-a', {
+      description: 'Vote button saved 0 votes silently',
+    });
+    expect(bugHunterV2.enqueueReported).toHaveBeenCalledWith(
+      expect.objectContaining({ reporterUserId: 7 }),
+    );
+    expect(bugIntake.markQueued).toHaveBeenCalledWith('opp-1');
+    expect(result.queued).toBe(true);
+  });
+
+  it('a failed queue insert is not marked queued, so the sweep retries it, and the reporter is told it is saved', async () => {
+    const { service, bugHunterV2, bugIntake } = build(false);
+    bugHunterV2.enqueueReported.mockResolvedValue(false);
+    const result = await service.createBugReport(7, 'tenant-a', {
+      description: 'Vote button saved 0 votes silently',
+    });
+    expect(bugIntake.markQueued).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ id: 'opp-1', queued: false });
   });
 
   it('badges a report from somebody internal as staff', async () => {

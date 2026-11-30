@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  GoneException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -24,11 +25,9 @@ import { DebriefPmConversationService } from '../service/debrief-pm-conversation
 import { DebriefPmAgentService } from '../service/debrief-pm-agent.service';
 import { DebriefPmAgentRunService } from '../service/debrief-pm-agent-run.service';
 import { DebriefPmReportsService } from '../service/debrief-pm-reports.service';
-import { DebriefBuilderRequesterService } from '../service/debrief-builder-requester.service';
 import {
   ReasonDto,
   ApproveIdeaDto,
-  BuilderAnswerDto,
   QuestionDto,
   PmConversationDto,
   StartStepDto,
@@ -53,7 +52,6 @@ export class DebriefConsolePmAgentController {
     private readonly view: DebriefConsoleViewService,
     private readonly releaseHistory: DebriefReleasesService,
     private readonly pmReports: DebriefPmReportsService,
-    private readonly builderRequester: DebriefBuilderRequesterService,
     private readonly conversation: DebriefPmConversationService,
   ) {}
 
@@ -170,7 +168,7 @@ export class DebriefConsolePmAgentController {
   @DebriefAct('pmAgent')
   @ApiOperation({
     summary:
-      'Approve an idea: route A starts its canary or promotes it; B opens a Builder session; C files a bug for Bug Hunter; D marks the question answered',
+      'Approve an idea: route A starts its canary or promotes it; B (Builder or Owner role) files it on the Roadmap as an idea in review, after a duplicate check; C (Builder or Owner role) files a bug for Bug Hunter; D marks the question answered',
   })
   async approve(
     @Param('id', ParseUUIDPipe) id: string,
@@ -182,41 +180,37 @@ export class DebriefConsolePmAgentController {
     if (idea.change?.budgetOnly) {
       await requireOwnerFor(this.view, req.user.id, { budgets: true });
     }
-    return this.pmAgent.approve(id, req.user.id, body?.reason, {
-      answerer: body?.answerer,
-    });
+    // `body.answerer` (a Builder interview option) is accepted and ignored: a hand-off no
+    // longer opens a Builder session.
+    return this.pmAgent.approve(id, req.user.id, body?.reason);
   }
 
+  /**
+   * US-58: the idea card's Builder progress view and answer box were never wired in, and
+   * hand-offs now go through Roadmap review (US-56). Both routes stay registered and answer 410,
+   * so anything still calling them gets a plain answer instead of a 404.
+   */
   @Get('pm-agent/ideas/:id/builder')
   @DebriefAct('pmAgent')
   @ApiOperation({
     summary:
-      'Where an idea handed to Builder stands: stage (interviewing, building, PR open, merged, closed), the question waiting for a person, the Debrief PM agent answers, pull requests',
+      'Retired (US-58): hand-offs go through Roadmap review. Always 410 Gone.',
   })
-  builderProgress(@Param('id', ParseUUIDPipe) id: string) {
-    return this.builderRequester.progress(id);
+  builderProgress(): never {
+    throw new GoneException(
+      'Hand-offs now go to the Roadmap for review. Follow the idea there.',
+    );
   }
 
   @Post('pm-agent/ideas/:id/builder/answer')
   @DebriefAct('pmAgent')
   @ApiOperation({
     summary:
-      "Answer Builder's waiting question from the idea card, as the person (the same answer the Builder feed sends)",
+      'Retired (US-58): hand-offs go through Roadmap review. Always 410 Gone.',
   })
-  answerBuilder(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthedRequest,
-    @Body() body: BuilderAnswerDto,
-  ) {
-    return this.builderRequester.answerAsPerson(
-      id,
-      req.user.id,
-      body.questionId,
-      {
-        selectedOptionIds: body.selectedOptionIds,
-        customValues: body.customValues,
-        message: body.message ?? body.text,
-      },
+  answerBuilder(): never {
+    throw new GoneException(
+      'Hand-offs now go to the Roadmap for review. Answer questions on the idea there.',
     );
   }
 

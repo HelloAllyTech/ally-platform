@@ -81,12 +81,15 @@ import {
   runValidatedTurn,
 } from 'src/llm-agent/runtime/validated-turn.runner';
 import {
-  agentReceiptIsEmpty,
   buildAgentTurnReceipt,
   joinCallsToResults,
-  renderAgentReceiptLine,
-  storedAgentReceipt,
+  refusedToolCalls,
 } from 'src/llm-agent/runtime/agent-turn-receipt.util';
+import {
+  renderTurnsForSummary,
+  replayAgentHistory,
+} from 'src/llm-agent/runtime/agent-history.util';
+import { renderAgentAnswer } from 'src/llm-agent/runtime/agent-question.util';
 import { renderTurnProtocol } from 'src/llm-agent/runtime/agent-turn-tools.util';
 import { userWordsToApply } from 'src/llm-agent/runtime/agent-turn-words.util';
 import {
@@ -132,9 +135,6 @@ const TRUNCATION_ERROR =
 const NO_REPLY_ERROR =
   'That turn ended without a reply. What it read and changed is listed under this ' +
   'message — send your message again to carry on.';
-
-/** Room the summarised turns' receipts get in the replayed history. */
-const EARLIER_RECEIPTS_MAX_CHARS = 6_000;
 
 /**
  * One line per cause, because the actions differ: a quota needs an
@@ -555,6 +555,22 @@ export class CourseCopilotOrchestratorService {
             ?.result?.planning ?? null,
       });
 
+    // The stage this turn is in, kept on its row for the Stages tab (null when stages are off).
+    const turnStage = (): string | null => {
+      if (stageBefore === null) return null;
+      const { session } = context;
+      if (coursePilotStaged(session, context.stages)) {
+        return coursePilotPosition(session).stage.id;
+      }
+      return [
+        CourseCopilotSessionStatus.BUILDING,
+        CourseCopilotSessionStatus.BUILD_FAILED,
+        CourseCopilotSessionStatus.EDITING,
+      ].includes(session.status)
+        ? 'course'
+        : 'blueprint';
+    };
+
     const checkpoint = async (final: boolean): Promise<void> => {
       try {
         await this.messageRepository.checkpointMessage(assistantMessage.id, {
@@ -589,6 +605,12 @@ export class CourseCopilotOrchestratorService {
               ? { workingNotes: [...turn.workingNotes] }
               : {}),
             ...(turn.rejections ? { rejections: turn.rejections } : {}),
+            // For the Stages tab: the stage, why replies were sent back, which calls were refused.
+            ...(turnStage() ? { pilotStage: turnStage() } : {}),
+            ...(turn.raised.size ? { sentBack: [...turn.raised] } : {}),
+            ...(refusedToolCalls(turn.toolResults).length
+              ? { refused: refusedToolCalls(turn.toolResults) }
+              : {}),
             ...(turn.receipt ? { receipt: turn.receipt } : {}),
           },
         });
@@ -806,6 +828,17 @@ export class CourseCopilotOrchestratorService {
       unchangedField: COURSE_COPILOT_TURN_VOCABULARY.unchangedField,
       stateMoved: () => changesSoFar().length > 0,
       claimsChange: claimsCourseChange,
+      // "Done" while code's own confirm card waits: nothing changed, and the trainer must not be
+      // told it did. Sent back once already; if the model says it again, code says it plainly.
+      rewriteReply: (_message, problemKeys) =>
+        problemKeys.includes('claims_change') &&
+        [...turn.held, ...turn.questions.map((data) => ({ data }))].some(
+          (frame: any) =>
+            Array.isArray(frame?.data?.options) &&
+            frame.data.options.some((option: any) => option?.id === 'confirm'),
+        )
+          ? 'Nothing has changed yet. Confirm on the card and I will make the change.'
+          : null,
       extraProblems: async (ending) => {
         const { message } = ending;
         // Course Pilot: every question is a short choice.
@@ -1124,23 +1157,7 @@ export class CourseCopilotOrchestratorService {
 
   /** The trainer's message plus a deterministic rendering of a structured answer. */
   private renderUserContent(dto: CreateCourseCopilotMessageDto): string {
-    const prefix = dto.questionId
-      ? `[answers question ${dto.questionId}] `
-      : '';
-    const base = (dto.message ?? '').trim();
-    const answer = dto.answer;
-    if (!answer) return `${prefix}${base}`.trim();
-    const parts: string[] = [];
-    if (answer.none) parts.push('none of these');
-    if (answer.selectedOptionIds?.length) {
-      parts.push(`selected ids: ${answer.selectedOptionIds.join(', ')}`);
-    }
-    if (answer.customValues?.length) {
-      parts.push(
-        `custom: ${answer.customValues.map((value) => `"${value}"`).join(', ')}`,
-      );
-    }
-    return `${prefix}${base}${parts.length ? ` [${parts.join(' | ')}]` : ''}`.trim();
+    return renderAgentAnswer(dto);
   }
 
   /**
@@ -1377,111 +1394,37 @@ export class CourseCopilotOrchestratorService {
     session: CourseCopilotSession,
     history: CourseCopilotMessage[],
   ): Promise<any[]> {
-    if (history.length <= COURSE_COPILOT_SUMMARY_AFTER_MESSAGES) {
-      return this.rebuildHistory(history);
-    }
-    try {
-      let boundary = history.length - COURSE_COPILOT_SUMMARY_KEEP_RECENT;
-      while (
-        boundary > 0 &&
-        history[boundary].role !== CourseCopilotMessageRole.USER
-      ) {
-        boundary -= 1;
-      }
-      if (boundary <= 0) return this.rebuildHistory(history);
-      const boundarySeq = history[boundary - 1]?.seq ?? 0;
-      const stored = session.metadata?.interviewSummary as
+    return replayAgentHistory({
+      history,
+      summariseAfter: COURSE_COPILOT_SUMMARY_AFTER_MESSAGES,
+      keepRecent: COURSE_COPILOT_SUMMARY_KEEP_RECENT,
+      stored: session.metadata?.interviewSummary as
         | { uptoSeq?: number; text?: string }
-        | undefined;
-      let summary =
-        stored?.text && stored.uptoSeq === boundarySeq ? stored.text : null;
-      if (!summary) {
-        summary = await this.summariseTurns(
-          session,
-          history.slice(0, boundary),
-        );
-        if (summary) {
-          void this.sessionService.patchMetadata(session.id, {
-            interviewSummary: { uptoSeq: boundarySeq, text: summary },
-          });
-        }
-      }
-      if (!summary) return this.rebuildHistory(history);
-      const receipts = this.renderEarlierReceipts(history.slice(0, boundary));
-      return [
-        {
-          role: 'user',
-          content:
-            `<earlier_conversation_summary>\n${summary}\n</earlier_conversation_summary>` +
-            (receipts ? `\n\n${receipts}` : ''),
-        },
-        ...this.rebuildHistory(history.slice(boundary)),
-      ];
-    } catch (error) {
-      this.logger.warn(
-        `Course Copilot ${session.id}: summary failed, replaying in full: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-      return this.rebuildHistory(history);
-    }
-  }
-
-  /**
-   * What each summarised turn did, from the server's record rather than the
-   * summariser's reading of it — so a change that failed cannot drop out of
-   * what the copilot knows about itself past the summary boundary. Rebuilt
-   * from the stored receipts every time (deterministic); newest last, capped,
-   * because this block is paid for on every turn.
-   */
-  private renderEarlierReceipts(turns: CourseCopilotMessage[]): string {
-    const lines = turns
-      .filter((message) => message.role === CourseCopilotMessageRole.ASSISTANT)
-      .map((message) => ({
-        seq: message.seq,
-        receipt: storedAgentReceipt(message.metadata),
-      }))
-      .filter(({ receipt }) => receipt && !agentReceiptIsEmpty(receipt))
-      .map(
-        ({ seq, receipt }) => `- #${seq}: ${renderAgentReceiptLine(receipt!)}`,
-      );
-    if (!lines.length) return '';
-    const kept: string[] = [];
-    let budget = EARLIER_RECEIPTS_MAX_CHARS;
-    for (const line of [...lines].reverse()) {
-      if (line.length > budget) break;
-      kept.unshift(line);
-      budget -= line.length + 1;
-    }
-    const omitted = lines.length - kept.length;
-    return [
-      '<earlier_receipts>',
-      'What each summarised turn read, changed and what failed — the system record, not ' +
-        'your notes. A failure listed here was never repaired unless a later turn says so.',
-      ...(omitted ? [`(${omitted} older turn(s) omitted)`] : []),
-      ...kept,
-      '</earlier_receipts>',
-    ].join('\n');
+        | undefined,
+      summarise: (turns) =>
+        this.summariseTurns(session, turns as CourseCopilotMessage[]),
+      persist: (summary) => {
+        void this.sessionService.patchMetadata(session.id, {
+          interviewSummary: summary,
+        });
+      },
+      onError: (error) =>
+        this.logger.warn(
+          `Course Copilot ${session.id}: summary failed, replaying in full: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        ),
+    });
   }
 
   private async summariseTurns(
     session: CourseCopilotSession,
     turns: CourseCopilotMessage[],
   ): Promise<string | null> {
-    const rendered = turns
-      .map((message) => {
-        const who =
-          message.role === CourseCopilotMessageRole.USER ? 'Trainer' : 'You';
-        const line = `${who}: ${(message.content ?? '').slice(0, 2_000)}`;
-        // The receipt rides with the prose so the digest can keep a failure
-        // or a change that did not land — the prose alone may claim otherwise.
-        const receipt = storedAgentReceipt(message.metadata);
-        return receipt && !agentReceiptIsEmpty(receipt)
-          ? `${line}\n[receipt: ${renderAgentReceiptLine(receipt).slice(0, 1_000)}]`
-          : line;
-      })
-      .filter((line) => line.length > 10)
-      .join('\n\n');
+    const rendered = renderTurnsForSummary(turns, {
+      user: 'Trainer',
+      agent: 'You',
+    });
     if (!rendered) return null;
     const system =
       (await this.promptSharedService
@@ -1504,60 +1447,6 @@ export class CourseCopilotOrchestratorService {
       },
     });
     return result.text.trim() || null;
-  }
-
-  /** Replay persisted rows; only tool calls with recorded results (a dangling tool_use is rejected). */
-  private rebuildHistory(history: CourseCopilotMessage[]): any[] {
-    const messages: any[] = [];
-    for (const message of history) {
-      if (message.role === CourseCopilotMessageRole.USER) {
-        if (message.content)
-          messages.push({ role: 'user', content: message.content });
-        continue;
-      }
-      const blocks: any[] = [];
-      if (message.content) blocks.push({ type: 'text', text: message.content });
-      const results = new Map(
-        (message.toolResults ?? []).map((result: any) => [
-          result.toolUseId,
-          result,
-        ]),
-      );
-      for (const call of message.toolCalls ?? []) {
-        if (results.has((call as any).id)) {
-          blocks.push({
-            type: 'tool_use',
-            id: (call as any).id,
-            name: (call as any).name,
-            input: (call as any).input ?? {},
-          });
-        }
-      }
-      if (!blocks.length) continue;
-      // Two assistant rows in a row (a reviewer note after a turn) must not
-      // be sent back to back without a user turn between them.
-      if (
-        messages.length &&
-        messages[messages.length - 1].role === 'assistant'
-      ) {
-        messages.push({ role: 'user', content: '(continue)' });
-      }
-      messages.push({ role: 'assistant', content: blocks });
-      const toolResultBlocks = (message.toolCalls ?? [])
-        .filter((call: any) => results.has(call.id))
-        .map((call: any) => ({
-          type: 'tool_result',
-          tool_use_id: call.id,
-          content: JSON.stringify((results.get(call.id) as any)?.result ?? {}),
-        }));
-      if (toolResultBlocks.length)
-        messages.push({ role: 'user', content: toolResultBlocks });
-    }
-    // A conversation must open with a user turn.
-    if (messages.length && messages[0].role !== 'user') {
-      messages.unshift({ role: 'user', content: '(conversation start)' });
-    }
-    return messages;
   }
 
   private truncateInput(
@@ -1603,3 +1492,6 @@ export class CourseCopilotOrchestratorService {
     });
   }
 }
+
+/** Moved to the shared runtime; re-exported for existing imports. */
+export { refusedToolCalls };

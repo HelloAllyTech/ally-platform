@@ -76,6 +76,12 @@ export interface ReviewUndoItem {
     reviewedAt: string | null;
     declineReason: string | null;
     leadUserId: number | null;
+    /**
+     * Whether planning had started when the decision was made. Undoing an accept compares it,
+     * so an undo never leaves a plan under way on an idea back in review. Absent on tokens
+     * from before US-15: read as "compare against not started".
+     */
+    planningStarted?: boolean;
   };
   next: { reviewState: string | null; leadUserId: number | null };
 }
@@ -93,10 +99,11 @@ export interface ReviewUndoPayload {
 export const REVIEW_UNDO_TTL_MS = 30_000;
 
 /**
- * Accepted / declined notices wait this long (the client's 8 s undo window plus
- * the trip home) so an undone decision never tells anyone anything.
+ * Accepted, declined and reopened notices wait this long: at least the server's
+ * undo window (REVIEW_UNDO_TTL_MS) plus a margin, so an undone decision never
+ * tells anyone anything (S2-13). Held durably (RoadmapHeldNoticeService).
  */
-export const REVIEW_NOTICE_DELAY_MS = 10_000;
+export const REVIEW_NOTICE_DELAY_MS = REVIEW_UNDO_TTL_MS + 5_000;
 const KEY_LABEL = 'ally:roadmap-v2:review-undo:v1';
 
 /** A key of its own, derived from the app secret under a label (like the readiness token). */

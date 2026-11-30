@@ -1,0 +1,260 @@
+/**
+ * Wording for the assistant workspace (book plan P6). Sources, in order of weight:
+ * - "stories": the Assistant Book Stories (F1, F2, C7, C9, C12) quote the words;
+ * - "P0 copy": `plans/assistant-book/design-sprint/state-copy.md` (written for the design
+ *   sessions, not yet tried with authors);
+ * - lines marked `// COPY: needs approval` have no source and were written here.
+ * The Context Library could not be searched for this phase (its MCP failed to connect).
+ */
+
+const n = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+export const WS = {
+  // COPY: needs approval
+  region: "Assistant workspace",
+  panes: {
+    // stories F1: "the form, the copilot and the test"
+    form: "Form",
+    copilot: "Copilot",
+    test: "Test",
+    // COPY: needs approval
+    toggles: "Panes to show",
+    // COPY: needs approval
+    toggleHint: (label: string, open: boolean) => (open ? `Hide ${label}` : `Show ${label}`),
+    // COPY: needs approval
+    divider: (a: string, b: string) => `Resize ${a} and ${b}`,
+    // COPY: needs approval
+    share: (label: string, pct: number) => `${label} ${pct}%`,
+    // COPY: needs approval
+    lastPane: "At least one pane stays open.",
+  },
+  strip: {
+    // COPY: needs approval
+    label: "Form summary",
+    // P0 copy, slim form strip
+    essentials: (done: number, total: number) => `${done} of ${total} essentials done`,
+    todo: (count: number) => `${count} ${n(count, "thing", "things")} left to add`,
+    goLive: (count: number) => `Before you go live (${count})`,
+    openForm: "Open form",
+    // COPY: needs approval
+    essentialsHint:
+      "Essentials are what the assistant needs before it can answer well: what it is for, who it serves, its name, its language and something it knows. The list may change after the design sessions.",
+    // COPY: needs approval
+    goLiveDone: "Ready to go live",
+    // COPY: needs approval
+    openStep: (step: string) => `Open: ${step}`,
+    // P0 copy, change chip
+    chip: (label: string) => `${label} updated`,
+    // COPY: needs approval
+    chipsLabel: "Changed while the form was closed",
+  },
+  essentials: {
+    // stories B3 (provisional until P5 and the design sessions)
+    purpose: "What it is for",
+    audience: "Who it serves",
+    name: "Name",
+    language: "Language",
+    knowledge: "Something it knows",
+  },
+  goLiveItems: {
+    // COPY: needs approval (the go-live screen's own wording lives in Onboarding/create/copy.ts)
+    audience_age: "Who it serves",
+    human_contact: "How people reach a person",
+    purpose: "What it is for",
+    safety_terms: "Accept the safety terms",
+    crisis_check: "Check the crisis reply",
+  } as Record<string, string>,
+  head: {
+    // stories C7
+    history: "History",
+    waiting: (count: number) => `Waiting to go live (${count})`,
+    // COPY: needs approval
+    close: "Close",
+  },
+  working: {
+    // P0 copy, long-job step names
+    reading: (title: string) => `Reading ${title}`,
+    // COPY: needs approval
+    label: "Working",
+    // P0 copy
+    more: (count: number) => ` and ${count} more`,
+    // P0 copy, "You can leave"
+    leave: "You can leave this page. We'll keep working and show “Ready” when it's done.",
+  },
+  form: {
+    // COPY: needs approval
+    label: "Assistant settings",
+    sections: {
+      // stories F1: personality, answering, knowledge, safety, channels, settings
+      personality: "Personality",
+      answering: "Answering",
+      knowledge: "Knowledge",
+      safety: "Safety",
+      channels: "Channels",
+      settings: "Settings",
+      // stories C6
+      goLive: "Before you go live",
+    } as Record<string, string>,
+    // COPY: needs approval
+    jump: "Form sections",
+    // COPY: needs approval
+    loading: "Loading the settings…",
+    // COPY: needs approval
+    loadFailed: "The settings didn't load.",
+    // COPY: needs approval
+    retry: "Try again",
+    // stories G4
+    waiting: "Waiting to go live",
+    // COPY: needs approval
+    stagedHint:
+      "This assistant is live: a change here waits in “Waiting to go live” until you apply it.",
+    // COPY: needs approval
+    asksFirst: "Asks first",
+    // COPY: needs approval
+    asksFirstHint: "Safety and access changes need a confirm before they are saved.",
+    // COPY: needs approval
+    confirm: (label: string) =>
+      `Change ${label.toLowerCase()}? This affects safety or who can use it.`,
+    // COPY: needs approval
+    confirmYes: "Confirm",
+    // COPY: needs approval
+    confirmNo: "Cancel",
+    // COPY: needs approval
+    saving: "Saving…",
+    // COPY: needs approval
+    saved: "Saved",
+    // P0 copy, save failed
+    failed: "Couldn't save. Check your connection, then try again. Your text is still here.",
+    // COPY: needs approval
+    invalidJson:
+      "That isn't valid. Check the brackets and quotes, or ask the copilot to change it.",
+    // COPY: needs approval
+    authorOnly: "Only an Author can change this.",
+    // COPY: needs approval
+    viewOnly: "You can read this but not change it.",
+    // COPY: needs approval
+    costLocked: "An Author has locked the cost settings.",
+    // COPY: needs approval
+    costLock: "Only Authors change cost settings",
+    // COPY: needs approval
+    costLockHint:
+      "When on, Editors can't change the AI model, how much knowledge it reads per answer, or the spending and page limits. You and other Authors still can.",
+    // COPY: needs approval
+    advanced: "Advanced value",
+    // COPY: needs approval
+    advancedHint:
+      "This setting has several parts. Edit it carefully, or ask the copilot to change it for you.",
+    // COPY: needs approval
+    lines: "One per line",
+    // COPY: needs approval
+    empty: "Not set",
+  },
+  held: {
+    // stories C9: the copilot's change is held as a suggestion with Use and Dismiss
+    // COPY: needs approval (sentence)
+    heading: (who: string) => `${who} changed this while you were typing:`,
+    copilot: "The copilot",
+    // COPY: needs approval
+    someone: "Someone",
+    use: "Use",
+    dismiss: "Dismiss",
+    // COPY: needs approval
+    kept: "Your text will replace that change when you save.",
+    // COPY: needs approval
+    changed: "Changed just now",
+  },
+  toast: {
+    // stories C7: "Greeting updated. Undo"
+    undo: "Undo",
+    // COPY: needs approval
+    undone: "Undone",
+    // COPY: needs approval
+    undoFailed: "That couldn't be undone. It may have changed since.",
+  },
+  history: {
+    // stories C7
+    title: "History",
+    // P0 copy, empty state
+    empty: "No changes yet. Changes you or the copilot make will show here, with Undo.",
+    // COPY: needs approval
+    loading: "Loading the history…",
+    // COPY: needs approval
+    failed: "The history didn't load.",
+    filter: {
+      // stories C7: "I can filter by source"
+      label: "Show",
+      all: "All",
+      form: "Form",
+      copilot: "Copilot",
+      // COPY: needs approval
+      knowledge: "Knowledge",
+    },
+    // stories C7
+    undo: "Undo",
+    restore: "Restore this version",
+    liveNow: "Live now",
+    waiting: "Waiting to go live",
+    // COPY: needs approval
+    undone: "Undone",
+    // COPY: needs approval
+    discarded: "Discarded",
+    // COPY: needs approval
+    by: (who: string) => who,
+    // COPY: needs approval
+    copilot: "Copilot",
+    // COPY: needs approval
+    someone: "Someone",
+    // COPY: needs approval
+    system: "Ally",
+    // COPY: needs approval
+    was: "Was",
+    // COPY: needs approval
+    now: "Now",
+    // COPY: needs approval
+    details: "Details",
+    // COPY: needs approval
+    failed409: "That couldn't be done. It may have changed since.",
+  },
+  waiting: {
+    // stories C7
+    title: "Waiting to go live",
+    applyAll: "Apply all",
+    discard: "Discard",
+    // P0 copy, empty state
+    empty: "Nothing waiting. Changes that affect answers will wait here until you apply them.",
+    // COPY: needs approval
+    applied: (count: number) => `${count} ${n(count, "change", "changes")} applied.`,
+    // COPY: needs approval
+    notApplied: (field: string, code: string) =>
+      code === "credits_required"
+        ? `${field}: needs credits to apply.`
+        : code === "cost_locked"
+          ? `${field}: an Author has locked this.`
+          : code === "changed_since"
+            ? `${field}: changed somewhere else since, so it was left waiting. Discard it, or change it again.`
+            : `${field}: not applied.`,
+    // COPY: needs approval
+    failed: "Apply didn't finish. Nothing was lost; try again.",
+    // COPY: needs approval
+    knowledgeNote: "Knowledge edits are live as soon as they are ready, so they never wait here.",
+    // COPY: needs approval
+    yours: "Waiting",
+    conflict: {
+      // COPY: needs approval
+      tag: "Changed since",
+      // COPY: needs approval
+      body: (now: string) =>
+        `Someone saved this another way after you changed it. It now says: ${now}. Apply leaves it alone; discard yours, or change it again.`,
+    },
+  },
+  preview: {
+    // stories F2: "Greeting updated"
+    changed: (summary: string) => summary,
+    // COPY: needs approval
+    dismiss: "Dismiss note",
+  },
+  home: {
+    // COPY: needs approval
+    tabs: "Copilot and history",
+  },
+} as const;

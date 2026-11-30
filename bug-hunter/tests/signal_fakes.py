@@ -17,6 +17,12 @@ class FixtureGitHub:
         self.calls.append(("runs", workflow, branch, conclusion, created_after))
         return list(self.data["workflow_runs"].get(workflow, []))
 
+    def latest_run(self, workflow, branch):
+        return self.data.get("latest_runs", {}).get(workflow)
+
+    def pull_request(self, number):
+        return self.data.get("pulls", {}).get(str(number), {"state": "open"})
+
     def failed_job_logs(self, run_id):
         return self.data["logs"].get(str(run_id), "")
 

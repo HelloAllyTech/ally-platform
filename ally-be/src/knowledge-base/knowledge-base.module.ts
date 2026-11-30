@@ -24,6 +24,19 @@ import { KbIngestService } from './service/kb-ingest.service';
 import { KnowledgeBaseService } from './service/knowledge-base.service';
 import { LlmAgentModule } from '../llm-agent/llm-agent.module';
 import { KnowledgeReviewService } from './privacy/knowledge-review.service';
+import { KbChapter } from './entity/kb-chapter.entity';
+import { KbChangeEvent } from './entity/kb-change-event.entity';
+import { KbChapteringService } from './book/kb-chaptering.service';
+import { KbChangeLogService } from './book/kb-change-log.service';
+import { KbBookService } from './book/kb-book.service';
+import { PromptModule } from '../prompt/prompt.module';
+import { KbBookMigrationController } from './controller/kb-book-migration.controller';
+import { KbBookMigrationService } from './book/kb-book-migration.service';
+import { KbBookMigration } from './entity/kb-book-migration.entity';
+import { KbBookRegroup } from './entity/kb-book-regroup.entity';
+import { KbBookRegroupService } from './book/kb-book-regroup.service';
+import { KbBookPurgeService } from './book/kb-book-purge.service';
+import { KbBookPurgeController } from './controller/kb-book-purge.controller';
 
 /**
  * The knowledge corpora — the WhatsApp Q&A bot's, and the character library's.
@@ -44,6 +57,12 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
       KbRetrievalJudgment,
       KbRetrievalPassageJudgment,
       KbDocumentTenant,
+      // Assistant book (P2).
+      KbChapter,
+      KbChangeEvent,
+      KbBookMigration,
+      // Assistant book (P9): live regroups.
+      KbBookRegroup,
       // Registered for one existence check when a document is targeted at organisations —
       // cheaper than importing the tenant module, which would couple two modules that
       // otherwise share nothing.
@@ -53,8 +72,16 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
     AiModule,
     // Stage 5: the personal-data names scan.
     LlmAgentModule,
+    // Assistant book (P2): the chaptering prompt from the Skills Store.
+    PromptModule,
   ],
-  controllers: [KnowledgeBaseController],
+  // Assistant book (P7): the staff-only one-off migration routes.
+  // Assistant book (P9): the staff-only purge of retired knowledge.
+  controllers: [
+    KnowledgeBaseController,
+    KbBookMigrationController,
+    KbBookPurgeController,
+  ],
   providers: [
     KbDocumentRepository,
     KbDocumentChunkRepository,
@@ -66,6 +93,12 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
     KbIngestConsumer,
     KbIngestDlqConsumer,
     KnowledgeReviewService,
+    KbChapteringService,
+    KbChangeLogService,
+    KbBookService,
+    KbBookMigrationService,
+    KbBookRegroupService,
+    KbBookPurgeService,
   ],
   // KbIngestService: onboarding (chunk 20a) reads an upload's pages for "What we learned".
   exports: [
@@ -75,6 +108,10 @@ import { KnowledgeReviewService } from './privacy/knowledge-review.service';
     // Stage 5: the owner's approve/exclude endpoints on a chatbot.
     KnowledgeReviewService,
     KbIngestProducer,
+    // Assistant book (P2): the chatbot module's knowledge-book routes.
+    KbBookService,
+    // Assistant book (P9): the Reorganise routes and the book's edit lock.
+    KbBookRegroupService,
   ],
 })
 export class KnowledgeBaseModule {}

@@ -4,11 +4,13 @@ import {
   RoadmapOpportunityEffort,
   RoadmapOpportunityStage,
 } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+import { ROADMAP_READINESS_CRITERIA } from 'src/product-roadmap/constants/product-roadmap.constants';
 import { PmAgentCard } from '../entity/pm-agent-card.entity';
 import { PmAgentOutbox } from '../entity/pm-agent-outbox.entity';
 import {
   PmCardKind,
   PmCardStatus,
+  PmDecision,
   PmLaneStatDimension,
   PmOutboxStatus,
   PmOutboxStep,
@@ -17,6 +19,7 @@ import {
   PM_OUTBOX_MAX_ATTEMPTS,
   PM_OUTBOX_RETRY_MS,
   PM_RECONCILED_STATUSES,
+  PM_RECONCILE_PAGE,
 } from '../constants/pm-agent.constants';
 import { PmAgentCardRepository } from '../repository/pm-agent-card.repository';
 import {
@@ -32,6 +35,8 @@ import {
   PmRoadmapOpportunityView,
 } from './pm-agent-roadmap-port.service';
 import { PmAgentEventsService } from './pm-agent-events.service';
+import { PmAgentNoticeService } from './pm-agent-notice.service';
+import { PmAgentRegradeService } from './pm-agent-regrade.service';
 import { PmAgentImpactService } from '../impact/pm-agent-impact.service';
 
 const message = (error: unknown) =>
@@ -66,8 +71,9 @@ class FilingStop extends Error {
  * anyway, for a duplicate) resumes it. A transient failure parks the row and retries.
  *
  * Reconcile (shared 5-min tick): a `filed` card follows its opportunity. Released → `released`
- * (counts as shipped; starts the +14/+30 d impact checks); archived or removed → `roadmap_archived`
- * (a soft negative for learning). New and prioritised leave the card `filed`.
+ * (counts as shipped; starts the +14/+30 d impact checks from the live time); declined, closed,
+ * archived or removed → `roadmap_archived` (a soft negative for learning). Anything else leaves
+ * the card `filed`. Every filed card is read, page by page.
  */
 @Injectable()
 export class PmAgentFilingService {
@@ -83,6 +89,8 @@ export class PmAgentFilingService {
     private readonly roadmap: PmAgentRoadmapPort,
     private readonly events: PmAgentEventsService,
     @Optional() private readonly impact?: PmAgentImpactService,
+    @Optional() private readonly regrader?: PmAgentRegradeService,
+    @Optional() private readonly notices?: PmAgentNoticeService,
   ) {}
 
   // ── outbox worker ─────────────────────────────────────────────────────────
@@ -182,7 +190,43 @@ export class PmAgentFilingService {
       step: PmOutboxStep.DONE,
       lastError: null,
     });
-    if (moved) this.events.cardUpdated(card.id);
+    if (moved) {
+      // The accept counts as a win for the agent's learning only now that it is really filed
+      // (US-46): a card that dead-ends or is withdrawn never inflated the accept rate.
+      await this.creditAccept(moved);
+      this.events.cardUpdated(card.id);
+    }
+  }
+
+  /** Record the accept in the outcome table and the lane stats, once the card is filed. */
+  private async creditAccept(card: PmAgentCard): Promise<void> {
+    try {
+      const decidedAt = card.decidedAt ? new Date(card.decidedAt) : new Date();
+      const opened = card.openedAt ?? card.createdAt;
+      await this.outcomes.recordDecisionWith(this.outcomes.manager, {
+        cardId: card.id,
+        decision: PmDecision.ACCEPTED,
+        decidedBy: card.decidedBy ?? null,
+        decidedAt,
+        decisionLatencyMs: opened
+          ? Math.max(0, decidedAt.getTime() - new Date(opened).getTime())
+          : null,
+        undone: false,
+        impactMetricName:
+          typeof card.payload?.impactMetric?.name === 'string'
+            ? card.payload.impactMetric.name.slice(0, 120)
+            : null,
+      });
+      await this.laneStats.bump(
+        PmLaneStatDimension.CATEGORY,
+        card.category,
+        'accepted',
+      );
+    } catch (error) {
+      this.logger.warn(
+        `[PM_AGENT] Could not credit the accept of card ${card.id}: ${message(error)}`,
+      );
+    }
   }
 
   /** The checks, the duplicate check and the filing itself. Throws FilingStop for a person. */
@@ -198,7 +242,7 @@ export class PmAgentFilingService {
       return { id: existing, code: view?.code ?? null, adopted: true };
     }
 
-    const filing = (card.roadmapFiling ?? {}) as PmRoadmapFiling;
+    let filing = (card.roadmapFiling ?? {}) as PmRoadmapFiling;
     const opportunity = card.payload?.opportunity;
     if (
       card.kind !== PmCardKind.RECOMMENDATION ||
@@ -212,9 +256,7 @@ export class PmAgentFilingService {
     const graded = [...(filing.readiness?.criteria ?? [])].sort().join(',');
     const current = [...PM_ROADMAP_READINESS_IDS].sort().join(',');
     if (graded !== current || filing.readiness?.failed?.length) {
-      throw new FilingStop(
-        "The roadmap's filing checklist changed after this card was checked, so it can't be filed as it is. The agent will propose it again if it still holds.",
-      );
+      filing = await this.regrade(card, filing);
     }
     if (!(await this.roadmap.productGoalExists(opportunity.productGoal))) {
       throw new FilingStop(
@@ -248,6 +290,51 @@ export class PmAgentFilingService {
     return { ...created, adopted: false };
   }
 
+  /**
+   * The card was graded against another checklist (or failed one): grade it again against
+   * today's, instead of dead-ending (US-46). Met: the new grading is stored and filing goes on.
+   * Not met: the card stops with the items named, for a person to withdraw or give feedback.
+   * Model unavailable: a transient error, so the outbox parks the row and retries.
+   */
+  private async regrade(
+    card: PmAgentCard,
+    filing: PmRoadmapFiling,
+  ): Promise<PmRoadmapFiling> {
+    if (!this.regrader) {
+      throw new FilingStop(
+        "The roadmap's filing checklist changed after this card was checked, so it can't be filed as it is. Withdraw it and the agent will propose it again if it still holds.",
+      );
+    }
+    const result = await this.regrader.regrade(card);
+    if (result.status === 'unavailable') {
+      throw new Error(
+        `Checking the card against today's checklist failed: ${result.error}`,
+      );
+    }
+    const next: PmRoadmapFiling = {
+      ...filing,
+      readiness: {
+        criteria: result.criteria,
+        failed: result.failed,
+        gradedAt: result.gradedAt,
+      },
+      regradedAt: result.gradedAt,
+    };
+    if (result.failed.length) {
+      const labels = result.failed.map(
+        (id) =>
+          ROADMAP_READINESS_CRITERIA.find((criterion) => criterion.id === id)
+            ?.label ?? id,
+      );
+      throw new FilingStop(
+        `The roadmap's filing checklist now asks for more than this card says: it doesn't meet "${labels.join('", "')}". Withdraw it and the agent can propose it again.`,
+        { roadmapFiling: next as never },
+      );
+    }
+    await this.cards.update({ id: card.id }, { roadmapFiling: next as never });
+    return next;
+  }
+
   private async stop(
     row: PmAgentOutbox,
     card: PmAgentCard,
@@ -273,7 +360,10 @@ export class PmAgentFilingService {
       status: PmOutboxStatus.FAILED,
       lastError: reason.slice(0, 1000),
     });
-    if (moved) this.events.cardUpdated(card.id);
+    if (moved) {
+      this.events.cardUpdated(card.id);
+      await this.notices?.cardStuck(card.title).catch(() => undefined);
+    }
   }
 
   private async retryLater(row: PmAgentOutbox, error: unknown): Promise<void> {
@@ -289,41 +379,65 @@ export class PmAgentFilingService {
 
   // ── reconcile: follow the roadmap ─────────────────────────────────────────
 
-  /** Move each `filed` card to what its opportunity's roadmap stage implies. */
+  /**
+   * Move each `filed` card to what its opportunity's roadmap stage implies. Pages through every
+   * filed card (US-53): the old read took the 200 most recently updated and never reached the
+   * rest.
+   */
   async reconcile(): Promise<number> {
-    const cards = (
-      await this.cards.listByStatuses(PM_RECONCILED_STATUSES, 200)
-    ).filter((card) => card.roadmapOpportunityId);
-    if (!cards.length) return 0;
-    const views = await this.roadmap.getOpportunities(
-      cards.map((card) => card.roadmapOpportunityId!),
-    );
     let changed = 0;
-    for (const card of cards) {
-      try {
-        const view = views.get(card.roadmapOpportunityId!) ?? null;
-        if (await this.reconcileCard(card, view)) changed += 1;
-      } catch (error) {
-        this.logger.warn(
-          `[PM_AGENT] Reconcile of card ${card.id} failed: ${message(error)}`,
+    let after: string | null = null;
+    for (;;) {
+      const page = await this.cards.pageByStatuses(
+        PM_RECONCILED_STATUSES,
+        after,
+        PM_RECONCILE_PAGE,
+      );
+      if (!page.length) break;
+      after = page[page.length - 1].id;
+      const cards = page.filter((card) => card.roadmapOpportunityId);
+      if (cards.length) {
+        const views = await this.roadmap.getOpportunities(
+          cards.map((card) => card.roadmapOpportunityId!),
         );
+        for (const card of cards) {
+          try {
+            const view = views.get(card.roadmapOpportunityId!) ?? null;
+            if (await this.reconcileCard(card, view)) changed += 1;
+          } catch (error) {
+            this.logger.warn(
+              `[PM_AGENT] Reconcile of card ${card.id} failed: ${message(error)}`,
+            );
+          }
+        }
       }
+      if (page.length < PM_RECONCILE_PAGE) break;
     }
     return changed;
   }
 
-  /** Pure mapping: the opportunity's roadmap state → the card status it implies (null = none). */
+  /**
+   * Pure mapping: the opportunity's roadmap state → the card status it implies (null = none).
+   * Read from the stage the Roadmap shows (US-20): a declined or closed idea reads as not
+   * pursued, so the card's feed and the lessons see the decline.
+   */
   static deriveStatus(
-    view: Pick<PmRoadmapOpportunityView, 'stage' | 'deleted'> | null,
+    view: Pick<
+      PmRoadmapOpportunityView,
+      'stage' | 'deleted' | 'shownStage'
+    > | null,
   ): PmCardStatus | null {
     if (!view || view.deleted) return PmCardStatus.ROADMAP_ARCHIVED;
+    if (view.shownStage === 'declined' || view.shownStage === 'closed') {
+      return PmCardStatus.ROADMAP_ARCHIVED;
+    }
     switch (view.stage) {
       case RoadmapOpportunityStage.RELEASED:
         return PmCardStatus.RELEASED;
       case RoadmapOpportunityStage.ARCHIVED:
         return PmCardStatus.ROADMAP_ARCHIVED;
       default:
-        return null; // new / prioritised: still on the roadmap
+        return null; // still moving on the roadmap
     }
   }
 
@@ -331,7 +445,12 @@ export class PmAgentFilingService {
     card: PmAgentCard,
     view: PmRoadmapOpportunityView | null,
   ): Promise<boolean> {
-    const next = PmAgentFilingService.deriveStatus(view);
+    const derived = PmAgentFilingService.deriveStatus(view);
+    // A card archived by a decline whose idea is moving again (an Owner reopened it, or undid
+    // the decline, US-15) goes back to filed: the decline it recorded no longer stands.
+    const restored =
+      !derived && card.status === PmCardStatus.ROADMAP_ARCHIVED && !!view;
+    const next = restored ? PmCardStatus.FILED : derived;
     if (!next || next === card.status) return false;
     const moved = await this.cards.transition({
       cardId: card.id,
@@ -342,6 +461,8 @@ export class PmAgentFilingService {
         actorUserId: null,
         detail: {
           stage: view?.stage ?? null,
+          shownStage: view?.shownStage ?? null,
+          ideaStage: view?.ideaStage ?? null,
           deleted: view ? view.deleted : true,
         },
       },
@@ -354,10 +475,18 @@ export class PmAgentFilingService {
       await this.laneStats
         .bump(PmLaneStatDimension.CATEGORY, card.category, 'shipped')
         .catch(() => undefined);
-      // Impact checks: baseline now, reads at +14 / +30 d. Idempotent and never throws.
-      await this.impact?.onReleased(card, view?.releasedAt ?? new Date());
+      // Impact checks: baseline now, reads at +14 / +30 d. Anchored to when the change went
+      // live (the deploy time of its item releases), not to the Released click (US-53), so a
+      // late click does not put post-launch data in the baseline. Idempotent, never throws.
+      await this.impact?.onReleased(
+        card,
+        view?.liveAt ?? view?.releasedAt ?? new Date(),
+      );
     } else if (next === PmCardStatus.ROADMAP_ARCHIVED) {
       await this.outcomes.flag(card.id, { roadmapArchived: true });
+    } else if (restored) {
+      // The one flag that moves back: a reversed decline is not a soft negative for learning.
+      await this.outcomes.flag(card.id, { roadmapArchived: false });
     }
     return true;
   }

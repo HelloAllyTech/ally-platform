@@ -58,6 +58,7 @@ import {
 import {
   BuilderInterviewToolsService,
   BuilderToolExecutionContext,
+  isPlanTurn,
 } from './builder-interview-tools.service';
 import {
   BuilderSseFrame,
@@ -632,15 +633,20 @@ export class BuilderInterviewOrchestratorService {
     const history = fullHistory.filter(
       // Roadmap v2 posts (answers, comments, choices by anyone on the idea)
       // reach the model only through the batch on the lead's row, below.
-      (m) => m.metadata?.planStage !== 'idea' && !isPlanPost(m),
+      // System notes (a turn that did not run, US-24) are for people, never the model.
+      (m) =>
+        m.metadata?.planStage !== 'idea' &&
+        !isPlanPost(m) &&
+        !m.metadata?.systemNote,
     );
     // Roadmap v2 (D13, §4.5a): everything people posted since the last turn,
     // attributed, folded into this turn. Plan sessions only; nothing posts
     // these while roadmap_v2 is off, so every other turn is unchanged.
-    const planBatch =
-      session.kind === BuilderSessionKind.PLAN
-        ? renderPlanBatch(fullHistory, await this.planSettler(session))
-        : null;
+    // US-21: an idea's linked Builder interview runs as that idea's plan.
+    const planSession = await this.isRoadmapPlan(session);
+    const planBatch = planSession
+      ? renderPlanBatch(fullHistory, await this.planSettler(session))
+      : null;
     const validatedTurns = await this.validatedTurnsEnabled();
     // The interview protocol rides on validated turns: its brief and its
     // question gate are checked the way a validated reply is.
@@ -702,6 +708,7 @@ export class BuilderInterviewOrchestratorService {
       userId,
       validatedTurns,
       questionGate: protocol,
+      planSession,
     };
     // The document as the turn found it: the receipt's "changed" is the
     // difference between this and what the turn leaves, so it describes what
@@ -825,13 +832,12 @@ export class BuilderInterviewOrchestratorService {
     const turnReadiness = await this.readiness.assess(sessionId, doc);
     // A plan being planned: what else stands between it and Close plan, the
     // list the Owner's dialog shows (audit 2026-11-19, rec 2).
-    const planGateBlock =
-      session.kind === BuilderSessionKind.PLAN
-        ? renderPlanGateBlock(
-            turnReadiness,
-            await planGateRegistry.readiness(sessionId),
-          )
-        : null;
+    const planGateBlock = planSession
+      ? renderPlanGateBlock(
+          turnReadiness,
+          await planGateRegistry.readiness(sessionId),
+        )
+      : null;
     this.principles?.ensureBrief(session, userContent);
     const principlesBrief = this.principles?.briefBlock(session) ?? null;
     const sectionFocus = this.principles
@@ -881,7 +887,7 @@ export class BuilderInterviewOrchestratorService {
       validatedTurns,
       situationBrief: protocol,
       briefDue,
-      planSession: session.kind === BuilderSessionKind.PLAN,
+      planSession,
     });
 
     const loop: InterviewLoopContext = {
@@ -1086,7 +1092,7 @@ export class BuilderInterviewOrchestratorService {
       );
       // A plan is not ready while its Close plan gate has anything open:
       // the design, the success measure, the checks (audit rec 2).
-      return loop.context.session?.kind === BuilderSessionKind.PLAN
+      return isPlanTurn(loop.context)
         ? withPlanGate(
             settled,
             await planGateRegistry.readiness(loop.sessionId),
@@ -2201,6 +2207,28 @@ export class BuilderInterviewOrchestratorService {
    * therefore cacheable, and the model always sees the document as it is now
    * rather than as it was when the session started.
    */
+  /**
+   * A Roadmap plan's turn: a plan session, or a Builder interview an idea links to (US-21: ideas
+   * planned before plan sessions existed). Such a turn folds in what people posted, carries the
+   * close gate and offers the plan tools, like any plan. A failed lookup is "not a plan", which is
+   * how the turn ran before.
+   */
+  private async isRoadmapPlan(
+    session: Pick<BuilderSession, 'id' | 'kind'>,
+  ): Promise<boolean> {
+    if (session.kind === BuilderSessionKind.PLAN) return true;
+    try {
+      const rows: unknown[] = await this.sessionRepository.manager.query(
+        `SELECT 1 FROM "roadmap_opportunities"
+          WHERE "builderSessionId" = $1 AND "deletedAt" IS NULL LIMIT 1`,
+        [session.id],
+      );
+      return Array.isArray(rows) && rows.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
   /**
    * Who settles conflicting answers on a plan (D13): the lead, or the author
    * before a lead exists. Named in the batch so the agent says who it waits

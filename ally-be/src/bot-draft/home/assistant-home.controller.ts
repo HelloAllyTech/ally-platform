@@ -12,6 +12,7 @@ import {
   Put,
   Post,
   Query,
+  Optional,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -43,6 +44,8 @@ import {
 import { AnswerRowsService } from './answer-rows.service';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotRole } from '../../chatbot/access/chatbot-role.decorator';
+import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
+import { CostLockService } from '../../chatbot/service/cost-lock.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -71,6 +74,9 @@ export class AssistantHomeController {
     private readonly lists: HomeListsService,
     private readonly checklist: ChecklistService,
     private readonly answerRows: AnswerRowsService,
+    // Assistant book P6: the Author's cost lock on page limits (Optional for the specs).
+    @Optional() private readonly access?: ChatbotAccessService,
+    @Optional() private readonly costLock?: CostLockService,
   ) {}
 
   // Quick replies first: their own permissions, and `:list` below would match them otherwise.
@@ -343,10 +349,14 @@ export class AssistantHomeController {
     description:
       'Refused with 409 and the current value when the field changed since `version`.',
   })
-  saveField(
+  async saveField(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SaveHomeFieldDto,
   ) {
+    if (this.costLock && this.access) {
+      const { roles } = await this.access.assert(id, ChatbotMemberRole.EDITOR);
+      await this.costLock.assertMayChange(id, roles, [dto.field]);
+    }
     return this.home.saveField(id, dto);
   }
 

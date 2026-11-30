@@ -71,11 +71,9 @@ export function computeLearnedStats(
           positive = 0.5 * w;
           negative = 0.5 * w;
         } else positive = w * (row.merged || row.released ? 1.5 : 1);
-        // Measured impact at +14 d (impact checks): improved +1, worse −1; flat and
-        // insufficient data are 0. Outcome beats opinion: a shipped card that made its
-        // metric worse nets negative.
-        if (row.impactVerdict === 'improved') positive += w;
-        else if (row.impactVerdict === 'worse') negative += w;
+        // A measured impact verdict does NOT move lane scores (US-53): the metrics are
+        // platform-wide and observational, so a verdict says what the platform did, not what
+        // this card did. It stays on the card and in the exemplars the agent reads.
         break;
       case PmDecision.REJECTED:
         negative = w;

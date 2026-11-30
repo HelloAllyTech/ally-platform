@@ -49,6 +49,8 @@
  * | GET  v1/chatbots/:id/safety-terms                       | GoLiveController.terms                    | setup         | Safety terms state |
  * | GET  v1/chatbots/:id/knowledge/review                   | ChatbotKnowledgeController.listReview     | setup         | Knowledge held for review (builder uploads) |
  * | GET  v1/chatbots/:id/knowledge/freshness                | ChatbotKnowledgeController.freshnessOf    | setup         | Knowledge age |
+ * | GET  v1/chatbots/:id/book/*, POST book/try (denied)    | KnowledgeBookController (5 reads + tester)         | setup         | Knowledge book (dark, P2; tester P8) |
+ * | GET  v1/chatbots/:id/book/regroup                      | KnowledgeBookRegroupController.status     | setup         | Where a reorganise stands (P9) |
  * | GET  v1/chatbots/:id/safety-translations                | ChatbotKnowledgeController.listTranslations | setup       | Safety text |
  * | GET  v1/chatbots/:id/checkup                            | CheckupController.view                    | setup         | Test results |
  * | GET  v1/chatbots/:id/checkup/cases                      | CheckupController.listCases               | setup         | Saved tests |
@@ -57,6 +59,8 @@
  * | GET  v1/chatbots/:id/team-names                         | ChatbotChangesController.teamNames        | setup         | Team names for the history |
  * | GET  v1/chatbots/:id/working-copy/pending               | WorkingCopyController.pendingForChatbot   | setup         | Unapplied edits |
  * | GET  v1/chatbots/:id/home                               | AssistantHomeController.get               | setup         | The chatbot home |
+ * | GET  v1/chatbots/:id/checklist                          | AssistantHomeController.getChecklist      | setup         | The home's checklist (UX2) |
+ * | GET  v1/chatbots/:id/answers                            | AssistantHomeController.getAnswers        | setup         | The owner's setup answers (UX2) |
  * | GET  v1/chatbots/:id/home/lists/quickReplies            | AssistantHomeController.readReplies       | setup         | Quick replies |
  * | GET  v1/chatbots/:id/home/lists/:list                   | AssistantHomeController.readList          | by :list      | team, documents: setup; pageAccess, audience: conversations |
  * | GET  v1/chatbots/:id/sources                            | AssistantHomeController.listSources       | setup         | Knowledge sources |
@@ -132,6 +136,29 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
     what: 'Knowledge review',
   },
   'ChatbotKnowledgeController.freshnessOf': { policy: S, what: 'Knowledge' },
+  // Assistant book (P2): the knowledge book is setup data, like the documents it is made from.
+  'KnowledgeBookController.chapters': { policy: S, what: 'Knowledge chapters' },
+  'KnowledgeBookController.chapterChunks': {
+    policy: S,
+    what: 'Knowledge passages',
+  },
+  'KnowledgeBookController.search': { policy: S, what: 'Knowledge search' },
+  'KnowledgeBookController.sources': { policy: S, what: 'Knowledge sources' },
+  'KnowledgeBookController.changes': {
+    policy: S,
+    what: 'Knowledge change log',
+  },
+  // Assistant book (P9): where a reorganise stands (setup data, like the book).
+  'KnowledgeBookRegroupController.status': {
+    policy: S,
+    what: 'Knowledge reorganise',
+  },
+  // Assistant book (P8): the retrieval tester (K8). It embeds the question on the assistant's
+  // credits, so a staff look-in may not run it, like Try it.
+  'KnowledgeBookController.tryQuestion': {
+    policy: D,
+    what: 'Knowledge retrieval tester',
+  },
   'ChatbotKnowledgeController.listTranslations': {
     policy: S,
     what: 'Safety translations',
@@ -146,6 +173,9 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
     what: 'Unapplied changes',
   },
   'AssistantHomeController.get': { policy: S, what: 'Chatbot home' },
+  // UX2: the home's checklist and the owner's setup answers, both setup, like the home itself.
+  'AssistantHomeController.getChecklist': { policy: S, what: 'Checklist' },
+  'AssistantHomeController.getAnswers': { policy: S, what: 'Your answers' },
   'AssistantHomeController.readReplies': { policy: S, what: 'Quick replies' },
   'AssistantHomeController.readList': {
     policy: {

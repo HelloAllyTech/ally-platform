@@ -59,13 +59,34 @@ describe('the plan gate in the interview', () => {
     expect(renderPlanGateBlock(r, null)).toBeNull();
   });
 
-  it('renders the blockers for the turn', () => {
-    const block = renderPlanGateBlock(
-      readiness(true),
-      gate(['Approve the technical design.']),
-    );
+  it('renders the blockers the agent can clear for the turn', () => {
+    const block = renderPlanGateBlock(readiness(true), {
+      ready: false,
+      prdEmpty: false,
+      blockers: [
+        {
+          kind: 'prd',
+          text: 'Set a success measure: the metric, its target, and how it will be measured.',
+        },
+      ],
+    });
     expect(block).toContain('<before_plan_closes>');
-    expect(block).toContain('- Approve the technical design.');
+    expect(block).toContain('- Set a success measure');
     expect(block).toContain('set_success_measure');
+  });
+
+  it('never lists blockers only a person can clear (US-22): it says how many wait on people', () => {
+    const block = renderPlanGateBlock(readiness(true), {
+      ready: false,
+      prdEmpty: false,
+      blockers: [
+        { kind: 'prd', text: "Resolve the safety check's findings." },
+        { kind: 'design', text: 'Approve the technical design.' },
+      ],
+    }) as string;
+    expect(block).not.toContain('Resolve the safety');
+    expect(block).not.toContain('- Approve the technical design.');
+    expect(block).toContain('2 more items wait on people');
+    expect(block).toContain('do not tell anyone the PRD or the plan is ready');
   });
 });

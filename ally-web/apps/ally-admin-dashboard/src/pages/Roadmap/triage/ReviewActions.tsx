@@ -21,6 +21,7 @@ import { haptic } from "../../../motion";
 import { errorMessage } from "../drafts/draftUtils";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { primaryActionFor } from "../utils/primaryAction";
+import { planningStartedWhileWaiting, startPlanningToast } from "../utils/startPlanning";
 
 /**
  * The idea page's primary action for the Owner's steps and the builder's last one (lifecycle
@@ -37,6 +38,15 @@ export const IdeaFlowAction: React.FC<{ item: RoadmapItemDetail; fullWidth?: boo
   fullWidth,
 }) => {
   const action = primaryActionFor(item);
+  if (action === "continuePlanning") {
+    // US-28: Plan is ready stays reachable beside it for an Owner (with a reason, while open).
+    return (
+      <OwnerStep item={item} fullWidth={fullWidth}>
+        {item.can?.closePlan && <PlanClosedButton item={item} closed secondary />}
+        <ContinuePlanningButton item={item} fullWidth={fullWidth} />
+      </OwnerStep>
+    );
+  }
   if (action === "startPlanning" || action === "closePlan" || action === "pickLead") {
     return (
       <OwnerStep item={item} fullWidth={fullWidth}>
@@ -48,7 +58,7 @@ export const IdeaFlowAction: React.FC<{ item: RoadmapItemDetail; fullWidth?: boo
   }
   if (action === "markReleased") return <MarkReleasedButton item={item} fullWidth={fullWidth} />;
   if (item.shownStage === "declined") {
-    if (item.can?.review) return <ReopenButton item={item} fullWidth={fullWidth} />;
+    if (item.can?.reopen) return <ReopenButton item={item} fullWidth={fullWidth} />;
     if (isDeclinedAuthor(item)) return <NewIdeaFromDeclined item={item} fullWidth={fullWidth} />;
   }
   return null;
@@ -56,10 +66,11 @@ export const IdeaFlowAction: React.FC<{ item: RoadmapItemDetail; fullWidth?: boo
 
 /**
  * The author of a declined idea, without asking who's signed in: only the author and Owners ever
- * receive `declineReason` (P2 contract), and an Owner has `can.review`.
+ * receive `declineReason` (P2 contract), and an Owner has `can.reopen` (US-15) — so an Owner who
+ * wrote it sees Reopen, not New idea.
  */
 const isDeclinedAuthor = (item: RoadmapItemDetail): boolean =>
-  item.shownStage === "declined" && !item.can?.review && !!item.declineReason;
+  item.shownStage === "declined" && !item.can?.reopen && !!item.declineReason;
 
 /** True when {@link IdeaFlowAction} renders something for this item. */
 export const hasIdeaFlowAction = (item: RoadmapItemDetail): boolean => {
@@ -67,12 +78,13 @@ export const hasIdeaFlowAction = (item: RoadmapItemDetail): boolean => {
   if (
     action === "pickLead" ||
     action === "startPlanning" ||
+    action === "continuePlanning" ||
     action === "closePlan" ||
     action === "markReleased"
   ) {
     return true;
   }
-  return item.shownStage === "declined" && (!!item.can?.review || isDeclinedAuthor(item));
+  return item.shownStage === "declined" && (!!item.can?.reopen || isDeclinedAuthor(item));
 };
 
 /**
@@ -153,12 +165,38 @@ const PickBuilderButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean
   );
 };
 
-/** Close plan (or, with `closed` false, Reopen plan): an Owner's call while nobody builds it. */
+/**
+ * US-28: the primary step while the plan isn't ready. Takes the planner to the plan agent's box
+ * (the composer in the conversation).
+ */
+export const ContinuePlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean }> = ({
+  item,
+  fullWidth,
+}) => (
+  <Button
+    kind="primary"
+    size={fullWidth ? "lg" : "md"}
+    className={fullWidth ? "flex-1 max-w-none" : ""}
+    onClick={() => {
+      const box = document.getElementById(`plan-composer-${item.code}`);
+      box?.scrollIntoView({ block: "center", behavior: "smooth" });
+      box?.focus();
+    }}
+  >
+    {en.roadmapV2.actions.continuePlanning}
+  </Button>
+);
+
+/**
+ * Plan is ready (the wire route is still close-plan) or, with `closed` false, Reopen plan: an
+ * Owner's call while nobody builds it. `secondary` shows it beside Continue planning (US-28).
+ */
 export const PlanClosedButton: React.FC<{
   item: RoadmapItemDetail;
   closed: boolean;
   fullWidth?: boolean;
-}> = ({ item, closed, fullWidth }) => {
+  secondary?: boolean;
+}> = ({ item, closed, fullWidth, secondary }) => {
   const copy = en.roadmapV2.session;
   const [setClosed, { isLoading }] = useSetRoadmapPlanClosedMutation();
   const breakpoint = useRoadmapBreakpoint();
@@ -175,7 +213,7 @@ export const PlanClosedButton: React.FC<{
         />
       )}
       <Button
-        kind={closed ? "primary" : "tertiary"}
+        kind={closed && !secondary ? "primary" : "tertiary"}
         size={fullWidth ? "lg" : "md"}
         className={fullWidth ? "w-full max-w-none" : ""}
         disabled={isLoading}
@@ -214,10 +252,12 @@ export const PlanClosedButton: React.FC<{
  * Mark released: the builder's (or an Owner's) click, and the only way an idea reaches Released.
  * One-way, so the first click asks and the second confirms.
  */
-export const MarkReleasedButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean }> = ({
-  item,
-  fullWidth,
-}) => {
+export const MarkReleasedButton: React.FC<{
+  item: RoadmapItemDetail;
+  fullWidth?: boolean;
+  /** Beside another primary step (Build, Merge, Release): a secondary button (US-32). */
+  secondary?: boolean;
+}> = ({ item, fullWidth, secondary }) => {
   const copy = en.roadmapV2.session;
   const [mark, { isLoading }] = useMarkRoadmapReleasedMutation();
   const [confirming, setConfirming] = useState(false);
@@ -229,7 +269,7 @@ export const MarkReleasedButton: React.FC<{ item: RoadmapItemDetail; fullWidth?:
   return (
     <span className={`inline-flex items-center gap-1 ${fullWidth ? "w-full" : ""}`}>
       <Button
-        kind={confirming ? "danger" : "primary"}
+        kind={confirming ? "danger" : secondary ? "secondary" : "primary"}
         size={fullWidth ? "lg" : "md"}
         className={fullWidth ? "w-full max-w-none" : ""}
         disabled={isLoading}
@@ -272,6 +312,9 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
 }) => {
   const copy = en.roadmapV2.session;
   const [start, { isLoading }] = useStartRoadmapPlanningMutation();
+  // US-13: planning already started while it waited for review; starting it now accepts it.
+  const accepting = planningStartedWhileWaiting(item);
+  const help = accepting ? copy.acceptPlanningHelp : copy.startPlanningHelp;
   return (
     <span className={`inline-flex items-center gap-1 ${fullWidth ? "w-full" : ""}`}>
       <Button
@@ -281,22 +324,26 @@ export const StartPlanningButton: React.FC<{ item: RoadmapItemDetail; fullWidth?
         disabled={isLoading}
         onClick={async () => {
           try {
-            await start(item.code).unwrap();
+            const outcome = startPlanningToast(item, await start(item.code).unwrap());
+            if (!outcome.ok) {
+              toast.error(outcome.message);
+              return;
+            }
             haptic(10);
-            toast.success(copy.planningStarted);
-          } catch {
-            toast.error(copy.startPlanningFailed);
+            toast.success(outcome.message);
+          } catch (error) {
+            toast.error(errorMessage(error) ?? copy.startPlanningFailed);
           }
         }}
       >
-        {copy.startPlanning}
+        {accepting ? copy.acceptPlanning : copy.startPlanning}
       </Button>
       {!fullWidth && (
-        <Tooltip label={copy.startPlanningHelp} align="bottom">
+        <Tooltip label={help} align="bottom">
           <button
             type="button"
             className="inline-flex cursor-pointer items-center"
-            aria-label={copy.startPlanningHelp}
+            aria-label={help}
           >
             <TooltipIcon />
           </button>

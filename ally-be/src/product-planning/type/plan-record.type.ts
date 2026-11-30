@@ -62,13 +62,24 @@ export interface PlanRecord {
   launch?: PlanLaunchState | null;
 
   /** Review dates and how many reviews are done (P8). */
-  reviews?: { dueDates: string[]; done: number } | null;
+  reviews?: {
+    dueDates: string[];
+    done: number;
+    /** Due dates whose "record what you observed" reminder went out (US-39: once per date). */
+    reminded?: string[];
+  } | null;
 
   /**
    * This plan's own spend ceiling in USD, once a lead or an Owner raised it
    * (Roadmap v2, §5.6). Absent means the settings ceiling (planCeilingUsd).
    */
   ceilingUsd?: number | null;
+  /**
+   * This draft's own interview budget in USD once an Owner raised it from the draft (US-06).
+   * Absent means the settings value (builder_settings.planIdeaCeilingUsd). The interview wraps up
+   * at 80% of it. Dictation is never charged to it.
+   */
+  ideaCeilingUsd?: number | null;
 
   /**
    * Roadmap v2 (P3): the draft's code, allocated from the opportunity code
@@ -88,6 +99,12 @@ export interface PlanRecord {
    * the author accepted or edited them (`agent`). The author's words stay in `draftText` either way.
    */
   submittedAs?: 'author' | 'agent';
+  /**
+   * Who wrote the idea, when that is not the session's creator: null for a PM Agent or Debrief
+   * idea, whose session is created by the admin who accepted it. Absent on older sessions (read
+   * through `planAuthorId`).
+   */
+  authorUserId?: number | null;
   /** Set by Submit (P3): false until Start planning is pressed (P3b). */
   planningStarted?: boolean;
   planningStartedAt?: string | null;
@@ -212,10 +229,16 @@ export interface PlanIdeaState {
   suggestedGoal?: string | null;
   /** Checks the author reopened with "Not quite"; cleared by the next turn. */
   reopened?: string[];
-  /** "Fill it in yourself": the author's own five answers, keyed by check id. */
+  /** Retired "Fill it in yourself": a draft that still carries the author's five answers, keyed by check id. */
   selfCheck?: Record<string, string> | null;
-  /** Failed copilot turns in a row; two offer Fill it in yourself. */
+  /** Failed copilot turns in a row; the draft shows the idea agent as unavailable at two. */
   turnFailures?: number;
+  /**
+   * When the closing turn ran (US-06): the one turn past the interview's wrap-up point, which
+   * grades every open check on what the draft already says instead of asking more. Cleared when
+   * an Owner raises the draft's cap, so the raised budget gets a normal conversation again.
+   */
+  closingTurnAt?: string | null;
 }
 
 export type PlanImpactTagId =

@@ -696,16 +696,29 @@ export class BugHunterBoardService {
     return { id, status: 'released', tag };
   }
 
+  /**
+   * Queue a filed bug report in Bug Hunter. Never throws, and says whether the queue HAS it:
+   * true once the row exists (inserted now, or already there from an earlier try), false when
+   * Bug Hunter v2 is not set up or the insert failed. A false is logged at error level and the
+   * caller leaves the report marked unqueued, so the hourly sweep retries it (US-12). The reporter's
+   * id rides in the row's payload so the report is always traceable to who filed it.
+   */
   async enqueueReported(input: {
     opportunityId: string;
     description: string;
     repo?: string | null;
-  }): Promise<void> {
+    reporterUserId?: number | null;
+  }): Promise<boolean> {
     try {
       const [schema] = await this.dataSource.query(
         `SELECT to_regclass('bughunter.bugs') IS NOT NULL AS present`,
       );
-      if (!schema?.present) return;
+      if (!schema?.present) {
+        this.logger.error(
+          `Bug report ${input.opportunityId} cannot be queued: Bug Hunter v2 is not set up in this database. It stays saved and will be retried.`,
+        );
+        return false;
+      }
       const app = (BUG_HUNTER_V2_APPS as readonly string[]).includes(
         input.repo ?? '',
       )
@@ -723,15 +736,22 @@ export class BugHunterBoardService {
           app,
           title,
           input.description.slice(0, 20000),
-          JSON.stringify({ ref: input.opportunityId }),
+          JSON.stringify({
+            ref: input.opportunityId,
+            ...(input.reporterUserId != null
+              ? { reporterUserId: input.reporterUserId }
+              : {}),
+          }),
         ],
       );
+      return true;
     } catch (error) {
-      this.logger.warn(
-        `Could not queue reported bug ${input.opportunityId} for Bug Hunter v2: ${
+      this.logger.error(
+        `Could not queue reported bug ${input.opportunityId} for Bug Hunter v2 (it stays saved and will be retried): ${
           (error as Error)?.message
         }`,
       );
+      return false;
     }
   }
 }

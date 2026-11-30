@@ -141,6 +141,15 @@ import { BotDraftService } from './service/bot-draft.service';
     // The crawl hands each batch of pages to the builder's fact extraction.
     { provide: CRAWL_LEARNER, useExisting: BotDraftSessionService },
   ],
-  exports: [BotDraftService, SiteCrawlService],
+  // AssistantHomeService and WorkingCopyService: the assistant copilot's config registry writes
+  // through them (book plan P4).
+  exports: [
+    // Book plan P5: the interview reads a template start's open questions.
+    TemplateRegistryService,
+    BotDraftService,
+    SiteCrawlService,
+    AssistantHomeService,
+    WorkingCopyService,
+  ],
 })
 export class BotDraftModule {}

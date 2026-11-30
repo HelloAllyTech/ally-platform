@@ -7,8 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
-import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
-import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { RequireBuilderOrRoadmapRole } from 'src/builder/guard/builder-or-roadmap-role.guard';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { RoadmapUpNextService } from '../service/roadmap-up-next.service';
 
@@ -25,8 +24,9 @@ export class RoadmapUpNextController {
   constructor(private readonly upNextService: RoadmapUpNextService) {}
 
   @Get('up-next')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.VIEW_BUILDER],
+    minRole: 'builder',
   })
   @ApiOperation({
     summary: 'Prioritised opportunities not yet started, in roadmap order',
@@ -36,8 +36,9 @@ export class RoadmapUpNextController {
   }
 
   @Post('up-next/:opportunityId/start')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({
     summary:
@@ -51,8 +52,9 @@ export class RoadmapUpNextController {
   }
 
   @Post('sessions/:sessionId/put-back')
-  @RequireFeatureToggle(FeatureToggleKey.BUILDER, {
+  @RequireBuilderOrRoadmapRole({
     permissions: [PERMISSIONS.EDIT_BUILDER],
+    minRole: 'owner',
   })
   @ApiOperation({
     summary:

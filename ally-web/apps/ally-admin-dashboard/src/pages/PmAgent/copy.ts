@@ -5,9 +5,13 @@ import type { PmCardCategory, PmReasonChip, PmRiskLevel } from "@types";
  * "please" or exclamation marks. Local to the page (the sidebar label lives in `en.pmAgent`).
  */
 export const copy = {
-  title: "PM Agent",
+  title: "Suggested drafts",
   subtitle:
-    "An AI product manager that proposes a few ideas a day. The ones you accept go on the roadmap.",
+    "Ideas from the PM Agent, an AI product manager that proposes a few a day. The ones you accept go on the Roadmap.",
+  /** Shown instead of the decision buttons to someone whose Roadmap role can read but not decide. */
+  readOnlyReview: "You can read these. Deciding on a suggestion needs the Idea role or above.",
+  /** Shown instead of the agent's controls to someone who is not an Owner. */
+  readOnlyAgent: "Only a Roadmap Owner can turn the agent on or off or change how it runs.",
   views: { review: "Review", tracking: "Tracking", agent: "Agent" },
   agentBadge: (n: number) => `Agent (${n})`,
   agentBadgeLabel: (n: number) =>
@@ -18,7 +22,27 @@ export const copy = {
   runNow: "Run now",
   running: "Running",
   runStarted: "The agent started a run.",
-  runNotStarted: (reason?: string) => reason || "The agent did not start a run.",
+  runNotStarted: (reason?: string, retryAt?: string) => {
+    const when = retryAt
+      ? new Date(retryAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : "";
+    switch (reason) {
+      case "cooldown":
+        return `Run now was used a moment ago. Try again after ${when}.`;
+      case "daily_limit":
+        return "Run now has been used 3 times today. The agent also runs by itself every day.";
+      case "already_running":
+        return "A run is already going.";
+      case "queue_full":
+        return "The queue is full. Decide on some cards first.";
+      case "budget_exhausted":
+        return "This month's budget is used up.";
+      case "disabled":
+        return "The agent is switched off.";
+      default:
+        return reason || "The agent did not start a run.";
+    }
+  },
 
   kind: { recommendation: "Recommendation", question: "Question" },
   category: {
@@ -137,9 +161,10 @@ export const copy = {
   fileAnyway: "Add to roadmap anyway",
   filedAnyway: "Adding it to the roadmap anyway.",
   duplicatesLabel: "Possible duplicates already on the roadmap",
-  dismiss: "Dismiss",
+  dismiss: "Withdraw",
+  dismissTip: "Takes the card back. The agent may propose the idea again.",
   retried: "Trying again to add it to the roadmap.",
-  dismissed: "Dismissed.",
+  dismissed: "Withdrawn.",
   actionFailed: "Couldn't do that. Try again.",
 
   setupTitle: "Set up the PM Agent",
@@ -159,6 +184,17 @@ export const copy = {
   stateCaughtUp: (next: string) => `All caught up. Next run ${next}.`,
   stateCaughtUpNoRun: "All caught up.",
   stateNothingBar: (when: string) => `Reviewed the data${when} and nothing met the bar.`,
+  recentRuns: {
+    title: "Recent runs",
+    empty: "No runs yet.",
+    trigger: { scheduled: "Daily run", manual: "Run now", revision: "Revision" } as Record<
+      string,
+      string
+    >,
+    cards: (n: number) => `${n} card${n === 1 ? "" : "s"} added`,
+    droppedTitle: "Why candidates were dropped",
+    lane: (lane: string, n: number) => `${lane.replace(/_/g, " ")}: ${n}`,
+  },
   stateDisabled: "The agent is off.",
   stateDisabledBody: "Nothing runs and nothing is spent while it is off.",
   turnOn: "Turn on",
@@ -210,20 +246,17 @@ export const copy = {
       needsYou: "Needs you",
       inProgress: "On the roadmap",
       shipped: "Released",
-      other: "Archived and other",
+      other: "Not pursued and other",
     },
     emptyGroup: "Nothing here.",
-    steps: ["Accepted", "On the roadmap", "Prioritised", "Released"],
+    /** The stepper's first step; the rest are the Roadmap's own stage words (en.roadmapV2.stages). */
+    filingStep: "Filing",
     stepsLabel: "Roadmap progress",
-    stage: {
-      new: "New",
-      prioritised: "Prioritised",
-      released: "Released",
-      archived: "Archived",
-    } as Record<string, string>,
-    opportunityFallback: "Roadmap opportunity",
+    notPursuing: "Not pursuing",
+    notPursuingLabel: "The Roadmap is not pursuing this idea",
+    opportunityFallback: "Roadmap idea",
     removedFromRoadmap: (code: string | null) =>
-      `${code ?? "The opportunity"} was removed from the roadmap.`,
+      `${code ?? "The idea"} was removed from the Roadmap.`,
     stepDone: "done",
     stepCurrent: "current step",
     stepNext: "not reached",
@@ -264,8 +297,9 @@ export const copy = {
     switcher: "Agent sections",
     enabled: "Agent on",
     enabledTip: "The kill switch. Off means no runs and no spend.",
-    slackNotify: "Notify in Slack",
-    slackNotifyTip: "Posts a short note to Slack when cards need a decision.",
+    ownerOnly: "Only a Roadmap Owner can change these settings.",
+    noticesNote:
+      "New cards, a card that could not be filed, and proposed lessons are sent to the Roadmap Owners as notices.",
     budget: "Monthly budget (USD)",
     budgetTip:
       "Covers the agent's own analysis. When it is used up the agent stops until next month.",
@@ -359,7 +393,7 @@ export const copy = {
     metrics: {
       acceptRate7d: "Accept rate, 7 days",
       acceptRate30d: "Accept rate, 30 days",
-      shippedRate: "Shipped rate",
+      shippedRate: "Released rate",
       costPerAcceptedCardUsd: "Cost per accepted card",
       repeatedRejectionRate: "Repeated rejection rate",
       impactMeasuredCount: "Changes with measured impact",
@@ -376,7 +410,7 @@ export const copy = {
       repeatedRejectionRate:
         "Share of rejections on ideas close to ones you rejected before. Lower is better.",
       impactMeasuredCount:
-        "Shipped changes whose metric the agent has read at least once after release.",
+        "Released changes whose metric the agent has read at least once after release.",
       impactImprovedRate: "Share of measured changes whose metric moved the right way.",
       activeLessons: "Lessons the agent is following now.",
       proposedLessons: "Lessons that need your confirmation before the agent follows them.",

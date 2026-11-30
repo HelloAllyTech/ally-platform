@@ -4,16 +4,21 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import {
   useGetAssistantChecklistQuery,
+  useGetAssistantCopilotThreadQuery,
   useGetAssistantHomeQuery,
   useGetBotPageQuery,
   useGetChatbotQuery,
   useGetInboxCountsQuery,
 } from "@api";
+import { HomeCopilotPanel } from "@components/assistant-workspace";
 import { Button } from "@components/button";
+import { copilotRequestFor } from "@components/knowledge-book";
+import type { AskCopilot } from "@components/knowledge-book";
 import { ButtonVariant } from "@components/types";
 import { Toast } from "@components/v2";
 import { ROUTES } from "@constants";
 import { Chatbot, ChatbotStatus } from "@types";
+import type { AssistantCopilotRequest } from "@types";
 
 import { chatbotAccess } from "./access";
 import { ChangePanel } from "./ChangePanel";
@@ -104,6 +109,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   useEffect(() => {
     setCheckPoll(checklist?.items.some(i => i.state === "busy") ? 6000 : 0);
   }, [checklist]);
+  // Book plan P6: with the saved copilot on, "Change your assistant" becomes the copilot and the
+  // one History. The thread read needs the build capability, so anyone else keeps the old panel.
+  const copilotThread = useGetAssistantCopilotThreadQuery(botId, { skip: !botId || readOnly });
+  const copilotOn = Boolean(copilotThread.data?.enabled);
   const { restore, restoring } = useRestoreAssistant();
   // UX2 (§6): the Inbox tab shows unread chats and a live dot while someone is chatting.
   const { data: inboxCounts } = useGetInboxCountsQuery(
@@ -126,6 +135,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         : null;
   const [panel, setPanel] = useState<Panel>(fromUrl.tryIt && !readOnly ? "try" : null);
   const [tryQuestion, setTryQuestion] = useState<string | undefined>();
+  const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
 
   // The page's one save status and "Changed · Undo" toast, fed by every field.
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -230,6 +240,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     }
     go(target.section, target.part);
   };
+  // The knowledge book's passage actions open the saved copilot with the passage attached.
+  const askCopilot: AskCopilot | undefined =
+    copilotOn && canEdit
+      ? (chunk, ask) => {
+          setCopilotRequest(copilotRequestFor(chunk, ask));
+          setPanel("change");
+        }
+      : undefined;
   const props = {
     bot,
     home: home.data,
@@ -237,6 +255,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     canManage,
     go,
     tryIt: readOnly ? undefined : tryIt,
+    askCopilot,
   };
 
   const panelLabel =
@@ -248,7 +267,28 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           ? HOME.more.settings
           : HOME.more.engine;
 
-  const panelContent = readOnly ? null : panel === "change" ? (
+  const panelContent = readOnly ? null : panel === "change" && copilotOn ? (
+    <HomeCopilotPanel
+      chatbotId={bot.id}
+      canEdit={canEdit}
+      live={bot.status === ChatbotStatus.LIVE}
+      screen={section}
+      request={copilotRequest}
+      onTryIt={question => tryIt(question)}
+      onChanged={() => {
+        void refetch();
+        void home.refetch();
+      }}
+      header={
+        <header className="ally-home__panel-head">
+          <h2 className="ally-home__panel-title">{COPY.change.title}</h2>
+          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setPanel(null)}>
+            {HOME.tryPanel.close}
+          </Button>
+        </header>
+      }
+    />
+  ) : panel === "change" ? (
     <ChangePanel
       botId={bot.id}
       canEdit={canEdit}

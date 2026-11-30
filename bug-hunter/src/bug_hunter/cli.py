@@ -1650,6 +1650,38 @@ def mode_cmd(
     typer.echo(f"mode: {mode}")
 
 
+@app.command("resolve")
+def resolve_cmd(
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Show what would close; change nothing.")
+    ] = False,
+) -> None:
+    """Close bugs whose outcome is already a fact (PR merged or closed on GitHub, a
+    CI failure passing on master again). No model, no cost; runs after the daily job."""
+    import os as _os
+
+    from psycopg.rows import dict_row
+
+    from bug_hunter.github_app import refresh_env
+    from bug_hunter.graph.checkpointer import connect, db_url
+    from bug_hunter.queue.resolve import resolve
+    from bug_hunter.signals.clients import HttpGitHubReader
+
+    _load_or_exit()
+    env = _os.environ
+    refresh_env(env)
+    token = env.get(ENV_GITHUB_TOKEN, "")
+    if not token:
+        typer.echo(f"refused: no GitHub token ({ENV_GITHUB_TOKEN})", err=True)
+        raise typer.Exit(code=1)
+    conn = connect(db_url(), autocommit=True, row_factory=dict_row)
+    done = resolve(conn, HttpGitHubReader(token), dry_run=dry_run)
+    for r in done:
+        verdict = f" + verdict {r.verdict[0]}/{r.verdict[1]}" if r.verdict else ""
+        typer.echo(f"bug {r.bug_id} -> {r.status}: {r.reason}{verdict}")
+    typer.echo(f"{len(done)} bug(s) {'would close' if dry_run else 'closed'}")
+
+
 @app.command("worker")
 def worker_cmd(
     once: Annotated[

@@ -18,8 +18,21 @@ export type RoadmapShownStage =
   | "declined"
   | "closed";
 
-/** The stage in five words: what rows, filters and the tracker say. `shownStage` keeps the detail. */
+/** The older five-value stage. Still sent for the previous bundle; read `ideaStage` instead. */
 export type RoadmapSimpleStage = "draft" | "backlog" | "being_built" | "shipped" | "declined";
+
+/**
+ * The one stage every surface shows (US-01): Rough idea, Drafted, Planning, Planned, Building,
+ * Released, Not pursuing. The server derives it; `shownStage` and `statusParts` keep the detail.
+ */
+export type RoadmapIdeaStage =
+  | "rough_idea"
+  | "drafted"
+  | "planning"
+  | "planned"
+  | "building"
+  | "released"
+  | "not_pursuing";
 
 export type RoadmapWatchLevel = "all" | "milestones" | "none";
 
@@ -36,6 +49,10 @@ export interface RoadmapPersonRef {
 
 export type RoadmapCapability =
   | "vote"
+  /** US-16: take back votes on a declined or closed idea (shown to someone holding votes on it). */
+  | "withdrawVote"
+  /** US-15: an Owner reopens a declined idea, back to the review state it was declined from. */
+  | "reopen"
   | "comment"
   | "answer"
   /** P0 returns it; the contract's list omits it. Absent: follow `answer` (Viewers have neither). */
@@ -81,7 +98,17 @@ export type RoadmapCapability =
    * Audit 2026-11-19: an Owner (or the assigned builder) works the plan from the idea page while it
    * is being planned: messages the plan agent, edits the PRD, dismisses findings, drafts the design.
    */
-  | "workPlan";
+  | "workPlan"
+  /** US-27: edit the PRD and draft the design in place (an Owner, or the assigned builder). */
+  | "editPrd"
+  /** US-27: an Owner takes over a plan interview someone else holds. */
+  | "takeOverPlanning"
+  /** US-29: an Owner takes the builder off the idea, any time before Released. */
+  | "unassignLead"
+  /** US-35: link a pull request by hand, or unlink one that isn't the idea's work. */
+  | "linkPr"
+  /** US-39: record what was observed for a released idea's manual success measure. */
+  | "recordOutcome";
 
 /** How the assigned builder builds it. */
 export type RoadmapBuildMode = "builder_agent" | "outside";
@@ -152,7 +179,22 @@ export type RoadmapDecisionKind =
   | "settleAnswer"
   | "startBuild"
   /** A stopped build, or a PR handed to a person. */
-  | "unblock";
+  | "unblock"
+  /** US-38: its work is live in production; the builder marks it Released. */
+  | "markReleased"
+  /** US-40: accepted, and nobody has started the plan (an Owner starts it). */
+  | "startPlanning"
+  /** US-40: the plan interview stopped with nobody holding it (an Owner carries on). */
+  | "continuePlanning"
+  /** US-40: Plan is ready, and nobody builds it yet (an Owner picks a builder). */
+  | "pickBuilder"
+  /** US-40: you are its builder and the work has not started. */
+  | "startWork"
+  /** US-40: Released, and an outcome check is due. */
+  | "recordOutcome";
+
+/** US-40: something you were told that waits on you, on an idea. */
+export type RoadmapWhyHereAlert = "workStopped" | "reopened" | "planTakenOver" | "agentStopped";
 
 /** What moved on an idea you follow, when an unread notice says. */
 export type RoadmapProgressNotice = "accepted" | "planReady" | "planClosed" | "comment";
@@ -176,6 +218,7 @@ export type RoadmapWhyHere =
       by?: RoadmapPersonRef;
     }
   | { kind: "decision"; decision: RoadmapDecisionKind; since?: string }
+  | { kind: "alert"; alert: RoadmapWhyHereAlert; since?: string; by?: RoadmapPersonRef }
   | { kind: "awaitingReview"; since: string }
   | { kind: "needsLead"; since: string }
   | { kind: "reassign"; idleDays: number }
@@ -188,10 +231,16 @@ export interface RoadmapItemRow {
   code: string;
   title: string;
   shownStage: RoadmapShownStage;
-  /** Draft, Backlog, Being built, Shipped or Declined. */
+  /** The older five-value stage; rows, filters and the stepper read `ideaStage`. */
   stage: RoadmapSimpleStage;
+  /** The one stage shown (US-01). Older servers omit it; `ideaStageOf` derives it then. */
+  ideaStage?: RoadmapIdeaStage;
   statusParts: RoadmapStatusParts | Record<string, unknown>;
   author: RoadmapPersonRef;
+  /** Where the idea came from: staff, consumer, pm_agent, debrief or migrated_builder_session. */
+  source?: string;
+  /** For a PM Agent idea: the admin who accepted its card. Not its author. */
+  acceptedBy?: RoadmapPersonRef;
   lead?: RoadmapPersonRef;
   votes: number;
   /** Position in the composite-score queue (1 = first); null when the idea is not ranked. */
@@ -258,13 +307,19 @@ export interface RoadmapItemDetail extends RoadmapItemRow {
   prs: RoadmapItemPr[];
   /** P1's `item_releases`. Empty (or absent) where P1 isn't deployed. */
   releases: RoadmapItemRelease[];
-  outcome?: { review?: unknown };
+  outcome?: {
+    review?: unknown;
+    /** US-39: the outcome review waiting for someone to record what they observed. */
+    due?: { dueDate: string; metric: string | null };
+  };
   /** Absent for Viewers (D2) and for an idea with no session. */
   spend?: { spentUsd: number; ceilingUsd: number };
   people: RoadmapPersonRef[];
   can: RoadmapCan;
   watchLevel: RoadmapWatchLevel;
   reviewState?: "pending" | "accepted" | "declined";
+  /** An Owner submitted it without the idea agent's check, so its checks were never graded. */
+  notAgentChecked?: boolean;
   /** Present ONLY for the author and Owners. */
   declineReason?: string;
   /** Where it started: who, when, by voice or typing, and the rough idea as written. */
@@ -334,6 +389,7 @@ export interface RoadmapItemsQuery {
   author?: string;
   lead?: string;
   service?: string;
+  source?: string;
   starred?: "1";
   openQuestion?: "1";
   votedByMe?: "1";
@@ -406,4 +462,30 @@ export interface RoadmapPresenceEvent {
   kind: "viewing" | "typing";
   questionId?: string;
   at?: string;
+}
+
+/** Agent work that waits on a person and is not an idea yet (US-40). */
+export type RoadmapNeedsYouAgentKey =
+  | "suggestedDrafts"
+  | "pmCardStuck"
+  | "lessonsProposed"
+  | "debriefHandoff"
+  | "debriefHandoffFailed";
+
+export interface RoadmapNeedsYouAgentEntry {
+  key: RoadmapNeedsYouAgentKey;
+  count: number;
+  since: string | null;
+  /** The unread notices this line stands for, marked read when it is opened. */
+  noticeIds?: string[];
+}
+
+/** `GET /v1/roadmap/notifications?view=needs-you`: the badge and the Needs-you view (US-40). */
+export interface RoadmapNeedsYouSummary {
+  /** One per idea plus one per agent line. */
+  count: number;
+  items: RoadmapItemRow[];
+  agents: RoadmapNeedsYouAgentEntry[];
+  /** Unread notice groups. */
+  unread: number;
 }

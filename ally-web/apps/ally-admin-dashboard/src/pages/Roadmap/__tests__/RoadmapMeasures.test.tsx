@@ -223,13 +223,13 @@ describe("RoadmapMeasuresPage", () => {
     renderPage();
 
     const funnel = screen.getByRole("region", { name: copy.funnel.title });
-    const submitted = within(funnel).getByRole("row", { name: /Submitted/ });
+    const submitted = within(funnel).getByRole("row", { name: /Drafted/ });
     expect(submitted).toHaveTextContent("8");
     expect(submitted).toHaveTextContent(copy.funnel.share(80));
     expect(within(funnel).getByText(copy.funnel.withoutDraft(3))).toBeInTheDocument();
 
     const stages = screen.getByRole("region", { name: copy.stages.title });
-    expect(within(stages).getByRole("row", { name: /Submitted → Accepted/ })).toHaveTextContent(
+    expect(within(stages).getByRole("row", { name: /Drafted → accepted/ })).toHaveTextContent(
       "2.0 d",
     );
     expect(within(stages).getByRole("row", { name: /Planning → Building/ })).toHaveTextContent(
@@ -248,12 +248,12 @@ describe("RoadmapMeasuresPage", () => {
     expect(within(releases).getByText(/Admin and helpline/)).toBeInTheDocument();
 
     const spend = screen.getByRole("region", { name: copy.spend.title });
-    expect(within(spend).getByRole("link", { name: /OPP-0414 Course reminders/ })).toHaveAttribute(
+    expect(within(spend).getByRole("link", { name: /IDEA-0414 Course reminders/ })).toHaveAttribute(
       "href",
       ROUTES.ROADMAP_IDEA("OPP-0414"),
     );
     // A private draft is listed by code, with no title and no link.
-    const draftRow = within(spend).getByRole("row", { name: /OPP-0420/ });
+    const draftRow = within(spend).getByRole("row", { name: /IDEA-0420/ });
     expect(draftRow).toHaveTextContent(copy.spend.privateDraft);
     expect(within(draftRow).queryByRole("link")).toBeNull();
     expect(within(spend).getByText(copy.spend.approximate)).toBeInTheDocument();

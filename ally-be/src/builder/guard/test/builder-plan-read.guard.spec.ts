@@ -11,6 +11,7 @@ function build(opts: {
   role?: string;
   kind?: string;
   visibility?: BuilderSessionVisibility;
+  ownerWrite?: boolean;
 }) {
   const deny = async () => {
     throw new ForbiddenException('no builder');
@@ -31,12 +32,14 @@ function build(opts: {
       getRoadmapV2: jest.fn(async () => ({ enabled: opts.flag ?? true })),
     } as never,
     { roleOf: jest.fn(async () => opts.role ?? 'idea') } as never,
+    { get: jest.fn(() => (opts.ownerWrite ? true : undefined)) } as never,
   );
   const call = (method = 'GET', params: object = { sessionId: SESSION }) =>
     guard.canActivate({
       switchToHttp: () => ({
         getRequest: () => ({ method, params, user: { id: 9 } }),
       }),
+      getHandler: () => () => undefined,
     } as never);
   return { call };
 }
@@ -64,6 +67,27 @@ describe('BuilderPlanReadGuard (Roadmap v2 D2)', () => {
     for (const m of ['POST', 'PATCH', 'DELETE']) {
       await expect(build({}).call(m)).rejects.toThrow(ForbiddenException);
     }
+  });
+
+  it('on an idea-page write route, lets an Owner without the Builder toggle write (not anyone else)', async () => {
+    await expect(
+      build({ role: 'owner', ownerWrite: true }).call('PATCH'),
+    ).resolves.toBe(true);
+    for (const role of ['builder', 'idea']) {
+      await expect(
+        build({ role, ownerWrite: true }).call('POST'),
+      ).rejects.toThrow(ForbiddenException);
+    }
+    await expect(
+      build({
+        role: 'owner',
+        ownerWrite: true,
+        visibility: BuilderSessionVisibility.PRIVATE,
+      }).call('PATCH'),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      build({ role: 'owner', ownerWrite: true, flag: false }).call('PATCH'),
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('refuses a private draft and a non-plan session', async () => {

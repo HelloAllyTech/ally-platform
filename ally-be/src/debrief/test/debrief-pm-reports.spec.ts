@@ -227,7 +227,8 @@ function build(opts: { empty?: boolean; thisWeek?: boolean } = {}) {
       if (sql.includes("evidence->'trial'->>'status' = 'passed'")) {
         return [{ n: 2, passed: 1 }];
       }
-      if (sql.includes("detail->>'stage' = 'builder'")) return [{ n: 1 }];
+      if (sql.includes("detail->>'stage' IN ('builder', 'roadmap')"))
+        return [{ n: 1 }];
       if (sql.includes("mode = 'replay'")) return [{ usd: 10, judged: 30 }];
       if (sql.includes('FROM llm_usage')) return [];
       if (sql.includes('"ceilingUsd"')) return [{ ceilings: 100 }];

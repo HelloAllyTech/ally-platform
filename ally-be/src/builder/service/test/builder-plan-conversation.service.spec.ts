@@ -16,7 +16,12 @@ const LEAD = 4;
 const OTHER = 9;
 
 function build(
-  opts: { lead?: number | null; roles?: Record<number, string> } = {},
+  opts: {
+    lead?: number | null;
+    roles?: Record<number, string>;
+    source?: string;
+    authorUserId?: number | null;
+  } = {},
 ) {
   const rows: any[] = [
     {
@@ -65,6 +70,10 @@ function build(
             visibility: 'shared',
             itemId: 'opp-1',
             code: 'OPP-0100',
+            source: opts.source ?? 'staff',
+            ...(opts.authorUserId !== undefined
+              ? { authorUserIdSet: true, authorUserId: opts.authorUserId }
+              : {}),
           },
         ];
       }
@@ -210,11 +219,58 @@ describe('BuilderPlanConversationService', () => {
       idempotencyKey: 'key-00000007',
     });
     await expect(service.settle(SESSION, AUTHOR, a.post.id)).rejects.toThrow(
-      /lead/,
+      /builder/,
     );
     await expect(
       service.settle(SESSION, LEAD, a.post.id),
     ).resolves.toBeDefined();
+  });
+
+  describe('a PM Agent or Debrief idea has no human author (the accepting admin is not one)', () => {
+    // The plan session's createdBy (AUTHOR here) is the admin who accepted the agent's idea.
+    it.each([
+      ['an agent source on an older session', { source: 'pm_agent' }],
+      ['a stamped authorUserId of null', { authorUserId: null }],
+    ])(
+      '%s: the accepter cannot settle as the author; an Owner can',
+      async (_l, over) => {
+        const { service } = build({ ...over, roles: { 7: 'owner' } });
+        const a = await service.answer(SESSION, OTHER, {
+          questionId: 'q1',
+          optionIds: ['o1'],
+          idempotencyKey: 'key-00000101',
+        });
+        expect(a.question.settler).toBeNull();
+        await expect(
+          service.settle(SESSION, AUTHOR, a.post.id),
+        ).rejects.toThrow(/agent filed/);
+        await expect(
+          service.settle(SESSION, 7, a.post.id),
+        ).resolves.toBeDefined();
+      },
+    );
+
+    it('posts by the accepter carry no author relation', async () => {
+      const { service } = build({ source: 'debrief' });
+      const a = await service.answer(SESSION, AUTHOR, {
+        questionId: 'q1',
+        optionIds: ['o1'],
+        idempotencyKey: 'key-00000102',
+      });
+      expect(a.post.by.relation).not.toBe('author');
+    });
+
+    it('a stamped human author still settles', async () => {
+      const { service } = build({ authorUserId: OTHER });
+      const a = await service.answer(SESSION, AUTHOR, {
+        questionId: 'q1',
+        optionIds: ['o1'],
+        idempotencyKey: 'key-00000103',
+      });
+      await expect(
+        service.settle(SESSION, OTHER, a.post.id),
+      ).resolves.toBeDefined();
+    });
   });
 
   it('a comment @mentions people once; a Viewer may comment, no role may not', async () => {

@@ -455,7 +455,13 @@ def run_feedback(
                 verdicts.mark_applied(v.id)
             done.append((v, []))
             continue
-        run = load(v.run_id)
+        try:
+            run = load(v.run_id)
+        except FileNotFoundError as exc:
+            # one run without a report must not stop every other verdict; it stays
+            # unapplied and is retried next time
+            log.warning("verdict %s not applied: %s", v.id, exc)
+            continue
         ids = apply_verdict(memory, v, run, reader_for(run))
         if v.id is not None:
             verdicts.mark_applied(v.id)

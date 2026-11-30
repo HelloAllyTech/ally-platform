@@ -21,6 +21,7 @@ import {
   PmQuestionScope,
 } from '../enum/pm-agent.enum';
 import {
+  PM_CARD_EXPIRY_DAYS,
   PM_NEEDS_YOU_STATUSES,
   PM_REJECT_REASON_WINDOW_MS,
   PM_SKIP_SUPPRESSION_MS,
@@ -47,11 +48,20 @@ import {
 import { PmRoadmapFiling } from '../pipeline/pm-pipeline.types';
 import { PmAgentEventsService } from './pm-agent-events.service';
 import { PmAgentPresenterService } from './pm-agent-presenter.service';
+import { PmAgentRoadmapPort } from './pm-agent-roadmap-port.service';
 import {
   PM_AGENT_RUN_TRIGGER,
   PmAgentRunTrigger,
 } from './pm-agent-run-trigger';
 import { PmAgentSettingsRepository } from '../repository/pm-agent.repositories';
+
+const REVISE_NOT_STARTED_TEXT: Record<string, string> = {
+  disabled: 'the agent is switched off',
+  already_running: 'a run is already going',
+  budget_exhausted: "this month's budget is used up",
+  queue_full: 'the queue is full',
+  error: 'something went wrong starting it',
+};
 
 const normaliseKey = (text: string) =>
   text
@@ -86,6 +96,7 @@ export class PmAgentCardService {
     private readonly laneStats: PmAgentLaneStatRepository,
     private readonly settings: PmAgentSettingsRepository,
     private readonly presenter: PmAgentPresenterService,
+    private readonly roadmap: PmAgentRoadmapPort,
     private readonly events: PmAgentEventsService,
     @Inject(PM_AGENT_RUN_TRIGGER)
     private readonly runTrigger: PmAgentRunTrigger,
@@ -115,6 +126,19 @@ export class PmAgentCardService {
     return this.presenter.presentDetail(card, evidence, events);
   }
 
+  /**
+   * The PM Agent card behind a Roadmap idea, with its impact verdict (US-51): what the idea
+   * page shows. Null when the idea did not come from a card.
+   */
+  async forIdea(idOrCode: string): Promise<PmCardResponse | null> {
+    const opportunityId = await this.roadmap.findOpportunityId(idOrCode);
+    if (!opportunityId) return null;
+    const card = await this.cards.findOne({
+      where: { roadmapOpportunityId: opportunityId },
+    });
+    return card ? this.presenter.presentOne(card) : null;
+  }
+
   /** Free review slots: cap minus open cards. What a run may fill. */
   async freeSlots(): Promise<number> {
     const [settings, open] = await Promise.all([
@@ -129,7 +153,7 @@ export class PmAgentCardService {
   /**
    * Accept = file to the roadmap. The card waits out the 10-second undo window in
    * `accepted_pending`; the outbox row is not due until then, and PmAgentFilingService files it
-   * as a Product Manager Agent opportunity. `path` is accepted for old clients and ignored: the
+   * as a Product Manager Agent opportunity that waits in review. `path` is accepted for old clients and ignored: the
    * Builder and plan.md paths were removed on 2026-11-17.
    */
   async accept(
@@ -174,22 +198,12 @@ export class PmAgentCardService {
           step: PmOutboxStep.FILE_ROADMAP,
           createdBy: userId,
         });
-        await this.recordDecision(
-          manager,
-          row,
-          PmDecision.ACCEPTED,
-          userId,
-          now,
-        );
+        // No outcome row and no lane-stat bump yet: the accept is credited to the agent's
+        // learning when the card is actually filed (PmAgentFilingService), so one that dead-ends
+        // or is withdrawn never counts as a win (US-46).
       },
     });
-    return this.after(
-      moved,
-      id,
-      'accept',
-      PmLaneStatDimension.CATEGORY,
-      'accepted',
-    );
+    return this.after(moved, id, 'accept');
   }
 
   /**
@@ -381,16 +395,28 @@ export class PmAgentCardService {
       'feedback',
     );
     if (dto.reviseNow && feedbackId) {
+      // Revise now that cannot start is told to the admin, not just logged (US-50): the
+      // feedback is saved and waits for the next run.
       const fid: string = feedbackId;
-      void this.runTrigger
+      const result = await this.runTrigger
         .reviseNow(fid, userId)
-        .catch((error) =>
+        .catch((error) => {
           this.logger.warn(
             `[PM_AGENT] Revise-now for feedback ${fid} did not start: ${
               error instanceof Error ? error.message : String(error)
             }`,
-          ),
-        );
+          );
+          return { started: false, reason: 'error' };
+        });
+      if (result && result.started === false) {
+        const message = `Revise now could not start (${REVISE_NOT_STARTED_TEXT[result.reason ?? ''] ?? 'the agent could not run'}). Your feedback is saved and will be used in the next run.`;
+        await this.cards
+          .addEvent(moved!, 'revise_not_started', userId, {
+            reason: result.reason ?? null,
+          })
+          .catch(() => undefined);
+        return { ...response, reviseNow: { started: false, message } };
+      }
     }
     return response;
   }
@@ -541,9 +567,31 @@ export class PmAgentCardService {
     );
   }
 
-  /** Take a needs-you item off the list; its status is unchanged. */
+  /**
+   * Take a needs-you card off the list. A stopped filing becomes `withdrawn`: terminal, and
+   * ignored by the dedupe gate, so the agent may propose the idea again (US-46). Before, the
+   * card kept blocking its own idea while hidden. A legacy needs-you card with no filing to
+   * withdraw (merged_not_released) is only hidden.
+   */
   async dismiss(userId: number, id: string): Promise<PmCardResponse> {
-    await this.load(id);
+    const card = await this.load(id);
+    if (
+      card.status === PmCardStatus.NEEDS_ATTENTION ||
+      card.status === PmCardStatus.FAILED
+    ) {
+      const moved = await this.cards.transition({
+        cardId: id,
+        from: [PmCardStatus.NEEDS_ATTENTION, PmCardStatus.FAILED],
+        to: PmCardStatus.WITHDRAWN,
+        patch: { needsYouReason: null, needsYouDismissedAt: new Date() },
+        event: { type: 'withdrawn', actorUserId: userId },
+        also: async (manager, row) => {
+          // The filing will not run: close its outbox row so nothing retries it.
+          await this.outbox.cancelOpenWith(manager, row.id);
+        },
+      });
+      return this.after(moved, id, 'withdraw');
+    }
     const moved = await this.cards.patchIf(
       id,
       PM_NEEDS_YOU_STATUSES,
@@ -551,6 +599,37 @@ export class PmAgentCardService {
       { type: 'dismissed', actorUserId: userId },
     );
     return this.after(moved, id, 'dismiss');
+  }
+
+  /**
+   * Expire open cards whose evidence is older than PM_CARD_EXPIRY_DAYS (US-48): they move to
+   * History and free their queue slot, so an ignored queue does not stall every daily run and a
+   * weeks-old card is not filed on old evidence. Returns how many expired.
+   */
+  async expireStale(now: Date = new Date(), limit = 100): Promise<number> {
+    const before = new Date(
+      now.getTime() - PM_CARD_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
+    );
+    const stale = await this.cards.listOpenStale(before, limit);
+    let expired = 0;
+    for (const card of stale) {
+      const moved = await this.cards.transition({
+        cardId: card.id,
+        from: [PmCardStatus.OPEN],
+        to: PmCardStatus.EXPIRED,
+        patch: { decidedAt: now },
+        event: {
+          type: 'expired',
+          actorUserId: null,
+          detail: { days: PM_CARD_EXPIRY_DAYS },
+        },
+      });
+      if (moved) {
+        expired += 1;
+        this.events.cardUpdated(card.id);
+      }
+    }
+    return expired;
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────

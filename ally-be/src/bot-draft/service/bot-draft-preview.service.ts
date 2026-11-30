@@ -52,6 +52,11 @@ export interface DraftPreviewInfo {
   workingCopy: boolean;
   /** True for the blank chatbot's canned starter reply (no model call). */
   starter: boolean;
+  /**
+   * Assistant book P8: on a live assistant, which version answered: `working` (your version, with
+   * what waits to go live) or `live` (what customers get now). Absent before go-live.
+   */
+  version?: 'working' | 'live';
 }
 
 /**
@@ -149,11 +154,16 @@ export class BotDraftPreviewService {
   }
 
   async test(draftId: string, dto: TestChatbotDto, live?: LiveReply) {
+    const liveReply = live;
     const peek = await this.drafts.get(draftId);
     // A test message is a meaningful action: a blank is touched by it (never swept after).
     if (this.workingCopy) await this.drafts.touch?.(peek.id);
     const starter = await this.starterReply(peek, dto);
     if (starter) return starter;
+    if (dto.version === 'live') {
+      const live = await this.liveVersion(draftId, dto, liveReply);
+      if (live) return live;
+    }
     const { chatbotId, editsSearchable, override, draft } =
       await this.prepare(draftId);
     // The server's draft is the truth: an override sent from the browser is ignored here.
@@ -169,8 +179,54 @@ export class BotDraftPreviewService {
       pendingDocuments: await this.pendingDocuments(chatbotId),
       editsSearchable,
       ...this.settingsInfo(draft, Boolean(override), false),
+      ...(override ? { version: 'working' as const } : {}),
     };
     return { ...result, preview };
+  }
+
+  /**
+   * "What customers see" (assistant book P8, story F2): a live assistant answers from its live
+   * settings, with nothing from the working copy or the waiting changes, and writes nothing.
+   * Null when the assistant is not live yet: then there is only one version, the working one.
+   */
+  private async liveVersion(
+    draftId: string,
+    dto: TestChatbotDto,
+    live?: LiveReply,
+  ): Promise<(ChatbotTestResult & { preview: DraftPreviewInfo }) | null> {
+    if (!this.workingCopy) return null;
+    const draft = await this.drafts.get(draftId);
+    if (!draft.chatbotId || draft.status === BotDraftStatus.ABANDONED) {
+      return null;
+    }
+    const { chatbot } = (await this.access.assert(
+      draft.chatbotId,
+      ChatbotMemberRole.EDITOR,
+    )) as { chatbot?: Parameters<typeof WorkingCopyService.isLive>[1] };
+    const finished = draft.status !== BotDraftStatus.ACTIVE;
+    if (
+      !finished &&
+      !WorkingCopyService.isLive(draft, chatbot ?? { status: 'draft' as never })
+    ) {
+      return null;
+    }
+    const result = await this.chatbots.test(
+      draft.chatbotId,
+      { ...dto, draft: undefined },
+      live,
+      { readOnly: true },
+    );
+    return {
+      ...result,
+      preview: {
+        pendingDocuments: await this.pendingDocuments(draft.chatbotId),
+        editsSearchable: true,
+        ...this.settingsInfo(draft, false, false),
+        // Not made from the working copy, so never "older settings" in the pane.
+        settingsHash: '',
+        version: 'live',
+      },
+    };
   }
 
   private settingsInfo(
@@ -213,6 +269,13 @@ export class BotDraftPreviewService {
       Boolean(config?.ownerNotes?.trim()) ||
       (draft.learned?.facts ?? []).length > 0;
     if (hasContent) return null;
+    // Knowledge added to the assistant itself (the book's pasted text or passages typed by hand, the
+    // first-time interview's knowledge step, a document added from the knowledge screen) is not in
+    // the draft's knowledgeDocumentIds, but the assistant answers from it: not blank any more.
+    const linked = await this.documents
+      .count({ where: { chatbotId: draft.chatbotId } })
+      .catch(() => 0);
+    if (linked > 0) return null;
     await this.access.assert(draft.chatbotId, ChatbotMemberRole.EDITOR);
     const crisis = await this.replies
       ?.isCrisisKeyword(dto.message, null, draft.chatbotId)

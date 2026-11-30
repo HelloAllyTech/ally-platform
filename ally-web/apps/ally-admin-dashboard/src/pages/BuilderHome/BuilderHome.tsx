@@ -3,7 +3,12 @@ import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { useGetArchivedChatbotsQuery, useGetChatbotsQuery, useGetMyPlanQuery } from "@api";
+import {
+  useGetArchivedChatbotsQuery,
+  useGetAssistantCopilotStatusQuery,
+  useGetChatbotsQuery,
+  useGetMyPlanQuery,
+} from "@api";
 import { Plus } from "@assets";
 import { EmptyState } from "@components";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
@@ -57,7 +62,11 @@ export const BuilderHome: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const view = viewFromParams(params);
   const canCreate = Boolean(data?.canCreate);
-  const roomy = useMedia(`(min-width: ${CREATE_MIN_WIDTH}px)`);
+  // Book plan P6: with the saved copilot on, creating works at any width (the workspace becomes
+  // tabs); the 1280px floor stays only while it is off.
+  const copilotStatus = useGetAssistantCopilotStatusQuery();
+  const roomy =
+    useMedia(`(min-width: ${CREATE_MIN_WIDTH}px)`) || Boolean(copilotStatus.data?.enabled);
   const [narrowNote, setNarrowNote] = useState(false);
   // CR1: a limit at 80% or more this month shows as a banner above the chatbots.
   const { data: myPlan } = useGetMyPlanQuery();
@@ -404,7 +413,9 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                 <span
                   className={`ally-badge ally-list-page__status ally-list-page__status--${bot.status}`}
                 >
-                  {t.status[bot.status]}
+                  {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
+                    ? c.unfinished
+                    : t.status[bot.status]}
                 </span>
               </span>
               {bot.description && (

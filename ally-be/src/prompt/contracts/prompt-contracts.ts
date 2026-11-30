@@ -640,6 +640,25 @@ export const COURSE_COPILOT_BLUEPRINT_CRITIC = definePrompt(
   },
 );
 
+/** src/prompts/course_copilot/course_analyst.txt */
+export const COURSE_COPILOT_COURSE_ANALYST = definePrompt(
+  'course_copilot_course_analyst',
+  {
+    course_outline: 'required',
+    learner_facts: 'required',
+    max_suggestions: 'optional',
+    signals: 'required',
+  },
+  {
+    name: 'Course Copilot — Course Analyst',
+    description:
+      'Course Pilot Improve stage: reads the group numbers of how learners did on a published course (completion, drop-off, attempts, first-try right rate per quiz question; never one learner) and the signals code raised, and proposes at most 6 concrete edits for the trainer to approve. JSON mode.',
+    category: 'Course Copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/course_copilot/course_reviewer.txt */
 export const COURSE_COPILOT_COURSE_REVIEWER = definePrompt(
   'course_copilot_course_reviewer',
@@ -2324,6 +2343,86 @@ export const BLOG_REVIEW_SKILL = definePrompt(
     description:
       'Pass 3 of writing a blog post: read the saved draft as an outsider, run check_draft, remove unproven claims, retrospective sections and internal words, check the images, fix with update_draft and report. Served by blog_guide with pass review. Not a model prompt.',
     category: 'Blog',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/knowledge_book/chaptering_system.txt */
+export const KNOWLEDGE_BOOK_CHAPTERING_SYSTEM = definePrompt(
+  'knowledge_book_chaptering_system',
+  { language: 'required', existing_chapters: 'optional' },
+  {
+    name: 'Knowledge book - Chaptering',
+    description:
+      "Names and describes the chapters of one document added to an assistant's knowledge book, reusing the book's existing chapters where they fit. Code assigns every passage and checks titles carry no personal details.",
+    category: 'Knowledge',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/assistant_copilot/system.txt */
+export const ASSISTANT_COPILOT_SYSTEM = definePrompt(
+  'assistant_copilot_system',
+  {},
+  {
+    name: 'Assistant copilot — System',
+    description:
+      "The saved copilot of one assistant (book plan P4): reads its settings and knowledge, changes settings through the config registry, keeps decision notes, and points at what is left before go-live. Code appends the voice guide and the validated-turn protocol. Its model is the copilot's model.",
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/researcher.txt */
+export const ASSISTANT_COPILOT_RESEARCHER = definePrompt(
+  'assistant_copilot_researcher',
+  {},
+  {
+    name: 'Assistant copilot — Knowledge reader',
+    description:
+      "Answers the copilot's question about an assistant's knowledge from masked passages, citing passage ids, so the copilot never reads long text itself. Used as the system prompt; the question and passages go in the user message.",
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/history_summary.txt */
+export const ASSISTANT_COPILOT_HISTORY_SUMMARY = definePrompt(
+  'assistant_copilot_history_summary',
+  {},
+  {
+    name: 'Assistant copilot — Conversation summary',
+    description:
+      'Compresses the oldest turns of a long copilot thread into notes so they can leave the replayed transcript. Used as the system prompt; the turns go in the user message.',
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/assistant_copilot/catch_up.txt */
+export const ASSISTANT_COPILOT_CATCH_UP = definePrompt(
+  'assistant_copilot_catch_up',
+  {},
+  {
+    name: 'Assistant copilot — Catch me up',
+    description:
+      'Writes the "Catch me up" card (up to eight lines, each linked to its source) from decision notes, the change history and the to-do list. Never sees the thread or document text. JSON mode.',
+    category: 'Assistant copilot',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/assistant_copilot/interview.txt */
+export const ASSISTANT_COPILOT_INTERVIEW = definePrompt(
+  'assistant_copilot_interview',
+  {},
+  {
+    name: 'Assistant copilot — First-time interview',
+    description:
+      "How the saved copilot runs a new assistant's first-time interview (book plan P5): one question at a time, essentials first, saving each answer as it comes. Appended to the copilot's system prompt while the interview runs; code adds the <interview> block (stage, next topic, what is known) to every turn. Edits are eval-gated: refused here until the interview has a replay eval.",
+    category: 'Assistant copilot',
     runtimes: ['ally-be'],
   },
 );

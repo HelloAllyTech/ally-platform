@@ -1381,6 +1381,8 @@ export interface BuilderUpNext {
   items: BuilderUpNextItem[];
   inProgress: number;
   limit: number;
+  /** The Roadmap is on: ideas are built from it, so Up next is always empty. Absent from older servers. */
+  fromRoadmap?: boolean;
 }
 
 export type BuilderHistoryEntryType = "decision" | "ask" | "tell" | "start" | "putback";

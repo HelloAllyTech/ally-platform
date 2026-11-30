@@ -15,6 +15,9 @@ vi.mock("../../../api/roadmapPlanning", async importOriginal => ({
     vi.fn((arg: unknown) => ({ unwrap: () => Promise.resolve(mockSend(arg)) })),
     { isLoading: false },
   ],
+  // The status line under the box reads the plan state (US-24); idle here.
+  useGetRoadmapPlanStateQuery: () => ({ data: undefined }),
+  useRaiseRoadmapCeilingMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 

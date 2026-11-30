@@ -1,3 +1,4 @@
+import { handoffNeed } from '../util/debrief-changes.util';
 import { ConflictException } from '@nestjs/common';
 import { DebriefPmAgentService } from '../service/debrief-pm-agent.service';
 import { DebriefChangesService } from '../service/debrief-changes.service';
@@ -751,40 +752,74 @@ describe('Slack (v2 K1–K3)', () => {
 });
 
 describe('nothing sits untested waiting for a person (review 2026-11-16)', () => {
-  it('the hourly watch starts proposed hand-offs and one untested drafted change', async () => {
+  it('the hourly watch starts one untested drafted change, and never starts a hand-off (US-59)', async () => {
     const c = changes(liveIdea);
     Object.assign(c.pmAgent, {
-      autoStartHandoff: jest.fn(async () => ({ started: true })),
       screen: jest.fn(async () => ({})),
+      writeEvidence: jest.fn(async () => undefined),
     });
     c.query
-      .mockResolvedValueOnce([{ id: 'h1' }, { id: 'h2' }] as never) // hand-offs
+      .mockResolvedValueOnce([] as never) // stale waiting hand-offs (nudge)
       .mockResolvedValueOnce([{ id: 'u1' }] as never) // the oldest untested change
       .mockResolvedValueOnce([] as never) // ready to move on
       .mockResolvedValueOnce([] as never); // watching
     const out = await c.svc.watch(new Date('2026-11-16T00:00:00Z'));
-    expect((c.pmAgent as any).autoStartHandoff).toHaveBeenCalledTimes(2);
+    expect((c.pmAgent as any).autoStartHandoff).toBeUndefined();
     expect((c.pmAgent as any).screen).toHaveBeenCalledWith('u1');
-    expect(out.moved).toBe(3);
+    expect(out.moved).toBe(1);
   });
 
-  it('a hand-off or test that cannot start does not stop the watch', async () => {
+  it('a test that cannot start does not stop the watch', async () => {
     const c = changes(liveIdea);
     Object.assign(c.pmAgent, {
-      autoStartHandoff: jest.fn(async () => {
-        throw new Error('no budget');
-      }),
       screen: jest.fn(async () => {
         throw new Error('learning budget spent');
       }),
     });
     c.query
-      .mockResolvedValueOnce([{ id: 'h1' }] as never)
+      .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([{ id: 'u1' }] as never)
       .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([] as never);
     const out = await c.svc.watch(new Date('2026-11-16T00:00:00Z'));
     expect(out.moved).toBe(0);
+  });
+
+  it('a hand-off waiting more than 2 days is nudged to the owners once (US-58)', async () => {
+    const c = changes(liveIdea);
+    const owner = jest.fn(async () => 1);
+    Object.assign(c.svc as any, { notifier: { owner } });
+    Object.assign(c.pmAgent, {
+      screen: jest.fn(async () => ({})),
+      writeEvidence: jest.fn(async () => undefined),
+    });
+    c.query
+      .mockResolvedValueOnce([
+        {
+          id: 'h1',
+          text: 'Let the Analyst read the voice-note',
+          createdAt: '2026-11-10T00:00:00Z',
+          evidence: {
+            handoff: { status: 'waiting', at: '2026-11-10T00:00:00Z' },
+          },
+        },
+        {
+          id: 'h2',
+          text: 'Too fresh',
+          createdAt: '2026-11-15T12:00:00Z',
+          evidence: {
+            handoff: { status: 'waiting', at: '2026-11-15T12:00:00Z' },
+          },
+        },
+      ] as never)
+      .mockResolvedValue([] as never);
+    await c.svc.watch(new Date('2026-11-16T00:00:00Z'));
+    expect(owner).toHaveBeenCalledTimes(1);
+    expect((c.pmAgent as any).writeEvidence).toHaveBeenCalledWith(
+      'h1',
+      'handoff',
+      expect.objectContaining({ nudgedAt: expect.any(String) }),
+    );
   });
 });
 
@@ -797,5 +832,39 @@ describe('older budget titles read in plain words', () => {
       'Change the most one debrief may spend and the pass mark',
     );
     expect(plainChangeTitle('Monthly cap to $150')).toBe('Monthly cap to $150');
+  });
+});
+
+describe('handoffNeed: a stuck hand-off shows in Needs you (US-58)', () => {
+  const idea = (over: Record<string, any> = {}) => ({
+    status: 'proposed',
+    change: { ideaKind: 'needs_code' },
+    evidence: { handoff: { status: 'waiting' } },
+    ...over,
+  });
+  it('a waiting needs-code hand-off says who approves and where it goes', () => {
+    expect(handoffNeed(idea())).toMatchObject({
+      kind: 'waiting',
+      why: expect.stringContaining('Roadmap'),
+    });
+  });
+  it('a hand-off whose filing failed says so', () => {
+    expect(
+      handoffNeed(
+        idea({
+          evidence: {
+            handoff: { status: 'waiting', lastError: { message: 'down' } },
+          },
+        }),
+      ),
+    ).toMatchObject({ kind: 'failed', why: expect.stringContaining('down') });
+  });
+  it.each([
+    [{ evidence: { handoff: { status: 'filed' } } }],
+    [{ status: 'approved' }],
+    [{ change: { ideaKind: 'prompt_edit' } }],
+    [{ evidence: { stopped: {}, handoff: { status: 'waiting' } } }],
+  ])('%j needs no one', (over) => {
+    expect(handoffNeed(idea(over))).toBeNull();
   });
 });

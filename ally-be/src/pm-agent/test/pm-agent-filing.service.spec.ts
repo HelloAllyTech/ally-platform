@@ -23,11 +23,17 @@ describe('PmAgentFilingService', () => {
   let clock: FakeClock;
   let cards: FakeCardRepository;
   let outbox: FakeOutboxRepository;
-  let outcomes: { flag: jest.Mock };
+  let outcomes: {
+    flag: jest.Mock;
+    manager: object;
+    recordDecisionWith: jest.Mock;
+  };
   let laneStats: { bump: jest.Mock };
   let roadmap: Record<string, jest.Mock>;
   let events: { cardUpdated: jest.Mock };
   let impact: { onReleased: jest.Mock };
+  let regrader: { regrade: jest.Mock };
+  let notices: { cardStuck: jest.Mock };
   let service: PmAgentFilingService;
   const ADMIN = 7;
   const graded = {
@@ -42,7 +48,11 @@ describe('PmAgentFilingService', () => {
     clock = new FakeClock();
     cards = new FakeCardRepository(clock);
     outbox = new FakeOutboxRepository(clock);
-    outcomes = { flag: jest.fn() };
+    outcomes = {
+      flag: jest.fn(),
+      manager: {},
+      recordDecisionWith: jest.fn().mockResolvedValue(undefined),
+    };
     laneStats = { bump: jest.fn().mockResolvedValue(undefined) };
     roadmap = {
       findFiledForCard: jest.fn().mockResolvedValue(null),
@@ -53,6 +63,8 @@ describe('PmAgentFilingService', () => {
     };
     events = { cardUpdated: jest.fn() };
     impact = { onReleased: jest.fn().mockResolvedValue(undefined) };
+    regrader = { regrade: jest.fn() };
+    notices = { cardStuck: jest.fn().mockResolvedValue(undefined) };
     service = new PmAgentFilingService(
       cards as never,
       outbox as never,
@@ -61,6 +73,8 @@ describe('PmAgentFilingService', () => {
       roadmap as never,
       events as never,
       impact as never,
+      regrader as never,
+      notices as never,
     );
   });
 
@@ -196,14 +210,128 @@ describe('PmAgentFilingService', () => {
         /checklist changed/,
       ],
       ['a card never graded', { roadmapFiling: null }, /checklist changed/],
-    ])('stops for %s', async (_label, over, reason) => {
-      const card = await accepted(over);
+    ])(
+      'with no way to re-grade, stops for %s',
+      async (_label, over, reason) => {
+        const bare = new PmAgentFilingService(
+          cards as never,
+          outbox as never,
+          outcomes as never,
+          laneStats as never,
+          roadmap as never,
+          events as never,
+          impact as never,
+        );
+        const card = await accepted(over);
 
+        await bare.drain();
+
+        expect(roadmap.file).not.toHaveBeenCalled();
+        expect(cards.get(card.id).status).toBe(PmCardStatus.NEEDS_ATTENTION);
+        expect(cards.get(card.id).needsYouReason).toMatch(reason);
+      },
+    );
+
+    describe('a checklist that changed since the card was graded (US-46)', () => {
+      const stale = {
+        roadmapFiling: {
+          readiness: { criteria: ['pain_or_gain'], failed: [] },
+        },
+      };
+      const regraded = (failed: string[]) => ({
+        status: 'graded',
+        criteria: [...PM_ROADMAP_READINESS_IDS],
+        failed,
+        gradedAt: '2026-11-28T00:00:00.000Z',
+      });
+
+      it("re-grades against today's checklist and files when the card still meets it", async () => {
+        const card = await accepted(stale);
+        regrader.regrade.mockResolvedValue(regraded([]));
+
+        await service.drain();
+
+        expect(regrader.regrade).toHaveBeenCalledTimes(1);
+        expect(roadmap.file).toHaveBeenCalledTimes(1);
+        expect(cards.get(card.id)).toMatchObject({
+          status: PmCardStatus.FILED,
+          roadmapFiling: {
+            readiness: {
+              criteria: [...PM_ROADMAP_READINESS_IDS],
+              failed: [],
+            },
+          },
+        });
+      });
+
+      it('stops naming what is not met when the card fails the new checklist, and Retry re-grades again', async () => {
+        const card = await accepted(stale);
+        regrader.regrade.mockResolvedValue(regraded(['strategic_fit']));
+
+        await service.drain();
+
+        expect(roadmap.file).not.toHaveBeenCalled();
+        expect(cards.get(card.id).status).toBe(PmCardStatus.NEEDS_ATTENTION);
+        expect(cards.get(card.id).needsYouReason).toMatch(
+          /Serves a named Ally goal/,
+        );
+        expect(notices.cardStuck).toHaveBeenCalled();
+
+        // Retry: the checklist is met this time.
+        regrader.regrade.mockResolvedValue(regraded([]));
+        await cards.transition({
+          cardId: card.id,
+          from: [PmCardStatus.NEEDS_ATTENTION],
+          to: PmCardStatus.QUEUED,
+          event: { type: 'retried', actorUserId: ADMIN },
+        });
+        await outbox.reopen(card.id, PmOutboxStep.FILE_ROADMAP, ADMIN);
+
+        await service.drain();
+
+        expect(regrader.regrade).toHaveBeenCalledTimes(2);
+        expect(cards.get(card.id).status).toBe(PmCardStatus.FILED);
+      });
+
+      it('parks the row for a retry when the re-check cannot run, instead of stopping', async () => {
+        const card = await accepted(stale);
+        regrader.regrade.mockResolvedValue({
+          status: 'unavailable',
+          error: 'provider down',
+        });
+
+        await service.drain();
+
+        expect(cards.get(card.id).status).toBe(PmCardStatus.QUEUED);
+        expect(outbox.forCard(card.id)!.status).toBe(PmOutboxStatus.WAITING);
+      });
+    });
+
+    it('credits the accept to learning only once the card is filed (US-46)', async () => {
+      const stuck = await accepted();
+      roadmap.productGoalExists.mockResolvedValue(false);
       await service.drain();
+      expect(cards.get(stuck.id).status).toBe(PmCardStatus.NEEDS_ATTENTION);
+      expect(outcomes.recordDecisionWith).not.toHaveBeenCalled();
+      expect(laneStats.bump).not.toHaveBeenCalledWith(
+        'category',
+        stuck.category,
+        'accepted',
+      );
 
-      expect(roadmap.file).not.toHaveBeenCalled();
-      expect(cards.get(card.id).status).toBe(PmCardStatus.NEEDS_ATTENTION);
-      expect(cards.get(card.id).needsYouReason).toMatch(reason);
+      const ok = await accepted();
+      roadmap.productGoalExists.mockResolvedValue(true);
+      await service.drain();
+      expect(cards.get(ok.id).status).toBe(PmCardStatus.FILED);
+      expect(outcomes.recordDecisionWith).toHaveBeenCalledWith(
+        outcomes.manager,
+        expect.objectContaining({ cardId: ok.id, undone: false }),
+      );
+      expect(laneStats.bump).toHaveBeenCalledWith(
+        'category',
+        ok.category,
+        'accepted',
+      );
     });
 
     it('stops when the product goal is no longer on the roadmap', async () => {
@@ -275,7 +403,9 @@ describe('PmAgentFilingService', () => {
             id: 'opp-1',
             code: 'OPP-0901',
             stage: RoadmapOpportunityStage.NEW,
+            shownStage: 'accepted',
             releasedAt: null,
+            liveAt: null,
             deleted: false,
             ...over,
           },
@@ -312,6 +442,82 @@ describe('PmAgentFilingService', () => {
         expect.objectContaining({ id: card.id }),
         releasedAt,
       );
+    });
+
+    it('anchors the impact checks to when the change went live, not the Released click (US-53)', async () => {
+      filed();
+      const releasedAt = new Date('2026-12-05T10:00:00Z'); // the late click
+      const liveAt = new Date('2026-12-01T10:00:00Z'); // the deploy
+      roadmap.getOpportunities.mockResolvedValue(
+        view({ stage: RoadmapOpportunityStage.RELEASED, releasedAt, liveAt }),
+      );
+
+      await service.reconcile();
+
+      expect(impact.onReleased).toHaveBeenCalledWith(expect.anything(), liveAt);
+    });
+
+    it.each(['declined', 'closed'])(
+      'an idea the Roadmap shows as %s reads as not pursued, so the decline reaches the card (US-20)',
+      async (shownStage) => {
+        const card = filed();
+        roadmap.getOpportunities.mockResolvedValue(view({ shownStage }));
+
+        expect(await service.reconcile()).toBe(1);
+
+        expect(cards.get(card.id).status).toBe(PmCardStatus.ROADMAP_ARCHIVED);
+        expect(outcomes.flag).toHaveBeenCalledWith(card.id, {
+          roadmapArchived: true,
+        });
+      },
+    );
+
+    it('brings a declined card back to filed when the Owner reopens or undoes the decline (US-15 with US-20)', async () => {
+      const card = filed({ status: PmCardStatus.ROADMAP_ARCHIVED });
+      roadmap.getOpportunities.mockResolvedValue(
+        view({ shownStage: 'submitted' }),
+      );
+
+      expect(await service.reconcile()).toBe(1);
+
+      expect(cards.get(card.id).status).toBe(PmCardStatus.FILED);
+      expect(outcomes.flag).toHaveBeenCalledWith(card.id, {
+        roadmapArchived: false,
+      });
+    });
+
+    it.each([
+      ['still declined', view({ shownStage: 'declined' })],
+      ['removed', view({ deleted: true })],
+      ['gone', new Map()],
+    ])(
+      'leaves an archived card archived while its idea is %s',
+      async (_l, rows) => {
+        const card = filed({ status: PmCardStatus.ROADMAP_ARCHIVED });
+        roadmap.getOpportunities.mockResolvedValue(rows);
+
+        expect(await service.reconcile()).toBe(0);
+        expect(cards.get(card.id).status).toBe(PmCardStatus.ROADMAP_ARCHIVED);
+        expect(outcomes.flag).not.toHaveBeenCalled();
+      },
+    );
+
+    it('visits every filed card, not only the first page (US-53)', async () => {
+      for (let i = 0; i < 205; i++) {
+        cards.add(
+          makeCard({
+            id: `card-${String(i).padStart(4, '0')}`,
+            status: PmCardStatus.FILED,
+            roadmapOpportunityId: 'opp-1',
+          }),
+        );
+      }
+      roadmap.getOpportunities.mockResolvedValue(
+        view({ shownStage: 'declined' }),
+      );
+
+      expect(await service.reconcile()).toBe(205);
+      expect(roadmap.getOpportunities).toHaveBeenCalledTimes(2);
     });
 
     it.each([

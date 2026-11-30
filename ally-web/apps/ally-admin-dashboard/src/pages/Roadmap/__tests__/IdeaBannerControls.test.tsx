@@ -92,7 +92,7 @@ describe("the banner's controls follow can{}", () => {
     await waitFor(() =>
       expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { goalId: "g2" } }),
     );
-    fireEvent.click(screen.getByRole("combobox", { name: "Planned" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Target month" }));
     fireEvent.click(await screen.findByRole("option", { name: "Unscheduled" }));
     await waitFor(() =>
       expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { plannedMonth: null } }),
@@ -121,7 +121,7 @@ describe("the banner's controls follow can{}", () => {
       <IdeaBannerControls item={item({}, { size: "l", releasedAt: "2026-03-12T10:00:00.000Z" })} />,
     );
     expect(screen.getByText("Goal: Actor realism")).toBeInTheDocument();
-    expect(screen.getByText("Planned: Dec 2026")).toBeInTheDocument();
+    expect(screen.getByText("Target month: Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("Size: L")).toBeInTheDocument();
     expect(screen.getByText("Released: 12 Mar 2026")).toBeInTheDocument();
     // The builder is named once, in the people line under the banner, not here too.
@@ -143,13 +143,13 @@ describe("the people line", () => {
     expect(screen.getByText("Priya")).toBeInTheDocument();
   });
 
-  it("says No builder yet until one is assigned, but not once it is Not building", () => {
+  it("says No builder yet until one is assigned, but not once it is Not pursuing", () => {
     const { unmount } = wrap(
-      <PeopleChips item={item({}, { stage: "backlog", lead: undefined })} />,
+      <PeopleChips item={item({}, { ideaStage: "planned", lead: undefined })} />,
     );
     expect(screen.getByText("No builder yet")).toBeInTheDocument();
     unmount();
-    wrap(<PeopleChips item={item({}, { stage: "declined", lead: undefined })} />);
+    wrap(<PeopleChips item={item({}, { ideaStage: "not_pursuing", lead: undefined })} />);
     expect(screen.queryByText("No builder yet")).toBeNull();
   });
 });
@@ -157,11 +157,19 @@ describe("the people line", () => {
 describe("the banner's colour", () => {
   it("says the stage at a glance", () => {
     expect(Object.keys(BANNER_TONE).sort()).toEqual(
-      ["backlog", "being_built", "declined", "draft", "shipped"].sort(),
+      [
+        "rough_idea",
+        "drafted",
+        "planning",
+        "planned",
+        "building",
+        "released",
+        "not_pursuing",
+      ].sort(),
     );
     wrap(
       <OpportunityHeader
-        item={item({}, { stage: "shipped" })}
+        item={item({}, { stage: "shipped", ideaStage: "released" })}
         as="h2"
         controls={<span>facts</span>}
       />,

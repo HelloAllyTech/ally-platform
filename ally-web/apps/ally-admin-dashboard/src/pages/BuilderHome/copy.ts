@@ -1,5 +1,5 @@
 /**
- * The builder's home (stage 2): the chatbots to open, and a Create button in the header. All new wording. // COPY: needs approval
+ * The builder's home (stage 2): the assistants to open, and a Create button in the header. All new wording. // COPY: needs approval
  */
 export const BUILDER_HOME = {
   // UX2 (§1): one word everywhere, "Assistants".
@@ -24,6 +24,8 @@ export const BUILDER_HOME = {
     loadFailed: "Could not load your assistants.",
   },
   archivedLoadFailed: "Could not load the archived assistants.",
+  /** The card badge on an assistant whose interview or setup is not finished: kept until deleted. */
+  unfinished: "Unfinished",
   waiting: "{count} waiting for a person",
   narrow: {
     title: "Making an assistant needs a computer",

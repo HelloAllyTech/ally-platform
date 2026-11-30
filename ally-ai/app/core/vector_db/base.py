@@ -183,10 +183,13 @@ class VectorDB(Generic[T], ABC):
         collection_name: str,
         filters: Dict[str, Any],
         properties: Dict[str, Any],
+        exclude: Optional[Dict[str, Any]] = None,
     ) -> int:
         """
         Merge `properties` into every object matching property equality filters,
-        returning the count.
+        returning the count. `exclude` leaves out objects whose property EQUALS the
+        value; an object with the property unset (null) is not excluded (assistant
+        book P7: chunks written before migration 011 have no chunk_version).
 
         Distinct from update_document() in two ways that both matter. It is keyed by a
         FILTER, because the caller that owns a document does not hold the ids of its

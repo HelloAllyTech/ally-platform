@@ -60,8 +60,25 @@ export const PM_NEEDS_YOU_STATUSES: PmCardStatus[] = [
   PmCardStatus.MERGED_NOT_RELEASED,
 ];
 
-/** Statuses the reconcile job re-reads from the roadmap: a filed card follows its opportunity. */
-export const PM_RECONCILED_STATUSES: PmCardStatus[] = [PmCardStatus.FILED];
+/**
+ * Statuses the reconcile job re-reads from the roadmap: a filed card follows its opportunity.
+ * A card archived by a decline is re-read too, so an Owner's Reopen or Undo of that decline
+ * (US-15) brings the card back to filed instead of leaving it not pursued.
+ */
+export const PM_RECONCILED_STATUSES: PmCardStatus[] = [
+  PmCardStatus.FILED,
+  PmCardStatus.ROADMAP_ARCHIVED,
+];
+
+/** Filed cards read per page by the reconcile tick (US-53: it pages through all of them). */
+export const PM_RECONCILE_PAGE = 200;
+
+/** Open cards expire after this many days of evidence age (US-48). */
+export const PM_CARD_EXPIRY_DAYS = 14;
+
+/** Run now: at most this many manual runs per IST day, and this gap between two (US-47). */
+export const PM_MANUAL_RUN_DAILY_CAP = 3;
+export const PM_MANUAL_RUN_COOLDOWN_MS = 30 * 60 * 1000;
 
 /** The Agent › History view. */
 export const PM_HISTORY_STATUSES: PmCardStatus[] = [
@@ -70,6 +87,7 @@ export const PM_HISTORY_STATUSES: PmCardStatus[] = [
   PmCardStatus.ANSWERED,
   PmCardStatus.SKIPPED,
   PmCardStatus.EXPIRED,
+  PmCardStatus.WITHDRAWN,
 ];
 
 /** Scheduler task names (scheduledTaskRegistry). */

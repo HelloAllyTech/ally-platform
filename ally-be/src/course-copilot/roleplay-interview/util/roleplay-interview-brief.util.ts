@@ -1,4 +1,5 @@
 import { QUESTION_BRIEF_FIELDS } from '../type/roleplay-interview.type';
+import { normaliseAgentOptions } from 'src/llm-agent/runtime/agent-question.util';
 import { v4 as uuidv4 } from 'uuid';
 import {
   roleplaySettingsForMode,
@@ -501,44 +502,9 @@ export function normaliseOptions(
   raw: unknown,
   manyRecommended = false,
 ): RoleplayInterviewQuestionOption[] {
-  if (!Array.isArray(raw)) return [];
-  const options = raw
-    .map((option) => {
-      if (typeof option === 'string') {
-        const value = option.trim();
-        return value ? { id: value, label: value } : null;
-      }
-      if (option && typeof option === 'object') {
-        const source = option as Record<string, any>;
-        const id = String(source.id ?? source.label ?? '').trim();
-        const label = String(source.label ?? source.id ?? '').trim();
-        if (!id || !label) return null;
-        return {
-          id,
-          label,
-          ...(source.description
-            ? { description: String(source.description) }
-            : {}),
-          ...(source.recommended ? { recommended: true } : {}),
-          ...(source.value !== undefined && String(source.value).trim()
-            ? { value: String(source.value).trim() }
-            : {}),
-        };
-      }
-      return null;
-    })
-    .filter(Boolean) as RoleplayInterviewQuestionOption[];
-  const seenIds = new Set<string>();
-  const unique = options.filter((option) =>
-    seenIds.has(option.id) ? false : (seenIds.add(option.id), true),
-  );
-  let seen = false;
-  for (const option of unique) {
-    if (!option.recommended || manyRecommended) continue;
-    if (seen) delete option.recommended;
-    else seen = true;
-  }
-  return unique;
+  return normaliseAgentOptions(raw, {
+    manyRecommended,
+  }) as RoleplayInterviewQuestionOption[];
 }
 
 /**

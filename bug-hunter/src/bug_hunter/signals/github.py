@@ -14,6 +14,14 @@ class GitHubReader(Protocol):
         """``[{id, head_sha, created_at, html_url}]`` for one workflow file."""
         ...
 
+    def latest_run(self, workflow: str, branch: str) -> dict[str, Any] | None:
+        """The newest completed run: ``{conclusion, head_sha, created_at}``."""
+        ...
+
+    def pull_request(self, number: int) -> dict[str, Any]:
+        """``{state: open|closed, merged: bool}``."""
+        ...
+
     def failed_job_logs(self, run_id: int) -> str:
         """The logs of the run's failed jobs, concatenated."""
         ...

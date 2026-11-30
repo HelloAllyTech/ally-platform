@@ -78,6 +78,11 @@ export interface RoadmapCapabilityItem {
   authorPassed?: boolean;
   /** The Owner closed the plan: planning is done and the idea can take a builder. */
   planClosed: boolean;
+  /**
+   * The plan was closed with blockers still open (Plan is ready with a reason, US-30): the
+   * assigned builder or an Owner may still finish the design and the PRD.
+   */
+  planClosedNotReady?: boolean;
   /** A technical design is waiting for approval. */
   designAwaitingApproval: boolean;
   /** Planning has reached Ready to build. */
@@ -97,13 +102,31 @@ export interface RoadmapCapabilityItem {
  */
 export interface RoadmapCapabilities {
   vote: boolean;
+  /**
+   * Take back votes on an idea nobody will build (declined or closed), so they are not trapped
+   * (US-16). Adding is `vote`; the control shows withdraw only to someone holding votes on it.
+   */
+  withdrawVote: boolean;
   comment: boolean;
   answer: boolean;
   watch: boolean;
   submit: boolean;
   review: boolean;
+  /** Reopen a declined idea, back to the review state it was declined from (US-15, an Owner). */
+  reopen: boolean;
   pickLead: boolean;
   startPlanning: boolean;
+  /**
+   * Take over a plan interview someone else holds (US-27, an Owner): for a holder who went quiet.
+   * Recorded as an event; the former holder is told.
+   */
+  takeOverPlanning: boolean;
+  /**
+   * Edit the PRD and draft the design in place (US-27): the planner who may also write through
+   * the session's own routes (an Owner, or the assigned builder). An author holding the
+   * interview works it through the agent, the answers, the checks and the success measure.
+   */
+  editPrd: boolean;
   /** Continue a started plan interview nobody holds now (an Owner, or the author who has not handed it over). */
   takePlanning: boolean;
   /** Hand the interview back — the holder, before or part-way through. */
@@ -132,6 +155,18 @@ export interface RoadmapCapabilities {
   /** Mark it Released (the assigned builder, or an Owner). */
   markReleased: boolean;
   /**
+   * Remove the assigned builder (US-29, an Owner), any time before Released. The builder hands
+   * an idea back themselves through the same route.
+   */
+  unassignLead: boolean;
+  /**
+   * Link a pull request to the idea by hand, or unlink one that is not its work (US-35): the
+   * assigned builder, or an Owner. Linking never releases it.
+   */
+  linkPr: boolean;
+  /** Record what was observed for a manual success measure (US-39): the builder, or an Owner. */
+  recordOutcome: boolean;
+  /**
    * Work the plan from the idea page (audit 2026-11-19, rec 1): send the
    * planning agent a message, edit the PRD, dismiss a review finding and draft
    * the technical design. An Owner, or the builder already assigned to it,
@@ -142,13 +177,17 @@ export interface RoadmapCapabilities {
 
 export const NO_CAPABILITIES: RoadmapCapabilities = Object.freeze({
   vote: false,
+  withdrawVote: false,
   comment: false,
   answer: false,
   watch: false,
   submit: false,
   review: false,
+  reopen: false,
   pickLead: false,
   startPlanning: false,
+  takeOverPlanning: false,
+  editPrd: false,
   takePlanning: false,
   releasePlanning: false,
   askOwnerToPlan: false,
@@ -168,6 +207,9 @@ export const NO_CAPABILITIES: RoadmapCapabilities = Object.freeze({
   reopenPlan: false,
   setBuildMode: false,
   markReleased: false,
+  unassignLead: false,
+  linkPr: false,
+  recordOutcome: false,
   workPlan: false,
 });
 
@@ -236,31 +278,58 @@ export function capabilitiesFor(
   const claimed = item.planClaimed === true;
   const holds = rel.holdsPlanClaim === true && claimed;
   const authorMay = idea && rel.isAuthor && item.authorPassed !== true;
+  // US-14: the author plans only once an Owner has accepted the idea (only the Owner expands an
+  // idea into a plan), so an idea awaiting review spends nothing on planning.
+  const authorMayPlan = authorMay && stage !== 'submitted';
   const planOpen =
     !item.hasLead &&
     !item.planClosed &&
     (stage === 'submitted' || stage === 'accepted' || stage === 'planning');
-  const canClaim = planOpen && !claimed && (owner || authorMay);
+  const canClaim = planOpen && !claimed && (owner || authorMayPlan);
+  // US-13: planning already started on an idea still awaiting review (an author started it
+  // before US-14). The Owner's Start planning accepts it, whoever holds the interview.
+  const acceptStarted =
+    owner && stage === 'submitted' && item.planningStarted && planOpen;
+  // Closing the plan ends planning: reopen it to change the PRD again.
+  // Held by someone: only the holder works it. Not held (older plans): an Owner or the builder.
+  // Never while the idea awaits review (US-14): an interview an author started then waits
+  // for the Owner to accept it.
+  // US-30: a plan closed with blockers still open (Plan is ready with a reason) stays workable
+  // for the assigned builder or an Owner, so the design that Build here needs can be finished.
+  const workPlan =
+    stage === 'planning' &&
+    item.planningStarted &&
+    (!item.planClosed
+      ? claimed
+        ? holds
+        : leads
+      : item.planClosedNotReady === true &&
+        (owner || (builder && rel.isLead && item.hasLead)));
 
   return {
     // Votes are open while it is in To do: once a builder is assigned they lock, and the votes
-    // already cast stay (RoadmapAllocationService.lockedReason says the same).
-    vote: open && !item.hasLead && stage !== 'building',
-    comment: live,
+    // already cast stay (voteLockReason says the same, and a spec holds the two together).
+    vote: open && !item.hasLead,
+    withdrawVote: terminal,
+    // Viewers read no conversation, so they get no comment box (US-17).
+    comment: live && idea,
     answer: draft ? idea && rel.isAuthor : live && idea,
     watch: shared && idea,
     submit: draft && idea && rel.isAuthor,
     review: owner && stage === 'submitted',
+    reopen: owner && stage === 'declined',
     decline: owner && open,
     // Assign (or change) the builder: only once the plan is closed. An idea
     // that already has a builder (assigned before plans closed) can always be
     // handed to another.
     pickLead: owner && open && (item.planClosed || item.hasLead),
     startPlanning:
-      canClaim &&
-      (stage === 'submitted' || stage === 'accepted') &&
-      !item.planningStarted,
-    takePlanning: canClaim && item.planningStarted,
+      (canClaim &&
+        (stage === 'submitted' || stage === 'accepted') &&
+        !item.planningStarted) ||
+      acceptStarted,
+    // An idea awaiting review is taken on with Start planning (which accepts it), never taken up.
+    takePlanning: canClaim && item.planningStarted && stage !== 'submitted',
     releasePlanning: holds && planOpen && item.planningStarted,
     askOwnerToPlan:
       authorMay &&
@@ -269,8 +338,13 @@ export function capabilitiesFor(
       !claimed &&
       !item.planningStarted &&
       (stage === 'submitted' || stage === 'accepted'),
-    closePlan: owner && toDo && stage === 'planning' && !item.planClosed,
-    reopenPlan: owner && toDo && item.planClosed,
+    // US-30: an Owner can reopen a closed plan with a builder still assigned (until work starts),
+    // and close it again afterwards.
+    closePlan: owner && stage === 'planning' && !item.planClosed,
+    reopenPlan:
+      owner &&
+      item.planClosed &&
+      (toDo || (item.hasLead && stage === 'planning')),
     settleAnswer:
       live &&
       item.answersConflict &&
@@ -282,24 +356,34 @@ export function capabilitiesFor(
     merge: stage === 'building' && item.awaitingMerge && builds,
     release: live && item.releaseHeld && leads,
     raiseCeiling: live && item.hasPlan && leads,
-    close: owner && open,
+    // Retired (US-17): no route closes an idea; Decline is how an Owner stops one. The key
+    // stays for older clients.
+    close: false,
     configure: owner,
     star: live && owner,
     pinView: owner,
     exportBrief: builds && (stage === 'planning' || stage === 'building'),
     setBuildMode: builds && (stage === 'planning' || stage === 'building'),
+    // Someone has to be building it (US-17): it is Building, or a builder is assigned.
     markReleased:
       open &&
-      stage !== 'submitted' &&
+      (stage === 'building' || item.hasLead) &&
       (owner || (builder && rel.isLead && item.hasLead)),
-    // Closing the plan ends planning: reopen it to change the PRD again.
-    // Held by someone: only the holder works it. Not held (older plans): an Owner or the builder.
-    // (An author's interview on an idea still awaiting review runs in the submitted stage.)
-    workPlan:
-      (stage === 'planning' || (stage === 'submitted' && claimed)) &&
+    unassignLead: owner && open && item.hasLead,
+    linkPr: open && (owner || (builder && rel.isLead && item.hasLead)),
+    recordOutcome:
+      stage === 'shipped' &&
+      item.hasPlan &&
+      (owner || (builder && rel.isLead && item.hasLead)),
+    workPlan,
+    editPrd: workPlan && leads,
+    takeOverPlanning:
+      owner &&
+      claimed &&
+      !holds &&
+      planOpen &&
       item.planningStarted &&
-      !item.planClosed &&
-      (claimed ? holds : leads),
+      stage === 'planning',
   };
 }
 

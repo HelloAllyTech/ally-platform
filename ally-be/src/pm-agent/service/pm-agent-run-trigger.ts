@@ -13,7 +13,11 @@ export interface PmAgentRunTrigger {
 
   /**
    * Feedback with "Revise now": run the revisions lane for this feedback row at once,
-   * budget permitting. Fire-and-forget from the caller's point of view.
+   * budget permitting. Answers whether it started (the work itself runs in the background),
+   * so a refusal can be shown to the admin instead of only logged (US-50).
    */
-  reviseNow(feedbackId: string, userId: number): Promise<void>;
+  reviseNow(
+    feedbackId: string,
+    userId: number,
+  ): Promise<{ started: boolean; reason?: string } | void>;
 }

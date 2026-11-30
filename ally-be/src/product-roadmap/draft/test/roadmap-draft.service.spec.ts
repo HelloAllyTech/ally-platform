@@ -210,7 +210,34 @@ describe('RoadmapDraftService', () => {
     expect(row().plan.idea.turnFailures).toBe(2);
   });
 
-  it('Submit refuses anything short of 5 of 5', async () => {
+  it('the page and the list read the same readiness (US-07)', async () => {
+    const { service, deps } = build({
+      row: draftRow({
+        draftGoalId: 'g1',
+        idea: {
+          gates: allGates,
+          quality: { ...passing, passed: false, score: 52 },
+          draft: { description: 'x', productGoal: 'Scribe', effort: 'm' },
+        },
+      }),
+    });
+    deps.dataSource.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM "roadmap_product_goals"')
+        ? [{ id: 'g1', name: 'Scribe' }]
+        : [],
+    );
+    const detail = await service.detail(ME, 'OPP-0900');
+    const [row] = await service.list(ME, false);
+    expect(detail.canSubmit).toBe(false);
+    expect(detail.readiness?.blocker?.code).toBe('quality_below_bar');
+    expect(row.readiness).toMatchObject({
+      ready: false,
+      blockerCode: 'quality_below_bar',
+      summary: detail.readiness?.summary,
+    });
+  });
+
+  it('Submit refuses until every check is met', async () => {
     const { service, deps } = build();
     const error = await service
       .submit(ME, 'OPP-0900', { title: 'A title' })
@@ -263,6 +290,348 @@ describe('RoadmapDraftService', () => {
       expect.objectContaining({ kind: RoadmapNotificationKind.SUBMITTED }),
     );
     expect(result.firstSubmit).toBe(true);
+  });
+
+  describe('The spend cap never strands a draft (US-06)', () => {
+    const atCap = (idea: Record<string, any> = {}, role = 'idea') => {
+      const built = build({ role, row: draftRow({ idea }) });
+      built.deps.spend.checkCeiling.mockResolvedValue({
+        state: 'wrap_up',
+        spentUsd: 0.85,
+        ceilingUsd: 1,
+      } as any);
+      return built;
+    };
+
+    it('the first turn at the wrap-up point is a closing turn that grades everything it has', async () => {
+      const { service, deps, row } = atCap();
+      deps.copilot.takeTurn.mockResolvedValue({
+        reply: 'Here is where it stands.',
+        gates: allGates,
+        draft: null,
+        brief: null,
+        readinessToken: null,
+        quality: passing,
+        checkTurn: { evidence: {}, suggestedGoal: null },
+      });
+      await service.turn(ME, 'OPP-0900', {});
+      expect(deps.copilot.takeTurn).toHaveBeenCalledWith(
+        expect.objectContaining({ closing: true }),
+        ME,
+      );
+      expect(row().plan.idea.closingTurnAt).toEqual(expect.any(String));
+      expect(row().plan.idea.quality).toMatchObject({ passed: true });
+      expect(
+        deps.messages.appendMessage.mock.calls.some(
+          ([, m]: any[]) => m.metadata?.wrapUp,
+        ),
+      ).toBe(false);
+    });
+
+    it('after the closing turn it says where things stand and runs no model call', async () => {
+      const { service, deps } = atCap({
+        closingTurnAt: '2026-11-28T00:00:00Z',
+      });
+      await service.turn(ME, 'OPP-0900', { answer: 'more detail' });
+      expect(deps.copilot.takeTurn).not.toHaveBeenCalled();
+      const wrap = deps.messages.appendMessage.mock.calls.find(
+        ([, m]: any[]) => m.metadata?.wrapUp,
+      );
+      expect(wrap?.[1].content).toMatch(/Owner can raise the allowance/);
+      expect(wrap?.[1].content).not.toMatch(/fill it in yourself|park it/i);
+    });
+
+    it('a normal turn under the cap is not a closing turn', async () => {
+      const { service, deps } = build();
+      deps.copilot.takeTurn.mockResolvedValue({
+        reply: 'q',
+        gates: [],
+        draft: null,
+        brief: null,
+        readinessToken: null,
+      });
+      await service.turn(ME, 'OPP-0900', {});
+      expect(deps.copilot.takeTurn.mock.calls[0][0].closing).toBeUndefined();
+    });
+
+    it('an Owner raises the cap from the draft, which reopens the closing turn; nobody else can', async () => {
+      const owner = atCap({ closingTurnAt: '2026-11-28T00:00:00Z' }, 'owner');
+      const page = await owner.service.raiseIdeaCap(ME, 'OPP-0900', 3);
+      expect(owner.deps.store.patchPlan).toHaveBeenCalledWith(
+        SESSION,
+        expect.objectContaining({
+          ideaCeilingUsd: 3,
+          idea: expect.objectContaining({ closingTurnAt: null }),
+        }),
+      );
+      expect(owner.deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: expect.objectContaining({ scope: 'idea', toUsd: 3 }),
+        }),
+      );
+      expect(page.spend.canRaiseTo).toBe(20);
+
+      await expect(
+        atCap({}, 'builder').service.raiseIdeaCap(ME, 'OPP-0900', 3),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      const lower = await atCap({}, 'owner')
+        .service.raiseIdeaCap(ME, 'OPP-0900', 1)
+        .catch((e) => e);
+      expect(lower.getResponse()).toMatchObject({ code: 'cap_not_raised' });
+    });
+  });
+
+  describe('A predictable title (US-08)', () => {
+    const readyIdea = (extra: Record<string, any> = {}) => ({
+      gates: allGates,
+      quality: passing,
+      brief: { assessment: { rating: 'promising' } },
+      draft: {
+        description: 'Counsellors stop retyping client names.',
+        title: 'Carry client names across screens',
+        productGoal: 'Scribe',
+        effort: 'm',
+      },
+      ...extra,
+    });
+    const filing = (deps: any) =>
+      deps.dataSource.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM "roadmap_product_goals"'))
+          return [{ id: 'g1', name: 'Scribe' }];
+        if (sql.includes("jsonb_build_object('filingAt'"))
+          return [[{ id: SESSION }], 1];
+        if (sql.includes('count(*)')) return [{ n: 1 }];
+        return [];
+      });
+
+    it('the page previews the exact title and the text filed under each choice', async () => {
+      const { service, deps } = build({
+        row: draftRow({ draftGoalId: 'g1', idea: readyIdea() }),
+      });
+      filing(deps);
+      const detail = await service.detail(ME, 'OPP-0900');
+      expect(detail.filing).toEqual({
+        title: 'Carry client names across screens',
+        titleFrom: 'agent',
+        summary: {
+          mine: 'Counsellors retype names',
+          agent: 'Counsellors stop retyping client names.',
+        },
+      });
+    });
+
+    it('with no agent title the preview is the first line of the author words', async () => {
+      const { service } = build({
+        row: draftRow({ draftText: 'Names retyped\nevery screen' }),
+      });
+      const detail = await service.detail(ME, 'OPP-0900');
+      expect(detail.filing).toMatchObject({
+        title: 'Names retyped',
+        titleFrom: 'first_line',
+      });
+    });
+
+    it('Submit with no title files the previewed one; a typed title wins', async () => {
+      const first = build({
+        row: draftRow({ draftGoalId: 'g1', idea: readyIdea() }),
+      });
+      filing(first.deps);
+      await first.service.submit(ME, 'OPP-0900', {});
+      expect(first.deps.opportunityService.create).toHaveBeenCalledWith(
+        ME,
+        expect.objectContaining({ title: 'Carry client names across screens' }),
+        expect.anything(),
+      );
+      const second = build({
+        row: draftRow({ draftGoalId: 'g1', idea: readyIdea() }),
+      });
+      filing(second.deps);
+      await second.service.submit(ME, 'OPP-0900', {
+        title: '  My   own title ',
+      });
+      expect(second.deps.opportunityService.create).toHaveBeenCalledWith(
+        ME,
+        expect.objectContaining({ title: 'My own title' }),
+        expect.anything(),
+      );
+    });
+  });
+
+  describe('A draft never loses work or duplicates itself (US-09)', () => {
+    const ready = () =>
+      build({
+        row: draftRow({
+          draftGoalId: 'g1',
+          idea: {
+            gates: allGates,
+            quality: passing,
+            brief: { assessment: { rating: 'promising' } },
+            draft: { description: 'x', productGoal: 'Scribe', effort: 'm' },
+          },
+        }),
+      });
+    const filing = (deps: any, orphan: string | null) =>
+      deps.dataSource.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM "roadmap_product_goals"'))
+          return [{ id: 'g1', name: 'Scribe' }];
+        if (sql.includes("jsonb_build_object('filingAt'"))
+          return [[{ id: SESSION }], 1];
+        if (sql.includes('count(*)')) return [{ n: 1 }];
+        if (sql.includes('WHERE code = $1 AND "createdBy" = $2'))
+          return orphan ? [{ id: orphan }] : [];
+        return [];
+      });
+
+    it('a retry after a failure part-way picks up the idea it already filed instead of filing a second', async () => {
+      const { service, deps } = ready();
+      filing(deps, 'orphan-1');
+      await service.submit(ME, 'OPP-0900', { title: 'x' });
+      expect(deps.opportunityService.create).not.toHaveBeenCalled();
+      const pending = deps.dataSource.query.mock.calls.find(([sql]) =>
+        String(sql).includes(`"reviewState" = 'pending'`),
+      );
+      expect(pending?.[1][0]).toBe('orphan-1');
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.SUBMITTED,
+          itemId: 'orphan-1',
+        }),
+      );
+    });
+
+    it('with nothing filed yet it files once', async () => {
+      const { service, deps } = ready();
+      filing(deps, null);
+      await service.submit(ME, 'OPP-0900', { title: 'x' });
+      expect(deps.opportunityService.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('a failure after the idea is filed and shared is logged, not thrown as a failed submit', async () => {
+      const { service, deps } = ready();
+      filing(deps, null);
+      deps.stage.sync.mockRejectedValue(new Error('sync down'));
+      deps.events.record.mockRejectedValue(new Error('events down'));
+      await expect(
+        service.submit(ME, 'OPP-0900', { title: 'x' }),
+      ).resolves.toMatchObject({ item: { code: 'OPP-0900' } });
+      // The Owners are still told even though earlier steps failed.
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: RoadmapNotificationKind.SUBMITTED }),
+      );
+    });
+
+    it('a stale second tab gets a 409 carrying the current draft, never a silent overwrite', async () => {
+      const { service, deps } = build();
+      deps.dataSource.query.mockResolvedValueOnce([[], 0]);
+      const error = await service
+        .patch(ME, 'OPP-0900', { text: 'tab two', baseVersion: 1 })
+        .catch((e) => e);
+      expect(error.getStatus()).toBe(409);
+      expect(error.getResponse().current).toMatchObject({
+        code: 'OPP-0900',
+        text: 'Counsellors retype names',
+      });
+    });
+  });
+
+  describe('Submit without agent check (US-05)', () => {
+    const stuck = (role: string) =>
+      build({
+        role,
+        row: draftRow({
+          draftGoalId: 'g1',
+          idea: { turnFailures: 3 },
+        }),
+      });
+    const filing = (deps: any) =>
+      deps.dataSource.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM "roadmap_product_goals"'))
+          return [{ id: 'g1', name: 'Scribe' }];
+        if (sql.includes("jsonb_build_object('filingAt'"))
+          return [[{ id: SESSION }], 1];
+        if (sql.includes('count(*)')) return [{ n: 1 }];
+        return [];
+      });
+
+    it('an Owner files a draft the dead agent never graded, flagged not agent-checked, unsigned', async () => {
+      const { service, deps } = stuck('owner');
+      filing(deps);
+      await service.submit(ME, 'OPP-0900', {
+        title: 'Keep names',
+        skipAgentCheck: true,
+      });
+      expect(deps.opportunityService.create).toHaveBeenCalledWith(
+        ME,
+        expect.not.objectContaining({ readinessToken: expect.anything() }),
+        expect.objectContaining({ enforceReadiness: false }),
+      );
+      const pending = deps.dataSource.query.mock.calls.find(([sql]) =>
+        String(sql).includes(`"reviewState" = 'pending'`),
+      );
+      expect(pending?.[0]).toContain('"notAgentChecked" = $4');
+      expect(pending?.[1]).toEqual(['opp-1', false, SESSION, true]);
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.SUBMITTED,
+          payload: expect.objectContaining({ notAgentChecked: true }),
+        }),
+      );
+    });
+
+    it('nobody else can: the same request from a non-Owner is a 403 and files nothing', async () => {
+      const { service, deps } = stuck('builder');
+      filing(deps);
+      await expect(
+        service.submit(ME, 'OPP-0900', { title: 'x', skipAgentCheck: true }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(deps.opportunityService.create).not.toHaveBeenCalled();
+    });
+
+    it('without the flag an Owner is held to the same checks as anyone', async () => {
+      const { service } = stuck('owner');
+      const error = await service
+        .submit(ME, 'OPP-0900', { title: 'x' })
+        .catch((e) => e);
+      expect(error.getResponse()).toMatchObject({ code: 'checks_incomplete' });
+    });
+
+    it('a draft the agent already graded ready is filed normally, with no flag', async () => {
+      const { service, deps } = build({
+        role: 'owner',
+        row: draftRow({
+          draftGoalId: 'g1',
+          idea: {
+            gates: allGates,
+            quality: passing,
+            brief: { assessment: { rating: 'promising' } },
+            draft: { description: 'x', productGoal: 'Scribe', effort: 'm' },
+          },
+        }),
+      });
+      filing(deps);
+      await service.submit(ME, 'OPP-0900', {
+        title: 'x',
+        skipAgentCheck: true,
+      });
+      const pending = deps.dataSource.query.mock.calls.find(([sql]) =>
+        String(sql).includes(`"reviewState" = 'pending'`),
+      );
+      expect(pending?.[1]).toEqual(['opp-1', false, SESSION, false]);
+    });
+
+    it('the page tells an author the agent is down, and offers the Owner the way past', async () => {
+      const ownerSide = stuck('owner');
+      filing(ownerSide.deps);
+      const owner = await ownerSide.service.detail(ME, 'OPP-0900');
+      expect(owner.agent).toMatchObject({ unavailable: true, failures: 3 });
+      expect(owner.agent?.message).toContain('without the agent check');
+      expect(owner.submitWithoutAgentCheck).toEqual({ allowed: true });
+      const authorSide = stuck('idea');
+      filing(authorSide.deps);
+      const author = await authorSide.service.detail(ME, 'OPP-0900');
+      expect(author.agent?.message).toContain('ask an Owner');
+      expect(author.submitWithoutAgentCheck).toEqual({ allowed: false });
+    });
   });
 
   describe('What will be submitted (audit rec. 6) and the filing record (rec. 5)', () => {

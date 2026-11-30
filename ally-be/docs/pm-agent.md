@@ -11,6 +11,11 @@ the roadmap and never re-proposes what is on it. It replaces Analytics → Sugge
 automatically. That chain was removed by migration `1982100000100`; the sections below that describe it are
 marked legacy.)
 
+Every idea it files lands in **review** (`reviewState = 'pending'`, shown Drafted, awaiting an Owner's review) and the
+Roadmap Owners are told; nothing it files is accepted for planning until a person decides. Its rights follow the
+**Roadmap role**, not only the `pm_agent` toggle (see "Who may do what"). How it relates to the Debrief PM agent is
+in "Two agents, one queue".
+
 Design record: plans/ai-product-manager.md (v3) in the parent ally-code workspace, outside this repo. This file is the **contract** between backend and
 admin UI plus the operating notes. Ships **off** (`pm_agent_settings.enabled = false`); nothing is spent until an
 admin turns it on.
@@ -32,11 +37,13 @@ admin turns it on.
 `PmCardKind`: `recommendation | question`
 `PmCardCategory`: `ui_ux | product | architecture | code_health | infra | cost | strategy_content`
 `PmCardStatus`: `draft | open | accepted_pending | queued | filed | roadmap_archived | released | needs_attention |
-handed_off | rejected | feedback_closed | answered | skipped | expired | superseded`, plus the legacy Builder
+handed_off | rejected | feedback_closed | answered | skipped | expired | superseded | withdrawn`, plus the legacy Builder
 statuses `designing | building | pr_open | merged | merged_not_released | failed` (never written since
 `1982100000100`). After Accept: `accepted_pending` (10 s undo) → `queued` (being filed) → `filed` (on the
-roadmap) → `released` (its opportunity was released) or `roadmap_archived` (archived or removed there);
-`needs_attention` when filing stopped for a person.
+roadmap) → `released` (its opportunity was released) or `roadmap_archived` (declined, closed, archived or removed
+there; the Roadmap shows it as "Not pursuing"); `needs_attention` when filing stopped for a person. A stopped card
+that a person dismisses becomes `withdrawn`: terminal, off the list, and **ignored by the dedupe gate**, so the agent
+may propose the idea again. `expired`: an open card whose evidence is older than 14 days (see "Expiry").
 `PmAgentState` (derived, for the UI): `disabled | idle | running | queue_full | budget_exhausted | paused`
 `PmRiskLevel`: `low | medium | high`; `PmCardSize`: `S | M`
 
@@ -51,32 +58,53 @@ first), `productGoal` (a roadmap product goal name), `effort` (`s | m | l | xl |
 Question: `title`, `askedBecause`, `usedFor`, `options[2..4]` { `label` ≤8 words, `consequence`, `suggested?` },
 `scope` (`global|feature|tenant`).
 
+## Who may do what
+
+Every route is behind the `pm_agent` toggle, and then checked against the caller's **Roadmap role**
+(`PmAgentAccessService`, which reads `RoadmapRoleService`), so removing someone's Roadmap access removes it here:
+
+| Right     | Roadmap role  | Routes                                                                                                                      |
+| --------- | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Read      | any but None  | `GET` state, cards, tracking, runs, settings, memory, history, health                                                       |
+| Review    | Idea or above | accept, undo, reject, reason, feedback, answer, skip, retry, file-anyway, dismiss, `POST /lessons/:id/confirm`              |
+| Configure | Owner only    | `PATCH /settings` (budget, mandate, kill switch, queue cap, schedule), `POST /run`, memory edit/delete, `POST /lessons/run` |
+
+Reviewing and configuring are separate rights: a Builder who may accept cards cannot raise the budget or switch the
+agent off. `GET /v1/pm-agent/ideas/:code/card` is gated by the Roadmap alone (not the toggle): it returns the PM Agent
+card behind an idea (`{ card: { id, title, status, createdAt, impact } | null }`), for the idea page's impact verdict.
+
+**In the admin console** the PM Agent has no sidebar entry. It is **Suggested drafts**, a tab of the Roadmap
+(`/roadmap/suggested`, with the open-card count on the tab); the old `/pm-agent` address redirects there and keeps
+its query (`?view=tracking`). The UI reads the same Roadmap role and hides what the role cannot do instead of
+letting it answer 403: the decision buttons need Idea or above; Run now, the on/off switch, budget, mandate,
+memory and lesson edits and the lessons job show for an Owner only.
+
 ## REST (all under `/v1/pm-agent`, `@RequireFeatureToggle(FeatureToggleKey.PM_AGENT)`)
 
-| Method + path                              | Body / query                                                                                                            | Returns                                                                                                                                                               |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /state`                               | –                                                                                                                       | `{ agentState, stopReason?, settings, budget:{monthlyBudgetUsd,spentUsd,reservedUsd}, queue:{open,cap,needsYou}, lastRun?, nextRunAt?, autoBuildPaused:boolean }`     |
-| `GET /cards`                               | `status?` (csv), `kind?`, `limit?`                                                                                      | `{ cards: Card[] }` ordered for review (needs-you, questions that unblock, then rank)                                                                                 |
-| `GET /cards/:id`                           | –                                                                                                                       | `Card` incl. `evidence: Evidence[]`, `events: CardEvent[]`                                                                                                            |
-| `POST /cards/:id/accept`                   | `{ versionHash? }` (`path` is ignored; legacy)                                                                          | `Card` (status `accepted_pending`, `undoUntil` = now+10s; filed to the roadmap when the window closes). 422 for a card with no `opportunity`                          |
-| `POST /cards/:id/undo`                     | –                                                                                                                       | `Card` back to `open` (only while `accepted_pending` and before `undoUntil`; 409 otherwise)                                                                           |
-| `POST /cards/:id/reject`                   | `{ reason?: string, reasonChip?: 'not_priority'\|'already_planned'\|'wrong_idea'\|'too_risky'\|'other' }`               | `Card` (`rejected`)                                                                                                                                                   |
-| `POST /cards/:id/reason`                   | `{ reasonChip?, reason? }`                                                                                              | `Card` (add/replace reason after a reject within 30 s)                                                                                                                |
-| `POST /cards/:id/feedback`                 | `{ text: string, chips?: string[], reviseNow?: boolean }`                                                               | `Card` (`feedback_closed`; creates revision task)                                                                                                                     |
-| `POST /cards/:id/answer`                   | `{ optionIndex?: number, customText?: string }`                                                                         | `Card` (`answered`; writes a memory fact)                                                                                                                             |
-| `POST /cards/:id/skip`                     | –                                                                                                                       | `Card` (`skipped`; same question not re-asked for 14 days)                                                                                                            |
-| `GET /tracking`                            | –                                                                                                                       | `{ needsYou: Card[], inProgress: Card[], shipped: Card[], other: Card[] }` with `delivery:{status,prs:[{url,state,ciStatus,merged,releaseState,releaseTag}],costUsd}` |
-| `POST /cards/:id/retry`                    | –                                                                                                                       | `Card` (needs_attention → queued; filing runs again from the top)                                                                                                     |
-| `POST /cards/:id/file-anyway`              | –                                                                                                                       | `Card` (only a card stopped as a roadmap duplicate: needs_attention → queued, skipping the duplicate check; 409 otherwise)                                            |
-| `POST /cards/:id/dismiss`                  | –                                                                                                                       | `Card` (leaves needs-you list)                                                                                                                                        |
-| `POST /run`                                | –                                                                                                                       | `{ runId, started:boolean, reason? }` run now (respects kill switch, budget, queue cap)                                                                               |
-| `GET /runs`                                | `limit?`                                                                                                                | `{ runs: Run[] }`                                                                                                                                                     |
-| `GET /settings` · `PATCH /settings`        | `enabled, monthlyBudgetUsd, queueCap(1..10), runHourIst(0..23), mandate, pauseAutoBuild, slackNotify, categoryWeights?` | settings                                                                                                                                                              |
-|                                            | (`pauseAutoBuild`, `autoBuildPaused*` still read and saved for old clients; they do nothing since 2026-11-17)           |                                                                                                                                                                       |
-| `GET /memory`                              | –                                                                                                                       | `{ facts: Fact[], lessons: Lesson[] }`                                                                                                                                |
-| `PATCH /memory/:id` · `DELETE /memory/:id` | `{ value?, active? }`                                                                                                   | fact                                                                                                                                                                  |
-| `GET /history`                             | `limit?`                                                                                                                | cards in `rejected/feedback_closed/answered/skipped/expired`                                                                                                          |
-| `GET /health`                              | –                                                                                                                       | `{ acceptRate7d, acceptRate30d, shippedRate, costPerAcceptedCardUsd, spendByLane, repeatedRejectionRate }`                                                            |
+| Method + path                              | Body / query                                                                                                                                                      | Returns                                                                                                                                                                                                     |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| `GET /state`                               | –                                                                                                                                                                 | `{ agentState, stopReason?, settings, budget:{monthlyBudgetUsd,spentUsd,reservedUsd}, queue:{open,cap,needsYou}, lastRun?, nextRunAt?, autoBuildPaused:boolean }`                                           |
+| `GET /cards`                               | `status?` (csv), `kind?`, `limit?`                                                                                                                                | `{ cards: Card[] }` ordered for review (needs-you, questions that unblock, then rank)                                                                                                                       |
+| `GET /cards/:id`                           | –                                                                                                                                                                 | `Card` incl. `evidence: Evidence[]`, `events: CardEvent[]`                                                                                                                                                  |
+| `POST /cards/:id/accept`                   | `{ versionHash? }` (`path` is ignored; legacy)                                                                                                                    | `Card` (status `accepted_pending`, `undoUntil` = now+10s; filed to the roadmap when the window closes). 422 for a card with no `opportunity`                                                                |
+| `POST /cards/:id/undo`                     | –                                                                                                                                                                 | `Card` back to `open` (only while `accepted_pending` and before `undoUntil`; 409 otherwise)                                                                                                                 |
+| `POST /cards/:id/reject`                   | `{ reason?: string, reasonChip?: 'not_priority'\|'already_planned'\|'wrong_idea'\|'too_risky'\|'other' }`                                                         | `Card` (`rejected`)                                                                                                                                                                                         |
+| `POST /cards/:id/reason`                   | `{ reasonChip?, reason? }`                                                                                                                                        | `Card` (add/replace reason after a reject within 30 s)                                                                                                                                                      |
+| `POST /cards/:id/feedback`                 | `{ text: string, chips?: string[], reviseNow?: boolean }`                                                                                                         | `Card` (`feedback_closed`; creates revision task)                                                                                                                                                           |
+| `POST /cards/:id/answer`                   | `{ optionIndex?: number, customText?: string }`                                                                                                                   | `Card` (`answered`; writes a memory fact)                                                                                                                                                                   |
+| `POST /cards/:id/skip`                     | –                                                                                                                                                                 | `Card` (`skipped`; same question not re-asked for 14 days)                                                                                                                                                  |
+| `GET /tracking`                            | –                                                                                                                                                                 | `{ needsYou: Card[], inProgress: Card[], shipped: Card[], other: Card[] }` with `delivery:{status,prs:[{url,state,ciStatus,merged,releaseState,releaseTag}],costUsd}`                                       |
+| `POST /cards/:id/retry`                    | –                                                                                                                                                                 | `Card` (needs_attention → queued; filing runs again from the top)                                                                                                                                           |
+| `POST /cards/:id/file-anyway`              | –                                                                                                                                                                 | `Card` (only a card stopped as a roadmap duplicate: needs_attention → queued, skipping the duplicate check; 409 otherwise)                                                                                  |
+| `POST /cards/:id/dismiss`                  | –                                                                                                                                                                 | `Card` (a stopped card becomes `withdrawn`: terminal, its filing cancelled, ignored by dedupe)                                                                                                              |
+| `POST /run`                                | –                                                                                                                                                                 | `{ runId, started:boolean, reason?, retryAt? }` run now (respects kill switch, budget, queue cap; at most 3 manual runs per IST day, 30 minutes apart: `reason` `cooldown` or `daily_limit` with `retryAt`) |
+| `GET /runs`                                | `limit?`                                                                                                                                                          | `{ runs: Run[] }` each with `stopReasonText` and a `funnel` (lanes → checks → critic → cards, the top drop reasons in plain words)                                                                          |     |
+| `GET /settings` · `PATCH /settings`        | `enabled, monthlyBudgetUsd, queueCap(1..10), runHourIst(0..23), mandate, pauseAutoBuild, categoryWeights?` (`slackNotify` is accepted and ignored; see "Notices") | settings                                                                                                                                                                                                    |
+|                                            | (`pauseAutoBuild`, `autoBuildPaused*` still read and saved for old clients; they do nothing since 2026-11-17)                                                     |                                                                                                                                                                                                             |
+| `GET /memory`                              | –                                                                                                                                                                 | `{ facts: Fact[], lessons: Lesson[] }`                                                                                                                                                                      |
+| `PATCH /memory/:id` · `DELETE /memory/:id` | `{ value?, active? }`                                                                                                                                             | fact                                                                                                                                                                                                        |
+| `GET /history`                             | `limit?`                                                                                                                                                          | cards in `rejected/feedback_closed/answered/skipped/expired`                                                                                                                                                |
+| `GET /health`                              | –                                                                                                                                                                 | `{ acceptRate7d, acceptRate30d, shippedRate, costPerAcceptedCardUsd, spendByLane, repeatedRejectionRate }`                                                                                                  |
 
 `Card` = `{ id, kind, category, status, version, versionHash, title, payload, rank, evidenceFreshness, createdAt,
 decidedAt?, decidedBy?, undoUntil?, needsYou?:{reason,actions[]}, delivery?, revisedFromCardId? }`.
@@ -102,9 +130,12 @@ worker (`PmAgentFilingService`, 30 s drain, advisory lock `(1982000, 1)`):
 2. Adopt: an opportunity already filed for the card (`source = 'pm_agent'`, `reporterContext.pmAgentCardId`)
    is recorded instead of filing again, so a crash between filing and recording never doubles a card.
 3. Checks, each a stop for a person (`needs_attention` with the reason): the payload still meets the contract
-   (a card with no `opportunity` cannot be filed); `roadmapFiling.readiness.criteria` equals today's
-   `ROADMAP_READINESS_CRITERIA` ids (a checklist changed since grading means the verdict is stale); the product
-   goal still exists.
+   (a card with no `opportunity` cannot be filed); the product goal still exists. If `roadmapFiling.readiness` was
+   graded against a different checklist than today's `ROADMAP_READINESS_CRITERIA` (or failed an item), the card is
+   **re-graded now** (`PmAgentRegradeService`: one bounded call on the critic's model, fail-closed, metered as
+   `pm_agent` so it counts toward the budget, no run-step trace). Met: the new grading is stored and filing goes on.
+   Not met: the card stops naming the items it fails, for a person to withdraw. The model unavailable: the row is
+   parked and retried. Accept and Retry both reach this, so a changed checklist no longer dead-ends an accepted card.
 4. The roadmap's own duplicate detection (`RoadmapAiService.findDuplicates`: vector search, same-goal
    candidates, an LLM confirmation pass — what the filing drawer runs for a person; its spend is the roadmap's).
    A match stops the card with `roadmapFiling.duplicates`; `needsYou.actions` is `file_anyway | dismiss`.
@@ -114,15 +145,53 @@ readinessToken }, { source: pm_agent, enforceReadiness: true })`. The readiness 
    (`RoadmapReadinessTokenService.issue`) for the critic's verdict stored on the card, which is the token
    service's model: sign the reading that was made, never re-grade on write. The roadmap's gate then checks it
    exactly as for a person's filing. → `filed`, `roadmapOpportunityId` set. A refusal from the roadmap is a
-   stop; anything else is retried (5 min, up to 5 attempts, then a stop).
+   stop; anything else is retried (5 min, up to 5 attempts, then a stop). The new idea is set to
+   `reviewState = 'pending'` with `acceptedBy` = the accepting admin, and the Owners get the same `submitted`
+   notice a person's submit sends (`landAgentIdeaInReview`, shared with the Debrief PM agent).
+6. Credit: only now is the accept written to `pm_agent_outcomes` and the category's `accepted` stat. A card that
+   dead-ends, is withdrawn or never files is never counted as a win.
 
-The board shows the opportunity's author as **Product Manager Agent** (`PM_AGENT_AUTHOR_NAME`); `createdBy`
-stays the accepting admin for audit.
+The Roadmap shows the idea's author as **Product Manager Agent** (`PM_AGENT_AUTHOR_NAME`) with a PM Agent chip and
+filter (`source=pm_agent`). `createdBy` stays the accepting admin for audit, and `acceptedBy` records them apart
+from the author: the read model gives an agent-filed idea author id 0, so the accepter has no author powers, no
+default watch and no "Wrote by me" entry, and the idea page names them as "Accepted by".
 
-**Reconcile** (shared 5-min tick): a `filed` card follows its opportunity. `released` → card `released`
-(outcome `released`, lane stat `shipped`, impact checks start at the opportunity's `releasedAt`); `archived`,
-soft-deleted or gone → `roadmap_archived` (outcome `roadmapArchived`). `new`/`prioritised` leave it `filed`.
-`Card.delivery.roadmap` = `{ opportunityId, code, stage, removed }`.
+**Reconcile** (shared 5-min tick): a `filed` card follows its opportunity, **every** filed card, paged by id (it
+used to read only the 200 most recently updated). `released` → card `released` (outcome `released`, lane stat
+`shipped`, impact checks anchored to when the change went **live**: the latest live `item_releases.releasedAt`,
+falling back to the Released click); declined, closed, `archived`, soft-deleted or gone → `roadmap_archived`
+(outcome `roadmapArchived`). Anything else leaves it `filed`.
+`Card.delivery.roadmap` = `{ opportunityId, code, stage, shownStage, removed }`; `shownStage` is the stage the
+Roadmap shows (`submitted | accepted | planning | building | shipped | declined | closed`), which the Tracking
+stepper reads (Accepted, Drafted, Planning, Building, Released; Not pursuing replaces it) instead of the retired
+`new`/`prioritised` stages. The same tick expires stale open cards.
+
+### Expiry
+
+An `open` card whose evidence is older than 14 days (`pm_agent_cards.evidenceFreshness`, else its age) expires
+(`expired`, event `expired`): it moves to History and frees its queue slot, so an ignored queue does not stall
+every daily run with `queue_full`, and a weeks-old card is not filed on old evidence.
+
+### Notices
+
+Replaces the "Notify in Slack" setting, which saved a flag nothing read (the column stays; it is no longer read or
+written, and the UI toggle is gone). New cards after a run, a card whose filing stopped, and proposed lessons are
+delivered to the Roadmap **Owners** as Roadmap notices (`activity` kind, payload `source: 'pm_agent'`, `sourceKind`
+`cards_waiting | card_stuck | lesson_proposed`, `message`), best effort. The Needs-you feed (Roadmap) reads them.
+
+### Rejections stay rejected
+
+Dedupe compares a candidate with **every** rejected card (not only the newest 500), on its title and rationale at
+0.45 and on its drafted roadmap entry at 0.6, and lets it through only on evidence from a **source** the rejected
+card did not cite: a different search string or date range from the same source is not new evidence. A near
+duplicate of a `withdrawn` or `expired` card is allowed. The check is lexical (token overlap), not embeddings.
+
+### Feedback always gets an answer
+
+A revision refused as a duplicate, by the gate or by the critic, or that produced no card, writes a
+`revision_dropped` event on the original card with the plain-words reason. A Revise now that cannot start
+(`disabled`, `already_running`, `budget_exhausted`, `queue_full`) answers the feedback with `reviseNow:
+{ started: false, message }` and writes `revise_not_started`; the feedback stays saved for the next run.
 
 **Readiness at generation.** Every lane reads, in the cached shared block, the roadmap filing checklist
 (`ROADMAP_READINESS_CRITERIA`, rendered from code), the live product goals, and a digest of what the roadmap
@@ -147,22 +216,47 @@ until an admin resumes). Cards may only target repos with a release pipeline (no
 
 ## Learning (v1 scope)
 
-Captured from day one: decisions, reason chips, decision latency, outcomes (build/merge/release flags; impact-metric
-read-outs are a follow-up). Used now: memory facts and rejection reasons (top-k retrieval per lane), exemplar bank
+Captured from day one: decisions, reason chips, decision latency, outcomes (release flags and, since the impact
+checks, +14/+30 d metric read-outs). An accept is credited when the card is **filed**, not when it is clicked. Used now: memory facts and rejection reasons (top-k retrieval per lane), exemplar bank
 (nearest accepted-and-shipped / rejected cards as few-shot), per-category lane stats with exploration floor (≥15% of
-slots, no category below a minimum share, min 8 decisions before weights move, time decay). Follow-ups (not in v1):
-weekly lessons job with eval gate, critic calibration reports, +14/+30 d metric read-outs, one-click revert.
+slots, no category below a minimum share, min 8 decisions before weights move, time decay). Built since: the weekly
+lessons job with its eval gate and the +14/+30 d impact checks (both below). Not built: critic calibration reports,
+one-click revert, shadow mode.
+
+## Two agents, one queue
+
+Ally has two agents that propose work. They are kept apart on purpose, **split by what they read**, and they meet
+in one place, the Roadmap's review queue (decided 2026-11-28).
+
+|                 | PM Agent (this file)                                              | Debrief PM agent (`src/debrief`)                                                      |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Reads           | Platform data: analytics, UX signals, code health, cost, strategy | Debriefs: what learners and reviewers said and scored                                 |
+| Default         | Off (`pm_agent_settings.enabled`)                                 | On (`pmAgentEnabled`)                                                                 |
+| Output          | A card, then an idea on the Roadmap when an admin accepts it      | A change to the debrief (tested and shipped on its own ladder), or a hand-off         |
+| Code / bug work | An idea in review                                                 | A hand-off: a person approves, then an idea in review (code) or a bug report (defect) |
+| Who may approve | Idea role or above (accept); Owner configures                     | Builder or Owner role on the Roadmap                                                  |
+| Budget          | `monthlyBudgetUsd` (default $100)                                 | The Debrief learning budget and `pmAgentRunCapUsd`, separate                          |
+| Outcome loop    | +14/+30 d impact checks, weekly lessons                           | Canary, watch and undo on the debrief score                                           |
+
+Both land in **review** (`reviewState = 'pending'`) with a visible source (`source = pm_agent | debrief`, a chip and
+a "From" filter on the Roadmap) and the Owners are told. The Debrief agent searches the Roadmap (the roadmap's duplicate
+detection) before a hand-off is written and again when it is approved, so it does not propose what the PM Agent or an
+Owner already has. **Debrief hand-offs never start on their own**: the old automatic Builder start and its "owner of
+record" are gone; the approver is the actor on the idea. They appear in the Debrief Autonomy panel's locked "Always
+asks a person" list. Both agents stay separate rather than merged because their inputs, budgets and outcome loops
+differ; revisit if they start proposing the same problems.
 
 ## Tables (migration `1982000000000-CreatePmAgent`)
 
 `pm_agent_settings` (singleton), `pm_agent_runs`, `pm_agent_run_steps`, `pm_agent_cards`, `pm_agent_card_events`,
 `pm_agent_evidence`, `pm_agent_memory`, `pm_agent_feedback`, `pm_agent_outbox`, `pm_agent_signals`,
-`pm_agent_outcomes`, `pm_agent_lane_stats`. DB-level uniqueness on `outbox(cardId, action)` and
+`pm_agent_outcomes`, `pm_agent_lane_stats`. Migration `1990300000000-RoadmapAgentsFlowFixes` adds the `withdrawn` card status, `roadmap_opportunities.acceptedBy` and the `debrief` opportunity source. DB-level uniqueness on `outbox(cardId, action)` and
 `pm_agent_cards.builderSessionId`; CHECK constraints on enums.
 
 ## Registry and prompts
 
-Every model call has a row in `src/llm/constants/ai-task-registry.constants.ts` (CLAUDE.md rule). Prompt codes:
+Every model call has a row in `src/llm/constants/ai-task-registry.constants.ts` (CLAUDE.md rule). The filing-time
+re-grade has no row of its own: it runs under the `pm-agent-critic` row (the critic's model and prompt code). Prompt codes:
 `pm_agent_lane_<lane>` (six) and `pm_agent_critic`, under `src/prompts/pm_agent/`; registry ids
 `pm-agent-lane-<lane>` and `pm-agent-critic`, all with usage label `pm_agent`. The ranker is deterministic code, so
 there is no `pm_agent_ranker` prompt or row.
@@ -195,7 +289,9 @@ Behaviour worth knowing:
 - `agentState` precedence: `disabled > running > budget_exhausted > queue_full > paused > idle`; `paused` means
   auto-build is paused (`pauseAutoBuild` or the breaker) — cards are still generated.
 - Budget spent = `llm_usage` rows with task `pm_agent` or `pm_agent_*` since 00:00 IST on the 1st, priced at
-  read time with the shared pricing table; `reservedUsd` = open reservations of `running` runs.
+  read time with the shared pricing table (an unpriced model at a conservative $5/$25 per 1M, never $0). This covers
+  lanes, the critic, the lessons job and the filing-time re-grade. The roadmap's own duplicate check at filing is a
+  Roadmap call under its own task and is **not** in this figure; `reservedUsd` = open reservations of `running` runs.
 - Accept → Builder runs in the outbox worker (30 s drain, advisory lock `(1982000, 1)`, row leases). Steps:
   `create_session → file_roadmap → patch_prd → set_repos → start_design → await_design → start_build`.
   The roadmap item is linked to the PM Agent's session **before** `RoadmapBuilderService.openSession` (which
@@ -218,8 +314,8 @@ Behaviour worth knowing:
 - Public-text scrubber: `util/scrub.util.ts` (tenant names from `tenants`, emails, phones, tokens/keys,
   internal hosts, URLs with query strings, UUIDs, IPs, long quotes); gate 1 drops any card it would change. (The
   compiled PRD / plan.md, `compile-plan`, was removed with Accept → Builder.)
-- Not built yet (later phases): lessons job, critic calibration, impact read-outs, revert, shadow mode.
-  (Impact read-outs: since built, see "Implementation notes (impact checks)".)
+- Not built: critic calibration, revert, shadow mode. (The lessons job and the impact read-outs were built after
+  this note: see "Implementation notes (lessons)" and "(impact checks)".)
 
 ## Implementation notes (generation pipeline, 2026-11-17)
 
@@ -242,10 +338,13 @@ Persister.
 - **Scheduler** (`PmAgentRunSchedulerService`): a 10-minute tick under advisory lock `(1982000, 2)` runs once per IST
   date when the IST hour ≥ `runHourIst` and no `scheduled` run (or skip) exists for the date. Run now is
   `trigger=manual`; Revise now is `trigger=revision`, the revisions lane only, for that feedback row.
-- **Budget** (`src/pm-agent/util/run-ledger.ts`): every model pass reserves its worst case (prompt chars ÷ 3 + tool overhead at the
+- **Budget** (`src/pm-agent/util/run-ledger.ts`; spent = `PmAgentBudgetService`, which prices a model the pricing
+  table does not know at $5/$25 per 1M tokens, the same rate a run reserves at, instead of $0): every model pass reserves its worst case (prompt chars ÷ 3 + tool overhead at the
   input rate, `maxTokens` at the output rate; unknown models at $5/$25 per 1M) before calling, then settles to the
-  actual. Caps: run; the critic's 20% held back from lanes; per lane (max(1/n, 50%) of the lane budget); per call
-  4,000 (lane) / 3,000 (critic) output tokens; 6 passes per lane; 90 s per call; 4 min per lane. Degradation is decided
+  actual. Caps (`PM_PIPELINE` in `constants/pm-agent-pipeline.constants.ts` is the source of truth): run; the
+  critic's 20% held back from lanes; per lane (max(1/n, 50%) of the lane budget); per call 12,000 output tokens
+  (lane pass and critic; 16,000 on the final submit pass); 10 passes per lane; 2 candidates per lane; 90 s per call;
+  8 min per lane (lanes run in parallel); 20 min per run. Degradation is decided
   before spending (`src/pm-agent/pipeline/pm-degrade.ts`): drop lowest-weight lanes → FAST-tier model → half the candidates → stop.
 - **Models** (`src/pm-agent/pipeline/pm-agent-llm.service.ts`): the prompt row's model in Skills Store, else the REASONING tier; a
   provider with no key here uses the tier model; a failing call (401/403/404/408/429/5xx, socket) retries once on the
@@ -272,9 +371,9 @@ Persister.
   `libs/`-only, no `ally-mobile`; any string the public-repo scrubber would change fails the candidate (dropped, not
   edited); instruction-shaped text fails. Skipped question keys are suppressed for 14 days.
 - **Gate 2**: token-Jaccard / containment / trigram similarity ≥ 0.6 against cards (open, accepted, in progress,
-  shipped, answered), roadmap opportunities (new → released, latest 400), open Bug Hunter findings, and within the
-  batch. A near-duplicate of a rejected card passes only if it cites evidence with a source/label the rejected card
-  did not. A revision never matches its own original.
+  shipped, answered; newest 500), roadmap opportunities (every stage, newest 3,000), open Bug Hunter findings, and
+  within the batch. Rejected cards are checked separately and in full (see "Rejections stay rejected"). A
+  revision never matches its own original.
 - **Gate 3 (critic)**: one `pm_agent_critic` call over the best 12, rubric `grounded, scoped, no_open_decisions,
 sensible_defaults, consistent_with_memory_and_strategy, buildable, honest_risk`, answered via `submit_verdicts`.
   Fail-closed: no verdict, budget or provider failure → nothing passes. A `missingKnowledge` verdict becomes a
@@ -304,7 +403,7 @@ sensible_defaults, consistent_with_memory_and_strategy, buildable, honest_risk`,
 - When a card's delivery reaches `released` (reconcile job), the baseline is captured (the metric read over the 14 days **before** release), stored in `pm_agent_outcomes` (new migration adds columns / rows kind `impact`), and two reads are scheduled at release + 14 d and + 30 d (each read covers the 14 days ending then). A daily job performs due reads; reads are metered (no LLM) and never throw into the pipeline.
 - Verdict per read: `improved | flat | worse` using `betterWhen` and a minimum relative change (default 3%) plus a minimum-sample guard (`insufficient_data` if the window has too little volume); `not_measurable` / `unavailable` are terminal statuses.
 - `Card.delivery.impact` (in `GET /tracking`, `GET /cards/:id`): `{ metricName, direction, unit?, baseline?: number, checks: [{ day: 14|30, status: 'pending'|'measured'|'insufficient_data'|'unavailable', value?: number, readAt?: string, dueAt: string, verdict?: 'improved'|'flat'|'worse' }], summary?: string }` where `summary` is plain text like `Next-day return: 38% to 44% (improved)`; absent when no `metricRef`.
-- Learning: a measured `improved` read at +14 d adds +1 to the card's category/lane score (and marks the exemplar positive-effective); `worse` adds −1 and marks it a negative exemplar; `flat`/`insufficient_data` are 0.
+- Learning: a measured `improved` read at +14 d marks the exemplar positive-effective and `worse` marks it a negative exemplar; verdicts do **not** move category or lane scores (observational only, since 2026-11-28); `flat`/`insufficient_data` are 0.
 - `GET /health` adds `impactMeasuredCount`, `impactImprovedRate`.
 
 ### Weekly lessons
@@ -337,7 +436,8 @@ AI task registry row.
   `plan.md` / the PRD state the measured metric ("Measured after release: …") or "Not automatically measured".
 - **Rows**: at the reconcile transition to `released`, `onReleased` inserts (insert-if-missing on UNIQUE
   (`cardId`,`kind`,`day`), so a second call is a no-op) day 0 / 14 / 30 `impact` rows and reads the baseline at
-  once. Release time = the latest `builder_pull_requests.releasedAt` (now if unrecorded). Windows are whole UTC
+  once. Release time = when the change went live: the latest live `item_releases.releasedAt` of the idea, else the Released
+  click, else now (a late click no longer puts post-launch data in the baseline). Windows are whole UTC
   days, both ends inclusive: baseline = the 14 days before the release day; +d = the 14 days ending on release
   day + d, due at the start of the next day (so the release day itself is in no window). A card whose
   `metricRef` no longer validates gets `not_measurable` rows; a card without one gets none.
@@ -355,9 +455,10 @@ AI task registry row.
   (`… (not enough data)` for `insufficient_data`) and is absent before that. A measurable card not yet released
   has `checks: []`. `GET /health` adds `impactMeasuredCount` (measured +14 d checks) and `impactImprovedRate`
   (improved ÷ measured, null at 0).
-- **Learning**: `PmOutcomeRow.impactVerdict` = the measured +14 d verdict. Lane/category scores: improved adds
-  +1 (positive), worse adds −1 (negative) on top of the shipped credit. Exemplars: positive requires merged AND
-  not worse; worse makes it a negative exemplar. **Anything reading decisions from `pm_agent_outcomes` must filter
+- **Learning**: `PmOutcomeRow.impactVerdict` = the measured +14 d verdict. Verdicts are **observational**: the
+  metrics are platform-wide, so a verdict says what the platform did, not what this card did, and it no longer moves
+  lane or category scores (it did until 2026-11-28). Exemplars still read it: positive requires merged AND not
+  worse; worse makes it a negative exemplar. The idea page shows the verdict (`GET /ideas/:code/card`). **Anything reading decisions from `pm_agent_outcomes` must filter
   `kind = 'decision'`** (the pipeline store does).
 
 ## Implementation notes (lessons, 2026-11-17)
@@ -431,7 +532,7 @@ repos (vulture) and the TypeScript repos, `ally-be` and `ally-web` (knip), for u
 `x-api-key` guarded (`ApiAuthGuard`, the platform `API_KEY`), in its own controller (`PmAgentDeadCodeController`), and only
 stores evidence: one `pm_agent_signals` row per module (`source = 'dead_code'`, key = module path), counts and up to 40 items in `metrics`.
 A module is one reviewable directory: `ally-be/src/<module>` for ally-be, a feature folder for ally-web, four path segments for the Python repos.
-Each item line says how the finding was reached: `[knip: import graph]` (no file imports it) or `[vulture: name match]` (the name is never referenced); whole files list first. The tool tells the agent to verify by that method (search for who *imports* a file, not for its exported name, since another file can export the same name) and returns `totalUnused` (the module total) apart from `itemsListed` (the items shown), fitted whole to `DEAD_CODE_LIMITS.SNAPSHOT_MAX_CHARS`, so a card can quote both and the critic can ground them.
+Each item line says how the finding was reached: `[knip: import graph]` (no file imports it) or `[vulture: name match]` (the name is never referenced); whole files list first. The tool tells the agent to verify by that method (search for who _imports_ a file, not for its exported name, since another file can export the same name) and returns `totalUnused` (the module total) apart from `itemsListed` (the items shown), fitted whole to `DEAD_CODE_LIMITS.SNAPSHOT_MAX_CHARS`, so a card can quote both and the critic can ground them.
 Known limit: it is static analysis, so it cannot see dynamic dispatch (the knip configs list the entry points this codebase loads by glob or by name, but a new loader pattern shows up as false candidates); the lane's caller check is the safeguard.
 
 - **A refresh** updates counts and `lastSeenAt`, never `status`: a module already used for a card, or dismissed, stays decided.

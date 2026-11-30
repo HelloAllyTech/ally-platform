@@ -338,11 +338,11 @@ export const PAUSED_REASON_COPY: Record<
   },
   no_payer: {
     // COPY: needs approval
-    site: "Paused: this chatbot has no billing account yet. Reading this website will resume once it has one.",
+    site: "Paused: this assistant has no billing account yet. Reading this website will resume once it has one.",
     // COPY: needs approval
-    document: "Paused: this chatbot has no billing account yet. It will be read once it has one.",
+    document: "Paused: this assistant has no billing account yet. It will be read once it has one.",
     // COPY: needs approval
-    note: "This chatbot has no billing account yet. Contact Ally to set one up.",
+    note: "This assistant has no billing account yet. Contact Ally to set one up.",
   },
   ledger_unavailable: {
     // COPY: needs approval

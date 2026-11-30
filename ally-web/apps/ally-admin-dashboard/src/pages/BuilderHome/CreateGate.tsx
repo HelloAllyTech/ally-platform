@@ -2,6 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
+import { useGetAssistantCopilotStatusQuery } from "@api";
 import { ROUTES } from "@constants";
 
 import { BUILDER_HOME, CREATE_MIN_WIDTH } from "./copy";
@@ -13,8 +14,11 @@ import { useMedia } from "../AssistantHome/userLists/useMedia";
  * address is held back the same as the home's Create button.
  */
 export const CreateGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const roomy = useMedia(`(min-width: ${CREATE_MIN_WIDTH}px)`);
-  if (roomy) return <>{children}</>;
+  const wide = useMedia(`(min-width: ${CREATE_MIN_WIDTH}px)`);
+  // Book plan P6: with the saved copilot on, the floor drops; it stays for the old screen.
+  const copilotStatus = useGetAssistantCopilotStatusQuery(undefined, { skip: wide });
+  if (wide || copilotStatus.data?.enabled) return <>{children}</>;
+  if (copilotStatus.isLoading) return null;
   return (
     <div className="ally-v2 ally-list-page" data-testid="create-narrow">
       <div className="ally-card ally-list-page__choice" role="status">

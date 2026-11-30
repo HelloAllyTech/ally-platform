@@ -292,7 +292,7 @@ class TestKnowledgeChunkService:
 
         kwargs = vector_db.near_vector_search.call_args.kwargs
         assert kwargs["limit"] == 2
-        assert kwargs["filters"] == {"document_id": [DOC_ID]}
+        assert kwargs["filters"] == {"state": "live", "document_id": [DOC_ID]}
         assert [p["chunk_id"] for p in passages] == [CHUNK_B]
 
     @pytest.mark.asyncio
@@ -321,6 +321,7 @@ class TestKnowledgeChunkService:
         )
 
         assert vector_db.near_vector_search.call_args.kwargs["filters"] == {
+            "state": "live",
             "language": "ml",
             "document_id": [DOC_ID],
         }

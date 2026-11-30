@@ -718,26 +718,17 @@ describe('impact verdicts in learning', () => {
     return { positive: stat.positive, negative: stat.negative };
   };
 
-  it('improved adds +1, worse adds −1, flat and none add 0', () => {
-    expect(score({})).toEqual({ positive: 1.5, negative: 0 });
-    expect(score({ impactVerdict: 'improved' })).toEqual({
-      positive: 2.5,
-      negative: 0,
-    });
-    expect(score({ impactVerdict: 'worse' })).toEqual({
-      positive: 1.5,
-      negative: 1,
-    });
-    expect(score({ impactVerdict: 'flat' })).toEqual({
-      positive: 1.5,
-      negative: 0,
-    });
-    // Lane scores move the same way.
+  it('a verdict is observational: it does not move category or lane scores', () => {
+    const base = { positive: 1.5, negative: 0 };
+    expect(score({})).toEqual(base);
+    expect(score({ impactVerdict: 'improved' })).toEqual(base);
+    expect(score({ impactVerdict: 'worse' })).toEqual(base);
+    expect(score({ impactVerdict: 'flat' })).toEqual(base);
     const lane = computeLearnedStats(
-      [row({ impactVerdict: 'improved' })],
+      [row({ impactVerdict: 'worse' })],
       now,
     ).get(statKey('lane', PmLane.ANALYTICS))!;
-    expect(lane.positive).toBe(2.5);
+    expect(lane.negative).toBe(0);
   });
 
   it('effective-positive exemplars need merged AND not worse', () => {

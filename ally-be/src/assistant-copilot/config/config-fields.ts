@@ -1,0 +1,424 @@
+import {
+  ChatbotAccessMode,
+  ChatbotAnswerMode,
+} from '../../chatbot/enum/chatbot.enum';
+import { STAGED_FIELDS } from '../../bot-draft/working-copy/staged-fields';
+
+/**
+ * The config registry (assistant book plan, P4): every field of an assistant's configuration, in
+ * one table, with what the copilot and the unified History need to know about it.
+ *
+ * Each field names where it is stored and is written THROUGH that place's existing service
+ * (`ConfigRegistryService.write`), never around it, so role checks, validation, the safety lock
+ * and the working copy's staging still apply:
+ * - `working_copy`: the draft's config (`WorkingCopyService.editField`). On a live assistant the
+ *   staged ones wait for Apply (G4); before go-live they apply at once.
+ * - `home`: the assistant home's fields (`AssistantHomeService.saveField`), which write the live
+ *   row and its page.
+ * - `chatbot`: columns on the chatbot (`ChatbotService.update`).
+ * - `settings`: keys of the chatbot's settings override (`ChatbotSettingsService`).
+ * - `ledger`: per-user dollar limits (`LedgerService.setUserLimits`).
+ * - `pack`: the safety pack (`AssistantHomeService.changePack`).
+ *
+ * The inverse of a write is a write of the value it replaced, through the same service, at the
+ * version the write left.
+ */
+
+export type ConfigSource =
+  | 'working_copy'
+  | 'home'
+  | 'chatbot'
+  | 'settings'
+  | 'ledger'
+  | 'pack';
+
+export type ConfigGroup =
+  | 'personality'
+  | 'answering'
+  | 'knowledge'
+  | 'safety'
+  | 'channels'
+  | 'settings';
+
+/** Who may change it: anyone with the build capability (Owner, Editor), or Authors only. */
+export type ConfigRole = 'build' | 'author';
+
+export interface ConfigFieldDef {
+  name: string;
+  /** As a person names it, in the History and the copilot's replies. */
+  label: string;
+  group: ConfigGroup;
+  source: ConfigSource;
+  /** The field's key in its source. */
+  key: string;
+  role: ConfigRole;
+  /**
+   * Never applied by the copilot on its own: it puts a confirm card in front of the person, and
+   * their click applies it (C6: safety, access, deletes).
+   */
+  confirm: boolean;
+  /**
+   * Shapes answers but has no staged copy, so on a live assistant it cannot wait for Apply: the
+   * copilot asks for a confirm instead (see "contradictions" in the P4 report).
+   */
+  confirmWhenLive?: boolean;
+  /** Read-only to the copilot, with the reason it gives. */
+  readOnly?: string;
+  /** Raising it raises cost: the copilot shows a cost note and the History keeps it. */
+  costRaising?: boolean;
+  /** A change can be tried in the test pane ("Try it", C5). */
+  affectsAnswers: boolean;
+  /** For the model: the values it may set, in a few words. */
+  hint?: string;
+}
+
+const wc = (
+  name: string,
+  label: string,
+  group: ConfigGroup,
+  extra: Partial<ConfigFieldDef> = {},
+): ConfigFieldDef => ({
+  name,
+  label,
+  group,
+  source: 'working_copy',
+  key: name,
+  role: 'build',
+  confirm: false,
+  affectsAnswers: false,
+  ...extra,
+});
+
+const home = (
+  name: string,
+  label: string,
+  group: ConfigGroup,
+  extra: Partial<ConfigFieldDef> = {},
+): ConfigFieldDef => ({
+  name,
+  label,
+  group,
+  source: 'home',
+  key: name,
+  role: 'build',
+  confirm: false,
+  affectsAnswers: false,
+  ...extra,
+});
+
+const setting = (
+  name: string,
+  label: string,
+  group: ConfigGroup,
+  extra: Partial<ConfigFieldDef> = {},
+): ConfigFieldDef => ({
+  name,
+  label,
+  group,
+  source: 'settings',
+  key: name,
+  role: 'build',
+  confirm: false,
+  affectsAnswers: false,
+  ...extra,
+});
+
+export const CONFIG_FIELDS: ConfigFieldDef[] = [
+  // ── personality (working copy) ──
+  wc('name', 'Name', 'personality'),
+  wc('assistantName', 'Name it uses in chat', 'personality', {
+    affectsAnswers: true,
+  }),
+  wc('introduction', 'Greeting', 'personality', { affectsAnswers: true }),
+  wc('tone', 'Tone', 'personality', {
+    affectsAnswers: true,
+    hint: 'a few words, e.g. "warm and plain"',
+  }),
+  wc('instructions', 'Instructions', 'answering', {
+    affectsAnswers: true,
+    hint: 'plain text; checked for safety on save',
+  }),
+  wc('languages', 'Languages', 'answering', {
+    affectsAnswers: true,
+    hint: 'array of language codes, e.g. ["en","hi"]',
+  }),
+  wc('suggestedQuestions', 'Suggested questions', 'personality', {
+    hint: 'array of short questions',
+  }),
+  wc('declineText', 'What it says when it cannot answer', 'answering', {
+    affectsAnswers: true,
+  }),
+  wc('extraNever', 'Your own rules', 'safety', {
+    affectsAnswers: true,
+    hint: 'array of short "never" rules',
+  }),
+  wc('ownerNotes', 'Notes it knows', 'knowledge', { affectsAnswers: true }),
+  wc('topics', 'Topics', 'answering'),
+  wc('purpose', 'What it is for', 'personality', { affectsAnswers: true }),
+  wc('purposeNote', 'What it is for, in your words', 'personality', {
+    affectsAnswers: true,
+  }),
+  // Book plan D1 (P5): who it serves, in the author's words; an interview essential.
+  wc('audience', 'Who it serves', 'personality', {
+    hint: 'a few words, e.g. "volunteers on the night shift"',
+  }),
+  wc('prechat', 'Questions before the chat', 'channels'),
+  wc('branding', 'Branding', 'channels'),
+  wc('design', 'Look and feel', 'channels'),
+
+  // ── home fields (live row and page) ──
+  home('disclaimer', 'Start notice', 'safety', { confirm: true }),
+  home('crisisText', 'Reply to someone who may be at risk', 'safety', {
+    confirm: true,
+    affectsAnswers: true,
+  }),
+  home('humanContact', 'How people reach a person', 'safety', {
+    confirm: true,
+  }),
+  home('avoidTopics', 'Topics to avoid', 'safety', {
+    affectsAnswers: true,
+    hint: 'array of short topics',
+  }),
+  home('archivedMessage', 'Message after it is removed', 'channels'),
+  home('whatsappAccess', 'Who can chat on WhatsApp', 'channels', {
+    confirm: true,
+  }),
+  home('pageLimits', 'Chat page limits', 'channels', { costRaising: true }),
+  home('language', 'Main language', 'answering', { affectsAnswers: true }),
+  home('pageStatus', 'Chat page on or off', 'channels', {
+    readOnly:
+      'Turning the page on makes the assistant live. Only you can do that, with Go live.',
+  }),
+  home('pageAccess', 'Who can open the chat page', 'channels', {
+    confirm: true,
+  }),
+  home('handover', 'Handing over to a person', 'channels'),
+  home('timeZone', 'Time zone', 'settings'),
+  home('memory', 'Memory between chats', 'settings', { confirm: true }),
+  home('widget', 'Website chat bubble', 'channels'),
+  home('busyText', 'Message when busy', 'channels'),
+  home('unknownNumberText', 'Message to unknown numbers', 'channels'),
+  home('unsupportedMediaText', 'Message for unsupported media', 'channels'),
+
+  // ── chatbot columns ──
+  {
+    name: 'model',
+    label: 'AI model',
+    group: 'settings',
+    source: 'chatbot',
+    key: 'model',
+    role: 'build',
+    confirm: false,
+    confirmWhenLive: true,
+    costRaising: true,
+    affectsAnswers: true,
+    hint: '{ provider, model } or null for the platform default',
+  },
+  {
+    name: 'answerMode',
+    label: 'How it answers',
+    group: 'answering',
+    source: 'chatbot',
+    key: 'answerMode',
+    role: 'build',
+    confirm: false,
+    confirmWhenLive: true,
+    affectsAnswers: true,
+    hint: Object.values(ChatbotAnswerMode).join(' | '),
+  },
+  {
+    name: 'accessMode',
+    label: 'Who can chat',
+    group: 'channels',
+    source: 'chatbot',
+    key: 'accessMode',
+    role: 'build',
+    confirm: true,
+    affectsAnswers: false,
+    hint: Object.values(ChatbotAccessMode).join(' | '),
+  },
+  {
+    name: 'knowledgeSource',
+    label: 'Where its knowledge comes from',
+    group: 'knowledge',
+    source: 'chatbot',
+    key: 'knowledgeSource',
+    role: 'build',
+    confirm: false,
+    affectsAnswers: true,
+    readOnly: 'Only Ally can change where knowledge comes from.',
+  },
+
+  // ── settings override ──
+  setting('retrieval', 'How much knowledge it reads per answer', 'answering', {
+    confirmWhenLive: true,
+    costRaising: true,
+    affectsAnswers: true,
+    hint: '{ topK, maxPassages, minSimilarity, declineSimilarity }',
+  }),
+  setting('noAnswerMode', 'When it has no answer', 'answering', {
+    confirmWhenLive: true,
+    affectsAnswers: true,
+  }),
+  setting('audienceAge', 'Who it serves (age)', 'safety', {
+    confirm: true,
+    affectsAnswers: true,
+  }),
+  setting('retentionDays', 'How long chats are kept', 'safety', {
+    confirm: true,
+  }),
+  setting('alertPolicy', 'Who is alerted about risk', 'safety', {
+    confirm: true,
+  }),
+  setting('crisisResumeRule', 'After a risk alert', 'safety', {
+    confirm: true,
+  }),
+  setting(
+    'waitBeforeNoOneAvailableMinutes',
+    'Minutes before "no one is available"',
+    'safety',
+    { confirm: true },
+  ),
+  setting('voice', 'Voice of its fixed messages', 'personality', {
+    affectsAnswers: true,
+  }),
+  setting('abilities', 'What it may do', 'settings', {
+    readOnly: 'Only Ally can change what an assistant may do.',
+  }),
+
+  // ── billing ──
+  {
+    name: 'userLimits',
+    label: 'Spending limit per person',
+    group: 'settings',
+    source: 'ledger',
+    key: 'userLimits',
+    role: 'author',
+    confirm: false,
+    costRaising: true,
+    affectsAnswers: false,
+    hint: '{ dailyUsd, weeklyUsd, monthlyUsd }, null = no limit',
+  },
+
+  // ── safety pack ──
+  {
+    name: 'safetyPack',
+    label: 'Safety setting',
+    group: 'safety',
+    source: 'pack',
+    key: 'safetyPack',
+    // AssistantHomeService.changePack is Owners only.
+    role: 'author',
+    confirm: true,
+    affectsAnswers: true,
+  },
+];
+
+const BY_NAME = new Map(CONFIG_FIELDS.map((field) => [field.name, field]));
+
+export function configField(name: string): ConfigFieldDef | null {
+  return BY_NAME.get(name) ?? null;
+}
+
+/** Waits for Apply on a live assistant: the working copy's staged fields. */
+export function isStagedField(field: ConfigFieldDef): boolean {
+  return (
+    field.source === 'working_copy' &&
+    (STAGED_FIELDS as readonly string[]).includes(field.key)
+  );
+}
+
+/**
+ * Whether a write needs a person's confirm: always for safety, access and the like; for an
+ * answer-shaping setting with no staged copy, once the assistant is live.
+ */
+export function needsConfirm(field: ConfigFieldDef, live: boolean): boolean {
+  return (
+    field.confirm ||
+    Boolean(field.confirmWhenLive && live && !isOutsideStaged(field))
+  );
+}
+
+/**
+ * Book plan P6: a setting that shapes answers but lives outside the working copy (the model, how
+ * it answers, retrieval, the main language, topics to avoid …). On a live assistant a change to it
+ * is held in the change history as "waiting to go live" and written through its own service only
+ * when someone presses Apply, like a working-copy field. Before P6 these asked for a confirm and
+ * then went live at once. Confirm-only fields (safety, access) still ask, and go live on the click.
+ */
+export function isOutsideStaged(field: ConfigFieldDef): boolean {
+  return (
+    field.source !== 'working_copy' &&
+    field.source !== 'pack' &&
+    field.affectsAnswers &&
+    !field.confirm &&
+    !field.readOnly
+  );
+}
+
+/** Cost-affecting settings an Author can lock (X2). */
+export function isCostField(field: ConfigFieldDef): boolean {
+  return Boolean(field.costRaising);
+}
+
+/** A number inside a value, for comparing a cost setting (0 for anything else). */
+const magnitude = (value: unknown, keys: string[]): number => {
+  if (typeof value === 'number') return value;
+  if (!value || typeof value !== 'object') return 0;
+  return keys.reduce(
+    (sum, key) => sum + (Number((value as Record<string, unknown>)[key]) || 0),
+    0,
+  );
+};
+
+/** Model names that cost more per word than the default tier, by a rough name match. */
+const EXPENSIVE_MODEL =
+  /\b(opus|gpt-5(?!-mini|-nano)|gpt-4o(?!-mini)|o1|o3|sonnet|gemini-[0-9.]+-pro)\b/i;
+
+/**
+ * The one-line cost note for a change (C5), or null when it does not raise cost. Deterministic:
+ * the copilot shows it, it does not compose it.
+ */
+export function costNoteFor(
+  field: ConfigFieldDef,
+  before: unknown,
+  after: unknown,
+): string | null {
+  if (!field.costRaising) return null;
+  switch (field.name) {
+    case 'model': {
+      const name = String((after as { model?: string } | null)?.model ?? '');
+      if (!name) return null;
+      return EXPENSIVE_MODEL.test(name)
+        ? `${name} costs more per answer than the default model, so each answer uses more credit.`
+        : null;
+    }
+    case 'retrieval': {
+      const keys = ['topK', 'maxPassages'];
+      return magnitude(after, keys) > magnitude(before, keys)
+        ? 'Reading more knowledge per answer makes each answer use a little more credit.'
+        : null;
+    }
+    case 'userLimits':
+    case 'pageLimits': {
+      const keys = [
+        'dailyUsd',
+        'weeklyUsd',
+        'monthlyUsd',
+        'messagesPerDay',
+        'messagesPerHour',
+      ];
+      const was = magnitude(before, keys);
+      const now = magnitude(after, keys);
+      const removed =
+        after &&
+        typeof after === 'object' &&
+        Object.values(after as Record<string, unknown>).some((v) => v === null);
+      return now > was || removed
+        ? 'Higher limits let each person use more, so the assistant can spend more of your credit.'
+        : null;
+    }
+    default:
+      return null;
+  }
+}

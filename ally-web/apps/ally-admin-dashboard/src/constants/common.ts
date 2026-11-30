@@ -1,3 +1,5 @@
+import { displayCode } from "./ideaCode";
+
 export const HttpMethod = {
   GET: "GET",
   POST: "POST",
@@ -420,6 +422,7 @@ export const ApiEndpoints = {
      * report arrive in Bug Hunter's findings table in identical shape.
      */
     BUG_REPORTS: "/v1/product-roadmap/bug-reports",
+    BUG_REPORTS_MINE: "/v1/product-roadmap/bug-reports/mine",
     OPPORTUNITY_BY_ID: (id: string) => `/v1/product-roadmap/opportunities/${id}`,
     OPPORTUNITY_SPLIT: (id: string) => `/v1/product-roadmap/opportunities/${id}/split`,
     OPPORTUNITY_MERGE: "/v1/product-roadmap/opportunities/merge",
@@ -502,7 +505,7 @@ export const ApiEndpoints = {
     DRAFT_REOPEN_CHECK: (code: string, checkId: string) =>
       `/v1/roadmap/drafts/${encodeURIComponent(code)}/checks/${encodeURIComponent(checkId)}/reopen`,
     DRAFT_SPLIT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/split`,
-    DRAFT_SELF_CHECK: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/self-check`,
+    DRAFT_IDEA_CAP: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/idea-cap`,
     DRAFT_SIMILAR: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/similar`,
     DRAFT_ADD_TO: (code: string, target: string) =>
       `/v1/roadmap/drafts/${encodeURIComponent(code)}/add-to/${encodeURIComponent(target)}`,
@@ -529,10 +532,22 @@ export const ApiEndpoints = {
     CLOSE_READINESS: (code: string) =>
       `/v1/roadmap/items/${encodeURIComponent(code)}/close-readiness`,
     PLAN_MESSAGE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/plan-message`,
+    PLAN_STATE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/plan-state`,
+    ITEM_CHECKS_RUN: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/checks/run`,
+    ITEM_FINDING: (code: string, kind: string, findingId: string) =>
+      `/v1/roadmap/items/${encodeURIComponent(code)}/checks/${encodeURIComponent(kind)}/findings/${encodeURIComponent(findingId)}`,
+    SUCCESS_MEASURE: (code: string) =>
+      `/v1/roadmap/items/${encodeURIComponent(code)}/success-measure`,
+    CEILING: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/ceiling`,
+    TAKE_OVER_PLANNING: (code: string) =>
+      `/v1/roadmap/items/${encodeURIComponent(code)}/take-over-planning`,
     PLAN_CHECKS_RUN: (sessionId: string) =>
       `/v1/product-roadmap/plans/${encodeURIComponent(sessionId)}/checks/run`,
     BUILD_MODE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/build-mode`,
     MARK_RELEASED: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/mark-released`,
+    LINKED_PRS: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/linked-prs`,
+    UNLINK_PR: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/linked-prs/unlink`,
+    OUTCOME: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/outcome`,
     SESSION_ANSWERS: (sessionId: string) =>
       `/v1/builder/sessions/${encodeURIComponent(sessionId)}/answers`,
     SESSION_COMMENTS: (sessionId: string) =>
@@ -556,11 +571,6 @@ export const ApiEndpoints = {
     RELEASE: "/v1/roadmap/release",
     RELEASE_RESUME: "/v1/roadmap/release/resume",
   },
-  /** Roadmap v2 P6: Switch on Roadmap. Owner only; these two answer while the flag is off. */
-  ROADMAP_V2_CUTOVER: {
-    PREVIEW: "/v1/roadmap/cutover/preview",
-    RUN: "/v1/roadmap/cutover",
-  },
   ROADMAP_V2: {
     ME_ROLE: "/v1/roadmap/me/role",
     ITEMS: "/v1/roadmap/items",
@@ -569,6 +579,9 @@ export const ApiEndpoints = {
     ITEM_WATCH: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/watch`,
     ITEM_STAR: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/star`,
     SEARCH: "/v1/roadmap/search",
+    /** US-40: the one notice store; `?view=needs-you` is what waits on you (the badge). */
+    NOTIFICATIONS: "/v1/roadmap/notifications",
+    NOTIFICATIONS_READ: "/v1/roadmap/notifications/read",
   },
   /** Roadmap v2 P8: the Owner's Measures. 404 while the flag is off, 403 for anyone but an Owner. */
   ROADMAP_V2_MEASURES: {
@@ -633,8 +646,6 @@ export const ApiEndpoints = {
     IDEA_ACTION: (id: string, action: "screen" | "approve" | "reject") =>
       `/v1/debriefs/console/pm-agent/ideas/${id}/${action}`,
     /** "Hand to Builder": where the idea stands in Builder, and answering its question. */
-    IDEA_BUILDER: (id: string) => `/v1/debriefs/console/pm-agent/ideas/${id}/builder`,
-    IDEA_BUILDER_ANSWER: (id: string) => `/v1/debriefs/console/pm-agent/ideas/${id}/builder/answer`,
     MODELS: "/v1/debriefs/console/models",
     ROLLBACK: (id: string) => `/v1/debriefs/console/releases/${id}/rollback`,
     TEST_SETS_BUILD: "/v1/debriefs/console/test-sets/build",
@@ -886,6 +897,7 @@ export const ApiEndpoints = {
     LESSONS_RUN: "/v1/pm-agent/lessons/run",
     HISTORY: "/v1/pm-agent/history",
     HEALTH: "/v1/pm-agent/health",
+    IDEA_CARD: (code: string) => `/v1/pm-agent/ideas/${encodeURIComponent(code)}/card`,
   },
   // Bug Hunter v2 (bug-hunter/ at the repo root): suggested fixes, escalations and the
   // two-part verdict that teaches it. Separate from the old Bug Hunter's endpoints.
@@ -1027,6 +1039,47 @@ export const ApiEndpoints = {
     EVAL_RUN_BY_ID: (id: string) => `/v1/builder/eval/runs/${id}`,
     EVAL_PROMPT_CANDIDATES: "/v1/builder/eval/prompt-candidates",
   },
+  // The assistant copilot (book plan P4): one saved thread per assistant.
+  ASSISTANT_COPILOT: {
+    THREAD: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot`,
+    // SSE — driven by useAssistantCopilotStream (fetch + getReader), not RTK Query.
+    STREAM: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/messages/stream`,
+    MESSAGE: (chatbotId: string, messageId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/messages/${messageId}`,
+    CONFIRMATION: (chatbotId: string, confirmationId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/confirmations/${confirmationId}`,
+    CATCH_UP: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/catch-up`,
+    SINCE_LAST_VISIT: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/since-last-visit`,
+    HISTORY: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history`,
+    UNDO: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/undo`,
+    // Book plan P8: one knowledge operation by its id (the copilot's change card).
+    UNDO_OPERATION: (chatbotId: string, operationId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/operations/${operationId}/undo`,
+    RESTORE: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/restore`,
+    // Book plan P6: the workspace (form through the config registry, Waiting to go live).
+    CONFIG: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/config`,
+    CONFIG_FIELD: (chatbotId: string, field: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/config/${encodeURIComponent(field)}`,
+    COST_LOCK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/cost-lock`,
+    WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting`,
+    APPLY_WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting/apply`,
+    DISCARD: (chatbotId: string, eventId: string) =>
+      `/v1/chatbots/${chatbotId}/change-history/${eventId}/discard`,
+    STATUS: "/v1/assistant-copilot/status",
+    // Book plan P5: the interview and the first win (B10).
+    INTERVIEW: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview`,
+    INTERVIEW_START: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview/start`,
+    INTERVIEW_EXIT: (chatbotId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/interview/emergency-exit`,
+    INTERVIEW_FINISH: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/interview/finish`,
+    FIRST_WIN: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/first-win`,
+    FIRST_WIN_QUESTIONS: (chatbotId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/first-win/questions`,
+    PASSAGE: (chatbotId: string, chunkId: string) =>
+      `/v1/chatbots/${chatbotId}/copilot/passages/${chunkId}`,
+  },
   COURSE_COPILOT: {
     SESSIONS: "/v1/course-copilot/sessions",
     SESSION_BY_ID: (id: string) => `/v1/course-copilot/sessions/${id}`,
@@ -1040,6 +1093,8 @@ export const ApiEndpoints = {
     // Raising the ceiling is a POST on the same path as the read, like Builder's:
     // it authorises spend, so it is not folded into a session PATCH.
     SESSION_BUDGET: (id: string) => `/v1/course-copilot/sessions/${id}/budget`,
+    // Platform admins only: every Course Pilot stage with its checks and outcome.
+    SESSION_STAGES: (id: string) => `/v1/course-copilot/sessions/${id}/stages`,
     SESSION_ARCHIVE: (id: string) => `/v1/course-copilot/sessions/${id}/archive`,
     // Reference files (manuals, decks) attached to one session. One file per upload request.
     SESSION_SOURCES: (id: string) => `/v1/course-copilot/sessions/${id}/sources`,
@@ -1594,9 +1649,13 @@ export const ROUTES = {
   /** New idea: an empty draft page; the draft and its code exist once there are words (§4.2). */
   ROADMAP_NEW_IDEA: "/roadmap/new",
   /** One idea's page, by code (OPP-388). The read model also accepts the uuid. */
-  ROADMAP_IDEA: (code: string) => `/roadmap/i/${code}`,
+  // US-04: links show IDEA-nnnn; the page reads either form back (storedCode).
+  ROADMAP_IDEA: (code: string) => `/roadmap/i/${displayCode(code)}`,
   BUG_HUNTER: "/bug-hunter",
+  /** Old address of the PM Agent; it redirects to the Roadmap's Suggested drafts (US-41). */
   PM_AGENT: "/pm-agent",
+  /** Roadmap → Suggested drafts: the PM Agent's cards, inside the Roadmap (US-41). */
+  ROADMAP_SUGGESTED: "/roadmap/suggested",
   BUG_HUNTER_V2: "/bug-hunter-v2",
   BUG_HUNTER_V2_REPORT: (id: string | number) => `/bug-hunter-v2/${id}`,
   BUILDER: "/builder",
@@ -1882,6 +1941,11 @@ export const TAG_TYPES = {
   BUILDER_HISTORY: "builderHistory",
   BUILDER_RULES: "builderRules",
   BUILDER_THREAD: "builderThread",
+  // The assistant copilot. Also registered in baseApi.ts's `tagTypes`.
+  ASSISTANT_COPILOT_THREAD: "assistantCopilotThread",
+  ASSISTANT_CHANGE_HISTORY: "assistantChangeHistory",
+  ASSISTANT_CONFIG: "assistantConfig",
+  ASSISTANT_INTERVIEW: "assistantInterview",
   // Course Copilot. Also registered in baseApi.ts's `tagTypes`.
   COURSE_COPILOT_SESSIONS: "courseCopilotSessions",
   COURSE_COPILOT_SESSION: "courseCopilotSession",

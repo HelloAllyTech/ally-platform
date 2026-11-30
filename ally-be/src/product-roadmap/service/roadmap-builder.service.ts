@@ -10,6 +10,8 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { BuilderSessionService } from 'src/builder/service/builder-session.service';
+import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
+import { roleAtLeast } from 'src/product-planning/util/roadmap-role.util';
 
 import { RoadmapOpportunityStage } from '../enum/roadmap-opportunity.enum';
 import { RoadmapOpportunityRepository } from '../repository/roadmap-opportunity.repository';
@@ -58,6 +60,7 @@ export class RoadmapBuilderService {
     private readonly permissionsService: PermissionsService,
     private readonly featureToggleService: FeatureToggleService,
     private readonly itemReleaseService: ItemReleaseService,
+    private readonly roadmapRoleService: RoadmapRoleService,
   ) {}
 
   /**
@@ -280,35 +283,44 @@ export class RoadmapBuilderService {
     return firstLine.slice(0, BUILDER_SEED_TITLE_MAX);
   }
 
+  /**
+   * Builder access, or the Roadmap Owner role (US-43). An Owner is the Manage toggle plus edit
+   * Roadmap, which is separate from the Builder toggle plus edit Builder; the Roadmap shows an
+   * Owner this button, so it must work for them. Everyone below Owner still needs Builder access
+   * itself (a Roadmap Builder holds it by definition), and a Viewer or someone with no Roadmap role
+   * gets neither way in.
+   */
   private async assertBuilderAccess(userId: number): Promise<void> {
     const [permissions, hasToggle] = await Promise.all([
       this.permissionsService.getUserPermissions(userId),
       this.featureToggleService.hasToggle(userId, FeatureToggleKey.BUILDER),
     ]);
-    if (!hasToggle || !permissions.includes(PERMISSIONS.EDIT_BUILDER)) {
-      throw new ForbiddenException(
-        'Builder is not available for this account. It needs the Builder feature ' +
-          'toggle and the Builder edit permission, which are granted separately from ' +
-          'the roadmap.',
-      );
+    if (hasToggle && permissions.includes(PERMISSIONS.EDIT_BUILDER)) return;
+    if (roleAtLeast(await this.roadmapRoleService.roleOf(userId), 'owner')) {
+      return;
     }
+    throw new ForbiddenException(
+      'Builder is not available for this account. It needs the Roadmap Owner role, or the ' +
+        'Builder feature toggle and the Builder edit permission.',
+    );
   }
 
   /**
-   * Move opportunities whose work has shipped to `released`.
+   * Track which ideas' work is live in production. It does NOT move anything to `released`:
+   * Released is a person's click, the assigned builder's or an Owner's (lifecycle 2026-11-18).
    *
    * Since Roadmap v2 P1 this is release tracking (`ItemReleaseService`): an
-   * opportunity is released when every service touched by every merged pull
+   * idea's work is live when every service touched by every merged pull
    * request linked to it — its Builder session's, any naming its code, any
    * linked as "Built elsewhere" — is an ancestor of that service's newest
-   * successful production release tag.
+   * successful production release tag. The idea page then prompts the builder to mark it.
    *
    * It used to read `builder_pull_requests.releaseState`, which was wrong two
    * ways: the column stays null while Builder's auto-release is off (the
    * default), so Builder work never reached Released; and `skipped` counted as
    * delivered, so work could reach it without being deployed.
    *
-   * Still never downgrades and never touches a released or archived row.
+   * Never downgrades and never touches a released or archived row.
    */
   async reconcileShippedOpportunities(): Promise<void> {
     await this.itemReleaseService.reconcile();

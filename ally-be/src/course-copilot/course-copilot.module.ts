@@ -57,6 +57,8 @@ import { BlueprintPlannerSpecialist } from './service/specialists/blueprint-plan
 import { CourseMetaSpecialist } from './service/specialists/course-meta.specialist';
 import { CourseReviewSpecialist } from './service/specialists/course-review.specialist';
 import { BlueprintCriticSpecialist } from './service/specialists/blueprint-critic.specialist';
+import { CourseAnalystSpecialist } from './service/specialists/course-analyst.specialist';
+import { CoursePilotAnalystService } from './service/course-pilot-analyst.service';
 import { AnswerKeyCheckSpecialist } from './service/specialists/answer-key-check.specialist';
 import { ResearcherSpecialist } from './service/specialists/researcher.specialist';
 import { ImagePromptSpecialist } from './service/specialists/image-prompt.specialist';
@@ -85,6 +87,7 @@ import { RoleplayInterviewOrchestratorService } from './roleplay-interview/servi
  * their owners' own services (exported for it), and nothing imports it back,
  * so it adds no edge to the existing module cycles.
  */
+import { CoursePilotStagesReportService } from './service/course-pilot-stages-report.service';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -136,6 +139,7 @@ import { RoleplayInterviewOrchestratorService } from './roleplay-interview/servi
     CourseCopilotSessionService,
     CourseCopilotMediaService,
     CourseCopilotBlueprintService,
+    CoursePilotStagesReportService,
     CourseCopilotJobExecutorService,
     CourseCopilotSourcesService,
     CourseCopilotBuildService,
@@ -148,6 +152,8 @@ import { RoleplayInterviewOrchestratorService } from './roleplay-interview/servi
     SpecialistLlmService,
     BlueprintPlannerSpecialist,
     BlueprintCriticSpecialist,
+    CourseAnalystSpecialist,
+    CoursePilotAnalystService,
     AnswerKeyCheckSpecialist,
     ResearcherSpecialist,
     ArticleSpecialist,

@@ -1,3 +1,4 @@
+import { planAuthorId } from 'src/product-planning/util/plan-author.util';
 import {
   ForbiddenException,
   Injectable,
@@ -27,6 +28,7 @@ import {
   BuilderSessionVisibility,
 } from '../enum/builder.enum';
 import { BuilderMessageRepository } from '../repository/builder-message.repository';
+import { BuilderDecisionService } from './builder-decision.service';
 import {
   PlanPost,
   PlanPostAuthor,
@@ -44,11 +46,49 @@ const TEXT_MAX = 4000;
 interface PlanFacts {
   id: string;
   createdBy: number;
+  /** Who wrote the idea; null for a PM Agent or Debrief idea (`planAuthorId`). */
+  authorId: number | null;
   leadUserId: number | null;
   itemId: string | null;
   code: string | null;
   /** Declined, closed or archived: read-only for everyone (§4.7). */
   readOnly: boolean;
+  /** Who holds the plan interview (the claim, or the starter on older plans); null if free. */
+  holderId?: number | null;
+  /** Planning has started and the plan is not closed: the agent may take a turn (US-26). */
+  planning?: boolean;
+}
+
+/**
+ * What the transcript shows as the answerer's words when an answer starts the agent's next turn
+ * (US-26). The answers themselves reach the agent through the turn's batch.
+ */
+export const ANSWERS_TURN_MESSAGE =
+  'New answers are in. Carry on with the plan using them.';
+
+/**
+ * US-26: whether an answer starts the agent's next turn. The holder answering always does;
+ * anyone else's does once every question from the agent's latest turn has an answer and none
+ * of them waits on a choice between answers that differ. Pure.
+ */
+export function answerStartsTurn(input: {
+  answererId: number;
+  holderId: number | null | undefined;
+  planning: boolean;
+  latestQuestionIds: string[];
+  states: Pick<
+    PlanQuestionState,
+    'questionId' | 'answers' | 'conflict' | 'chosenPostId'
+  >[];
+}): boolean {
+  if (!input.planning) return false;
+  if (input.holderId && input.holderId === input.answererId) return true;
+  if (!input.latestQuestionIds.length) return false;
+  const byId = new Map(input.states.map((q) => [q.questionId, q]));
+  return input.latestQuestionIds.every((id) => {
+    const q = byId.get(id);
+    return !!q && q.answers.length > 0 && (!q.conflict || !!q.chosenPostId);
+  });
 }
 
 export interface QuestionAnswers extends Omit<
@@ -86,6 +126,9 @@ export class BuilderPlanConversationService {
     /** Answer and comment notices (idea-to-plan audit recs 8 and 10). Optional for positional specs. */
     @Optional()
     private readonly ideaNotices?: RoadmapIdeaNoticeService,
+    /** Starts the agent's turn after answers (US-26). Optional for positional specs. */
+    @Optional()
+    private readonly decisions?: BuilderDecisionService,
   ) {}
 
   async list(
@@ -104,7 +147,10 @@ export class BuilderPlanConversationService {
     };
   }
 
-  /** An answer to one agent question (§4.5a). Never starts a turn. */
+  /**
+   * An answer to one agent question (§4.5a). Starts the agent's next turn when the holder
+   * answers or every question of its latest turn is answered (US-26, answerStartsTurn).
+   */
   async answer(
     sessionId: string,
     userId: number,
@@ -187,7 +233,48 @@ export class BuilderPlanConversationService {
       });
     }
     await this.syncConflicts(sessionId, states);
+    if (created) this.maybeStartTurn(plan, userId, after, states);
     return { post, question: state };
+  }
+
+  /** Fire and forget: a busy turn or a refusal never fails the answer (the turn writes its note). */
+  private maybeStartTurn(
+    plan: PlanFacts,
+    userId: number,
+    history: BuilderMessage[],
+    states: QuestionAnswers[],
+  ): void {
+    if (!this.decisions) return;
+    const latest = [...history]
+      .reverse()
+      .find(
+        (m) =>
+          m.role === BuilderMessageRole.ASSISTANT &&
+          Array.isArray(m.metadata?.questions) &&
+          m.metadata.questions.length > 0,
+      );
+    const latestQuestionIds = (
+      (latest?.metadata?.questions ?? []) as { id?: string }[]
+    )
+      .map((q) => String(q?.id ?? ''))
+      .filter(Boolean);
+    if (
+      !answerStartsTurn({
+        answererId: userId,
+        holderId: plan.holderId,
+        planning: !!plan.planning,
+        latestQuestionIds,
+        states,
+      })
+    ) {
+      return;
+    }
+    void this.decisions
+      .startBackgroundTurn(plan.id, ANSWERS_TURN_MESSAGE, userId)
+      .then(() => this.changed(plan, 'answers', userId))
+      .catch(() => {
+        // A turn already running (409) picks the answers up on the next one.
+      });
   }
 
   /** A comment to people, with @mentions that notify (§4.5a). Context for the agent, never an answer. */
@@ -264,13 +351,16 @@ export class BuilderPlanConversationService {
         plan.leadUserId === userId &&
         roleAtLeast(role, 'builder')) ||
       (plan.leadUserId === null &&
-        plan.createdBy === userId &&
+        plan.authorId !== null &&
+        plan.authorId === userId &&
         roleAtLeast(role, 'idea'));
     if (!settles) {
       throw new ForbiddenException(
         plan.leadUserId
-          ? "Only this idea's lead can choose between answers."
-          : 'Only the author can choose between answers before there is a lead.',
+          ? "Only this idea's builder or an Owner can choose between answers."
+          : plan.authorId === null
+            ? 'Only an Owner can choose between answers on an idea an agent filed.'
+            : 'Only the author or an Owner can choose between answers before there is a builder.',
       );
     }
     const history = await this.messages.listBySession(sessionId);
@@ -337,16 +427,27 @@ export class BuilderPlanConversationService {
     const [row] = await this.dataSource.query(
       `SELECT s.id, s."createdBy", s."leadUserId", s.kind, s.visibility,
               s."archivedAt", s."planStage",
-              o.id AS "itemId", o.code, o."reviewState"
+              s.plan->'planClaim' AS "planClaim",
+              (COALESCE(s.plan, '{}'::jsonb) ? 'planClaim') AS "planClaimSet",
+              s.plan->>'planningStartedBy' AS "planningStartedBy",
+              (s.plan->>'planningStarted') = 'true' AS "planningStarted",
+              (jsonb_typeof(s.plan->'planClosed') = 'object') AS "planClosed",
+              s.plan->'authorUserId' AS "authorUserId",
+              (COALESCE(s.plan, '{}'::jsonb) ? 'authorUserId') AS "authorUserIdSet",
+              o.id AS "itemId", o.code, o."reviewState", o.source
          FROM "builder_sessions" s
          LEFT JOIN "roadmap_opportunities" o
            ON o."builderSessionId" = s.id AND o."deletedAt" IS NULL
         WHERE s.id = $1 AND s."deletedAt" IS NULL`,
       [sessionId],
     );
+    // US-21: an idea's linked Builder interview (`kind = 'build'`) is its plan too.
+    const planLike =
+      row?.kind === BuilderSessionKind.PLAN ||
+      (row?.kind === BuilderSessionKind.BUILD && !!row?.itemId);
     if (
       !row ||
-      row.kind !== BuilderSessionKind.PLAN ||
+      !planLike ||
       row.visibility !== BuilderSessionVisibility.SHARED
     ) {
       throw new NotFoundException('Plan not found');
@@ -354,6 +455,16 @@ export class BuilderPlanConversationService {
     return {
       id: row.id,
       createdBy: Number(row.createdBy),
+      authorId: planAuthorId({
+        createdBy: Number(row.createdBy),
+        plan: row.authorUserIdSet
+          ? {
+              authorUserId:
+                row.authorUserId == null ? null : Number(row.authorUserId),
+            }
+          : null,
+        source: row.source ?? null,
+      }),
       leadUserId: row.leadUserId == null ? null : Number(row.leadUserId),
       itemId: row.itemId ?? null,
       code: row.code ?? null,
@@ -361,6 +472,15 @@ export class BuilderPlanConversationService {
         !!row.archivedAt ||
         row.planStage === 'closed' ||
         row.reviewState === 'declined',
+      holderId: holderOf(row),
+      planning:
+        (row.planningStarted === true ||
+          // An idea's linked Builder interview past review is being planned (US-21).
+          (row.kind === BuilderSessionKind.BUILD &&
+            !!row.itemId &&
+            row.reviewState !== 'pending')) &&
+        row.planClosed !== true &&
+        row.reviewState !== 'pending',
     };
   }
 
@@ -384,7 +504,7 @@ export class BuilderPlanConversationService {
     const relation: PlanPostAuthor['relation'] =
       plan.leadUserId === userId
         ? 'lead'
-        : plan.createdBy === userId
+        : plan.authorId !== null && plan.authorId === userId
           ? 'author'
           : role === 'none'
             ? 'viewer'
@@ -457,7 +577,7 @@ export class BuilderPlanConversationService {
 
   /** The lead; the author before a lead exists (D13). */
   private async settler(plan: PlanFacts): Promise<PlanPostAuthor | null> {
-    const id = plan.leadUserId ?? plan.createdBy;
+    const id = plan.leadUserId ?? plan.authorId;
     if (!id) return null;
     return this.author(plan, id, await this.roles.roleOf(id));
   }
@@ -474,4 +594,22 @@ export class BuilderPlanConversationService {
       [sessionId, states.filter((s) => s.conflict).length],
     );
   }
+}
+
+/** The plan interview's holder from the session row (see the read model's planHolderOf). */
+function holderOf(row: {
+  planClaim?: unknown;
+  planClaimSet?: boolean;
+  planningStartedBy?: string | null;
+}): number | null {
+  if (row.planClaimSet) {
+    const claim =
+      typeof row.planClaim === 'string'
+        ? (JSON.parse(row.planClaim) as { userId?: unknown } | null)
+        : (row.planClaim as { userId?: unknown } | null);
+    const id = Number(claim?.userId);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  }
+  const id = Number(row.planningStartedBy);
+  return Number.isFinite(id) && id > 0 ? id : null;
 }

@@ -109,6 +109,11 @@ describe("AgentTab — How it answers", () => {
     });
   });
 
+  it("names the model select for screen readers (book P8 polish)", () => {
+    renderTab();
+    expect(screen.getByRole("combobox", { name: "Model" })).toBeInTheDocument();
+  });
+
   it("lets a viewer look but not change", () => {
     renderTab(false);
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();

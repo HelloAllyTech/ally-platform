@@ -154,7 +154,18 @@ export interface BuilderToolExecutionContext {
    * the card's rationale says the last two.
    */
   questionGate?: boolean;
+  /**
+   * A Roadmap plan: a `kind = 'plan'` session, or an idea's linked Builder interview (US-21).
+   * The orchestrator decides once per turn; absent, the session's own kind decides.
+   */
+  planSession?: boolean;
 }
+
+/** True when the turn is a Roadmap plan's (see BuilderToolExecutionContext.planSession). */
+export const isPlanTurn = (
+  context: Pick<BuilderToolExecutionContext, 'session' | 'planSession'>,
+): boolean =>
+  context.planSession ?? context.session?.kind === BuilderSessionKind.PLAN;
 
 /**
  * The interview agent's tool belt.
@@ -859,10 +870,9 @@ export class BuilderInterviewToolsService {
         );
       default: {
         // A Roadmap plan session's own tools (builder-plan-tools.registry), only there.
-        const provider =
-          context.session?.kind === BuilderSessionKind.PLAN
-            ? builderPlanTools.providerFor(name)
-            : null;
+        const provider = isPlanTurn(context)
+          ? builderPlanTools.providerFor(name)
+          : null;
         if (provider) {
           return provider.execute(name, input ?? {}, {
             session: context.session,
@@ -1248,7 +1258,7 @@ export class BuilderInterviewToolsService {
       modelResult: { ok: false, error, message },
       summary: `Success measure not set: ${message}`,
     });
-    if (context.session?.kind !== 'plan' || !this.sessionRepository) {
+    if (!isPlanTurn(context) || !this.sessionRepository) {
       return refuse('not_a_plan', 'Only a roadmap plan has a success measure.');
     }
     const normalised = normaliseSuccessMeasure(input);

@@ -32,8 +32,10 @@ import {
 /** What FilterDropdown edits: one string list per section. Flags and month ride as lists too. */
 type FilterDropdownState = Record<string, string[]>;
 
-const STAGE_OPTIONS = ["backlog", "being_built", "shipped", "declined"];
+/** The stage words (US-01). Rough idea is left out: drafts are private and never on the board. */
+const STAGE_OPTIONS = ["drafted", "planning", "planned", "building", "released", "not_pursuing"];
 const SERVICE_OPTIONS = ["be", "ai", "learn", "frontend", "mobile"];
+const SOURCE_OPTIONS = ["staff", "pm_agent", "debrief"];
 
 /** The next 6 and the last 6 months, newest first, as YYYY-MM. */
 export const monthOptions = (now: Date = new Date()): { value: string; label: string }[] => {
@@ -108,6 +110,11 @@ export const useFilterOptions = (
         options: SERVICE_OPTIONS.map(v => ({ value: v, label: f.services[v] })),
       },
       {
+        id: "source",
+        label: f.source,
+        options: SOURCE_OPTIONS.map(v => ({ value: v, label: f.sources[v] })),
+      },
+      {
         id: "flags",
         label: f.flags,
         options: [
@@ -116,7 +123,8 @@ export const useFilterOptions = (
           { value: "votedByMe", label: f.votedByMe },
           { value: "ledByMe", label: f.ledByMe },
           { value: "wroteByMe", label: f.wroteByMe },
-          { value: "needsYou", label: f.needsYou },
+          // Needs you is a view of its own now (US-40), not a hidden checkbox. A saved view that
+          // carries the flag still shows its chip.
         ],
       },
       { id: "month", label: f.month, options: monthOptions() },
@@ -182,6 +190,7 @@ export const chipText = (chip: FilterChip, labels: FilterOptions["labels"]): str
         author: f.author,
         lead: f.lead,
         service: f.service,
+        source: f.source,
         month: f.month,
       }[chip.key];
       const value = labels[chip.key]?.[chip.value ?? ""] ?? chip.value ?? "";

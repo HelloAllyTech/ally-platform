@@ -11,11 +11,12 @@ import {
   RoadmapCloseBlocker,
   useCloseRoadmapPlanMutation,
   useGetRoadmapCloseReadinessQuery,
-  useRunRoadmapPlanChecksMutation,
+  useRunRoadmapItemChecksMutation,
 } from "../../../api/roadmapPlanning";
 import { haptic } from "../../../motion";
 import { RoadmapDialog } from "../components/RoadmapDialog";
 import { errorMessage, errorStatus } from "../drafts/draftUtils";
+import { PlanChecksPanel, usePlanState } from "../session/PlanPanel";
 
 /** The server's minimum (ally-be CLOSE_REASON_MIN); it refuses anything shorter. */
 export const CLOSE_REASON_MIN = 10;
@@ -43,7 +44,9 @@ export const ClosePlanDialog: React.FC<{
     refetchOnMountOrArgChange: true,
   });
   const [close, { isLoading: closing }] = useCloseRoadmapPlanMutation();
-  const [runChecks, { isLoading: running }] = useRunRoadmapPlanChecksMutation();
+  const [runChecks, { isLoading: running }] = useRunRoadmapItemChecksMutation();
+  // US-22 / US-25: the reviews and their findings, with progress, right where they block.
+  const planState = usePlanState(open ? item : { code: item.code, sessionId: null });
   const [reason, setReason] = useState("");
   useEffect(() => {
     if (open) setReason("");
@@ -94,7 +97,10 @@ export const ClosePlanDialog: React.FC<{
         {data && !data.ready && (
           <>
             {data.prdEmpty && <p className="m-0 font-semibold">{copy.prdEmpty}</p>}
-            <p className="m-0">{copy.notReadyIntro(blockers.length)}</p>
+            <p className="m-0">
+              {/* US-02: the same sentence the plan panel shows, when the server sends it. */}
+              {data.readiness?.summary ?? copy.notReadyIntro(blockers.length)}
+            </p>
             <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="close-plan-blockers">
               {blockers.map(b => (
                 <li key={`${b.kind}:${b.text}`} className="flex gap-2">
@@ -113,8 +119,10 @@ export const ClosePlanDialog: React.FC<{
                   disabled={running}
                   onClick={async () => {
                     try {
-                      await runChecks({ code: item.code, sessionId: item.sessionId! }).unwrap();
-                      toast.success(copy.runChecksStarted);
+                      const out = await runChecks({ code: item.code }).unwrap();
+                      toast.message(
+                        out.started.length ? copy.runChecksStarted : copy.reviewsNothing,
+                      );
                       void refetch();
                     } catch (error) {
                       toast.error(errorMessage(error) ?? copy.runChecksFailed);
@@ -133,6 +141,9 @@ export const ClosePlanDialog: React.FC<{
                   </button>
                 </Tooltip>
               </span>
+            )}
+            {planState.data && planState.data.checks.length > 0 && (
+              <PlanChecksPanel code={item.code} state={planState.data} />
             )}
           </>
         )}

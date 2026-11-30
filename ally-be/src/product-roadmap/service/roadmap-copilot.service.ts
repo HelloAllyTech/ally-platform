@@ -69,6 +69,13 @@ export interface CopilotTurnInput {
     /** Checks the author reopened with "Not quite": the copilot asks about them again. */
     reopened?: string[];
   };
+  /**
+   * The closing turn (US-06): the last one before the interview's budget runs out. The copilot
+   * must not ask for more; it grades every check, the quality dimensions and the draft on what
+   * the idea and the conversation already say, so a long conversation ends with a real verdict
+   * rather than a canned goodbye. Same model call as any turn, so no separate registry row.
+   */
+  closing?: boolean;
 }
 
 /** What Check my idea adds to a turn (only when `CopilotTurnInput.checks` is set). */
@@ -280,6 +287,7 @@ export class RoadmapCopilotService {
           input.messages,
           previousBrief,
           input.checks?.reopened,
+          input.closing,
         ),
       },
     ];
@@ -634,6 +642,7 @@ export class RoadmapCopilotService {
     messages: CopilotTurnInput['messages'],
     brief: RoadmapOpportunityBrief | null,
     reopened?: string[],
+    closing?: boolean,
   ): string {
     const transcript = messages.length
       ? messages
@@ -654,6 +663,11 @@ export class RoadmapCopilotService {
       ...(reopened?.length
         ? [
             `The admin marked these criteria as not quite met yet, so treat them as unmet and ask about them again: ${reopened.join(', ')}.`,
+          ]
+        : []),
+      ...(closing
+        ? [
+            'This is your LAST turn on this idea: the budget for the conversation is used up. Do not ask the author anything new. Grade every criterion and every quality dimension now, strictly, on what the idea text and the conversation already say (a criterion with no words behind it stays unmet), write the draft statement if every criterion is met, and in your reply say plainly what is met and what is still missing.',
           ]
         : []),
       'Take your next turn now, and end it by calling submit_turn.',

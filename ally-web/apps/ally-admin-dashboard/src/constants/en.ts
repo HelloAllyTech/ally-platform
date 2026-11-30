@@ -1,3 +1,5 @@
+import { displayCode, displayCodesIn } from "./ideaCode";
+import { IDEA_STAGE_WORDS } from "./ideaStages";
 import ORGANISATION_USE_CASES from "./organisationUseCases.json";
 
 /**
@@ -109,7 +111,7 @@ export const en = {
       languageGlossary: "Glossary",
       builderSession: "Session",
       roadmapIdea: "Idea",
-      roadmapAgent: "Agent",
+      roadmapAgent: "Builder agent",
       roadmapSettings: "Settings",
       roadmapBugs: "Bugs",
       roadmapDrafts: "Drafts",
@@ -1650,10 +1652,10 @@ export const en = {
       comfortAudio: "Comfort Audio",
       turnDetection: "Turn Detection",
       aiModels: "AI Models",
-      roadmap: "Roadmap",
+      roadmap: "Public roadmap",
     },
     roadmapDescription:
-      "The cards on the public product roadmap at app.helloally.ai/blog/roadmap. A change is live as soon as you save it — hide a card to keep it off the page while you prepare it. The headline, the two categories and the five stages are fixed in code.",
+      "A separate, hand-made page, not the team's Roadmap of ideas: the cards on the public product roadmap at app.helloally.ai/blog/roadmap. A change is live as soon as you save it — hide a card to keep it off the page while you prepare it. The headline, the two categories and the five stages are fixed in code.",
     roadmap: {
       addCard: "Add card",
       viewPublicPage: "View public page",
@@ -1830,7 +1832,7 @@ export const en = {
     noAccess: "You don't have access to this assistant. Ask its owner to add you.",
     /** Someone who only has their assistant (chunk 6b): the one thing in its frame. */
     logOut: "Log out",
-    toYourAssistants: "Back to Your Ally Chatbots",
+    toYourAssistants: "Back to Your Ally Assistants",
     /** Someone with other Ally admin pages, inside the assistants area (no Sidebar there). */
     toAllyAdmin: "Back to Ally admin",
     /** The corner menu (stage 2). // COPY: needs approval */
@@ -1844,24 +1846,24 @@ export const en = {
       seatsAndPlan: "Plan and usage",
       changeLog: "Change log",
       signedInAs: "Signed in as",
-      /** The Change log tab: the public change log, narrowed to Ally Chatbots. */
+      /** The Change log tab: the public change log, narrowed to Ally Assistants. */
       changeLogPanel: {
         intro:
-          "Every release for Ally Chatbots, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
+          "Every release for Ally Assistants, newest first. This list fills in by itself as updates go live: it is the public change log, filtered to this product.",
         loading: "Loading updates…",
         loadFailed: "Could not load the change log.",
         retry: "Try again",
-        empty: "No updates yet. New releases for Ally Chatbots will appear here as they go live.",
+        empty: "No updates yet. New releases for Ally Assistants will appear here as they go live.",
         more: "Show more",
         kinds: { new: "New", improved: "Improved", fixed: "Fixed" } as Record<string, string>,
         shown: (shown: number, total: number) => `Showing ${shown} of ${total}`,
       },
-      /** The About tab: what Ally Chatbots is, how it works and who does what. */
+      /** The About tab: what Ally Assistants is, how it works and who does what. */
       aboutPanel: {
-        eyebrow: "Ally Chatbots",
-        title: "A chatbot your community can trust, built without code.",
+        eyebrow: "Ally Assistants",
+        title: "An assistant your community can trust, built without code.",
         intro:
-          "Ally Chatbots lets your organisation set up an assistant that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
+          "Ally Assistants lets your organisation set up an assistant that answers people from your own pages, on WhatsApp or your website, and hands over to your team when a person is needed.",
         stepsHeading: "How it works",
         steps: [
           {
@@ -1895,7 +1897,7 @@ export const en = {
           {
             title: "Editor",
             blurb:
-              "Changes what the chatbot knows and how it answers, and can take over conversations.",
+              "Changes what the assistant knows and how it answers, and can take over conversations.",
           },
           {
             title: "Responder",
@@ -1906,9 +1908,9 @@ export const en = {
     },
     /** The login screen a signed-out visitor sees on any /assistants page (its own wording and layout). */
     login: {
-      headline: "A chatbot your community can trust, ",
+      headline: "An assistant your community can trust, ",
       headlineEmphasis: "built without code.",
-      /** The wordmark at the top left: "Ally" and, in the orange block, "chatbots". */
+      /** The wordmark at the top left: "Ally" and, in the block beside it, "assistants". */
       sendCode: "Send code",
       googleSignIn: "Sign in using Google",
       capabilities: {
@@ -2076,7 +2078,14 @@ export const en = {
         },
       ],
       wordmarkName: "Ally",
-      wordmarkProduct: "chatbots",
+      wordmarkProduct: "assistants",
+      /** A visitor whose email has no account: the product is invite-only, so there is no request form. */
+      noAccount: {
+        message:
+          "We don’t have an account for this email. Ask your organisation’s Author to invite you, or write to Ally.",
+        /** The Ally contact address to write to. Empty until the real address is confirmed (story A0). */
+        contactEmail: "",
+      },
     },
   },
   whatsappBot: {
@@ -4486,7 +4495,8 @@ export const en = {
   },
 
   pmAgent: {
-    tabLabel: "PM Agent",
+    /** The PM Agent lives inside the Roadmap now, as this tab (US-41). */
+    tabLabel: "Suggested drafts",
   },
   builder: {
     tabLabel: "Builder",
@@ -4681,13 +4691,13 @@ export const en = {
       principles: {
         heading: "Principles",
         tooltip:
-          "The principles Builder was given for this plan. Each one is marked applied, in the section that cites it, or not relevant, with the reason, before the plan closes.",
+          "The principles Builder was given for this plan. Each one is marked applied, in the section that cites it, or not relevant, with the reason, before the plan is ready.",
         applied: "Applied",
         notRelevant: "Not relevant",
         unmarked: "Not marked",
         inSection: (section: string) => `In ${section}`,
         noneRetrieved:
-          "No principles were retrieved for this plan, so none could guide it. Check the Context Library is reachable before closing the plan.",
+          "No principles were retrieved for this plan, so none could guide it. Check the Context Library is reachable before saying Plan is ready.",
         off: "Principles are off for this plan.",
       },
       acceptanceCriteria: "Acceptance criteria",
@@ -5398,24 +5408,27 @@ export const en = {
         goals: (helped: number, assessed: number) =>
           assessed ? `helps ${helped} of ${assessed} goals` : "",
         start: "Start",
-        startCode: (code: string) => `Start ${code}`,
+        startCode: (code: string) => `Start ${displayCode(code)}`,
         limit: (inProgress: number, limit: number) => `${inProgress} of ${limit} in progress`,
-        putOneBack: (code: string) => `Put one back to start ${code}`,
+        putOneBack: (code: string) => `Put one back to start ${displayCode(code)}`,
         seeAll: "See all",
         empty: "Nothing prioritised on the roadmap.",
+        fromRoadmap:
+          "Ideas are built from the Roadmap. Once a plan is ready, an Owner picks the builder there.",
         openRoadmap: "Prioritise on the Roadmap",
         sheetTitle: (count: number) => `Up next · ${count} prioritised`,
         sheetBody: "In the roadmap's own order.",
-        started: (code: string) => `Started ${code}. Its first question will appear here.`,
+        started: (code: string) =>
+          `Started ${displayCode(code)}. Its first question will appear here.`,
         startFailed: "Couldn't start that. Try again in a moment.",
       },
       putBack: {
-        title: (code: string) => `Put one back to start ${code}`,
-        body: "You can put back an interview you haven't answered anything in yet. Its opportunity goes back on the roadmap as prioritised.",
+        title: (code: string) => `Put one back to start ${displayCode(code)}`,
+        body: "You can put back an interview you haven't answered anything in yet. The idea goes back on the Roadmap.",
         action: "Put back",
         notFromRoadmap: "Not from the roadmap, so putting it back closes it.",
         none: "Nothing can be put back right now: every session in progress has answers in it. Finish one, or raise your limit in Settings.",
-        done: (code: string) => `Put ${code} back on the roadmap.`,
+        done: (code: string) => `Put ${displayCode(code)} back on the roadmap.`,
         closed: (code: string) => `Closed ${code}.`,
         failed: "Couldn't put that back.",
       },
@@ -6410,6 +6423,61 @@ export const en = {
   // The shared agent chat (`components/agent-chat/`) — feed rows, question cards and the composer
   // that Builder, Course Copilot and the character interview all render. A feature whose wording
   // differs passes its own through the components' `strings` prop (see `characterInterview`).
+  // The assistant copilot (book plan P4). Copy is a first draft for the P0 design sessions.
+  assistantCopilot: {
+    title: "Copilot",
+    region: "Copilot conversation",
+    placeholder: "Ask the copilot, or tell it what to change…",
+    empty:
+      "Ask about any setting, or say what you want changed. The copilot keeps this conversation for your whole team.",
+    readOnly: "You are reading this thread for a support case. You can't send messages.",
+    loading: "Loading the conversation…",
+    loadFailed: "The conversation didn't load. Try again.",
+    failed: "The copilot couldn't answer just now. Nothing was lost.",
+    you: "You",
+    copilot: "Copilot",
+    deleted: "Message deleted",
+    deleteMessage: "Delete message",
+    change: {
+      waiting: "Waiting to go live",
+      liveNow: "Applied",
+      undo: "Undo",
+      undone: "Undone",
+      undoFailed: "That couldn't be undone. It may have changed since.",
+      from: "Was",
+      to: "Now",
+      // Book plan P8 (K10). Stories G4: knowledge changes show "Live now".
+      knowledgeLive: "Live now",
+      // COPY: needs approval
+      removes: "Removes",
+    },
+    confirm: {
+      heading: (label: string) => `Change ${label.toLowerCase()}?`,
+      // COPY: needs approval (K10: "Delete 2 passages?", "Change a passage?")
+      knowledgeHeading: (label: string) => `${label}?`,
+      confirm: "Confirm",
+      decline: "Not now",
+      confirmed: "Confirmed",
+      declined: "Not changed",
+      failed: "That change couldn't be made.",
+    },
+    tryIt: {
+      button: "Try it",
+      note: "Sends this question to the test pane. Uses a little credit.",
+    },
+    openStep: "Open",
+    catchUp: {
+      button: "Catch me up",
+      heading: "Catch me up",
+      since: "Since you last looked",
+      nothing: "Nothing new since you last looked.",
+      failed: "The catch-up didn't load.",
+    },
+    announce: {
+      replied: "The copilot replied.",
+      changed: (summary: string) => `${summary}. Undo is available.`,
+    },
+  },
   agentChat: {
     chat: {
       placeholder: "Answer, or tell me something I haven't asked about…",
@@ -6442,6 +6510,12 @@ export const en = {
       selectedCountLabel: (count: number) => (count === 1 ? "1 selected" : `${count} selected`),
       minSelectionsHint: (min: number) => `pick at least ${min}`,
       answeredLabel: "Answered",
+      // Accessibility spike Q6, state-copy §6 ("A send was refused").
+      notSent: "Not sent. Try again.",
+      // COPY: needs approval (accessibility spike Q7: why the options can't be chosen yet)
+      waitingForReply: "Waiting for the reply",
+      // COPY: needs approval (accessibility spike Q10)
+      enterHint: "Enter sends. Shift+Enter adds a new line.",
     },
     // The receipt under an agent's reply (Course Copilot, the character interview). Builder's
     // own wording, with the PRD version, is en.builder.chat.receipt.
@@ -9419,10 +9493,49 @@ export const en = {
    * and Settings tabs, Build ▾ and the build brief, Release, the Roadmap role radio, switch day and
    * the earned moments. Words follow the §4.9 list.
    */
+  // Roadmap flow fixes, hand over to release (US-29, US-35, US-39).
+  roadmapHandover: {
+    removeBuilder: "Remove builder",
+    removeBuilderConfirm: (name: string) => `Remove ${name}?`,
+    removeBuilderHelp:
+      "Takes the builder off this idea. Their build mode and any running Builder agent run stop, and they're told.",
+    builderRemoved: "Builder removed.",
+    removeBuilderFailed: "Couldn't remove the builder.",
+    linkPr: "Link a PR",
+    linkPrLabel: "Pull request link or number",
+    linkPrPlaceholder: "https://github.com/…/pull/123 or #123",
+    linkPrHelp:
+      "For work whose PR title doesn't carry the idea's code. Linking never releases the idea: its builder marks it released.",
+    linkPrSave: "Link",
+    linkPrCancel: "Cancel",
+    prLinked: "Pull request linked.",
+    linkPrFailed: "Couldn't link that pull request.",
+    unlinkPr: "Not this idea's work",
+    unlinkPrLabel: (number: number) => `Unlink #${number}: not this idea's work`,
+    prUnlinked: "Unlinked. It won't be linked again by its code.",
+    unlinkPrFailed: "Couldn't unlink that pull request.",
+    prClosedTitle: "A pull request was closed",
+    prClosed: (numbers: string) =>
+      `${numbers} closed without merging. Link the PR that replaces it, or choose how it's built.`,
+    outcomeTitle: "Record the outcome",
+    outcomeIntro: (date: string, metric: string | null) =>
+      metric
+        ? `The outcome review for ${date} is due. What happened to "${metric}"?`
+        : `The outcome review for ${date} is due. What did you see?`,
+    outcomeLabel: "What you observed",
+    outcomeSave: "Record outcome",
+    outcomeRecorded: "Outcome recorded.",
+    outcomeFailed: "Couldn't record the outcome.",
+  },
   roadmapV2Tools: {
+    /** What the Roadmap pages show while the server's roadmap_v2 flag is off (US-44). */
+    off: {
+      title: "The Roadmap is switched off",
+      body: "Nothing is lost: every idea, draft and setting is kept and comes back when it is switched on again. There is no switch in the app. Ask the platform team to turn it on.",
+    },
     tabs: {
       queue: "Queue",
-      agent: "Agent",
+      agent: "Builder agent",
       settings: "Settings",
       more: "More",
       moreTitle: "More in Roadmap",
@@ -9444,10 +9557,10 @@ export const en = {
         "Core concepts: what each part of Ally is, its code, and whether it's live. Opens the Developer Wiki in a new tab.",
     },
     agent: {
-      title: "Agent",
+      title: "Builder agent",
       intro: "What the Builder agent costs, how well it does, and the rules it follows.",
       readOnly: "You can read everything here. Owners change it.",
-      sectionsLabel: "Agent pages",
+      sectionsLabel: "Builder agent pages",
       sections: {
         pipeline: "Cost per run",
         scoreboard: "Scoreboard",
@@ -9468,7 +9581,7 @@ export const en = {
         emergency: "Emergency",
         roadmap: "Roadmap",
         builders: "Builders",
-        agent: "Agent",
+        agent: "Builder agent",
       },
       groupHelp: {
         emergency: "The two switches people reach for in an incident.",
@@ -9478,7 +9591,7 @@ export const en = {
       },
       builders: {
         label: "Admins who can build ideas",
-        hint: "A builder is picked on an idea once its plan is closed. They approve its design, start the build and merge its pull requests, so choose people you trust with code.",
+        hint: "A builder is picked on an idea once its plan is ready. They approve its design, start the build and merge its pull requests, so choose people you trust with code.",
         placeholder: "Choose Ally admins",
         loadFailed: "Couldn't load the Ally admins.",
         empty: "There are no Ally admins to choose from.",
@@ -9528,18 +9641,6 @@ export const en = {
       resumed: "Auto-release resumed.",
       resumeNothing: "Auto-release was already running.",
       resumeFailed: "Couldn't resume auto-release.",
-      roadmapFlag: "Roadmap (one tab for ideas and builds)",
-      roadmapFlagHelp:
-        "On, everyone with Roadmap access uses the new Roadmap, and old Product Roadmap and Builder links land on it. Off, they go back to the old pages.",
-      roadmapFlagOnTitle: "Switch everyone to the new Roadmap?",
-      roadmapFlagOnBody:
-        "Everyone with Roadmap access sees it the next time they load a page, and old links redirect to it.",
-      roadmapFlagOffTitle: "Switch everyone back to the old pages?",
-      roadmapFlagOffBody:
-        "The Roadmap disappears for everyone, including this page. Product Roadmap and Builder come back as they were.",
-      roadmapFlagConfirmOn: "Switch everyone",
-      roadmapFlagConfirmOff: "Switch back",
-      roadmapFlagFailed: "Couldn't change the Roadmap switch.",
       release: "Release policy",
       releaseWindow: "Release window",
       releaseWindowHelp:
@@ -9556,9 +9657,9 @@ export const en = {
         "A release touching any of these waits for someone to press Release. One pattern per line; ** crosses folders. Empty restores the defaults (migrations, auth and permissions, payments and billing).",
       heldPathsDefault: "Using the defaults",
       limits: "Limits",
-      inProgressLimit: "Ideas one lead can have open",
-      inProgressLimitHelp: "Pick a lead counts free slots against this.",
-      maxLeadCeiling: "Most a lead can raise an idea's ceiling to (USD)",
+      inProgressLimit: "Ideas one builder can have open",
+      inProgressLimitHelp: "Pick a builder counts free slots against this.",
+      maxLeadCeiling: "Most a builder can raise an idea's ceiling to (USD)",
       maxLeadCeilingHelp: "An Owner can set any amount.",
       amberDays: "Working days before a review wait turns amber",
       amberDaysHelp: "In To triage, and the author sees how long it has waited.",
@@ -9586,7 +9687,7 @@ export const en = {
         builder:
           "Also builds the ideas an Owner assigns: chooses Builder agent or outside, builds, and marks them released.",
         owner:
-          "Also the only one who edits submitted ideas, plans them, closes plans, assigns builders, declines, stars and changes settings.",
+          "Also the only one who edits submitted ideas, plans them, says Plan is ready, assigns builders, declines, stars and changes settings.",
       } as Record<string, string>,
       restricted: "Restricted to organisations, so a Viewer whatever is picked here.",
       column: "Roadmap role",
@@ -9637,7 +9738,7 @@ export const en = {
       folderSave: "Open in Claude Code",
       folderCancel: "Cancel",
       changeFolder: "Change folder",
-      previewTitle: (code: string) => `Brief for ${code}`,
+      previewTitle: (code: string) => `Brief for ${displayCode(code)}`,
       previewIntro:
         "This is everything that leaves the page. No strategy text, ranking reasons, spend or conversation.",
       previewLength: (chars: number) => `${chars.toLocaleString("en-GB")} characters`,
@@ -9666,7 +9767,7 @@ export const en = {
       heldIntro: "These need someone to press Release:",
       unknown: (why: string) => `Couldn't read everything this release would ship (${why}).`,
       breakerOpen: "Auto-release paused after 2 failures. Release still works.",
-      cannotRelease: "Only an Owner, or the lead of an idea in this release, can release it.",
+      cannotRelease: "Only an Owner, or the builder of an idea in this release, can release it.",
       confirm: "Release",
       slide: "Slide to release",
       slideDone: "Releasing…",
@@ -9684,27 +9785,31 @@ export const en = {
     moved: {
       from: { productRoadmap: "Product Roadmap", builder: "Builder" } as Record<string, string>,
       landed: {
-        forYou: "For you",
+        needsYou: "Needs you",
+        // Older router state: the For you view became Needs you (US-40).
+        forYou: "Needs you",
         allIdeas: "All ideas",
         idea: "this idea",
         bugs: "Bugs",
-        drafts: "My drafts",
+        drafts: "Drafts",
         interviews: "User Interviews",
         settings: "Settings",
-        pipeline: "Agent",
-        scoreboard: "Agent · Scoreboard",
-        history: "Agent · History",
-        rules: "Agent · Rules",
-        knowledge: "Agent · Knowledge",
-        evals: "Agent · Evals",
+        pipeline: "Builder agent",
+        scoreboard: "Builder agent · Scoreboard",
+        history: "Builder agent · History",
+        rules: "Builder agent · Rules",
+        knowledge: "Builder agent · Knowledge",
+        evals: "Builder agent · Evals",
       } as Record<string, string>,
       banner: (from: string, landed: string) => `${from} is now Roadmap → ${landed}`,
       dismiss: "Dismiss",
       whatMovedTitle: "What moved",
       whatMovedLines: [
-        "Product Roadmap and Builder are now one tab: Roadmap.",
-        "Your drafts are in My drafts.",
-        "Builder's Now page is For you.",
+        "Roadmap is the one place for ideas, plans and builds.",
+        "Your drafts are in the Drafts tab.",
+        "What needs you is the Needs you filter.",
+        "The Builder agent's pages are in the Builder agent tab.",
+        "The PM Agent's suggestions are in Suggested drafts.",
         "User Interviews has its own entry.",
       ],
       whatMovedLater: "You can open this again from ? → What moved.",
@@ -9713,7 +9818,7 @@ export const en = {
       shortcutsShow: "Show shortcuts",
     },
     shipped: {
-      title: "Shipped!",
+      title: "Released",
       liveSince: (date: string) => `Live since ${date}`,
       inApps: (apps: string) => `in ${apps}`,
       backers: (count: number) =>
@@ -9725,7 +9830,7 @@ export const en = {
       >,
     },
     people: {
-      ideasShipped: (count: number) => `ideas shipped: ${count}`,
+      ideasShipped: (count: number) => `ideas released: ${count}`,
       label: "People on this idea",
       submittedBy: "Submitted by",
       builder: "Builder:",
@@ -9743,22 +9848,24 @@ export const en = {
     title: "Roadmap",
     views: {
       // The five default views; they can't be removed.
+      // The view ids stay (saved links use them); the words are the stage words (US-01).
+      // Needs you (US-40) is where the Roadmap opens: your next actions.
+      "needs-you": "Needs you",
       all: "All",
-      todo: "To do",
+      todo: "Before building",
       building: "Building",
       released: "Released",
-      declined: "Not building",
-      // Old names (links, saved views) keep a label.
-      "for-you": "For you",
-      leading: "Leading",
-      "to-triage": "To do",
+      declined: "Not pursuing",
     } as Record<string, string>,
     viewsHelp: {
+      "needs-you":
+        "What waits on you next, oldest first: ideas to review, plan, build or mark, and agent work to decide.",
       all: "Every idea, in every stage.",
-      todo: "To do: submitted ideas with no builder yet. An Owner plans each, closes the plan, then assigns a builder.",
-      building: "Ideas an Owner has assigned to a builder.",
+      todo: "Drafted, Planning and Planned: ideas waiting for review, being planned, or planned with no work started yet.",
+      building:
+        "Ideas with real work under way: a Builder agent run, a pull request, or a build outside the Builder agent.",
       released: "Ideas their builder or an Owner has marked released.",
-      declined: "Ideas that won't be built.",
+      declined: "Ideas nobody is pursuing.",
     } as Record<string, string>,
     viewsLabel: "Views",
     moreViews: "More",
@@ -9766,26 +9873,16 @@ export const en = {
       needsYou: "Needs you",
       yourIdeas: "Your ideas",
       watching: "Watching",
-      recentlyShipped: "Recently shipped",
-      backlog: "Backlog",
+      recentlyShipped: "Recently released",
+      backlog: "Before building",
     } as Record<string, string>,
     sectionCount: (label: string, count: number) => `${label} · ${count}`,
-    stages: {
-      // The five stages people see. The finer ones (submitted, accepted, planning, building,
-      // closed) read as the stage they fall in; their detail lives in the status line.
-      // Lifecycle 2026-11-18: To do until an Owner assigns a builder, Building from then until
-      // a person marks it Released.
-      draft: "Draft",
-      backlog: "To do",
-      being_built: "Building",
-      shipped: "Released",
-      declined: "Not building",
-      submitted: "To do",
-      accepted: "To do",
-      planning: "To do",
-      building: "Building",
-      closed: "Not building",
-    } as Record<string, string>,
+    /**
+     * The ONE set of stage words (US-01), keyed by the server's `ideaStage`. Every surface reads
+     * these: rows, filters, tabs, the stepper, empty states, toasts, the timeline and Suggested
+     * drafts. The finer detail lives in the status line.
+     */
+    stages: IDEA_STAGE_WORDS,
     trackerLabel: "Where this idea is",
     trackerStep: (index: number, total: number, label: string) =>
       `Stage ${index} of ${total}: ${label}`,
@@ -9796,10 +9893,10 @@ export const en = {
       waitingForReview: (since: string) => `Waiting for review since ${since}`,
       submittedNoDate: "Waiting for review",
       votes: (count: number) => `▲${count}`,
-      needsLead: "Needs planning",
+      needsLead: "Waiting for planning to start",
       leads: (name: string) => `${name} builds it`,
       planningNotStarted: "planning not started",
-      planClosed: "Plan closed · needs a builder",
+      planClosed: "Plan is ready · needs a builder",
       planning: "Being planned",
       buildMode: {
         builder_agent: "Builder agent",
@@ -9810,7 +9907,7 @@ export const en = {
       questions: (count: number) => (count === 1 ? "1 question" : `${count} questions`),
       designWaiting: "Design waiting for approval",
       designDrafting: "Drafting the design",
-      readyToBuild: "Ready to build",
+      readyToBuild: "Planned",
       building: (repos: string) => `Building ${repos}`,
       buildingHere: "Building",
       pr: (number: number, ci: string) => `PR #${number} CI ${ci}`,
@@ -9828,10 +9925,10 @@ export const en = {
       outcomeReview: (date: string) => `outcome review ${date}`,
       hitTarget: "Hit target",
       missedTarget: "Missed target",
-      declined: "Not building",
-      declinedBy: (name: string, reason: string) => `Declined by ${name}: ${reason}`,
+      declined: "Not pursuing",
+      declinedBy: (name: string, reason: string) => `Not pursuing (${name}): ${reason}`,
       notPursuing: "Not pursuing",
-      archived: "Closed",
+      archived: "Not pursuing",
       spend: (spent: string, ceiling: string) => `${spent} of ${ceiling}`,
     },
     why: {
@@ -9846,15 +9943,38 @@ export const en = {
         settleAnswer: "Answers waiting for you to choose",
         startBuild: "Ready for you to build",
         unblock: "A build is waiting on you",
+        markReleased: "Live in production. Mark it released",
+        // US-40: every hand-off names what to do next. The view tells you it is yours.
+        startPlanning: "Accepted. Start the plan",
+        continuePlanning: "Planning stopped with nobody on it. Carry on",
+        pickBuilder: "Plan is ready, pick a builder",
+        startWork: "Plan is ready. Start building",
+        recordOutcome: "Released. Check how it did",
       } as Record<string, string>,
+      /** US-40: notices that wait on you, until you open the idea. */
+      alerts: {
+        workStopped: "Not pursuing now. Your work on it stopped",
+        reopened: "Reopened. It is back with you",
+        planTakenOver: (name: string) =>
+          name ? `${name} took over your plan` : "An Owner took over your plan",
+        agentStopped: "The agent did not answer your last message",
+      },
       waitingDays: (days: number) =>
         days <= 0
           ? "Waiting for review since today"
           : `Waiting ${days} ${days === 1 ? "day" : "days"} for review`,
-      needsLeadSince: (date: string) => `In To do since ${date}`,
-      reassign: (days: number) => `Lead idle ${days} days · Reassign?`,
+      needsLeadSince: (date: string) => `Planned since ${date}`,
+      reassign: (days: number) => `Builder idle ${days} days · Reassign?`,
       progress: "Moved since you last looked",
-      shipped: (date: string) => `Shipped ${date}`,
+      shipped: (date: string) => `Released ${date}`,
+    },
+    origin: {
+      pmAgent: "PM Agent",
+      debrief: "Debrief agent",
+      acceptedBy: (name: string) => `Accepted by ${name}`,
+      sourceLabel: "Where this idea came from",
+      impactTitle: "How it performed",
+      fromCard: "From a PM Agent card",
     },
     people: {
       wrote: (name: string) => `Submitted by ${name}`,
@@ -9879,18 +9999,21 @@ export const en = {
       leadDecides: (name: string) =>
         `${name} builds this idea and marks it released when it ships.`,
       ownerReviews: "An Owner expands every submitted idea into a plan, or declines it.",
-      ownerPicksLead: "An Owner plans this idea, closes the plan, then assigns a builder.",
+      ownerPicksLead: "An Owner plans this idea, says Plan is ready, then assigns a builder.",
       ownerPlanning:
-        "An Owner is planning this idea. A builder is assigned once the plan is closed.",
-      ownerAssigns: "The plan is closed. An Owner assigns a builder next.",
+        "An Owner is planning this idea. A builder is assigned once the plan is ready.",
+      ownerAssigns: "The plan is ready. An Owner assigns a builder next.",
       nothingToDo: "Nothing here needs you.",
     },
     unread: "Unread",
     row: {
-      open: (code: string, title: string) => `Open ${code}: ${title}`,
-      openUnread: (code: string, title: string) => `Open ${code}: ${title}. Unread`,
-      actions: (code: string) => `Actions for ${code}`,
-      votesLocked: "Voting is open only while an idea is in the Backlog. The votes it has stay.",
+      open: (code: string, title: string) => `Open ${displayCode(code)}: ${title}`,
+      openUnread: (code: string, title: string) => `Open ${displayCode(code)}: ${title}. Unread`,
+      actions: (code: string) => `Actions for ${displayCode(code)}`,
+      votesLocked: "Voting is open only before an idea is built. The votes it has stay.",
+      // US-16: the vote control follows the server's capability.
+      votesClosed: "Votes are open until a builder is assigned. The votes it has stay.",
+      votesWithdrawOnly: "Nobody will build this idea, so you can take your votes back.",
       rankLabel: (n: number) => `Rank ${n}`,
       rankHelp: (n: number) =>
         `Rank ${n} of every idea that isn't released yet. The order is votes, voters, effort, goals helped and a director's star.`,
@@ -9913,23 +10036,29 @@ export const en = {
       stage: "Stage",
       review: "Review",
       reviewStates: {
-        pending: "Awaiting review",
-        accepted: "Accepted",
-        declined: "Not building",
+        pending: "Drafted",
+        accepted: "Past review",
+        declined: "Not pursuing",
       } as Record<string, string>,
       goal: "Goal",
       author: "Submitted by",
       lead: "Builder",
       service: "Touches",
+      source: "From",
+      sources: {
+        staff: "A person",
+        pm_agent: "PM Agent",
+        debrief: "Debrief agent",
+      } as Record<string, string>,
       flags: "Show only",
       starred: "Starred",
       openQuestion: "Has an open question",
       votedByMe: "Voted by me",
-      ledByMe: "Led by me",
+      ledByMe: "I build",
       wroteByMe: "Submitted by me",
       needsYou: "Needs you",
-      month: "Planned month",
-      monthHelp: "Only ideas planned for this month.",
+      month: "Target month",
+      monthHelp: "Only ideas targeted for this month.",
       clear: "Clear filters",
       apply: "Apply",
       showCount: (count: number) => (count === 1 ? "Show 1 idea" : `Show ${count} ideas`),
@@ -9993,15 +10122,31 @@ export const en = {
     },
     empty: {
       needsYou: "Nothing needs you right now.",
+      needsYouView: "Nothing needs you right now. New hand-offs show up here first.",
       noMatches: "No ideas match these filters",
       allCaughtUp: "All caught up.",
-      noIdeasTitle: "Every idea moves through five stages",
+      noIdeasTitle: "Every idea moves through the same stages",
       noIdeasBody:
-        "Submitted, Accepted, Planning, Building, Shipped. Ideas you write, lead or watch show up here.",
+        "Rough idea, Drafted, Planning, Planned, Building, Released. Ideas you write, build or watch show up here.",
       seeAllIdeas: "See all ideas",
       section: "Nothing here yet.",
-      leading: "You don't lead any ideas yet.",
+      leading: "You aren't building any ideas yet.",
       all: "No ideas yet.",
+    },
+    /** US-40: agent work in Needs you that is not an idea yet, and who acts on it. */
+    needsYouAgents: {
+      label: "Agent work waiting on you",
+      suggestedDrafts: (n: number) =>
+        `${n} suggested ${n === 1 ? "draft" : "drafts"} from the PM Agent to review`,
+      pmCardStuck: (n: number) =>
+        `${n} PM Agent ${n === 1 ? "card" : "cards"} could not be filed. Decide what happens`,
+      lessonsProposed: (n: number) =>
+        `The PM Agent proposed ${n} ${n === 1 ? "lesson" : "lessons"} to confirm`,
+      debriefHandoff: (n: number) =>
+        `${n} Debrief ${n === 1 ? "hand-off" : "hand-offs"} waiting for a builder or Owner to approve`,
+      debriefHandoffFailed: (n: number) =>
+        `${n} Debrief ${n === 1 ? "hand-off" : "hand-offs"} could not be filed. Try again`,
+      open: "Open",
     },
     loadError: "Couldn't load the queue.",
     itemLoadError: "Couldn't load this idea.",
@@ -10020,6 +10165,11 @@ export const en = {
     newIdea: {
       button: "New idea",
       reportBug: "Report a bug",
+      myBugReports: "Your bug reports",
+      bugReportedQueued: "Bug reported. Bug Hunter has it and will look into it.",
+      bugReportedSaved:
+        "Bug reported and saved. It is on its way to Bug Hunter, and you can check on it any time.",
+      seeStatus: "See status",
       moreActions: "More ways to add",
     },
     draft: {
@@ -10028,9 +10178,9 @@ export const en = {
       textLabel: "Your idea",
       textPlaceholder: "What's the problem, and who has it? One sentence is enough to start.",
       textHelp:
-        "The first line becomes the title. Everything saves as you type, and only you can see it until you submit.",
+        "Everything saves as you type, and only you can see it until you submit. You'll see the title and summary before anything is filed.",
       goal: "Goal",
-      goalOptional: "(optional)",
+      goalRequired: "(required)",
       goalNone: "No goal yet",
       goalSuggested: (name: string) => `Suggested: ${name}`,
       useSuggestedGoal: "Use this goal",
@@ -10047,8 +10197,22 @@ export const en = {
       moreActions: "More actions for this draft",
       savedOnDevice: "Saved on this device · will sync when you're back online",
       saveFailed: "Couldn't save to the server. Kept on this device; trying again.",
-      conflict:
-        "This draft changed in another tab. Your text here is kept; it replaced the other version.",
+      conflict: "This draft changed in another tab. Choose which version to keep.",
+      conflictTitle: "This draft changed in another tab",
+      conflictBody:
+        "Another tab saved different words. Nothing is overwritten until you choose which version to keep.",
+      conflictThisScreen: "On this screen",
+      conflictOther: "Saved in the other tab",
+      conflictKeepMine: "Keep this screen's version",
+      conflictUseOther: "Use the other version",
+      notSaved: "Not saved",
+      saveForbidden:
+        "You can't save ideas with your current access, so this draft was not saved. Ask an Owner for the Idea role on the Roadmap.",
+      cannotFile: {
+        title: "You can't write ideas yet",
+        body: "Writing an idea needs the Idea role on the Roadmap. Ask an Owner to give it to you. You can still read and vote on ideas.",
+        back: "Back to the queue",
+      },
       archived: (date: string) => `Archived ${date}. Restore it to keep working on it.`,
       restore: "Restore",
       restoreFailed: "Couldn't restore this draft.",
@@ -10075,8 +10239,35 @@ export const en = {
       retry: "Retry",
       assistantUnavailable: "Couldn't reach the assistant.",
       ceilingReached:
-        "This idea has reached its spending limit. You can still fill it in yourself.",
-      wrapUpNote: "The idea agent has what it needs. Fill in anything still open yourself.",
+        "This draft has used its assistant allowance, so the idea agent can't ask more. If every check is met you can submit it. If not, an Owner can raise the allowance.",
+      wrapUpNote: "The idea agent can't ask more questions on this draft.",
+      allowance: {
+        title: "Assistant allowance used",
+        body: "The idea agent graded everything it could. The checklist shows where this draft stands.",
+        ownerBody: "You can raise this draft's allowance so the idea agent can carry on.",
+        raise: "Raise the allowance",
+        raiseTitle: "Raise this draft's allowance",
+        raiseLabel: "New allowance (US dollars)",
+        raiseHelp: (spent: number, current: number, max: number) =>
+          `Used $${spent.toFixed(2)} of $${current.toFixed(2)}. Choose a figure above $${current.toFixed(2)}, up to $${max.toFixed(2)}.`,
+        raiseConfirm: "Raise allowance",
+        raised: "Allowance raised. The idea agent can carry on.",
+        raiseFailed: "Couldn't raise the allowance.",
+        raiseInvalid: (current: number, max: number) =>
+          `Enter a figure above $${current.toFixed(2)} and at most $${max.toFixed(2)}.`,
+      },
+      agentDown: {
+        title: "The idea agent isn't answering",
+        retry: "Check my idea again",
+      },
+      submitWithoutCheck: "Submit without agent check",
+      submitWithoutCheckTitle: "Submit without the agent check?",
+      submitWithoutCheckBody:
+        "The idea agent hasn't graded this idea. It goes to review marked Not agent-checked, so the reviewer knows its checks were not run.",
+      /** The agent did grade it (some checks met) but it is not ready: say so, not "hasn't graded". */
+      submitWithoutCheckBodyGraded: (met: number, total: number) =>
+        `The idea agent graded this idea (${met} of ${total} checks met) but it isn't ready yet. It goes to review marked Not agent-checked, so the reviewer knows it was filed before the agent's checks were all met.`,
+      submitWithoutCheckConfirm: "Submit without check",
       checksTitle: "Ready to submit?",
       checksCount: (met: number, total: number) => `${met} of ${total}`,
       checksCountLong: (met: number, total: number) => `${met} of ${total} checks met`,
@@ -10090,16 +10281,24 @@ export const en = {
       notQuiteFailed: "Couldn't reopen that check.",
       showChecks: "Show checks",
       submit: "Submit",
-      submitLocked: (met: number, total: number) => `Unlocks at ${total} of ${total} (now ${met})`,
+      submitLocked: (met: number, total: number) => `${met} of ${total} checks are met so far.`,
+      submitReady: "Ready to submit.",
       submitConfirmTitle: "Submit this idea?",
       submitConfirmBody:
         "Everyone with Roadmap access will see this idea and its conversation. Submit?",
       submitConfirm: "Submit",
       submitCancel: "Not yet",
       titleLabel: "Title",
-      titleHint: "One line that names the idea. Your text stays as its Problem.",
+      titleHint:
+        "One line that names the idea. It starts as the idea agent's title, or the first line of your text.",
+      filingPreview: {
+        title: "This is what will be filed",
+        titleLabel: "Title",
+        summaryLabel: "Summary",
+        summaryMine: "Your words, as written",
+        summaryAgent: "The idea agent's version",
+      },
       titlePlaceholder: "What is this idea, in a line?",
-      titleSuggesting: "Suggesting a title…",
       titleRequired: "Give this idea a title to submit it.",
       submitGoalNeeded: "Pick a goal first. The suggested one is fine.",
       submitFailed: "Couldn't submit this idea.",
@@ -10138,8 +10337,8 @@ export const en = {
         failed: "Couldn't split this idea.",
         doneTitle: "Split into separate drafts",
         doneBody: "This draft isn't submitted itself. Open each new draft and submit it.",
-        open: (code: string) => `Open ${code}`,
-        from: (code: string) => `Split from ${code}`,
+        open: (code: string) => `Open ${displayCode(code)}`,
+        from: (code: string) => `Split from ${displayCode(code)}`,
         submitBlocked: "Split into separate ideas. Submit those instead.",
       },
       // Audit rec. 6: what Submit files, the one text limit, and the agent's research.
@@ -10170,32 +10369,26 @@ export const en = {
       submitted: "Submitted.",
       firstSubmitNote:
         "Submitted. Everyone with Roadmap access can see it now. You'll hear when it's reviewed.",
-      selfCheckOffer: "The idea agent isn't answering. You can fill in the five checks yourself.",
-      selfCheckOpen: "Fill it in yourself",
-      selfCheckTitle: "Fill it in yourself",
-      selfCheckIntro:
-        "One short line for each. Your idea will show as self-checked, so the Owner knows the agent didn't check it.",
-      selfCheckFields: {
-        who: "Who it's for",
-        pain: "The pain",
-        why: "Why it matters",
-        goal: "The goal (before any solution)",
-        outcome: "How we'd know it worked",
-      } as Record<string, string>,
-      selfCheckSave: "Save the checks",
-      selfCheckCancel: "Cancel",
-      selfCheckFailed: "Couldn't save the checks.",
       selfChecked: "Self-checked",
       similarTitle: "Similar ideas",
-      similarLine: (code: string, title: string) => `${code} “${title}”`,
-      addMyPoint: (code: string) => `Add my point to ${code}`,
+      similarLine: (code: string, title: string) => `${displayCode(code)} “${title}”`,
+      addMyPoint: (code: string) => `Add my point to ${displayCode(code)}`,
       addMyPointHelp:
         "Votes for it (if you have a vote left), posts your text there as your comment, and archives this draft so your words aren't lost.",
-      addedMyPoint: (code: string) => `Added your point to ${code}.`,
+      addedMyPoint: (code: string) => `Added your point to ${displayCode(code)}.`,
       addedMyPointNoVote: (code: string) =>
-        `Added your point to ${code}. You had no votes left to add.`,
+        `Added your point to ${displayCode(code)}. You had no votes left to add.`,
       addMyPointFailed: "Couldn't add your point there.",
       offlineAnswer: "Will send when you're back online",
+    },
+    myBugReports: {
+      title: "Your bug reports",
+      intro: "The bugs you reported and where each one stands.",
+      empty: "You haven't reported a bug yet.",
+      loadError: "Couldn't load your bug reports.",
+      untitled: "Bug report",
+      reportedOn: (date: string) => `Reported ${date}`,
+      close: "Close",
     },
     drafts: {
       title: "My drafts",
@@ -10233,27 +10426,29 @@ export const en = {
       decline: "Decline",
       pickLead: "Pick a builder",
       reopen: "Reopen",
-      leadAssigned: (code: string, name: string) => `${name} now builds ${code}.`,
-      declined: (code: string) => `Declined ${code}.`,
-      reopened: (code: string) => `Reopened ${code}.`,
+      leadAssigned: (code: string, name: string) => `${name} now builds ${displayCode(code)}.`,
+      declined: (code: string) => `Moved ${displayCode(code)} to Not pursuing.`,
+      reopened: (code: string) => `Reopened ${displayCode(code)}.`,
       leadPicked: (name: string) => `${name} builds this idea.`,
-      batchDone: (count: number, verb: string) =>
-        count === 1 ? `${verb} 1 idea.` : `${verb} ${count} ideas.`,
-      batchVerbs: { accept: "Assigned", decline: "Declined" } as Record<string, string>,
+      batchDone: (count: number, decision: string) => {
+        const ideas = count === 1 ? "1 idea" : `${count} ideas`;
+        return decision === "decline" ? `Moved ${ideas} to Not pursuing.` : `Assigned ${ideas}.`;
+      },
       undo: "Undo",
       undone: "Undone.",
       undoExpired: "Too late to undo. Reopen it from the idea's ⋯ menu.",
       undoConflict: "Something changed since, so this can't be undone.",
       failed: "Couldn't save that review.",
-      batchFailed: (codes: string) => `Nothing was changed. These couldn't be reviewed: ${codes}`,
-      declineTitle: (code: string) => `Decline ${code}`,
+      batchFailed: (codes: string) =>
+        `Nothing was changed. These couldn't be reviewed: ${displayCodesIn(codes)}`,
+      declineTitle: (code: string) => `Decline ${displayCode(code)}`,
       declineTitleMany: (count: number) => `Decline ${count} ideas`,
       declineIntro:
-        "Only the author sees this reason. Write what would make the idea stronger; everyone else sees only that it is Not building.",
+        "The author, the builder and anyone watching see this reason. Write what would make the idea stronger; everyone else sees only that it is Not pursuing.",
       declineReason: "Reason",
       declineTemplates: "Start from",
       templates: {
-        overlaps: (code: string) => `Overlaps ${code}; add your case there`,
+        overlaps: (code: string) => `Overlaps ${displayCode(code)}; add your case there`,
         overlapsGeneric: "Overlaps another idea; add your case there",
         evidence: "Needs evidence from users: who asked, how often",
         goals: (goal: string) => `Outside this quarter's goals: ${goal}`,
@@ -10264,9 +10459,9 @@ export const en = {
       declineSend: "Decline",
       declineSendMany: (count: number) => `Decline ${count}`,
       cancel: "Cancel",
-      reasonRequired: "Add a reason. The author sees it.",
+      reasonRequired: "Add a reason. The author, the builder and watchers see it.",
       reasonCount: (n: number, max: number) => `${n} / ${max}`,
-      leadTitle: (code: string) => `Pick a builder for ${code}`,
+      leadTitle: (code: string) => `Pick a builder for ${displayCode(code)}`,
       leadTitleMany: (count: number) => `Pick a builder for ${count} ideas`,
       leadIntro: "Builders, with how many ideas each builds now. The suggested one is first.",
       leadSuggested: "Suggested",
@@ -10282,16 +10477,19 @@ export const en = {
       handBackConfirm: "Hand this idea back to the Owner? They'll pick a new builder.",
       handedBack: "Handed back to the Owner.",
       selfChecked: "Self-checked: filled in by the author, not the idea agent",
+      notAgentChecked: "Not agent-checked",
+      notAgentCheckedHelp:
+        "An Owner submitted this without the idea agent's sign-off, so its checks or quality score may not have been met.",
     },
     triage: {
       keysHint: "L next step (plan, or pick a builder) · D decline · J/K move · U undo",
       nextStep: {
         plan: "Start planning",
-        closePlan: "Open to close the plan",
+        closePlan: "Open to say Plan is ready",
         pickBuilder: "Pick a builder",
       } as Record<string, string>,
       closePlanFirst: (code: string) =>
-        `Open ${code} and close its plan before assigning a builder.`,
+        `Open ${displayCode(code)} and say Plan is ready before assigning a builder.`,
       summaryFirst: "Summary",
       checks: "Checks",
       similar: "Similar",
@@ -10302,7 +10500,7 @@ export const en = {
       waiting: (days: number) => `${days}d`,
       waitingLong: (days: number) => `Waiting ${days} working days`,
       idle: (days: number) => `idle ${days}d`,
-      select: (code: string) => `Select ${code}`,
+      select: (code: string) => `Select ${displayCode(code)}`,
       selected: (count: number) => (count === 1 ? "1 selected" : `${count} selected`),
       clearSelection: "Clear",
       reviewMode: "Review mode",
@@ -10316,13 +10514,13 @@ export const en = {
       by: (name: string) => `${name}`,
       open: "Open the idea",
       shortcuts: {
-        lead: "Next step: start planning, or pick a builder once the plan is closed",
+        lead: "Next step: start planning, or pick a builder once the plan is ready",
         decline: "Decline, with a reason",
         select: "Select or unselect the idea",
         undo: "Undo the last review",
       },
     },
-    /** Planning from the idea page, and Close plan's one definition of ready (audit 2026-11-19). */
+    /** Planning from the idea page, and Plan is ready's one definition of ready (audit 2026-11-19). */
     planGate: {
       composerLabel: "Message the plan agent",
       composerHelp:
@@ -10336,35 +10534,123 @@ export const en = {
       startAgent: "Start the plan agent",
       startAgentHelp:
         "The plan agent hasn't said anything on this idea yet. This asks it to look into what exists and send its situation brief.",
-      dialogTitle: "Close plan",
+      dialogTitle: "Plan is ready",
       checking: "Checking what the plan still needs…",
-      checkFailed: "Couldn't check the plan. You can still close it with a reason.",
-      ready: "Everything the plan needs is in place. Once it's closed you can assign a builder.",
+      checkFailed: "Couldn't check the plan. You can still mark it ready with a reason.",
+      ready:
+        "Everything the plan needs is in place. Once it's marked ready you can pick a builder.",
       notReadyIntro: (n: number) =>
         n === 1 ? "1 thing is still open:" : `${n} things are still open:`,
       prdEmpty: "The PRD has no requirements yet.",
       kinds: { prd: "PRD", design: "Design", answers: "Answers" } as Record<string, string>,
-      reasonLabel: "Why close it anyway?",
+      reasonLabel: "Why mark it ready anyway?",
       reasonHelp:
         "Required while anything is open. It's saved with the plan and printed at the top of the build brief, so the builder reads it first.",
       reasonPlaceholder: "What the builder should know about what's left open…",
       reasonTooShort: (min: number) => `At least ${min} characters.`,
-      closeAnyway: "Close plan anyway",
-      confirm: "Close plan",
+      closeAnyway: "Mark ready anyway",
+      confirm: "Plan is ready",
       cancel: "Cancel",
       close: "Close",
       runChecks: "Run the reviews",
       runChecksHelp:
         "Runs the safety, privacy and AI-quality reviewers this PRD's paths call for. They run on their own the first time the PRD reads ready.",
-      runChecksStarted: "Reviews finished.",
+      runChecksStarted: "Reviews started. Results show here as each one finishes.",
       runChecksFailed: "Couldn't run the reviews.",
+      // US-25: never "finished" when a reviewer failed.
+      reviewsDone: "Reviews finished.",
+      reviewsFailed: (n: number) =>
+        n === 1
+          ? "1 review failed. See its error below."
+          : `${n} reviews failed. See the errors below.`,
+      reviewsNothing: "Nothing to run: every review already judged this PRD.",
+      /** No reviewer applies to this PRD yet, so there is nothing to run. */
+      reviewsNoneApply: "Nothing to review yet. Add impact tags first.",
+    },
+    // US-21..28: the plan panel on the idea page.
+    planPanel: {
+      title: "Plan",
+      readinessTitle: "Before the plan is ready",
+      who: { agent: "The agent", planner: "The planner", owner: "An Owner" } as Record<
+        string,
+        string
+      >,
+      checksTitle: "Reviews",
+      checksHelp:
+        "Safety, privacy and AI-quality reviewers read the PRD when its paths call for them. A new reviewer only advises; after its first 10 plans its open findings must be fixed or dismissed before the plan is ready.",
+      checksNone: "No reviews yet. They run on their own the first time the PRD reads ready.",
+      runChecks: "Run reviews",
+      running: "Running…",
+      advisory: "Advises only",
+      blocking: "Must be cleared",
+      status: {
+        running: "Running",
+        findings: "Has findings",
+        resolved: "Clear",
+        failed: "Failed",
+      } as Record<string, string>,
+      severity: { low: "Low", medium: "Medium", high: "High" } as Record<string, string>,
+      fix: "Fixed",
+      dismiss: "Dismiss",
+      fixedBy: (reason: string) => `Fixed: ${reason}`,
+      dismissedBy: (reason: string) => `Dismissed: ${reason}`,
+      reasonFix: "How was it fixed?",
+      reasonDismiss: "Why doesn't it apply?",
+      reasonHigh: "A high-severity finding needs a sentence or two.",
+      save: "Save",
+      cancel: "Cancel",
+      resolveFailed: "Couldn't save that.",
+      reviewersSpend: (usd: string) => `Reviews have cost ${usd} so far.`,
+      measureTitle: "Success measure",
+      measureHelp:
+        "How you'll know it worked. Six parts: the metric, where it is now, the target, guardrails that must not get worse, how it's measured, and when to review it after release.",
+      measureNone: "No success measure yet.",
+      measureFrozen:
+        "Frozen since the design was approved. A change needs a reason, which is kept.",
+      edit: "Edit",
+      metric: "Metric",
+      baseline: "Where it is now",
+      baselineHint: "Leave empty if there's no number yet.",
+      target: "Target",
+      guardrails: "Guardrails",
+      guardrailsHint: "One per line: metrics that must not get worse.",
+      method: "How it's measured",
+      methodKinds: { manual: "By hand", analytics_question: "An analytics question" } as Record<
+        string,
+        string
+      >,
+      reviewDays: "Review after (days)",
+      reviewDaysHint: "Comma-separated, e.g. 14, 30.",
+      changeReason: "Why change it?",
+      measureSaved: "Success measure saved.",
+      measureFailed: "Couldn't save the success measure.",
+      none: "Not set",
+      agentWorking: "The agent is working on its reply…",
+      ceilingReached: (spent: string, cap: string) =>
+        `This idea has spent ${spent} of its ${cap} ceiling, so the agent is paused.`,
+      raiseCeiling: "Raise ceiling",
+      raiseCeilingHelp: "Set a new spend ceiling for this idea, above what it has spent.",
+      raiseCeilingLabel: "New ceiling (USD)",
+      ceilingRaised: "Ceiling raised. The agent can carry on.",
+      ceilingFailed: "Couldn't raise the ceiling.",
+      takeOver: "Take over",
+      takeOverHelp:
+        "Takes the plan interview from whoever is running it, so you can carry on. It's recorded on the idea. Plans with no activity for 7 days are handed back on their own.",
+      takenOver: "You're running the plan interview now.",
+      takeOverFailed: "Couldn't take over the plan.",
     },
     session: {
       startPlanning: "Start planning",
       startPlanningHelp:
-        "Expands this idea into a plan, in its conversation. An Owner starting it also accepts the idea if it was waiting. Only one person runs the interview at a time, and you can hand it over part-way. Nobody builds it until an Owner closes the plan and assigns a builder.",
+        "Expands this idea into a plan, in its conversation. An Owner starting it also accepts the idea if it was waiting. Only one person runs the interview at a time, and you can hand it over part-way. Nobody builds it until an Owner says Plan is ready and assigns a builder.",
       planningStarted: "Planning started.",
       startPlanningFailed: "Couldn't start planning.",
+      // US-13: planning already started while the idea waited for review.
+      acceptPlanning: "Accept",
+      acceptPlanningHelp:
+        "Planning already started on this idea. Accept it so the plan can be finished and take a builder.",
+      planningAccepted: "Now Planning. The plan carries on.",
+      planningUnchanged: "Nothing changed: planning had already started.",
       planInterview: {
         offerTitle: "Want to expand this idea into a plan?",
         offerBody:
@@ -10392,17 +10678,18 @@ export const en = {
       openConversationHelp:
         "This idea was filed before ideas had a conversation. Opening one lets everyone comment; it changes nothing else.",
       openConversationFailed: "Couldn't open the conversation.",
-      closePlan: "Close plan",
+      closePlan: "Plan is ready",
       closePlanHelp:
-        "Planning is done. Once the plan is closed you can assign a builder, which moves the idea to Building. You can reopen the plan until a builder is assigned.",
-      planClosedToast: "Plan closed. Assign a builder next.",
+        "Planning is done. Once the plan is ready you can pick a builder. You can reopen the plan until a builder is picked.",
+      planClosedToast: "Plan is ready. Pick a builder next.",
       reopenPlan: "Reopen plan",
       planReopened: "Plan reopened.",
       planFailed: "Couldn't change the plan.",
       markReleased: "Mark released",
       markReleasedHelp:
         "Moves this idea to Released. Only its builder or an Owner can, and nothing does it automatically, even when its work is live.",
-      markReleasedConfirm: (code: string) => `Mark ${code} released? Everyone watching it is told.`,
+      markReleasedConfirm: (code: string) =>
+        `Mark ${displayCode(code)} released? Everyone watching it is told.`,
       released: "Marked released.",
       markReleasedFailed: "Couldn't mark it released.",
       buildModeLabel: "How it's built",
@@ -10456,12 +10743,12 @@ export const en = {
       conversationLoadError: "Couldn't load the conversation.",
       phaseMarker: (label: string, date: string) => (date ? `${label} · ${date}` : label),
       phases: {
-        submitted: (name: string) => `Submitted by ${name}`,
-        accepted: "Accepted",
-        declined: "Not building",
-        leadAssigned: (name: string) => `${name} leads`,
-        planning: "Planning started",
-        building: "Build started",
+        submitted: (name: string) => `Drafted by ${name}`,
+        accepted: "Planning",
+        declined: "Not pursuing",
+        leadAssigned: (name: string) => `${name} builds it`,
+        planning: "Planning",
+        building: "Building",
         shipped: "Released",
       },
       /** The idea's one history (lifecycle 2026-11-18), each milestone as a dated marker. */
@@ -10470,29 +10757,31 @@ export const en = {
         byVoice: " by voice",
         typed: "",
         roughIdea: "The rough idea, as first written",
-        submitted: (name: string) => `Submitted by ${name}`,
-        accepted: (name: string) => `Accepted by ${name}`,
-        declined: (name: string) => `Declined by ${name}`,
+        submitted: (name: string) => `${name} submitted it: Drafted`,
+        accepted: (name: string) => `${name} accepted it: Planning`,
+        declined: (name: string) => `${name} marked it Not pursuing`,
         reopened: (name: string) => `Reopened by ${name}`,
+        undone: (name: string) => `Undone by ${name}`,
         planningStarted: (name: string) => `${name} started planning`,
         planClaimed: (name: string) => `${name} took up the plan interview`,
         planReleased: (name: string, byAuthor: boolean) =>
           byAuthor
             ? `${name} handed the plan interview to the Owners`
             : `${name} handed the plan interview back`,
-        planClosed: (name: string) => `${name} closed the plan`,
+        planClosed: (name: string) => `${name} said Plan is ready: Planned`,
         planReopened: (name: string) => `${name} reopened the plan`,
         builderAssigned: (by: string, to: string) => `${by} assigned ${to} to build it`,
         builderChanged: (by: string, from: string, to: string) =>
           `${by} handed it from ${from} to ${to}`,
+        builderRemoved: (by: string, from: string) => `${by} took ${from} off building it`,
         handedBack: (name: string) => `${name} handed it back`,
         designApproved: (name: string) => `${name} approved the design`,
         buildStarted: (name: string) => `${name} started the build`,
         briefSent: (name: string) => `${name} sent the brief to Claude Code`,
         buildMode: (name: string, mode: string) => `${name}: built with ${mode}`,
         releaseLive: (service: string) => `${service} is live in production`,
-        markedReleased: (name: string) => `${name} marked it released`,
-        closed: (name: string) => `${name} closed it as not pursuing`,
+        markedReleased: (name: string) => `${name} marked it Released`,
+        closed: (name: string) => `${name} marked it Not pursuing`,
         edited: (name: string, field: string) => `${name} edited the ${field}`,
         answerSettled: (name: string) => `${name} chose an answer`,
         fields: {
@@ -10504,7 +10793,7 @@ export const en = {
         } as Record<string, string>,
       },
       agentStepSummary: (count: number) => (count === 1 ? "1 agent step" : `${count} agent steps`),
-      agentNames: { idea: "Idea agent", plan: "Plan agent", build: "Builder" } as Record<
+      agentNames: { idea: "Idea agent", plan: "Plan agent", build: "Builder agent" } as Record<
         string,
         string
       >,
@@ -10561,7 +10850,7 @@ export const en = {
         outcome: "Outcome review",
       },
       sessionLoadError: "Couldn't load the plan session.",
-      declineReasonTitle: "Why it was declined (only you and Owners see this)",
+      declineReasonTitle: "Why it is Not pursuing (the author and Owners see this)",
     },
     actions: {
       copyLink: "Copy link",
@@ -10571,7 +10860,7 @@ export const en = {
       watchLevels: { all: "All", milestones: "Milestones", none: "None" } as Record<string, string>,
       watchHelp: {
         all: "Questions and milestones",
-        milestones: "Accepted, declined and shipped only",
+        milestones: "Stage changes only: Planning, Planned, Building, Released, Not pursuing",
         none: "Nothing about this idea",
       } as Record<string, string>,
       watchFailed: "Couldn't change your watch level.",
@@ -10588,7 +10877,7 @@ export const en = {
         lead: "Builder",
         leadNone: "No builder yet",
         changeLead: (name: string) => `Change the builder (now ${name})`,
-        month: "Planned",
+        month: "Target month",
         monthNone: "Unscheduled",
         size: "Size",
         sizeNone: "Not sized",
@@ -10599,6 +10888,8 @@ export const en = {
         saved: "Saved",
       },
       approveDesign: "Approve design",
+      // US-28: the first step of a plan that isn't ready yet.
+      continuePlanning: "Continue planning",
       openFull: "Open the full page",
       back: "Back to the queue",
       vote: "Vote",
@@ -10633,6 +10924,7 @@ export const en = {
       more: "More",
       search: "Search",
       forYouBadge: (count: number) => `${count} waiting on you`,
+      needsYouBadge: (count: number) => `Needs you: ${count}`,
       filterSort: "Filter and sort",
       close: "Close",
     },
@@ -10660,11 +10952,11 @@ export const en = {
     shortcutsReject: "Reject — archive, with an optional reason",
     shortcutsAssignToMe: "Assign to me",
     shortcutsUndo: "Undo the last change",
-    accepted: (code: string) => `Accepted ${code}.`,
-    rejected: (code: string) => `Archived ${code}.`,
-    restored: (code: string) => `Restored ${code}.`,
-    assigned: (code: string) => `${code} is now yours.`,
-    fieldChanged: (code: string, field: string) => `Changed ${field} on ${code}.`,
+    accepted: (code: string) => `Accepted ${displayCode(code)}.`,
+    rejected: (code: string) => `Archived ${displayCode(code)}.`,
+    restored: (code: string) => `Restored ${displayCode(code)}.`,
+    assigned: (code: string) => `${displayCode(code)} is now yours.`,
+    fieldChanged: (code: string, field: string) => `Changed ${field} on ${displayCode(code)}.`,
     undo: "Undo",
     undone: "Undone.",
     saveFailed: "Could not save that change.",
@@ -10723,38 +11015,42 @@ export const en = {
       progress: {
         accepted: "Planning started",
         planReady: "The plan is ready to read",
-        planClosed: "Plan closed",
+        planClosed: "Plan is ready",
         comment: "New comments",
       } as Record<string, string>,
     },
     /** One line per notice kind, for anywhere a notice is shown. */
     notices: {
-      accepted: (code: string) => `${code} is accepted and being planned`,
-      plan_ready: (code: string) => `The plan for ${code} is ready to read`,
-      plan_closed: (code: string) => `The plan for ${code} is closed. It waits for a builder`,
+      accepted: (code: string) => `${displayCode(code)} is now Planning`,
+      plan_ready: (code: string) => `The plan for ${displayCode(code)} is ready to read`,
+      plan_closed: (code: string) => `${displayCode(code)} is Planned. It waits for a builder`,
       plan_offered: (code: string) =>
-        `${code} is filed. Want to expand it into a plan, or ask the product owner to?`,
+        `${displayCode(code)} is filed. Want to expand it into a plan, or ask the product owner to?`,
       plan_handed_over: (code: string) =>
-        `The plan interview for ${code} is free for an Owner to take`,
+        `The plan interview for ${displayCode(code)} is free for an Owner to take`,
       comment: (code: string, count: number) =>
-        count === 1 ? `New comment on ${code}` : `${count} new comments on ${code}`,
+        count === 1
+          ? `New comment on ${displayCode(code)}`
+          : `${count} new comments on ${displayCode(code)}`,
       question_answered: (code: string, name: string) =>
-        name ? `${name} answered the agent's question on ${code}` : `An answer on ${code}`,
+        name
+          ? `${name} answered the agent's question on ${displayCode(code)}`
+          : `An answer on ${displayCode(code)}`,
       agent_question_for_author: (code: string) =>
-        `The plan agent has a question for you on ${code}`,
+        `The plan agent has a question for you on ${displayCode(code)}`,
     },
     forAuthor: (name: string) =>
       name ? `For ${name}, who wrote the idea` : "For the idea's author",
     groups: {
       review: "Review",
       planNext: "Plan next",
-      planning: "Planning in progress",
-      planClosed: "Plan closed",
+      planning: "Planning",
+      planClosed: "Planned",
       later: "Later",
     } as Record<string, string>,
     waitingFor: (days: number) => `Waiting ${days} working days`,
     whyRanks: {
-      rank: (n: number) => `#${n} in To do`,
+      rank: (n: number) => `#${n} before building`,
       votes: (votes: number, voters: number) =>
         `${votes} ${votes === 1 ? "vote" : "votes"} from ${voters} ${voters === 1 ? "person" : "people"}`,
       goals: (helped: number, assessed: number) => `helps ${helped} of ${assessed} goals`,
@@ -10762,24 +11058,24 @@ export const en = {
     },
     waits: {
       title: "Waits after review",
-      help: "Where accepted ideas wait: for planning to start, and for the plan to close. Times are over the moves that finished in this range.",
-      acceptedUnplanned: "Accepted, not planned",
-      planningNow: "Being planned now",
+      help: "Where accepted ideas wait: for planning to start, and for Plan is ready. Times are over the moves that finished in this range.",
+      acceptedUnplanned: "Accepted, planning not started",
+      planningNow: "Planning now",
       toPlanning: "Filed to Start planning",
-      toClosed: "Start planning to Close plan",
+      toClosed: "Start planning to Plan is ready",
       median: "median",
       p75: (value: string) => `3 in 4 within ${value}`,
       over: (n: number) => (n === 1 ? "over 1 idea" : `over ${n} ideas`),
-      authorLooked: "Authors who opened the plan before it closed",
+      authorLooked: "Authors who opened the plan before it was ready",
       authorLookedValue: (opened: number, closed: number) => `${opened} of ${closed}`,
-      authorLookedNote: "Plans closed in this range, not counting ones the author planned.",
+      authorLookedNote: "Plans made ready in this range, not counting ones the author planned.",
     },
   },
   roadmapV2Measures: {
     tab: "Measures",
     title: "Measures",
     intro:
-      "How ideas move from capture to shipped, from the Roadmap's own records. Only Owners see this.",
+      "How ideas move from capture to released, from the Roadmap's own records. Only Owners see this.",
     rangeLabel: "Range",
     ranges: {
       "7": "Last 7 days",
@@ -10797,10 +11093,10 @@ export const en = {
       title: "Funnel",
       help: "Ideas captured (drafts started) in this range, and how far each one has got so far.",
       steps: {
-        captured: "Captured",
-        submitted: "Submitted",
-        accepted: "Accepted",
-        shipped: "Shipped",
+        captured: "Rough idea",
+        submitted: "Drafted",
+        accepted: "Planning",
+        shipped: "Released",
         measured: "Measured",
       } as Record<string, string>,
       share: (pct: number) => `${pct}% of captured`,
@@ -10817,15 +11113,15 @@ export const en = {
       p75: "3 in 4 within",
       ideas: "Ideas",
       names: {
-        submitted_accepted: "Submitted → Accepted",
-        accepted_planning: "Accepted → Planning",
+        submitted_accepted: "Drafted → accepted",
+        accepted_planning: "Accepted → planning started",
         planning_building: "Planning → Building",
-        building_shipped: "Building → Shipped",
+        building_shipped: "Building → Released",
       } as Record<string, string>,
     },
     review: {
       title: "Waiting for the Owner's review",
-      help: "From Submitted to Accept or Decline, for reviews done in this range. Waiting now is as of today.",
+      help: "From Drafted to Accept or Decline, for reviews done in this range. Waiting now is as of today.",
       median: "Median wait",
       p75: "3 in 4 within",
       reviewed: (n: number) => (n === 1 ? "1 review in this range" : `${n} reviews in this range`),
@@ -10843,9 +11139,9 @@ export const en = {
       heldShadow: (n: number) => `${n} of them in shadow mode (would have been held)`,
       failed: "Failed or unhealthy",
       failingNow: "Ideas whose release is failing now",
-      idleLeads: "Leads released for being idle",
+      idleLeads: "Builders handed back for being idle",
       idleLeadsHelp:
-        "Nothing releases a lead automatically: an idle lead shows in To triage as Reassign?. Above 0 means the older idle sweep ran.",
+        "Nothing hands a builder back automatically: an idle builder shows in To triage as Reassign?. Above 0 means the older idle sweep ran.",
       unknown: "Not recorded",
       byService: "By service",
       services: {
@@ -10893,7 +11189,7 @@ export const en = {
         },
         {
           job: "draft_to_submitted",
-          name: "Get from draft to Submitted",
+          name: "Get from Rough idea to Drafted",
           who: "Idea",
           target: "≤ 3 min",
         },
@@ -10912,13 +11208,13 @@ export const en = {
         {
           job: "settle_answers",
           name: "Settle conflicting answers",
-          who: "Lead",
+          who: "Builder",
           target: "≤ 30 s",
         },
         {
           job: "brief_to_claude_code",
-          name: "From Ready to build to a brief in Claude Code",
-          who: "Lead",
+          name: "From Planned to a brief in Claude Code",
+          who: "Builder",
           target: "≤ 20 s",
         },
       ],
@@ -11653,8 +11949,62 @@ export const en = {
       blueprint: "Blueprint",
       build: "Build",
       course: "Course",
+      stages: "Stages",
       unavailable: "Nothing to show here yet.",
       updated: "Updated",
+    },
+    stages: {
+      intro:
+        "Every stage of this session: what happens there, what code checked, and why it passed or failed. Visible to platform admins only.",
+      notStaged:
+        "The Course Pilot stages were switched off for this session, so only the plan, build and course are checked.",
+      loading: "Loading stages…",
+      error: "Could not load the stages.",
+      retry: "Try again",
+      groups: {
+        interview: "Interview",
+        plan: "Plan",
+        build: "Build",
+        course: "Course",
+        publish: "Publish",
+        improve: "Improve",
+      },
+      status: {
+        passed: "Passed",
+        warning: "Passed with warnings",
+        failed: "Failed",
+        current: "In progress",
+        not_reached: "Not reached",
+      },
+      what: "What happens",
+      agents: "Who worked here",
+      agentState: {
+        ran: "Ran",
+        running: "Running",
+        off: "Off",
+        not_run: "Not run",
+      },
+      why: "Outcome",
+      checks: "Checks",
+      research: "Research",
+      researchState: {
+        found: "Cited points from this stage's sources",
+        nothing_found: "Ran, but nothing relevant was found",
+        not_run: "Not run yet",
+        none: "This stage reads nothing",
+      },
+      gaps: "Not covered by the sources",
+      events: "What happened",
+      eventKind: {
+        question: "Question",
+        confirm: "Confirm card",
+        sent_back: "Reply sent back",
+        refused: "Refused",
+        job: "Job",
+      },
+      questions: (asked: number, limit: number) => `${asked} of ${limit} questions`,
+      timing: (from: string, to: string | null) => (to ? `${from} → ${to}` : `since ${from}`),
+      noEvents: "Nothing recorded for this stage.",
     },
 
     // Completion-rule phrases, shared by the blueprint rows and the course cards.
@@ -12396,6 +12746,10 @@ export const en = {
         locked: [
           { name: "Crisis lines and support copy", why: "What a learner in distress reads" },
           { name: "Budget increases", why: "Lower budgets go ahead on their own" },
+          {
+            name: "Code changes and bug reports",
+            why: "It can only propose them. A Builder or Owner approves, and a code change then goes to the Roadmap for review. Nothing is built from here",
+          },
         ],
         askLowConfidence: {
           name: "Anything the Debrief PM agent is not confident about",
@@ -14865,7 +15219,7 @@ export const en = {
       problem: "Problem",
       evidenceComments: (n: number) => `${n} expert comment${n === 1 ? "" : "s"}`,
       handoff: {
-        builder: "Brief for Builder",
+        builder: "Brief for the Roadmap",
         bug_hunter: "Report for Bug Hunter",
         person: "Question",
         guidance: "Proposed Debrief Guidance entry",
@@ -14886,96 +15240,30 @@ export const en = {
         status: {
           waiting: "Waiting for you",
           filed: "Filed",
+          duplicate: "Already on the Roadmap",
           answered: "Answered",
         } as Record<string, string>,
         approve: {
-          builder: "Open a Builder session",
+          builder: "Send to Roadmap review",
           bug_hunter: "Send to Bug Hunter",
           person: "Mark answered",
           guidance: "Mark done",
         } as Record<string, string>,
         title: {
-          builder: "Open a Builder session for this?",
+          builder: "Send this to the Roadmap for review?",
           bug_hunter: "Send this to Bug Hunter?",
           person: "Mark this question answered?",
           guidance: "Mark this guidance proposal done?",
         } as Record<string, string>,
         body: {
           builder:
-            "Builder gets a new session with this brief as its starting context. You are its author; a person still reviews and merges whatever it builds.",
+            "This files the brief as an idea on the Roadmap for the Owners to review. Nothing is built from here, and if the Roadmap already has it, it is not filed twice. Needs the Builder or Owner role.",
           bug_hunter:
             "This files a bug report with this summary and the debrief run ids. Bug Hunter triages it like any other report.",
           person: "The Debrief PM agent will see the question as answered on its next run.",
           guidance:
             "Nothing is added to the Context Library from here. Add or edit the entry there if you agree; the Debrief PM agent sees this proposal as decided on its next run.",
         } as Record<string, string>,
-        /** "Hand to Builder" (R2-20): the For Builder idea card, before and after the hand-off. */
-        toBuilder: {
-          why: "Why",
-          what: "What Builder should build",
-          how: "How we’ll know it worked",
-          who: "Who answers Builder’s questions?",
-          pmAgent: "The Debrief PM agent",
-          recommended: "(recommended)",
-          pmAgentHelp:
-            "It answers from this idea and its evidence, and sends you only what it can’t answer.",
-          me: "I’ll answer them myself",
-          meHelp: "Opens a Builder session with this idea filled in.",
-          note: "Builder never sees learners’ words: only the summary above and run ids. A person reviews and merges the code.",
-          button: "Hand to Builder",
-          handedPmAgent: "Handed to Builder. The Debrief PM agent is answering its questions.",
-          handedMe: "Handed to Builder. Its questions come to you there.",
-          inBuilder: (stage: string) => `In Builder: ${stage}`,
-          stage: {
-            interviewing: "interviewing",
-            building: "building",
-            pr_open: "PR open",
-            merged: "merged",
-            closed: "closed",
-          } as Record<string, string>,
-          steps: {
-            interview: "Interview",
-            input: "Your input",
-            building: "Building",
-            pr: "Pull request",
-          },
-          step: {
-            pmAnswered: (n: number) => `Debrief PM agent answered ${n}`,
-            inProgress: "In progress",
-            done: "Done",
-            doneAnswers: (n: number) => `Done · ${n} ${n === 1 ? "answer" : "answers"}`,
-            notStarted: "Not started",
-            questionWaiting: "1 question waiting",
-            confirmWaiting: "Findings to confirm",
-            nothingWaiting: "Nothing waiting",
-            waitingReview: "Waiting for review",
-            merged: "Merged",
-            closed: "Closed",
-            none: "—",
-          },
-          question: "Builder asks you one question.",
-          pmAgentCount: (answered: number) =>
-            `The Debrief PM agent answered ${answered} of ${answered + 1}.`,
-          whyYou: (reason: string) => `Why it came to you: ${reason}`,
-          answerLabel: "Your answer",
-          somethingElse: "Something else",
-          pickSeveral: "Pick all that apply.",
-          send: "Send to Builder",
-          sent: "Sent to Builder",
-          seeAnswers: (n: number) =>
-            `See the Debrief PM agent’s ${n} ${n === 1 ? "answer" : "answers"}`,
-          hideAnswers: "Hide the Debrief PM agent’s answers",
-          brief:
-            "Builder wants you to confirm what it found in the code before it asks anything else.",
-          pmAgentAnswering: "The Debrief PM agent is answering Builder’s question.",
-          openSession: "Open the Builder session",
-          prOpen: "Builder opened a pull request. Waiting for a person to review and merge.",
-          openPr: "Open the pull request",
-          merged: "Merged. A person reviewed and merged Builder’s pull request.",
-          closed: "The Builder session ended without a merged pull request.",
-          loading: "Reading the Builder session…",
-          failed: "Couldn’t read the Builder session.",
-        },
         done: {
           builder: "Builder session opened",
           bug_hunter: "Sent to Bug Hunter",
@@ -16550,7 +16838,7 @@ export const en = {
       save: "Save to my drafts",
       saving: "Saving",
       saved: "Saved as",
-      openDraft: (code: string) => `Open ${code}`,
+      openDraft: (code: string) => `Open ${displayCode(code)}`,
       dismiss: "Dismiss",
       dismissed: "Dismissed",
       saveFailed: "The idea wasn't saved. Try again.",

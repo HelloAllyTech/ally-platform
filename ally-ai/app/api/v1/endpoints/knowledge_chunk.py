@@ -20,8 +20,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.dependencies import get_knowledge_chunk_service, get_vector_db
 from app.core.knowledge_base.corpus import RETIRED_CORPUS_COLLECTIONS
-from app.core.knowledge_base.knowledge_chunk_service import KnowledgeChunkService
+from app.core.knowledge_base.knowledge_chunk_service import (
+    ChunkAudience,
+    KnowledgeChunkService,
+)
 from app.exceptions.custom_exceptions import (
+    EmbeddingFailedException,
     VectorDBDeleteFailedException,
     VectorDBInsertFailedException,
     VectorDBSearchFailedException,
@@ -34,6 +38,12 @@ from app.schemas.knowledge_chunk import (
     KnowledgeChunkBulkUpsertResponse,
     KnowledgeChunkDeleteResponse,
     KnowledgeChunkIdsResponse,
+    KnowledgeChunkRetiredDeleteResponse,
+    KnowledgeChunkSearchRequest,
+    KnowledgeChunkSearchResponse,
+    KnowledgeChunkSingleDeleteResponse,
+    KnowledgeChunkStateRequest,
+    KnowledgeChunkStateResponse,
     RetiredCollectionDeleteResponse,
 )
 from app.utils.logger import get_logger
@@ -214,6 +224,39 @@ async def delete_retired_collection(
         )
 
 
+@router.delete(
+    "/document/{document_id}/retired",
+    response_model=KnowledgeChunkRetiredDeleteResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["knowledge_chunks"],
+)
+async def delete_retired_document_chunks(
+    document_id: UUID,
+    service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+):
+    """
+    Remove one document's RETIRED chunks, and only those (assistant book P9): the
+    versions a migration or a live regroup switched away from, called by ally-be's
+    purge once its retention window (the 7-day Undo) has passed. Live and staged
+    chunks never match. Always 200; `deleted: 0` is legitimate.
+    """
+    try:
+        deleted = await service.delete_retired_document_chunks(str(document_id))
+        return KnowledgeChunkRetiredDeleteResponse(
+            document_id=document_id, deleted=deleted
+        )
+    except VectorDBDeleteFailedException as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e)
+        )
+    except Exception:
+        logger.exception("Unexpected error deleting retired document chunks")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete retired chunks",
+        )
+
+
 @router.put(
     "/document/{document_id}/audience",
     response_model=KnowledgeChunkAudienceResponse,
@@ -258,6 +301,127 @@ async def set_document_audience(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to update the document audience",
+        )
+
+
+@router.put(
+    "/document/{document_id}/state",
+    response_model=KnowledgeChunkStateResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["knowledge_chunks"],
+)
+async def set_document_state(
+    document_id: UUID,
+    payload: KnowledgeChunkStateRequest,
+    service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+):
+    """
+    Activate (live) or retire a document's chunks, optionally one chunk_version only
+    (assistant book P2; P9's staged regroup flips staged to live here). In place: no
+    re-embedding. Always 200; `updated: 0` is legitimate.
+    """
+    try:
+        if payload.except_chunk_version is not None:
+            # Assistant book P7: the migration retires (or brings back) every version
+            # but its own, including chunks written before migration 011.
+            updated = await service.set_document_state(
+                str(document_id),
+                payload.state,
+                except_chunk_version=payload.except_chunk_version,
+            )
+        else:
+            updated = await service.set_document_state(
+                str(document_id), payload.state, payload.chunk_version
+            )
+        return KnowledgeChunkStateResponse(document_id=document_id, updated=updated)
+    except VectorDBUpdateFailedException as e:
+        # Surfaced: a half-applied state change leaves two versions answering, or none.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e)
+        )
+    except Exception:
+        logger.exception("Unexpected error setting document chunk state")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to set the chunk state",
+        )
+
+
+@router.post(
+    "/search",
+    response_model=KnowledgeChunkSearchResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["knowledge_chunks"],
+)
+async def search_knowledge_chunks(
+    payload: KnowledgeChunkSearchRequest,
+    service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+):
+    """
+    Search one assistant's documents by meaning: the owner's search box and the
+    retrieval tester (assistant book P2). Scoped by the required `document_ids`, the
+    same pre-filter the answering path uses; live chunks only; no neighbour joining,
+    so each hit is exactly one chunk the owner can open. Embeds the query, so ally-be
+    meters it (`usage-context.ts`).
+    """
+    try:
+        passages = await service.search(
+            payload.query,
+            # The scope is the document ids, as for a chatbot that answers from
+            # documents its owner selected (see ChunkAudience.ignore_targeting).
+            ChunkAudience.unrestricted(),
+            limit=payload.limit,
+            min_similarity=payload.min_similarity,
+            document_ids=[str(d) for d in payload.document_ids],
+            neighbours=False,
+            state=payload.state,
+        )
+        return KnowledgeChunkSearchResponse(hits=passages)
+    except EmbeddingFailedException:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The query could not be embedded",
+        )
+    except VectorDBSearchFailedException:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The vector index is unavailable",
+        )
+    except Exception:
+        logger.exception("Unexpected error in knowledge chunk search")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Search failed",
+        )
+
+
+@router.delete(
+    "/{chunk_id}",
+    response_model=KnowledgeChunkSingleDeleteResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["knowledge_chunks"],
+)
+async def delete_knowledge_chunk(
+    chunk_id: UUID,
+    service: KnowledgeChunkService = Depends(get_knowledge_chunk_service),
+):
+    """
+    Remove one chunk's vector (assistant book P2): a chunk deleted by hand, or the old
+    vector of an edited chunk, whose new text is a new object under a new id. Always
+    200: `deleted: false` means it was not indexed, which satisfies the intent.
+    """
+    try:
+        deleted = await service.delete_chunk(str(chunk_id))
+        return KnowledgeChunkSingleDeleteResponse(chunk_id=chunk_id, deleted=deleted)
+    except VectorDBDeleteFailedException as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e)
+        )
+    except Exception:
+        logger.exception("Unexpected error deleting a knowledge chunk")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete the chunk",
         )
 
 

@@ -153,6 +153,52 @@ describe('PlanSpendService', () => {
     });
   });
 
+  describe('the interview budget (US-06)', () => {
+    const idea = (
+      find: jest.Mock,
+      raised: string | null,
+      settings: object | null = {
+        planCeilingUsd: '100',
+        planIdeaCeilingUsd: '1.0000',
+      },
+    ) =>
+      new PlanSpendService(
+        {
+          find,
+          manager: { query: jest.fn(async () => [{ value: raised }]) },
+        } as never,
+        { findOne: jest.fn(async () => settings) } as never,
+      );
+
+    it("leaves dictation out of the interview's meter, but not out of the plan's", async () => {
+      const find = jest.fn<Promise<object[]>, [any]>(async () => []);
+      await idea(find, null).checkCeiling('s1', PlanStage.IDEA);
+      expect(JSON.stringify(find.mock.calls[0][0].where.taskId)).toContain(
+        'roadmap-dictation',
+      );
+      const planWide = jest.fn<Promise<object[]>, [any]>(async () => []);
+      await idea(planWide, null).checkCeiling('s1', PlanStage.PRD);
+      expect(planWide.mock.calls[0][0].where.taskId).toBeUndefined();
+    });
+
+    it("an Owner's raised budget on the draft replaces the setting, and wrap-up moves with it", async () => {
+      const rows = [{ stage: PlanStage.IDEA, costUsd: '0.85', priced: true }];
+      const find = jest.fn(async () => rows);
+      expect(
+        await idea(find, null).checkCeiling('s1', PlanStage.IDEA),
+      ).toMatchObject({
+        ceilingUsd: 1,
+        state: 'wrap_up',
+      });
+      expect(
+        await idea(find, '3').checkCeiling('s1', PlanStage.IDEA),
+      ).toMatchObject({
+        ceilingUsd: 3,
+        state: 'ok',
+      });
+    });
+  });
+
   describe('ceilingState', () => {
     const at = (totalUsd: number, stage: PlanStage) =>
       PlanSpendService.ceilingState(

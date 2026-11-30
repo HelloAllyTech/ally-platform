@@ -19,6 +19,7 @@ import {
 } from 'src/common/decorator/execution.context.decorator';
 
 import { RoadmapEvents } from '../enum/roadmap-events.enum';
+import { normaliseOpportunityCode } from '../util/item-release.util';
 import { RoadmapEvent } from '../type/roadmap-event.type';
 import { RoadmapNotificationService } from '../service/roadmap-notification.service';
 
@@ -34,7 +35,9 @@ const FLAG_TTL_MS = 30_000;
 const itemCode = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const code = value.trim().toUpperCase();
-  return code.length <= 20 && ITEM_CODE.test(code) ? code : null;
+  if (code.length > 20 || !ITEM_CODE.test(code)) return null;
+  // IDEA-0388 (as shown, US-04) joins the same room as the stored OPP-0388.
+  return normaliseOpportunityCode(code) ?? code;
 };
 
 /**

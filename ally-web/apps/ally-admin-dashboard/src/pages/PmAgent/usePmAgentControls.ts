@@ -16,7 +16,7 @@ export const usePmAgentControls = () => {
     try {
       const res = await runNowMutation().unwrap();
       if (res.started) toast.success(copy.runStarted);
-      else toast.message(copy.runNotStarted(res.reason));
+      else toast.message(copy.runNotStarted(res.reason, res.retryAt));
     } catch {
       toast.error(copy.actionFailed);
     }

@@ -47,6 +47,7 @@ import { cardVersionHash } from '../util/card-hash.util';
 import { fence } from '../util/fence.util';
 import { istDate } from '../util/ist.util';
 import { estimateCallMaxUsd, PmRunLedger } from '../util/run-ledger';
+import { plainDropReason } from '../util/pm-run-funnel.util';
 import { PmAgentBudgetService } from '../service/pm-agent-budget.service';
 import { PmLlmPort } from './pm-agent-llm.service';
 import { planDegradation } from './pm-degrade';
@@ -81,6 +82,8 @@ export interface PmPipelineDeps {
   context: PmContextSource;
   events: { cardUpdated(cardId: string): void; stateUpdated(): void };
   log?: (level: 'info' | 'warn' | 'error', message: string) => void;
+  /** Told how many cards a run added, for the Owners' notice (US-54). Never awaited for its result. */
+  onCardsCreated?: (count: number) => Promise<void> | void;
   rng?: () => number;
   now?: () => Date;
 }
@@ -444,6 +447,18 @@ export class PmRunPipeline {
         const entry = log.revisions[id] ?? {};
         if (entry.successorCardId) continue;
         const infra = ['budget', 'failed', 'timeout'].includes(entry.outcome);
+        if (!infra && entry.cardId && store.noteCard) {
+          // The feedback is done but no new card came of it: say why, on the original card.
+          const drop: string[] | undefined = log.revisionDrops?.[id];
+          await store
+            .noteCard(entry.cardId, 'revision_dropped', {
+              feedbackId: id,
+              reason: drop?.length
+                ? plainDropReason(drop[0])
+                : 'the agent produced no revised card',
+            })
+            .catch(() => undefined);
+        }
         await store
           .moveFeedback(
             id,
@@ -464,6 +479,11 @@ export class PmRunPipeline {
               : created === 0
                 ? PmStopReason.NO_CANDIDATES
                 : null;
+      if (created > 0) {
+        void Promise.resolve(this.deps.onCardsCreated?.(created)).catch(
+          () => undefined,
+        );
+      }
       await store.finishRun(run.id, {
         status: PmRunStatus.COMPLETED,
         stopReason,
@@ -593,7 +613,10 @@ export class PmRunPipeline {
         feedbackId: task.id,
       })),
       result,
-      log: this.laneLog(result, ctx.ledger, PmLane.REVISIONS),
+      log: {
+        ...this.laneLog(result, ctx.ledger, PmLane.REVISIONS),
+        cardId: task.cardId,
+      },
     };
   }
 
@@ -643,6 +666,12 @@ export class PmRunPipeline {
           reasons = two.reasons;
         }
         if (reasons.length) {
+          if (candidate.feedbackId) {
+            input.log.revisionDrops = {
+              ...(input.log.revisionDrops ?? {}),
+              [candidate.feedbackId]: reasons.slice(0, 3),
+            };
+          }
           failed.push({
             title: String(candidate.payload?.title ?? '').slice(0, 120),
             reasons: reasons.slice(0, 8),
@@ -717,6 +746,15 @@ export class PmRunPipeline {
               }
             : candidate,
         );
+      for (const verdict of review.verdicts.filter((v) => !v.pass)) {
+        const feedbackId = pool[verdict.index]?.feedbackId;
+        if (feedbackId) {
+          input.log.revisionDrops = {
+            ...(input.log.revisionDrops ?? {}),
+            [feedbackId]: verdict.reasons.slice(0, 3),
+          };
+        }
+      }
       const spawned = review.questions.length
         ? await layer12(dedupeBatch(review.questions).kept, 'critic-questions')
         : [];

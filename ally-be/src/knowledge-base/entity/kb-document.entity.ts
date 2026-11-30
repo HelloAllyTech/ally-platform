@@ -4,6 +4,7 @@ import {
   KbCorpus,
   KbDocumentSourceType,
   KbDocumentStatus,
+  KbIngestStep,
 } from '../enum/knowledge-base.enum';
 
 /**
@@ -211,4 +212,16 @@ export class KbDocument extends BaseWithoutTenantEntity {
   /** Assistants stage 5 (copy, not share): the document this one was copied from. */
   @Column({ type: 'uuid', name: 'copied_from_document_id', nullable: true })
   copiedFromDocumentId?: string | null;
+
+  /**
+   * Assistant book (K1, K3): the plain step a person sees: reading, chaptering, indexing, ready or
+   * failed. Also how a job resumes after a worker restart: a document left at chaptering or
+   * indexing picks up its saved chunks instead of starting again.
+   */
+  @Column({ type: 'varchar', length: 16, name: 'ingest_step', nullable: true })
+  ingestStep?: KbIngestStep | null;
+
+  /** Assistant book (K1, K3): the data behind the after-upload summary (chapters new and reused). */
+  @Column({ type: 'jsonb', name: 'book_summary', nullable: true })
+  bookSummary?: Record<string, any> | null;
 }

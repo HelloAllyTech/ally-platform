@@ -132,6 +132,11 @@ export interface ChatbotSummary {
   blank: boolean;
   /** When it was removed: an archived bot is read-only. */
   archivedAt: Date | null;
+  /**
+   * Book plan P2/P3: the knowledge book is on for this assistant (chapters, passages, one Sources
+   * list). The web reads this instead of probing the book routes for a 404.
+   */
+  knowledgeBook: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -151,6 +156,12 @@ export interface ChatbotTestOverride {
   documentIds?: string[];
   /** Write nothing to the chatbot row, not even `lastTestedAt`. */
   readOnly?: boolean;
+  /**
+   * Assistant book P8: answer settings held outside the working copy until Apply (how it answers,
+   * the model), so "Your version" in the test pane answers as it will after Apply.
+   */
+  answerMode?: Chatbot['answerMode'];
+  model?: Chatbot['model'];
 }
 
 export interface ChatbotTestResult {
@@ -394,6 +405,7 @@ export class ChatbotService {
       setupDraftId: setups.get(bot.id)?.id ?? null,
       blank: blanks.has(bot.id),
       archivedAt: bot.archivedAt ?? null,
+      knowledgeBook: bot.knowledgeBook === true,
       createdAt: bot.createdAt,
       updatedAt: bot.updatedAt,
     }));
@@ -1129,6 +1141,8 @@ export class ChatbotService {
         ? { settings: { ...(chatbot.settings ?? {}), ...server.settings } }
         : {}),
       ...(server?.rules ? { rules: server.rules } : {}),
+      ...(server?.answerMode ? { answerMode: server.answerMode } : {}),
+      ...(server && server.model !== undefined ? { model: server.model } : {}),
     };
     const settings = await this.settingsService.getForChatbot(bot);
     const me = await this.chatbotRepository.manager.query<

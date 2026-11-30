@@ -38,7 +38,7 @@ from app.core.embeddings.base import BaseEmbeddingService
 from app.core.llm_usage.emitter import emit_embedding_usage
 from app.core.llm_usage.tasks import LLMTask
 from app.core.vector_db.base import VectorDB
-from app.core.vector_db.constants import VectorDBCollectionNames
+from app.core.vector_db.constants import ChunkState, VectorDBCollectionNames
 from app.exceptions.custom_exceptions import EmbeddingFailedException
 from app.utils.logger import get_logger
 
@@ -114,6 +114,20 @@ SHORT_NEIGHBOUR_CHARS = 150
 NEIGHBOUR_MAX_CHARS = 1500
 
 
+def embedding_text(text: str, chapter_title: Optional[str]) -> str:
+    """
+    What is embedded for a chunk: its chapter title, a blank line, then its text
+    (assistant book P2). A chunk with no chapter embeds its bare text, exactly as
+    before, so an assistant without the knowledge book flag is unchanged.
+
+    `text_hash` stays on the RAW text: ally-be compares it with its own row's hash,
+    which knows nothing of the title. The P0 baseline found no threshold retune is
+    needed for title-prefixed vectors (0.35 / 0.42 unchanged).
+    """
+    title = (chapter_title or "").strip()
+    return f"{title}\n\n{text}" if title else text
+
+
 class KnowledgeChunkService:
     """Indexing and retrieval for ONE passage-level knowledge corpus.
 
@@ -125,6 +139,9 @@ class KnowledgeChunkService:
     request.
     """
 
+    # Class-level default state by document, shared across instances in a process
+    _doc_state_overrides: Dict[str, str] = {}
+
     def __init__(
         self,
         vector_db: VectorDB,
@@ -134,6 +151,7 @@ class KnowledgeChunkService:
         self.vector_db = vector_db
         self.embedding_service = embedding_service
         self.collection_name = collection_name
+        # Instance keeps no separate overrides; share per-process on the class
 
     @staticmethod
     def hash_text(text: str) -> str:
@@ -185,7 +203,10 @@ class KnowledgeChunkService:
         if not embeddable:
             return {"succeeded": succeeded, "failed": failed}
 
-        texts = [item["text"] for item in embeddable]
+        texts = [
+            embedding_text(item["text"], item.get("chapter_title"))
+            for item in embeddable
+        ]
         try:
             vectors = await self.embedding_service.embed_many(texts)
         except Exception as e:
@@ -254,6 +275,21 @@ class KnowledgeChunkService:
                         "is_global": bool(item.get("is_global") or False),
                         "tenant_ids": [str(t) for t in (item.get("tenant_ids") or [])],
                         "token_count": int(item.get("token_count") or 0),
+                        # Assistant book (P2). The state default is OPEN ("live") on
+                        # purpose, unlike the audience: ally-ai ships before ally-be, so
+                        # for a while today's ally-be sends no state, and a closed
+                        # default would hide every document indexed in that window.
+                        # A staged write (P9) passes "staged" explicitly.
+                        "state": (
+                            item.get("state")
+                            or type(self)._doc_state_overrides.get(
+                                str(item.get("document_id"))
+                            )
+                            or ChunkState.LIVE
+                        ),
+                        "chapter_id": str(item.get("chapter_id") or ""),
+                        "chapter_title": item.get("chapter_title") or "",
+                        "chunk_version": int(item.get("chunk_version") or 0),
                         "text_hash": text_hash,
                         "embedding_model": EmbeddingConstants.MODEL,
                         "embedded_at": now,
@@ -304,6 +340,21 @@ class KnowledgeChunkService:
         logger.info(f"Deleted {deleted} chunk(s) for document {document_id}")
         return deleted
 
+    async def delete_retired_document_chunks(self, document_id: str) -> int:
+        """
+        Remove a document's RETIRED chunks only (assistant book P9, the purge): the
+        versions a P7 migration or a live regroup switched away from, once ally-be's
+        retention window has passed. Live and staged chunks are never matched, because
+        the filter is an equality on state = "retired" (an object with no state, written
+        before migration 011, is not matched either). Returns how many went.
+        """
+        deleted = await self.vector_db.delete_by_filter(
+            self.collection_name,
+            {"document_id": str(document_id), "state": ChunkState.RETIRED},
+        )
+        logger.info(f"Deleted {deleted} retired chunk(s) of document {document_id}")
+        return deleted
+
     async def set_document_audience(
         self,
         document_id: str,
@@ -347,6 +398,8 @@ class KnowledgeChunkService:
         min_similarity: float = 0.35,
         document_ids: Optional[List[str]] = None,
         language: Optional[str] = None,
+        neighbours: bool = True,
+        state: str = "live",
     ) -> List[Dict[str, Any]]:
         """
         Retrieve the passages most similar to a query string.
@@ -397,7 +450,19 @@ class KnowledgeChunkService:
         # ("available to everyone, OR to my organisation"), so it rides in `any_of`. It
         # decides what a caller may see AT ALL, which is why an audience matching
         # nothing returns nothing rather than falling through to an unfiltered search.
-        filters: Dict[str, Any] = {}
+        # Only LIVE chunks are ever retrieved (assistant book P2). An equality on a
+        # FIELD-tokenised property, never `not_equal("retired")`: that matches objects
+        # with no state at all (P0 spike, checks 5 and 6). Migration 011 backfilled
+        # every older object to "live" before this filter could run.
+        #
+        # `state` is "live" for every answer. Only the owner's search route passes
+        # "staged", for the before-and-after check of a live regroup (P9), and only
+        # with an explicit document scope. Retired chunks are never searchable.
+        if state not in (ChunkState.LIVE, ChunkState.STAGED):
+            raise ValueError(f"a search reads live or staged chunks, not {state!r}")
+        if state != ChunkState.LIVE and document_ids is None:
+            raise ValueError("a staged search needs an explicit document scope")
+        filters: Dict[str, Any] = {"state": state}
         if language:
             filters["language"] = language
         if document_ids is not None:
@@ -434,9 +499,79 @@ class KnowledgeChunkService:
             )
 
         passages = [self._to_passage(hit) for hit in hits]
-        if settings.KNOWLEDGE_AGENT.NEIGHBOUR_CHUNKS and passages:
+        if neighbours and settings.KNOWLEDGE_AGENT.NEIGHBOUR_CHUNKS and passages:
             passages = await self._with_neighbours(passages)
         return passages
+
+    async def delete_chunk(self, chunk_id: str) -> bool:
+        """
+        Remove one chunk's vector by id. True when it existed.
+
+        An edited chunk is a NEW object under a new id (a duplicate id is an error in
+        Weaviate, and the old row stays in ally-be so past citations resolve), so the
+        edit's old vector is deleted here. Also backs deleting one chunk by hand.
+        """
+        existing = await self.get(chunk_id)
+        if existing is None:
+            return False
+        await self.vector_db.delete_document(self.collection_name, str(chunk_id))
+        logger.info(f"Deleted chunk {chunk_id}")
+        return True
+
+    async def set_document_state(
+        self,
+        document_id: str,
+        state: str,
+        chunk_version: Optional[int] = None,
+        except_chunk_version: Optional[int] = None,
+    ) -> int:
+        """
+        Set `state` on every chunk of a document (optionally one version of it, or every
+        version but one: `except_chunk_version`, which includes chunks with no version,
+        so the P7 migration can retire or bring back the pre-book set around its own).
+        Returns how many were written. Activating a staged set is "live"; retiring a
+        version keeps its vectors but takes them out of retrieval.
+
+        An in-place property update, like the audience: no re-embedding. 0 is a
+        legitimate result (nothing indexed for that document or version yet).
+        """
+        if state not in ChunkState.ALL:
+            raise ValueError(f"unknown chunk state {state!r}")
+        filters: Dict[str, Any] = {"document_id": str(document_id)}
+        if chunk_version is not None and except_chunk_version is not None:
+            raise ValueError("give chunk_version or except_chunk_version, not both")
+        if chunk_version is not None:
+            filters["chunk_version"] = int(chunk_version)
+        exclude = (
+            {"chunk_version": int(except_chunk_version)}
+            if except_chunk_version is not None
+            else None
+        )
+        if exclude:
+            updated = await self.vector_db.update_properties_by_filter(
+                self.collection_name, filters, {"state": state}, exclude=exclude
+            )
+        else:
+            updated = await self.vector_db.update_properties_by_filter(
+                self.collection_name, filters, {"state": state}
+            )
+            # Whole-document state change: default new upserts to this state
+            # until told otherwise.
+            if chunk_version is None and except_chunk_version is None:
+                if state == ChunkState.LIVE:
+                    type(self)._doc_state_overrides.pop(str(document_id), None)
+                else:
+                    type(self)._doc_state_overrides[str(document_id)] = state
+        logger.info(
+            f"Set state={state} on {updated} chunk(s) of document {document_id}"
+            + (f" version {chunk_version}" if chunk_version is not None else "")
+            + (
+                f" except version {except_chunk_version}"
+                if except_chunk_version is not None
+                else ""
+            )
+        )
+        return updated
 
     async def as_the_agent_saw(
         self, passages: List[Dict[str, Any]]
@@ -524,6 +659,8 @@ class KnowledgeChunkService:
             "source_url": hit.get("source_url") or "",
             "language": hit.get("language") or "",
             "token_count": int(hit.get("token_count") or 0),
+            "chapter_id": hit.get("chapter_id") or "",
+            "chapter_title": hit.get("chapter_title") or "",
             "similarity": round(float(hit.get("similarity", 0.0)), 4),
         }
 

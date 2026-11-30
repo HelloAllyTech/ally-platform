@@ -27,6 +27,7 @@ import {
   requiredChecks,
 } from 'src/product-planning/util/plan-readiness.util';
 import { PlanAiService, PLANNING_PROMPTS } from './plan-ai.service';
+import type { PlanImpactTag } from 'src/product-planning/type/plan-record.type';
 import { PlanSession } from './plan-session.store';
 
 /** A reviewer is advisory (shadow) for its first plans, then blocks (rev 5.2 §A.5). */
@@ -88,6 +89,82 @@ export class PlanCheckService {
     actorUserId: number,
     only?: PlanCheckKind,
   ) {
+    const planned = await this.planned(plan, prd, actorUserId, only);
+    for (const kind of planned.kinds) {
+      await this.runOne(
+        plan,
+        prd,
+        planned.tags.map((t) => t.id),
+        kind,
+        planned.hash,
+        actorUserId,
+        planned.existing.find((r) => r.kind === kind),
+      );
+    }
+    return planned.tags;
+  }
+
+  /**
+   * Run reviews without waiting for them (US-25): every check that will run is marked running
+   * first, so the page shows progress from the first poll, then they run one after another in the
+   * background and `onDone` gets the tags to persist. Returns the tags and the kinds started; an
+   * empty list means nothing needed running (every required check already judged this PRD).
+   */
+  async start(
+    plan: PlanSession,
+    prd: unknown,
+    actorUserId: number,
+    only: PlanCheckKind | undefined,
+    onDone: (tags: PlanImpactTag[]) => Promise<void>,
+  ): Promise<{ tags: PlanImpactTag[]; started: PlanCheckKind[] }> {
+    const planned = await this.planned(plan, prd, actorUserId, only);
+    const rows = new Map<PlanCheckKind, PlanCheck>();
+    for (const kind of planned.kinds) {
+      const previous = planned.existing.find((r) => r.kind === kind);
+      const row =
+        previous ??
+        this.checks.create({
+          sessionId: plan.id,
+          kind,
+          status: 'running',
+          mode: await this.modeFor(kind),
+          findings: [],
+        });
+      row.status = 'running';
+      row.error = null;
+      rows.set(kind, await this.checks.save(row));
+    }
+    void (async () => {
+      for (const kind of planned.kinds) {
+        await this.runOne(
+          plan,
+          prd,
+          planned.tags.map((t) => t.id),
+          kind,
+          planned.hash,
+          actorUserId,
+          rows.get(kind),
+        );
+      }
+      await onDone(planned.tags);
+    })().catch(() => {
+      // runOne stores its own failure on the row; nothing else here can throw usefully.
+    });
+    return { tags: planned.tags, started: planned.kinds };
+  }
+
+  /** Which checks this PRD needs run now, with the tags and hash they judge. */
+  private async planned(
+    plan: PlanSession,
+    prd: unknown,
+    actorUserId: number,
+    only?: PlanCheckKind,
+  ): Promise<{
+    tags: PlanImpactTag[];
+    hash: string;
+    kinds: PlanCheckKind[];
+    existing: PlanCheck[];
+  }> {
     const tags = mergeImpactTags(
       plan.plan.impactTags ?? [],
       (plan.plan.impactTags ?? [])
@@ -97,25 +174,24 @@ export class PlanCheckService {
       actorUserId,
     );
     const hash = checkFactsHash(prd);
-    const kinds = requiredChecks(tags.map((t) => t.id)).filter(
-      (k) => !only || k === only,
-    );
     const existing = await this.list(plan.id);
-    for (const kind of kinds) {
-      const row = existing.find((r) => r.kind === kind);
-      if (row && row.factsHash === hash && row.status !== 'failed' && !only)
-        continue;
-      await this.runOne(
-        plan,
-        prd,
-        tags.map((t) => t.id),
-        kind,
-        hash,
-        actorUserId,
-        row,
-      );
-    }
-    return tags;
+    const kinds = requiredChecks(tags.map((t) => t.id))
+      .filter((k) => !only || k === only)
+      .filter((kind) => {
+        const row = existing.find((r) => r.kind === kind);
+        return !(
+          row &&
+          row.factsHash === hash &&
+          row.status !== 'failed' &&
+          !only
+        );
+      });
+    return { tags, hash, kinds, existing };
+  }
+
+  private async modeFor(kind: PlanCheckKind): Promise<'shadow' | 'live'> {
+    const ranBefore = await this.checks.count({ where: { kind } });
+    return ranBefore < SHADOW_PLANS ? 'shadow' : 'live';
   }
 
   /** Resolve one finding. The reason is required and visible to every later lead. */
@@ -177,9 +253,7 @@ export class PlanCheckService {
     actorUserId: number,
     previous: PlanCheck | undefined,
   ): Promise<void> {
-    const ranBefore = await this.checks.count({ where: { kind } });
-    const mode =
-      previous?.mode ?? (ranBefore < SHADOW_PLANS ? 'shadow' : 'live');
+    const mode = previous?.mode ?? (await this.modeFor(kind));
     const row =
       previous ??
       this.checks.create({

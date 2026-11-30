@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { v4 as uuidv4 } from 'uuid';
+import { buildAgentQuestion } from 'src/llm-agent/runtime/agent-question.util';
 import { LoggerService } from 'src/logger/logger.service';
 import { JsonPatchOp } from 'src/common/util/json-patch.util';
 import {
@@ -16,7 +16,6 @@ import { CourseCopilotSession } from '../entity/course-copilot-session.entity';
 import { CourseCopilotSessionStatus } from '../enum/course-copilot.enum';
 import { CourseCopilotSessionRepository } from '../repository/course-copilot.repository';
 import {
-  CourseCopilotQuestionOption,
   CourseCopilotSseFrame,
   CourseCopilotToolOutcome,
 } from '../type/course-copilot-sse.type';
@@ -65,6 +64,8 @@ import {
   ResearchSnippet,
 } from './specialists/researcher.specialist';
 import { CourseCopilotMode } from '../enum/course-copilot.enum';
+import { repairCompetencyIds } from '../util/course-copilot-competency.util';
+import type { CourseBrief } from '../type/course-copilot.type';
 
 /** Per-turn context threaded through tool executions. */
 export interface CourseCopilotToolContext {
@@ -483,9 +484,7 @@ export class CourseCopilotToolsService {
    * code (not left to the conductor, which never called research by itself). Saved on the session;
    * null when the stage needs no reading or nothing relevant was found. Never throws.
    */
-  async stageResearch(
-    context: CourseCopilotToolContext,
-  ): Promise<{
+  async stageResearch(context: CourseCopilotToolContext): Promise<{
     stage: string;
     pack: NonNullable<CoursePilotState['research']>[CoursePilotStageId];
   } | null> {
@@ -1168,6 +1167,16 @@ export class CourseCopilotToolsService {
           }
         : input,
     );
+    // The card carries its stage, so the Stages tab can place it (as the roleplay interview does).
+    for (const frame of outcome.events ?? []) {
+      if (
+        frame.event === 'question' &&
+        frame.data &&
+        typeof frame.data === 'object'
+      ) {
+        (frame.data as Record<string, any>).stage = position.stage.id;
+      }
+    }
     const state = coursePilotState(context.session);
     const questionId = String(outcome.modelResult?.questionId ?? '');
     await this.saveCoursePilotState(context.session, {
@@ -1235,67 +1244,68 @@ export class CourseCopilotToolsService {
     };
   }
 
-  /** Builder's question normalisation: ids minted here, one recommendation at most. */
+  /**
+   * Competency ids in the brief, checked against the shared competencies (a mistyped UUID once
+   * failed course creation at Approve). Repairs in place; returns what to tell the model. A failed
+   * lookup changes nothing: the build's own check still guards course creation.
+   */
+  private async repairBriefCompetencies(brief: CourseBrief): Promise<string[]> {
+    const ids = brief.competencyIds ?? [];
+    const targetIds = (brief.skillTargets ?? [])
+      .map((t) => t.competencyId)
+      .filter((id): id is string => Boolean(id));
+    if (!ids.length && !targetIds.length) return [];
+    let known: { id: string; name: string }[];
+    try {
+      known = await this.library.listCompetencies(undefined, 100);
+    } catch {
+      return [];
+    }
+    if (!known.length) return [];
+    const notes: string[] = [];
+    if (ids.length) {
+      const repair = repairCompetencyIds(ids, brief.competencyNames, known);
+      if (repair.fixed.length || repair.dropped.length) {
+        const names = new Map(known.map((c) => [c.id, c.name]));
+        brief.competencyIds = repair.ids;
+        if (repair.ids.length) {
+          brief.competencyNames = repair.ids.map((id) => names.get(id) ?? id);
+        } else {
+          delete brief.competencyIds;
+          delete brief.competencyNames;
+        }
+        for (const f of repair.fixed) {
+          notes.push(
+            `/competencyIds ${f.from} is not a competency id; corrected to ${f.to} (${f.name}). Copy ids exactly from list_competencies.`,
+          );
+        }
+        for (const id of repair.dropped) {
+          notes.push(
+            `/competencyIds ${id} is not a shared competency, so it was NOT stored. Use ids from list_competencies.`,
+          );
+        }
+      }
+    }
+    for (const target of brief.skillTargets ?? []) {
+      if (!target.competencyId) continue;
+      const repair = repairCompetencyIds(
+        [target.competencyId],
+        [target.skill],
+        known,
+      );
+      if (repair.fixed.length) target.competencyId = repair.ids[0];
+      else if (repair.dropped.length) delete target.competencyId;
+    }
+    return notes;
+  }
+
+  /** Builder's question normalisation (the shared runtime's): ids minted here, one recommendation at most. */
   buildQuestion(
     input: Record<string, any>,
   ): Record<string, any> & { id: string; prompt: string } {
-    const selectKinds = ['singleSelect', 'multiSelect', 'dropdown'];
-    let kind = String(input?.kind ?? 'freeText');
-    if (![...selectKinds, 'freeText'].includes(kind)) kind = 'freeText';
-    const isSelect = selectKinds.includes(kind);
-    const options = isSelect ? this.normaliseOptions(input?.options) : [];
-    return {
-      id: uuidv4(),
-      prompt: String(input?.prompt ?? ''),
-      kind: isSelect && !options.length ? 'freeText' : kind,
-      ...(input?.rationale ? { rationale: String(input.rationale) } : {}),
-      ...(options.length ? { options } : {}),
-      // A select with no escape hatch forces a wrong answer: on by default.
-      allowCustom: isSelect
-        ? input?.allowCustom !== false
-        : Boolean(input?.allowCustom),
-      ...(input?.allowNone ? { allowNone: true } : {}),
-      ...(typeof input?.minSelections === 'number'
-        ? { minSelections: input.minSelections }
-        : {}),
-      ...(typeof input?.maxSelections === 'number'
-        ? { maxSelections: input.maxSelections }
-        : {}),
-    };
-  }
-
-  private normaliseOptions(raw: unknown): CourseCopilotQuestionOption[] {
-    if (!Array.isArray(raw)) return [];
-    const options = raw
-      .map((option) => {
-        if (typeof option === 'string') {
-          const value = option.trim();
-          return value ? { id: value, label: value } : null;
-        }
-        if (option && typeof option === 'object') {
-          const source = option as Record<string, any>;
-          const id = String(source.id ?? source.label ?? '').trim();
-          const label = String(source.label ?? source.id ?? '').trim();
-          if (!id || !label) return null;
-          return {
-            id,
-            label,
-            ...(source.description
-              ? { description: String(source.description) }
-              : {}),
-            ...(source.recommended ? { recommended: true } : {}),
-          };
-        }
-        return null;
-      })
-      .filter(Boolean) as CourseCopilotQuestionOption[];
-    let seen = false;
-    for (const option of options) {
-      if (!option.recommended) continue;
-      if (seen) delete option.recommended;
-      else seen = true;
-    }
-    return options;
+    const question = buildAgentQuestion(input);
+    // Course Copilot kept the prompt as the model wrote it.
+    return { ...question, prompt: String(input?.prompt ?? '') };
   }
 
   // ── Brief ────────────────────────────────────────────────────────────────
@@ -1316,10 +1326,16 @@ export class CourseCopilotToolsService {
       };
     }
     try {
-      const { brief, readiness, ignoredKeys } = this.briefService.applyPatch(
+      const patched = this.briefService.applyPatch(
         context.session.brief ?? {},
         ops,
       );
+      const { brief, ignoredKeys } = patched;
+      const rejectedValues = [
+        ...(patched.rejectedValues ?? []),
+        ...(await this.repairBriefCompetencies(brief)),
+      ];
+      const readiness = this.briefService.readiness(brief);
       await this.sessionRepository.update(
         { id: context.session.id },
         { brief: brief as any },
@@ -1341,6 +1357,7 @@ export class CourseCopilotToolsService {
                 ),
               }
             : {}),
+          ...(rejectedValues?.length ? { rejectedValues } : {}),
         },
         summary: 'Brief updated',
         events: [{ event: 'brief', data: { brief, readiness } }],

@@ -7,6 +7,7 @@ import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import type { BuilderServerMessage, RoadmapItemDetail } from "@types";
 
+import { PlanAgentStatus } from "./PlanPanel";
 import { useSendRoadmapPlanMessageMutation } from "../../../api/roadmapPlanning";
 import { haptic } from "../../../motion";
 import { errorMessage, errorStatus } from "../drafts/draftUtils";
@@ -108,6 +109,7 @@ export const PlanComposer: React.FC<{
           }
         }}
       />
+      <PlanAgentStatus item={item} />
       <div className="flex justify-end">
         <Button
           kind="primary"

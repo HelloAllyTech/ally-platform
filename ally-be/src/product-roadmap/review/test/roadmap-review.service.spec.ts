@@ -9,7 +9,12 @@ import {
   RoadmapNotificationKind,
 } from 'src/product-planning/enum/product-planning.enum';
 import { RoadmapReviewService } from '../roadmap-review.service';
+import {
+  HeldDecisionNotice,
+  RoadmapHeldNoticeService,
+} from '../roadmap-held-notice.service';
 import { REVIEW_NOTICE_DELAY_MS } from '../roadmap-review.util';
+import { PLAN_TAKEN_OVER } from '../../item/roadmap-item-read.service';
 
 const OWNER = 1;
 const BUILDER = 2;
@@ -23,6 +28,10 @@ function build(
     lead?: number | null;
     /** The idea has no plan session yet (filed outside the guided interview). */
     noSession?: boolean;
+    /** The latest decline event's detail, as `declinedFrom` reads it. */
+    declined?: Record<string, unknown> | null;
+    /** A Builder run in flight on the idea's session. */
+    runInFlight?: boolean;
   } = {},
 ) {
   const roles = opts.roles ?? { [OWNER]: 'owner', [BUILDER]: 'builder' };
@@ -64,6 +73,8 @@ function build(
           return [{ description: 'Tell me why I am blocked.\nMore.' }];
         if (sql.startsWith('SELECT "reviewState"'))
           return [{ reviewState: db.state }];
+        if (sql.includes('FROM "plan_events"'))
+          return opts.declined ? [{ detail: opts.declined }] : [];
         return [];
       }),
       transaction: jest.fn(async (fn: any) => fn(manager)),
@@ -111,6 +122,7 @@ function build(
     broadcast: { emit: jest.fn() },
     builderSessions: {
       createSession: jest.fn(async () => ({ id: 'new-session' })),
+      stopActiveRun: jest.fn(async () => !!opts.runInFlight),
     },
     ideaNotices: {
       planningStarted: jest.fn(async () => undefined),
@@ -124,6 +136,33 @@ function build(
       ),
     },
     planHandoff: { attachAtStart: jest.fn(async () => true) },
+    // The durable held-notice store (US-42), its sweep stood in for by a test timer: the real
+    // service's delivery runs once the delay passes, unless the row was cancelled.
+    heldNotices: {} as Record<string, jest.Mock>,
+  };
+  const real = new RoadmapHeldNoticeService(
+    deps.dataSource as never,
+    deps.inbox as never,
+  );
+  const rows = new Map<string, NodeJS.Timeout>();
+  const cancel = (ids: string[]) =>
+    ids.forEach((id) => {
+      clearTimeout(rows.get(id));
+      rows.delete(id);
+    });
+  deps.heldNotices = {
+    hold: jest.fn(async (notice: HeldDecisionNotice) => {
+      cancel([notice.itemId]);
+      rows.set(
+        notice.itemId,
+        setTimeout(() => {
+          rows.delete(notice.itemId);
+          void real.deliver(notice);
+        }, REVIEW_NOTICE_DELAY_MS),
+      );
+      return true;
+    }),
+    cancel: jest.fn(async (ids: string[]) => cancel(ids)),
   };
   const service = new RoadmapReviewService(
     ...(Object.values(deps) as unknown as ConstructorParameters<
@@ -144,7 +183,7 @@ describe('RoadmapReviewService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('decline needs a one-line reason, kept out of the event and given to the inbox as author-only', async () => {
+  it('decline needs a one-line reason, kept out of the event, and its notice shares it with watchers', async () => {
     const { service, deps, db } = build();
     db.state = 'declined';
     await expect(
@@ -159,8 +198,15 @@ describe('RoadmapReviewService', () => {
     expect(deps.events.record).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: PlanEventKind.REVIEWED,
-        detail: { decision: 'decline' },
+        opportunityId: 'id-OPP-0001',
+        detail: {
+          decision: 'decline',
+          restore: { reviewState: 'pending', leadUserId: null },
+        },
       }),
+    );
+    expect(JSON.stringify(deps.events.record.mock.calls)).not.toContain(
+      'Overlaps OPP-0212',
     );
     // Held while the undo window is open.
     expect(deps.inbox.deliver).not.toHaveBeenCalled();
@@ -171,6 +217,8 @@ describe('RoadmapReviewService', () => {
         payload: expect.objectContaining({
           reason: 'Overlaps OPP-0212; add your case there',
         }),
+        // Watchers receive the reason too (owner decision 2026-11-28).
+        sharedKeys: ['reason'],
       }),
     );
   });
@@ -259,6 +307,227 @@ describe('RoadmapReviewService', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  describe('declining stops work and tells the builder (US-18)', () => {
+    it('takes the builder off, stops the run, and tells the builder why, apart from everyone else', async () => {
+      const { service, deps, txQueries, db } = build({
+        stage: 'building',
+        lead: BUILDER,
+        runInFlight: true,
+        can: { review: false },
+      });
+      db.state = 'declined';
+      await service.review(OWNER, {
+        code: 'OPP-0001',
+        decision: 'decline',
+        reason: 'Folded into the re-entry work.',
+      });
+      // The builder comes off in the same transaction as the decline, and is recorded.
+      expect(
+        txQueries.some(
+          ([sql, p]) =>
+            sql.includes('UPDATE "builder_sessions"') && p[1] === null,
+        ),
+      ).toBe(true);
+      expect(deps.builderSessions.stopActiveRun).toHaveBeenCalledWith(
+        's-OPP-0001',
+        OWNER,
+      );
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: {
+            decision: 'decline',
+            restore: { reviewState: 'pending', leadUserId: BUILDER },
+            runStopped: true,
+          },
+        }),
+      );
+      // A builder taken off is not a new assignment.
+      expect(deps.events.record).not.toHaveBeenCalledWith(
+        expect.objectContaining({ kind: PlanEventKind.LEAD_ASSIGNED }),
+      );
+      await jest.advanceTimersByTimeAsync(REVIEW_NOTICE_DELAY_MS);
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.DECLINED,
+          payload: expect.objectContaining({ workStopped: true }),
+          excludeRecipientIds: [BUILDER],
+        }),
+      );
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.DECLINED,
+          directRecipientIds: [BUILDER],
+          onlyDirect: true,
+          payload: {
+            code: 'OPP-0001',
+            workStopped: true,
+            // The builder's own copy waits in their Needs you (US-40).
+            toBuilder: true,
+            runStopped: true,
+            stopReason: 'Folded into the re-entry work.',
+          },
+        }),
+      );
+    });
+
+    it('never fails the decline when the run will not stop', async () => {
+      const { service, deps } = build({ stage: 'building', lead: BUILDER });
+      deps.builderSessions.stopActiveRun.mockRejectedValue(
+        new Error('GH down'),
+      );
+      await expect(
+        service.review(OWNER, {
+          code: 'OPP-0001',
+          decision: 'decline',
+          reason: 'Not now.',
+        }),
+      ).resolves.toBeDefined();
+    });
+
+    it('sends one plain notice when nobody was building it', async () => {
+      const { service, deps, db } = build();
+      db.state = 'declined';
+      await service.review(OWNER, {
+        code: 'OPP-0001',
+        decision: 'decline',
+        reason: 'Not now.',
+      });
+      await jest.advanceTimersByTimeAsync(REVIEW_NOTICE_DELAY_MS);
+      expect(deps.inbox.deliver).toHaveBeenCalledTimes(1);
+      expect(deps.inbox.deliver.mock.calls[0][0].payload).not.toHaveProperty(
+        'workStopped',
+      );
+    });
+  });
+
+  describe('reopen puts back what the decline replaced (US-15)', () => {
+    it('restores the review state and the builder from the decline event', async () => {
+      const { service, txQueries, deps } = build({
+        stage: 'declined',
+        can: { reopen: true },
+        declined: {
+          decision: 'decline',
+          restore: { reviewState: 'accepted', leadUserId: BUILDER },
+        },
+      });
+      await service.review(OWNER, { code: 'OPP-0001', decision: 'reopen' });
+      expect(
+        txQueries.some(
+          ([sql, p]) =>
+            sql.includes('UPDATE "roadmap_opportunities"') &&
+            p[1] === 'accepted',
+        ),
+      ).toBe(true);
+      expect(
+        txQueries.some(
+          ([sql, p]) =>
+            sql.includes('UPDATE "builder_sessions"') && p[1] === BUILDER,
+        ),
+      ).toBe(true);
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: PlanEventKind.REVIEWED,
+          detail: { decision: 'reopen', to: 'accepted' },
+        }),
+      );
+    });
+
+    it('does not put back a builder who lost the Builder role', async () => {
+      const { service, txQueries } = build({
+        roles: { [OWNER]: 'owner', [BUILDER]: 'idea' },
+        stage: 'declined',
+        can: { reopen: true },
+        declined: {
+          decision: 'decline',
+          restore: { reviewState: 'accepted', leadUserId: BUILDER },
+        },
+      });
+      await service.review(OWNER, { code: 'OPP-0001', decision: 'reopen' });
+      expect(
+        txQueries.some(([sql]) => sql.includes('UPDATE "builder_sessions"')),
+      ).toBe(false);
+    });
+
+    it('reopens an older decline, with nothing recorded, to awaiting review', async () => {
+      const { service, txQueries } = build({
+        stage: 'declined',
+        can: { reopen: true },
+      });
+      await service.review(OWNER, { code: 'OPP-0001', decision: 'reopen' });
+      expect(
+        txQueries.some(
+          ([sql, p]) =>
+            sql.includes('UPDATE "roadmap_opportunities"') &&
+            p[1] === 'pending',
+        ),
+      ).toBe(true);
+    });
+
+    it('is refused without the reopen capability', async () => {
+      const { service } = build({ stage: 'declined', can: { reopen: false } });
+      await expect(
+        service.review(OWNER, { code: 'OPP-0001', decision: 'reopen' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+  });
+
+  it('undoes a decline of an idea that was being planned (US-15)', async () => {
+    const { service, manager } = build({ stage: 'planning', lead: BUILDER });
+    const { undoToken } = await service.review(OWNER, {
+      code: 'OPP-0001',
+      decision: 'decline',
+      reason: 'Wrong click.',
+    });
+    manager.query.mockImplementation(
+      async (sql: string, params: any[]): Promise<any> => {
+        if (sql.includes('SELECT "reviewState"'))
+          return [{ reviewState: 'declined' }];
+        if (sql.includes('SELECT "leadUserId"'))
+          return [{ leadUserId: null, planningStarted: 'true' }];
+        if (sql.includes('RETURNING id')) return [[{ id: params[0] }], 1];
+        return [];
+      },
+    );
+    await expect(service.undo(OWNER, undoToken)).resolves.toBeDefined();
+    // The builder the decline took off comes back.
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('UPDATE "builder_sessions"'),
+      ['s-OPP-0001', BUILDER, OWNER],
+    );
+  });
+
+  describe('decision history on an idea with no session (US-19)', () => {
+    it('stores the decision and its undo against the idea', async () => {
+      const { service, deps, manager } = build({ noSession: true });
+      const { undoToken } = await service.review(OWNER, {
+        code: 'OPP-0001',
+        decision: 'decline',
+        reason: 'Not now.',
+      });
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: null,
+          opportunityId: 'id-OPP-0001',
+          kind: PlanEventKind.REVIEWED,
+        }),
+      );
+      manager.query.mockImplementation(async (sql: string) =>
+        sql.includes('SELECT "reviewState"')
+          ? [{ reviewState: 'declined' }]
+          : [],
+      );
+      await service.undo(OWNER, undoToken);
+      expect(deps.events.record).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          sessionId: null,
+          opportunityId: 'id-OPP-0001',
+          detail: { decision: 'undo', to: 'pending' },
+        }),
+      );
+      expect(deps.builderSessions.stopActiveRun).not.toHaveBeenCalled();
+    });
+  });
+
   describe('picking a lead on an idea with no plan session', () => {
     it('creates the session, links it to the idea and assigns the lead', async () => {
       const { service, deps } = build({ noSession: true, stage: 'accepted' });
@@ -284,6 +553,29 @@ describe('RoadmapReviewService', () => {
       );
       expect(deps.events.record).toHaveBeenCalledWith(
         expect.objectContaining({ kind: PlanEventKind.LEAD_ASSIGNED }),
+      );
+      // A person wrote it: the plan's author is them.
+      expect(deps.store.patchPlan).toHaveBeenCalledWith(
+        'new-session',
+        expect.objectContaining({ authorUserId: AUTHOR }),
+      );
+    });
+
+    it('a PM Agent idea gets a plan with no human author, not the accepting admin', async () => {
+      const { service, deps } = build({ noSession: true, stage: 'accepted' });
+      const base = deps.dataSource.query.getMockImplementation()!;
+      deps.dataSource.query.mockImplementation(async (sql: string) =>
+        sql.includes('SELECT description')
+          ? [{ description: 'From the agent.', source: 'pm_agent' }]
+          : base(sql),
+      );
+      await service.lead(OWNER, 'OPP-0001', {
+        action: 'assign',
+        leadUserId: BUILDER,
+      });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith(
+        'new-session',
+        expect.objectContaining({ authorUserId: null }),
       );
     });
 
@@ -440,6 +732,164 @@ describe('RoadmapReviewService', () => {
     );
   });
 
+  describe('changing and removing the builder (US-29)', () => {
+    const OTHER = 9;
+    const roles = {
+      [OWNER]: 'owner',
+      [BUILDER]: 'builder',
+      [OTHER]: 'builder',
+    };
+
+    it('a new builder starts clean: mode and brief cleared, the old run stopped, the old builder told', async () => {
+      const { service, deps } = build({
+        roles,
+        lead: BUILDER,
+        stage: 'building',
+        runInFlight: true,
+      });
+      await service.lead(OWNER, 'OPP-0001', {
+        action: 'assign',
+        leadUserId: OTHER,
+      });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith('s-OPP-0001', {
+        buildMode: null,
+        externalBuild: null,
+      });
+      expect(deps.builderSessions.stopActiveRun).toHaveBeenCalledWith(
+        's-OPP-0001',
+        OWNER,
+      );
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.LEAD_ASSIGNED,
+          directRecipientIds: [BUILDER],
+          onlyDirect: true,
+          payload: expect.objectContaining({
+            removedUserId: BUILDER,
+            leadUserId: OTHER,
+            runStopped: true,
+          }),
+        }),
+      );
+    });
+
+    it('a first builder clears nothing and tells nobody it was replaced', async () => {
+      const { service, deps } = build({ roles, lead: null, stage: 'planning' });
+      await service.lead(OWNER, 'OPP-0001', {
+        action: 'assign',
+        leadUserId: OTHER,
+      });
+      expect(deps.builderSessions.stopActiveRun).not.toHaveBeenCalled();
+      expect(deps.inbox.deliver).not.toHaveBeenCalledWith(
+        expect.objectContaining({ onlyDirect: true }),
+      );
+    });
+
+    it('an Owner removes the builder any time before Released, and the builder is told', async () => {
+      const { service, deps } = build({
+        roles,
+        lead: BUILDER,
+        stage: 'building',
+        can: { unassignLead: true },
+      });
+      await service.lead(OWNER, 'OPP-0001', { action: 'handBack' });
+      expect(deps.store.update).toHaveBeenCalledWith('s-OPP-0001', {
+        leadUserId: null,
+        updatedBy: OWNER,
+      });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith('s-OPP-0001', {
+        buildMode: null,
+        externalBuild: null,
+      });
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: PlanEventKind.LEAD_ASSIGNED,
+          detail: { from: BUILDER, to: null },
+        }),
+      );
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          directRecipientIds: [BUILDER],
+          onlyDirect: true,
+          payload: expect.objectContaining({ removedUserId: BUILDER }),
+        }),
+      );
+      // Not a hand-back: the Owners are not asked to find someone.
+      expect(deps.inbox.deliver).not.toHaveBeenCalledWith(
+        expect.objectContaining({ kind: RoadmapNotificationKind.HANDED_BACK }),
+      );
+    });
+
+    it('a builder handing back also leaves no build mode behind', async () => {
+      const { service, deps } = build({
+        roles,
+        lead: BUILDER,
+        stage: 'building',
+      });
+      await service.lead(BUILDER, 'OPP-0001', { action: 'handBack' });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith('s-OPP-0001', {
+        buildMode: null,
+        externalBuild: null,
+      });
+      expect(deps.inbox.deliver).not.toHaveBeenCalledWith(
+        expect.objectContaining({ directRecipientIds: [BUILDER] }),
+      );
+    });
+  });
+
+  describe('review notices are held durably through the undo window (S2-13)', () => {
+    const withHeld = () => {
+      const built = build({
+        stage: 'declined',
+        can: { reopen: true },
+        declined: {
+          decision: 'decline',
+          restore: { reviewState: 'accepted', leadUserId: null },
+        },
+      });
+      const held = {
+        hold: jest.fn(async () => true),
+        cancel: jest.fn(async () => undefined),
+        deliver: jest.fn(async () => undefined),
+      };
+      (built.service as any).heldNotices = held;
+      return { ...built, held };
+    };
+
+    it('a reopen is told, as a held notice marked reopened', async () => {
+      const { service, held, deps } = withHeld();
+      await service.review(OWNER, { code: 'OPP-0001', decision: 'reopen' });
+      expect(held.hold).toHaveBeenCalledWith(
+        expect.objectContaining({
+          itemId: 'id-OPP-0001',
+          kind: RoadmapNotificationKind.ACCEPTED,
+          expectState: 'accepted',
+          reopened: true,
+        }),
+      );
+      // Nothing goes out straight away, and no in-process timer holds it.
+      await jest.advanceTimersByTimeAsync(REVIEW_NOTICE_DELAY_MS * 2);
+      expect(deps.inbox.deliver).not.toHaveBeenCalled();
+    });
+
+    it('an undo cancels the held row', async () => {
+      const { service, held, manager } = withHeld();
+      const { undoToken } = await service.review(OWNER, {
+        code: 'OPP-0001',
+        decision: 'reopen',
+      });
+      manager.query.mockImplementation(async (sql: string) => {
+        if (sql.includes('SELECT "reviewState"'))
+          return [{ reviewState: 'accepted' }];
+        if (sql.includes('SELECT "leadUserId"')) return [{ leadUserId: null }];
+        return [];
+      });
+      held.cancel.mockClear();
+      await service.undo(OWNER, undoToken);
+      expect(held.cancel).toHaveBeenCalledWith(['id-OPP-0001']);
+    });
+  });
+
   it('suggests the lead with free slots and history, deterministically', async () => {
     const { service, deps } = build();
     deps.dataSource.query.mockImplementation(async (sql: string) => {
@@ -531,8 +981,55 @@ describe('RoadmapReviewService', () => {
       leadUserId: null,
       plan: { planningStarted: true },
     }));
-    await service.startPlanning(OWNER, 'OPP-0001');
+    // US-13: never a silent success when nothing changed.
+    await expect(
+      service.startPlanning(OWNER, 'OPP-0001'),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'planning_already_started' }),
+    });
     expect(deps.planTurns.queueOpeningTurn).not.toHaveBeenCalled();
+    expect(deps.store.patchPlan).not.toHaveBeenCalled();
+  });
+
+  describe('an idea whose author started planning while it awaited review (US-13)', () => {
+    const stranded = () => {
+      const built = build({ stage: 'submitted', can: { startPlanning: true } });
+      built.deps.store.find.mockImplementation(async (id: string) => ({
+        id,
+        leadUserId: null,
+        plan: { planningStarted: true, planClaim: { userId: AUTHOR } },
+      }));
+      return built;
+    };
+
+    it("the Owner's Start planning accepts it, keeps the author's interview and queues no turn", async () => {
+      const { service, deps } = stranded();
+      await service.startPlanning(OWNER, 'OPP-0001');
+      expect(deps.dataSource.query).toHaveBeenCalledWith(
+        expect.stringContaining(`"reviewState" = 'accepted'`),
+        ['id-OPP-0001', OWNER],
+      );
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: PlanEventKind.REVIEWED,
+          detail: { decision: 'accept', via: 'start_planning' },
+        }),
+      );
+      expect(deps.store.patchPlan).not.toHaveBeenCalled();
+      expect(deps.planTurns.queueOpeningTurn).not.toHaveBeenCalled();
+      expect(deps.ideaNotices.planningStarted).toHaveBeenCalledWith(
+        expect.objectContaining({ acceptedNow: true }),
+      );
+    });
+
+    it('loses cleanly to another Owner who accepted it a moment ago', async () => {
+      const { service, deps } = stranded();
+      deps.dataSource.query.mockImplementation(async () => []);
+      await expect(service.startPlanning(OWNER, 'OPP-0001')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(deps.events.record).not.toHaveBeenCalled();
+    });
   });
 
   it('Close plan with open blockers stores the reason and the blockers', async () => {
@@ -639,6 +1136,72 @@ describe('RoadmapReviewService', () => {
       code: 'OPP-0001',
       sessionId: 's-OPP-0001',
       acceptedNow: true,
+    });
+  });
+
+  describe('an Owner takes over an idle plan (US-27)', () => {
+    it('moves the claim to the Owner and records it with who held it', async () => {
+      const { service, deps } = build({
+        stage: 'planning',
+        can: { takeOverPlanning: true },
+      });
+      (deps.reader.detail as jest.Mock).mockResolvedValueOnce({
+        code: 'OPP-0001',
+        shownStage: 'planning',
+        can: { takeOverPlanning: true },
+        planHolder: { id: AUTHOR, name: 'Asha', as: 'author' },
+      });
+      await service.takeOverPlanning(OWNER, 'OPP-0001');
+      expect(deps.dataSource.query).toHaveBeenCalledWith(
+        expect.stringContaining(`'planClaim'`),
+        ['s-OPP-0001', expect.stringContaining('"as":"owner"'), OWNER],
+      );
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: PlanEventKind.PLAN_CLAIMED,
+          actorUserId: OWNER,
+          detail: { as: 'owner', takeover: true, from: AUTHOR },
+        }),
+      );
+      // US-42: the former holder is told, directly, and it reaches their Needs you.
+      expect(deps.inbox.deliver).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: RoadmapNotificationKind.ACTIVITY,
+          itemId: 'id-OPP-0001',
+          directRecipientIds: [AUTHOR],
+          onlyDirect: true,
+          payload: expect.objectContaining({
+            sourceKind: PLAN_TAKEN_OVER,
+            byUserId: OWNER,
+          }),
+        }),
+      );
+    });
+
+    it('tells nobody when the Owner already held it', async () => {
+      const { service, deps } = build({
+        stage: 'planning',
+        can: { takeOverPlanning: true },
+      });
+      (deps.reader.detail as jest.Mock).mockResolvedValueOnce({
+        code: 'OPP-0001',
+        shownStage: 'planning',
+        can: { takeOverPlanning: true },
+        planHolder: null,
+      });
+      await service.takeOverPlanning(OWNER, 'OPP-0001');
+      expect(deps.inbox.deliver).not.toHaveBeenCalled();
+    });
+
+    it('refuses anyone the capability does not allow', async () => {
+      const { service, deps } = build({
+        stage: 'planning',
+        can: { takeOverPlanning: false },
+      });
+      await expect(
+        service.takeOverPlanning(AUTHOR, 'OPP-0001'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(deps.events.record).not.toHaveBeenCalled();
     });
   });
 

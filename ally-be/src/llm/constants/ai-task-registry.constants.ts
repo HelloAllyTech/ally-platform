@@ -1678,7 +1678,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.EMBEDDING_SEARCH,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'An assistant searches its knowledge while answering (search_knowledge)',
+      'An assistant searches its knowledge while answering (search_knowledge), or the before-and-after check of a ' +
+      'knowledge book "Reorganise" searches up to 40 questions against the live and the staged sets (P9)',
     detail:
       'The query embedded for one knowledge search inside an agent run. Recorded so Ally admin ' +
       '→ Costs can bill it to the assistant (CR1); the same call as corpus-embedding, counted ' +
@@ -1689,10 +1690,28 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     configuredBy: 'OpenAIEmbeddingConstants.MODEL',
   },
   {
+    id: 'knowledge-book-search-embedding',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "An Author searches an assistant's knowledge book by meaning (assistant book P2, K7), or tries a question in its retrieval tester (P8, K8)",
+    detail:
+      'The query embedded once for a meaning search over the assistant’s own documents ' +
+      '(ally-ai `/knowledge-chunks/search`). Recorded as indexing usage on the assistant, the ' +
+      'same as its other knowledge spend; skipped (exact words only, or "paused") when the ' +
+      'owner has no credits. The tester calls no model beyond this: it ranks the hits and ' +
+      'applies the assistant’s own decline threshold in code.',
+    kind: AiTaskKind.EMBEDDING,
+    provider: 'openai',
+    defaultModel: 'text-embedding-3-small',
+    configuredBy: 'OpenAIEmbeddingConstants.MODEL',
+  },
+  {
     id: 'knowledge-index-embedding',
     task: LlmTask.EMBEDDING_INDEX,
     runtime: LlmRuntime.ALLY_AI,
-    trigger: "An assistant's document is indexed or re-indexed",
+    trigger:
+      'An assistant\'s document is indexed or re-indexed, including a knowledge book "Reorganise" re-embedding every passage under its new chapter title (P9)',
     detail:
       'The passages of one indexing batch. Recorded per batch so the creator is billed for ' +
       're-indexing (CR1).',
@@ -2230,8 +2249,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
         'Scheduled daily at the PM Agent’s run hour (or Run now) while it is enabled, has budget ' +
         'and has free queue slots',
       detail:
-        `PM Agent ${lane} lane: a read-only tool loop over ${reads}, at most 6 passes of ` +
-        '12,000 output tokens, ending in one submit_candidates call of at most 2 candidates (one repair retry). ' +
+        `PM Agent ${lane} lane: a read-only tool loop over ${reads}, at most 10 passes of ` +
+        '12,000 output tokens (16,000 on the final submit pass), ending in one submit_candidates call of ' +
+        'at most 2 candidates (one repair retry). ' +
         'Mandate, strategy page, product map, the roadmap filing checklist and a digest of what ' +
         'the roadmap already holds ride in a cached system block. It proposes; an accepted card ' +
         'is filed to the roadmap, never built.',
@@ -2248,12 +2268,16 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'A PM Agent run has candidate cards that passed the deterministic and dedupe gates',
+      'A PM Agent run has candidate cards that passed the deterministic and dedupe gates; also, ' +
+      'at filing, one card whose stored readiness grading no longer matches the roadmap checklist ' +
+      '(Accept or Retry re-grades it)',
     detail:
       'One call per run reviews up to 12 candidates against a written rubric and grades each ' +
       "recommendation's roadmap entry against the roadmap's readiness checklist (submit_verdicts, " +
-      '3,000 output tokens). Fail-closed: if it cannot run, or any readiness item is not met, the ' +
-      'card does not reach the feed. Its ' +
+      '12,000 output tokens). Fail-closed: if it cannot run, or any readiness item is not met, the ' +
+      'card does not reach the feed. The filing-time re-grade is a separate, single-card call on ' +
+      'this same model (submit_readiness, at most $0.25), counted in the PM Agent monthly spend; ' +
+      'the roadmap duplicate check at filing is a Roadmap call and is not. Its ' +
       'share of the run budget is held back from the lanes. Pick a different model family ' +
       'from the lanes in Skills Store to reduce correlated blind spots.',
     kind: AiTaskKind.COMPLETION,
@@ -2515,11 +2539,12 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'A roadmap plan runs a review-board check (on its own the first time the PRD reads ready, or when the planner asks), reviews an outcome, or the weekly signal scout runs',
+      'A roadmap plan runs a review-board check (on its own the first time the PRD reads ready, or when the planner asks), reviews an outcome (a daily sweep re-asks a due analytics measure, or the builder or an Owner records a manual observation on the idea page), or the weekly signal scout runs',
     detail:
       'The planning_* prompts: the safety, privacy and AI-quality reviewers (cold, from the PRD and ' +
-      'design only), the outcome reviewer (scheduled after release) and the weekly signal scout ' +
-      '(both only while the first plan flow is switched on). The launch and research planners ' +
+      'design only), the outcome reviewer (planning_outcome_review: the daily plan-outcome-sweep ' +
+      'while the Roadmap is on, one call per due review date, and POST /v1/roadmap/items/:code/outcome ' +
+      'for a manual measure) and the weekly signal scout (unscheduled while it has no reader). The launch and research planners ' +
       "went with that flow's routes. Every call is priced into the plan's " +
       'spend ledger (plan_spend_entries). Nothing they write leaves Ally without a person ' +
       'publishing it.',
@@ -2736,18 +2761,45 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      "An assistant's uploaded file or crawled page is read for indexing (assistants stage 5)",
+      "An assistant's uploaded file or crawled page is read for indexing (assistants stage 5), or any source is chaptered into a knowledge book (assistant book P2)",
     detail:
       'One call per read of a document whose text is new or changed: lists names of private individuals in the first ' +
       '12,000 characters, after a free regex pass for phones, emails and ID numbers. Any finding holds the document at ' +
       "`needs_review` until the owner approves or excludes it; nothing is indexed meanwhile. Not run for the builder's own " +
       'typed text (Owner notes, learned facts, pasted text with no source address), Ally template knowledge, approved ' +
       'unchanged text, or with ASSISTANT_KNOWLEDGE_PII_REVIEW_ENABLED=false. A failed call is logged ' +
-      'and the regex result alone decides. KnowledgeReviewService.',
+      'and the regex result alone decides. Assistant book (P2): also run once per chaptered document, typed text ' +
+      'included, to mask names before the chaptering model and to refuse a title carrying one. KnowledgeReviewService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
     defaultModel: 'gpt-4o-mini',
     configuredBy: 'LLM_FAST_MODEL (tier default)',
+  },
+  {
+    id: 'knowledge-book-chaptering',
+    task: LlmTask.KNOWLEDGE_BOOK_CHAPTERING,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A source is read into an assistant that has the knowledge book on (assistant book P2: upload, crawl, paste or re-sync), ' +
+      "or Ally staff run the one-off book migration on an existing assistant (P7, v1/support/knowledge-book-migration/run), at Ally's cost, " +
+      'or an Author or Editor presses "Reorganise" on the knowledge book (P9, POST v1/chatbots/:id/book/regroup), live assistants included',
+    detail:
+      'One call per document (per 40 passages on long ones, a retry when over 10% of passages are left out): names ' +
+      "and describes chapters in the document's language, reusing the book's existing chapter map. Input is masked " +
+      '(regex patterns plus the names scan) and passages are cut to 500 characters. Code assigns every passage, merges ' +
+      'small chapters and refuses titles carrying personal data. Not run without the per-assistant knowledge_book ' +
+      "flag, except by the P7 migration, which chapters an assistant's own indexed documents (never held, shared or " +
+      'hand-typed ones) before switching the flag on, as Ally-paid usage (template_index, no creator or payer). ' +
+      'A failed call files the document under one chapter. P9 "Reorganise" re-chapters every own, indexed source into a NEW ' +
+      'staged map (the staged map, not the live one, is offered for reuse), charged to the author as indexing usage through ' +
+      'the credits gate (it waits at $0); template documents stay Ally-paid. KbChapteringService; KbBookMigrationService; ' +
+      'KbBookRegroupService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'knowledge_book_chaptering_system',
   },
   {
     id: 'knowledge-conflict-judge',
@@ -2780,7 +2832,7 @@ const BUILDER_TASKS: AiTaskEntry[] = [
     task: LlmTask.BUILDER_INTERVIEW,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      'An admin talks to Builder about what to build, or an Owner starts planning an idea or writes to its planning agent',
+      'An admin talks to Builder about what to build, or an Owner starts planning an idea or writes to its planning agent, or someone answers the agent on an idea (the holder, or once every open question is answered)',
     detail:
       'PRD interview, tool loop capped at 16 round-trips. With builder_settings.validatedTurns ' +
       '(default on) a turn ends only through ask_admin / finish_turn, checked before it is shown: ' +
@@ -2797,7 +2849,11 @@ const BUILDER_TASKS: AiTaskEntry[] = [
       'Conflicting answers are withheld until the settler chooses. ' +
       'Start planning queues the opening turn in the background, and the planner (an Owner or ' +
       "the assigned builder) starts a turn from the idea page's composer (PlanTurnService): one " +
-      'turn per press, the same call. A plan turn also reads what its Close plan gate still lists ' +
+      'turn per press, the same call. An answer to the agent starts a turn too when the interview holder answers or ' +
+      "every question of the agent's latest turn has an answer (US-26, BuilderPlanConversationService). " +
+      "An idea planned in an older Builder interview (kind 'build') runs as that idea's plan (US-21). " +
+      'A turn refused or failed before it ran writes a system note into the transcript, kept out of the model history (US-24). ' +
+      'A plan turn also reads what its Close plan gate still lists ' +
       '(design, success measure, checks, conflicts), may set the success measure with ' +
       'set_success_measure (no model call), and a "ready" claim is sent back while that gate is open. ' +
       "A plan session's hand-off opens with a dated block of the idea as it stands at Start planning (votes, " +
@@ -3352,6 +3408,23 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5-mini',
     configuredBy: 'LLM_REASONING_MODEL',
     promptOverride: 'course_copilot_blueprint_critic',
+  },
+  {
+    id: 'course-copilot-course-analyst',
+    task: LlmTask.COURSE_COPILOT_COURSE_ANALYST,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A trainer asks Course Copilot how a course is going (analyse_course, Improve stage)',
+    detail:
+      'One call per analysis, only with at least 5 enrolled learners and at least one signal ' +
+      'code raised. Sees group numbers only (completion, drop-off, attempts, first-try right ' +
+      'rate per quiz question), never a learner. At most 6 suggestions. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'course_copilot_course_analyst',
   },
   {
     id: 'course-copilot-answer-key-check',
@@ -4026,6 +4099,118 @@ const CONTEXT_LIBRARY_TASKS: AiTaskEntry[] = [
   },
 ];
 
+/* ────────────────────────────────────────────────────────────────────────────
+ * The assistant copilot — ally-be src/assistant-copilot (assistant book plan P4).
+ *
+ * One saved copilot per assistant, shared by its Authors and Editors. Every call
+ * is metered by the copilot itself: one usage_events row per model pass (kind
+ * change_by_chat, owner channel, the assistant's creator pays), because direct
+ * ally-be agent calls never reached the credits ledger. Dark behind
+ * ASSISTANT_COPILOT_ENABLED and validated_agent_turns.assistantCopilot.
+ * ──────────────────────────────────────────────────────────────────────────── */
+const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
+  {
+    id: 'assistant-copilot-turn',
+    task: LlmTask.ASSISTANT_COPILOT_TURN,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger: "An Author or Editor sends a message to their assistant's copilot",
+    detail:
+      'Streamed turn on the shared validated runner (src/llm-agent/runtime), capped at 8 tool ' +
+      'round-trips; a reply that breaks the voice checks (over ~420 characters, an open ' +
+      '"anything else?", a claim to have gone live) or claims a change nothing made goes back ' +
+      'once, so a turn can take a pass or two more. Tools read every setting (config ' +
+      'registry), list and read masked knowledge, change settings through their own services ' +
+      '(confirm cards for safety, access and the like), keep decision notes, offer a Try-it ' +
+      'question and open go-live steps. With the knowledge book on (assistant book P8, K10) it ' +
+      'also lists chapters, adds a passage and moves one to another chapter (live at once, ' +
+      'with Undo), and proposes new words, deletes and source archiving as confirm cards; ' +
+      'those writes call no model here, but each passage it adds or moves is embedded again ' +
+      '(the indexing row, charged to the assistant). Its Researcher and catch-up calls are ' +
+      'their own rows. ' +
+      'Refused before any call when the owner-run or credits gate says no.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'resolved',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
+    promptOverride: 'assistant_copilot_system',
+    // Drives AgentLlmProviderFactory directly, like Course Copilot.
+    configPath: 'assistantCopilot.model',
+  },
+  {
+    id: 'assistant-copilot-researcher',
+    task: LlmTask.ASSISTANT_COPILOT_RESEARCHER,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The copilot looks up what an assistant's knowledge says (research_knowledge)",
+    detail:
+      "Reads up to 12 matching passages (Postgres full-text over the assistant's own chunks, " +
+      'personal details masked first, sources held for review left out) and answers in two to ' +
+      'four sentences with the passage ids, so the copilot never reads long text itself.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_researcher',
+  },
+  {
+    id: 'assistant-copilot-summary',
+    task: LlmTask.ASSISTANT_COPILOT_SUMMARY,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger: "An assistant's copilot thread grows long",
+    detail:
+      'Summarises the oldest turns once the thread passes 40 messages (keeping the latest 16), ' +
+      'keyed by the last summarised seq so it runs once per boundary. A failure replays in full.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_history_summary',
+  },
+  {
+    id: 'assistant-copilot-catch-up',
+    task: LlmTask.ASSISTANT_COPILOT_CATCH_UP,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A teammate asks the copilot to catch them up, or opens it for the first time',
+    detail:
+      'Up to eight lines from decision notes, the change history and the go-live to-do list ' +
+      '(never the thread or document text), JSON mode. Stored on the thread and rebuilt only ' +
+      'when its inputs changed, so repeat opens cost nothing.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'assistant_copilot_catch_up',
+  },
+  {
+    id: 'assistant-copilot-interview-turn',
+    task: LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "An Author or Editor answers a question in a new assistant's first-time interview (book plan P5), or resumes it",
+    detail:
+      'The copilot turn (same runner, tools and model as assistant-copilot-turn) while an interview ' +
+      'runs on the assistant: the system prompt gains the assistant_copilot_interview prompt and ' +
+      'every turn carries an <interview> block built in code from the saved settings (stage, next ' +
+      'topic, what is known; list in src/assistant-copilot/config/interview.config.ts). Questions ' +
+      'are checked in code before they reach the author (no repeat of an answered essential, ' +
+      'essentials first, a per-stage question limit). The first question of a scratch interview ' +
+      "is written by code, with no model call. The first-win questions (B10) reuse ally-ai's " +
+      'checkup question writer, its own row. Metered like any copilot turn.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'resolved',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'ASSISTANT_COPILOT_MODEL / ASSISTANT_COPILOT_PROVIDER (default: Course Copilot model)',
+    promptOverride: 'assistant_copilot_system',
+    configPath: 'assistantCopilot.model',
+  },
+];
+
 export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...AI_LEARN_TASKS,
   ...ALLY_AI_TASKS,
@@ -4033,6 +4218,7 @@ export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...BUILDER_TASKS,
   ...BUG_HUNTER_TASKS,
   ...COURSE_COPILOT_TASKS,
+  ...ASSISTANT_COPILOT_TASKS,
   ...GUIDE_TASKS,
   ...CONTEXT_LIBRARY_TASKS,
 ];

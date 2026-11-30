@@ -151,5 +151,21 @@ def run_graph(
         state = (
             values if isinstance(values, BugState) else BugState.model_validate(values)
         )
-        return state.model_copy(update={"status": "awaiting_human"})
+        state = state.model_copy(update={"status": "awaiting_human"})
+        _write_paused_report(deps, state)
+        return state
     return final if isinstance(final, BugState) else BugState.model_validate(final)
+
+
+def _write_paused_report(deps: GraphDeps, state: BugState) -> None:
+    """A run that opened a PR pauses at human_approval and never reaches ``report``,
+    so write its report here: verdicts on Bug Hunter's own PRs need ``report.json``
+    to teach memory (``memory.feedback.load_run``)."""
+    import json
+
+    from bug_hunter.graph.nodes.report import report_markdown
+
+    deps.write_artefact("report.md", report_markdown(state))
+    deps.write_artefact(
+        "report.json", json.dumps(state.model_dump(), indent=1, default=str)
+    )

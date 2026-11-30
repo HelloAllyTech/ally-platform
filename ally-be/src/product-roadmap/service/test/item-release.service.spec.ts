@@ -703,3 +703,166 @@ describe('ItemReleaseService locking', () => {
     expect(evaluate).not.toHaveBeenCalled();
   });
 });
+
+describe('ItemReleaseService: builder notices and unlinking (US-35, US-38)', () => {
+  const withInbox = (built: ReturnType<typeof build>) => {
+    const inbox = { deliver: jest.fn(async () => []) };
+    const roles = { owners: jest.fn(async () => [1, 2]) };
+    (built.service as any).inbox = inbox;
+    (built.service as any).roles = roles;
+    return { ...built, inbox, roles };
+  };
+  const ideaRow = (over: Record<string, any> = {}) => ({
+    code: 'OPP-0388',
+    stage: 'prioritised',
+    reviewState: 'accepted',
+    leadUserId: 7,
+    ...over,
+  });
+
+  it('US-38: tells the builder once when all its merged work is live', async () => {
+    const built = withInbox(
+      build({
+        links: [mergedLink()],
+        releases: [
+          {
+            id: 'r-1',
+            opportunityId: 'o-1',
+            repo: MONO,
+            prNumber: 12,
+            service: 'be',
+            state: ItemReleaseState.LIVE,
+            releasedAt: new Date('2026-11-11T09:20:00Z'),
+          },
+        ],
+      }),
+    );
+    built.links.createQueryBuilder = jest.fn(() => {
+      const chain: any = {
+        select: () => chain,
+        innerJoin: () => chain,
+        where: () => chain,
+        getRawMany: async () => [{ opportunityId: 'o-1' }],
+      };
+      return chain;
+    }) as never;
+    let told = false;
+    built.dataSource.query.mockImplementation((async (sql: string) => {
+      if (sql.includes('FROM "roadmap_notifications"')) return told ? [1] : [];
+      if (sql.includes('LEFT JOIN "builder_sessions"')) return [ideaRow()];
+      return [];
+    }) as never);
+
+    await built.service.releaseShipped();
+    expect(built.inbox.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'decision_needed',
+        itemId: 'o-1',
+        directRecipientIds: [7],
+        onlyDirect: true,
+        payload: { code: 'OPP-0388', event: 'work_live' },
+      }),
+    );
+    told = true;
+    built.inbox.deliver.mockClear();
+    await built.service.releaseShipped();
+    expect(built.inbox.deliver).not.toHaveBeenCalled();
+  });
+
+  it('US-35: a linked PR closed without merging tells the builder (Owners while nobody is assigned)', async () => {
+    const built = withInbox(
+      build({
+        links: [
+          {
+            id: 'l-1',
+            opportunityId: 'o-1',
+            repo: MONO,
+            prNumber: 12,
+            prUrl: `https://github.com/${MONO}/pull/12`,
+            source: ItemLinkSource.CODE_MATCH,
+            state: ItemLinkState.OPEN,
+          },
+        ],
+        github: {
+          getPullRequest: jest.fn(async () => ({
+            merged: false,
+            state: 'closed',
+          })),
+        },
+      }),
+    );
+    built.links.createQueryBuilder = jest.fn(() => {
+      const chain: any = {
+        innerJoin: () => chain,
+        where: () => chain,
+        andWhere: () => chain,
+        orderBy: () => chain,
+        limit: () => chain,
+        getMany: async () => built.links.rows,
+      };
+      return chain;
+    }) as never;
+    built.dataSource.query.mockImplementation((async (sql: string) =>
+      sql.includes('LEFT JOIN "builder_sessions"')
+        ? [ideaRow({ leadUserId: null })]
+        : []) as never);
+
+    await built.service.resolveLinks();
+    expect(built.links.rows[0].state).toBe(ItemLinkState.CLOSED);
+    expect(built.inbox.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'activity',
+        directRecipientIds: [1, 2],
+        payload: expect.objectContaining({ event: 'pr_closed', prNumber: 12 }),
+      }),
+    );
+  });
+
+  it('US-35: unlinking removes the link and its release rows, and stops the code match linking it again', async () => {
+    const built = build({
+      links: [mergedLink({ source: ItemLinkSource.CODE_MATCH })],
+    });
+    const sqls: string[] = [];
+    built.dataSource.query.mockImplementation((async (sql: string) => {
+      sqls.push(sql);
+      return [];
+    }) as never);
+
+    await built.service.unlinkPullRequest(7, 'opp-388', '#12');
+    expect(sqls.some((s) => s.startsWith('DELETE FROM "item_releases"'))).toBe(
+      true,
+    );
+    expect(
+      sqls.some((s) => s.startsWith('DELETE FROM "item_linked_prs"')),
+    ).toBe(true);
+    expect(
+      sqls.some((s) => s.includes('INSERT INTO "item_link_suppressions"')),
+    ).toBe(true);
+  });
+
+  it('US-35: a suppressed PR is not linked again by its code', async () => {
+    const built = build();
+    built.dataSource.query.mockImplementation((async (sql: string) => {
+      if (sql.includes('FROM "product_update_sources"'))
+        return [
+          {
+            repo: 'ally-be',
+            pr_number: 40,
+            pr_url: `https://github.com/${MONO}/pull/40`,
+            head_ref: 'feat/opp-388-follow-up',
+            head_sha: 'm40',
+            merged_at: merged,
+            title: 'chore: follow-up',
+            files: ['ally-be/src/a.ts'],
+            files_truncated: false,
+          },
+        ];
+      if (sql.includes('FROM "item_link_suppressions"')) return [1];
+      return [];
+    }) as never);
+
+    expect(await built.service.syncMergedCodeLinks()).toBe(0);
+    expect(built.links.rows).toHaveLength(0);
+    expect(built.releases.rows).toHaveLength(0);
+  });
+});

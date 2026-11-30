@@ -87,6 +87,25 @@ class HttpGitHubReader:
             for r in data.get("workflow_runs", [])
         ]
 
+    def latest_run(self, workflow, branch):
+        data = self._get(
+            f"/repos/{self.repo}/actions/workflows/{workflow}/runs",
+            {"branch": branch, "status": "completed", "per_page": 1},
+        )
+        runs = data.get("workflow_runs", [])
+        if not runs:
+            return None
+        r = runs[0]
+        return {
+            "conclusion": r.get("conclusion"),
+            "head_sha": r.get("head_sha"),
+            "created_at": r.get("created_at"),
+        }
+
+    def pull_request(self, number):
+        pr = self._get(f"/repos/{self.repo}/pulls/{int(number)}")
+        return {"state": pr.get("state"), "merged": bool(pr.get("merged"))}
+
     def failed_job_logs(self, run_id):
         return "\n".join(j["log"] for j in self.failed_jobs(run_id))
 

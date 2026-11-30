@@ -1,0 +1,421 @@
+/*
+ * The assistant workspace (book plan P6). A builder surface: Carbon white-theme tokens through
+ * `.ally-v2` (square corners, #f4f4f4 layer, #e0e0e0 borders) and IBM Plex Serif. Only the test
+ * pane's visitor preview wears the visitor design (DraftTestPane's own `.brand-surface`).
+ */
+.ally-ws {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--ally-bg);
+  color: var(--ally-ink);
+}
+.ally-ws [hidden] {
+  display: none !important;
+}
+
+.ally-ws__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+}
+.ally-ws__toggles {
+  display: inline-flex;
+  border: 1px solid var(--ally-line-strong);
+}
+.ally-ws__toggle {
+  padding: 6px 12px;
+  border: 0;
+  border-right: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface);
+  color: var(--ally-ink-2);
+  font: 500 13px/1.2 var(--ally-font-ui);
+  cursor: pointer;
+}
+.ally-ws__toggle:last-child {
+  border-right: 0;
+}
+/* Pressed is a fill change and the pressed state, not colour alone. */
+.ally-ws__toggle[aria-pressed="true"] {
+  background: var(--ally-ink);
+  color: var(--ally-surface);
+}
+.ally-ws__toggle:disabled {
+  cursor: not-allowed;
+}
+.ally-ws__toggle:focus-visible,
+.ally-ws__tab:focus-visible,
+.ally-ws__divider:focus-visible,
+.ally-ws__help:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+.ally-ws__head-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.ally-ws__working {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+/* The knowledge book's indicator (P3) in the header: the same words, a slimmer box. */
+.ally-ws__head .ally-kb__working,
+.ally-ws__head .ally-kb__ready {
+  padding: 4px 10px;
+  align-items: center;
+}
+.ally-ws__working-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ally-accent);
+}
+
+.ally-ws__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.ally-ws__panes {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+.ally-ws__panes--tabs {
+  flex-direction: column;
+}
+.ally-ws__tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-ws__tab {
+  padding: 6px 12px;
+  border: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface);
+  color: var(--ally-ink-2);
+  font: 500 13px/1.2 var(--ally-font-ui);
+  cursor: pointer;
+}
+.ally-ws__tab[aria-selected="true"] {
+  background: var(--ally-ink);
+  border-color: var(--ally-ink);
+  color: var(--ally-surface);
+}
+.ally-ws__pane {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  /* The containing block of the visually hidden labels inside (position: absolute), so they
+     scroll inside the pane instead of making the page itself scroll (P8). */
+  position: relative;
+  background: var(--ally-surface);
+}
+.ally-ws__panes:not(.ally-ws__panes--tabs) .ally-ws__pane {
+  min-width: 320px;
+}
+.ally-ws__pane--copilot {
+  padding: 12px 16px;
+}
+.ally-ws__divider {
+  position: relative;
+  flex: 0 0 8px;
+  margin: 0 -4px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+/* A visible grip at rest (spike S4), stronger on hover and focus. */
+.ally-ws__divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 3.5px;
+  background: var(--ally-line);
+}
+.ally-ws__divider:hover::after,
+.ally-ws__divider:focus-visible::after {
+  inset: 0 3px;
+  background: var(--ally-line-strong);
+}
+
+/* The slim form strip. */
+.ally-ws__strip {
+  flex: 0 0 220px;
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid var(--ally-line);
+  background: var(--ally-sunken);
+}
+.ally-ws__stripbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+}
+.ally-ws__strip-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 600 14px/1.3 var(--ally-font-ui);
+}
+.ally-ws__strip-heading {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.ally-ws__strip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.ally-ws__chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The form. */
+.ally-ws__form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px 32px;
+}
+.ally-ws__jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-ws__jump-link {
+  font: 500 13px/1.6 var(--ally-font-ui);
+  color: var(--ally-accent);
+}
+.ally-ws__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--ally-line);
+  scroll-margin-top: 8px;
+}
+.ally-ws__section-title {
+  margin: 0;
+  font: 600 16px/1.3 var(--ally-font-display);
+}
+.ally-ws__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ally-ws__field-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ally-ws__area {
+  resize: vertical;
+  min-height: 64px;
+}
+.ally-ws__area--code {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+}
+.ally-ws__hint,
+.ally-ws__status {
+  margin: 0;
+  color: var(--ally-muted);
+}
+.ally-ws__status:empty {
+  display: none;
+}
+.ally-ws__tag {
+  font: 500 12px/1.4 var(--ally-font-ui);
+}
+.ally-ws__tag--quiet {
+  color: var(--ally-muted);
+}
+.ally-ws__help {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ally-ws__held,
+.ally-ws__confirm,
+.ally-ws__conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--ally-line-strong);
+  border-left: 3px solid var(--ally-accent);
+  background: var(--ally-sunken);
+}
+.ally-ws__held p,
+.ally-ws__confirm p,
+.ally-ws__conflict p {
+  margin: 0;
+}
+.ally-ws__conflict {
+  margin-top: 6px;
+  border-left-color: var(--ally-warn, #f1c21b);
+}
+.ally-ws__held-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ally-ws__lock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The test pane's note of what changed. */
+.ally-ws__test {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.ally-ws__note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-ws__note-close {
+  border: 0;
+  background: none;
+  font-size: 16px;
+  cursor: pointer;
+  color: var(--ally-muted);
+}
+
+/* History and Waiting. */
+.ally-ws__drawer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(440px, 100%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  overflow: auto;
+  background: var(--ally-surface);
+  border-left: 1px solid var(--ally-line-strong);
+  box-shadow: var(--ally-shadow-float);
+}
+.ally-ws__drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ally-ws__drawer-title {
+  margin: 0;
+  font-size: 18px;
+}
+.ally-ws__centre,
+.ally-ws__history,
+.ally-ws__waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ally-ws__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ally-ws__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-ws__row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ally-ws__row-title {
+  font-weight: 600;
+}
+.ally-ws__row-meta {
+  color: var(--ally-muted);
+}
+.ally-ws__toast {
+  z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ally-ws__divider::after {
+    transition: none;
+  }
+}
+
+/* The home's panel with the copilot on. */
+.ally-ws__home {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+.ally-ws__home-pane {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* P8: the workspace measures its own height to end at the bottom of the page (useFillViewport),
+   so the box around it takes the workspace's height instead of a guessed viewport sum, which
+   left an empty band below the panes and made the page scroll. */
+.ally-build__home:has(> .ally-build--workspace),
+.ally-home[data-section] .ally-build__home:has(> .ally-build--workspace) {
+  height: auto;
+  min-height: 0;
+}
+.ally-build--workspace {
+  height: auto;
+}
+/* Book plan P5: the emergency-exit banner (SC §6), above the panes. */
+.ally-ws__banner {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ally-line);
+  background: var(--ally-layer, #f4f4f4);
+  font: 400 14px/1.4 var(--ally-font-ui);
+}

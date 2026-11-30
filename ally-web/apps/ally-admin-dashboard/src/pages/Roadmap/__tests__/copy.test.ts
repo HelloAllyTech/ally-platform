@@ -1,4 +1,4 @@
-import "@constants";
+import { en } from "@constants";
 import { describe, expect, it } from "vitest";
 
 import type { RoadmapItemRow, RoadmapPersonRef } from "@types";
@@ -7,7 +7,7 @@ import {
   panelTabForStage,
   personLabel,
   quietLine,
-  simpleStageOfShown,
+  ideaStageOf,
   statusLine,
   timelineAnchors,
   timelineLabel,
@@ -57,7 +57,7 @@ describe("statusLine", () => {
           statusParts: { stage: "accepted", leadUserId: null, needsLead: true, votes: 1 },
         }),
       ),
-    ).toBe("Needs planning");
+    ).toBe("Waiting for planning to start");
   });
 
   it("covers planning's three steps", () => {
@@ -77,7 +77,7 @@ describe("statusLine", () => {
       );
     expect(planning("prd")).toBe("PRD 70% · 2 questions");
     expect(planning("design", true)).toBe("Design waiting for approval");
-    expect(planning("ready")).toBe("Ready to build");
+    expect(planning("ready")).toBe("Planned");
     expect(
       statusLine({
         ...row({ shownStage: "planning" }),
@@ -127,14 +127,14 @@ describe("statusLine", () => {
       shownStage: "declined",
       statusParts: { stage: "declined", byUserId: 9, at: null },
     });
-    expect(statusLine(declined)).toBe("Not building");
+    expect(statusLine(declined)).toBe("Not pursuing");
     expect(
       statusLine({
         ...declined,
         declineReason: "overlaps OPP-212",
         people: [{ id: 9, name: "Sandeep", role: "owner" }],
       }),
-    ).toBe("Declined by Sandeep: overlaps OPP-212");
+    ).toBe("Not pursuing (Sandeep): overlaps OPP-212");
   });
 
   it("falls back to the stage word for status parts it doesn't know", () => {
@@ -143,6 +143,34 @@ describe("statusLine", () => {
 });
 
 describe("whyHereLine", () => {
+  it("words every hand-off and alert in Needs you (US-40)", () => {
+    expect(whyHereLine({ kind: "decision", decision: "pickBuilder" })).toBe(
+      "Plan is ready, pick a builder",
+    );
+    expect(whyHereLine({ kind: "decision", decision: "startWork" })).toBe(
+      "Plan is ready. Start building",
+    );
+    for (const decision of ["startPlanning", "continuePlanning", "recordOutcome"] as const) {
+      expect(whyHereLine({ kind: "decision", decision })).not.toBe("");
+    }
+    expect(whyHereLine({ kind: "alert", alert: "workStopped" })).toBe(
+      "Not pursuing now. Your work on it stopped",
+    );
+    expect(
+      whyHereLine({
+        kind: "alert",
+        alert: "planTakenOver",
+        by: { id: 7, name: "Asha", role: "owner" },
+      }),
+    ).toBe("Asha took over your plan");
+    expect(whyHereLine({ kind: "alert", alert: "planTakenOver" })).toBe(
+      "An Owner took over your plan",
+    );
+    expect(whyHereLine({ kind: "alert", alert: "agentStopped" })).not.toBe("");
+    // A newer server's alert this build does not know shows nothing.
+    expect(whyHereLine({ kind: "alert", alert: "nope" as never })).toBe("");
+  });
+
   const now = new Date("2026-11-09T10:00:00Z").getTime();
   it("writes each reason", () => {
     expect(
@@ -158,39 +186,66 @@ describe("whyHereLine", () => {
     expect(whyHereLine({ kind: "awaitingReview", since: "2026-11-03T10:00:00Z" }, now)).toBe(
       "Waiting 6 days for review",
     );
-    expect(whyHereLine({ kind: "reassign", idleDays: 14 })).toBe("Lead idle 14 days · Reassign?");
+    expect(whyHereLine({ kind: "reassign", idleDays: 14 })).toBe(
+      "Builder idle 14 days · Reassign?",
+    );
     expect(whyHereLine({ kind: "decision", decision: "merge" })).toBe("Ready for you to merge");
     expect(whyHereLine(undefined)).toBe("");
   });
 });
 
-describe("trackerModel", () => {
-  it("has three steps in the lifecycle's words: To do, Building, Released", () => {
-    const model = trackerModel("being_built");
+describe("trackerModel (US-01, US-03)", () => {
+  it("has five steps in the stage words, with a visible Planned step after Planning", () => {
+    const model = trackerModel("planned");
     expect(model.kind).toBe("steps");
     if (model.kind !== "steps") return;
-    expect(model.steps.map(s => s.state)).toEqual(["done", "current", "todo"]);
-    expect(model.steps.map(s => s.label)).toEqual(["To do", "Building", "Released"]);
+    expect(model.steps.map(s => s.label)).toEqual([
+      "Drafted",
+      "Planning",
+      "Planned",
+      "Building",
+      "Released",
+    ]);
+    expect(model.steps.map(s => s.state)).toEqual(["done", "done", "current", "todo", "todo"]);
   });
-  it("reads the finer stages as the stage they fall in: To do until a builder is assigned", () => {
-    const building = trackerModel("building");
-    expect(building.kind === "steps" && building.currentIndex).toBe(1);
-    for (const shown of ["submitted", "accepted", "planning"] as const) {
-      const model = trackerModel(shown);
-      expect(model.kind === "steps" && model.currentIndex).toBe(0);
-    }
-    expect(simpleStageOfShown("planning", true)).toBe("being_built");
-    expect(simpleStageOfShown("accepted", true)).toBe("being_built");
-    expect(simpleStageOfShown("closed")).toBe("declined");
-  });
-  it("replaces the tracker for Not building, Closed and Draft", () => {
-    expect(trackerModel("declined")).toEqual({
+  it("replaces the tracker for Not pursuing and Rough idea", () => {
+    expect(trackerModel("not_pursuing")).toEqual({
       kind: "terminal",
-      stage: "declined",
-      label: "Not building",
+      stage: "not_pursuing",
+      label: "Not pursuing",
     });
-    expect(trackerModel("closed")).toMatchObject({ kind: "terminal", stage: "declined" });
-    expect(trackerModel("draft")).toMatchObject({ kind: "terminal", stage: "draft" });
+    expect(trackerModel("rough_idea")).toMatchObject({ kind: "terminal", label: "Rough idea" });
+  });
+});
+
+describe("ideaStageOf (US-01): the one stage, from the server or derived the same way", () => {
+  it("prefers the server's ideaStage", () => {
+    expect(ideaStageOf({ ideaStage: "planned", shownStage: "planning" })).toBe("planned");
+  });
+  it("derives it from the finer stage and the status line when the server sent none", () => {
+    expect(ideaStageOf({ shownStage: "draft" })).toBe("rough_idea");
+    expect(ideaStageOf({ shownStage: "submitted" })).toBe("drafted");
+    expect(ideaStageOf({ shownStage: "accepted" })).toBe("planning");
+    expect(
+      ideaStageOf({
+        shownStage: "planning",
+        statusParts: {
+          stage: "planning",
+          step: "prd",
+          leadUserId: null,
+          prdPercent: 40,
+          openQuestions: 0,
+          designAwaitingApproval: false,
+          externalBuild: null,
+          planClosed: { byUserId: 1, at: "x" },
+          buildMode: null,
+        },
+      }),
+    ).toBe("planned");
+    expect(ideaStageOf({ shownStage: "building" })).toBe("building");
+    expect(ideaStageOf({ shownStage: "shipped" })).toBe("released");
+    expect(ideaStageOf({ shownStage: "declined" })).toBe("not_pursuing");
+    expect(ideaStageOf({ shownStage: "closed" })).toBe("not_pursuing");
   });
 });
 
@@ -245,7 +300,7 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
   it("says an Owner is planning it, then that it needs a builder once the plan is closed", () => {
     expect(statusLine(planning({}))).toBe("Being planned · PRD 40%");
     expect(statusLine(planning({ planClosed: { byUserId: 1, at: "x" } }))).toBe(
-      "Plan closed · needs a builder",
+      "Plan is ready · needs a builder",
     );
   });
 
@@ -297,7 +352,7 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
       }),
     ).toBe("Sandeep handed it from Ravi to Priya");
     expect(timelineLabel({ at: "x", kind: "plan_closed", actor: owner })).toBe(
-      "Sandeep closed the plan",
+      "Sandeep said Plan is ready: Planned",
     );
     expect(
       timelineLabel({
@@ -308,9 +363,18 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
       }),
     ).toBe("Priya: built with Builder agent");
     expect(timelineLabel({ at: "x", kind: "marked_released", actor: priya })).toBe(
-      "Priya marked it released",
+      "Priya marked it Released",
     );
     expect(timelineLabel({ at: "x", kind: "unheard_of" as never, actor: priya })).toBeNull();
+    // US-19: an undo has its own label, never "Accepted by".
+    expect(
+      timelineLabel({
+        at: "x",
+        kind: "reviewed",
+        actor: priya,
+        detail: { decision: "undo", to: "pending" },
+      }),
+    ).toBe(en.roadmapV2.idea.timeline.undone(priya.name));
   });
 
   it("places each milestone before the first message at or after it, the rest at the end", () => {
@@ -331,5 +395,37 @@ describe("lifecycle 2026-11-18: status line and timeline", () => {
     expect(anchors.get("m1")?.map(e => e.kind)).toEqual(["submitted"]);
     expect(anchors.get("m2")?.map(e => e.kind)).toEqual(["plan_closed"]);
     expect(anchors.get(null)?.map(e => e.kind)).toEqual(["marked_released"]);
+  });
+
+  it("US-29: names an Owner taking the builder off an idea", () => {
+    expect(
+      timelineLabel({
+        at: "x",
+        kind: "lead_assigned",
+        actor: { id: 1, name: "Sandeep", role: "owner" },
+        detail: { from: { id: 2, name: "Ravi", role: "builder" }, to: null, removed: true },
+      } as never),
+    ).toBe(en.roadmapV2.idea.timeline.builderRemoved("Sandeep", "Ravi"));
+  });
+});
+
+describe("review toasts and copy use the stage word, not Declined", () => {
+  const copy = en.roadmapV2.review;
+
+  it("says the idea moved to Not pursuing", () => {
+    expect(copy.declined("OPP-0527")).toBe("Moved IDEA-0527 to Not pursuing.");
+    expect(copy.batchDone(1, "decline")).toBe("Moved 1 idea to Not pursuing.");
+    expect(copy.batchDone(3, "decline")).toBe("Moved 3 ideas to Not pursuing.");
+    expect(copy.batchDone(2, "accept")).toBe("Assigned 2 ideas.");
+  });
+
+  it("tells the decliner who sees the reason: the author, the builder and watchers", () => {
+    expect(copy.declineIntro).toMatch(/author, the builder and anyone watching/);
+    expect(copy.declineIntro).not.toMatch(/^Only the author/);
+  });
+
+  it("calls the month field Target month, so it never clashes with the Planned stage", () => {
+    expect(en.roadmapV2.actions.banner.month).toBe("Target month");
+    expect(en.roadmapV2Tools.moved.landed.drafts).toBe("Drafts");
   });
 });

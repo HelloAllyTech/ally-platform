@@ -1,0 +1,7 @@
+# False positive: `import { adaptLinkedInterview, ... }` in a test matches the linkedin-client-secret rule.
+8f1f6f80653e0e29d167514dc8225a50a18b37bc:ally-be/src/product-roadmap/plan/test/plan-panel.spec.ts:linkedin-client-secret:13
+# False positive: a spike's captured test output, an accessible-name string ('... and over'), not a credential.
+158844c28fde6f08c22ceabeb5a88d08259b8a26:plans/assistant-book/spikes/a11y/probe.out.txt:generic-api-key:10
+# The same two false positives as the pre-commit scan reports them (staged files, no commit id).
+ally-be/src/product-roadmap/plan/test/plan-panel.spec.ts:linkedin-client-secret:13
+plans/assistant-book/spikes/a11y/probe.out.txt:generic-api-key:10

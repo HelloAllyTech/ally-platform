@@ -204,6 +204,58 @@ describe('CourseCopilotBriefService', () => {
       });
     });
 
+    describe('rejectedValues', () => {
+      it('reports an assessment kind the brief does not allow', () => {
+        // "any" used to vanish silently; the interview looped on the assessment stage.
+        const { brief, rejectedValues } = service.applyPatch({}, [
+          { op: 'add', path: '/assessment/kind', value: 'any' },
+          { op: 'add', path: '/assessment/note', value: 'flexible' },
+        ]);
+        expect(brief.assessment).toEqual({ note: 'flexible' });
+        expect(rejectedValues).toHaveLength(1);
+        expect(rejectedValues![0]).toContain('"any" is not allowed');
+        expect(rejectedValues![0]).toContain(
+          'roleplay, quiz, annotated_artifact, journal',
+        );
+      });
+
+      it('reads a learner profile id written with underscores or as the name', () => {
+        // An eval interview looped 20 turns sending the underscore form.
+        for (const value of [
+          'medical_professionals_in_primary_care',
+          'Medical professionals in primary care',
+        ]) {
+          const { brief, rejectedValues } = service.applyPatch({}, [
+            { op: 'add', path: '/learnerProfileId', value },
+          ]);
+          expect(brief.learnerProfileId).toBe(
+            'medical-professionals-in-primary-care',
+          );
+          expect(rejectedValues).toBeUndefined();
+        }
+      });
+
+      it('reports a learner profile id that matches no profile, naming the closest', () => {
+        const { brief, rejectedValues } = service.applyPatch({}, [
+          { op: 'add', path: '/learnerProfileId', value: 'hospital_doctors' },
+        ]);
+        expect(brief.learnerProfileId).toBeUndefined();
+        expect(rejectedValues).toHaveLength(1);
+        expect(rejectedValues![0]).toContain(
+          '"hospital_doctors" is not a learner profile id',
+        );
+        expect(rejectedValues![0]).toContain('/audience/groupNote');
+      });
+
+      it('reports nothing for a valid kind', () => {
+        const { brief, rejectedValues } = service.applyPatch({}, [
+          { op: 'add', path: '/assessment/kind', value: 'roleplay' },
+        ]);
+        expect(brief.assessment?.kind).toBe('roleplay');
+        expect(rejectedValues).toBeUndefined();
+      });
+    });
+
     describe('notes only grow', () => {
       const withNotes: CourseBrief = { notes: ['first', 'second'] };
 

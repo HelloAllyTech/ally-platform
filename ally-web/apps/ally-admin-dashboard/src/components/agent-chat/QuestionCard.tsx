@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Button,
@@ -59,7 +59,24 @@ export interface QuestionCardProps {
    * toggle, and option descriptions shrink to one line with the full text on hover.
    */
   compact?: boolean;
+  /**
+   * Move focus to the question's prompt when the card appears (accessibility spike Q5). Only the
+   * full-screen interview sets it: in a pane beside a form, a new question must never pull focus
+   * away from a field the author is typing in. Off by default.
+   */
+  focusOnMount?: boolean;
 }
+
+/** Ids tying a card's parts together for assistive tech (accessibility spike Q1, Q4). */
+export const questionCardIds = (questionId: string) => {
+  const base = `agent-q-${String(questionId).replace(/[^A-Za-z0-9_-]/g, "_")}`;
+  return {
+    prompt: `${base}-prompt`,
+    summary: `${base}-summary`,
+    waiting: `${base}-waiting`,
+    option: (optionId: string) => `${base}-opt-${String(optionId).replace(/[^A-Za-z0-9_-]/g, "_")}`,
+  };
+};
 
 /**
  * A question from the agent, rendered as an answer card — shared by Builder, Course Copilot and
@@ -84,6 +101,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   strings: stringOverrides,
   renderOptions,
   compact = false,
+  focusOnMount = false,
 }) => {
   const strings: AgentQuestionStrings = { ...en.agentChat.question, ...stringOverrides };
 
@@ -96,6 +114,18 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       (a, b) => Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)),
     );
   }, [question.options]);
+
+  const ids = questionCardIds(question.id);
+  const promptRef = useRef<HTMLParagraphElement>(null);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // Q5: focus is explicit. The prompt takes it (not an option), so the question is read first.
+  useEffect(() => {
+    if (focusOnMount) promptRef.current?.focus();
+    // Once, when the card appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const labelFor = (id: string) => options.find(o => o.id === id)?.label ?? id;
 
@@ -118,6 +148,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     answeredWith ?? summarizeAnswer(answeredAnswer),
   );
   const answered = lockedSummary !== null;
+  // Q2 and Q6: where focus goes after this card's own answer is locked or refused.
+  const [focusTarget, setFocusTarget] = useState<{ kind: "summary" | "retry"; n: number } | null>(
+    null,
+  );
+  const chosenRef = useRef<string | null>(null);
+  const [refused, setRefused] = useState(false);
 
   // Multi-select / dropdown working state.
   const [selected, setSelected] = useState<string[]>([]);
@@ -130,12 +166,36 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
    * Lock the card, then send. It locks optimistically so the same answer can't be clicked twice,
    * but a turn the server refused outright leaves nothing behind — so the lock comes back off.
    */
-  const submit = (summary: string, payload: AgentAnswerPayload) => {
+  const submit = (summary: string, payload: AgentAnswerPayload, chosen?: string) => {
+    chosenRef.current = chosen ?? null;
+    setRefused(false);
     setLockedSummary(summary || strings.noneOfThese);
+    // Q2: the clicked control unmounts when the card locks; focus goes to the locked summary
+    // instead of falling to <body>.
+    setFocusTarget({ kind: "summary", n: Date.now() });
     void Promise.resolve(onAnswer(payload)).then(delivered => {
-      if (delivered === false) setLockedSummary(null);
+      if (delivered === false) {
+        // Q6: say so, and put focus back where the answer was given.
+        setLockedSummary(null);
+        setRefused(true);
+        setFocusTarget({ kind: "retry", n: Date.now() });
+      }
     });
   };
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    if (focusTarget.kind === "summary") {
+      summaryRef.current?.focus();
+      return;
+    }
+    const root = bodyRef.current;
+    if (!root) return;
+    const chosen = chosenRef.current
+      ? root.querySelector<HTMLElement>(`[data-option-id="${CSS.escape(chosenRef.current)}"]`)
+      : null;
+    (chosen ?? root.querySelector<HTMLElement>("textarea, input, button"))?.focus();
+  }, [focusTarget]);
 
   const submitFreeText = () => {
     const trimmed = freeText.trim();
@@ -145,11 +205,15 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const submitSingle = (option: AgentQuestionOption) => {
     if (answered || disabled) return;
-    submit(option.label, {
-      message: option.label,
-      questionId: question.id,
-      answer: { selectedOptionIds: [option.id] },
-    });
+    submit(
+      option.label,
+      {
+        message: option.label,
+        questionId: question.id,
+        answer: { selectedOptionIds: [option.id] },
+      },
+      option.id,
+    );
   };
 
   const submitSingleCustom = () => {
@@ -266,7 +330,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const renderConfirmRow = () => (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-      <span className="text-xs text-typography-500">
+      <span className="text-xs text-typography-500" aria-live="polite">
         {noneSelected ? strings.noneOfThese : strings.selectedCountLabel(selectedCount)}
         {!noneSelected && minSelections > 1 && selectedCount < minSelections
           ? ` · ${strings.minSelectionsHint(minSelections)}`
@@ -290,7 +354,15 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           <Tag type="green" size="sm">
             {strings.answeredLabel}
           </Tag>
-          <p className="text-sm italic text-typography-700">{lockedSummary}</p>
+          <p
+            id={ids.summary}
+            ref={summaryRef}
+            tabIndex={-1}
+            aria-labelledby={`${ids.prompt} ${ids.summary}`}
+            className="text-sm italic text-typography-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            {lockedSummary}
+          </p>
         </div>
       );
     }
@@ -302,6 +374,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             id={`agent-chat-question-${question.id}`}
             labelText={strings.freeTextPlaceholder}
             hideLabel
+            // Q4: named by the question, not the placeholder. Q10: the Enter hint is Carbon's
+            // helper text, which it ties to the box as its description.
+            aria-labelledby={ids.prompt}
+            helperText={strings.enterHint}
             value={freeText}
             onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
               setFreeText(event.target.value)
@@ -336,7 +412,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (renderOptions) {
       const answersOnClick = question.kind === "singleSelect";
       return (
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="mt-3 flex flex-col gap-2" role="group" aria-labelledby={ids.prompt}>
           {renderOptions({
             options,
             selected: answersOnClick ? [] : selected,
@@ -373,42 +449,69 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (question.kind === "singleSelect") {
       return (
         <>
-          <div className="mt-3 flex flex-col gap-2">
-            {options.map((option, index) => (
-              <button
-                key={option.id}
-                type="button"
-                disabled={disabled}
-                autoFocus={index === 0 && Boolean(option.recommended) && !disabled}
-                onClick={() => submitSingle(option)}
-                className={[
-                  "w-full rounded border px-3 py-2 text-left transition-colors",
-                  "hover:border-primary-500 hover:bg-primary-50",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
-                  "disabled:cursor-not-allowed disabled:opacity-60",
-                  option.recommended ? "border-primary-400 bg-primary-50/40" : "border-neutral-300",
-                ].join(" ")}
-              >
-                <span className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-typography-900">{option.label}</span>
-                  {/* A plain span, not a Carbon <Tag>: Tag renders a <button>, and a button inside
-                      this option button is invalid DOM that also steals the click. */}
-                  {option.recommended && (
-                    <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700">
-                      {strings.recommended}
+          {/* Q1: the options are a group named by the question, so tabbing into one says what it
+              answers. Each option is named by its label (and "Recommended"); its trade-off is
+              its description, not part of its name. */}
+          <div className="mt-3 flex flex-col gap-2" role="group" aria-labelledby={ids.prompt}>
+            {options.map(option => {
+              const optionId = ids.option(option.id);
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  data-option-id={option.id}
+                  // Q7: still in the tab order while a reply streams, with the reason.
+                  aria-disabled={disabled || undefined}
+                  aria-labelledby={`${optionId}-label${option.recommended ? ` ${optionId}-rec` : ""}`}
+                  aria-describedby={
+                    [option.description ? `${optionId}-desc` : null, disabled ? ids.waiting : null]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
+                  onClick={() => submitSingle(option)}
+                  className={[
+                    "group w-full rounded border px-3 py-2 text-left transition-colors",
+                    "hover:border-primary-500 hover:bg-primary-50",
+                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+                    "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
+                    option.recommended
+                      ? "border-primary-400 bg-primary-50/40"
+                      : "border-neutral-300",
+                  ].join(" ")}
+                >
+                  <span className="flex items-center gap-2">
+                    <span
+                      id={`${optionId}-label`}
+                      className="text-sm font-medium text-typography-900"
+                    >
+                      {option.label}
+                    </span>
+                    {/* A plain span, not a Carbon <Tag>: Tag renders a <button>, and a button
+                        inside this option button is invalid DOM that also steals the click. */}
+                    {option.recommended && (
+                      <span
+                        id={`${optionId}-rec`}
+                        className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700"
+                      >
+                        {strings.recommended}
+                      </span>
+                    )}
+                  </span>
+                  {option.description && (
+                    <span
+                      id={`${optionId}-desc`}
+                      // Q8: the full text also shows to a keyboard user on focus, not only on hover.
+                      className={`mt-0.5 block text-xs text-typography-600 ${
+                        compact ? "line-clamp-1 group-focus-visible:line-clamp-none" : ""
+                      }`}
+                      title={compact ? option.description : undefined}
+                    >
+                      {option.description}
                     </span>
                   )}
-                </span>
-                {option.description && (
-                  <span
-                    className={`mt-0.5 block text-xs text-typography-600 ${compact ? "line-clamp-1" : ""}`}
-                    title={compact ? option.description : undefined}
-                  >
-                    {option.description}
-                  </span>
-                )}
-              </button>
-            ))}
+                </button>
+              );
+            })}
             {question.allowNone && (
               <Button kind="ghost" size="sm" disabled={disabled} onClick={submitNone}>
                 {strings.noneOfThese}
@@ -423,7 +526,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (question.kind === "dropdown") {
       const selectedItems = options.filter(o => selected.includes(o.id));
       return (
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="mt-3 flex flex-col gap-2" role="group" aria-labelledby={ids.prompt}>
           <FilterableMultiSelect
             id={`agent-chat-dropdown-${question.id}`}
             titleText=""
@@ -452,7 +555,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     }
 
     return (
-      <div className="mt-3 flex flex-col gap-1.5">
+      <div className="mt-3 flex flex-col gap-1.5" role="group" aria-labelledby={ids.prompt}>
         {options.map(option => (
           <Checkbox
             key={option.id}
@@ -496,7 +599,14 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           .filter(Boolean)
           .join(" ")}
       >
-        <p className="text-sm font-medium text-typography-900">{question.prompt}</p>
+        <p
+          id={ids.prompt}
+          ref={promptRef}
+          tabIndex={-1}
+          className="text-sm font-medium text-typography-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        >
+          {question.prompt}
+        </p>
         {/* Why this question, now — tells a clarification apart from a fresh line of enquiry,
             which is otherwise invisible to the reader. */}
         {question.rationale &&
@@ -510,7 +620,17 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           ) : (
             <p className="mt-1 text-xs italic text-typography-500">{question.rationale}</p>
           ))}
-        {renderBody()}
+        <div ref={bodyRef}>{renderBody()}</div>
+        {refused && !answered && (
+          <p className="mt-2 text-sm text-support-error" role="alert">
+            {strings.notSent}
+          </p>
+        )}
+        {disabled && !answered && (
+          <span id={ids.waiting} className="sr-only">
+            {strings.waitingForReply}
+          </span>
+        )}
       </Tile>
     </div>
   );

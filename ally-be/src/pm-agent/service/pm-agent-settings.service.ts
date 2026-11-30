@@ -104,9 +104,8 @@ export class PmAgentSettingsService {
     if (dto.pauseAutoBuild !== undefined) {
       patch.pauseAutoBuild = Boolean(dto.pauseAutoBuild);
     }
-    if (dto.slackNotify !== undefined) {
-      patch.slackNotify = Boolean(dto.slackNotify);
-    }
+    // `slackNotify` is accepted from an old client and ignored: nothing ever read it, and the
+    // notice now goes to the Owners' Roadmap notices instead (US-54). The column stays.
     if (dto.categoryWeights !== undefined) {
       if (dto.categoryWeights === null) {
         patch.categoryWeights = null;
@@ -170,7 +169,8 @@ export class PmAgentSettingsService {
       runHourIst: row.runHourIst,
       mandate: row.mandate ?? '',
       pauseAutoBuild: row.pauseAutoBuild,
-      slackNotify: row.slackNotify,
+      // Always false: the Slack notice was never built and the setting is gone (US-54).
+      slackNotify: false,
       categoryWeights: row.categoryWeights ?? null,
       autoBuildPaused: row.autoBuildPaused,
       autoBuildPausedReason: row.autoBuildPausedReason ?? null,

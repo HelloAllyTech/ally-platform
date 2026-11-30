@@ -10,13 +10,24 @@ import { shippedApp } from 'src/release/constants/release-targets.constants';
 // ── Opportunity codes ────────────────────────────────────────────────────────
 
 /**
- * `OPP-0042`, `OPP-388`, `opp-388-add-thing`: the code wherever it appears in
+ * `OPP-0042`, `OPP-388`, `opp-388-add-thing`, and the displayed `IDEA-0042` form (US-04): the
+ * code wherever it appears in
  * a PR title or branch name. A word boundary on both sides, but drawn by hand
  * rather than `\b`: `_` is a word character to `\b`, and a branch like
  * `feat_opp-12` should match, while `shopp-12` and `OPP-123` inside
  * `OPP-1234` must not.
  */
-const CODE_PATTERN = /(?<![A-Za-z0-9])OPP-(\d{1,7})(?![0-9])/gi;
+const CODE_PATTERN = /(?<![A-Za-z0-9])(?:OPP|IDEA)-(\d{1,7})(?![0-9])/gi;
+
+/**
+ * How people see a code (US-04): `OPP-0388` is shown as `IDEA-0388` in every message, notice and
+ * email. The stored form and the API's `code` field stay `OPP-`; lookups take both.
+ */
+export function displayIdeaCode(code: string | null | undefined): string {
+  const text = String(code ?? '');
+  const match = /^OPP-(\d+)$/i.exec(text.trim());
+  return match ? `IDEA-${match[1]}` : text;
+}
 
 /** The stored form of a code: `OPP-` and at least four digits, as the column default writes it. */
 export function formatOpportunityCode(digits: string | number): string {
@@ -34,9 +45,12 @@ export function extractOpportunityCodes(
   return [...found];
 }
 
-/** A code as a person typed it in a URL (`opp-388`, `OPP-0388`, `388`), in stored form; null if it is not one. */
+/**
+ * A code as a person typed it in a URL (`opp-388`, `OPP-0388`, `388`, or the displayed
+ * `IDEA-0388` / `idea-388`, US-04), in stored form; null if it is not one.
+ */
 export function normaliseOpportunityCode(input: string): string | null {
-  const match = /^(?:OPP-)?(\d{1,7})$/i.exec(input.trim());
+  const match = /^(?:(?:OPP|IDEA)-?)?(\d{1,7})$/i.exec(input.trim());
   return match && Number(match[1]) > 0 ? formatOpportunityCode(match[1]) : null;
 }
 

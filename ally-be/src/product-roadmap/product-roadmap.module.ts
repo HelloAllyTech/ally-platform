@@ -5,6 +5,7 @@ import { AiModule } from 'src/ai/ai.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { User } from 'src/user/entity/user.entity';
+import { FeatureToggleGuard } from 'src/auth/guards/feature-toggle.guard';
 
 import { RoadmapAllocation } from './entity/roadmap-allocation.entity';
 import { RoadmapVoteGrant } from './entity/roadmap-vote-grant.entity';
@@ -64,6 +65,7 @@ import { RoadmapPeopleController } from './item/roadmap-people.controller';
 import { RoadmapRoleAdminService } from './item/roadmap-role-admin.service';
 import { RoadmapItemLookupService } from './item/roadmap-item-lookup.service';
 import { RoadmapItemReadService } from './item/roadmap-item-read.service';
+import { RoadmapNeedsYouService } from './item/roadmap-needs-you.service';
 import { RoadmapItemEditService } from './item/roadmap-item-edit.service';
 import { PlanSessionStore } from './plan/plan-session.store';
 import { PlanStageService } from './plan/plan-stage.service';
@@ -84,6 +86,7 @@ import { RoadmapGoalImpactService } from './service/roadmap-goal-impact.service'
 import { RoadmapVectorService } from './service/roadmap-vector.service';
 import { RoadmapBuilderSchedulerRegistrationService } from './service/roadmap-builder-scheduler-registration.service';
 import { RoadmapVoteGrantSchedulerRegistrationService } from './service/roadmap-vote-grant-scheduler-registration.service';
+import { RoadmapBugIntakeService } from './service/roadmap-bug-intake.service';
 
 import { RoadmapAdminController } from './controller/roadmap-admin.controller';
 import { RoadmapCollaborationController } from './controller/roadmap-collaboration.controller';
@@ -118,7 +121,10 @@ import { RoadmapReviewController } from './review/roadmap-review.controller';
 import { RoadmapPlanGateController } from './plan/roadmap-plan-gate.controller';
 import { PlanCloseReadinessService } from './plan/plan-close-readiness.service';
 import { PlanTurnService } from './plan/plan-turn.service';
+import { PlanPanelService } from './plan/plan-panel.service';
 import { RoadmapReviewService } from './review/roadmap-review.service';
+import { RoadmapHeldNoticeService } from './review/roadmap-held-notice.service';
+import { RoadmapIdeaBuildGateService } from './item/roadmap-idea-build-gate.service';
 import { RoadmapSweepController } from './review/roadmap-sweep.controller';
 import { RoadmapSweepService } from './review/roadmap-sweep.service';
 import { RoadmapMetricsController } from './metrics/roadmap-metrics.controller';
@@ -248,11 +254,16 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapItemLookupService,
     // Roadmap v2's read model and its inline edits (P2).
     RoadmapItemReadService,
+    RoadmapNeedsYouService,
     RoadmapItemEditService,
     // Roadmap v2 P3: drafts, dictation, review and the lead.
     RoadmapDraftService,
     RoadmapDictationService,
     RoadmapReviewService,
+    // S2-13: review notices held through the undo window, durably (swept every minute).
+    RoadmapHeldNoticeService,
+    // US-33: Builder asks the Roadmap before building an idea's session.
+    RoadmapIdeaBuildGateService,
     RoadmapSweepService,
     RoadmapMetricsService,
     RoadmapItemBuildService,
@@ -267,6 +278,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     PlanCheckService,
     PlanCloseReadinessService,
     PlanTurnService,
+    PlanPanelService,
     PlanAiService,
     PlanOutcomeService,
     PlanDiscoveryService,
@@ -296,6 +308,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapMultiplierService,
     RoadmapBuilderService,
     RoadmapUpNextService,
+    // US-43: BuilderOrRoadmapRoleGuard (the Up next routes) composes Builder's own toggle gate.
+    FeatureToggleGuard,
     RoadmapCommentService,
     RoadmapSavedViewService,
     RoadmapTaxonomyService,
@@ -310,6 +324,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapCopilotToolsService,
     RoadmapCopilotService,
     RoadmapVoteGrantSchedulerRegistrationService,
+    // Bug reports: retry into Bug Hunter's queue and the reporter's own list (US-12).
+    RoadmapBugIntakeService,
     RoadmapBuilderSchedulerRegistrationService,
     // Release tracking: Released from what is actually in production (Roadmap v2, P1).
     ItemReleaseService,

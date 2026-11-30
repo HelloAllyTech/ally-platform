@@ -45,6 +45,8 @@ const IGNORED_FOR_DEDUPE = [
   PmCardStatus.DRAFT,
   PmCardStatus.SUPERSEDED,
   PmCardStatus.EXPIRED,
+  // Taken back by a person: the idea may be proposed again (US-46).
+  PmCardStatus.WITHDRAWN,
 ];
 
 /** Finding statuses that mean "not a known problem any more". */
@@ -225,27 +227,47 @@ export class PmAgentPipelineStore implements PmPipelineStore {
     return Boolean(result.affected);
   }
 
+  async noteCard(
+    cardId: string,
+    type: string,
+    detail: Record<string, unknown>,
+  ): Promise<void> {
+    const card = await this.cards.findOne({ where: { id: cardId } });
+    if (card) await this.cards.addEvent(card, type, null, detail);
+  }
+
   async dedupeCorpus(): Promise<PmDedupeItem[]> {
-    const [cards, opportunities, findings] = await Promise.all([
-      this.cards.find({
-        where: { status: Not(In(IGNORED_FOR_DEDUPE)) },
-        order: { createdAt: 'DESC' },
-        take: 500,
-      }),
-      // Every stage: an archived opportunity is an idea the team already decided on, and a
-      // released one is built. Soft-deleted rows are excluded (TypeORM's default).
-      this.opportunities.find({
-        select: { id: true, code: true, description: true, stage: true },
-        order: { createdAt: 'DESC' },
-        take: PM_DEDUPE.ROADMAP_CORPUS_LIMIT,
-      }),
-      this.dataSource.query(
-        `SELECT id, title FROM bug_findings
+    const [recentCards, rejectedCards, opportunities, findings] =
+      await Promise.all([
+        this.cards.find({
+          where: {
+            status: Not(In([...IGNORED_FOR_DEDUPE, PmCardStatus.REJECTED])),
+          },
+          order: { createdAt: 'DESC' },
+          take: 500,
+        }),
+        // Every rejection, however old: a rejection is permanent (US-49), so it must not fall out
+        // of a newest-500 window.
+        this.cards.find({
+          where: { status: PmCardStatus.REJECTED },
+          order: { createdAt: 'DESC' },
+          take: PM_DEDUPE.REJECTED_CORPUS_LIMIT,
+        }),
+        // Every stage: an archived opportunity is an idea the team already decided on, and a
+        // released one is built. Soft-deleted rows are excluded (TypeORM's default).
+        this.opportunities.find({
+          select: { id: true, code: true, description: true, stage: true },
+          order: { createdAt: 'DESC' },
+          take: PM_DEDUPE.ROADMAP_CORPUS_LIMIT,
+        }),
+        this.dataSource.query(
+          `SELECT id, title FROM bug_findings
           WHERE status NOT IN (${CLOSED_FINDINGS.map((_, i) => `$${i + 1}`).join(', ')})
           ORDER BY "createdAt" DESC LIMIT ${PM_DEDUPE.CORPUS_LIMIT}`,
-        CLOSED_FINDINGS,
-      ) as Promise<{ id: string; title: string }[]>,
-    ]);
+          CLOSED_FINDINGS,
+        ) as Promise<{ id: string; title: string }[]>,
+      ]);
+    const cards = [...recentCards, ...rejectedCards];
 
     const rejectedIds = cards
       .filter((card) => card.status === PmCardStatus.REJECTED)
@@ -274,6 +296,13 @@ export class PmAgentPipelineStore implements PmPipelineStore {
             .join(' '),
           status: card.status,
           kind: card.kind,
+          description:
+            card.status === PmCardStatus.REJECTED
+              ? String(card.payload?.opportunity?.description ?? '').slice(
+                  0,
+                  2000,
+                )
+              : undefined,
           questionKey: card.questionKey ?? card.payload?.questionKey ?? null,
           evidenceKeys:
             card.status === PmCardStatus.REJECTED &&

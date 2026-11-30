@@ -57,6 +57,11 @@ export interface BotDraft {
   purpose?: PurposeId | null;
   /** "Something else": the owner's own description of what it's for. */
   purposeNote?: string;
+  /**
+   * Who it serves, in the author's words (book plan D1, an interview essential). Its own field:
+   * `audienceAge` is a safety setting, and the purpose note is a different idea.
+   */
+  audience?: string;
 }
 
 /** One sourced fact for "What we learned". A fact without a source is never stored. */

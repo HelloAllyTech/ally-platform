@@ -381,3 +381,137 @@ describe('per-corpus chunk profiles', () => {
     expect(chunks[1].charStart).toBeLessThan(chunks[0].charEnd);
   });
 });
+
+describe('headingsWithPassage (assistant book)', () => {
+  const profile = KB_CHUNK_PROFILES[KbCorpus.WHATSAPP_QA];
+  const book = (extracted: ExtractedDocument) =>
+    chunkDocument(extracted, profile, { headingsWithPassage: true });
+
+  /** Sections as the paste extractor marks them: each one starting after its heading line. */
+  const afterHeadings = (text: string, headings: string[]) => {
+    const sections = headings.map((h) => {
+      const at = text.indexOf(h);
+      return { path: h, start: at + h.length, end: text.length };
+    });
+    for (let i = 0; i < sections.length - 1; i += 1) {
+      sections[i].end = text.indexOf(headings[i + 1]);
+    }
+    return doc({ text, sections });
+  };
+
+  it('never emits a chunk that is only a heading (paste with headings after their line)', () => {
+    const text =
+      'Opening hours\nWe are open from 9 in the morning to 5 in the evening, Monday to Friday.\n\n' +
+      'Contact us\nCall 080 1234 5678 or write to us; a person answers every message.';
+    const before = chunkDocument(
+      afterHeadings(text, ['Opening hours', 'Contact us']),
+      profile,
+    );
+    // The old cut: the first heading alone, and the next heading trailing the passage before it.
+    expect(before.map((c) => c.text)).toContain('Opening hours');
+    expect(before.some((c) => c.text.endsWith('Contact us'))).toBe(true);
+
+    const chunks = book(afterHeadings(text, ['Opening hours', 'Contact us']));
+    expect(chunks.map((c) => c.text)).toEqual([
+      'Opening hours\nWe are open from 9 in the morning to 5 in the evening, Monday to Friday.',
+      'Contact us\nCall 080 1234 5678 or write to us; a person answers every message.',
+    ]);
+    expect(chunks.map((c) => c.sectionPath)).toEqual([
+      'Opening hours',
+      'Contact us',
+    ]);
+  });
+
+  it('joins a run of headings (and heading-like lines) to the passage after them', () => {
+    // Sections as the heading-aware paste extractor marks them: each starting AT its line.
+    const text =
+      'Contact us\nGet In Touch\nAddress\n12 Park Road, Indiranagar, near the bus stop\n' +
+      'Bangalore - 560038\nEmail\ninfo@example.org';
+    const at = (h: string) => text.indexOf(h);
+    const heads = [
+      'Contact us',
+      'Get In Touch',
+      'Address',
+      'Bangalore - 560038',
+      'Email',
+    ];
+    const sections = heads.map((h, i) => ({
+      path: h,
+      start: at(h),
+      end: i + 1 < heads.length ? at(heads[i + 1]) : text.length,
+    }));
+    const extracted = doc({ text, sections });
+
+    const old = chunkDocument(extracted, profile).map((c) => c.text);
+    expect(old).toEqual(expect.arrayContaining(['Contact us', 'Get In Touch']));
+
+    const chunks = book(extracted);
+    for (const chunk of chunks) {
+      expect(chunk.text.split('\n').length).toBeGreaterThan(1);
+    }
+    expect(chunks[0].text).toBe(
+      'Contact us\nGet In Touch\nAddress\n12 Park Road, Indiranagar, near the bus stop',
+    );
+    expect(chunks[0].sectionPath).toBe('Address');
+    expect(chunks[1].text).toBe('Bangalore - 560038\nEmail\ninfo@example.org');
+  });
+
+  it('moves an HTML-style heading (section starting after it) to the front of its section', () => {
+    const text =
+      'Intro paragraph about the helpline and who it is for.\n\nOpening hours\n\n' +
+      'We are open every day from 9 to 5.';
+    const start = text.indexOf('Opening hours') + 'Opening hours'.length;
+    const chunks = book(
+      doc({
+        text,
+        sections: [
+          { path: 'Services > Opening hours', start, end: text.length },
+        ],
+      }),
+    );
+    expect(chunks.map((c) => c.text)).toEqual([
+      'Intro paragraph about the helpline and who it is for.',
+      'Opening hours\n\nWe are open every day from 9 to 5.',
+    ]);
+  });
+
+  it('joins a trailing heading-only section to the one before, and keeps a lone heading', () => {
+    const text = 'Our story\nWe started in 2015 to help people talk.\nThe end';
+    const sections = [
+      { path: 'Our story', start: 0, end: text.indexOf('The end') },
+      { path: 'The end', start: text.indexOf('The end'), end: text.length },
+    ];
+    expect(book(doc({ text, sections })).map((c) => c.text)).toEqual([text]);
+    expect(
+      book(
+        doc({
+          text: 'Welcome',
+          sections: [{ path: 'Welcome', start: 0, end: 7 }],
+        }),
+      ).map((c) => c.text),
+    ).toEqual(['Welcome']);
+  });
+
+  it('keeps every offset honest and loses no words', () => {
+    const text =
+      'Home\nAbout\nOpening hours\n' +
+      longProse(6) +
+      '\nContact us\nEmail\n' +
+      longProse(2);
+    const heads = ['Home', 'About', 'Opening hours', 'Contact us', 'Email'];
+    const at = (h: string) => text.indexOf(`${h}\n`);
+    const sections = heads.map((h, i) => ({
+      path: h,
+      start: at(h),
+      end: i + 1 < heads.length ? at(heads[i + 1]) : text.length,
+    }));
+    const chunks = book(doc({ text, sections }));
+    for (const c of chunks) {
+      expect(text.slice(c.charStart, c.charEnd)).toBe(c.text);
+      expect(c.text.split('\n').filter(Boolean).length).toBeGreaterThan(1);
+    }
+    const words = new Set(chunks.flatMap((c) => c.text.split(/\s+/)));
+    for (const w of text.split(/\s+/).filter(Boolean))
+      expect(words.has(w)).toBe(true);
+  });
+});

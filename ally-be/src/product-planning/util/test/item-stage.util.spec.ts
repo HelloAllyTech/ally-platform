@@ -53,7 +53,7 @@ describe('deriveItemStage', () => {
           opportunity: null,
           plan: { ...plan({ private: true }), checksMet: 3, checksTotal: 5 },
         }),
-      ).toEqual({
+      ).toMatchObject({
         shownStage: 'draft',
         statusParts: { stage: 'draft', checksMet: 3, checksTotal: 5 },
       });
@@ -68,7 +68,9 @@ describe('deriveItemStage', () => {
 
   describe('Submitted', () => {
     it('waits for review with its filing date and votes', () => {
-      expect(derive({ opportunity: opp({ reviewState: 'pending' }) })).toEqual({
+      expect(
+        derive({ opportunity: opp({ reviewState: 'pending' }) }),
+      ).toMatchObject({
         shownStage: 'submitted',
         statusParts: {
           stage: 'submitted',
@@ -99,7 +101,7 @@ describe('deriveItemStage', () => {
         }),
         plan: plan({ leadUserId: 4, buildStarted: true, closed: true }),
       });
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         shownStage: 'declined',
         statusParts: {
           stage: 'declined',
@@ -113,7 +115,7 @@ describe('deriveItemStage', () => {
 
   describe('Accepted', () => {
     it('needs a lead when nobody leads it', () => {
-      expect(derive({ plan: plan() })).toEqual({
+      expect(derive({ plan: plan() })).toMatchObject({
         shownStage: 'accepted',
         statusParts: {
           stage: 'accepted',
@@ -154,7 +156,7 @@ describe('deriveItemStage', () => {
             designAwaitingApproval: false,
           },
         }),
-      ).toEqual({
+      ).toMatchObject({
         shownStage: 'planning',
         statusParts: {
           stage: 'planning',
@@ -224,7 +226,7 @@ describe('deriveItemStage', () => {
             heldReason: null,
           },
         }),
-      ).toEqual({
+      ).toMatchObject({
         shownStage: 'building',
         statusParts: {
           stage: 'building',
@@ -238,7 +240,8 @@ describe('deriveItemStage', () => {
           releasing: false,
           heldReason: null,
           workLive: false,
-          buildMode: null,
+          // US-31: a run here is the Builder agent, whatever was chosen.
+          buildMode: 'builder_agent',
         },
       });
     });
@@ -256,26 +259,60 @@ describe('deriveItemStage', () => {
       heldReason: null,
     });
 
-    it('stays Ready to build, "Brief sent to Claude Code", until a PR exists', () => {
+    it('US-32: a sent brief is Building outside, "Brief sent to Claude Code", waiting for a PR', () => {
       expect(
         derive({
           plan: plan({ leadUserId: 7, designApproved: true, prdReady: true }),
           build: external({}),
-        }),
-      ).toEqual({
-        shownStage: 'planning',
-        statusParts: {
-          stage: 'planning',
-          step: 'ready',
-          leadUserId: 7,
-          prdPercent: null,
-          openQuestions: 0,
-          designAwaitingApproval: false,
-          externalBuild: sent,
-          planClosed: null,
-          buildMode: null,
-        },
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'building',
+        where: 'claude_code',
+        buildMode: 'outside',
+        externalBuild: sent,
+        waitingForPr: true,
       });
+    });
+
+    it('US-32: choosing Outside is Building, with no brief and no PR yet', () => {
+      expect(
+        derive({
+          plan: {
+            ...plan({ leadUserId: 7, designApproved: true }),
+            buildMode: 'outside',
+          },
+          build: { ...external({}), externalBuild: null },
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'building',
+        buildMode: 'outside',
+        waitingForPr: true,
+      });
+    });
+
+    it('US-31: a sent brief then a switch to the Builder agent is Ready to build again', () => {
+      expect(
+        derive({
+          plan: {
+            ...plan({ leadUserId: 7, designApproved: true, prdReady: true }),
+            buildMode: 'builder_agent',
+          },
+          build: external({}),
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'planning',
+        step: 'ready',
+        buildMode: 'builder_agent',
+      });
+    });
+
+    it('US-32: a closed PR alone is not work: the idea stays where it was', () => {
+      expect(
+        derive({
+          plan: plan({ leadUserId: 7, designApproved: true }),
+          build: { ...external({}), externalBuild: null },
+        }).shownStage,
+      ).toBe('planning');
     });
 
     it('is Building in Claude Code once a PR carrying the code appears', () => {
@@ -296,7 +333,7 @@ describe('deriveItemStage', () => {
         releasing: false,
         heldReason: null,
         workLive: false,
-        buildMode: null,
+        buildMode: 'outside',
       });
       expect(
         derive({
@@ -306,13 +343,17 @@ describe('deriveItemStage', () => {
       ).toMatchObject({ stage: 'building', where: 'claude_code' });
     });
 
-    it('a PR without a sent brief does not make an idea Building', () => {
+    it('US-32: any linked PR makes an idea Building, brief sent or not', () => {
       expect(
         derive({
           plan: plan({ leadUserId: 7, designApproved: true }),
           build: { ...external({ openPrs: [9] }), externalBuild: null },
-        }).shownStage,
-      ).toBe('planning');
+        }).statusParts,
+      ).toMatchObject({
+        stage: 'building',
+        buildMode: 'outside',
+        waitingForPr: false,
+      });
     });
 
     it('a run here wins over Claude Code', () => {
@@ -377,7 +418,7 @@ describe('deriveItemStage', () => {
             releasedAt: '2026-11-14T00:00:00.000Z',
           }),
         }),
-      ).toEqual({
+      ).toMatchObject({
         shownStage: 'shipped',
         statusParts: {
           stage: 'shipped',
@@ -420,7 +461,7 @@ describe('deriveItemStage', () => {
             closedAt: '2026-11-12T00:00:00.000Z',
           },
         }),
-      ).toEqual({
+      ).toMatchObject({
         shownStage: 'closed',
         statusParts: {
           stage: 'closed',
@@ -480,5 +521,98 @@ describe('deriveItemStage', () => {
           .shownStage,
       ).toBe('accepted');
     });
+  });
+});
+
+describe('US-02: an approved design is not READY while the PRD is not ready', () => {
+  it('reads the PRD step until the PRD is ready again', () => {
+    expect(
+      derive({
+        plan: { ...plan({ designApproved: true }), planningStarted: true },
+      }).statusParts,
+    ).toMatchObject({ stage: 'planning', step: 'prd' });
+    expect(
+      derive({
+        plan: {
+          ...plan({ designApproved: true, prdReady: true }),
+          planningStarted: true,
+        },
+      }).statusParts,
+    ).toMatchObject({ stage: 'planning', step: 'ready' });
+  });
+});
+
+describe('ideaStage (US-01): one stage word per idea', () => {
+  it('a private draft is a Rough idea', () => {
+    expect(deriveItemStage({ opportunity: null, plan: null }).ideaStage).toBe(
+      'rough_idea',
+    );
+  });
+  it('submitted and waiting for review is Drafted', () => {
+    expect(
+      derive({ opportunity: opp({ reviewState: 'pending' }) }).ideaStage,
+    ).toBe('drafted');
+  });
+  it('accepted, and being planned, is Planning', () => {
+    expect(derive({}).ideaStage).toBe('planning');
+    expect(
+      derive({ plan: { ...plan(), planningStarted: true } }).ideaStage,
+    ).toBe('planning');
+  });
+  it('Plan is ready makes it Planned, with or without a builder', () => {
+    const closed = { byUserId: 1, at: '2026-11-20T00:00:00.000Z' };
+    expect(
+      derive({
+        plan: { ...plan(), planningStarted: true, planClosed: closed },
+      }).ideaStage,
+    ).toBe('planned');
+    expect(
+      derive({
+        plan: {
+          ...plan({ leadUserId: 9 }),
+          planningStarted: true,
+          planClosed: closed,
+        },
+      }).ideaStage,
+    ).toBe('planned');
+  });
+  it('real work is Building: a run, a linked pull request, outside mode', () => {
+    expect(
+      derive({ plan: { ...plan({ buildStarted: true }) } }).ideaStage,
+    ).toBe('building');
+    expect(
+      derive({
+        plan: { ...plan(), planningStarted: true },
+        build: {
+          externalBuild: null,
+          repos: [],
+          openPrs: [{ number: 4, ci: 'passing' }],
+          mergedPrs: 0,
+          releasing: false,
+          heldReason: null,
+        },
+      }).ideaStage,
+    ).toBe('building');
+    expect(
+      derive({
+        plan: { ...plan(), planningStarted: true, buildMode: 'outside' },
+      }).ideaStage,
+    ).toBe('building');
+  });
+  it('a person marking it released is Released', () => {
+    expect(derive({ opportunity: opp({ stage: 'released' }) }).ideaStage).toBe(
+      'released',
+    );
+  });
+  it('declined, closed and archived are all Not pursuing', () => {
+    expect(
+      derive({ opportunity: opp({ reviewState: 'declined' }) }).ideaStage,
+    ).toBe('not_pursuing');
+    expect(derive({ plan: plan({ closed: true }) }).ideaStage).toBe(
+      'not_pursuing',
+    );
+    expect(derive({ opportunity: opp({ stage: 'archived' }) }).ideaStage).toBe(
+      'not_pursuing',
+    );
   });
 });

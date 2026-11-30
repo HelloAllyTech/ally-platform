@@ -21,12 +21,23 @@ import { PlanEventKind } from '../enum/product-planning.enum';
  */
 @Entity('plan_events')
 @Index('idx_plan_events_session_at', ['sessionId', 'at'])
+@Index('idx_plan_events_opportunity_at', ['opportunityId', 'at'], {
+  where: '"opportunityId" IS NOT NULL',
+})
 export class PlanEvent {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column({ type: 'uuid' })
-  sessionId!: string;
+  /** Null for an event about an idea with no plan session (see `opportunityId`). */
+  @Column({ type: 'uuid', nullable: true })
+  sessionId!: string | null;
+
+  /**
+   * The idea the event is about (US-19): set on review decisions, so an idea with no session
+   * still has its history. At least one of the two is set (CHK_plan_events_subject).
+   */
+  @Column({ type: 'uuid', nullable: true })
+  opportunityId?: string | null;
 
   @Column({ type: 'varchar', length: 32, enum: PlanEventKind })
   kind!: PlanEventKind;

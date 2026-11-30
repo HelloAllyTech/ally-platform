@@ -29,6 +29,7 @@ import { BottomSheet } from "./BottomSheet";
 import { Conversation } from "./Conversation";
 import { IdeaBannerControls } from "./IdeaBannerControls";
 import { CopyLinkButton, IdeaStar, IdeaTitle, IdeaVotes, PrimaryAction } from "./IdeaControls";
+import { IdeaOrigin } from "./IdeaOrigin";
 import { IdeaPanelContent } from "./IdeaPanels";
 import { BANNER_TONE, HeaderTracker, OpportunityHeader } from "./OpportunityHeader";
 import { PeopleChips } from "./PeopleChips";
@@ -36,8 +37,10 @@ import { PlanInterviewBar } from "./PlanInterviewBar";
 import { RoadmapIconButton } from "./RoadmapIconButton";
 import { ShippedCard } from "./ShippedCard";
 import { Tracker } from "./Tracker";
+import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, paneVariants, useReducedMotionPreference } from "../../../motion";
 import { DraftView } from "../drafts/DraftView";
+import { useKnownDraft } from "../hooks/useKnownDraft";
 import { RoadmapBreakpoint, sidePanelMode } from "../hooks/useRoadmapBreakpoint";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import { PresenceEntry } from "../hooks/useRoadmapRealtime";
@@ -48,6 +51,8 @@ import { useSessionAnswers } from "../session/useSessionAnswers";
 import {
   IDEA_PANEL_TABS,
   IdeaPanelTab,
+  ideaStageOf,
+  ideaStageWord,
   panelTabForStage,
   peopleLine,
   statusLine,
@@ -138,6 +143,8 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
   const { user } = useUser();
+  // A draft we already hold is not an idea yet: skip the idea request (it only 404s) until Submit.
+  const knownDraft = useKnownDraft(code);
   const {
     data: item,
     isLoading,
@@ -145,7 +152,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     error,
     refetch,
     isFetching,
-  } = useGetRoadmapItemQuery(code);
+  } = useGetRoadmapItemQuery(code, { skip: knownDraft });
   const sessionId = item?.sessionId;
   const {
     data: session,
@@ -264,6 +271,9 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     [copy.idea.tabs],
   );
 
+  if (knownDraft) {
+    return <DraftView code={code} breakpoint={breakpoint} headingRef={headingRef} />;
+  }
   if (isLoading) return <IdeaSkeleton />;
   // Not an idea (yet): the contract says try it as one of your drafts (§4.2: the same page for life).
   if (isError && notFound(error)) {
@@ -381,6 +391,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     >
       <HeaderTracker item={item} status={status} />
       <FirstSubmitNote code={item.code} />
+      <IdeaOrigin item={item} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           {people && <PeopleChips item={item} />}
@@ -627,7 +638,7 @@ const PhoneHeader: React.FC<{
     <header className="flex flex-col">
       <div
         className={`sticky top-0 z-[3] flex min-h-12 items-start gap-1 border-b px-1 ${
-          BANNER_TONE[item.stage ?? "draft"] ?? BANNER_TONE.draft
+          BANNER_TONE[ideaStageOf(item)] ?? BANNER_TONE.rough_idea
         }`}
       >
         <Link
@@ -642,7 +653,7 @@ const PhoneHeader: React.FC<{
             wrapped — never cut to one line (2026-11-19). */}
         <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center py-1">
           <span className="text-xs tabular-nums leading-tight text-typography-secondary">
-            {item.code} · {copy.stages[item.stage ?? item.shownStage]}
+            {displayCode(item.code)} · {ideaStageWord(item)}
           </span>
           {collapsed && (
             <span className="break-words text-sm font-semibold leading-snug text-typography-primary">
@@ -654,7 +665,9 @@ const PhoneHeader: React.FC<{
         <CopyLinkButton code={item.code} compact />
       </div>
       <div className="flex flex-col gap-2 px-4 pb-3 pt-2">
-        <span className="text-xs tabular-nums text-typography-secondary">{item.code}</span>
+        <span className="text-xs tabular-nums text-typography-secondary">
+          {displayCode(item.code)}
+        </span>
         <motion.div
           style={{ originX: 0 }}
           animate={reduced ? { opacity: collapsed ? 0.6 : 1 } : { scale: collapsed ? 0.8 : 1 }}
@@ -667,9 +680,9 @@ const PhoneHeader: React.FC<{
             className="text-xl font-semibold text-typography-primary"
           />
         </motion.div>
-        <Tracker stage={item.stage ?? item.shownStage} compact />
+        <Tracker stage={ideaStageOf(item)} compact />
         <p className="m-0 text-sm text-typography-secondary">
-          {copy.stages[item.stage ?? item.shownStage]} · {status}
+          {ideaStageWord(item)} · {status}
         </p>
         <IdeaBannerControls item={item} />
         <div className="flex items-center gap-2">

@@ -84,6 +84,8 @@ import {
   KnowledgeChunkBulkUpsertRequest,
   KnowledgeChunkBulkUpsertResponse,
   KnowledgeChunkDeleteResponse,
+  KnowledgeChunkSearchHit,
+  KnowledgeChunkSearchRequest,
   KnowledgeCorpus,
 } from '../dto/knowledge.dto';
 import {
@@ -525,6 +527,105 @@ export class AiService {
       undefined,
       false,
       30_000,
+    );
+  }
+
+  /**
+   * Assistant book (P2): remove one chunk's vector (a chunk deleted by hand, or the old vector of
+   * an edit, which is a new object under a new id). `deleted: false` means it was not indexed.
+   */
+  async deleteKnowledgeChunk(chunkId: string, corpus: KnowledgeCorpus) {
+    return this.makeRequest<{ chunk_id: string; deleted: boolean }, undefined>(
+      withCorpus(`${ENDPOINTS.KNOWLEDGE_CHUNK_ONE}/${chunkId}`, corpus),
+      undefined,
+      true,
+      'delete',
+      undefined,
+      false,
+      30_000,
+    );
+  }
+
+  /**
+   * Assistant book (P9): delete one document's RETIRED chunks, and only those: the purge, once
+   * the 7-day Undo window of a live regroup or migration has passed. Live and staged chunks are
+   * never matched (ally-ai filters on state = retired). 0 is a legitimate count.
+   */
+  async deleteRetiredKnowledgeChunks(
+    documentId: string,
+    corpus: KnowledgeCorpus,
+  ) {
+    return this.makeRequest<
+      { document_id: string; deleted: number },
+      undefined
+    >(
+      withCorpus(
+        `${ENDPOINTS.KNOWLEDGE_CHUNK_SET_STATE}/${documentId}/retired`,
+        corpus,
+      ),
+      undefined,
+      true,
+      'delete',
+      undefined,
+      false,
+      60_000,
+    );
+  }
+
+  /**
+   * Assistant book (P2): activate or retire a document's chunks, optionally one version. P7:
+   * or every version but one (`exceptChunkVersion`), which includes chunks written before
+   * ally-ai migration 011 with no version at all.
+   */
+  async setKnowledgeDocumentState(
+    documentId: string,
+    state: 'live' | 'staged' | 'retired',
+    corpus: KnowledgeCorpus,
+    chunkVersion?: number,
+    exceptChunkVersion?: number,
+  ) {
+    return this.makeRequest<
+      { document_id: string; updated: number },
+      { state: string; chunk_version?: number; except_chunk_version?: number }
+    >(
+      withCorpus(
+        `${ENDPOINTS.KNOWLEDGE_CHUNK_SET_STATE}/${documentId}/state`,
+        corpus,
+      ),
+      {
+        state,
+        ...(chunkVersion !== undefined ? { chunk_version: chunkVersion } : {}),
+        ...(exceptChunkVersion !== undefined
+          ? { except_chunk_version: exceptChunkVersion }
+          : {}),
+      },
+      true,
+      'put',
+      undefined,
+      false,
+      60_000,
+    );
+  }
+
+  /**
+   * Assistant book (K7, K8): search one assistant's documents by meaning. Scoped by the
+   * required document ids; live chunks only; metered (`usage-context.ts`).
+   */
+  async searchKnowledgeChunks(
+    request: KnowledgeChunkSearchRequest,
+    corpus: KnowledgeCorpus,
+  ) {
+    return this.makeRequest<
+      { hits: KnowledgeChunkSearchHit[] },
+      KnowledgeChunkSearchRequest
+    >(
+      withCorpus(ENDPOINTS.KNOWLEDGE_CHUNK_SEARCH, corpus),
+      request,
+      true,
+      'post',
+      undefined,
+      false,
+      20_000,
     );
   }
 

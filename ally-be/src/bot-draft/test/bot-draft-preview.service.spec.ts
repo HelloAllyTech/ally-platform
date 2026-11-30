@@ -240,7 +240,11 @@ describe('BotDraftPreviewService', () => {
 
   describe('stage 3: the working copy', () => {
     function live(
-      over: { draft?: Record<string, unknown>; crisis?: boolean | Error } = {},
+      over: {
+        draft?: Record<string, unknown>;
+        crisis?: boolean | Error;
+        linkedDocuments?: number;
+      } = {},
     ) {
       const calls: string[] = [];
       const row = draft({
@@ -265,6 +269,7 @@ describe('BotDraftPreviewService', () => {
       const access = { assert: jest.fn(async () => ({ chatbot })) };
       const documents = {
         manager: { query: jest.fn(async () => [{ pending: '0' }]) },
+        count: jest.fn(async () => over.linkedDocuments ?? 0),
       };
       const override = {
         readOnly: true,
@@ -364,6 +369,31 @@ describe('BotDraftPreviewService', () => {
       expect(result.preview.starter).toBe(true);
       expect(h.chatbots.test).not.toHaveBeenCalled();
       expect(h.drafts.touch).toHaveBeenCalledWith('draft-1');
+    });
+
+    it('a chatbot that knows something of its own is not blank: the engine answers (book P5 x P2)', async () => {
+      // The first-time interview's pasted text goes into the knowledge book as a passage typed by
+      // hand: a document of the assistant's own, not one of the draft's knowledgeDocumentIds.
+      const h = live({
+        linkedDocuments: 1,
+        draft: {
+          status: BotDraftStatus.ACTIVE,
+          liveAt: null,
+          blank: true,
+          draftConfig: { instructions: '', knowledgeDocumentIds: [] },
+          learned: { facts: [] },
+        },
+      });
+      await (
+        h.service as unknown as { access: { assert: jest.Mock } }
+      ).access.assert.mockResolvedValue({
+        chatbot: { id: 'bot-1', status: 'draft' },
+      });
+      const result = await h.service.test('draft-1', {
+        message: 'How much does adoption cost?',
+      } as never);
+      expect(result.reply).not.toBe(BLANK_STARTER_REPLY);
+      expect(h.chatbots.test).toHaveBeenCalled();
     });
 
     it.each([

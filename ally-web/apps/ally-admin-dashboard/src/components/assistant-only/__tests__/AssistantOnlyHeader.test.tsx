@@ -138,7 +138,7 @@ describe("AssistantOnlyHeader", () => {
     renderAt("/assistants");
     openMenu();
     const about = screen.getByTestId("corner-menu-about");
-    expect(about).toHaveTextContent("A chatbot your community can trust, built without code.");
+    expect(about).toHaveTextContent("An assistant your community can trust, built without code.");
     expect(within(about).getByText("How it works")).toBeInTheDocument();
     expect(within(about).getAllByTestId("corner-about-feature")).toHaveLength(9);
     expect(
@@ -242,7 +242,7 @@ describe("AssistantOnlyHeader", () => {
 
   it("on Credits, offers the way back to their assistants", () => {
     renderAt("/account/credits");
-    expect(screen.getByRole("link", { name: "Back to Your Ally Chatbots" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to Your Ally Assistants" })).toHaveAttribute(
       "href",
       "/assistants",
     );
@@ -272,7 +272,7 @@ describe("AssistantOnlyHeader", () => {
 
   it("on Plan and usage, offers the way back to their assistants instead", () => {
     renderAt("/account/plan");
-    expect(screen.getByRole("link", { name: "Back to Your Ally Chatbots" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to Your Ally Assistants" })).toHaveAttribute(
       "href",
       "/assistants",
     );

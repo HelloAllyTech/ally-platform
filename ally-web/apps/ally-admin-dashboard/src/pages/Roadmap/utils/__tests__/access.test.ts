@@ -96,19 +96,19 @@ describe("roadmapRoleFor", () => {
 });
 
 describe("canFileIdeas", () => {
-  it("files with the vote permission and any Roadmap role", () => {
+  it("files on any Roadmap role from Idea up: the server's one rule (US-10)", () => {
     expect(canFileIdeas(IDEA_PERMS, [ROADMAP])).toBe(true);
     expect(canFileIdeas(BUILDER_PERMS, [ROADMAP, BUILDER])).toBe(true);
     expect(canFileIdeas(OWNER_PERMS, [ROADMAP, BUILDER, TOGGLE])).toBe(true);
   });
 
+  it("does not need the vote permission: ally-be's draft endpoints never ask for it", () => {
+    expect(canFileIdeas([VIEW], [ROADMAP])).toBe(true);
+  });
+
   it("does NOT file without a role, or on the vote permission alone", () => {
     expect(canFileIdeas([VOTE], [])).toBe(false);
     expect(canFileIdeas([VOTE], undefined)).toBe(false);
-  });
-
-  it("does NOT file without the vote permission", () => {
-    expect(canFileIdeas([VIEW], [ROADMAP])).toBe(false);
   });
 
   it("does NOT file for an org-restricted admin", () => {

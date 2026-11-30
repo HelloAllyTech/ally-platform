@@ -8,13 +8,14 @@ import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { STAGE_TAG } from "./OpportunityHeader";
+import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
   motionTransition,
   springTransition,
   useReducedMotionPreference,
 } from "../../../motion";
-import { simpleStageOfShown, stageWord, whyHereLine } from "../utils/copy";
+import { ideaStageOf, stageWord, whyHereLine } from "../utils/copy";
 
 export interface QueueRowActions {
   onOpen: (code: string) => void;
@@ -89,7 +90,7 @@ export const QueueRow: React.FC<QueueRowProps> = ({
     row.goal?.name,
     row.lead
       ? en.roadmapV2.people.leads(row.lead.name)
-      : row.stage === "being_built"
+      : ideaStageOf(row) === "building"
         ? en.roadmapV2Tools.people.noBuilder
         : null,
     month ? `Planned ${month}` : null,
@@ -254,15 +255,23 @@ export const QueueRow: React.FC<QueueRowProps> = ({
               </span>
             )}
             <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
-              {row.code}
+              {displayCode(row.code)}
             </span>
-            <Tag
-              type={STAGE_TAG[row.stage ?? simpleStageOfShown(row.shownStage)] ?? "gray"}
-              size="sm"
-              className="!m-0 shrink-0"
-            >
-              {stageWord(row.stage ?? row.shownStage)}
+            <Tag type={STAGE_TAG[ideaStageOf(row)] ?? "gray"} size="sm" className="!m-0 shrink-0">
+              {stageWord(ideaStageOf(row))}
             </Tag>
+            {(row.source === "pm_agent" || row.source === "debrief") && (
+              <Tag
+                type="cyan"
+                size="sm"
+                className="!m-0 shrink-0"
+                title={en.roadmapV2.origin.sourceLabel}
+              >
+                {row.source === "pm_agent"
+                  ? en.roadmapV2.origin.pmAgent
+                  : en.roadmapV2.origin.debrief}
+              </Tag>
+            )}
             {row.starred && (
               <span
                 title={row.starredBy ? copy.people.starredBy(row.starredBy.name) : copy.row.starred}

@@ -9,13 +9,16 @@ import { motionTransition, useReducedMotionPreference } from "../../motion";
 import { IdeaView } from "./components/IdeaView";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { useRoadmapRealtime } from "./hooks/useRoadmapRealtime";
+import { storedCode } from "./utils/ideaCode";
 
 /**
  * `/roadmap/i/:code` — one idea's page for the rest of its life (§4.5). On a phone it pushes in
  * from the right over the list (§4.18 "Row → page"); Back reverses it through the router.
  */
 export const RoadmapIdeaPage: React.FC = () => {
-  const { code = "" } = useParams<{ code: string }>();
+  const { code: rawCode = "" } = useParams<{ code: string }>();
+  // `/roadmap/i/IDEA-0388` and an old `/roadmap/i/OPP-0388` are one idea (US-04).
+  const code = storedCode(rawCode) ?? rawCode;
   const { user } = useUser();
   const breakpoint = useRoadmapBreakpoint();
   const reduced = useReducedMotionPreference();

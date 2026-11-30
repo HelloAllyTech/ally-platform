@@ -58,6 +58,8 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotsQuery: () => ({ data: mockList, isLoading: false, isError: false }),
   useGetMyPlanQuery: () => ({ data: undefined }),
+  // Book plan P6: the saved copilot is off here, so the 1280px floor stays.
+  useGetAssistantCopilotStatusQuery: () => ({ data: undefined, isLoading: false }),
   useArchiveChatbotMutation: () => [mockArchive, { isLoading: false }],
   useRestoreChatbotMutation: () => [mockRestore, { isLoading: false }],
   useGetArchivedChatbotsQuery: (_arg: unknown, options?: { skip?: boolean }) => {
@@ -249,6 +251,25 @@ describe("BuilderHome", () => {
     expect(screen.getByText("Policy helper")).toBeTruthy();
     fireEvent.click(screen.getByText("Policy helper"));
     expect(screen.getByTestId("where").textContent).toBe("/assistants/new/draft-1");
+  });
+
+  it("marks a draft with an unfinished setup as Unfinished, and a normal draft as not live yet", () => {
+    mockList = {
+      chatbots: [
+        bot({
+          id: "u1",
+          name: "Half done",
+          status: ChatbotStatus.DRAFT,
+          setupDraftId: "draft-1",
+          documentCount: 2,
+        }),
+        bot({ id: "d2", name: "Built, not live", status: ChatbotStatus.DRAFT }),
+      ],
+      canCreate: true,
+    };
+    renderHome();
+    expect(screen.getByText("Unfinished")).toBeTruthy();
+    expect(screen.getByText("Not live yet")).toBeTruthy();
   });
 
   // TF1 F5: before go-live the home was reachable only by URL.

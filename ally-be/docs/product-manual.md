@@ -165,7 +165,7 @@ reading and answering stay available (cheap), edits are withheld and the agent s
 ### Chat agent tools (`ManualChatToolsService`)
 
 `search_manual`, `read_manual_page`, `search_roadmap` (overlap + status via `RoadmapItemReadService`,
-five simple stages: Draft / Backlog / Being built / Shipped / Declined), `github_search_code`,
+the seven stage words: Rough idea / Drafted / Planning / Planned / Building / Released / Not pursuing; codes as IDEA-nnnn), `github_search_code`,
 `github_read_file`, `github_repo_tree` (via `BuilderGithubReadService`, monorepo allow-list),
 `analytics_ask` (only when the caller holds `analytics_agent`; 90 s deadline; via a new
 `AnalyticsAgentService`-side helper), `edit_manual_page {slug, newBody, reason, sources[]}` (live edit via

@@ -14,6 +14,16 @@ export const PLANNING_DEFAULTS = {
   CLOSE_CONFIRM_VOTE_THRESHOLD: 10,
 } as const;
 
+/**
+ * Ledger task ids that never count toward the private interview's budget (US-06). Dictation is a
+ * convenience for typing; charging it to the interview's $1 meant a person who spoke their idea
+ * hit the wrap-up before the agent had asked much. It is still written to the ledger, so the
+ * plan's overall ceiling and the cost reports see it.
+ */
+export const INTERVIEW_BUDGET_EXEMPT_TASK_IDS: readonly string[] = [
+  'roadmap-dictation',
+];
+
 /** Spend rows are priced to this many decimal places (numeric(12,6)). */
 export const PLAN_SPEND_COST_SCALE = 6;
 

@@ -14,6 +14,11 @@ export const VALIDATED_AGENT_TURNS_SETTING = 'validated_agent_turns';
 export interface ValidatedAgentTurnsSettings {
   courseCopilot: boolean;
   characterInterview: boolean;
+  /**
+   * The assistant copilot (book plan P4). It has no earlier loop to fall back to, so off means
+   * its turns are refused (a second, per-agent stop beside ASSISTANT_COPILOT_ENABLED).
+   */
+  assistantCopilot: boolean;
 }
 
 export type ValidatedTurnAgentKey = keyof ValidatedAgentTurnsSettings;
@@ -25,6 +30,7 @@ export type ValidatedTurnAgentKey = keyof ValidatedAgentTurnsSettings;
 export const DEFAULT_VALIDATED_AGENT_TURNS: ValidatedAgentTurnsSettings = {
   courseCopilot: true,
   characterInterview: true,
+  assistantCopilot: true,
 };
 
 @Injectable()
@@ -97,7 +103,8 @@ export class AgentTurnSettingsService {
     }
     this.logger.info(
       `Validated agent turns: course copilot ${merged.courseCopilot ? 'on' : 'off'}, ` +
-        `character interview ${merged.characterInterview ? 'on' : 'off'} (user ${userId})`,
+        `character interview ${merged.characterInterview ? 'on' : 'off'}, ` +
+        `assistant copilot ${merged.assistantCopilot ? 'on' : 'off'} (user ${userId})`,
     );
     return merged;
   }
@@ -115,6 +122,10 @@ export class AgentTurnSettingsService {
         typeof value.characterInterview === 'boolean'
           ? value.characterInterview
           : DEFAULT_VALIDATED_AGENT_TURNS.characterInterview,
+      assistantCopilot:
+        typeof value.assistantCopilot === 'boolean'
+          ? value.assistantCopilot
+          : DEFAULT_VALIDATED_AGENT_TURNS.assistantCopilot,
     };
   }
 }

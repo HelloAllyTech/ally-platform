@@ -92,22 +92,62 @@ export const nextRunLabel = (iso: string | null | undefined, now = Date.now()): 
   return `on ${d.toLocaleDateString([], { month: "short", day: "numeric" })} at ${time}`;
 };
 
-/** Index (0-5) into the six-step stepper for a status, or -1 when it is not on the path. */
 /**
- * Where an accepted card is on its way through the roadmap (copy.tracking.steps: Accepted,
- * On the roadmap, Prioritised, Released). -1 = no stepper: archived on the roadmap, handed off,
- * or a legacy Builder status.
+ * The Roadmap stage word (US-01) for a filed card: the server's `ideaStage`, else read from the
+ * finer stage (or, on a much older backend, the opportunity stage). Null when nothing is known.
  */
-export const stepIndex = (status: PmCardStatus, roadmapStage?: string | null): number => {
+export const cardIdeaStage = (
+  roadmap:
+    | { ideaStage?: string | null; shownStage?: string | null; stage?: string | null }
+    | null
+    | undefined,
+): string | null => {
+  if (!roadmap) return null;
+  if (roadmap.ideaStage) return roadmap.ideaStage;
+  switch (roadmap.shownStage ?? roadmap.stage) {
+    case "submitted":
+    case "new":
+      return "drafted";
+    case "accepted":
+    case "planning":
+    case "prioritised":
+      return "planning";
+    case "building":
+      return "building";
+    case "shipped":
+    case "released":
+      return "released";
+    case "declined":
+    case "closed":
+    case "archived":
+      return "not_pursuing";
+    default:
+      return null;
+  }
+};
+
+export const ROADMAP_STEPS = ["drafted", "planning", "planned", "building", "released"];
+
+/**
+ * Where an accepted card is on its way through the Roadmap (copy.tracking.filingStep, then
+ * Drafted, Planning, Planned, Building, Released: the Roadmap's own stage words). -1 = no stepper:
+ * not pursued, handed off, or a legacy Builder status.
+ */
+export const stepIndex = (
+  status: PmCardStatus,
+  roadmap?: { ideaStage?: string | null; shownStage?: string | null; stage?: string | null } | null,
+): number => {
   switch (status) {
     case "accepted_pending":
     case "queued":
     case "needs_attention":
       return 0;
-    case "filed":
-      return roadmapStage === "prioritised" ? 2 : 1;
+    case "filed": {
+      const at = ROADMAP_STEPS.indexOf(cardIdeaStage(roadmap) ?? "drafted");
+      return at < 0 ? 1 : at + 1;
+    }
     case "released":
-      return 3;
+      return ROADMAP_STEPS.length;
     default:
       return -1;
   }

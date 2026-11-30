@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { Tag, TextArea } from "@ally-ui-mono/ui-shared";
+import { TextArea } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 
 import { useGetRoadmapItemSimilarQuery } from "../../../api/roadmapV2Flow";
@@ -121,15 +121,15 @@ export const DeclineDialog: React.FC<DeclineDialogProps> = ({
                   setPerIdea(null);
                 }}
                 aria-pressed={reason === template}
-                className="rounded-full"
+                // A chip drawn on the button itself: a Carbon Tag inside a button can render its
+                // own button (when its label is cut short), and a button inside a button is invalid.
+                className={`cursor-pointer rounded-full border px-3 py-1 text-left text-xs ${
+                  reason === template
+                    ? "border-primary-700 bg-primary-50 text-primary-700"
+                    : "border-border-default bg-neutral-50 text-typography-primary"
+                }`}
               >
-                <Tag
-                  type={reason === template ? "blue" : "gray"}
-                  size="md"
-                  className="!m-0 cursor-pointer"
-                >
-                  {template}
-                </Tag>
+                {template}
               </button>
             ))}
           </div>

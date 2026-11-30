@@ -26,7 +26,13 @@ import { PlanComposer } from "../session/PlanComposer";
 import { QuestionCard } from "../session/QuestionCard";
 import { commentAnchors, isPlanPost, planStartFeedIndex } from "../session/sessionFeed";
 import { useSessionAnswers } from "../session/useSessionAnswers";
-import { personLabel, shortDate, stageWord, timelineAnchors, timelineLabel } from "../utils/copy";
+import {
+  ideaStageWord,
+  personLabel,
+  shortDate,
+  timelineAnchors,
+  timelineLabel,
+} from "../utils/copy";
 
 const noop = () => undefined;
 
@@ -36,6 +42,24 @@ export const agentNameFor = (stage: RoadmapItemDetail["shownStage"]): string => 
   if (stage === "building" || stage === "shipped") return names.build;
   if (stage === "planning") return names.plan;
   return names.idea;
+};
+
+/**
+ * The agent's name for one turn. The name follows the turn's own phase, not the idea's current stage,
+ * so a Plan agent turn still reads "Plan agent" after the idea is Building: Idea agent before the plan
+ * interview starts, Plan agent through it, Builder agent from the first build hand-off on. Without
+ * the markers an older session carries, it falls back to the current stage's name.
+ */
+export const agentNameForTurn = (
+  stage: RoadmapItemDetail["shownStage"],
+  turn: { index: number; planStart: number; at?: string; buildStartedAt?: string },
+): string => {
+  const names = en.roadmapV2.idea.agentNames;
+  const at = turn.at ? new Date(turn.at).getTime() : NaN;
+  const built = turn.buildStartedAt ? new Date(turn.buildStartedAt).getTime() : NaN;
+  if (!Number.isNaN(at) && !Number.isNaN(built) && at >= built) return names.build;
+  if (turn.planStart >= 0) return turn.index >= turn.planStart ? names.plan : names.idea;
+  return agentNameFor(stage);
 };
 
 /** One line for an agent turn while Show agent work is off. */
@@ -152,7 +176,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 
   const people: RoadmapPersonRef[] = Array.isArray(item.people) ? item.people : [];
   const personFor = (id?: number) => (id == null ? undefined : people.find(p => p.id === id));
-  const agentName = agentNameFor(item.shownStage);
+  // The first build hand-off: from here on the agent's turns are the Builder agent's.
+  const buildStartedAt = (Array.isArray(item.timeline) ? item.timeline : []).find(
+    entry => entry.kind === "build_sent" || entry.kind === "external_build",
+  )?.at;
 
   // Phase markers: Submitted at the top, then the current stage where its first turn lands.
   const stageSince = item.stageSince ? new Date(item.stageSince).getTime() : NaN;
@@ -163,7 +190,7 @@ export const Conversation: React.FC<ConversationProps> = ({
       return at ? new Date(at).getTime() >= stageSince : false;
     });
   }, [feed, meta, stageSince, item.shownStage]);
-  const currentMarker = copy.phaseMarker(stageWord(item.shownStage), shortDate(item.stageSince));
+  const currentMarker = copy.phaseMarker(ideaStageWord(item), shortDate(item.stageSince));
   const submittedMarker = copy.phases.submitted(item.author?.name ?? copy.unknownPerson);
 
   // The idea's one history (lifecycle 2026-11-18): each milestone is a dated marker placed by
@@ -222,9 +249,29 @@ export const Conversation: React.FC<ConversationProps> = ({
       return next;
     });
 
+  // The same human is the same name all the way down: a turn whose writer isn't in `people` is still
+  // the author or the builder when the id says so, and a turn with no writer in the idea interview is
+  // the author's own words, never "Someone".
+  const speakerFor = (id: number | undefined, index: number): RoadmapPersonRef | undefined => {
+    const known = personFor(id);
+    if (known) return known;
+    if (id != null) {
+      if (item.author?.id === id) return item.author;
+      if (item.lead?.id === id) return item.lead;
+      return undefined;
+    }
+    return planStart < 0 || index < planStart ? item.author : undefined;
+  };
+
   const renderMessage = (message: BuilderChatMessage, index: number) => {
+    const agentName = agentNameForTurn(item.shownStage, {
+      index,
+      planStart,
+      at: meta.get(message.id)?.createdAt,
+      buildStartedAt,
+    });
     if (message.role === "user") {
-      const person = personFor(meta.get(message.id)?.createdBy);
+      const person = speakerFor(meta.get(message.id)?.createdBy, index);
       return (
         <li key={message.id} className="flex flex-col gap-0.5 py-2">
           <span className="text-xs font-semibold text-typography-primary">

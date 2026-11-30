@@ -44,6 +44,7 @@ describe('RoadmapBuilderService', () => {
   };
   let permissions: { getUserPermissions: jest.Mock };
   let toggles: { hasToggle: jest.Mock };
+  let roles: { roleOf: jest.Mock };
   /** What the `select: false` transcript read returns. */
   let transcript: unknown;
 
@@ -84,6 +85,7 @@ describe('RoadmapBuilderService', () => {
       getUserPermissions: jest.fn(async () => [PERMISSIONS.EDIT_BUILDER]),
     };
     toggles = { hasToggle: jest.fn(async () => true) };
+    roles = { roleOf: jest.fn(async () => 'none') };
 
     service = new RoadmapBuilderService(
       repository as never,
@@ -91,6 +93,7 @@ describe('RoadmapBuilderService', () => {
       permissions as never,
       toggles as never,
       { reconcile: jest.fn() } as never,
+      roles as never,
     );
   });
 
@@ -310,6 +313,35 @@ describe('RoadmapBuilderService', () => {
       expect(builderSessions.createSession).not.toHaveBeenCalled();
     },
   );
+
+  describe('the Roadmap role (US-43)', () => {
+    beforeEach(() => {
+      // An Owner is the Manage toggle plus edit Roadmap: no Builder toggle, no edit Builder.
+      toggles.hasToggle.mockResolvedValue(false);
+      permissions.getUserPermissions.mockResolvedValue([]);
+    });
+
+    it('opens a session for a Roadmap Owner who has no Builder toggle', async () => {
+      roles.roleOf.mockResolvedValue('owner');
+
+      await expect(service.openSession(USER, OPP)).resolves.toMatchObject({
+        sessionId: SESSION,
+        created: true,
+      });
+    });
+
+    it.each(['none', 'viewer', 'idea'])(
+      'still refuses a Roadmap %s without Builder access',
+      async (role) => {
+        roles.roleOf.mockResolvedValue(role);
+
+        await expect(service.openSession(USER, OPP)).rejects.toThrow(
+          ForbiddenException,
+        );
+        expect(builderSessions.createSession).not.toHaveBeenCalled();
+      },
+    );
+  });
 
   it('404s for an unknown opportunity', async () => {
     repository.findOne = reads(null);

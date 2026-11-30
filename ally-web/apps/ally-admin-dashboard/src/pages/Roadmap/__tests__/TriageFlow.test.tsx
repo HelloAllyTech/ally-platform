@@ -167,7 +167,7 @@ describe("To triage (§4.6)", () => {
       expect(screen.getByRole("tab", { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole("tab", { name: en.roadmapV2.idea.details })).toBeNull();
-    expect(screen.getByText("OPP-212")).toBeInTheDocument();
+    expect(screen.getByText("IDEA-212")).toBeInTheDocument();
     const pane = screen.getAllByRole("button", { name: en.roadmapV2.session.startPlanning });
     expect(pane.length).toBeGreaterThan(0);
     // A builder is never picked straight from review (lifecycle 2026-11-18).
@@ -227,7 +227,7 @@ describe("To triage (§4.6)", () => {
       },
     });
     expect(screen.getByText("Review")).toBeInTheDocument();
-    expect(screen.getByText("Planning in progress")).toBeInTheDocument();
+    expect(screen.getAllByText("Planning").length).toBeGreaterThan(0);
     expect(screen.queryByText("Later")).not.toBeInTheDocument();
   });
 
@@ -337,6 +337,30 @@ describe("the decline box", () => {
         "OPP-414": en.roadmapV2.review.templates.overlaps("OPP-212"),
       }),
     );
+  });
+});
+
+describe("the decline box markup", () => {
+  it("keeps its reason chips as plain buttons, with nothing interactive inside a button", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    wrap(
+      <DeclineDialog
+        open
+        targets={[{ code: "OPP-414", title: "Course reminders" }]}
+        onClose={vi.fn()}
+        onDecline={vi.fn()}
+        sheet
+      />,
+    );
+    const chip = await screen.findByRole("button", {
+      name: en.roadmapV2.review.templates.overlaps("OPP-212"),
+    });
+    expect(chip.querySelector("button, [role='button']")).toBeNull();
+    const nesting = errors.mock.calls.filter(call =>
+      String(call[0]).includes("validateDOMNesting"),
+    );
+    expect(nesting).toEqual([]);
+    errors.mockRestore();
   });
 });
 
@@ -551,6 +575,24 @@ describe("the idea page's primary action (P3 / P3b)", () => {
     wrap(
       <PrimaryAction item={detail("OPP-9", { ...declined, can: {} })} onApproveDesign={vi.fn()} />,
     );
+    expect(
+      screen.queryByRole("button", { name: en.roadmapV2.newIdea.button }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("an Owner gets Reopen on a declined idea, even one they wrote (US-15)", () => {
+    wrap(
+      <PrimaryAction
+        item={detail("OPP-9", {
+          shownStage: "declined" as const,
+          statusParts: { stage: "declined" as const, byUserId: 9, at: null },
+          can: { reopen: true },
+          declineReason: "Needs evidence",
+        })}
+        onApproveDesign={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: en.roadmapV2.review.reopen })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: en.roadmapV2.newIdea.button }),
     ).not.toBeInTheDocument();
