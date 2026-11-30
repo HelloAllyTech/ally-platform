@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { coursePilotSuggestions } from '../util/course-pilot-suggestions.util';
 import { AppConfigService } from 'src/config/config.service';
 import {
   AgentLlmProviderFactory,
@@ -225,6 +226,8 @@ interface CourseCopilotTurnState extends ValidatedTurnState {
   textParts: string[];
   /** The change log's lines for what the edit tools wrote. */
   coursePatches: string[];
+  /** Ready replies shown under this turn's reply (Course Pilot interview). */
+  suggestedActions: { label: string; message: string }[];
   blueprintVersion: number | undefined;
   /** Background jobs a tool started, by its summary (a cover image, a roleplay). */
   queued: string[];
@@ -236,6 +239,7 @@ function createTurnState(): CourseCopilotTurnState {
     ...createValidatedTurnState(),
     textParts: [],
     coursePatches: [],
+    suggestedActions: [],
     blueprintVersion: undefined,
     queued: [],
     receipt: null,
@@ -598,6 +602,9 @@ export class CourseCopilotOrchestratorService {
             ...(turn.coursePatches.length
               ? { coursePatches: [...turn.coursePatches] }
               : {}),
+            ...(turn.suggestedActions.length
+              ? { suggestedActions: [...turn.suggestedActions] }
+              : {}),
             ...(turn.blueprintVersion !== undefined
               ? { blueprintVersion: turn.blueprintVersion }
               : {}),
@@ -675,6 +682,22 @@ export class CourseCopilotOrchestratorService {
         if (frame.event !== 'question') continue;
         turn.questions.push(frame.data);
         yield frame as CourseCopilotSseFrame;
+      }
+    }
+
+    // Still no card: offer ready replies for the stage, so the next step is one tap.
+    if (
+      !turn.errored &&
+      !turn.questions.length &&
+      context.session.status === CourseCopilotSessionStatus.INTERVIEWING &&
+      coursePilotStaged(context.session, context.stages)
+    ) {
+      const actions = coursePilotSuggestions(
+        coursePilotPosition(context.session).stage.id,
+      );
+      if (actions.length) {
+        turn.suggestedActions = actions;
+        yield { event: 'suggested_actions', data: { actions } };
       }
     }
 

@@ -36,7 +36,9 @@ export type CourseCopilotSseEventName =
   | 'course_patch'
   | 'build_started'
   // What the turn read, changed and what failed; once per turn, just before `done`.
-  | 'receipt';
+  | 'receipt'
+  // Ready replies for the trainer when the turn left them no card to answer.
+  | 'suggested_actions';
 
 export interface CourseCopilotSseFrame {
   event: CourseCopilotSseEventName;
