@@ -307,7 +307,7 @@ const CourseModules: FunctionComponent<{
                     finished: m.completed,
                   })}
                   {m.medianMinutes !== null &&
-                    ` · ${t("statisticsLibrary.customers.depth.moduleTime", {
+                    ` · ${t("statisticsLibrary.customers.depth.moduleLength", {
                       time: moduleTime(m.medianMinutes, t),
                     })}`}
                 </span>

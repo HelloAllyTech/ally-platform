@@ -4617,8 +4617,8 @@
         "modules": "Module by module",
         "modulesNone": "This course has no modules yet.",
         "moduleLine": "{{reached}} reached · {{finished}} finished",
-        "moduleTime": "typically {{time}}",
-        "note": "Counts learners with an enrolment in a course. Stalled means started, not finished, and no activity for 14 days. These are the same numbers the organisation sees on its own Course tab."
+        "note": "Counts learners with an enrolment in a course. Stalled means started, not finished, and no activity for 14 days. These are the same numbers the organisation sees on its own Course tab.",
+        "moduleLength": "typically {{time}}"
       }
     },
     "across": {
