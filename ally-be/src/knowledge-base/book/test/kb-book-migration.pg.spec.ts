@@ -276,6 +276,39 @@ describePg('Knowledge book migration (Postgres)', () => {
     ).rejects.toThrow(/Nothing to migrate/);
   });
 
+  it('takes back an assistant stranded as queued after a restart, but not one just queued', async () => {
+    const a = await insertDoc('A', bot);
+    // A drain that died with its process leaves the row queued and untouched.
+    await ds.query(
+      `INSERT INTO kb_book_migrations (chatbot_id, state, "updatedAt")
+       VALUES ($1, 'queued', now() - interval '20 minutes')`,
+      [bot],
+    );
+    const stranded = await service.start({ chatbotIds: [bot] }, 7, {
+      seedNotes: false,
+    });
+    expect(stranded.queued).toEqual([bot]);
+    await service.runOne(bot, 7);
+    await waitFor('migrated');
+    expect(staged).toEqual([a]);
+
+    // A row queued a moment ago belongs to a drain that is still working: leave it.
+    const other = await seedChatbot(ds, 'Other');
+    await ds.query(`UPDATE chatbots SET status = 'draft' WHERE id = $1`, [
+      other,
+    ]);
+    await insertDoc('B', other);
+    await ds.query(
+      `INSERT INTO kb_book_migrations (chatbot_id, state) VALUES ($1, 'queued')`,
+      [other],
+    );
+    const fresh = await service.start({ chatbotIds: [other] }, 7, {
+      seedNotes: false,
+    });
+    expect(fresh.queued).toEqual([]);
+    expect(fresh.skipped).toBe(1);
+  });
+
   it('rolls back: book version retired, old one live, chapters archived, flag off', async () => {
     const a = await insertDoc('A', bot);
     await runNow();
