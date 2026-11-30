@@ -206,7 +206,7 @@ export class CrmService {
     const eligible = await this.eligibleManagers();
     if (!eligible.some((m) => m.userId === userId)) {
       throw new BadRequestException(
-        'The relationship manager must be someone with access to Contacts.',
+        'The person responsible must be someone with access to Contacts.',
       );
     }
   }

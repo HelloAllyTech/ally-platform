@@ -57,7 +57,7 @@ export interface CrmLogBody {
 
 export const crmAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    getCrmContacts: builder.query<{ contacts: CrmContact[] }, { search?: string }>({
+    getCrmContacts: builder.query<{ contacts: CrmContact[] }, { search?: string; limit?: number }>({
       query: params => ({
         url: ApiEndpoints.CRM.CONTACTS,
         method: HttpMethod.GET,
