@@ -53,11 +53,12 @@ Other rules:
 
 ### Tests
 - **ally-be.**
-  - 86 WA-B unit and Postgres specs: the engine's every skip, quiet hours across midnight, at risk at 23 h and 25 h, the daily limit, idempotency, retries, uncertain sends, templates against recorded webhooks, CSV with bad rows, the ledger, segments, the reminder job in two time zones, moved and cancelled bookings, and taps.
+  - 90 WA-B unit and Postgres specs: the engine's every skip, quiet hours across midnight, at risk at 23 h and 25 h, the daily limit, idempotency, retries, uncertain sends, templates against recorded webhooks, CSV with bad rows, the ledger, segments, the reminder job in two time zones, moved and cancelled bookings, and taps.
   - STOP in English, Hindi and Hinglish; words that read as distress aren't STOP; the crisis check before STOP; a typed "cancel" with and without a booking (unit and Postgres).
   - The route walk and staff matrix (460).
   - The AppModule dependency check.
   - `nest build`.
+  - After the rebase: the full suite (1,463 suites, 21,702 tests, 0 failed) and lint (0 errors).
   - Related tests on every commit.
 - **ally-web.** The Assistant home suites, 10 new tests, the shared-components ratchet, typecheck and lint.
 - Postgres specs ran on a separate `ally_wab` database. They need `TZ=UTC`: ally-be assumes UTC, as the containers do.

@@ -274,6 +274,9 @@ Wiki: the Assistants card in `concepts.md` names `whatsapp/outbound/` and the ki
 
 ## Results of the suites (30 Nov)
 
+**After the texts' changes and the rebase on master (`921db2763`):** the full ally-be suite 1,463 suites, 21,702 tests passed, 0 failed; lint 0 errors; `nest build` clean (needs `NODE_OPTIONS=--max-old-space-size=8192` on a laptop); the WA-B specs 90 passed on `ally_wab`; the inbound chatbot spec 48; ally-web's commit hook (admin 12,109, helpline 4,350, shared 437), the Assistant home suites (1,287) and the admin typecheck. Before the changes:
+
+
 - **ally-be.**
   - The WA-B specs: 86 unit and Postgres tests on `ally_wab`.
   - The inbound chatbot spec: 37, with 4 new.
@@ -295,9 +298,9 @@ Wiki: the Assistants card in `concepts.md` names `whatsapp/outbound/` and the ki
 ## Before the PR
 
 - Texts approved (`TEXTS-WA-B.md`): done 30 Nov.
-- The full ally-be suite and lint once more after the rebase (both clean on 30 Nov before it).
+- The full ally-be suite and lint once more after the rebase: done, clean.
 - The product manual proposal (`PR-WA-B.md` carries its line).
-- Rebase on master.
+- Rebase on master: done.
 
 ## Open questions and later
 
