@@ -1196,6 +1196,23 @@ export class CourseCopilotToolsService {
     return outcome;
   }
 
+  /**
+   * The confirm card, raised by code when a turn at the final check ended without one: the
+   * model once wrote "Ready for a final confirmation" and stopped, leaving the trainer nothing
+   * to click. Null when the interview is not at the final check, or a card for this exact brief
+   * is already waiting.
+   */
+  async confirmCardIfMissing(
+    context: CourseCopilotToolContext,
+  ): Promise<CourseCopilotToolOutcome | null> {
+    const { session } = context;
+    if (!coursePilotStaged(session, context.stages)) return null;
+    if (coursePilotPosition(session).stage.id !== 'brief.final') return null;
+    const pending = coursePilotState(session).pendingConfirm;
+    if (pending && pending.briefHash === briefHash(session.brief)) return null;
+    return this.askTrainerStaged({}, context);
+  }
+
   /** Language names by id, for the confirm card; ids stand in if the lookup fails. */
   private async languageNames(): Promise<Record<string, string>> {
     try {

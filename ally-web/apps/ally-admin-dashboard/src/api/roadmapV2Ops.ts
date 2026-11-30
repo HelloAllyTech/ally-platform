@@ -18,8 +18,8 @@ const itemTag = (code: string) => ({ type: TAG_TYPES.ROADMAP_V2_ITEMS, id: code.
 
 /**
  * Roadmap v2's P4 routes (build brief, Brief sent to Claude Code, the Roadmap role radio, the
- * weekly digest preference) and P5's release policy (the release plan, Release, Resume). Every
- * route answers 404 while `roadmap_v2` is off; who may call each is decided by the server.
+ * weekly digest preference) and P5's release policy (the release plan, Release, Resume). Who may call each
+ * route is decided by the server.
  */
 export const roadmapV2OpsAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({

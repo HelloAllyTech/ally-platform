@@ -211,9 +211,6 @@ The Metabase-embedded dashboards on this page (Real call logs / Simulations) ren
 instrumented from this app. `statistics.exported` is therefore **not implemented**; it needs
 either a native export or a Metabase-side event.
 
-**Organisation in depth** (the Ally-staff view, `statistics/OrgInDepth.tsx`) sends no events of
-its own: opening it, its module bars and its links are not tracked.
-
 ### Account & Global
 
 | Constant                   | Event Name                 | Description                                           |
@@ -423,7 +420,7 @@ re-deriving the property names.
 
 `sidebar_interaction` sends `action` as `pinned` or `unpinned`.
 
-### Roadmap v2 time targets (admin, dark behind `roadmap_v2`)
+### Roadmap v2 time targets (admin)
 
 One pair of events times each core job in the plan's time-targets table; `job` tells them apart.
 The Owner's **Measures** view (`/roadmap/measures`) shows each job's target beside its name and

@@ -100,8 +100,7 @@ const coded = (status: HttpStatus, code: string, message: string, extra = {}) =>
  * deterministic suggested lead.
  *
  * Capabilities come from the read model's `can`, so the server refuses
- * exactly what the idea page hides. Every route reaching here has already
- * answered 404 while `roadmap_v2` is off.
+ * exactly what the idea page hides.
  */
 @Injectable()
 export class RoadmapReviewService {

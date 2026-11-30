@@ -19,7 +19,6 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { CreateManualAgentKeyDto } from '../dto/manual-chat.dto';
 import {
   ManualAgentKeyRow,
@@ -37,7 +36,6 @@ import { ManualWeeklyAgentService } from '../service/manual-weekly-agent.service
 @Controller({ path: 'product-manual/admin', version: '1' })
 export class ManualAgentAdminController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly weekly: ManualWeeklyAgentService,
     private readonly keys: ManualAgentKeyService,
   ) {}
@@ -49,7 +47,6 @@ export class ManualAgentAdminController {
       'Run the weekly agent now (same guards as the schedule; 409 when off, out of budget or already running)',
   })
   async runNow(@CurrentUser() user: TokenUser): Promise<{ runId: string }> {
-    await this.settings.assertRoadmapV2();
     return this.weekly.start(user.id);
   }
 
@@ -57,7 +54,6 @@ export class ManualAgentAdminController {
   @Get('agent-keys')
   @ApiOperation({ summary: 'Coding-agent keys for the proposal MCP' })
   async listKeys(): Promise<{ keys: ManualAgentKeyRow[] }> {
-    await this.settings.assertRoadmapV2();
     return { keys: await this.keys.list() };
   }
 
@@ -70,7 +66,6 @@ export class ManualAgentAdminController {
     @Body() dto: CreateManualAgentKeyDto,
     @CurrentUser() user: TokenUser,
   ): Promise<{ id: string; key: string }> {
-    await this.settings.assertRoadmapV2();
     return this.keys.create(user.id, dto.label);
   }
 
@@ -79,7 +74,6 @@ export class ManualAgentAdminController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Revoke a key' })
   async revokeKey(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.settings.assertRoadmapV2();
     await this.keys.revoke(id);
   }
 }

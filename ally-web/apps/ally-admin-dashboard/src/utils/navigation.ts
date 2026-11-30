@@ -256,17 +256,30 @@ export const isNavItemActive = (item: NavigationItem, pathname: string, search =
 export const isChatbotsOnly = (features: string[] | undefined): boolean =>
   Boolean(features?.length) && features!.every(key => key === FeatureToggleKey.WHATSAPP_BOT);
 
+/** The retired Product Roadmap board's sidebar id; saved orders may still carry it. */
+const LEGACY_ROADMAP_NAV_ID = "product-roadmap";
+
 /**
  * Returns `items` reordered to follow `savedOrder` (a list of item ids).
  * Ids in `savedOrder` that aren't currently visible are skipped, and visible
  * items missing from `savedOrder` (e.g. newly added tabs) are appended in their
  * original relative order. Tolerant of stale/unknown ids — never hides a tab.
+ *
+ * Saved orders are stored per person and outlive the ids in them, and an item missing from a long
+ * saved order lands at the bottom of a scrolling sidebar, where it looks missing. Roadmap must
+ * never be there: the retired board's id ("product-roadmap") is read as Roadmap, and a saved order
+ * that has neither puts Roadmap first.
  */
 export const applySavedOrder = (
   items: NavigationItem[],
-  savedOrder?: string[],
+  rawSavedOrder?: string[],
 ): NavigationItem[] => {
-  if (!savedOrder?.length) return items;
+  if (!rawSavedOrder?.length) return items;
+  // Lazy: SIDEBAR_ITEMS comes from a barrel and must not be read at module load.
+  const roadmapId = SIDEBAR_ITEMS.ROADMAP_V2;
+  const renamed = rawSavedOrder.map(id => (id === LEGACY_ROADMAP_NAV_ID ? roadmapId : id));
+  const withRoadmap = renamed.includes(roadmapId) ? renamed : [roadmapId, ...renamed];
+  const savedOrder = [...new Set(withRoadmap)];
   const byId = new Map(items.map(item => [item.id, item]));
   const ordered = savedOrder
     .map(id => byId.get(id))
@@ -476,9 +489,9 @@ export const deriveNavigationItems = ({
                 permissions!.includes(Permissions.REVIEW_DEBRIEFS) ||
                 permissions!.includes(Permissions.MANAGE_DEBRIEF_SETTINGS))
             );
-          // Same grant as the board, and only while the flag is on (the role read succeeded).
+          // Same grant as the board, and only for someone whose Roadmap role is not none.
           case SIDEBAR_ITEMS.ROADMAP_V2:
-          // User Interviews leaves the board for its own entry only with the flag on (D14).
+          // User Interviews leaves the board for its own entry only for the same people (D14).
           // falls through
           case SIDEBAR_ITEMS.USER_INTERVIEWS:
             return (

@@ -45,7 +45,7 @@ export class RoadmapMetricsQueryDto {
 
 /**
  * Roadmap v2 P8: the Owner's Measures (plans/roadmap-builder-merge §7, P8).
- * 404 first while `roadmap_v2` is off, then 403 for anyone but an Owner.
+ * 403 for anyone but an Owner.
  * Gated by the board's toggle like every `/v1/roadmap` route, so it is not
  * a permission-only route.
  */
@@ -70,7 +70,7 @@ export class RoadmapMetricsController {
     @Query() query: RoadmapMetricsQueryDto,
     @CurrentUser() user: TokenUser,
   ) {
-    const settings = await this.settings.assertRoadmapV2();
+    const settings = await this.settings.getRoadmapV2();
     if ((await this.roles.roleOf(user?.id)) !== 'owner') {
       throw new ForbiddenException('Only an Owner can see the measures.');
     }

@@ -141,6 +141,49 @@ describe("StagesPanel", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the model each helper used, and the session's models table", () => {
+    result = {
+      isLoading: false,
+      isError: false,
+      refetch,
+      data: {
+        staged: true,
+        sessionStatus: "INTERVIEWING",
+        stages: [
+          stage({
+            id: "brief.learners",
+            status: "current",
+            agents: [
+              { name: "Researcher", role: "Reads", state: "ran", model: "gemini-2.5-flash" },
+            ],
+          }),
+        ],
+        models: [
+          {
+            agent: "Interviewer",
+            provider: "openai",
+            model: "gpt-5-mini",
+            calls: 5,
+            costUsd: 0.04,
+          },
+          {
+            agent: "Researcher",
+            provider: "gemini",
+            model: "gemini-2.5-flash",
+            calls: 2,
+            costUsd: 0.001,
+          },
+        ],
+      },
+    };
+    render(<StagesPanel sessionId="s1" />);
+    expect(screen.getByText(/Ran · gemini-2.5-flash/)).toBeTruthy();
+    const table = screen.getByTestId("stages-models");
+    expect(table.textContent).toContain("Total $0.04");
+    expect(table.textContent).toContain("gpt-5-mini");
+    expect(table.textContent).toContain("<$0.01");
+  });
+
   it("offers a retry when the report fails to load", () => {
     result = { isLoading: false, isError: true, data: undefined, refetch };
     render(<StagesPanel sessionId="s1" />);

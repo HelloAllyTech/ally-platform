@@ -20,7 +20,6 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   LinkPullRequestsDto,
   LinkedPrsResponseDto,
@@ -34,7 +33,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 /**
  * Release tracking for roadmap items (Roadmap v2, P1): link a pull request to an idea by hand
  * ("Built elsewhere"), or unlink one that is not its work. Who may is the idea's `can.linkPr`
- * (US-35): its assigned builder, or an Owner. 404 while `roadmap_v2` is off.
+ * (US-35): its assigned builder, or an Owner.
  */
 @ApiTags('Product Roadmap')
 @ApiBearerAuth()
@@ -43,7 +42,6 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 export class RoadmapItemReleaseController {
   constructor(
     private readonly itemReleaseService: ItemReleaseService,
-    private readonly settings: PlanSettingsService,
     private readonly reader: RoadmapItemReadService,
   ) {}
 
@@ -96,7 +94,6 @@ export class RoadmapItemReleaseController {
   }
 
   private async assertCanLink(userId: number, code: string) {
-    await this.settings.assertRoadmapV2();
     const item = await this.reader.detail(userId, code);
     if (!item.can.linkPr) {
       throw new ForbiddenException(

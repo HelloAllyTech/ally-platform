@@ -49,7 +49,7 @@ export class RoadmapCutoverLog {
   @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
   confirmedOwnerIds!: number[];
 
-  /** `roadmapV2Enabled` was already on when this run started (a catch-up run). */
+  /** The Roadmap switch (since removed) was already on when this run started (a catch-up run). */
   @Column({ type: 'boolean', default: false })
   flagWasOn!: boolean;
 

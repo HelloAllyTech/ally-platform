@@ -2841,7 +2841,7 @@ const BUILDER_TASKS: AiTaskEntry[] = [
       'before (at most two rejections, then a pass offered only edit and turn-ending tools). Off, ' +
       'the prior streamed loop runs. A session opened from a roadmap opportunity also carries ' +
       "the opportunity's hand-off (description, copilot brief, filing interview) as a third " +
-      'cached system block on every turn. With roadmap_v2 on, a plan session past its one idea ' +
+      'cached system block on every turn. A plan session past its one idea ' +
       'ceiling (ledger + runner spend) does not start a turn at all (PlanCeilingService). ' +
       "Roadmap v2 (P3b): after Start planning the plan interview runs in the idea's one session, and " +
       'each turn also reads every answer, comment and settled choice posted since the last turn by anyone ' +

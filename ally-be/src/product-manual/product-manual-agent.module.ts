@@ -41,7 +41,7 @@ import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service'
     ProductManualModule,
     // RoadmapDraftService (save a tray card), RoadmapItemReadService (search_roadmap).
     ProductRoadmapModule,
-    // PlanSettingsService (assertRoadmapV2), RoadmapRoleService (roleOf).
+    // RoadmapRoleService (roleOf).
     ProductPlanningModule,
     LlmModule,
     LlmAgentModule,

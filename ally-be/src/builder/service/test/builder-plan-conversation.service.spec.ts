@@ -87,7 +87,6 @@ function build(
   const deps = {
     dataSource,
     messages,
-    settings: { assertRoadmapV2: jest.fn() },
     roles: {
       roleOf: jest.fn(
         async (id: number) =>

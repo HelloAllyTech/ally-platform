@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import { useGetCourseCopilotStagesQuery } from "@api";
 import { en } from "@constants";
 import type {
+  CoursePilotModelUse,
   CoursePilotStageAgent,
   CoursePilotStageCheck,
   CoursePilotStageRow,
@@ -109,6 +110,7 @@ const StageRow: React.FC<{ stage: CoursePilotStageRow; defaultOpen: boolean }> =
                   <span className="text-typography-600">
                     {" "}
                     · {strings.agentState[agent.state] ?? agent.state}
+                    {agent.model ? ` · ${agent.model}` : ""}
                     {agent.detail ? ` · ${agent.detail}` : ""}
                   </span>
                   <span className="block text-typography-600">{agent.role}</span>
@@ -206,6 +208,60 @@ const StageRow: React.FC<{ stage: CoursePilotStageRow; defaultOpen: boolean }> =
   );
 };
 
+const usd = (value: number) => (value > 0 && value < 0.01 ? "<$0.01" : `$${value.toFixed(2)}`);
+
+/** Which model each helper called, with calls and cost: the usage log, not the defaults. */
+const ModelsUsed: React.FC<{ models: CoursePilotModelUse[] }> = ({ models }) => {
+  const strings = en.courseCopilotPane.stages.models;
+  const total = models.reduce((sum, row) => sum + (Number(row.costUsd) || 0), 0);
+  return (
+    <details className="rounded border border-neutral-200 bg-white" data-testid="stages-models">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5">
+        <span className="text-sm font-medium text-typography-900">{strings.title}</span>
+        {models.length > 0 && (
+          <span className="text-xs text-typography-600">{strings.total(usd(total))}</span>
+        )}
+      </summary>
+      <div className="space-y-2 border-t border-neutral-100 px-3 py-3 text-sm">
+        <p className="text-typography-600">{strings.intro}</p>
+        {models.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase text-typography-600">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">{strings.helper}</th>
+                  <th className="py-1 pr-3 font-medium">{strings.provider}</th>
+                  <th className="py-1 pr-3 font-medium">{strings.model}</th>
+                  <th className="py-1 pr-3 text-right font-medium">{strings.calls}</th>
+                  <th className="py-1 text-right font-medium">{strings.cost}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {models.map(row => (
+                  <tr
+                    key={`${row.agent}-${row.provider}-${row.model}`}
+                    className="border-t border-neutral-100"
+                  >
+                    <td className="py-1 pr-3 text-typography-900">{row.agent}</td>
+                    <td className="py-1 pr-3 text-typography-700">{row.provider}</td>
+                    <td className="py-1 pr-3 text-typography-700">{row.model}</td>
+                    <td className="py-1 pr-3 text-right tabular-nums">{row.calls}</td>
+                    <td className="py-1 text-right tabular-nums">
+                      {usd(Number(row.costUsd) || 0)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-typography-600">{strings.none}</p>
+        )}
+      </div>
+    </details>
+  );
+};
+
 /**
  * Platform admins: the Course Pilot stages of this session, in order, each with what happens
  * there, what code checked and why it passed or failed. Read-only; the backend computes it with
@@ -251,6 +307,9 @@ export const StagesPanel: React.FC<StagesPanelProps> = ({ sessionId, busy = fals
     <div className="space-y-4 p-4" data-testid="course-copilot-stages">
       <p className="text-sm text-typography-700">{strings.intro}</p>
       {!report.staged && <p className="text-sm text-amber-800">{strings.notStaged}</p>}
+      {Array.isArray(report.models) && (
+        <ModelsUsed models={asArray<CoursePilotModelUse>(report.models)} />
+      )}
       {groups
         .filter(entry => entry.stages.length)
         .map(entry => (

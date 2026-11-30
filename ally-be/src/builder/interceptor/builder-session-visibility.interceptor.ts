@@ -9,7 +9,6 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import {
   roleAtLeast,
@@ -29,7 +28,7 @@ import {
  * Roadmap v2 (D13, §5.7a): the writes on a shared plan session that are not
  * the lead's. An answer to an agent question, a comment, or the settler's
  * "Use this answer". Marked on the handler; everything unmarked stays the
- * lead's (or, with roadmap_v2 on, an Owner's).
+ * lead's (or an Owner's).
  */
 export type PlanParticipantWriteKind = 'answer' | 'comment' | 'settle';
 export const PLAN_PARTICIPANT_WRITE = 'builder:planParticipantWrite';
@@ -66,7 +65,6 @@ export class BuilderSessionVisibilityInterceptor implements NestInterceptor {
     /** Optional so the unit harness can build it with the repository alone. */
     @Optional() private readonly reflector?: Reflector,
     @Optional() private readonly roles?: RoadmapRoleService,
-    @Optional() private readonly settings?: PlanSettingsService,
   ) {}
 
   async intercept(
@@ -95,7 +93,7 @@ export class BuilderSessionVisibilityInterceptor implements NestInterceptor {
     // a private draft through the roadmap's idea flow, a shared plan only by
     // its current lead. Reads stay open to everyone who may see the plan.
     //
-    // Roadmap v2 (D13, §5.7a), only while roadmap_v2 is on: anyone with a
+    // Roadmap (D13, §5.7a): anyone with a
     // Roadmap role may post an answer (and a comment, and the settler their
     // choice) on a shared plan; every other write is the lead's or an Owner's.
     const method = String(request.method ?? 'GET').toUpperCase();
@@ -107,9 +105,6 @@ export class BuilderSessionVisibilityInterceptor implements NestInterceptor {
       }
       const participant = this.participantWrite(context);
       if (participant) {
-        if (!(await this.roadmapV2On())) {
-          throw new NotFoundException();
-        }
         const role = (await this.roles?.roleOf(viewerId)) ?? 'none';
         if (!roleAtLeast(role, PARTICIPANT_FLOOR[participant])) {
           throw new ForbiddenException(
@@ -120,7 +115,6 @@ export class BuilderSessionVisibilityInterceptor implements NestInterceptor {
       }
       if (
         facts.leadUserId !== viewerId &&
-        (await this.roadmapV2On()) &&
         (await this.roles?.roleOf(viewerId)) === 'owner'
       ) {
         return next.handle();
@@ -146,14 +140,5 @@ export class BuilderSessionVisibilityInterceptor implements NestInterceptor {
       PLAN_PARTICIPANT_WRITE,
       handler,
     );
-  }
-
-  /** A failure to read the flag counts as off: nothing changes for today's callers. */
-  private async roadmapV2On(): Promise<boolean> {
-    try {
-      return !!(await this.settings?.getRoadmapV2())?.enabled;
-    } catch {
-      return false;
-    }
   }
 }

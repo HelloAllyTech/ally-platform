@@ -14,10 +14,8 @@ import {
   ReleasePolicyOrigin,
   ReleasePolicyOutcome,
 } from '../../enum/release-policy.enum';
-import { RoadmapV2EnabledGuard } from '../../guard/roadmap-v2-enabled.guard';
 import { ServiceReleasePlan } from '../../util/release-policy.util';
 import { ReleasePolicyService, policyMode } from '../release-policy.service';
-import { roadmapV2From } from '../release-policy-settings.service';
 
 jest.mock('src/logger/logger.service', () => ({
   LoggerService: {
@@ -150,7 +148,6 @@ function build(
 ) {
   const log = logTable();
   const settings = {
-    roadmapV2: true,
     heldPaths: [],
     releaseWindow: null,
     autoReleaseEnabled: false,
@@ -186,7 +183,6 @@ function build(
   };
   const settingsService = {
     get: jest.fn(async () => settings),
-    isRoadmapV2Enabled: jest.fn(async () => settings.roadmapV2 === true),
     pause: jest.fn(async (reason: string, at: Date) => {
       if (settings.autoReleasePausedAt) return false;
       Object.assign(settings, {
@@ -541,40 +537,7 @@ describe('ReleasePolicyService — circuit breaker', () => {
   });
 });
 
-describe('ReleasePolicyService — release endpoints behind roadmap_v2', () => {
-  it('404s every endpoint while the flag is off, and dispatches nothing', async () => {
-    const ctx = build({ owner: true, settings: { roadmapV2: false } });
-    await expect(ctx.service.getPlan(1, 'be')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    await expect(
-      ctx.service.release(1, 'be', 'aaaaaaa1'),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    await expect(ctx.service.resume(1)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    expect(ctx.releaseService.dispatch).not.toHaveBeenCalled();
-    expect(ctx.planService.buildPlans).not.toHaveBeenCalled();
-  });
-
-  it('the controller guard 404s while the flag is off', async () => {
-    const off = new RoadmapV2EnabledGuard({
-      isRoadmapV2Enabled: async () => false,
-    } as any);
-    await expect(off.canActivate()).rejects.toBeInstanceOf(NotFoundException);
-    const on = new RoadmapV2EnabledGuard({
-      isRoadmapV2Enabled: async () => true,
-    } as any);
-    await expect(on.canActivate()).resolves.toBe(true);
-  });
-
-  it('reads the flag only when it is really true', () => {
-    expect(roadmapV2From({})).toBe(false);
-    expect(roadmapV2From({ roadmapV2: 'true' })).toBe(false);
-    expect(roadmapV2From({ roadmapV2: true })).toBe(true);
-    expect(roadmapV2From({ roadmap_v2: true })).toBe(true);
-  });
-
+describe('ReleasePolicyService — release endpoints', () => {
   it('shows the plan: commits, held reasons, next tag and the policy’s decision', async () => {
     const ctx = build({ lead: true });
     const view = await ctx.service.getPlan(9, 'be');

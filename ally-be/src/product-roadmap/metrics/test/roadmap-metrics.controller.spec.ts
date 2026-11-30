@@ -1,18 +1,11 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { RoadmapMetricsController } from '../roadmap-metrics.controller';
 
 describe('RoadmapMetricsController', () => {
   const owner = { id: 1 } as any;
-  const make = (opts: { flag?: boolean; role?: string } = {}) => {
+  const make = (opts: { role?: string } = {}) => {
     const settings = {
-      assertRoadmapV2: jest.fn(async () => {
-        if (opts.flag === false) throw new NotFoundException();
-        return { awaitingReviewAmberDays: 7 };
-      }),
+      getRoadmapV2: jest.fn(async () => ({ awaitingReviewAmberDays: 7 })),
     };
     const roles = { roleOf: jest.fn(async () => opts.role ?? 'owner') };
     const metrics = { compute: jest.fn(async () => ({ ok: true })) };
@@ -23,15 +16,6 @@ describe('RoadmapMetricsController', () => {
     );
     return { controller, settings, roles, metrics };
   };
-
-  it('answers 404 while roadmap_v2 is off, before anything else', async () => {
-    const { controller, roles, metrics } = make({ flag: false });
-    await expect(controller.metricsFor({}, owner)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    expect(roles.roleOf).not.toHaveBeenCalled();
-    expect(metrics.compute).not.toHaveBeenCalled();
-  });
 
   it.each(['builder', 'idea', 'viewer', 'none'])(
     'answers 403 to a %s',

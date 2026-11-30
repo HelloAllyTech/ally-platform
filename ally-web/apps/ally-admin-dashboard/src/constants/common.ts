@@ -495,7 +495,7 @@ export const ApiEndpoints = {
   },
   /**
    * Roadmap v2's idea flow (P3 contract): New idea and drafts, dictation, the Owner's review and
-   * lead, and the answers and comments on a shared plan session. 404 while `roadmap_v2` is off.
+   * lead, and the answers and comments on a shared plan session.
    */
   ROADMAP_V2_FLOW: {
     DRAFTS: "/v1/roadmap/drafts",
@@ -556,10 +556,10 @@ export const ApiEndpoints = {
       `/v1/builder/sessions/${encodeURIComponent(sessionId)}/answers/${encodeURIComponent(postId)}/use`,
   },
   /**
-   * Roadmap v2 (plans/roadmap-builder-merge §5.2, P2 contract). Every route answers 404 while the
-   * `roadmap_v2` flag is off, which is how the frontend learns the flag: `ME_ROLE` succeeding.
+   * Roadmap v2 (plans/roadmap-builder-merge §5.2, P2 contract). `ME_ROLE` is how the frontend
+   * learns the caller's Roadmap role.
    */
-  /** Roadmap v2 P4: build brief, roles, preferences; P5: the release policy. 404 while the flag is off. */
+  /** Roadmap v2 P4: build brief, roles, preferences; P5: the release policy. */
   ROADMAP_V2_OPS: {
     ITEM_BRIEF: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/brief`,
     ITEM_EXTERNAL_BUILD: (code: string) =>
@@ -1642,7 +1642,7 @@ export const ROUTES = {
   CRM_CONTACTS: "/contacts",
   AI_LAB: "/ai-lab",
   PRODUCT_ROADMAP: "/product-roadmap",
-  /** Roadmap v2's Queue (dark behind `roadmap_v2`; the old pages stay as they are). */
+  /** Roadmap v2's Queue. */
   ROADMAP: "/roadmap",
   /** My drafts: Roadmap's own tab (§4.4). */
   ROADMAP_DRAFTS: "/roadmap/drafts",

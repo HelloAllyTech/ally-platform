@@ -16,9 +16,8 @@ export interface PlanSettings {
   closeConfirmVotes: number;
 }
 
-/** The Roadmap v2 flag and the switches it brings (plans/roadmap-builder-merge). */
+/** The Roadmap switches and limits (plans/roadmap-builder-merge). */
 export interface RoadmapV2Settings {
-  enabled: boolean;
   /** The plan ceiling every new idea starts with (planCeilingUsd). */
   ceilingUsd: number;
   maxLeadCeilingUsd: number;
@@ -66,7 +65,7 @@ export class PlanSettingsService {
   /**
    * Kept apart from `get()` on purpose: that one is the first plan flow's
    * settings (it was served as `GET product-roadmap/plans/settings`, since
-   * retired), and its shape must not change while the flag is off.
+   * retired), and its shape must not change.
    */
   async getRoadmapV2(): Promise<RoadmapV2Settings> {
     const row = await this.repository.findOne({
@@ -78,7 +77,6 @@ export class PlanSettingsService {
       return Number.isFinite(n) && n > 0 ? n : fallback;
     };
     return {
-      enabled: row?.roadmapV2Enabled === true,
       ceilingUsd: positive(
         row?.planCeilingUsd,
         PLANNING_DEFAULTS.PLAN_CEILING_USD,
@@ -100,13 +98,6 @@ export class PlanSettingsService {
         ? [...row.autoReleaseHeldPaths]
         : [...AUTO_RELEASE_HELD_PATHS_DEFAULT],
     };
-  }
-
-  /** Every `/v1/roadmap/*` route calls this first: 404 while the flag is off. */
-  async assertRoadmapV2(): Promise<RoadmapV2Settings> {
-    const settings = await this.getRoadmapV2();
-    if (!settings.enabled) throw new NotFoundException();
-    return settings;
   }
 
   async assertEnabled(): Promise<PlanSettings> {

@@ -5,7 +5,7 @@ export enum RoadmapEvents {
   // client → server
   JOIN_BOARD = 'JOIN_BOARD',
 
-  // Roadmap v2 (plans/roadmap-v2-build/P2-contract.md). Ignored while roadmap_v2 is off.
+  // Roadmap v2 (plans/roadmap-v2-build/P2-contract.md).
   /** server → board room: { code, fields, actorId }. */
   ITEM_CHANGED = 'roadmap:item-changed',
   /** client → server: { code }; the idea page or reading pane is open. */

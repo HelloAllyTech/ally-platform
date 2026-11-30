@@ -17,7 +17,6 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   RoadmapPreferenceService,
   RoadmapPreferences,
@@ -35,7 +34,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
 /**
  * People on the Roadmap (§3.2, §5.7b): the Owner's role radio and each
- * person's own preferences. 404 while `roadmap_v2` is off.
+ * person's own preferences.
  */
 @ApiTags('Roadmap v2')
 @ApiBearerAuth()
@@ -43,7 +42,6 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapPeopleController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly roleAdmin: RoadmapRoleAdminService,
     private readonly preferences: RoadmapPreferenceService,
   ) {}
@@ -56,7 +54,6 @@ export class RoadmapPeopleController {
   async listRoles(
     @CurrentUser() user: TokenUser,
   ): Promise<{ users: RoadmapRoleEntry[] }> {
-    await this.settings.assertRoadmapV2();
     return this.roleAdmin.list(user.id);
   }
 
@@ -68,7 +65,6 @@ export class RoadmapPeopleController {
     @Param('userId', ParseIntPipe) userId: number,
     @CurrentUser() user: TokenUser,
   ): Promise<RoadmapRoleEntry> {
-    await this.settings.assertRoadmapV2();
     return this.roleAdmin.get(user.id, userId);
   }
 
@@ -83,7 +79,6 @@ export class RoadmapPeopleController {
     @Body() dto: SetRoadmapRoleDto,
     @CurrentUser() user: TokenUser,
   ): Promise<RoadmapRoleEntry> {
-    await this.settings.assertRoadmapV2();
     return this.roleAdmin.set(user.id, userId, dto.role);
   }
 
@@ -93,7 +88,6 @@ export class RoadmapPeopleController {
   async myPreferences(
     @CurrentUser() user: TokenUser,
   ): Promise<RoadmapPreferences> {
-    await this.settings.assertRoadmapV2();
     return this.preferences.get(user.id);
   }
 
@@ -106,7 +100,6 @@ export class RoadmapPeopleController {
     @Body() dto: SetRoadmapPreferencesDto,
     @CurrentUser() user: TokenUser,
   ): Promise<RoadmapPreferences> {
-    await this.settings.assertRoadmapV2();
     return this.preferences.set(user.id, dto);
   }
 }

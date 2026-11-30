@@ -51,7 +51,12 @@ function returned(result: unknown): Array<Record<string, unknown>> {
     : [];
 }
 
-/** A run whose heartbeat is older than this is taken to be dead, and may be taken over. */
+/**
+ * A run whose heartbeat is older than this is taken to be dead, and may be taken over. The same
+ * goes for a row still "queued" this long after it was last touched: the queue lives in the
+ * process, so a restart (a deploy) strands whatever was waiting in it. Taking a queued row twice
+ * is harmless, because `runOne` only claims a row that is still queued.
+ */
 const STALE_MINUTES = 10;
 
 export interface MigrationSelection {
@@ -273,6 +278,8 @@ export class KbBookMigrationService {
            WHERE kb_book_migrations.state IN ('failed', 'rolled_back')
               OR (kb_book_migrations.state = 'running'
                   AND kb_book_migrations.heartbeat_at < now() - interval '${STALE_MINUTES} minutes')
+              OR (kb_book_migrations.state = 'queued'
+                  AND kb_book_migrations."updatedAt" < now() - interval '${STALE_MINUTES} minutes')
          RETURNING chatbot_id`,
           [bot.id],
         ),

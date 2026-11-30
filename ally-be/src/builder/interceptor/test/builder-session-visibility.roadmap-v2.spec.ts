@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { BuilderSessionVisibility } from '../../enum/builder.enum';
 import {
@@ -24,19 +24,12 @@ class Handlers {
   stream() {}
 }
 
-function build(opts: {
-  facts?: object;
-  flag?: boolean;
-  roles?: Record<number, string>;
-}) {
+function build(opts: { facts?: object; roles?: Record<number, string> }) {
   const interceptor = new BuilderSessionVisibilityInterceptor(
     { findVisibilityFacts: jest.fn(async () => opts.facts ?? plan()) } as never,
     new Reflector(),
     {
       roleOf: jest.fn(async (id: number) => opts.roles?.[id] ?? 'none'),
-    } as never,
-    {
-      getRoadmapV2: jest.fn(async () => ({ enabled: opts.flag ?? true })),
     } as never,
   );
   const call = (
@@ -83,13 +76,6 @@ describe('BuilderSessionVisibilityInterceptor — Roadmap v2 (D13)', () => {
     await expect(call('comment', 99)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
-  });
-
-  it('with roadmap_v2 off nothing changes: participant writes 404, Owners are not the lead', async () => {
-    const { call } = build({ flag: false, roles: { 9: 'idea', 6: 'owner' } });
-    await expect(call('answer', 9)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(call('stream', 6)).rejects.toThrow(/lead/);
-    await expect(call('stream', LEAD)).resolves.toBe('handled');
   });
 
   it('a private draft stays closed to every Builder write', async () => {

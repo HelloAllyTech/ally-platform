@@ -37,10 +37,9 @@ describe('Roadmap v2 defaults', () => {
         findOne: jest.fn().mockResolvedValue(row),
       } as never);
 
-    it('is off, with defaults, when there is no settings row', async () => {
+    it('falls back to the defaults when there is no settings row', async () => {
       const settings = await serviceWith(null).getRoadmapV2();
       expect(settings).toEqual({
-        enabled: false,
         ceilingUsd: 100,
         maxLeadCeilingUsd: 200,
         inProgressLimit: 3,
@@ -52,7 +51,6 @@ describe('Roadmap v2 defaults', () => {
 
     it('reads the row, and a null held-path list means the defaults', async () => {
       const settings = await serviceWith({
-        roadmapV2Enabled: true,
         planCeilingUsd: '150.0000',
         maxLeadCeilingUsd: '250.0000',
         inProgressLimit: 4,
@@ -60,7 +58,6 @@ describe('Roadmap v2 defaults', () => {
         releaseWindow: { startHour: 22, endHour: 6, timezone: 'Asia/Kolkata' },
         autoReleaseHeldPaths: null,
       }).getRoadmapV2();
-      expect(settings.enabled).toBe(true);
       expect(settings.ceilingUsd).toBe(150);
       expect(settings.maxLeadCeilingUsd).toBe(250);
       expect(settings.inProgressLimit).toBe(4);
@@ -73,12 +70,6 @@ describe('Roadmap v2 defaults', () => {
       expect(settings.autoReleaseHeldPaths).toEqual([
         ...AUTO_RELEASE_HELD_PATHS_DEFAULT,
       ]);
-    });
-
-    it('answers 404 from assertRoadmapV2 while the flag is off', async () => {
-      await expect(
-        serviceWith({ roadmapV2Enabled: false }).assertRoadmapV2(),
-      ).rejects.toMatchObject({ status: 404 });
     });
   });
 });

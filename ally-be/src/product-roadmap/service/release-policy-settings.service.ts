@@ -11,8 +11,6 @@ import {
 
 /** What the auto-release policy reads from settings. */
 export interface ReleasePolicySettings {
-  /** The Roadmap v2 launch flag. The release endpoints are 404 while it is off. */
-  roadmapV2: boolean;
   /** Held-path globs: the Owner's list, or the §5.5 defaults when it is empty. */
   heldPaths: string[];
   /** Null is any time. */
@@ -24,17 +22,10 @@ export interface ReleasePolicySettings {
 }
 
 /**
- * P0 SEAM — settings the policy reads but P0 owns.
- *
- * P0 (`feat/roadmap-v2-p0`, not merged when this was written) adds the
- * `roadmap_v2` flag, `autoReleaseHeldPaths` and `releaseWindow` to the Builder
- * settings row. This reads that row as raw SQL (`SELECT *`) so it compiles and
- * behaves the same before and after P0 lands: a column that does not exist yet
- * is simply absent, and absent means the §5.5 default — flag off, default held
- * paths, any time.
- *
- * TODO(P0): once P0 is merged, read its typed fields (and its flag accessor)
- * here instead of probing column names. Callers do not change.
+ * The settings the policy reads (`autoReleaseHeldPaths`, `releaseWindow` and
+ * the auto-release switches). Reads the Builder settings row as raw SQL
+ * (`SELECT *`): a missing column or row is simply absent, and absent means the
+ * §5.5 default — default held paths, any time.
  *
  * The breaker's own state (`autoReleasePausedAt`, `autoReleasePausedReason`)
  * and `autoReleasePolicyLive` are P5's columns (migration 1983500000000).
@@ -52,7 +43,6 @@ export class ReleasePolicySettingsService {
       ? new Date(row.autoReleasePausedAt as string)
       : null;
     return {
-      roadmapV2: roadmapV2From(row),
       heldPaths: normaliseHeldPaths(row.autoReleaseHeldPaths),
       releaseWindow: normaliseReleaseWindow(row.releaseWindow),
       autoReleaseEnabled: row.autoReleaseEnabled === true,
@@ -64,15 +54,6 @@ export class ReleasePolicySettingsService {
           ? row.autoReleasePausedReason
           : null,
     };
-  }
-
-  /** Whether `roadmap_v2` is on. False whenever it cannot be read. */
-  async isRoadmapV2Enabled(): Promise<boolean> {
-    try {
-      return (await this.get()).roadmapV2;
-    } catch {
-      return false;
-    }
   }
 
   /**
@@ -107,14 +88,4 @@ export class ReleasePolicySettingsService {
       .execute();
     return autoReleasePausedAt;
   }
-}
-
-/**
- * The flag under whichever name P0 gives its column. Only a real `true` turns
- * it on; anything else, including a missing column, is off.
- */
-export function roadmapV2From(row: Record<string, unknown>): boolean {
-  return ['roadmapV2', 'roadmap_v2', 'roadmapV2Enabled'].some(
-    (key) => row[key] === true,
-  );
 }

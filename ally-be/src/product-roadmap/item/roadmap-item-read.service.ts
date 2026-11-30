@@ -261,8 +261,7 @@ const asJson = <T>(value: unknown): T | null => {
 
 /**
  * The Roadmap v2 read model (plans/roadmap-builder-merge §5.2): one idea for
- * the idea page, the queue's role-scoped views, and quick open. Reads only;
- * every route that calls it has already checked `roadmap_v2`.
+ * the idea page, the queue's role-scoped views, and quick open. Reads only.
  *
  * Rows are built from the board's own projection
  * (RoadmapOpportunityRepository.listOpportunities), so votes, the composite

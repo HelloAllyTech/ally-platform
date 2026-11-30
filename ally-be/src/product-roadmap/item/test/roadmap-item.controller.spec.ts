@@ -15,13 +15,7 @@ const ITEM: {
   builderSessionId: '22222222-2222-2222-2222-222222222222',
 };
 
-function build(opts: { enabled?: boolean; role?: string } = {}) {
-  const settings = {
-    assertRoadmapV2: jest.fn(async () => {
-      if (opts.enabled === false) throw new NotFoundException();
-      return { enabled: true };
-    }),
-  };
+function build(opts: { role?: string } = {}) {
   const roles = {
     roleOf: jest.fn(async () => opts.role ?? 'idea'),
     previewPromotions: jest.fn(async () => [
@@ -54,7 +48,6 @@ function build(opts: { enabled?: boolean; role?: string } = {}) {
     })),
   };
   const controller = new RoadmapItemController(
-    settings as never,
     roles as never,
     ceiling as never,
     inbox as never,
@@ -67,41 +60,6 @@ function build(opts: { enabled?: boolean; role?: string } = {}) {
 }
 
 describe('RoadmapItemController', () => {
-  it('answers 404 on every route while roadmap_v2 is off, before doing anything', async () => {
-    const { controller, roles, ceiling, inbox, items, reader, editor } = build({
-      enabled: false,
-    });
-    const calls = [
-      () => controller.myRole(user),
-      () => controller.previewRoles(user),
-      () => controller.setCeiling('OPP-388', { ceilingUsd: 150 }, user),
-      () => controller.notifications(user),
-      () => controller.markRead(user, { all: true }),
-      () => controller.watch('OPP-388', { level: RoadmapWatchLevel.ALL }, user),
-      () => controller.list(user, { view: 'all' }),
-      () => controller.search(user, 'streak'),
-      () => controller.detail('OPP-388', user),
-      () => controller.patch('OPP-388', { title: 'x' }, user),
-      () => controller.markItemRead('OPP-388', user),
-      () => controller.star('OPP-388', user),
-      () => controller.unstar('OPP-388', user),
-    ];
-    for (const call of calls) {
-      await expect(call()).rejects.toBeInstanceOf(NotFoundException);
-    }
-    expect(roles.roleOf).not.toHaveBeenCalled();
-    expect(items.get).not.toHaveBeenCalled();
-    expect(ceiling.setCeiling).not.toHaveBeenCalled();
-    expect(inbox.listGrouped).not.toHaveBeenCalled();
-    expect(inbox.markRead).not.toHaveBeenCalled();
-    for (const fn of [
-      ...Object.values(reader),
-      ...Object.values(editor),
-    ] as jest.Mock[]) {
-      expect(fn).not.toHaveBeenCalled();
-    }
-  });
-
   it('notifications answers the grouped inbox, or with view=needs-you the Needs-you summary (US-40)', async () => {
     const { controller, inbox, needsYou } = build();
     await controller.notifications(user);

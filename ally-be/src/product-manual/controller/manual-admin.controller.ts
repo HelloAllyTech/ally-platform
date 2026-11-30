@@ -20,7 +20,6 @@ import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorat
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   MANUAL_RUNS_DEFAULT_LIMIT,
   MANUAL_RUNS_MAX_LIMIT,
@@ -55,7 +54,6 @@ import { manualErrorToHttp, parseLimit } from '../util/manual-http.util';
 @Controller({ path: 'product-manual/admin', version: '1' })
 export class ManualAdminController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly manualSettings: ManualSettingsService,
     private readonly stateService: ManualStateService,
     private readonly proposals: ManualProposalService,
@@ -67,7 +65,6 @@ export class ManualAdminController {
   @Get('settings')
   @ApiOperation({ summary: 'Weekly agent switch and monthly budget' })
   async getSettings(): Promise<ManualSettingsView> {
-    await this.settings.assertRoadmapV2();
     return this.manualSettings.get();
   }
 
@@ -81,7 +78,6 @@ export class ManualAdminController {
     @Body() dto: UpdateManualSettingsDto,
     @CurrentUser() user: TokenUser,
   ): Promise<ManualSettingsView> {
-    await this.settings.assertRoadmapV2();
     return this.manualSettings.update(
       { enabled: dto.enabled, monthlyBudgetUsd: dto.monthlyBudgetUsd },
       user.id,
@@ -92,7 +88,6 @@ export class ManualAdminController {
   @Get('runs')
   @ApiOperation({ summary: 'Recent weekly / run-now passes, newest first' })
   async runs(@Query('limit') limit?: string): Promise<{ runs: RunRow[] }> {
-    await this.settings.assertRoadmapV2();
     return {
       runs: await this.stateService.listRuns(
         parseLimit(limit, MANUAL_RUNS_DEFAULT_LIMIT, MANUAL_RUNS_MAX_LIMIT),
@@ -108,7 +103,6 @@ export class ManualAdminController {
   async listProposals(
     @Query('status') status?: string,
   ): Promise<{ proposals: ProposalView[] }> {
-    await this.settings.assertRoadmapV2();
     try {
       const rows = await this.proposals.list(
         status ? (status as ManualProposalStatus) : undefined,
@@ -124,7 +118,6 @@ export class ManualAdminController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Dismiss an open proposal' })
   async dismiss(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.settings.assertRoadmapV2();
     await this.proposals.dismiss(id);
   }
 
@@ -139,7 +132,6 @@ export class ManualAdminController {
     @Body() dto: ImportPagesDto,
     @CurrentUser() user: TokenUser,
   ): Promise<ImportResult> {
-    await this.settings.assertRoadmapV2();
     return this.importer.import(dto.pages as unknown as ImportPage[], user.id);
   }
 
@@ -151,7 +143,6 @@ export class ManualAdminController {
       'A release went out: every "ships in next release" page becomes live',
   })
   async markReleased(): Promise<{ cleared: number }> {
-    await this.settings.assertRoadmapV2();
     return { cleared: await this.pages.markAllReleased() };
   }
 }

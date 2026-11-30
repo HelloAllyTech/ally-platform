@@ -4,8 +4,7 @@ import type { RoadmapMetrics, RoadmapMetricsQuery } from "@types";
 import { baseAPI } from "./baseApi";
 
 /**
- * Roadmap v2 P8: the Owner's Measures. 404 while `roadmap_v2` is off, 403 for anyone but an
- * Owner. Read-only and computed on each call, so a minute of cache is plenty.
+ * Roadmap v2 P8: the Owner's Measures. 403 for anyone but an Owner. Read-only and computed on each call, so a minute of cache is plenty.
  */
 export const roadmapV2MeasuresAPI = baseAPI.injectEndpoints({
   endpoints: builder => ({

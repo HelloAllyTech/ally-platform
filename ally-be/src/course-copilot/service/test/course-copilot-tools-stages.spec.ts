@@ -207,6 +207,41 @@ describe('CourseCopilotToolsService with the Course Pilot stage machine', () => 
     );
   });
 
+  it('raises the confirm card itself when a final-check turn ended without one', async () => {
+    const session = interviewing(complete);
+    const context = { session, userId: 7, stages: true } as any;
+    const card = await service.confirmCardIfMissing(context);
+    expect(card?.events?.[0].data.prompt).toContain(
+      'Is this the course you want?',
+    );
+    // That card is now waiting for this brief: no second one.
+    expect(await service.confirmCardIfMissing(context)).toBeNull();
+    // The brief changed after the card: a new one is due.
+    session.brief = {
+      ...complete,
+      shape: { ...complete.shape, durationMinutes: 30 },
+    };
+    expect(await service.confirmCardIfMissing(context)).not.toBeNull();
+  });
+
+  it('raises no card before the final check or with the stages off', async () => {
+    const early = interviewing({ seed: 'x' });
+    expect(
+      await service.confirmCardIfMissing({
+        session: early,
+        userId: 7,
+        stages: true,
+      } as any),
+    ).toBeNull();
+    expect(
+      await service.confirmCardIfMissing({
+        session: interviewing(complete),
+        userId: 7,
+        stages: false,
+      } as any),
+    ).toBeNull();
+  });
+
   it('reports the stage after a brief update', async () => {
     const session = interviewing({ seed: 'x' });
     const outcome = await exec(

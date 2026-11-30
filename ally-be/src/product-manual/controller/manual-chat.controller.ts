@@ -24,7 +24,6 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { SseWriter } from 'src/common/sse/sse-writer';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import {
   DismissManualDraftDto,
@@ -51,14 +50,12 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @Controller({ path: 'product-manual', version: '1' })
 export class ManualChatController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly roles: RoadmapRoleService,
     private readonly conversations: ManualConversationService,
     private readonly chat: ManualChatService,
   ) {}
 
   private async gate(userId: number): Promise<void> {
-    await this.settings.assertRoadmapV2();
     const role = await this.roles.roleOf(userId);
     if (role === 'none') {
       throw new ForbiddenException('You do not have access to the Roadmap.');

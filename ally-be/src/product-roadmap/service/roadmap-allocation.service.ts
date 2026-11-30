@@ -206,8 +206,7 @@ export class RoadmapAllocationService {
         };
       });
       // Roadmap v2 (§4.8): a voter follows the idea's milestones unless they
-      // already chose a watch level. After the commit, never throws, and
-      // nothing reads it while roadmap_v2 is off.
+      // already chose a watch level. After the commit, never throws.
       if (votes > 0) await this.inbox?.watchOnVote(userId, opportunityId);
       return result;
     } catch (error) {

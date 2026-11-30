@@ -38,8 +38,8 @@ Scoped in a six-round interview with the product owner (2026-11-25). Decisions t
 
 ## API (all under `/v1/product-manual`, controller `@Controller({path:'product-manual', version:'1'})`)
 
-Every route: `@RequireFeatureToggle(FeatureToggleKey.PRODUCT_MANUAL, {permissions:[PERMISSIONS.VIEW_PRODUCT_ROADMAP]})`
-and `await this.settings.assertRoadmapV2()` in the handler. Admin routes use
+Every route: `@RequireFeatureToggle(FeatureToggleKey.PRODUCT_MANUAL, {permissions:[PERMISSIONS.VIEW_PRODUCT_ROADMAP]})`.
+Admin routes use
 `@RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP_MANAGE)`. **No route may omit a toggle** (the
 custom-login snapshot counts permission-only routes).
 
@@ -284,7 +284,7 @@ Core half (reader, admin, services), as built. Where the contract was silent or 
 
 - **Breadcrumb** is the ancestors only, top-level first; it does not include the page itself (the page's own title is already the heading).
 - **Banner** is `null` when the agent is `disabled` (it ships off, so that is a state, not a warning); the only banner is the budget-exhausted one. **`nextRunAt`** is `null` while disabled, otherwise the next Monday 02:00 UTC.
-- **Revert** needs the roadmap Idea role or above (a read-only Viewer gets 403); every other reader route needs any role but `none`. Both answer 404 while `roadmap_v2` is off.
+- **Revert** needs the roadmap Idea role or above (a read-only Viewer gets 403); every other reader route needs any role but `none`.
 - **Errors from `ManualWriteError`**: `not_found` 404, `too_large` 413, `scrubbed` 422, `invalid` / `invalid_slug` 400. `POST /admin/proposals/:id/dismiss` answers 204 (404 when the proposal is not open). `POST /pages/:slug/revert` and the two admin POSTs answer 200.
 - **Admin routes** live under `product-manual/admin` (`@Controller({ path: 'product-manual/admin' })`); the agent half may register `run` and `agent-keys` there or on `product-manual`, the URLs are the same.
 - **Search headline**: `ts_headline` is given private control-character markers instead of `<mark>`; the fragment is HTML-escaped and only then are the markers turned into `<mark>` / `</mark>`. Output matches the contract (only `<mark>` survives); it cannot be forged by page text.

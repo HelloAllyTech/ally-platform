@@ -1,27 +1,13 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
-import { In } from 'typeorm';
-import { LoggerService } from 'src/logger/logger.service';
 import { BuilderSessionService } from 'src/builder/service/builder-session.service';
 import { BuilderNowService } from 'src/builder/service/builder-now.service';
-import { BuilderDecisionService } from 'src/builder/service/builder-decision.service';
 import { BuilderHistoryService } from 'src/builder/service/builder-history.service';
 import { BuilderLiveService } from 'src/builder/service/builder-live.service';
-import {
-  RoadmapOpportunityStage,
-  RoadmapOpportunityType,
-} from '../enum/roadmap-opportunity.enum';
 import { RoadmapOpportunityRepository } from '../repository/roadmap-opportunity.repository';
-import { RoadmapOpportunityService } from './roadmap-opportunity.service';
-import { RoadmapBuilderService } from './roadmap-builder.service';
-import { ListOpportunitiesQueryDto } from '../dto/roadmap-opportunity.dto';
-import { RoadmapOpportunityBrief } from '../type/roadmap-brief.type';
 
 export interface UpNextItem {
   id: string;
@@ -45,19 +31,11 @@ export interface UpNextResponse {
   inProgress: number;
   limit: number;
   /**
-   * True while the Roadmap (v2) is on: ideas are planned and built from the Roadmap, so `items` is
-   * always empty and the Builder agent tab says where to go instead of "nothing prioritised".
+   * Always true: ideas are planned and built from the Roadmap, so `items` is always empty and the
+   * Builder agent tab says where to go instead of "nothing prioritised".
    */
   fromRoadmap?: boolean;
 }
-
-const firstLine = (text: string, max = 140): string => {
-  const line = String(text ?? '')
-    .trim()
-    .split('\n')[0]
-    .trim();
-  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
-};
 
 /**
  * The Builder tab's Up next: the top of the prioritised roadmap, one Start
@@ -70,154 +48,31 @@ const firstLine = (text: string, max = 140): string => {
  */
 @Injectable()
 export class RoadmapUpNextService {
-  private readonly logger = LoggerService.getInstance(
-    RoadmapUpNextService.name,
-  );
-
   constructor(
     private readonly opportunityRepository: RoadmapOpportunityRepository,
-    private readonly opportunityService: RoadmapOpportunityService,
-    private readonly roadmapBuilderService: RoadmapBuilderService,
     private readonly builderSessionService: BuilderSessionService,
     private readonly nowService: BuilderNowService,
-    private readonly decisionService: BuilderDecisionService,
     private readonly historyService: BuilderHistoryService,
     private readonly liveService: BuilderLiveService,
-    /** US-33: with the Roadmap on, ideas are planned and built from it. Optional for fixtures. */
-    @Optional() private readonly planSettings?: PlanSettingsService,
   ) {}
 
-  /** The Roadmap (v2) is on: ideas go through the Owner-led lifecycle, not Up next. */
-  private async roadmapOn(): Promise<boolean> {
-    try {
-      return (await this.planSettings?.getRoadmapV2())?.enabled === true;
-    } catch {
-      return false;
-    }
-  }
-
   /**
-   * Prioritised opportunities with no Builder session, in the roadmap's own
-   * queue order. Bugs are left out: the roadmap hides the Builder button for
-   * them, because a bug goes to Bug Hunter.
+   * Ideas are planned and built from the Roadmap (US-33): once an idea's plan is ready an Owner
+   * assigns a builder, from the idea page. Up next offers nothing that would skip that.
    */
-  async upNext(userId: number): Promise<UpNextResponse> {
-    // US-33: with the Roadmap on, an idea is built once its plan is ready and an Owner assigns a
-    // builder, from the idea page. Up next offers nothing that would skip that.
-    if (await this.roadmapOn()) {
-      return {
-        items: [],
-        ...(await this.nowService.inProgressCount()),
-        fromRoadmap: true,
-      };
-    }
-    const [list, count] = await Promise.all([
-      this.opportunityService.list(userId, {
-        stage: [RoadmapOpportunityStage.PRIORITISED],
-        limit: 100,
-      } as ListOpportunitiesQueryDto),
-      this.nowService.inProgressCount(),
-    ]);
-    const open = list.items
-      .filter(
-        (item) =>
-          !item.builderSessionId && item.type !== RoadmapOpportunityType.BUG,
-      )
-      .sort(
-        (a, b) =>
-          (a.queueRank ?? Number.MAX_SAFE_INTEGER) -
-            (b.queueRank ?? Number.MAX_SAFE_INTEGER) ||
-          (b.compositeScore ?? 0) - (a.compositeScore ?? 0),
-      );
-    const briefs = await this.briefs(open.map((item) => item.id));
+  async upNext(): Promise<UpNextResponse> {
     return {
-      items: open.map((item) => {
-        const brief = briefs.get(item.id) ?? null;
-        return {
-          id: item.id,
-          code: item.code,
-          title: firstLine(item.description),
-          description: item.description,
-          queueRank: item.queueRank ?? null,
-          voterCount: item.voterCount ?? 0,
-          effort: item.effort ?? null,
-          productGoal: item.productGoal ?? null,
-          goalsHelped: item.goalsHelped ?? 0,
-          goalsAssessed: item.goalsAssessed ?? 0,
-          successMetric: brief?.successMetric ?? null,
-          assessment: brief?.assessment?.summary ?? null,
-        };
-      }),
-      ...count,
+      items: [],
+      ...(await this.nowService.inProgressCount()),
+      fromRoadmap: true,
     };
   }
 
-  /**
-   * Hand an opportunity to Builder and start its interview server-side, so
-   * three quick Starts give three running interviews without opening a page.
-   */
-  async start(
-    userId: number,
-    opportunityId: string,
-  ): Promise<{ sessionId: string; created: boolean }> {
-    if (await this.roadmapOn()) {
-      throw new ConflictException(
-        'Ideas are planned and built from the Roadmap now: open the idea there. Its builder starts the build once the plan is ready.',
-      );
-    }
-    const { inProgress, limit } = await this.nowService.inProgressCount();
-    if (inProgress >= limit) {
-      throw new ConflictException(
-        `${inProgress} of ${limit} in progress. Put one back, or finish one, to start another.`,
-      );
-    }
-    const opportunity = await this.opportunityRepository.findOne({
-      where: { id: opportunityId },
-    });
-    if (!opportunity) {
-      throw new NotFoundException(`Opportunity ${opportunityId} not found`);
-    }
-    if (opportunity.type === RoadmapOpportunityType.BUG) {
-      throw new BadRequestException(
-        'Bugs go to Bug Hunter, not Builder. Open it on the roadmap instead.',
-      );
-    }
-
-    const handle = await this.roadmapBuilderService.openSession(
-      userId,
-      opportunityId,
+  /** Refused: an idea's build starts from its page on the Roadmap, not from here. */
+  async start(): Promise<never> {
+    throw new ConflictException(
+      'Ideas are planned and built from the Roadmap now: open the idea there. Its builder starts the build once the plan is ready.',
     );
-    if (handle.created && handle.seedMessage) {
-      try {
-        await this.decisionService.startBackgroundTurn(
-          handle.sessionId,
-          handle.seedMessage,
-          userId,
-        );
-      } catch (error) {
-        // The session exists and is linked; only its first turn failed to
-        // start. Opening it sends the seed the old way, so this is a warning,
-        // not a failed Start.
-        this.logger.warn(
-          `Up next started ${opportunity.code} but its first turn did not: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      }
-    }
-    await this.historyService.record({
-      entryType: 'start',
-      sessionId: handle.sessionId,
-      sessionTitle: firstLine(opportunity.description, 200),
-      prompt: `Start ${opportunity.code}`,
-      chosenLabel: 'Started from Up next',
-      surface: 'now',
-      actorUserId: userId,
-      decidedAt: new Date(),
-      appliedAt: new Date(),
-    });
-    this.liveService.changed('sessionsChanged');
-    return { sessionId: handle.sessionId, created: handle.created };
   }
 
   /**
@@ -268,20 +123,5 @@ export class RoadmapUpNextService {
     });
     this.liveService.changed('sessionsChanged', 'decisionsChanged');
     return { ok: true, opportunityId: opportunity?.id ?? null };
-  }
-
-  private async briefs(
-    ids: string[],
-  ): Promise<Map<string, RoadmapOpportunityBrief>> {
-    if (!ids.length) return new Map();
-    const rows = await this.opportunityRepository.find({
-      where: { id: In(ids) },
-      select: { id: true, brief: true },
-    });
-    return new Map(
-      rows
-        .filter((row) => row.brief)
-        .map((row) => [row.id, row.brief as RoadmapOpportunityBrief]),
-    );
   }
 }

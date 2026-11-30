@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { CourseCopilotCostService } from './course-copilot-cost.service';
 import type { CoursePilotAnalysisRecord } from './course-pilot-analyst.service';
 import {
   CoursePilotPublishRecord,
@@ -66,6 +67,8 @@ export interface StageAgent {
   state: 'ran' | 'running' | 'off' | 'not_run';
   /** What it did in this session ("3 cited points", "repair kept"). */
   detail?: string;
+  /** The model(s) it actually called in this session, from llm_usage. */
+  model?: string;
 }
 
 export interface CoursePilotStageRow {
@@ -99,6 +102,8 @@ export interface CoursePilotStagesReport {
   staged: boolean;
   sessionStatus: CourseCopilotSessionStatus;
   stages: CoursePilotStageRow[];
+  /** Every model this session called, by helper (absent when the usage was not loaded). */
+  models?: ModelUse[];
 }
 
 /** Why a reply was sent back to the agent, by the problem's key. */
@@ -202,6 +207,7 @@ export class CoursePilotStagesReportService {
     private readonly messages: CourseCopilotMessageRepository,
     private readonly jobs: CourseCopilotJobRepository,
     private readonly config: AppConfigService,
+    @Optional() private readonly cost?: CourseCopilotCostService,
   ) {}
 
   async report(
@@ -247,6 +253,10 @@ export class CoursePilotStagesReportService {
       })),
       stagesSwitch: Boolean(this.config.courseCopilot?.stages),
       trackPublished,
+      // Which model each helper really called; a failed lookup only drops the column.
+      usage: this.cost
+        ? await this.cost.modelsUsed(session).catch(() => [])
+        : undefined,
     });
   }
 }
@@ -279,6 +289,8 @@ export function buildStagesReport(input: {
   stagesSwitch: boolean;
   /** The course is live (tracks.status ACTIVE). */
   trackPublished?: boolean;
+  /** Model calls of this session by task (llm_usage), when loaded. */
+  usage?: ReportUsage[];
 }): CoursePilotStagesReport {
   const { session, messages, jobs } = input;
   const brief: CourseBrief = session.brief ?? {};
@@ -469,7 +481,81 @@ export function buildStagesReport(input: {
   });
   rows.push(publishRow(session, state, jobs, Boolean(input.trackPublished)));
   rows.push(improveRow(state, messages));
-  return { staged, sessionStatus: status, stages: rows };
+  if (!input.usage) return { staged, sessionStatus: status, stages: rows };
+  const models = modelsByAgent(input.usage);
+  for (const row of rows) {
+    row.agents = row.agents.map((agent) => {
+      const used = models
+        .filter((m) => m.agent === agent.name)
+        .map((m) => m.model);
+      return used.length
+        ? { ...agent, model: [...new Set(used)].join(', ') }
+        : agent;
+    });
+  }
+  return { staged, sessionStatus: status, stages: rows, models };
+}
+
+export interface ReportUsage {
+  task: string;
+  provider: string;
+  model: string;
+  calls: number;
+  costUsd: number;
+}
+
+/** Each logged task under the helper the Stages tab names for it. */
+const TASK_AGENT: Record<string, string> = {
+  course_copilot_interview: 'Interviewer',
+  course_copilot_researcher: 'Researcher',
+  course_copilot_summary: 'Chat summary',
+  course_copilot_blueprint: 'Planner',
+  course_copilot_blueprint_critic: 'Critic',
+  course_copilot_course_analyst: 'Analyst',
+  course_copilot_answer_key_check: 'Answer-key checker',
+  course_copilot_article: 'Article writer',
+  course_copilot_quiz: 'Quiz writer',
+  course_copilot_journal: 'Journal writer',
+  course_copilot_annotation: 'Annotated transcript writer',
+  course_copilot_scenario_quiz: 'Scenario quiz writer',
+  course_copilot_bucket_sort: 'Bucket sort writer',
+  course_copilot_meta: 'Course title and description',
+  course_copilot_review: 'Reviewer',
+  course_copilot_roleplay_brief: 'Roleplay writer',
+  course_copilot_roleplay_fit_check: 'Roleplay writer',
+  autofill_agent_field: 'Roleplay writer',
+  course_copilot_image_prompt: 'Image maker',
+  course_copilot_image: 'Image maker',
+};
+
+/** Pure: usage rows by helper, provider and model, the most expensive first. */
+export function modelsByAgent(usage: ReportUsage[]): ModelUse[] {
+  const byKey = new Map<string, ModelUse>();
+  for (const row of usage) {
+    const agent = TASK_AGENT[row.task] ?? row.task;
+    const key = `${agent}|${row.provider}|${row.model}`;
+    const current = byKey.get(key) ?? {
+      agent,
+      provider: row.provider,
+      model: row.model,
+      calls: 0,
+      costUsd: 0,
+    };
+    current.calls += Number(row.calls) || 0;
+    current.costUsd += Number(row.costUsd) || 0;
+    byKey.set(key, current);
+  }
+  return [...byKey.values()]
+    .map((m) => ({ ...m, costUsd: Math.round(m.costUsd * 10000) / 10000 }))
+    .sort((a, b) => b.costUsd - a.costUsd || a.agent.localeCompare(b.agent));
+}
+
+export interface ModelUse {
+  agent: string;
+  provider: string;
+  model: string;
+  calls: number;
+  costUsd: number;
 }
 
 /**

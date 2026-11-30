@@ -35,9 +35,8 @@ export const BUILDER_ROADMAP_MIN_ROLE_KEY = 'builder-roadmap-min-role';
  * Builder's own gate (permission + toggle) always runs first, so anyone who passes it today is
  * untouched. Only a caller it refuses with a 403 is considered here, and they pass only when their
  * Roadmap role is at least the route's `minRole`. A person with no Roadmap role, a Viewer, and a
- * non-Builder whose role is below the floor keep the original refusal. The role is not tied to the
- * `roadmap_v2` flag: it is derived from the same toggles and permissions, and Settings must stay
- * reachable whatever the flag says.
+ * non-Builder whose role is below the floor keep the original refusal. The role is derived from the same
+ * toggles and permissions as the Roadmap's own gates.
  */
 @Injectable()
 export class BuilderOrRoadmapRoleGuard implements CanActivate {

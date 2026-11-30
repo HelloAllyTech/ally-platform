@@ -25,7 +25,7 @@ export const GlossaryPanel: FunctionComponent<GlossaryPanelProps> = ({ focus, on
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-xl border border-[#e3ded2] bg-white p-5 md:px-6"
+      className="flex flex-col gap-3 rounded-xl border border-badge-border bg-white p-5 md:px-6"
       aria-label={t("statisticsLibrary.glossary.title")}
       data-testid="statistics-glossary"
     >
@@ -41,13 +41,13 @@ export const GlossaryPanel: FunctionComponent<GlossaryPanelProps> = ({ focus, on
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 shrink-0 rounded border border-[#264d8e] bg-white px-4 text-sm font-medium text-[#264d8e]"
+          className="min-h-11 shrink-0 rounded border border-primary-500 bg-white px-4 text-sm font-medium text-primary-500"
           data-testid="statistics-glossary-close"
         >
           {t("statisticsLibrary.glossary.close")}
         </button>
       </header>
-      <div className="flex flex-col divide-y divide-[#e3ded2]">
+      <div className="flex flex-col divide-y divide-badge-border">
         {GLOSSARY_TERM_ORDER.map(term => (
           <details
             key={term}

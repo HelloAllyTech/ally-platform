@@ -6,7 +6,6 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { ideaBuildGateRegistry } from 'src/product-planning/service/idea-build-gate.registry';
 import { RoadmapItemReadService } from './roadmap-item-read.service';
 import type { ItemDetail } from './roadmap-item.types';
@@ -54,7 +53,6 @@ export class RoadmapIdeaBuildGateService implements OnModuleInit {
   constructor(
     private readonly dataSource: DataSource,
     private readonly reader: RoadmapItemReadService,
-    private readonly settings: PlanSettingsService,
   ) {}
 
   onModuleInit(): void {
@@ -68,7 +66,6 @@ export class RoadmapIdeaBuildGateService implements OnModuleInit {
   async assertCanStartBuild(sessionId: string, userId: number): Promise<void> {
     const idea = await this.ideaFor(sessionId);
     if (!idea) return;
-    if (!(await this.settings.getRoadmapV2()).enabled) return;
     const item = await this.reader.detail(userId, idea.code);
     const refusal = startBuildRefusal(item);
     if (!refusal) return;
