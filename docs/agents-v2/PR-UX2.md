@@ -48,4 +48,8 @@ The 27 Nov create review (`docs/agents-v2/UX-REVIEW-CREATE.md`) watched three pe
 
 Manual: proposal 6f01fc2f-283a-4d0f-93a5-1b667c5d1476
 
+Docs-Skip: posthog-events — `OrgInDepth.tsx` only swaps hex colours for tokens (master's colour-literal check); no analytics event is added or changed.
+
+Manual test plan: `docs/agents-v2/TEST-PLAN-UX2.md`.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
