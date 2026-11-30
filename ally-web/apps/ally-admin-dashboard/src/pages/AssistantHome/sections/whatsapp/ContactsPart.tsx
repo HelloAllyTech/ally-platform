@@ -30,7 +30,7 @@ export const agreedTo = (contact: ContactListItem): string =>
     .join(", ");
 
 /**
- * WA-B §2: Channels → WhatsApp contacts. Everyone who chats with the assistant and everyone
+ * WA-B §2: Share → WhatsApp contacts. Everyone who chats with the assistant and everyone
  * imported: search, filter by tag or by what they agreed to, open one to change their name, tags
  * and details or record consent, and import a CSV with the owner's statement of how they agreed.
  */

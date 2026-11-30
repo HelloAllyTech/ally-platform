@@ -1,19 +1,19 @@
 /**
- * WA-B: every new label on Channels → WhatsApp (Templates, Contacts, automatic messages), in one
+ * WA-B: every new label on Share → WhatsApp (Templates, Contacts, automatic messages), in one
  * place for approval with `docs/agents-v2/TEXTS-WA-B.md`. Kept out of `HOME` until it's added to
  * ONBOARDING-COPY.md, which the home's copy test checks against.
  *
- * COPY: needs approval (TEXTS-WA-B.md).
+ * COPY: approved 30 Nov 2026 (TEXTS-WA-B.md).
  */
 export const WA_B = {
   parts: {
-    reach: "Where to find it",
+    reach: "Link, QR and bubble",
     templates: "WhatsApp templates",
     contacts: "WhatsApp contacts",
   },
 
   noNumber:
-    "Connect a WhatsApp number first (Channels → Where to find it). Templates and contacts belong to the number.",
+    "Connect a WhatsApp number first (Share → Link, QR and bubble). Templates and contacts belong to the number.",
 
   automatic: {
     title: "Automatic messages",
@@ -157,7 +157,7 @@ export const WA_B = {
   consentState: {
     opted_in: "Agreed",
     opted_out: "Opted out",
-    no_opt_in: "Not asked",
+    no_opt_in: "Not recorded",
   },
 
   contact: {

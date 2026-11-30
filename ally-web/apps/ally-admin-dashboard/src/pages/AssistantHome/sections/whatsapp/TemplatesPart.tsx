@@ -33,7 +33,7 @@ const TONE: Record<TemplateStatus, StatusTone> = {
 const HEALTH_PACKS = new Set(["medical", "pharmacy", "mental_health"]);
 
 /**
- * WA-B §1: Channels → WhatsApp templates. The templates on the assistant's WhatsApp number, with
+ * WA-B §1: Share → WhatsApp templates. The templates on the assistant's WhatsApp number, with
  * Meta's status (and its reason for a rejection); "Get from Meta" syncs them; editors write, edit
  * and send them for approval. The automatic messages that use them sit below.
  */
