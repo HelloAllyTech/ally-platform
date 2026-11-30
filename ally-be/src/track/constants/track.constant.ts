@@ -77,7 +77,7 @@ export const TRACK_MAX_BUCKET_SORT_ITEM_TEXT = 200;
 export const TRACK_MAX_BUCKET_SORT_EXPLANATION = 500;
 
 /** Track lesson videos are full content (unlike 15s scenario cover videos). */
-export const TRACK_VIDEO_FILE_SIZE_LIMIT = 500 * 1024 * 1024; // 500MB
+export const TRACK_VIDEO_FILE_SIZE_LIMIT = 1024 * 1024 * 1024; // 1GB
 export const TRACK_VIDEO_FILE_DURATION_LIMIT = 30 * 60; // 30 minutes
 export const TRACK_IMAGE_FILE_SIZE_LIMIT = 10 * 1024 * 1024; // 10MB
 

@@ -38,7 +38,7 @@ describe('TrackMediaService.getPresignedUploadUrl', () => {
   });
 
   /**
-   * The point of the separate question kinds: a lesson video may be 500MB,
+   * The point of the separate question kinds: a lesson video may be 1GB,
    * but the same file attached to a question is 10x over its own cap.
    */
   it('caps a question image well below a lesson image', async () => {
@@ -62,6 +62,23 @@ describe('TrackMediaService.getPresignedUploadUrl', () => {
     await expect(
       request({ ...video, kind: TrackMediaKind.VIDEO, fileSize: 60 * MB }),
     ).resolves.toBeDefined();
+  });
+
+  it('allows a lesson video up to 1 GB and rejects anything larger', async () => {
+    const video = {
+      fileName: 'lesson.mp4',
+      contentType: 'video/mp4',
+      kind: TrackMediaKind.VIDEO,
+    };
+    await expect(
+      request({ ...video, fileSize: 600 * MB }),
+    ).resolves.toBeDefined();
+    await expect(
+      request({ ...video, fileSize: 1024 * MB }),
+    ).resolves.toBeDefined();
+    await expect(
+      request({ ...video, fileSize: 1024 * MB + 1 }),
+    ).rejects.toThrow(/less than 1 GB/);
   });
 
   it('caps question video duration at three minutes', async () => {

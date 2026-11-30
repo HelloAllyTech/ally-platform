@@ -14,6 +14,15 @@ import {
   TrackMediaUploadResponseDto,
 } from '../dto/track-media-upload.dto';
 
+const MB = 1024 * 1024;
+const GB = 1024 * MB;
+
+/** "1 GB" rather than "1024 MB" once a limit reaches a whole gigabyte. */
+const formatSizeLimit = (bytes: number): string =>
+  bytes >= GB && bytes % GB === 0
+    ? `${bytes / GB} GB`
+    : `${Math.round(bytes / MB)} MB`;
+
 @Injectable()
 export class TrackMediaService {
   constructor(
@@ -40,7 +49,7 @@ export class TrackMediaService {
     const sizeLimit = TRACK_MEDIA_SIZE_LIMITS[dto.kind];
     if (dto.fileSize > sizeLimit) {
       throw new BadRequestException(
-        `File size must be less than ${Math.round(sizeLimit / 1024 / 1024)} MB`,
+        `File size must be less than ${formatSizeLimit(sizeLimit)}`,
       );
     }
     const durationLimit = TRACK_MEDIA_DURATION_LIMITS[dto.kind];
