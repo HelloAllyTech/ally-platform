@@ -11,7 +11,8 @@ import {
   REMINDER_CONFIRMED_TEXT,
   REMINDER_TAP_TEXT,
 } from '../wa-b-copy';
-import { EntryFactsService } from './entry-facts.service';
+import { CLOSED_STATUSES } from '../contacts/segment.service';
+import { EntryFacts, EntryFactsService } from './entry-facts.service';
 import { whenText } from './when-text';
 
 /** A reminder button's payload starts with this; anything else is BT1's or the team's. */
@@ -157,6 +158,86 @@ export class OutboundActionsService {
       entryId: action.entry_id,
     });
     return token ? { kind: 'bt1', actionId: token } : { kind: 'words' };
+  }
+
+  /**
+   * A typed "cancel" (`CANCEL_PHRASES`): the booking it means, as a BT1 Cancel token for it, or
+   * null when there's none (the words then opt out, like STOP).
+   *
+   * The booking is the one a reminder or confirmation was sent about in the last 48 hours, newest
+   * first, while it still stands; else their next booking still to come. BT1's card names it and
+   * asks before anything changes, so a wrong guess costs one "no".
+   */
+  async typedCancel(
+    where: {
+      chatbotId: string;
+      conversationId: string;
+      contactId: string | null;
+      language: ReplyLanguage;
+    },
+    now = new Date(),
+  ): Promise<string | null> {
+    if (!where.contactId || !this.tokens) return null;
+    const stands = (f: EntryFacts | null): f is EntryFacts =>
+      !!f &&
+      f.contactId === where.contactId &&
+      !CLOSED_STATUSES.includes(String(f.status ?? '')) &&
+      (!f.startsAt || f.startsAt > now);
+
+    let target: EntryFacts | null = null;
+    const recent: { entry_id: string }[] = await this.dataSource.query(
+      `SELECT entry_id FROM wa_outbound_sends
+        WHERE chatbot_id = $1 AND contact_id = $2 AND entry_id IS NOT NULL
+          AND purpose IN ('reminder', 'confirmation') AND status = 'sent'
+          AND sent_at > $3
+        ORDER BY sent_at DESC
+        LIMIT 5`,
+      [
+        where.chatbotId,
+        where.contactId,
+        new Date(now.getTime() - 48 * 3600_000),
+      ],
+    );
+    for (const row of recent) {
+      const facts = await this.facts.factsFor(where.chatbotId, row.entry_id);
+      if (stands(facts)) {
+        target = facts;
+        break;
+      }
+    }
+
+    if (!target) {
+      const entries: { id: string }[] = await this.dataSource.query(
+        `SELECT r.id
+           FROM collection_records r
+           JOIN collections l ON l.id = r.collection_id AND l.deleted_at IS NULL
+          WHERE r.chatbot_id = $1 AND r.contact_id = $2 AND r.deleted_at IS NULL
+            AND l.key <> 'callback_requests'
+            AND COALESCE(r.data->>'status', '') <> ALL($3::text[])
+          ORDER BY r."createdAt" DESC
+          LIMIT 50`,
+        [where.chatbotId, where.contactId, CLOSED_STATUSES],
+      );
+      for (const row of entries) {
+        const facts = await this.facts.factsFor(where.chatbotId, row.id);
+        // Only a booking: an entry with a start still to come, the soonest first.
+        if (!stands(facts) || !facts.startsAt) continue;
+        if (!target || facts.startsAt < target.startsAt!) target = facts;
+      }
+    }
+    if (!target) return null;
+
+    const token = await this.tokens.issue({
+      kind: 'cancel',
+      chatbotId: where.chatbotId,
+      conversationId: where.conversationId,
+      contactId: where.contactId,
+      text: fillCopy(REMINDER_TAP_TEXT.cancel[where.language], {
+        when: whenText(target, where.language),
+      }),
+      entryId: target.entryId,
+    });
+    return token || null;
   }
 
   /** booked → confirmed, as the person, where the list's rules allow it; otherwise nothing changes. */

@@ -362,6 +362,79 @@ describePg(
       });
     });
 
+    describe('a typed "cancel"', () => {
+      const where = () => ({
+        chatbotId: bot,
+        conversationId: '00000000-0000-4000-8000-0000000000aa',
+        contactId: person,
+        language: 'en' as const,
+      });
+      const inDays = (n: number) =>
+        atLocal(zone, addDays(dayIn(zone, new Date()), n), 16 * 60);
+      const sentAbout = (entry: string, purpose: string, hoursAgo: number) =>
+        ds.query(
+          `INSERT INTO wa_outbound_sends (idempotency_key, chatbot_id, contact_id, purpose, entry_id, status, sent_at)
+           VALUES ($1, $2, $3, $4, $5, 'sent', $6)`,
+          [
+            `test:${entry}:${purpose}`,
+            bot,
+            person,
+            purpose,
+            entry,
+            new Date(Date.now() - hoursAgo * 3600_000),
+          ],
+        );
+
+      it('cancels their next booking still to come, through BT1’s card', async () => {
+        await book(inDays(5));
+        const next = await book(inDays(2));
+        expect(await actions.typedCancel(where())).toBe('bt1.token');
+        expect(tokens.issue).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            kind: 'cancel',
+            entryId: next,
+            contactId: person,
+            text: expect.stringMatching(/^Please cancel my booking for .*\.$/),
+          }),
+        );
+      });
+
+      it('means the booking a reminder or confirmation was about in the last 48 hours', async () => {
+        await book(inDays(1));
+        const later = await book(inDays(6));
+        await sentAbout(later, 'confirmation', 47);
+        await actions.typedCancel(where());
+        expect(tokens.issue).toHaveBeenLastCalledWith(
+          expect.objectContaining({ kind: 'cancel', entryId: later }),
+        );
+      });
+
+      it('a message older than 48 hours doesn’t count', async () => {
+        const soon = await book(inDays(1));
+        const later = await book(inDays(6));
+        await sentAbout(later, 'reminder', 49);
+        await actions.typedCancel(where());
+        expect(tokens.issue).toHaveBeenLastCalledWith(
+          expect.objectContaining({ entryId: soon }),
+        );
+      });
+
+      it('null with no booking to come, so the words opt out', async () => {
+        const past = await book(inDays(-1));
+        await sentAbout(past, 'reminder', 30);
+        const cancelled = await book(inDays(3));
+        await ds.query(
+          `UPDATE collection_records SET data = data || '{"status":"cancelled"}' WHERE id = $1`,
+          [cancelled],
+        );
+        expect(await actions.typedCancel(where())).toBeNull();
+        expect(
+          await actions.typedCancel({ ...where(), contactId: null }),
+        ).toBeNull();
+        expect(tokens.issue).not.toHaveBeenCalled();
+      });
+    });
+
     it('confirms a booking right after it (template outside the window), and skips one made in this chat', async () => {
       const entry = await book(tomorrowAt(16));
       const web = await uses.onEntryCreated({

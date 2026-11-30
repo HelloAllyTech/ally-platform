@@ -5,8 +5,8 @@ import { ReplyLanguage } from 'src/chatbot/engine/reply-language';
  * `docs/agents-v2/TEXTS-WA-B.md`. The dashboard's labels are in the admin app's
  * `pages/AssistantHome/copy/waB.ts`.
  *
- * COPY: needs approval (TEXTS-WA-B.md). Hindi and Hinglish are drafts for the internal launch,
- * for a native speaker to check.
+ * COPY: approved 30 Nov 2026 (TEXTS-WA-B.md). Hindi and Hinglish are drafts for the internal
+ * launch, still for a native speaker to check.
  */
 
 /**
@@ -25,8 +25,6 @@ export const OPT_OUT_PHRASES: Record<Exclude<ReplyLanguage, 'en'>, string[]> & {
     'opt out',
   ],
   hi: [
-    'रोकें',
-    'रोको',
     'बंद करो',
     'बंद करें',
     'मैसेज बंद करो',
@@ -46,9 +44,21 @@ export const OPT_OUT_PHRASES: Record<Exclude<ReplyLanguage, 'en'>, string[]> & {
     'mat bhejo',
     'message mat bhejo',
     'msg mat bhejo',
-    'rok do',
   ],
 };
+
+/**
+ * Typed words for "cancel", as the whole message. When the person has a booking coming up, or got
+ * a reminder or confirmation in the last 48 hours, they cancel that booking the way its Cancel
+ * button does (BT1's card asks first). Otherwise they opt out, like STOP.
+ */
+export const CANCEL_PHRASES: string[] = [
+  'cancel',
+  'radd karo',
+  'radd karein',
+  'रद्द करें',
+  'रद्द करो',
+];
 
 export const OPT_IN_PHRASES: Record<ReplyLanguage, string[]> = {
   en: ['opt in'],

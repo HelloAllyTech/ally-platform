@@ -4,7 +4,11 @@ import {
   OUTBOUND_PAYLOAD_PREFIX,
   OutboundActionsService,
 } from '../outbound/uses/outbound-actions.service';
-import { OPT_IN_PHRASES, OPT_OUT_PHRASES } from '../outbound/wa-b-copy';
+import {
+  CANCEL_PHRASES,
+  OPT_IN_PHRASES,
+  OPT_OUT_PHRASES,
+} from '../outbound/wa-b-copy';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { Injectable, Inject, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -87,7 +91,10 @@ const OPT_IN_WORDS = new Set(['start', 'subscribe', 'resume']);
 const OPT_OUT_ANY = new Set([
   ...OPT_OUT_WORDS,
   ...Object.values(OPT_OUT_PHRASES).flat(),
+  ...CANCEL_PHRASES,
 ]);
+/** WA-B: typed "cancel": a booking's Cancel when they have one, else STOP (`CANCEL_PHRASES`). */
+const CANCEL_ANY = new Set(CANCEL_PHRASES);
 const OPT_IN_ANY = new Set([
   ...OPT_IN_WORDS,
   ...Object.values(OPT_IN_PHRASES).flat(),
@@ -375,6 +382,38 @@ export class WhatsAppInboundService {
       );
       if (rateLimited) return;
 
+      // ── 5a. A typed "cancel" (WA-B) ──────────────────────────────────────
+      // With a booking coming up, or a reminder or confirmation about one in the last 48 hours, it
+      // cancels that booking the way the reminder's Cancel button does: a BT1 Cancel token, so the
+      // card asks first. Otherwise it falls through to STOP below. Never for an opted-out number.
+      let sharedContactId: string | null | undefined;
+      if (
+        this.outboundActions &&
+        !inbound.actionId &&
+        !teamTap &&
+        contact.consentStatus !== WaConsentStatus.OPTED_OUT &&
+        CANCEL_ANY.has(ChatbotReplyService.normalise(inbound.text))
+      ) {
+        sharedContactId =
+          (await this.sharedStore?.contactIdFor(
+            settings,
+            contact,
+            chatbot.id,
+          )) ?? null;
+        const token = await this.outboundActions
+          .typedCancel({
+            chatbotId: chatbot.id,
+            conversationId: conversation.id,
+            contactId: sharedContactId,
+            language: replyLanguageOf(
+              inbound.text,
+              conversation.lastLanguage ?? contact.locale,
+            ),
+          })
+          .catch(() => null);
+        if (token) inbound = { ...inbound, actionId: token };
+      }
+
       // ── 5. Consent / opt-out ─────────────────────────────────────────────
       const consentHandled = await this.handleConsent(
         contact,
@@ -390,7 +429,7 @@ export class WhatsAppInboundService {
       if (consentHandled) return;
 
       // The shared store's contact (chunk 3b): the run token, erase and memory consent key on it.
-      const sharedContactId =
+      sharedContactId ??=
         (await this.sharedStore?.contactIdFor(settings, contact, chatbot.id)) ??
         null;
       // TF1 B5: a WhatsApp contact with no name takes their WhatsApp profile name; a name they give
@@ -918,17 +957,27 @@ export class WhatsAppInboundService {
     const normalised = ChatbotReplyService.normalise(text);
 
     if (OPT_OUT_ANY.has(normalised)) {
+      const optedOutAt = new Date();
       await this.contactRepository.update(
         { id: contact.id },
-        {
-          consentStatus: WaConsentStatus.OPTED_OUT,
-          optedOutAt: new Date(),
-        },
+        { consentStatus: WaConsentStatus.OPTED_OUT, optedOutAt },
       );
+      // Held on this message's copy too, so its reply never marks them as having agreed.
+      contact.consentStatus = WaConsentStatus.OPTED_OUT;
+      contact.optedOutAt = optedOutAt;
       // WA-B §2: the opt-in ledger records it for each assistant this number chats with.
       void this.consentLedger
         ?.recordKeyword(contact.id, 'opt_out')
         .catch(() => undefined);
+      // WA-B: the crisis keyword check comes first. A STOP phrase that is also a crisis keyword
+      // still opts them out, but gets the crisis reply from the engine, not the opt-out line. A
+      // failed lookup sends the opt-out line: the message is only a STOP phrase.
+      const crisis = await Promise.resolve()
+        .then(() =>
+          this.templateService.isCrisisKeyword(text, contact.locale, chatbotId),
+        )
+        .catch(() => false);
+      if (crisis) return false;
       const template = (
         await this.templateService.findByKind(WaTemplateKind.CONSENT, chatbotId)
       ).find((t) => t.patterns.some((p) => OPT_OUT_WORDS.has(p.toLowerCase())));
