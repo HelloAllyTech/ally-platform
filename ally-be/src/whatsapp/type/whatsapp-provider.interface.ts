@@ -302,6 +302,40 @@ export interface WhatsAppProvider {
 
   /** Subscribe this app to the business account's webhooks (Meta only). */
   subscribeApp?(creds?: WaNumberCredentials): Promise<void>;
+
+  /**
+   * WA-B §1: send an approved message template (the only kind allowed outside the 24-hour
+   * window). Throws like `sendText`.
+   */
+  sendTemplate?(
+    to: string,
+    template: WhatsAppTemplateSend,
+    creds?: WaNumberCredentials,
+  ): Promise<{ providerMessageId: string }>;
+
+  /** WA-B §1: every template on the number's business account, with its status (Meta only). */
+  listTemplates?(creds?: WaNumberCredentials): Promise<unknown[]>;
+
+  /** WA-B §1: submit a new template for review. Resolves with Meta's id and status. */
+  createTemplate?(
+    payload: Record<string, unknown>,
+    creds?: WaNumberCredentials,
+  ): Promise<{ id: string; status?: string }>;
+
+  /** WA-B §1: change a template's content (Meta reviews it again). */
+  editTemplate?(
+    metaTemplateId: string,
+    payload: Record<string, unknown>,
+    creds?: WaNumberCredentials,
+  ): Promise<void>;
+}
+
+/** WA-B §1: a template send: its name, language and filled components. */
+export interface WhatsAppTemplateSend {
+  name: string;
+  language: string;
+  /** Meta's send components (`sendComponents` in `outbound/templates/meta-template.ts`). */
+  components: Record<string, unknown>[];
 }
 
 /**

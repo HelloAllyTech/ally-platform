@@ -47,6 +47,10 @@ import { WaStatusService } from './service/wa-status.service';
 import { WaMediaService } from './service/wa-media.service';
 import { Chatbot } from '../chatbot/entity/chatbot.entity';
 import { Connector } from '../chatbot/entity/connector.entity';
+import { OutboundNumberService } from './outbound/outbound-number.service';
+import { OutboundJobsService } from './outbound/outbound-jobs.service';
+import { MessageTemplatesService } from './outbound/templates/message-templates.service';
+import { MessageTemplatesController } from './outbound/templates/message-templates.controller';
 
 /**
  * WhatsApp: the first connector type for chatbots.
@@ -94,12 +98,18 @@ import { Connector } from '../chatbot/entity/connector.entity';
     WhatsAppConversationController,
     WhatsAppPhoneMappingController,
     WhatsAppBusinessNumberController,
+    // WA-B: Meta message templates.
+    MessageTemplatesController,
   ],
   providers: [
     // WA-A §3: delivery status per outgoing message.
     WaStatusService,
     // WA-A §1–2: voice notes (transcribed), images and documents in.
     WaMediaService,
+    // WA-B: outbound (templates, contacts and consent, the send engine, first uses).
+    OutboundNumberService,
+    MessageTemplatesService,
+    OutboundJobsService,
     WhatsAppRateLimitService,
     WhatsAppIdentityService,
     WhatsAppPhoneMappingService,

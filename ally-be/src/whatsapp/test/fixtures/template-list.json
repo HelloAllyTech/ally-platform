@@ -1,0 +1,54 @@
+{
+  "data": [
+    {
+      "id": "594425479261596",
+      "name": "appointment_reminder",
+      "language": "en",
+      "status": "APPROVED",
+      "category": "UTILITY",
+      "components": [
+        { "type": "HEADER", "format": "TEXT", "text": "Reminder" },
+        {
+          "type": "BODY",
+          "text": "Hi {{1}}, this is a reminder of your appointment on {{2}} at {{3}}.",
+          "example": { "body_text": [["Priya", "Tue 2 Dec", "4:00 pm"]] }
+        },
+        {
+          "type": "BUTTONS",
+          "buttons": [
+            { "type": "QUICK_REPLY", "text": "Confirm" },
+            { "type": "QUICK_REPLY", "text": "Change" },
+            { "type": "QUICK_REPLY", "text": "Cancel" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "594425479261597",
+      "name": "booking_confirmed",
+      "language": "en",
+      "status": "PENDING",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hi {{1}}, your booking for {{2}} is confirmed.",
+          "example": { "body_text": [["Priya", "Tue 2 Dec, 4:00 pm"]] }
+        }
+      ]
+    },
+    {
+      "id": "594425479261598",
+      "name": "event_update",
+      "language": "hi",
+      "status": "REJECTED",
+      "category": "MARKETING",
+      "rejected_reason": "INVALID_FORMAT",
+      "components": [
+        { "type": "BODY", "text": "नमस्ते {{1}}, कार्यक्रम {{2}} को है।", "example": { "body_text": [["प्रिया", "शनिवार"]] } },
+        { "type": "FOOTER", "text": "Reply STOP to opt out" }
+      ]
+    }
+  ],
+  "paging": { "cursors": { "before": "MAZDZD", "after": "MgZDZD" } }
+}

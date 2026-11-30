@@ -1,4 +1,5 @@
 import { WaStatusService } from '../service/wa-status.service';
+import { MessageTemplatesService } from '../outbound/templates/message-templates.service';
 import { WhatsAppPricingService } from 'src/billing/service/whatsapp-pricing.service';
 import {
   Controller,
@@ -57,6 +58,8 @@ export class WhatsAppWebhookController {
     @Optional() private readonly pricing?: WhatsAppPricingService,
     // WA-A §3: sent, delivered, read and failed, stored per outgoing message.
     @Optional() private readonly statuses?: WaStatusService,
+    // WA-B §1: a template approved, rejected (with Meta's reason) or paused.
+    @Optional() private readonly templates?: MessageTemplatesService,
   ) {}
 
   /**
@@ -108,6 +111,7 @@ export class WhatsAppWebhookController {
     // CR1: Meta's fee for each billable message an assistant sent. After the response, never awaited.
     void this.pricing?.recordStatuses(req.body);
     void this.statuses?.record(req.body);
+    void this.templates?.recordStatusUpdates(req.body).catch(() => undefined);
 
     try {
       const messages = this.provider.parseInbound(req.body);
@@ -184,6 +188,7 @@ export class WhatsAppWebhookController {
     // CR1: Meta's fee for each billable message an assistant sent. After the response, never awaited.
     void this.pricing?.recordStatuses(req.body);
     void this.statuses?.record(req.body);
+    void this.templates?.recordStatusUpdates(req.body).catch(() => undefined);
 
     try {
       const messages: InboundWhatsAppMessage[] = this.provider

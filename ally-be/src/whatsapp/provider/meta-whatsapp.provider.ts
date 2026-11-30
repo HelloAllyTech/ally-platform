@@ -12,6 +12,7 @@ import {
   WhatsAppInteractive,
   WhatsAppMedia,
   WhatsAppProvider,
+  WhatsAppTemplateSend,
   whatsappInteractiveFits,
   whatsappMediaProblem,
   WHATSAPP_DOCUMENT_MAX_BYTES,
@@ -434,6 +435,99 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
       to,
       { type: 'text', text: { body, preview_url: false } },
       creds,
+    );
+  }
+
+  /** WA-B §1: an approved template, by name and language, with its filled components. */
+  async sendTemplate(
+    to: string,
+    template: WhatsAppTemplateSend,
+    creds?: WaNumberCredentials,
+  ): Promise<{ providerMessageId: string }> {
+    return this.postMessage(
+      to,
+      {
+        type: 'template',
+        template: {
+          name: template.name,
+          language: { code: template.language },
+          ...(template.components.length
+            ? { components: template.components }
+            : {}),
+        },
+      },
+      creds,
+    );
+  }
+
+  /** WA-B §1: every template on the business account, following Meta's pages (at most 20). */
+  async listTemplates(creds?: WaNumberCredentials): Promise<unknown[]> {
+    const resolved = this.creds(creds);
+    const { businessAccountId } = resolved;
+    if (!businessAccountId) {
+      throw new Error('This number has no WhatsApp Business Account id.');
+    }
+    const out: unknown[] = [];
+    let after: string | undefined;
+    for (let page = 0; page < 20; page++) {
+      const query = new URLSearchParams({
+        fields: 'id,name,language,status,category,rejected_reason,components',
+        limit: '100',
+        ...(after ? { after } : {}),
+      });
+      const data = await this.graph<{
+        data?: unknown[];
+        paging?: { cursors?: { after?: string }; next?: string };
+      }>(
+        resolved,
+        'get',
+        `${businessAccountId}/message_templates?${query.toString()}`,
+        'the template list',
+      );
+      out.push(...(data?.data ?? []));
+      after = data?.paging?.next ? data.paging.cursors?.after : undefined;
+      if (!after) break;
+    }
+    return out;
+  }
+
+  /** WA-B §1: submit a template for Meta's review. */
+  async createTemplate(
+    payload: Record<string, unknown>,
+    creds?: WaNumberCredentials,
+  ): Promise<{ id: string; status?: string }> {
+    const resolved = this.creds(creds);
+    const { businessAccountId } = resolved;
+    if (!businessAccountId) {
+      throw new Error('This number has no WhatsApp Business Account id.');
+    }
+    const data = await this.graph<{ id?: string; status?: string }>(
+      resolved,
+      'post',
+      `${businessAccountId}/message_templates`,
+      'the template',
+      payload,
+    );
+    if (!data?.id)
+      throw new Error('Meta accepted the template but returned no id');
+    return {
+      id: String(data.id),
+      ...(data.status ? { status: data.status } : {}),
+    };
+  }
+
+  /** WA-B §1: change a template's content; Meta reviews it again. */
+  async editTemplate(
+    metaTemplateId: string,
+    payload: Record<string, unknown>,
+    creds?: WaNumberCredentials,
+  ): Promise<void> {
+    await this.graph(
+      this.creds(creds),
+      'post',
+      encodeURIComponent(metaTemplateId),
+      'the template change',
+      payload,
     );
   }
 
