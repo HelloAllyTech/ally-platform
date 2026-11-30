@@ -1,5 +1,9 @@
 import { usageContext } from 'src/billing/context/usage-context';
 import { ConsentLedgerService } from '../outbound/contacts/consent-ledger.service';
+import {
+  OUTBOUND_PAYLOAD_PREFIX,
+  OutboundActionsService,
+} from '../outbound/uses/outbound-actions.service';
 import { OPT_IN_PHRASES, OPT_OUT_PHRASES } from '../outbound/wa-b-copy';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { Injectable, Inject, Optional } from '@nestjs/common';
@@ -211,6 +215,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly media?: WaMediaService,
     // WA-B §2: STOP and START recorded in the opt-in ledger.
     @Optional() private readonly consentLedger?: ConsentLedgerService,
+    // WA-B §4: a reminder's Confirm, Change and Cancel.
+    @Optional() private readonly outboundActions?: OutboundActionsService,
   ) {}
 
   async handle(inbound: InboundWhatsAppMessage): Promise<void> {
@@ -486,6 +492,40 @@ export class WhatsAppInboundService {
           );
           return { ...contact, userId: null, tenantId: null } as WaContact;
         });
+
+      // ── 6b. A reminder's button (WA-B §4) ────────────────────────────────
+      // Confirm is answered here with no model call; Change and Cancel go on as BT1's Move and
+      // Cancel for that entry (the card asks first); a used or expired one reads as its words.
+      if (inbound.actionId?.startsWith(OUTBOUND_PAYLOAD_PREFIX)) {
+        const outcome = this.outboundActions
+          ? await this.outboundActions
+              .tap(inbound.actionId, {
+                chatbotId: chatbot.id,
+                conversationId: conversation.id,
+                contactId: sharedContactId,
+                language: replyLanguageOf(
+                  inbound.text,
+                  conversation.lastLanguage ?? contact.locale,
+                ),
+              })
+              .catch(() => ({ kind: 'words' as const }))
+          : ({ kind: 'words' } as const);
+        if (outcome.kind === 'reply') {
+          await this.reply(
+            contact,
+            conversation,
+            inboundId,
+            outcome.text,
+            WaHandledBy.TAP,
+            startedAt,
+          );
+          return;
+        }
+        inbound = {
+          ...inbound,
+          actionId: outcome.kind === 'bt1' ? outcome.actionId : undefined,
+        };
+      }
 
       // ── 7. The bot decides ───────────────────────────────────────────────
       // BT1: a tapped list row or button (its id is an action token), or a typed number from the

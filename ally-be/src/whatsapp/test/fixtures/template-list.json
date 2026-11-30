@@ -45,7 +45,11 @@
       "category": "MARKETING",
       "rejected_reason": "INVALID_FORMAT",
       "components": [
-        { "type": "BODY", "text": "नमस्ते {{1}}, कार्यक्रम {{2}} को है।", "example": { "body_text": [["प्रिया", "शनिवार"]] } },
+        {
+          "type": "BODY",
+          "text": "नमस्ते {{1}}, कार्यक्रम {{2}} को है।",
+          "example": { "body_text": [["प्रिया", "शनिवार"]] }
+        },
         { "type": "FOOTER", "text": "Reply STOP to opt out" }
       ]
     }

@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { Collection } from '../entity/collection.entity';
@@ -120,18 +121,57 @@ function unlessChanged(
  * record, its links and an event. A refusal is a `ListRefusalException` carrying
  * `{ code, field?, message, conflict? }`.
  */
+/** WA-B §4: emitted after a new entry is committed (never on a dry run or inside an import). */
+export const LIST_ENTRY_CREATED = 'list.entry.created';
+
+export interface ListEntryCreatedEvent {
+  chatbotId: string;
+  listKey: string;
+  entryId: string;
+  actor: ListActor['kind'];
+}
+
 @Injectable()
 export class ListRecordsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    @Optional() private readonly events?: EventEmitter2,
+  ) {}
 
   // ---- writes ---------------------------------------------------------------------------------
 
-  create(
+  async create(
     chatbotId: string,
     listKey: string,
     actor: ListActor,
     input: Data,
     opts: ListWriteOptions = {},
+  ): Promise<ListWriteResult> {
+    const result = await this.createIn(chatbotId, listKey, actor, input, opts);
+    if (!opts.dryRun && !opts.manager && this.events) {
+      const entryId = (result.record as { id?: string })?.id;
+      if (entryId) {
+        const event: ListEntryCreatedEvent = {
+          chatbotId,
+          listKey,
+          entryId,
+          actor: actor.kind,
+        };
+        // After the commit; a listener's failure never touches the write.
+        void this.events
+          .emitAsync(LIST_ENTRY_CREATED, event)
+          .catch(() => undefined);
+      }
+    }
+    return result;
+  }
+
+  private createIn(
+    chatbotId: string,
+    listKey: string,
+    actor: ListActor,
+    input: Data,
+    opts: ListWriteOptions,
   ): Promise<ListWriteResult> {
     return this.run(opts, async (m) => {
       const list = await this.list(m, chatbotId, listKey, 'share');

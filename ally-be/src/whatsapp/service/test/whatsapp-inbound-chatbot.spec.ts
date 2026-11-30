@@ -463,6 +463,17 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     },
   );
 
+  it('a reminder’s Cancel button is a tap, never STOP (WA-B §4)', async () => {
+    await service.handle({
+      ...inbound('Cancel'),
+      actionId: 'outbound:Q2FuY2VsVGFwMDAx',
+    });
+
+    expect(sentBody() ?? '').not.toContain(
+      'You will not receive any more messages',
+    );
+  });
+
   it('does not opt out on a sentence that only contains a STOP phrase', async () => {
     await service.handle(inbound('dukaan band karo kab hoti hai?'));
 

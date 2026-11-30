@@ -290,6 +290,8 @@ import {
     ListToolsService,
     // Channels redeem taps and build a reply's chips and cards (BT1).
     ActionsService,
+    // WA-B §4: a reminder's Change and Cancel become BT1 taps.
+    ActionTokenService,
     ActionPartsService,
     // Channels apply memory after a reply (chunk 8a).
     MemoryService,

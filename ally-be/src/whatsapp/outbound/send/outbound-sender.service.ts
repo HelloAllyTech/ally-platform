@@ -21,6 +21,7 @@ import {
 } from '../../type/whatsapp-provider.interface';
 import { WaSharedStoreWriter } from '../../shared-store/wa-shared-store.writer';
 import { ConsentLedgerService } from '../contacts/consent-ledger.service';
+import { CLOSED_STATUSES } from '../contacts/segment.service';
 import {
   OutboundNumber,
   OutboundNumberService,
@@ -231,6 +232,14 @@ export class OutboundSenderService implements OutboundSender {
     const number = await this.numbers.forChatbot(row.chatbot_id);
     if (!bot || !number) {
       return this.fail(row, ENGINE_FAILURES.no_number, null);
+    }
+    // A message about an entry goes only while the entry stands (not cancelled, done or deleted).
+    if (
+      row.entry_id &&
+      row.purpose !== 'campaign' &&
+      !(await this.entryLive(row))
+    ) {
+      return this.skip(row, 'entry_changed');
     }
     const recipient = await this.recipient(row, number);
     if (!recipient) return this.skip(row, 'no_whatsapp_address');
@@ -450,6 +459,16 @@ export class OutboundSenderService implements OutboundSender {
       consentStatus: found.consent_status,
       blocked: !!found.blocked_at,
     };
+  }
+
+  private async entryLive(row: SendRow): Promise<boolean> {
+    const rows = await this.dataSource.query(
+      `SELECT 1 FROM collection_records
+        WHERE id = $1 AND chatbot_id = $2 AND deleted_at IS NULL
+          AND COALESCE(data->>'status', '') <> ALL($3::text[])`,
+      [row.entry_id, row.chatbot_id, CLOSED_STATUSES],
+    );
+    return rows.length > 0;
   }
 
   /** Crisis wins: anyone flagged at risk with this assistant in the last 24 hours gets nothing. */

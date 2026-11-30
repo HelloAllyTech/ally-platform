@@ -41,6 +41,8 @@
  * | GET  v1/chatbots/:id/whatsapp/contacts                  | ContactsController.list                   | conversations | WA-B: customers, their tags and consent |
  * | GET  v1/chatbots/:id/whatsapp/contacts/tags             | ContactsController.tags                   | conversations | WA-B: the tags on customers |
  * | GET  v1/chatbots/:id/whatsapp/contacts/:contactId       | ContactsController.get                    | conversations | WA-B: one customer and their consent history |
+ * | GET  v1/chatbots/:id/whatsapp/outbound/settings         | OutboundController.settings               | setup         | WA-B: the automatic messages' switches |
+ * | GET  v1/chatbots/:id/whatsapp/outbound/sends            | OutboundController.sends                  | conversations | WA-B: messages sent to customers |
  * | GET  v1/chatbots/:id/lists                              | ListController.listLists                  | setup         | List definitions |
  * | GET  v1/chatbots/:id/lists/ready-made                   | ListController.readyMadeCatalogue         | setup         | Catalogue |
  * | GET  v1/chatbots/:id/lists/:key                         | ListController.getList                    | setup         | One list's fields and rules |
@@ -129,6 +131,8 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'ContactsController.list': { policy: C, what: 'Contacts' },
   'ContactsController.tags': { policy: C, what: 'Contact tags' },
   'ContactsController.get': { policy: C, what: 'A contact' },
+  'OutboundController.settings': { policy: S, what: 'Automatic messages' },
+  'OutboundController.sends': { policy: C, what: 'Automatic messages sent' },
   'ListController.listLists': { policy: S, what: 'Lists' },
   'ListController.readyMadeCatalogue': { policy: S, what: 'Lists' },
   'ListController.getList': { policy: S, what: 'A list' },

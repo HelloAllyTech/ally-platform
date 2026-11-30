@@ -224,7 +224,7 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
               type?: string;
               timestamp?: string;
               text?: { body?: string };
-              button?: { text?: string };
+              button?: { text?: string; payload?: string };
               audio?: MetaMedia;
               image?: MetaMedia;
               document?: MetaMedia;
@@ -295,9 +295,16 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
           const said = (text || media?.caption || '').trim();
 
           // BT1: a tap on our own list row or reply button carries its action token as the id.
+          // WA-B §4: a template's quick-reply button carries its payload. Only Ally's own
+          // (`outbound:`, a reminder's action) is a tap: Meta sends the button's text as the
+          // payload when none was set, and a "Stop" button must still read as STOP.
+          const templatePayload = String(message.button?.payload ?? '');
           const actionId =
             message.interactive?.button_reply?.id ??
-            message.interactive?.list_reply?.id;
+            message.interactive?.list_reply?.id ??
+            (templatePayload.startsWith('outbound:')
+              ? templatePayload
+              : undefined);
           out.push({
             providerMessageId: message.id,
             from: message.from ? this.normalisePhone(message.from) : '',
