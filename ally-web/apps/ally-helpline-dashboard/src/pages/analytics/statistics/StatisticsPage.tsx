@@ -212,7 +212,7 @@ export const StatisticsPage: FunctionComponent<StatisticsPageProps> = ({ library
             type="button"
             onClick={() => setGlossary(g => ({ open: !g.open }))}
             aria-expanded={glossary.open}
-            className="min-h-11 text-sm text-[#2a5db0] underline"
+            className="min-h-11 text-sm text-primary-500 underline"
             data-testid="statistics-glossary-open"
           >
             {t("statisticsLibrary.glossary.open")}
@@ -235,7 +235,7 @@ export const StatisticsPage: FunctionComponent<StatisticsPageProps> = ({ library
               onClick={() => selectTab(id)}
               className={`-mb-px min-h-11 border-b-[3px] px-4 text-sm ${
                 tab === id
-                  ? "border-[#2a5db0] font-semibold text-[#1c4488]"
+                  ? "border-primary-500 font-semibold text-primary-600"
                   : "border-transparent text-typography-600 hover:text-typography-900"
               }`}
               data-testid={`statistics-tab-${id}`}

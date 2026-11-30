@@ -35,6 +35,43 @@ describe("applySavedOrder", () => {
   it("ignores stale/unknown ids in the saved order without hiding any tab", () => {
     expect(applySavedOrder(items, ["zzz", "b", "ghost"]).map(i => i.id)).toEqual(["b", "a", "c"]);
   });
+
+  it("reads the retired product-roadmap id as Roadmap, in the slot the old board held", () => {
+    const withRoadmap: NavigationItem[] = [
+      { id: "analytics", label: "Analytics", path: "/analytics" },
+      { id: SIDEBAR_ITEMS.ROADMAP_V2, label: "Roadmap", path: "/roadmap" },
+      { id: "settings", label: "Settings", path: "/settings" },
+    ];
+    // Saved before Roadmap v2: the old id first. Roadmap must lead, not fall to the bottom.
+    expect(
+      applySavedOrder(withRoadmap, ["product-roadmap", "analytics", "settings"]).map(i => i.id),
+    ).toEqual([SIDEBAR_ITEMS.ROADMAP_V2, "analytics", "settings"]);
+  });
+
+  it("puts Roadmap first when the saved order has neither the old id nor the new one", () => {
+    const withRoadmap: NavigationItem[] = [
+      { id: "analytics", label: "Analytics", path: "/analytics" },
+      { id: "settings", label: "Settings", path: "/settings" },
+      { id: SIDEBAR_ITEMS.ROADMAP_V2, label: "Roadmap", path: "/roadmap" },
+    ];
+    expect(applySavedOrder(withRoadmap, ["settings", "analytics"]).map(i => i.id)).toEqual([
+      SIDEBAR_ITEMS.ROADMAP_V2,
+      "settings",
+      "analytics",
+    ]);
+  });
+
+  it("does not repeat Roadmap when both the legacy and the current id are saved", () => {
+    const withRoadmap: NavigationItem[] = [
+      { id: "analytics", label: "Analytics", path: "/analytics" },
+      { id: SIDEBAR_ITEMS.ROADMAP_V2, label: "Roadmap", path: "/roadmap" },
+    ];
+    expect(
+      applySavedOrder(withRoadmap, ["product-roadmap", "analytics", SIDEBAR_ITEMS.ROADMAP_V2]).map(
+        i => i.id,
+      ),
+    ).toEqual([SIDEBAR_ITEMS.ROADMAP_V2, "analytics"]);
+  });
 });
 
 // Every key the feature-toggle-gated tier maps to (see buildSidebarItemFeatureKeyMap).
