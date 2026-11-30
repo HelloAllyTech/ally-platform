@@ -1,6 +1,6 @@
 # Chunk WA-B notes: the WhatsApp outbound foundation
 
-Branch `feat/agents-v2-wa-b` from master `1a7c3dd05` (after WA-A and UX2). Brief: `chunk-wa-b.md`. New wording, **not yet approved**: `TEXTS-WA-B.md`. Built in its own worktree (`~/Desktop/ally/ally-platform-wab`) while Shehbaz tested master on the local Docker stack.
+Branch `feat/agents-v2-wa-b` from master `1a7c3dd05` (after WA-A and UX2). Brief: `chunk-wa-b.md`. New wording, approved on 30 Nov with four changes: `TEXTS-WA-B.md`. Built in its own worktree (`~/Desktop/ally/ally-platform-wab`) while Shehbaz tested master on the local Docker stack.
 
 ## Result
 
@@ -10,7 +10,7 @@ Branch `feat/agents-v2-wa-b` from master `1a7c3dd05` (after WA-A and UX2). Brief
 | Contacts with tags, CSV import, opt-in ledger | Built (§2) |
 | The send engine with every check | Built (§3) |
 | Used by confirmations, reminders and follow-ups | Built (§4) |
-| Texts approved | **Waiting** for Shehbaz (`TEXTS-WA-B.md`) |
+| Texts approved | Approved 30 Nov, with four changes applied (`TEXTS-WA-B.md` §6) |
 
 Nothing has run against Meta, the live Docker stack or production. That was by design (see "Rules while building"). The payment method and the six templates are still being set up, so everything Meta-facing is tested against recorded payloads built from Meta's documentation with made-up ids.
 
@@ -92,6 +92,9 @@ Nothing has run against Meta, the live Docker stack or production. That was by d
 - Hindi and Hinglish opt-out and opt-in phrases (`OPT_OUT_PHRASES`, `OPT_IN_PHRASES`), each matched as the whole message after normalising.
 - The English words are unchanged, as is the locked STOP reply from SB1.
 - STOP and START are also written to the ledger for every assistant the number chats with.
+- "रोकें", "रोको" and "rok do" were dropped on review: they read as distress, not "stop messaging me".
+- **The crisis check comes before STOP.** A STOP phrase that is also one of the assistant's crisis keywords still opts the person out (and their copy of the contact is marked opted out, so the reply that follows can't mark them as having agreed), but the engine then answers it, so they get the crisis reply instead of the opt-out line. This is the free crisis keyword check, not the model classifier: a STOP phrase is never sent to a model. A failed lookup sends the opt-out line, since the message is only a STOP phrase.
+- **A typed "cancel"** ("cancel", "radd karo", "radd karein", "रद्द करें", "रद्द करो", whole message) cancels a booking when there is one, the way the reminder's Cancel button does: a fresh BT1 Cancel token, so the card names the booking and asks first. The booking is the one a reminder or confirmation (sent, last 48 hours) was about while it still stands, else the person's next booking still to come (`OutboundActionsService.typedCancel`). With none, the words opt out like STOP: "cancel" as before; the four Hindi and Hinglish forms are new STOP words. An opted-out number's "cancel" isn't looked up.
 
 ### §3 The send engine (`OutboundSenderService`, `OutboundSender` in `outbound.types.ts`)
 
@@ -127,7 +130,7 @@ Nothing has run against Meta, the live Docker stack or production. That was by d
 
 ### §4 First uses (`FirstUsesService`)
 
-**Switches.** `chatbots.settings.outbound` holds `{confirmations, reminders, callbackFollowUps, quietHours}`, each off when absent. It is set from Channels → WhatsApp templates (`GET`/`PUT v1/chatbots/:id/whatsapp/outbound/settings`). Saving General keeps it (added to the preserved keys).
+**Switches.** `chatbots.settings.outbound` holds `{confirmations, reminders, callbackFollowUps, quietHours}`, each off when absent. It is set from Share → WhatsApp templates (`GET`/`PUT v1/chatbots/:id/whatsapp/outbound/settings`). Saving General keeps it (added to the preserved keys).
 
 **Which entries count.**
 - A booking is an entry with a person whose start comes from its own date-time field (site visits) or from the slot, class, event or shift it relates to (`EntryFactsService`).
@@ -157,9 +160,9 @@ Nothing has run against Meta, the live Docker stack or production. That was by d
 
 **Variables.** A template's details are filled from its variable mapping. A missing name becomes "there", "जी" or "ji". A detail with nothing to fill it fails the send as `variable_missing`, shown to the owner in plain words.
 
-### §5 The dashboard (Channels → WhatsApp)
+### §5 The dashboard (Share → WhatsApp)
 
-Channels has three parts (`?section=channels&part=reach|templates|contacts`). The first is everything Channels showed before.
+The Share section (code key `channels`; master titles it "Share" since UX2) has three parts (`?section=channels&part=reach|templates|contacts`). The first, **"Link, QR and bubble"**, is everything the section showed before. It would have been "Where to find it" if master's section were still called Channels; it isn't.
 
 **WhatsApp templates.**
 - The list shows Meta's status and a rejection's reason.
@@ -261,6 +264,14 @@ Wiki: the Assistants card in `concepts.md` names `whatsapp/outbound/` and the ki
    - Confirm marks it confirmed. Cancel shows BT1's card.
    - Nothing goes to an opted-out number or in quiet hours.
 
+## Things to know
+
+- **Hindi and Hinglish need a native speaker's check**: the confirmation, follow-up and reminder-tap lines, the name fallback, the STOP, START and cancel words, and the reminder button words (`TEXTS-WA-B.md` sections 1 to 3). Same list as BT1, TF1 and WA-A.
+- **Four existing Postgres suites fail on master too** (`lists-owner`, `dashboard-parity`, `backfill-check`, `erasure`; see Results).
+- **Postgres specs need `TZ=UTC`** (see How to test).
+- **The early `ally_local` connection ran nothing**: 850 migrations before and after, no new tables (see Rules while building).
+- **An opted-out number's crisis message is still dropped in silence**, as before WA-B (only START is read after STOP). Not changed here, since it is v1 behaviour; worth deciding whether a crisis keyword should get the crisis reply even after STOP.
+
 ## Results of the suites (30 Nov)
 
 - **ally-be.**
@@ -283,7 +294,7 @@ Wiki: the Assistants card in `concepts.md` names `whatsapp/outbound/` and the ki
 
 ## Before the PR
 
-- Texts approved (`TEXTS-WA-B.md`).
+- Texts approved (`TEXTS-WA-B.md`): done 30 Nov.
 - The full ally-be suite and lint once more after the rebase (both clean on 30 Nov before it).
 - The product manual proposal (`PR-WA-B.md` carries its line).
 - Rebase on master.

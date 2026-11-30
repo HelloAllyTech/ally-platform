@@ -1,6 +1,6 @@
 ## WA-B: WhatsApp outbound foundation
 
-Ally can now message people first on WhatsApp, safely: approved Meta templates, contacts with consent you can show, one send engine that checks the right to send at the moment of sending, and three first uses (booking confirmation, the reminder the day before, callback follow-up), each off until an owner turns it on. Brief: `docs/agents-v2/chunk-wa-b.md`. Notes: `docs/agents-v2/CHUNK-WA-B-NOTES.md`. Texts: `docs/agents-v2/TEXTS-WA-B.md`.
+Ally can now message people first on WhatsApp, safely: approved Meta templates, contacts with consent you can show, one send engine that checks the right to send at the moment of sending, and three first uses (booking confirmation, the reminder the day before, callback follow-up), each off until an owner turns it on. Brief: `docs/agents-v2/chunk-wa-b.md`. Notes: `docs/agents-v2/CHUNK-WA-B-NOTES.md`. Texts: `docs/agents-v2/TEXTS-WA-B.md` (approved 30 Nov; Hindi and Hinglish still need a native speaker's check).
 
 **WA-C builds on `ally-be/src/whatsapp/outbound/outbound.types.ts`.** It has only changed additively since its first commit.
 
@@ -9,8 +9,8 @@ Ally can now message people first on WhatsApp, safely: approved Meta templates, 
 2. Then ally-web.
 3. In Meta: the app subscribed to `message_template_status_update` (Stage 0); the payment method; the six templates approved.
 
-### What owners see (Channels → three tabs)
-- **Where to find it**: everything Channels showed before.
+### What owners see (Share → three tabs)
+- **Link, QR and bubble**: everything the section showed before.
 - **WhatsApp templates**:
   - The number's templates with Meta's status, and a rejection's reason.
   - "Get from Meta" brings in the six made by hand.
@@ -29,7 +29,8 @@ Ally can now message people first on WhatsApp, safely: approved Meta templates, 
   - Confirm marks the booking confirmed.
   - Change and Cancel open BT1's card, so nothing changes without a yes.
 - **A follow-up** when a callback request is still open 2 hours after the time they asked for.
-- **STOP in Hindi and Hinglish** too ("band karo", "मैसेज बंद करो"), as the whole message.
+- **STOP in Hindi and Hinglish** too ("band karo", "मैसेज बंद करो"), as the whole message. The crisis keyword check runs first: a STOP phrase that is also a crisis keyword opts them out but gets the crisis reply.
+- **A typed "cancel"** ("radd karo", "रद्द करें"…) cancels their booking through BT1's card when they have one coming up, or had a reminder or confirmation in the last 48 hours. Otherwise it opts out, like STOP.
 
 ### Safety: no message without the right to send it
 Checked at send time, in order, each skip recorded with its reason:
@@ -53,13 +54,13 @@ Other rules:
 ### Tests
 - **ally-be.**
   - 86 WA-B unit and Postgres specs: the engine's every skip, quiet hours across midnight, at risk at 23 h and 25 h, the daily limit, idempotency, retries, uncertain sends, templates against recorded webhooks, CSV with bad rows, the ledger, segments, the reminder job in two time zones, moved and cancelled bookings, and taps.
-  - STOP in English, Hindi and Hinglish.
+  - STOP in English, Hindi and Hinglish; words that read as distress aren't STOP; the crisis check before STOP; a typed "cancel" with and without a booking (unit and Postgres).
   - The route walk and staff matrix (460).
   - The AppModule dependency check.
   - `nest build`.
   - Related tests on every commit.
 - **ally-web.** The Assistant home suites, 10 new tests, the shared-components ratchet, typecheck and lint.
-- Postgres specs ran on a separate `ally_wab` database with `TZ=UTC`.
+- Postgres specs ran on a separate `ally_wab` database. They need `TZ=UTC`: ally-be assumes UTC, as the containers do.
 - **Known failures, not from this branch:** four existing Postgres suites, which fail the same way on master (listed in the notes).
 - **Not run yet:**
   - Playwright for the two tabs, and the live-stack checks (both waiting for the local stack).

@@ -1,11 +1,11 @@
 # WA-B: new fixed texts, for approval
 
-Every fixed text chunk WA-B adds, in one place. **Not yet approved.** The code holds them in two files, each marked `COPY: needs approval`:
+Every fixed text chunk WA-B adds, in one place. **Approved by Shehbaz on 30 Nov 2026**, with the changes listed in section 6, which are applied below. The code holds them in two files, each marked `COPY: approved`:
 
 - `ally-be/src/whatsapp/outbound/wa-b-copy.ts`: what people see on WhatsApp, and the STOP and START phrases
-- `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/waB.ts`: the dashboard's labels (Channels → WhatsApp templates and contacts)
+- `ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/waB.ts`: the dashboard's labels (Share → WhatsApp templates and contacts)
 
-Hindi and Hinglish are drafts for the internal launch, as in BT1, TF1 and WA-A. A native speaker should check them.
+Hindi and Hinglish are drafts for the internal launch, as in BT1, TF1 and WA-A. **A native speaker still needs to check them**: sections 1 to 3 and the cancel words in 2a.
 
 Not here: the six templates' own wording (`appointment_reminder`, `booking_confirmed`, `callback_followup`, `event_update`, `optin_confirmation`, `application_received`). Shehbaz wrote and submitted those in WhatsApp Manager; Ally syncs them as they are. Meta's failure reasons reuse WA-A's approved `FAILED_SEND_REASONS`.
 
@@ -75,14 +75,25 @@ Beside the English words the WhatsApp handler already knew (stop, unsubscribe, c
 | Opt out | Phrases | Status |
 |---|---|---|
 | en | stop messages, stop sending, stop all, unsubscribe me, opt out | |
-| hi | रोकें, रोको, बंद करो, बंद करें, मैसेज बंद करो, मैसेज बंद करें, संदेश बंद करें, मत भेजो, मैसेज मत भेजो, संदेश मत भेजो | |
-| hi-latn | band karo, band karein, band kro, message band karo, messages band karo, msg band karo, mat bhejo, message mat bhejo, msg mat bhejo, rok do | |
+| hi | बंद करो, बंद करें, मैसेज बंद करो, मैसेज बंद करें, संदेश बंद करें, मत भेजो, मैसेज मत भेजो, संदेश मत भेजो | |
+| hi-latn | band karo, band karein, band kro, message band karo, messages band karo, msg band karo, mat bhejo, message mat bhejo, msg mat bhejo | |
 
 | Opt back in | Phrases | Status |
 |---|---|---|
 | en | opt in | |
 | hi | शुरू करें, शुरू करो, फिर से शुरू करें, मैसेज शुरू करो | |
 | hi-latn | start karo, shuru karo, shuru karein, phir se shuru karo, message shuru karo | |
+
+"रोकें", "रोको" and "rok do" were removed on review: they read as distress ("stop it"), not "stop messaging me".
+
+**The crisis check comes first.** When a STOP phrase is also one of the assistant's crisis keywords, the person is still opted out, but gets the crisis reply rather than the opt-out line.
+
+### 2a. A typed "cancel" (`CANCEL_PHRASES`)
+
+| Words | cancel, radd karo, radd karein, रद्द करें, रद्द करो |
+|---|---|
+
+Whole message only, as above. If the person has a booking still to come, or got a reminder or confirmation in the last 48 hours, the words cancel that booking the way the reminder's Cancel button does: the usual cancel card names it and asks first. The booking is the one the most recent reminder or confirmation was about while it still stands, otherwise their next one. With no booking, the words opt out like STOP: "cancel" as before, and the four Hindi and Hinglish forms are new.
 
 ## 3. How a reminder's buttons are recognised (`REMINDER_BUTTON_WORDS`)
 
@@ -100,10 +111,10 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 
 | Key | Text |
 |---|---|
-| `parts.reach` | Where to find it |
+| `parts.reach` | Link, QR and bubble |
 | `parts.templates` | WhatsApp templates |
 | `parts.contacts` | WhatsApp contacts |
-| `noNumber` | Connect a WhatsApp number first (Channels → Where to find it). Templates and contacts belong to the number. |
+| `noNumber` | Connect a WhatsApp number first (Share → Link, QR and bubble). Templates and contacts belong to the number. |
 | `automatic.title` | Automatic messages |
 | `automatic.hint` | Messages your assistant starts on WhatsApp. Each is off until you turn it on. Nothing goes to someone who opted out, outside the hours below, or to anyone flagged at risk in the last 24 hours. |
 | `automatic.confirmations` | Confirm a booking |
@@ -218,7 +229,7 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 | `purposes.campaign` | Campaigns and news |
 | `consentState.opted_in` | Agreed |
 | `consentState.opted_out` | Opted out |
-| `consentState.no_opt_in` | Not asked |
+| `consentState.no_opt_in` | Not recorded |
 | `contact.title` | {name} |
 | `contact.name` | Name |
 | `contact.tags` | Tags (separate with commas) |
@@ -308,10 +319,21 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 | `sends.reasons.no_number` | No WhatsApp number is connected. |
 | `sends.reasons.uncertain` | Meta didn't answer, so it may or may not have arrived. It won't be sent again. |
 
-## 5. Decisions in the wording, for you to confirm
+## 5. Decisions in the wording
 
-1. **"Not asked"** for a purpose with no opt-in recorded, rather than "No".
+1. **"Not recorded"** for a purpose with no opt-in recorded, rather than "No" (was "Not asked"; changed on review).
 2. **The import statement is required** and is the owner's own words; the hint says plainly that whether it's enough is their decision (brief §2).
 3. **"May not have been sent"** for a send Meta didn't answer: it is never sent again, so the owner knows to check.
-4. **"Where to find it"** for the old Channels content, now that Channels has three parts.
+4. **"Link, QR and bubble"** for the section's old content, now that it has three parts. Master titles the section "Share" (UX2), so the tab says what's in it; "Where to find it" was for a section still called Channels.
+
+## 6. Approval (30 Nov 2026)
+
+Sections 1, 3 and 4 approved as written, and section 5's choices 2 and 3. Changes:
+
+1. A typed "cancel" and its Hindi and Hinglish forms cancel a booking when there is one (2a).
+2. "रोकें", "रोको" and "rok do" removed from the opt-out phrases; the crisis check runs before STOP (2).
+3. `consentState.no_opt_in`: "Not recorded".
+4. `parts.reach`: "Link, QR and bubble", because master's section is "Share". `noNumber` names the new path to match.
+
+Also approved: pacing at 60 sends a minute per assistant, and never retrying a send Meta didn't answer.
 
