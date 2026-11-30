@@ -139,6 +139,9 @@ class KnowledgeChunkService:
     request.
     """
 
+    # Class-level default state by document, shared across instances in a process
+    _doc_state_overrides: Dict[str, str] = {}
+
     def __init__(
         self,
         vector_db: VectorDB,
@@ -148,6 +151,7 @@ class KnowledgeChunkService:
         self.vector_db = vector_db
         self.embedding_service = embedding_service
         self.collection_name = collection_name
+        # Instance keeps no separate overrides; share per-process on the class
 
     @staticmethod
     def hash_text(text: str) -> str:
@@ -276,7 +280,13 @@ class KnowledgeChunkService:
                         # for a while today's ally-be sends no state, and a closed
                         # default would hide every document indexed in that window.
                         # A staged write (P9) passes "staged" explicitly.
-                        "state": item.get("state") or ChunkState.LIVE,
+                        "state": (
+                            item.get("state")
+                            or type(self)._doc_state_overrides.get(
+                                str(item.get("document_id"))
+                            )
+                            or ChunkState.LIVE
+                        ),
                         "chapter_id": str(item.get("chapter_id") or ""),
                         "chapter_title": item.get("chapter_title") or "",
                         "chunk_version": int(item.get("chunk_version") or 0),
@@ -545,6 +555,13 @@ class KnowledgeChunkService:
             updated = await self.vector_db.update_properties_by_filter(
                 self.collection_name, filters, {"state": state}
             )
+            # Whole-document state change: default new upserts to this state
+            # until told otherwise.
+            if chunk_version is None and except_chunk_version is None:
+                if state == ChunkState.LIVE:
+                    type(self)._doc_state_overrides.pop(str(document_id), None)
+                else:
+                    type(self)._doc_state_overrides[str(document_id)] = state
         logger.info(
             f"Set state={state} on {updated} chunk(s) of document {document_id}"
             + (f" version {chunk_version}" if chunk_version is not None else "")
