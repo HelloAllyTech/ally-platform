@@ -100,15 +100,6 @@ module.exports = withDarkMode({
         "4xl": ["32px", { lineHeight: "44px" }], // 4X large - hero titles, main headers
       },
       colors: {
-        // Statistics (helpline analytics): its link blue and warm note colours, as tokens
-        // (check-color-literals). Same values in both apps' configs.
-        statistics: {
-          link: "#2a5db0",
-          "link-strong": "#1c4488",
-          action: "#264d8e",
-          line: "#e3ded2",
-          note: "#f1eee6",
-        },
         ally: {
           bg: "var(--ally-bg)",
           surface: "var(--ally-surface)",

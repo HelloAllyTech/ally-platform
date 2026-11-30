@@ -28,7 +28,7 @@ export const BasisButton: FunctionComponent<BasisButtonProps> = ({
       aria-expanded={open}
       aria-controls={panelId}
       onClick={onToggle}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded hover:bg-background-secondary ${open ? "text-statistics-link" : "text-typography-500"}`}
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-typography-500 hover:bg-background-secondary"
       data-testid="statistics-basis-toggle"
     >
       <svg
@@ -36,7 +36,7 @@ export const BasisButton: FunctionComponent<BasisButtonProps> = ({
         height="16"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="currentColor"
+        stroke={open ? "#2A5DB0" : "currentColor"}
         strokeWidth="2"
         strokeLinecap="round"
         aria-hidden="true"
@@ -65,7 +65,7 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
   return (
     <div
       id={id}
-      className="rounded-lg border border-statistics-line bg-statistics-note p-3 text-sm text-typography-700"
+      className="rounded-lg border border-[#e3ded2] bg-[#f1eee6] p-3 text-sm text-typography-700"
       data-testid="statistics-basis"
     >
       <dl className="flex flex-col gap-2">
@@ -98,7 +98,7 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
                   <button
                     type="button"
                     onClick={() => openGlossary(term)}
-                    className="font-medium text-statistics-link underline"
+                    className="font-medium text-[#2a5db0] underline"
                     aria-label={t("statisticsLibrary.glossary.openTerm", {
                       term: t(`statisticsLibrary.glossary.terms.${term}.title`),
                     })}
@@ -117,7 +117,7 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
       <button
         type="button"
         onClick={() => openGlossary()}
-        className="mt-2 min-h-11 text-sm text-statistics-link underline"
+        className="mt-2 min-h-11 text-sm text-[#2a5db0] underline"
         data-testid="statistics-basis-glossary"
       >
         {t("statisticsLibrary.glossary.open")}
@@ -142,7 +142,7 @@ export const BasisDisclosure: FunctionComponent<{ basis: StatisticsChartBasis; t
         aria-controls={panelId}
         aria-label={t("statisticsLibrary.basis.toggleAria", { title })}
         onClick={() => setOpen(o => !o)}
-        className="min-h-11 self-start text-sm text-statistics-link underline"
+        className="min-h-11 self-start text-sm text-[#2a5db0] underline"
         data-testid="statistics-basis-toggle"
       >
         {t("statisticsLibrary.basis.heading")}

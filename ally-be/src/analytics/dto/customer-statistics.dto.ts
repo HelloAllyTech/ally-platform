@@ -67,3 +67,46 @@ export class CustomerOutreachBodyDto {
   @MaxLength(500)
   note?: string;
 }
+
+/** One course in one organisation, for the organisation-in-depth section. Counts only. */
+export interface CustomerCourseRow {
+  id: string;
+  title: string;
+  status: 'ACTIVE' | 'ARCHIVED';
+  /** Learners with an enrolment in the course. */
+  started: number;
+  /** Learners who finished the whole course. */
+  completed: number;
+  /** Share of those who started that finished, or null when nobody has started. */
+  completedPercent: number | null;
+  /** Typical days from start to finish, for those who finished; null when none. */
+  medianDays: number | null;
+  /** Started, not finished and no activity for 14 days. */
+  stalled: number;
+  averageScore: number | null;
+}
+
+export interface CustomerOrgCourses {
+  tenantId: string;
+  courses: CustomerCourseRow[];
+}
+
+/** One course in one organisation: its facts and each module in order. */
+export interface CustomerCourseDetail {
+  tenantId: string;
+  courseId: string;
+  items: number | null;
+  enrolled: number;
+  started: number;
+  completed: number;
+  completedPercent: number | null;
+  medianDays: number | null;
+  modules: Array<{
+    sectionId: string;
+    title: string;
+    reached: number;
+    completed: number;
+    /** Typical minutes from first start to last finish in the module; null when none finished it. */
+    medianMinutes: number | null;
+  }>;
+}
