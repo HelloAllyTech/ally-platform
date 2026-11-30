@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { TenantScopeService } from 'src/authorization/service/tenant-scope.service';
 import { RedisService } from '../../redis/service/redis.service';
 import {
@@ -7,10 +7,15 @@ import {
   customerReasons,
 } from '../constants/customer-health.constants';
 import {
+  CustomerCourseDetail,
   CustomerMover,
+  CustomerOrgCourses,
   CustomerOrgRow,
   CustomerOverview,
 } from '../dto/customer-statistics.dto';
+import { TenantCapabilitiesRepository } from '../repository/tenant-capabilities.repository';
+import { TenantScopeSummaryRepository } from '../repository/tenant-scope-summary.repository';
+import { TenantAnalyticsService } from './tenant-analytics.service';
 import { MIN_ORG_GROUP_SIZE } from '../repository/highlights-analytics.repository';
 import {
   CustomerExtras,
@@ -65,7 +70,85 @@ export class CustomerStatisticsService {
     private readonly repo: CustomerStatisticsRepository,
     private readonly redis: RedisService,
     private readonly tenantScope: TenantScopeService,
+    private readonly tenantAnalytics: TenantAnalyticsService,
+    private readonly summary: TenantScopeSummaryRepository,
+    private readonly capabilities: TenantCapabilitiesRepository,
   ) {}
+
+  /**
+   * How each course is doing in one organisation. The organisation must be one the
+   * caller may reach (a refusal otherwise, the same whether or not it exists); the
+   * numbers are the ones that organisation's own admins see on their Course table.
+   */
+  async getOrgCourses(
+    userId: number,
+    tenantId: string,
+  ): Promise<CustomerOrgCourses> {
+    await this.tenantScope.assertTenantInScope(tenantId, { userId });
+    await this.requireTenant(tenantId);
+    const { data } = await this.tenantAnalytics.getCourseUsage(tenantId, {
+      limit: 100,
+      sortBy: 'learnersStarted',
+      order: 'DESC',
+    });
+    return {
+      tenantId,
+      courses: data.map((c) => ({
+        id: c.id,
+        title: c.title,
+        status: c.status,
+        started: c.learnersStarted,
+        completed: c.learnersCompleted100,
+        completedPercent: c.completion100RatePct,
+        medianDays: c.medianCompletionDays,
+        stalled: c.inProgressStalled,
+        averageScore: c.avgScore,
+      })),
+    };
+  }
+
+  /** One course in one organisation: its facts and where learners get to, module by module. */
+  async getOrgCourse(
+    userId: number,
+    tenantId: string,
+    courseId: string,
+  ): Promise<CustomerCourseDetail> {
+    await this.tenantScope.assertTenantInScope(tenantId, { userId });
+    const code = await this.requireTenant(tenantId);
+    const [facts, funnel, time] = await Promise.all([
+      this.summary.getCourseFacts(tenantId, code, courseId),
+      this.summary.getModuleFunnel(tenantId, code, courseId),
+      this.summary.getModuleTime(tenantId, code, courseId),
+    ]);
+    const measure = (key: string): number | null =>
+      facts.measures.find((m) => m.key === key)?.value ?? null;
+    const minutes = new Map(
+      time.rows.map((r) => [r.sectionId, r.medianMinutes]),
+    );
+    return {
+      tenantId,
+      courseId,
+      items: measure('items'),
+      enrolled: measure('enrolled') ?? 0,
+      started: measure('started') ?? 0,
+      completed: measure('completed') ?? 0,
+      completedPercent: measure('completionRate'),
+      medianDays: measure('medianDays'),
+      modules: funnel.rows.map((r) => ({
+        sectionId: r.sectionId,
+        title: r.title,
+        reached: r.reached,
+        completed: r.completed,
+        medianMinutes: minutes.get(r.sectionId) ?? null,
+      })),
+    };
+  }
+
+  private async requireTenant(tenantId: string): Promise<string> {
+    const keys = await this.capabilities.getTenantKeys(tenantId);
+    if (!keys) throw new NotFoundException('Organisation not found');
+    return keys.code;
+  }
 
   async getOverview(
     userId: number,

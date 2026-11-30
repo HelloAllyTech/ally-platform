@@ -21,6 +21,8 @@ const account = { roles: [] as string[] };
 vi.mock("@hooks", () => ({ useUser: () => ({ user: { roles: account.roles } }) }));
 const update = vi.fn();
 vi.mock("@api", () => ({
+  useGetCustomerOrgCoursesQuery: () => ({ data: undefined, isError: false, isFetching: false }),
+  useGetCustomerOrgCourseQuery: () => ({ data: undefined, isError: false, isFetching: false }),
   useGetUserPreferencesQuery: () => ({ data: { data: prefs.data }, isLoading: prefs.isLoading }),
   useUpdateUserPreferencesMutation: () => [update],
   useGetCustomerStatisticsQuery: (_a: unknown, o?: { skip?: boolean }) => {

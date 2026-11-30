@@ -188,6 +188,79 @@ export class CourseCopilotCostService {
     return round2(usd);
   }
 
+  /**
+   * Which models this session actually called, by task: the same rows and pricing as `spent`,
+   * kept apart, for the Stages tab. A prompt's own model in the Skills Store can override the
+   * defaults, so this is the only place that says what really ran.
+   */
+  async modelsUsed(session: CourseCopilotSession): Promise<
+    {
+      task: string;
+      provider: string;
+      model: string;
+      calls: number;
+      costUsd: number;
+    }[]
+  > {
+    const rows: {
+      task: string;
+      provider: string | null;
+      model: string;
+      unit: string | null;
+      prompt: string;
+      completion: string;
+      cached: string;
+      cacheCreation: string;
+      calls: string;
+    }[] = await this.dataSource
+      .getRepository(LlmUsage)
+      .createQueryBuilder('lu')
+      .select('lu.task', 'task')
+      .addSelect('lu.provider', 'provider')
+      .addSelect('lu.model', 'model')
+      .addSelect('lu.unit', 'unit')
+      .addSelect('COALESCE(SUM(lu."promptTokens"), 0)', 'prompt')
+      .addSelect('COALESCE(SUM(lu."completionTokens"), 0)', 'completion')
+      .addSelect('COALESCE(SUM(lu."cachedTokens"), 0)', 'cached')
+      .addSelect('COALESCE(SUM(lu."cacheCreationTokens"), 0)', 'cacheCreation')
+      .addSelect('COUNT(*)', 'calls')
+      .where('lu.task IN (:...tasks)', { tasks: SESSION_TASKS })
+      .andWhere('lu."occurredAt" >= :since', {
+        since: new Date(new Date(session.createdAt).getTime() - 60_000),
+      })
+      .andWhere(`lu.metadata ->> 'courseCopilotSessionId' = :sessionId`, {
+        sessionId: session.id,
+      })
+      .groupBy('lu.task')
+      .addGroupBy('lu.provider')
+      .addGroupBy('lu.model')
+      .addGroupBy('lu.unit')
+      .getRawMany();
+    const imageCost = this.configService.courseCopilot.imageCostUsd;
+    return rows.map((row) => {
+      const calls = Number(row.calls) || 0;
+      const costUsd =
+        row.task === LlmTask.COURSE_COPILOT_IMAGE || row.unit === 'images'
+          ? calls * imageCost
+          : computeCostUsd(
+              row.model,
+              Number(row.prompt) || 0,
+              Number(row.completion) || 0,
+              {
+                cacheReadTokens: Number(row.cached) || 0,
+                cacheCreationTokens: Number(row.cacheCreation) || 0,
+              },
+            ).costUsd;
+      return {
+        task: String(row.task),
+        provider: String(row.provider ?? ''),
+        model: String(row.model),
+        calls,
+        costUsd,
+      };
+    });
+  }
+
   async budget(
     session: CourseCopilotSession,
   ): Promise<CourseCopilotBudgetView> {

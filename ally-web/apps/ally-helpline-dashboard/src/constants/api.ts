@@ -40,6 +40,11 @@ export const ApiEndpoints = {
     SET_STATISTICS_INSIGHT_STATE: "/v1/tenant-analytics/insights/state",
     GET_CUSTOMER_STATISTICS: "/v1/customer-statistics",
     RECORD_CUSTOMER_OUTREACH: "/v1/customer-statistics/outreach",
+    // Template functions: one organisation's courses, and one course in it
+    CUSTOMER_ORG_COURSES: (tenantId: string) =>
+      `/v1/customer-statistics/organisations/${tenantId}/courses`,
+    CUSTOMER_ORG_COURSE: (tenantId: string, courseId: string) =>
+      `/v1/customer-statistics/organisations/${tenantId}/courses/${courseId}`,
     // Template function: one library chart's data
     STATISTICS_CHART: (chartId: string) => `/v1/tenant-analytics/charts/${chartId}`,
     // Template functions for dynamic endpoints

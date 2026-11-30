@@ -603,3 +603,40 @@ export interface CohortsData {
     averageScore: number | null;
   }>;
 }
+
+/** One course in one organisation, on the Ally-staff page. Counts only. */
+export interface CustomerCourseRow {
+  id: string;
+  title: string;
+  status: "ACTIVE" | "ARCHIVED";
+  started: number;
+  completed: number;
+  completedPercent: number | null;
+  medianDays: number | null;
+  stalled: number;
+  averageScore: number | null;
+}
+
+export interface CustomerOrgCourses {
+  tenantId: string;
+  courses: CustomerCourseRow[];
+}
+
+/** One course in one organisation: its facts and each module in order. */
+export interface CustomerCourseDetail {
+  tenantId: string;
+  courseId: string;
+  items: number | null;
+  enrolled: number;
+  started: number;
+  completed: number;
+  completedPercent: number | null;
+  medianDays: number | null;
+  modules: Array<{
+    sectionId: string;
+    title: string;
+    reached: number;
+    completed: number;
+    medianMinutes: number | null;
+  }>;
+}

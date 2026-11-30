@@ -15,6 +15,8 @@ vi.mock("react-i18next", () => ({
 vi.mock("@hooks", () => ({ useUser: () => ({ user: { name: "Kriti Rao" } }) }));
 const prefs = { data: undefined as unknown, saved: vi.fn() };
 vi.mock("@api", () => ({
+  useGetCustomerOrgCoursesQuery: () => ({ data: undefined, isError: false, isFetching: false }),
+  useGetCustomerOrgCourseQuery: () => ({ data: undefined, isError: false, isFetching: false }),
   useGetUserPreferencesQuery: () => ({ data: { data: prefs.data }, isLoading: false }),
   useUpdateUserPreferencesMutation: () => [prefs.saved],
   useRecordCustomerOutreachMutation: () => [vi.fn(), { isLoading: false }],

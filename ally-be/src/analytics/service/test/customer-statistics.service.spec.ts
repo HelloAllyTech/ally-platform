@@ -40,11 +40,21 @@ describe('CustomerStatisticsService', () => {
   };
   const redis = { get: jest.fn(), set: jest.fn() };
   const scope = { resolveScope: jest.fn(), assertTenantInScope: jest.fn() };
+  const tenantAnalytics = { getCourseUsage: jest.fn() };
+  const summary = {
+    getCourseFacts: jest.fn(),
+    getModuleFunnel: jest.fn(),
+    getModuleTime: jest.fn(),
+  };
+  const capabilities = { getTenantKeys: jest.fn() };
   const service = new CustomerStatisticsService(
     orgHealth as never,
     repo as never,
     redis as never,
     scope as never,
+    tenantAnalytics as never,
+    summary as never,
+    capabilities as never,
   );
 
   beforeEach(() => {
@@ -173,6 +183,137 @@ describe('CustomerStatisticsService', () => {
         ['x', 7, null],
       ]);
     });
+  });
+});
+
+describe('one organisation in depth', () => {
+  const T = '5bf00ec6-6699-42b5-a6ca-814700c5c517';
+  const C = '0f7c2c1e-5f5e-4d0a-9d4b-1f3a1b2c3d4e';
+  const tenantAnalytics = { getCourseUsage: jest.fn() };
+  const summary = {
+    getCourseFacts: jest.fn(),
+    getModuleFunnel: jest.fn(),
+    getModuleTime: jest.fn(),
+  };
+  const capabilities = { getTenantKeys: jest.fn() };
+  const scope = { resolveScope: jest.fn(), assertTenantInScope: jest.fn() };
+  const service = new CustomerStatisticsService(
+    {} as never,
+    {} as never,
+    {} as never,
+    scope as never,
+    tenantAnalytics as never,
+    summary as never,
+    capabilities as never,
+  );
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    scope.assertTenantInScope.mockResolvedValue(undefined);
+    capabilities.getTenantKeys.mockResolvedValue({ code: 'acme' });
+  });
+
+  it('lists the courses with the numbers the organisation itself sees', async () => {
+    tenantAnalytics.getCourseUsage.mockResolvedValue({
+      count: 1,
+      data: [
+        {
+          id: C,
+          title: 'Listening',
+          status: 'ACTIVE',
+          learnersStarted: 8,
+          learnersCompleted100: 2,
+          completion100RatePct: 25,
+          medianCompletionDays: 4.5,
+          inProgressStalled: 3,
+          avgScore: 71.2,
+          learnersAssigned: 40,
+        },
+      ],
+    });
+    const out = await service.getOrgCourses(9, T);
+    expect(scope.assertTenantInScope).toHaveBeenCalledWith(T, { userId: 9 });
+    expect(out).toEqual({
+      tenantId: T,
+      courses: [
+        {
+          id: C,
+          title: 'Listening',
+          status: 'ACTIVE',
+          started: 8,
+          completed: 2,
+          completedPercent: 25,
+          medianDays: 4.5,
+          stalled: 3,
+          averageScore: 71.2,
+        },
+      ],
+    });
+  });
+
+  it('refuses an organisation outside the caller scope, and reads nothing', async () => {
+    scope.assertTenantInScope.mockRejectedValue(new Error('forbidden'));
+    await expect(service.getOrgCourses(9, T)).rejects.toThrow('forbidden');
+    await expect(service.getOrgCourse(9, T, C)).rejects.toThrow('forbidden');
+    expect(tenantAnalytics.getCourseUsage).not.toHaveBeenCalled();
+    expect(summary.getModuleFunnel).not.toHaveBeenCalled();
+  });
+
+  it('says not found for an organisation that does not exist', async () => {
+    capabilities.getTenantKeys.mockResolvedValue(null);
+    await expect(service.getOrgCourses(9, T)).rejects.toThrow(
+      'Organisation not found',
+    );
+  });
+
+  it('gives a course its facts and each module in order with its time', async () => {
+    summary.getCourseFacts.mockResolvedValue({
+      measures: [
+        { key: 'items', value: 12, format: 'count' },
+        { key: 'enrolled', value: 10, format: 'count' },
+        { key: 'started', value: 8, format: 'count' },
+        { key: 'completed', value: 2, format: 'count' },
+        { key: 'completionRate', value: 20, format: 'percent' },
+        { key: 'medianDays', value: 6, format: 'days' },
+      ],
+    });
+    summary.getModuleFunnel.mockResolvedValue({
+      rows: [
+        { sectionId: 'a', title: 'Section 1', reached: 8, completed: 5 },
+        { sectionId: 'b', title: 'Section 2', reached: 5, completed: 2 },
+      ],
+    });
+    summary.getModuleTime.mockResolvedValue({
+      rows: [
+        { sectionId: 'a', title: 'Section 1', medianMinutes: 30, learners: 5 },
+      ],
+    });
+    const out = await service.getOrgCourse(9, T, C);
+    expect(summary.getCourseFacts).toHaveBeenCalledWith(T, 'acme', C);
+    expect(out).toMatchObject({
+      items: 12,
+      enrolled: 10,
+      started: 8,
+      completed: 2,
+      completedPercent: 20,
+      medianDays: 6,
+    });
+    expect(out.modules).toEqual([
+      {
+        sectionId: 'a',
+        title: 'Section 1',
+        reached: 8,
+        completed: 5,
+        medianMinutes: 30,
+      },
+      {
+        sectionId: 'b',
+        title: 'Section 2',
+        reached: 5,
+        completed: 2,
+        medianMinutes: null,
+      },
+    ]);
   });
 });
 

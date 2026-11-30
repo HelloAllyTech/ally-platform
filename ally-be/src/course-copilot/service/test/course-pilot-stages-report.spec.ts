@@ -1,5 +1,6 @@
 import {
   buildStagesReport,
+  modelsByAgent,
   stageEvents,
 } from '../course-pilot-stages-report.service';
 import { briefHash } from '../../util/course-pilot-stages.util';
@@ -377,6 +378,104 @@ describe('Course Pilot stages report', () => {
     });
     // Published in the editor: no record from the publish tool.
     expect(byId(live, 'publish').status).toBe('passed');
+  });
+
+  it('names the model each helper actually used, from the usage log', () => {
+    const usage = [
+      {
+        task: 'course_copilot_interview',
+        provider: 'openai',
+        model: 'gpt-5-mini',
+        calls: 5,
+        costUsd: 0.04,
+      },
+      {
+        task: 'course_copilot_researcher',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        calls: 2,
+        costUsd: 0.001,
+      },
+      {
+        task: 'course_copilot_roleplay_brief',
+        provider: 'openai',
+        model: 'gpt-5-mini',
+        calls: 1,
+        costUsd: 0.01,
+      },
+      {
+        task: 'autofill_agent_field',
+        provider: 'openai',
+        model: 'gpt-5-mini',
+        calls: 3,
+        costUsd: 0.02,
+      },
+    ];
+    const report = buildStagesReport({
+      session: session({ brief: { seed: 'x' } }),
+      messages: [],
+      jobs: [],
+      stagesSwitch: true,
+      usage,
+    });
+    expect(report.models).toEqual([
+      {
+        agent: 'Interviewer',
+        provider: 'openai',
+        model: 'gpt-5-mini',
+        calls: 5,
+        costUsd: 0.04,
+      },
+      {
+        agent: 'Roleplay writer',
+        provider: 'openai',
+        model: 'gpt-5-mini',
+        calls: 4,
+        costUsd: 0.03,
+      },
+      {
+        agent: 'Researcher',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        calls: 2,
+        costUsd: 0.001,
+      },
+    ]);
+    const learners = byId(report, 'brief.learners');
+    expect(
+      learners.agents.find((a: any) => a.name === 'Researcher').model,
+    ).toBe('gemini-2.5-flash');
+    expect(
+      learners.agents.find((a: any) => a.name === 'Interviewer').model,
+    ).toBe('gpt-5-mini');
+  });
+
+  it('lists both models when a helper switched mid-session, and leaves models out unloaded', () => {
+    expect(
+      modelsByAgent([
+        {
+          task: 'course_copilot_quiz',
+          provider: 'openai',
+          model: 'gpt-5-mini',
+          calls: 1,
+          costUsd: 0.01,
+        },
+        {
+          task: 'course_copilot_quiz',
+          provider: 'gemini',
+          model: 'gemini-2.5-pro',
+          calls: 1,
+          costUsd: 0.02,
+        },
+      ]).map((m) => m.model),
+    ).toEqual(['gemini-2.5-pro', 'gpt-5-mini']);
+    const report = buildStagesReport({
+      session: session(),
+      messages: [],
+      jobs: [],
+      stagesSwitch: true,
+    });
+    expect(report.models).toBeUndefined();
   });
 
   it('places each turn in its stage: a tagged card by its tag, the rest by when the turn ended', () => {

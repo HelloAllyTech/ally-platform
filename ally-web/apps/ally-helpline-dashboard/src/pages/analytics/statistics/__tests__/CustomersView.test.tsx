@@ -23,6 +23,8 @@ vi.mock("sonner", () => ({ toast: { error: (...a: unknown[]) => toastError(...a)
 
 const record = vi.fn();
 vi.mock("@api", () => ({
+  useGetCustomerOrgCoursesQuery: () => ({ data: undefined, isError: false, isFetching: false }),
+  useGetCustomerOrgCourseQuery: () => ({ data: undefined, isError: false, isFetching: false }),
   useGetCustomerStatisticsQuery: () => ({ data: undefined }),
   useRecordCustomerOutreachMutation: () => [record, { isLoading: false }],
 }));

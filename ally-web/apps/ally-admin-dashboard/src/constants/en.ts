@@ -2075,8 +2075,8 @@ export const en = {
       noAccount: {
         message:
           "We don’t have an account for this email. Ask your organisation’s Author to invite you, or write to Ally.",
-        /** The Ally contact address to write to. Empty until the real address is confirmed (story A0). */
-        contactEmail: "",
+        /** The Ally contact address to write to (story A0), confirmed by the product owner. */
+        contactEmail: "sandeep.malhotra@helloally.ai",
       },
     },
   },
@@ -11971,6 +11971,17 @@ export const en = {
         running: "Running",
         off: "Off",
         not_run: "Not run",
+      },
+      models: {
+        title: "Models used",
+        intro: "Every model call this session made, by helper, from the usage log.",
+        helper: "Helper",
+        provider: "Provider",
+        model: "Model",
+        calls: "Calls",
+        cost: "Cost",
+        none: "No model calls recorded for this session yet.",
+        total: (usd: string) => `Total ${usd}`,
       },
       why: "Outcome",
       checks: "Checks",
