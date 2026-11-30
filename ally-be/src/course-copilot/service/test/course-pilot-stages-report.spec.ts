@@ -349,6 +349,36 @@ describe('Course Pilot stages report', () => {
     expect(notRun.status).toBe('not_reached');
   });
 
+  it('marks the course stage passed once the course is live, edited or not', () => {
+    const at = new Date('2026-11-27T10:00:00Z');
+    const editing = session({
+      status: CourseCopilotSessionStatus.EDITING,
+      metadata: { buildCompletedAt: at.toISOString(), coursePilot: {} },
+    });
+    const report = (trackPublished: boolean) =>
+      buildStagesReport({
+        session: editing,
+        messages: [
+          {
+            role: 'assistant',
+            createdAt: at,
+            metadata: { coursePatches: [{}] },
+          },
+        ],
+        jobs: [],
+        stagesSwitch: true,
+        trackPublished,
+      });
+    expect(byId(report(false), 'course').status).toBe('current');
+    const live = report(true);
+    expect(byId(live, 'course')).toMatchObject({
+      status: 'passed',
+      why: 'Course written and published; 1 change made since.',
+    });
+    // Published in the editor: no record from the publish tool.
+    expect(byId(live, 'publish').status).toBe('passed');
+  });
+
   it('places each turn in its stage: a tagged card by its tag, the rest by when the turn ended', () => {
     const history = [
       { stage: 'brief.learners', at: '2026-11-27T10:00:30Z' },
