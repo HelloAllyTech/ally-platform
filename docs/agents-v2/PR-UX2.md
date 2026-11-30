@@ -46,6 +46,6 @@ The 27 Nov create review (`docs/agents-v2/UX-REVIEW-CREATE.md`) watched three pe
 - **Pre-existing, not changed:** `inbox.pg.spec.ts` fails 2 of 5 on master too (its mock returns `null` scope). Reported in the notes.
 - **Follow-ups (not in this PR):** first replies of about 60 words with "Tell me more" (needs a use-case-suite run; replies are ~130 words today); "7 pm" shown as "evening" on the callback card (needs a list field); the helpline's approved "our listeners" decline when nobody replies.
 
-Manual: proposal TODO — what owners and people see changed (above); file it with the `product-manual` MCP's `propose_manual_change` and put its id here. The connector was not available when this was written.
+Manual: proposal 6f01fc2f-283a-4d0f-93a5-1b667c5d1476
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
