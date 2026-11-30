@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
 import { useGetCourseCopilotStagesQuery } from "@api";
 import { en } from "@constants";
@@ -14,6 +14,9 @@ import { asArray } from "./courseCopilotFormat";
 
 export interface StagesPanelProps {
   sessionId: string;
+  /** True while a turn streams. The report is reloaded when it ends: replies arrive by stream,
+   * not through the API cache, so an open tab otherwise kept the stage it first loaded. */
+  busy?: boolean;
 }
 
 const STATUS_STYLE: Record<CoursePilotStageStatus, string> = {
@@ -208,11 +211,16 @@ const StageRow: React.FC<{ stage: CoursePilotStageRow; defaultOpen: boolean }> =
  * there, what code checked and why it passed or failed. Read-only; the backend computes it with
  * the same checks the pipeline runs.
  */
-export const StagesPanel: React.FC<StagesPanelProps> = ({ sessionId }) => {
+export const StagesPanel: React.FC<StagesPanelProps> = ({ sessionId, busy = false }) => {
   const strings = en.courseCopilotPane.stages;
   const { data, isLoading, isError, refetch } = useGetCourseCopilotStagesQuery(sessionId, {
     refetchOnMountOrArgChange: true,
   });
+  const wasBusy = useRef(busy);
+  useEffect(() => {
+    if (wasBusy.current && !busy) refetch();
+    wasBusy.current = busy;
+  }, [busy, refetch]);
 
   if (isLoading) return <p className="p-4 text-sm text-typography-600">{strings.loading}</p>;
   if (isError || !data) {

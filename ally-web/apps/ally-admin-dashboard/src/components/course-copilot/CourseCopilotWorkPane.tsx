@@ -297,7 +297,7 @@ export const CourseCopilotWorkPane: React.FC<CourseCopilotWorkPaneProps> = ({
           />
         );
       case "stages":
-        return <StagesPanel sessionId={session.id} />;
+        return <StagesPanel sessionId={session.id} busy={isBusy} />;
       default:
         return null;
     }

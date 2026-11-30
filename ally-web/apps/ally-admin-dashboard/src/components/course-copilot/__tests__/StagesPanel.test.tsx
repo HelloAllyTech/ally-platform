@@ -125,6 +125,22 @@ describe("StagesPanel", () => {
     expect(row).toHaveTextContent("Off · Switched off");
   });
 
+  it("reloads the report when a streamed turn ends", () => {
+    refetch.mockClear();
+    result = {
+      isLoading: false,
+      isError: false,
+      refetch,
+      data: { staged: true, sessionStatus: "INTERVIEWING", stages: [stage({ id: "intake" })] },
+    };
+    const { rerender } = render(<StagesPanel sessionId="s1" busy={false} />);
+    expect(refetch).not.toHaveBeenCalled();
+    rerender(<StagesPanel sessionId="s1" busy />);
+    expect(refetch).not.toHaveBeenCalled();
+    rerender(<StagesPanel sessionId="s1" busy={false} />);
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("offers a retry when the report fails to load", () => {
     result = { isLoading: false, isError: true, data: undefined, refetch };
     render(<StagesPanel sessionId="s1" />);
