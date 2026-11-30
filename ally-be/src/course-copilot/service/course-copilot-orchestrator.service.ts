@@ -659,6 +659,25 @@ export class CourseCopilotOrchestratorService {
       yield* flushHeldFrames(turn) as Generator<CourseCopilotSseFrame>;
     }
 
+    // At the final check the trainer always gets the confirm card, even when the model ended
+    // the turn in prose without asking for it. Never allowed to break the turn.
+    if (!turn.errored && !turn.questions.length) {
+      let card: Awaited<
+        ReturnType<CourseCopilotToolsService['confirmCardIfMissing']>
+      > = null;
+      try {
+        card =
+          (await this.toolsService.confirmCardIfMissing?.(context)) ?? null;
+      } catch {
+        card = null;
+      }
+      for (const frame of card?.events ?? []) {
+        if (frame.event !== 'question') continue;
+        turn.questions.push(frame.data);
+        yield frame as CourseCopilotSseFrame;
+      }
+    }
+
     const saidNothing = validatedTurns
       ? !turn.reply && !turn.questions.length
       : !turn.textParts.length && !turn.toolCalls.length;
