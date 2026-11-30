@@ -2,7 +2,7 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Select, SelectItem, TextArea, TextInput } from "@ally-ui-mono/ui-shared";
+import { TextArea, TextInput, Tooltip } from "@ally-ui-mono/ui-shared";
 import {
   CrmContactBody,
   CrmContactDetail,
@@ -13,11 +13,14 @@ import {
   useGetCrmManagersQuery,
   useUpdateCrmContactMutation,
 } from "@api";
+import { TooltipIcon } from "@assets";
 import { ActionConfirmationPopup, Button, EntitySidePanel } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
+import { ChoiceDropdown } from "./ChoiceDropdown";
 import { ContactLog } from "./ContactLog";
+import { useIsMobile } from "./useIsMobile";
 
 interface FormValues {
   fullName: string;
@@ -77,6 +80,7 @@ interface ContactPanelProps {
 /** Create or edit one contact, with its conversation log underneath once it exists. */
 export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, onClose }) => {
   const t = en.crm.panel;
+  const isMobile = useIsMobile();
   const isNew = contactId === null;
 
   const {
@@ -190,6 +194,7 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
       saveDisabled={!dirty || nameMissing || isSaving}
       saveDisabledReason={nameMissing ? t.nameRequired : undefined}
       unsavedChangesWarning={t.unsavedChangesWarning}
+      stickyFooter
       onClose={onClose}
       onSave={handleSave}
     >
@@ -198,116 +203,127 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
       ) : !isNew && (isError || !contact) ? (
         <p className="text-destructive-500">{t.loadFailed}</p>
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="crm-full-name" className="text-sm text-typography-900">
-              {t.fullName}
-            </label>
-            <TextInput
-              id="crm-full-name"
-              labelText={t.fullName}
-              hideLabel
-              maxLength={200}
-              value={values.fullName}
-              onChange={e => set("fullName", e.target.value)}
-            />
-            {matches.length > 0 && (
-              <div
-                className="mt-1 rounded border border-border-light bg-background-secondary p-3"
-                data-testid="crm-matches"
-              >
-                <p className="text-xs text-typography-700">{en.crm.matches.title}</p>
-                <ul className="mt-1 flex flex-col divide-y divide-border-light">
-                  {matches.map(match => (
-                    <li key={match.id} className="flex items-center justify-between gap-3 py-1.5">
-                      <span className="text-sm text-typography-900">
-                        <span className="font-medium">{match.fullName}</span>
-                        <span className="text-typography-700">
-                          {" · "}
-                          {[match.organization, match.jobTitle].filter(Boolean).join(", ") ||
-                            en.crm.matches.organizationFallback}
+        <div className="flex flex-col gap-3">
+          <div
+            className="grid grid-cols-2 gap-x-3 md:gap-x-4 gap-y-2 [&_input]:text-base  [&_textarea]:text-base md:[&_input]:text-sm md:[&_textarea]:text-sm"
+            data-testid="crm-details"
+          >
+            <div className="flex flex-col gap-1 col-span-2 md:col-span-1">
+              <label htmlFor="crm-full-name" className="text-xs text-typography-700">
+                {t.fullName}
+              </label>
+              <TextInput
+                id="crm-full-name"
+                size={isMobile ? "md" : "sm"}
+                labelText={t.fullName}
+                hideLabel
+                maxLength={200}
+                value={values.fullName}
+                onChange={e => set("fullName", e.target.value)}
+              />
+              {matches.length > 0 && (
+                <div
+                  className="rounded border border-border-light bg-background-secondary p-3"
+                  data-testid="crm-matches"
+                >
+                  <p className="text-xs text-typography-700">{en.crm.matches.title}</p>
+                  <ul className="mt-1 flex flex-col divide-y divide-border-light">
+                    {matches.map(match => (
+                      <li key={match.id} className="flex items-center justify-between gap-3 py-1.5">
+                        <span className="text-sm text-typography-900">
+                          <span className="font-medium">{match.fullName}</span>
+                          <span className="text-typography-700">
+                            {" · "}
+                            {[match.organization, match.jobTitle].filter(Boolean).join(", ") ||
+                              en.crm.matches.organizationFallback}
+                          </span>
                         </span>
-                      </span>
-                      <Button
-                        variant={ButtonVariant.TEXT}
-                        onClick={() => onOpenContact(match.id)}
-                        className="shrink-0"
-                      >
-                        {en.crm.matches.open}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+                        <Button
+                          variant={ButtonVariant.TEXT}
+                          onClick={() => onOpenContact(match.id)}
+                          className="shrink-0"
+                        >
+                          {en.crm.matches.open}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="crm-organization" className="text-sm text-typography-900">
-              {t.organization}
-            </label>
-            <TextInput
-              id="crm-organization"
-              labelText={t.organization}
-              hideLabel
-              maxLength={200}
-              value={values.organization}
-              onChange={e => set("organization", e.target.value)}
-            />
-          </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="crm-organization" className="text-xs text-typography-700">
+                {t.organization}
+              </label>
+              <TextInput
+                id="crm-organization"
+                size={isMobile ? "md" : "sm"}
+                labelText={t.organization}
+                hideLabel
+                maxLength={200}
+                value={values.organization}
+                onChange={e => set("organization", e.target.value)}
+              />
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="crm-job-title" className="text-sm text-typography-900">
-              {t.jobTitle}
-            </label>
-            <TextInput
-              id="crm-job-title"
-              labelText={t.jobTitle}
-              hideLabel
-              maxLength={200}
-              value={values.jobTitle}
-              onChange={e => set("jobTitle", e.target.value)}
-            />
-          </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="crm-job-title" className="text-xs text-typography-700">
+                {t.jobTitle}
+              </label>
+              <TextInput
+                id="crm-job-title"
+                size={isMobile ? "md" : "sm"}
+                labelText={t.jobTitle}
+                hideLabel
+                maxLength={200}
+                value={values.jobTitle}
+                onChange={e => set("jobTitle", e.target.value)}
+              />
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="crm-manager" className="text-sm text-typography-900">
-              {t.manager}
-            </label>
-            <p className="text-xs text-typography-700">{t.managerHelp}</p>
-            <Select
-              id="crm-manager"
-              labelText={t.manager}
-              hideLabel
-              value={values.managerId}
-              onChange={e => set("managerId", e.target.value)}
-            >
-              <SelectItem value="" text={t.noManager} />
-              {managerOptions.map(o => (
-                <SelectItem key={o.value} value={o.value} text={o.label} />
-              ))}
-            </Select>
-          </div>
+            <div className="col-span-2 md:col-span-1">
+              <ChoiceDropdown
+                id="crm-manager"
+                label={t.manager}
+                labelAddon={
+                  <Tooltip label={t.managerHelp} align="top">
+                    <button
+                      type="button"
+                      aria-label={t.managerHelp}
+                      className="cursor-pointer inline-flex items-center"
+                    >
+                      <TooltipIcon />
+                    </button>
+                  </Tooltip>
+                }
+                size={isMobile ? "md" : "sm"}
+                choices={[{ value: "", label: t.noManager }, ...managerOptions]}
+                value={values.managerId}
+                onChange={managerId => set("managerId", managerId)}
+              />
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="crm-notes" className="text-sm text-typography-900">
-              {t.notes}
-            </label>
-            <TextArea
-              id="crm-notes"
-              labelText={t.notes}
-              hideLabel
-              rows={5}
-              placeholder={t.notesPlaceholder}
-              value={values.notes}
-              onChange={e => set("notes", e.target.value)}
-            />
+            <div className="flex flex-col gap-1 col-span-2">
+              <label htmlFor="crm-notes" className="text-xs text-typography-700">
+                {t.notes}
+              </label>
+              <TextArea
+                id="crm-notes"
+                labelText={t.notes}
+                hideLabel
+                rows={2}
+                placeholder={t.notesPlaceholder}
+                value={values.notes}
+                onChange={e => set("notes", e.target.value)}
+              />
+            </div>
           </div>
 
           {contact && (
             <>
               <ContactLog contactId={contact.id} logs={contact.logs} />
-              <div className="border-t border-border-light pt-4">
+              <div className="border-t border-border-light pt-2">
                 <Button
                   variant={ButtonVariant.TEXT}
                   onClick={() => setConfirmDelete(true)}
