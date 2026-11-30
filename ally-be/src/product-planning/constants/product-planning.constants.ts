@@ -30,8 +30,7 @@ export const PLAN_SPEND_COST_SCALE = 6;
 /**
  * The Roadmap v2 switches (plans/roadmap-builder-merge §3.2, §4.6, §5.5, §5.6).
  * Live values are columns on `builder_settings`; these are what an unset
- * column means. Nothing reads them while `roadmapV2Enabled` is off, except
- * the settings screen that shows them.
+ * column means.
  */
 export const ROADMAP_V2_DEFAULTS = {
   /** How many open ideas one lead carries at once (the existing inProgressLimit). */

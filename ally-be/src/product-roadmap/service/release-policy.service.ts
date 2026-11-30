@@ -136,7 +136,7 @@ export interface ReleasePlanView {
  * cutover check. **It never dispatches.**
  *
  * The one thing here that dispatches is a person's Release click
- * (`release`), behind the `roadmap_v2` flag and the Owner/lead check.
+ * (`release`), behind the Owner/lead check.
  */
 @Injectable()
 export class ReleasePolicyService {
@@ -163,9 +163,8 @@ export class ReleasePolicyService {
 
   /**
    * One pass: plan, observe what humans released, decide, log, check the
-   * breaker. Runs whatever `roadmap_v2` says, because the shadow log has to
-   * exist before the switch (cutover checklist); it only reads GitHub and
-   * writes its own table. Skipped when another pass holds the lock.
+   * breaker. It only reads GitHub and writes its own table. Skipped when
+   * another pass holds the lock.
    */
   async tick(now = new Date()): Promise<void> {
     if (!this.github.isConfigured) return;
@@ -618,18 +617,11 @@ export class ReleasePolicyService {
     });
   }
 
-  // ── The release endpoints (behind roadmap_v2) ──────────────────────────────
-
-  /** 404 while `roadmap_v2` is off, so nothing here can run before cutover. */
-  async assertEnabled(): Promise<ReleasePolicySettings> {
-    const settings = await this.settingsService.get();
-    if (!settings.roadmapV2) throw new NotFoundException();
-    return settings;
-  }
+  // ── The release endpoints ──────────────────────────────────────────────────
 
   /** `GET /v1/roadmap/release/plan?service=`: what a release would ship now. */
   async getPlan(userId: number, service: string): Promise<ReleasePlanView> {
-    const settings = await this.assertEnabled();
+    const settings = await this.settingsService.get();
     if (!(await this.accessService.canView(userId))) {
       throw new ForbiddenException('You need Roadmap access to see releases.');
     }
@@ -678,7 +670,7 @@ export class ReleasePolicyService {
     dispatchedAt: Date;
     apps: string | null;
   }> {
-    const settings = await this.assertEnabled();
+    const settings = await this.settingsService.get();
     const { plan } = await this.planFor(service, settings);
     if (!(await this.accessService.canRelease(userId, plan.opportunityIds))) {
       throw new ForbiddenException(
@@ -747,7 +739,6 @@ export class ReleasePolicyService {
   async resume(
     userId: number,
   ): Promise<{ pausedAt: null; wasPausedAt: Date | null }> {
-    await this.assertEnabled();
     if (!(await this.accessService.isOwner(userId))) {
       throw new ForbiddenException('Only an Owner can resume auto-release.');
     }

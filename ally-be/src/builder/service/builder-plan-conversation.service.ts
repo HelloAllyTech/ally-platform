@@ -12,7 +12,6 @@ import {
   RoadmapNotificationKind,
 } from 'src/product-planning/enum/product-planning.enum';
 import { PlanEventService } from 'src/product-planning/service/plan-event.service';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
 import { RoadmapIdeaNoticeService } from 'src/product-planning/service/roadmap-idea-notice.service';
 import { RoadmapNotificationService } from 'src/product-roadmap/service/roadmap-notification.service';
@@ -110,15 +109,13 @@ export interface QuestionAnswers extends Omit<
  * turn receives them (BuilderInterviewOrchestratorService + renderPlanBatch).
  *
  * BuilderSessionVisibilityInterceptor has already let the caller in by role;
- * this service applies the per-idea rules. Every route reaching here answers
- * 404 while `roadmap_v2` is off.
+ * this service applies the per-idea rules.
  */
 @Injectable()
 export class BuilderPlanConversationService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly messages: BuilderMessageRepository,
-    private readonly settings: PlanSettingsService,
     private readonly roles: RoadmapRoleService,
     private readonly inbox: RoadmapInboxService,
     private readonly events: PlanEventService,
@@ -135,7 +132,6 @@ export class BuilderPlanConversationService {
     sessionId: string,
     userId: number,
   ): Promise<{ questions: QuestionAnswers[]; comments: PlanPost[] }> {
-    await this.settings.assertRoadmapV2();
     const plan = await this.plan(sessionId);
     if ((await this.roles.roleOf(userId)) === 'none') {
       throw new ForbiddenException('You do not have access to the Roadmap.');
@@ -161,7 +157,6 @@ export class BuilderPlanConversationService {
       idempotencyKey: string;
     },
   ): Promise<{ post: PlanPost; question: QuestionAnswers }> {
-    await this.settings.assertRoadmapV2();
     const plan = await this.writable(sessionId);
     const role = await this.roles.roleOf(userId);
     if (!roleAtLeast(role, 'idea')) {
@@ -283,7 +278,6 @@ export class BuilderPlanConversationService {
     userId: number,
     input: { text: string; mentionUserIds?: number[]; idempotencyKey: string },
   ): Promise<{ post: PlanPost }> {
-    await this.settings.assertRoadmapV2();
     const plan = await this.writable(sessionId);
     const role = await this.roles.roleOf(userId);
     if (role === 'none') {
@@ -342,7 +336,6 @@ export class BuilderPlanConversationService {
     postId: string,
     idempotencyKey?: string,
   ): Promise<{ question: QuestionAnswers }> {
-    await this.settings.assertRoadmapV2();
     const plan = await this.writable(sessionId);
     const role = await this.roles.roleOf(userId);
     const settles =

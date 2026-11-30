@@ -47,7 +47,6 @@ import {
 } from '../util/builder-autonomy.util';
 import { BuilderSettingsService } from '../service/builder-settings.service';
 import { AUTO_RELEASE_HELD_PATHS_DEFAULT } from 'src/product-planning/constants/product-planning.constants';
-import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import { BuilderNotificationService } from '../service/builder-notification.service';
 import { BuilderExemplarService } from '../service/builder-exemplar.service';
 import { BuilderMetricsService } from '../service/builder-metrics.service';
@@ -119,7 +118,6 @@ export class BuilderController {
     private readonly catalogService: BuilderCatalogService,
     private readonly evidenceLog: BuilderEvidenceLogService,
     private readonly decisionService: BuilderDecisionService,
-    private readonly roadmapRoles: RoadmapRoleService,
   ) {}
 
   @Post('sessions')
@@ -750,18 +748,6 @@ export class BuilderController {
     @Body() dto: UpdateBuilderSettingsDto,
     @CurrentUser() user: TokenUser,
   ) {
-    // The roadmap_v2 flag moves every Roadmap and Builder user at once (D8),
-    // so it is the Owner's switch (plans/roadmap-builder-merge §3.1:
-    // configure is Owner-only), not every Builder's. The other settings keep
-    // their Builder gate.
-    if (
-      dto.roadmapV2Enabled !== undefined &&
-      (await this.roadmapRoles.roleOf(user.id)) !== 'owner'
-    ) {
-      throw new ForbiddenException(
-        'Only a Roadmap Owner (Product Roadmap — Manage) can switch Roadmap v2 on or off.',
-      );
-    }
     const saved = await this.settingsService.update(
       {
         ...(dto.enabled !== undefined ? { enabled: dto.enabled } : {}),
@@ -834,9 +820,6 @@ export class BuilderController {
               builderDirectInterviewEnabled: dto.builderDirectInterviewEnabled,
             }
           : {}),
-        ...(dto.roadmapV2Enabled !== undefined
-          ? { roadmapV2Enabled: dto.roadmapV2Enabled }
-          : {}),
         ...(dto.maxLeadCeilingUsd !== undefined
           ? { maxLeadCeilingUsd: String(dto.maxLeadCeilingUsd) }
           : {}),
@@ -856,19 +839,6 @@ export class BuilderController {
       },
       user.id,
     );
-    // The app no longer has a Roadmap switch (US-44), but the flag stays for operators: say
-    // plainly that nothing made on the Roadmap was deleted. The old pages are gone, so off is
-    // not a rollback.
-    if (dto.roadmapV2Enabled === false) {
-      return {
-        ...saved,
-        roadmapV2Off: {
-          dataKept: true,
-          message:
-            'Roadmap is off for everyone. Everything made on the Roadmap is kept for when it is switched on again.',
-        },
-      };
-    }
     return saved;
   }
 

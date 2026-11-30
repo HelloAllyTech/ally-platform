@@ -95,7 +95,7 @@ export class PlanSettleDto {
  * from anyone with Roadmap access. Gated by the board's toggle, not
  * Builder's, because Idea people answer too; BuilderSessionVisibilityInterceptor
  * lets these marked writes through by Roadmap role, and keeps every other
- * write on a plan the lead's or an Owner's. 404 while `roadmap_v2` is off.
+ * write on a plan the lead's or an Owner's.
  */
 @ApiTags('Roadmap v2')
 @ApiBearerAuth()

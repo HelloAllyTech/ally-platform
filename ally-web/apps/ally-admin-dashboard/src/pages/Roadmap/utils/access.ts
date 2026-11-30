@@ -53,8 +53,8 @@ export const canOpenRoadmapBuilder = (
  * the board's tab, each paired with its permission, and the highest one held wins. An
  * org-restricted admin is a Viewer at most, whatever else they hold.
  *
- * Mirrors the server because `GET /v1/roadmap/me/role` answers 404 while `roadmap_v2` is off,
- * and the filing, quick-add and lead doors need the role either way. The server re-checks every
+ * Mirrors the server so the filing, quick-add and lead doors know the role without waiting for
+ * `GET /v1/roadmap/me/role`. The server re-checks every
  * door; this only decides what is shown. Fails closed: an empty `features` is "none".
  */
 export const roadmapRoleFor = (

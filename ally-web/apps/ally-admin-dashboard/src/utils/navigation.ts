@@ -476,9 +476,9 @@ export const deriveNavigationItems = ({
                 permissions!.includes(Permissions.REVIEW_DEBRIEFS) ||
                 permissions!.includes(Permissions.MANAGE_DEBRIEF_SETTINGS))
             );
-          // Same grant as the board, and only while the flag is on (the role read succeeded).
+          // Same grant as the board, and only for someone whose Roadmap role is not none.
           case SIDEBAR_ITEMS.ROADMAP_V2:
-          // User Interviews leaves the board for its own entry only with the flag on (D14).
+          // User Interviews leaves the board for its own entry only for the same people (D14).
           // falls through
           case SIDEBAR_ITEMS.USER_INTERVIEWS:
             return (

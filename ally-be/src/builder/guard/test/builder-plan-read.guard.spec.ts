@@ -7,7 +7,6 @@ const RUN = '1b9d2d7c-6a0e-4b1e-9f3a-2c1d5e6f7a8b';
 
 function build(opts: {
   builderOk?: boolean;
-  flag?: boolean;
   role?: string;
   kind?: string;
   visibility?: BuilderSessionVisibility;
@@ -28,9 +27,6 @@ function build(opts: {
       })),
     } as never,
     { findOne: jest.fn(async () => ({ sessionId: SESSION })) } as never,
-    {
-      getRoadmapV2: jest.fn(async () => ({ enabled: opts.flag ?? true })),
-    } as never,
     { roleOf: jest.fn(async () => opts.role ?? 'idea') } as never,
     { get: jest.fn(() => (opts.ownerWrite ? true : undefined)) } as never,
   );
@@ -59,7 +55,7 @@ describe('BuilderPlanReadGuard (Roadmap v2 D2)', () => {
   );
 
   it('leaves a Builder user to Builder’s own gate', async () => {
-    const { call } = build({ builderOk: true, flag: false, kind: 'build' });
+    const { call } = build({ builderOk: true, kind: 'build' });
     await expect(call('POST')).resolves.toBe(true);
   });
 
@@ -85,9 +81,6 @@ describe('BuilderPlanReadGuard (Roadmap v2 D2)', () => {
         visibility: BuilderSessionVisibility.PRIVATE,
       }).call('PATCH'),
     ).rejects.toThrow(ForbiddenException);
-    await expect(
-      build({ role: 'owner', ownerWrite: true, flag: false }).call('PATCH'),
-    ).rejects.toThrow(ForbiddenException);
   });
 
   it('refuses a private draft and a non-plan session', async () => {
@@ -99,14 +92,11 @@ describe('BuilderPlanReadGuard (Roadmap v2 D2)', () => {
     );
   });
 
-  it('refuses a Viewer, no role, and everything while the flag is off', async () => {
+  it('refuses a Viewer and no role', async () => {
     await expect(build({ role: 'viewer' }).call()).rejects.toThrow(
       ForbiddenException,
     );
     await expect(build({ role: 'none' }).call()).rejects.toThrow(
-      ForbiddenException,
-    );
-    await expect(build({ flag: false }).call()).rejects.toThrow(
       ForbiddenException,
     );
   });

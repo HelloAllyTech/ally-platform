@@ -640,8 +640,8 @@ export class BuilderInterviewOrchestratorService {
         !m.metadata?.systemNote,
     );
     // Roadmap v2 (D13, §4.5a): everything people posted since the last turn,
-    // attributed, folded into this turn. Plan sessions only; nothing posts
-    // these while roadmap_v2 is off, so every other turn is unchanged.
+    // attributed, folded into this turn. Plan sessions only, so every other
+    // turn is unchanged.
     // US-21: an idea's linked Builder interview runs as that idea's plan.
     const planSession = await this.isRoadmapPlan(session);
     const planBatch = planSession

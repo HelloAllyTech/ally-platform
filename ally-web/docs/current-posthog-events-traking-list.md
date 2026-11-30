@@ -420,7 +420,7 @@ re-deriving the property names.
 
 `sidebar_interaction` sends `action` as `pinned` or `unpinned`.
 
-### Roadmap v2 time targets (admin, dark behind `roadmap_v2`)
+### Roadmap v2 time targets (admin)
 
 One pair of events times each core job in the plan's time-targets table; `job` tells them apart.
 The Owner's **Measures** view (`/roadmap/measures`) shows each job's target beside its name and

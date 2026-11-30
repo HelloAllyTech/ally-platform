@@ -19,7 +19,6 @@ import {
   FeatureToggleOptions,
 } from 'src/auth/decorators/feature-toggle.decorator';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import {
   roleAtLeast,
@@ -49,12 +48,12 @@ const WRITE_FLOOR: RoadmapRole = 'owner';
 /**
  * Roadmap v2 (D2: Idea people see everything, read-only). Wraps Builder's own
  * gate (permission + toggle) on a session's read routes and adds one narrow
- * way in: with `roadmap_v2` on, a GET on a SHARED `kind='plan'` session passes
+ * way in: a GET on a SHARED `kind='plan'` session passes
  * for any caller whose Roadmap role is Idea or above.
  *
  * Builder's own gate always runs first, so a Builder user is untouched; only a
  * caller it refuses is considered here. A private draft, a non-plan session,
- * any write, a Viewer (tenant-restricted) and a flag-off request all keep the
+ * any write and a Viewer (tenant-restricted) all keep the
  * original refusal. Run ids are resolved to their session, so the events feed
  * follows the same rule.
  */
@@ -65,7 +64,6 @@ export class BuilderPlanReadGuard implements CanActivate {
     private readonly toggles: FeatureToggleGuard,
     private readonly sessions: BuilderSessionRepository,
     private readonly runs: BuilderBuildRunRepository,
-    @Optional() private readonly settings?: PlanSettingsService,
     @Optional() private readonly roles?: RoadmapRoleService,
     @Optional() private readonly reflector?: Reflector,
   ) {}
@@ -90,7 +88,6 @@ export class BuilderPlanReadGuard implements CanActivate {
     const userId: number | undefined = request.user?.id;
     if (!userId) return false;
     try {
-      if (!(await this.settings?.getRoadmapV2())?.enabled) return false;
       const role = (await this.roles?.roleOf(userId)) ?? 'none';
       if (!roleAtLeast(role, write ? WRITE_FLOOR : READ_FLOOR)) return false;
 
@@ -164,7 +161,7 @@ export function RequireBuilderOrPlanRead(options: {
 
 /**
  * Drop-in for `@RequireFeatureToggle(BUILDER, …)` on a session WRITE route the idea page calls:
- * Builder's own gate, plus the same narrow way in for an Owner (roadmap_v2 on, a shared plan or
+ * Builder's own gate, plus the same narrow way in for an Owner (a shared plan or
  * an idea's linked session). Who may change the plan is still the visibility interceptor's call.
  */
 export function RequireBuilderOrPlanOwnerWrite(options: {

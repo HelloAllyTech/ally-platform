@@ -140,7 +140,6 @@ export interface RoadmapReleaseWindow {
  * written with `PATCH` on the same route. Optional: a server that predates them leaves them out.
  */
 export interface RoadmapV2SettingsFields {
-  roadmapV2Enabled?: boolean;
   /** numeric(10,4), so a string on the wire. */
   maxLeadCeilingUsd?: string | number;
   awaitingReviewAmberDays?: number;
@@ -155,7 +154,6 @@ export interface RoadmapV2SettingsFields {
 }
 
 export interface RoadmapV2SettingsPatch {
-  roadmapV2Enabled?: boolean;
   maxLeadCeilingUsd?: number;
   awaitingReviewAmberDays?: number;
   releaseWindow?: RoadmapReleaseWindow | null;

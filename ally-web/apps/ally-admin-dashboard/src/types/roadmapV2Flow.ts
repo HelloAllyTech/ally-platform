@@ -1,7 +1,6 @@
 /**
  * Roadmap v2's write side for New idea, drafts, review and the one attributed session (P3 / P3b),
- * as plans/roadmap-v2-build/P2-contract.md "P3 routes" defines it. Every route answers 404 while
- * `roadmap_v2` is off. The read model's shapes live beside this in `roadmapV2.ts`.
+ * as plans/roadmap-v2-build/P2-contract.md "P3 routes" defines it. The read model's shapes live beside this in `roadmapV2.ts`.
  *
  * Kept in its own file (not re-exported from the types barrel) so it merges cleanly beside the
  * parallel P4 work; import it by path.

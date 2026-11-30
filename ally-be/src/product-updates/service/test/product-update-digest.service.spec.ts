@@ -63,7 +63,6 @@ describe('ProductUpdateDigestService', () => {
     ideasThisWeek: jest.Mock;
     markSent: jest.Mock;
   };
-  let planSettings: { getRoadmapV2: jest.Mock };
   let service: ProductUpdateDigestService;
 
   beforeEach(() => {
@@ -138,9 +137,6 @@ describe('ProductUpdateDigestService', () => {
       ideasThisWeek: jest.fn().mockResolvedValue([]),
       markSent: jest.fn().mockResolvedValue(undefined),
     };
-    planSettings = {
-      getRoadmapV2: jest.fn().mockResolvedValue({ enabled: true }),
-    };
     service = new ProductUpdateDigestService(
       updateRepository as unknown as ProductUpdateRepository,
       sourceRepository as unknown as ProductUpdateSourceRepository,
@@ -150,7 +146,6 @@ describe('ProductUpdateDigestService', () => {
       redis as unknown as RedisService,
       roadmapVoting as unknown as RoadmapVotingAnalyticsService,
       roadmapFeed as never,
-      planSettings as never,
       recipients as never,
     );
   });
@@ -290,16 +285,13 @@ describe('ProductUpdateDigestService', () => {
       planUpdates: 0,
     };
 
-    it('sends only on Monday in the digest hour, in production, with roadmap_v2 on', async () => {
+    it('sends only on Monday in the digest hour, in production', async () => {
       expect(await service.sendWeeklyIdeasIfDue(IN_DIGEST_HOUR)).toBe(
         'not-due',
       );
       config.productUpdates.digestAllowed = false;
       expect(await service.sendWeeklyIdeasIfDue(MONDAY)).toBe('not-production');
       config.productUpdates.digestAllowed = true;
-      planSettings.getRoadmapV2.mockResolvedValueOnce({ enabled: false });
-      expect(await service.sendWeeklyIdeasIfDue(MONDAY)).toBe('roadmap-v2-off');
-      expect(roadmapFeed.recipients).not.toHaveBeenCalled();
       expect(sesService.sendEmail).not.toHaveBeenCalled();
     });
 

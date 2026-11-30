@@ -26,7 +26,6 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   CreateRoadmapDraftDto,
   PatchRoadmapDraftDto,
@@ -45,8 +44,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
 /**
  * Roadmap v2 P3: New idea, My drafts, the draft page and dictation
- * (plans/roadmap-builder-merge §4.2, §4.4, §4.13, D3, D9). Every handler
- * answers 404 first while `roadmap_v2` is off; roles are checked inside the
+ * (plans/roadmap-builder-merge §4.2, §4.4, §4.13, D3, D9). Roles are checked inside the
  * services. Contract: plans/roadmap-v2-build/P2-contract.md, "P3 routes".
  */
 @ApiTags('Roadmap v2')
@@ -55,7 +53,6 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapDraftController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly drafts: RoadmapDraftService,
     private readonly dictation: RoadmapDictationService,
   ) {}
@@ -67,7 +64,6 @@ export class RoadmapDraftController {
     @CurrentUser() user: TokenUser,
     @Body() dto: CreateRoadmapDraftDto,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.create(user.id, dto);
   }
 
@@ -78,7 +74,6 @@ export class RoadmapDraftController {
     @CurrentUser() user: TokenUser,
     @Query('archived') archived?: string,
   ) {
-    await this.settings.assertRoadmapV2();
     return { drafts: await this.drafts.list(user.id, archived === '1') };
   }
 
@@ -86,7 +81,6 @@ export class RoadmapDraftController {
   @Get('drafts/:code')
   @ApiOperation({ summary: 'One of your drafts, for the draft page' })
   async detail(@Param('code') code: string, @CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.detail(user.id, code);
   }
 
@@ -100,7 +94,6 @@ export class RoadmapDraftController {
     @Body() dto: PatchRoadmapDraftDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.patch(user.id, code, dto);
   }
 
@@ -109,7 +102,6 @@ export class RoadmapDraftController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Discard a draft' })
   async discard(@Param('code') code: string, @CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     await this.drafts.discard(user.id, code);
   }
 
@@ -118,7 +110,6 @@ export class RoadmapDraftController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Restore an archived draft' })
   async restore(@Param('code') code: string, @CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.restore(user.id, code);
   }
 
@@ -134,7 +125,6 @@ export class RoadmapDraftController {
     @Body() dto: RoadmapDraftTurnDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.turn(user.id, code, dto);
   }
 
@@ -150,7 +140,6 @@ export class RoadmapDraftController {
     @Body() dto: RaiseIdeaCapDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.raiseIdeaCap(user.id, code, dto.ideaCeilingUsd);
   }
 
@@ -162,7 +151,6 @@ export class RoadmapDraftController {
       'Split a too-big idea into the slices the idea agent proposed: one new draft per slice',
   })
   async split(@Param('code') code: string, @CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.split(user.id, code);
   }
 
@@ -175,7 +163,6 @@ export class RoadmapDraftController {
     @Param('checkId') checkId: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.reopenCheck(user.id, code, checkId);
   }
 
@@ -186,7 +173,6 @@ export class RoadmapDraftController {
       'Removed: answers 410. Drafts are finished by the interview (lifecycle 2026-11-18)',
   })
   async selfCheck() {
-    await this.settings.assertRoadmapV2();
     return this.drafts.selfCheck();
   }
 
@@ -196,7 +182,6 @@ export class RoadmapDraftController {
     summary: 'At most two similar ideas (existing duplicate detection)',
   })
   async similar(@Param('code') code: string, @CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.similar(user.id, code);
   }
 
@@ -211,7 +196,6 @@ export class RoadmapDraftController {
     @Param('targetCode') targetCode: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.addTo(user.id, code, targetCode);
   }
 
@@ -227,7 +211,6 @@ export class RoadmapDraftController {
     @Body() dto: SubmitRoadmapDraftDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.drafts.submit(user.id, code, dto);
   }
 
@@ -248,7 +231,6 @@ export class RoadmapDraftController {
     @UploadedFile() audio: Express.Multer.File,
     @Body() dto: RoadmapDictationDto,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.dictation.dictate(user.id, {
       audio,
       durationMs: dto.durationMs,

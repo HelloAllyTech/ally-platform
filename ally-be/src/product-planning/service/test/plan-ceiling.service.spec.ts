@@ -5,7 +5,6 @@ import {
 } from '../plan-ceiling.service';
 
 interface Setup {
-  enabled?: boolean;
   session?: {
     kind: string;
     leadUserId: number | null;
@@ -14,7 +13,6 @@ interface Setup {
   } | null;
   ledgerUsd?: number;
   role?: string;
-  settingsThrow?: boolean;
 }
 
 function build(setup: Setup = {}) {
@@ -23,18 +21,10 @@ function build(setup: Setup = {}) {
       ? { kind: 'plan', leadUserId: 7, ceilingUsd: null, totalCostUsd: '0' }
       : setup.session;
   const settings = {
-    getRoadmapV2: jest.fn(async () => {
-      if (setup.settingsThrow) throw new Error('db down');
-      return {
-        enabled: setup.enabled ?? true,
-        ceilingUsd: 100,
-        maxLeadCeilingUsd: 200,
-      };
-    }),
-    assertRoadmapV2: jest.fn(async () => {
-      if (!(setup.enabled ?? true)) throw new Error('404');
-      return { enabled: true, ceilingUsd: 100, maxLeadCeilingUsd: 200 };
-    }),
+    getRoadmapV2: jest.fn(async () => ({
+      ceilingUsd: 100,
+      maxLeadCeilingUsd: 200,
+    })),
   };
   const spend = {
     summarize: jest.fn(async () => ({
@@ -81,22 +71,6 @@ describe('PlanCeilingService', () => {
   });
 
   describe('assertWithinCeiling', () => {
-    it('does nothing at all while roadmap_v2 is off', async () => {
-      const { service, query } = build({ enabled: false, ledgerUsd: 999 });
-      await expect(
-        service.assertWithinCeiling('s1', 'interviewer_turn'),
-      ).resolves.toBeUndefined();
-      expect(query).not.toHaveBeenCalled();
-    });
-
-    it('treats an unreadable flag as off', async () => {
-      const { service, query } = build({ settingsThrow: true });
-      await expect(
-        service.assertWithinCeiling('s1', 'copilot_turn'),
-      ).resolves.toBeUndefined();
-      expect(query).not.toHaveBeenCalled();
-    });
-
     it('ignores a session that is not a plan (Builder keeps budgetUsd)', async () => {
       const { service } = build({
         session: {
@@ -164,13 +138,10 @@ describe('PlanCeilingService', () => {
   });
 
   describe('checkAt', () => {
-    it('answers the state instead of throwing, and null while off', async () => {
+    it('answers the state instead of throwing', async () => {
       expect(
         await build({ ledgerUsd: 150 }).service.checkAt('s1', 'phase_boundary'),
       ).toMatchObject({ exceeded: true, spentUsd: 150, ceilingUsd: 100 });
-      expect(
-        await build({ enabled: false }).service.checkAt('s1', 'pr_automation'),
-      ).toBeNull();
     });
 
     it('never throws', async () => {
@@ -237,12 +208,6 @@ describe('PlanCeilingService', () => {
       await expect(
         build({ session: null }).service.setCeiling('s1', 7, 150),
       ).rejects.toMatchObject({ status: 404 });
-    });
-
-    it('is closed while the flag is off', async () => {
-      await expect(
-        build({ enabled: false }).service.setCeiling('s1', 7, 150),
-      ).rejects.toThrow('404');
     });
   });
 });

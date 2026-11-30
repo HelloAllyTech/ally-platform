@@ -30,9 +30,8 @@ interface RoadmapLegacyRedirectProps {
 }
 
 /**
- * Old Product Roadmap and Builder links land on the Roadmap (§5.7), only while `roadmap_v2` is on:
- * `GET /v1/roadmap/me/role` answering is the flag check, and anything else (404 with the flag off,
- * 403 without Roadmap access) renders the old page untouched. The landing carries `roadmapMoved` so
+ * Old Product Roadmap and Builder links land on the Roadmap (§5.7), for anyone with a Roadmap role:
+ * anything else (403 without Roadmap access, a role of none) renders the old page untouched. The landing carries `roadmapMoved` so
  * the Roadmap says "X is now Roadmap → Y" (§4.15). A Builder session with no idea keeps its old page,
  * which is its read-only archive.
  */

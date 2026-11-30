@@ -18,7 +18,6 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   RoadmapBatchReviewDto,
   RoadmapLeadDto,
@@ -33,7 +32,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 /**
  * Roadmap v2 P3: the Owner's review, bulk triage with one undo, the lead and
  * the suggested lead (plans/roadmap-builder-merge D10, D11, §4.6, §4.11).
- * 404 first while `roadmap_v2` is off. The batch and undo paths escape the
+ * The batch and undo paths escape the
  * colon (`review\:batch`) so Express 5 reads it as text, not a parameter.
  */
 @ApiTags('Roadmap v2')
@@ -41,10 +40,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @ApiSecurity('access-token')
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapReviewController {
-  constructor(
-    private readonly settings: PlanSettingsService,
-    private readonly reviews: RoadmapReviewService,
-  ) {}
+  constructor(private readonly reviews: RoadmapReviewService) {}
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('items/review\\:batch')
@@ -54,7 +50,6 @@ export class RoadmapReviewController {
     @Body() dto: RoadmapBatchReviewDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.reviewBatch(user.id, dto.items);
   }
 
@@ -68,7 +63,6 @@ export class RoadmapReviewController {
     @Body() dto: RoadmapReviewUndoDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.undo(user.id, dto.undoToken);
   }
 
@@ -84,7 +78,6 @@ export class RoadmapReviewController {
     @Body() dto: RoadmapReviewDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.review(user.id, { ...dto, code });
   }
 
@@ -99,7 +92,6 @@ export class RoadmapReviewController {
     @Body() dto: RoadmapLeadDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.lead(user.id, code, dto);
   }
 
@@ -114,7 +106,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.startPlanning(user.id, code);
   }
 
@@ -129,7 +120,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.takePlanning(user.id, code);
   }
 
@@ -144,7 +134,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.takeOverPlanning(user.id, code);
   }
 
@@ -158,7 +147,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.releasePlanning(user.id, code);
   }
 
@@ -173,7 +161,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.askOwnerToPlan(user.id, code);
   }
 
@@ -188,7 +175,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.openConversation(user.id, code);
   }
 
@@ -203,7 +189,6 @@ export class RoadmapReviewController {
     @CurrentUser() user: TokenUser,
     @Body() dto: RoadmapClosePlanDto = {},
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.setPlanClosed(user.id, code, true, dto?.reason);
   }
 
@@ -217,7 +202,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.setPlanClosed(user.id, code, false);
   }
 
@@ -228,7 +212,6 @@ export class RoadmapReviewController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.leadSuggestions(user.id, code);
   }
 
@@ -238,7 +221,6 @@ export class RoadmapReviewController {
     summary: 'At most two similar ideas (existing duplicate detection)',
   })
   async similar(@Param('code') code: string, @CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     return this.reviews.similar(user.id, code);
   }
 }

@@ -2,8 +2,7 @@ import { ROUTES } from "@constants";
 import type { RoadmapRole } from "@types";
 
 /**
- * Old links to Product Roadmap and Builder, and where each lands on the Roadmap (§5.7). Active only
- * while `roadmap_v2` is on; with it off the old pages render exactly as before. Every landing carries
+ * Old links to Product Roadmap and Builder, and where each lands on the Roadmap (§5.7). Every landing carries
  * `{ roadmapMoved }` in the router state so the page says where the link went (§4.15).
  */
 

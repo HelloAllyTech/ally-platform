@@ -18,7 +18,6 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   RecordExternalBuildDto,
   RecordOutcomeDto,
@@ -34,7 +33,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
 /**
  * Open in Claude Code (D18, §4.5b): the build brief and "Brief sent".
- * 404 while `roadmap_v2` is off; who may call them is decided in
+ * Who may call them is decided in
  * RoadmapItemBuildService (the lead or an Owner, once Ready to build).
  */
 @ApiTags('Roadmap v2')
@@ -42,10 +41,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @ApiSecurity('access-token')
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapItemBuildController {
-  constructor(
-    private readonly settings: PlanSettingsService,
-    private readonly build: RoadmapItemBuildService,
-  ) {}
+  constructor(private readonly build: RoadmapItemBuildService) {}
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Get('items/:code/brief')
@@ -57,7 +53,6 @@ export class RoadmapItemBuildController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ): Promise<BuildBriefResponse> {
-    await this.settings.assertRoadmapV2();
     return this.build.brief(user.id, code);
   }
 
@@ -74,7 +69,6 @@ export class RoadmapItemBuildController {
     @Body() _dto: RecordExternalBuildDto,
     @CurrentUser() user: TokenUser,
   ): Promise<ItemDetail> {
-    await this.settings.assertRoadmapV2();
     return this.build.recordExternalBuild(user.id, code);
   }
 
@@ -90,7 +84,6 @@ export class RoadmapItemBuildController {
     @Body() dto: SetBuildModeDto,
     @CurrentUser() user: TokenUser,
   ): Promise<ItemDetail> {
-    await this.settings.assertRoadmapV2();
     return this.build.setBuildMode(user.id, code, dto.mode);
   }
 
@@ -105,7 +98,6 @@ export class RoadmapItemBuildController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ): Promise<ItemDetail> {
-    await this.settings.assertRoadmapV2();
     return this.build.markReleased(user.id, code);
   }
 
@@ -121,7 +113,6 @@ export class RoadmapItemBuildController {
     @Body() dto: RecordOutcomeDto,
     @CurrentUser() user: TokenUser,
   ): Promise<ItemDetail> {
-    await this.settings.assertRoadmapV2();
     return this.build.recordOutcome(user.id, code, dto.dueDate, dto.observed);
   }
 }

@@ -14,7 +14,6 @@ import {
 import { PlanAccessService } from 'src/product-planning/service/plan-access.service';
 import { PlanEventService } from 'src/product-planning/service/plan-event.service';
 import { PlanNotificationService } from 'src/product-planning/service/plan-notification.service';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   PlanEventKind,
   PlanNotificationKind,
@@ -75,28 +74,18 @@ export class PlanLeadService {
     private readonly access: PlanAccessService,
     private readonly events: PlanEventService,
     private readonly notifications: PlanNotificationService,
-    private readonly settings: PlanSettingsService,
     private readonly dataSource: DataSource,
   ) {}
 
   /**
-   * Daily: nudge a lead after 7 quiet days, hand the plan back after 14, and
-   * hand back any plan whose lead lost the Lead toggle. Never releases a plan
-   * with a live build run.
+   * Daily: nudge a lead after 7 quiet days. Nothing is handed back: the Owner
+   * reassigns. Skips a plan with a live build run.
    */
-  async sweepLeads(
-    now = new Date(),
-  ): Promise<{ nudged: number; released: number }> {
-    // Roadmap v2 (D11, plan §4.10): the Owner assigns the builder, so nothing is unassigned
+  async sweepLeads(now = new Date()): Promise<{ nudged: number }> {
+    // Roadmap (D11, plan §4.10): the Owner assigns the builder, so nothing is unassigned
     // automatically. An idle builder shows as "Reassign?" in the Owner's To triage instead, and
-    // the old Lead toggle no longer decides who may build (a Builder may not hold it).
-    const ownerAssigns = (await this.settings.getRoadmapV2()).enabled;
-    // Which flag decides whether this runs (US-45): the live one. With Roadmap v2 on the sweep
-    // runs whatever `planningEnabled` says (production has it off, which used to switch the
-    // nudges off for good); only with v2 off does the old planning switch still gate it.
-    if (!ownerAssigns && !(await this.settings.get()).enabled) {
-      return { nudged: 0, released: 0 };
-    }
+    // the old Lead toggle no longer decides who may build (a Builder may not hold it). The sweep
+    // runs whatever `planningEnabled` says.
     const led = await this.store.repository
       .createQueryBuilder('s')
       .addSelect('s.plan')
@@ -106,35 +95,13 @@ export class PlanLeadService {
       .take(2000)
       .getMany();
     let nudged = 0;
-    let released = 0;
     for (const plan of led as PlanSession[]) {
       const live =
         plan.status === BuilderSessionStatus.BUILDING ||
         plan.status === BuilderSessionStatus.WAITING_FOR_INPUT;
       if (live || plan.plan?.closed) continue;
-      if (
-        !ownerAssigns &&
-        !(await this.access.canLead(plan.leadUserId as number))
-      ) {
-        await this.release(
-          plan,
-          null,
-          PlanEventKind.AUTO_RELEASED,
-          'The lead no longer holds the Lead toggle.',
-        );
-        released++;
-        continue;
-      }
       const quietDays = (now.getTime() - plan.updatedAt.getTime()) / DAY_MS;
-      if (quietDays >= RELEASE_AFTER_DAYS && !ownerAssigns) {
-        await this.release(
-          plan,
-          null,
-          PlanEventKind.AUTO_RELEASED,
-          `${IDLE_RELEASE_NOTE_PREFIX} ${RELEASE_AFTER_DAYS} days.`,
-        );
-        released++;
-      } else if (quietDays >= NUDGE_AFTER_DAYS && !plan.plan?.nudgedAt) {
+      if (quietDays >= NUDGE_AFTER_DAYS && !plan.plan?.nudgedAt) {
         await this.notifications.notify(
           plan.leadUserId,
           plan.id,
@@ -145,23 +112,16 @@ export class PlanLeadService {
         nudged++;
       }
     }
-    return { nudged, released };
+    return { nudged };
   }
 
   /**
    * Daily (US-27): a plan interview whose holder has done nothing on it for
    * {@link PLAN_CLAIM_IDLE_DAYS} days is freed, so an Owner can take it up. Only while the
-   * Roadmap (roadmap_v2) is on, which is where claims exist. Nothing else about the plan changes;
+   * Roadmap, which is where claims exist. Nothing else about the plan changes;
    * the former holder is told, and the release is recorded (plan_released, `auto: true`).
    */
   async sweepIdleClaims(now = new Date()): Promise<{ released: number }> {
-    let on = false;
-    try {
-      on = (await this.settings.getRoadmapV2()).enabled;
-    } catch {
-      on = false;
-    }
-    if (!on) return { released: 0 };
     const cutoff = new Date(now.getTime() - PLAN_CLAIM_IDLE_DAYS * DAY_MS);
     const rows: {
       id: string;
@@ -324,41 +284,6 @@ export class PlanLeadService {
     return this.checks.list(sessionId);
   }
 
-  private async release(
-    plan: PlanSession,
-    actorUserId: number | null,
-    kind: PlanEventKind.HANDED_BACK | PlanEventKind.AUTO_RELEASED,
-    note: string | null,
-  ): Promise<void> {
-    const formerLead = plan.leadUserId;
-    await this.store.repository.update(
-      { id: plan.id, leadUserId: formerLead as number },
-      { leadUserId: null },
-    );
-    await this.store.patchPlan(plan.id, { handBackNote: note, nudgedAt: null });
-    await this.events.record({
-      sessionId: plan.id,
-      kind,
-      actorUserId,
-      detail: note ? { note } : null,
-    });
-    await this.notifications.notify(
-      plan.createdBy,
-      plan.id,
-      PlanNotificationKind.HANDED_BACK,
-      `"${plan.title}" is waiting for a new lead.`,
-    );
-    if (kind === PlanEventKind.AUTO_RELEASED) {
-      await this.notifications.notify(
-        formerLead,
-        plan.id,
-        PlanNotificationKind.AUTO_RELEASED,
-        `"${plan.title}" was handed back automatically. ${note ?? ''}`.trim(),
-      );
-    }
-    await this.stage.sync(plan.id, actorUserId);
-  }
-
   private async sharedPlan(sessionId: string): Promise<PlanSession> {
     const plan = await this.store.find(sessionId);
     if (!plan || plan.visibility !== BuilderSessionVisibility.SHARED) {
@@ -369,16 +294,14 @@ export class PlanLeadService {
 
   /**
    * The plan's success measure, impact tags and specialist checks, which the
-   * Owner-led flow needs (audit 2026-11-19, rec 2): reachable while either
-   * the old planning flag or `roadmap_v2` is on, so turning the Owner-led
-   * flow on does not need the rest of the old planning flow switched on.
+   * Owner-led flow needs (audit 2026-11-19, rec 2): always reachable, so the
+   * Owner-led flow does not need the rest of the old planning flow switched on.
    * Same people as ledBy: the assigned builder, or an Owner.
    */
   private async planWork(
     sessionId: string,
     userId: number,
   ): Promise<PlanSession> {
-    await this.assertPlanWorkOn();
     const plan = await this.sharedPlan(sessionId);
     // US-27: whoever holds the plan interview works it, the idea's author (Idea role) included,
     // so every plan button the holder is shown works for them. Reading the plan is the floor.
@@ -395,10 +318,5 @@ export class PlanLeadService {
       );
     }
     return plan;
-  }
-
-  private async assertPlanWorkOn(): Promise<void> {
-    if ((await this.settings.get()).enabled) return;
-    await this.settings.assertRoadmapV2();
   }
 }

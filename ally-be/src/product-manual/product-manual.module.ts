@@ -46,7 +46,7 @@ import { ManualStateService } from './service/manual-state.service';
     ]),
     // RoadmapDraftService + RoadmapItemReadService, for the chat half.
     ProductRoadmapModule,
-    // PlanSettingsService (assertRoadmapV2) and RoadmapRoleService (roleOf).
+    // RoadmapRoleService (roleOf).
     ProductPlanningModule,
     // llm_usage, the source of the budget's spend figure (read by raw SQL; the module is here so
     // the chat half can record usage through the same import).

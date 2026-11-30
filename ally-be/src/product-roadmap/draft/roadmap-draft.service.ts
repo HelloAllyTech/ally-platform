@@ -217,8 +217,7 @@ const coded = (status: HttpStatus, code: string, message: string, extra = {}) =>
  * life; nothing reaches `roadmap_opportunities` until Submit, so a private idea
  * cannot leak into the board, search or the public roadmap.
  *
- * Every method is reached only through routes that answered 404 while
- * `roadmap_v2` is off. A draft is its author's alone: everyone else gets 404.
+ * A draft is its author's alone: everyone else gets 404.
  */
 @Injectable()
 export class RoadmapDraftService {

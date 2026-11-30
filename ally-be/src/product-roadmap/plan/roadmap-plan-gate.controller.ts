@@ -20,7 +20,6 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import {
   RoadmapPlanMessageDto,
   RoadmapResolveFindingDto,
@@ -36,7 +35,6 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
  * Planning from the idea page (audit 2026-11-19, recs 1 and 2): what the plan
  * still needs before it closes, and the planner's message to the planning
  * agent. Who may call each is decided by the idea's `can` (capabilitiesFor).
- * 404 first while `roadmap_v2` is off, like the rest of the idea flow.
  */
 @ApiTags('Roadmap v2')
 @ApiBearerAuth()
@@ -44,7 +42,6 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapPlanGateController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly readiness: PlanCloseReadinessService,
     private readonly turns: PlanTurnService,
     private readonly panel: PlanPanelService,
@@ -60,7 +57,6 @@ export class RoadmapPlanGateController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.readiness.forItem(user.id, code);
   }
 
@@ -76,7 +72,6 @@ export class RoadmapPlanGateController {
     @Body() dto: RoadmapPlanMessageDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.turns.send(user.id, code, dto.text, dto.briefResponse);
   }
 
@@ -87,7 +82,6 @@ export class RoadmapPlanGateController {
       "The plan panel: checks and findings, the success measure, readiness, the agent's working state and spend",
   })
   async planState(@Param('code') code: string, @CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     return this.panel.state(user.id, code);
   }
 
@@ -103,7 +97,6 @@ export class RoadmapPlanGateController {
     @CurrentUser() user: TokenUser,
     @Query('kind') kind?: string,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.panel.runChecks(user.id, code, kind);
   }
 
@@ -120,7 +113,6 @@ export class RoadmapPlanGateController {
     @Body() dto: RoadmapResolveFindingDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.panel.resolveFinding(user.id, code, kind, findingId, dto);
   }
 
@@ -135,7 +127,6 @@ export class RoadmapPlanGateController {
     @Body() dto: RoadmapSuccessMeasureDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     return this.panel.setSuccessMeasure(user.id, code, dto.measure, dto.reason);
   }
 }

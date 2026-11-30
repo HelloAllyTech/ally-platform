@@ -25,7 +25,6 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { PlanCeilingService } from 'src/product-planning/service/plan-ceiling.service';
-import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import {
@@ -55,7 +54,7 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 /**
  * Roadmap v2's own routes (plans/roadmap-builder-merge §5.2), P0's slice:
  * the caller's role, the cutover preview, the ceiling, the inbox and watch
- * levels. Every handler answers 404 first while `roadmap_v2` is off.
+ * levels.
  *
  * The board's toggle is the route gate, like every roadmap route; who may do
  * what is decided inside the services by RoadmapRoleService.
@@ -66,7 +65,6 @@ const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapItemController {
   constructor(
-    private readonly settings: PlanSettingsService,
     private readonly roles: RoadmapRoleService,
     private readonly ceiling: PlanCeilingService,
     private readonly inbox: RoadmapInboxService,
@@ -88,7 +86,6 @@ export class RoadmapItemController {
     @CurrentUser() user: TokenUser,
     @Query() query: Record<string, unknown>,
   ): Promise<ItemListResponse> {
-    await this.settings.assertRoadmapV2();
     return this.reader.list(user.id, parseItemQuery(query ?? {}));
   }
 
@@ -102,7 +99,6 @@ export class RoadmapItemController {
     @CurrentUser() user: TokenUser,
     @Query('q') q?: string,
   ): Promise<ItemSearchResponse> {
-    await this.settings.assertRoadmapV2();
     return this.reader.search(user.id, typeof q === 'string' ? q : '');
   }
 
@@ -113,7 +109,6 @@ export class RoadmapItemController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ): Promise<ItemDetail> {
-    await this.settings.assertRoadmapV2();
     return this.reader.detail(user.id, code);
   }
 
@@ -128,7 +123,6 @@ export class RoadmapItemController {
     @Body() dto: PatchRoadmapItemDto,
     @CurrentUser() user: TokenUser,
   ): Promise<ItemDetail> {
-    await this.settings.assertRoadmapV2();
     return this.editor.patch(user.id, code, dto);
   }
 
@@ -142,7 +136,6 @@ export class RoadmapItemController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ): Promise<void> {
-    await this.settings.assertRoadmapV2();
     await this.editor.markRead(user.id, code);
   }
 
@@ -154,7 +147,6 @@ export class RoadmapItemController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ): Promise<{ starred: boolean; starredBy: PersonRef | null }> {
-    await this.settings.assertRoadmapV2();
     return this.editor.setStar(user.id, code, true);
   }
 
@@ -165,7 +157,6 @@ export class RoadmapItemController {
     @Param('code') code: string,
     @CurrentUser() user: TokenUser,
   ): Promise<{ starred: boolean; starredBy: PersonRef | null }> {
-    await this.settings.assertRoadmapV2();
     return this.editor.setStar(user.id, code, false);
   }
 
@@ -173,7 +164,6 @@ export class RoadmapItemController {
   @Get('me/role')
   @ApiOperation({ summary: "The caller's Roadmap role and what it allows" })
   async myRole(@CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     const role = await this.roles.roleOf(user.id);
     return { role, can: globalCapabilities(role) };
   }
@@ -185,7 +175,6 @@ export class RoadmapItemController {
       'Owner only: who becomes Builder and Owner at cutover (names and ids)',
   })
   async previewRoles(@CurrentUser() user: TokenUser) {
-    await this.settings.assertRoadmapV2();
     if ((await this.roles.roleOf(user.id)) !== 'owner') {
       throw new ForbiddenException('Only an Owner can see this list.');
     }
@@ -203,7 +192,6 @@ export class RoadmapItemController {
     @Body() dto: SetRoadmapCeilingDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     const item = await this.items.get(code);
     if (!item.builderSessionId) {
       throw new NotFoundException(
@@ -227,7 +215,6 @@ export class RoadmapItemController {
     @CurrentUser() user: TokenUser,
     @Query('view') view?: string,
   ) {
-    await this.settings.assertRoadmapV2();
     // US-40: the badge and the Needs-you view read this one API. Without `view` the answer is
     // the grouped inbox, unchanged.
     if (view === 'needs-you' && this.needsYouReader) {
@@ -243,7 +230,6 @@ export class RoadmapItemController {
     @CurrentUser() user: TokenUser,
     @Body() dto: MarkRoadmapNotificationsReadDto,
   ) {
-    await this.settings.assertRoadmapV2();
     return { updated: await this.inbox.markRead(user.id, dto) };
   }
 
@@ -255,7 +241,6 @@ export class RoadmapItemController {
     @Body() dto: SetRoadmapWatchDto,
     @CurrentUser() user: TokenUser,
   ) {
-    await this.settings.assertRoadmapV2();
     if (!roleAtLeast(await this.roles.roleOf(user.id), 'idea')) {
       throw new ForbiddenException(
         'Watching ideas needs the Idea role on the Roadmap.',

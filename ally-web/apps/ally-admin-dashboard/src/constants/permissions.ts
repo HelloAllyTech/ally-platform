@@ -126,9 +126,9 @@ export const SIDEBAR_ITEMS = {
   CONVERSATION_DRIFT: "conversation-drift",
   DEBRIEFS: "debriefs",
   AGENT_TEST_CASES: "agent-test-cases",
-  /** Roadmap v2, shown only while `roadmap_v2` is on (GET /v1/roadmap/me/role succeeds). */
+  /** Roadmap v2, shown only to someone whose Roadmap role (GET /v1/roadmap/me/role) is not none. */
   ROADMAP_V2: "roadmap-v2",
-  /** User Interviews, its own entry while `roadmap_v2` is on (D14); inside the old board before. */
+  /** User Interviews, its own entry (D14), out of the old board. */
   USER_INTERVIEWS: "user-interviews",
   COMPETENCIES: "competencies",
   ROLEPLAY_SESSION_LOGS: "roleplay-session-logs",
