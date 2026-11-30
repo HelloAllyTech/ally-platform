@@ -45,7 +45,7 @@ export const OrgInDepth: FunctionComponent<OrgInDepthProps> = ({ orgs }) => {
 
   return (
     <section
-      className="flex flex-col gap-4 rounded-xl border border-[#e3ded2] bg-white p-5 md:px-6"
+      className="flex flex-col gap-4 rounded-xl border border-statistics-line bg-white p-5 md:px-6"
       aria-labelledby="customers-depth-title"
       data-testid="customers-depth"
     >
@@ -101,7 +101,7 @@ export const OrgInDepth: FunctionComponent<OrgInDepthProps> = ({ orgs }) => {
           <button
             type="button"
             onClick={() => courses.refetch()}
-            className="min-h-11 rounded border border-[#264d8e] bg-white px-4 text-sm text-[#264d8e]"
+            className="min-h-11 rounded border border-statistics-action bg-white px-4 text-sm text-statistics-action"
             data-testid="customers-depth-retry"
           >
             {t("statisticsLibrary.card.retry")}
@@ -177,7 +177,7 @@ const CourseTable: FunctionComponent<{
           data-testid="customers-depth-table"
         >
           <thead>
-            <tr className="border-b border-[#e3ded2] text-xs text-typography-600">
+            <tr className="border-b border-statistics-line text-xs text-typography-600">
               {heads.map((h, i) => (
                 <th key={h} className={`py-2 font-medium ${i === 0 ? "" : "text-right"}`}>
                   {t(`statisticsLibrary.customers.depth.columns.${h}`)}
@@ -189,14 +189,14 @@ const CourseTable: FunctionComponent<{
             {rows.map(r => (
               <tr
                 key={r.id}
-                className="border-b border-[#efeadf]"
+                className="border-b border-statistics-rule"
                 data-testid={`customers-depth-row-${r.id}`}
               >
                 <td className="py-2 pr-3">
                   <button
                     type="button"
                     onClick={() => onOpen(r.id)}
-                    className="text-left text-[#2a5db0] underline"
+                    className="text-left text-statistics-link underline"
                     data-testid={`customers-depth-open-${r.id}`}
                   >
                     {r.title}
@@ -236,7 +236,7 @@ const CourseModules: FunctionComponent<{
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-11 rounded border border-[#264d8e] bg-white px-4 text-sm text-[#264d8e]"
+          className="min-h-11 rounded border border-statistics-action bg-white px-4 text-sm text-statistics-action"
           data-testid="customers-depth-retry-course"
         >
           {t("statisticsLibrary.card.retry")}
@@ -303,13 +303,13 @@ const CourseModules: FunctionComponent<{
                     })}`}
                 </span>
               </div>
-              <div className="h-2 rounded bg-[#efeadf]" aria-hidden="true">
+              <div className="h-2 rounded bg-statistics-rule" aria-hidden="true">
                 <div
-                  className="h-2 rounded bg-[#2a5db0]"
+                  className="h-2 rounded bg-statistics-link"
                   style={{ width: `${(m.reached / most) * 100}%` }}
                 >
                   <div
-                    className="h-2 rounded bg-[#1e6b3a]"
+                    className="h-2 rounded bg-statistics-good"
                     style={{ width: `${m.reached > 0 ? (m.completed / m.reached) * 100 : 0}%` }}
                   />
                 </div>
