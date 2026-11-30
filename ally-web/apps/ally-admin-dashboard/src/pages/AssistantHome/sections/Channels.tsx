@@ -11,16 +11,53 @@ import { PageSection } from "./Page";
 import { ShareGroups } from "./Share";
 import { WhoMayChat } from "./WhoMayChat";
 import { WidgetSites } from "./WidgetSites";
+import { WA_B } from "../copy/waB";
+import { Parts } from "../ui/Parts";
 import { BuiltInPanel } from "../userLists/ListsSection";
+import { ContactsPart } from "./whatsapp/ContactsPart";
+import { TemplatesPart } from "./whatsapp/TemplatesPart";
 
 import type { SectionProps } from "./props";
+import type { ChannelsPart } from "../sections";
 
 /**
  * Channels (stage 2): where people reach the assistant. The page (Look and feel, questions
  * before a chat, limits), its link and QR code, who can open it, the website widget, WhatsApp
  * numbers, and the "pages" tool. Pure relocation of the old Page and Share sections.
+ *
+ * WA-B: two more parts, the WhatsApp templates (with the automatic messages) and contacts.
  */
-export const ChannelsSection: React.FC<SectionProps> = props => {
+export const ChannelsSection: React.FC<
+  SectionProps & { part?: ChannelsPart; onPart?: (part: ChannelsPart) => void }
+> = ({ part = "reach", onPart, ...props }) => (
+  <>
+    {onPart && (
+      <Parts
+        parts={["reach", "templates", "contacts"] as const}
+        value={part}
+        onChange={onPart}
+        labels={WA_B.parts}
+        testId="channels-parts"
+      />
+    )}
+    <div id={`part-panel-${part}`} role="tabpanel" aria-labelledby={`part-tab-${part}`}>
+      {part === "templates" ? (
+        <TemplatesPart
+          botId={props.bot.id}
+          canEdit={props.canEdit}
+          safetyPack={(props.bot as { safetyPack?: string | null }).safetyPack}
+        />
+      ) : part === "contacts" ? (
+        <ContactsPart botId={props.bot.id} canEdit={props.canEdit} />
+      ) : (
+        <Reach {...props} />
+      )}
+    </div>
+  </>
+);
+
+/** Where people reach the assistant: the stack Channels was before WA-B's parts. */
+const Reach: React.FC<SectionProps> = props => {
   const { data: page } = useGetBotPageQuery(props.bot.id);
   return (
     <div className="ally-home__stack" data-testid="channels">
