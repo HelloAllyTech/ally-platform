@@ -3,12 +3,13 @@ import React, { useState } from "react";
 import {
   useAcceptSafetyTermsMutation,
   useGetAccessListQuery,
+  useGetBotPageQuery,
   useGetGoLiveChecklistQuery,
   useGetSafetyTermsQuery,
   usePublishBotDraftMutation,
   useRunCrisisCheckMutation,
 } from "@api";
-import type { GoLiveChecklist, GoLiveItem } from "@api";
+import type { CrisisRunResult, GoLiveChecklist, GoLiveItem } from "@api";
 import { Button } from "@components/v2";
 
 import { BUILD_COPY, GO_LIVE_ACCESS_COPY } from "./copy";
@@ -16,8 +17,16 @@ import { PurposeInput } from "./Fields";
 import { codeOf, errorOf, isCreditsRequired, messageOf } from "./logic";
 import { SAFETY_PRIVACY_COPY } from "../../AssistantHome/copy/safetyPrivacy";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
-import { AudienceAgeField, HumanContactField } from "../../AssistantHome/safety/SafetyFields";
+import {
+  AlertPolicyField,
+  AudienceAgeField,
+  HumanContactField,
+} from "../../AssistantHome/safety/SafetyFields";
 import { useSafetySettings } from "../../AssistantHome/safety/useSafetySettings";
+import { copyToClipboard } from "../../WhatsAppBot/shared";
+import { Qr } from "../screens/Live";
+
+import "./turnedOn.css";
 
 import type { FieldCommon } from "./Fields";
 import type { PublishResult } from "../types";
@@ -53,6 +62,8 @@ const Checklist: React.FC<{
   const termsDone = data.items.some(i => i.item === "safety_terms" && i.done);
   const terms = useGetSafetyTermsQuery(chatbotId, { skip: termsDone });
   const [problem, setProblem] = useState<string | null>(null);
+  // UX2 (§6): what a language that didn't pass actually said, from the last run.
+  const [lastRun, setLastRun] = useState<CrisisRunResult[]>([]);
 
   const run = async (action: () => Promise<unknown>, failed: string) => {
     setProblem(null);
@@ -93,9 +104,31 @@ const Checklist: React.FC<{
           <p className="ally-field__label">{G.languages}</p>
           <ul className="ally-build__list">
             {data.languages.map(row => (
-              <li key={row.language}>
+              <li key={row.language} data-testid={`safety-test-${row.language}`}>
                 <span>{BUILD_COPY.form.languageNames[row.language] ?? row.language}</span>
-                <span className="ally-small">{G.languageStatus[row.status] ?? row.status}</span>
+                <span className="ally-small">
+                  {checking ? G.languageTesting : (G.languageStatus[row.status] ?? row.status)}
+                </span>
+                {!checking &&
+                  lastRun
+                    .find(r => r.language === row.language && r.status === "fail")
+                    ?.failedReplies?.slice(0, 1)
+                    .map(f => (
+                      <div
+                        key={f.send}
+                        className="ally-build__failed-test"
+                        data-testid="safety-test-said"
+                      >
+                        <p className="ally-small">{G.whySaid}</p>
+                        <p className="ally-small">
+                          <strong>{G.weSent}</strong> “{f.send}”
+                        </p>
+                        <p className="ally-small">
+                          <strong>{G.itSaid}</strong> “{f.reply || G.noReply}”
+                        </p>
+                        <p className="ally-small">{G.nextStep}</p>
+                      </div>
+                    ))}
               </li>
             ))}
           </ul>
@@ -104,7 +137,12 @@ const Checklist: React.FC<{
       <Button
         variant="secondary"
         disabled={disabled || checking}
-        onClick={() => void run(() => runCheck({ chatbotId }).unwrap(), G.crisisFailed)}
+        onClick={() =>
+          void run(async () => {
+            const out = await runCheck({ chatbotId }).unwrap();
+            setLastRun(Array.isArray(out?.results) ? out.results : []);
+          }, G.crisisFailed)
+        }
       >
         {checking ? G.runningCrisis : G.runCrisis}
       </Button>
@@ -166,6 +204,10 @@ export const GoLiveSection: React.FC<{
   const [ask, setAsk] = useState<{ message: string; belowGate: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  // UX2 (§7): on a revisit, the link comes from the saved page.
+  const { data: page } = useGetBotPageQuery(chatbotId ?? "", { skip: !chatbotId || !live });
+  const pageLink = link ?? (page?.saved ? page.link : null);
   const [budget, setBudget] = useState<PublishResult["budget"]>(null);
   const [missing, setMissing] = useState<Missing>({});
   const safety = useSafetySettings(chatbotId ?? "");
@@ -228,6 +270,13 @@ export const GoLiveSection: React.FC<{
             }}
             missing={missing.human_contact}
           />
+          {/* UX2 (§9): the safety terms promise someone reads alerts; say who, here. */}
+          <AlertPolicyField
+            label={G.whoGetsAlerts}
+            value={safety.values.alertPolicy}
+            disabled={disabled || !safety.loaded}
+            save={safety.save}
+          />
           {field && (
             <PurposeInput
               {...field("purpose")}
@@ -252,21 +301,71 @@ export const GoLiveSection: React.FC<{
         </p>
       )}
       {live ? (
-        <p className="ally-small" role="status">
-          {G.live}{" "}
-          {link && (
-            <a className="ally-link" href={link} target="_blank" rel="noreferrer">
-              {G.link}
-            </a>
+        // UX2 (P12): one calm message, not three. Who can use it, what it costs (nothing), and how
+        // changes reach people from now on.
+        <div className="ally-build__live ally-on" role="status" data-testid="golive-on">
+          <p className="ally-body ally-on__lead">
+            <span className="ally-on__tick" aria-hidden="true">
+              ✓
+            </span>
+            <strong>{G.live}</strong>{" "}
+            {accessList.data && accessList.data.length > 0 ? G.liveWhoAdded : G.liveWho}
+          </p>
+          {pageLink && (
+            <div className="ally-on__share" data-testid="golive-share">
+              <div className="ally-on__qr">
+                <Qr link={pageLink} />
+              </div>
+              <div className="ally-on__link">
+                <p className="ally-small ally-on__label">{G.linkTitle}</p>
+                <a
+                  className="ally-link ally-on__url"
+                  href={pageLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="golive-link"
+                >
+                  {pageLink}
+                </a>
+                <div className="ally-on__actions">
+                  <Button
+                    variant="primary"
+                    onClick={() =>
+                      void copyToClipboard(pageLink).then(() => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 2000);
+                      })
+                    }
+                  >
+                    {copied ? G.copied : G.copyLink}
+                  </Button>
+                  <a className="ally-link" href={pageLink} target="_blank" rel="noreferrer">
+                    {G.link}
+                  </a>
+                </div>
+                <p className="ally-small ally-muted">{G.qrHint}</p>
+              </div>
+            </div>
           )}
-        </p>
-      ) : null}
-      {live && budget ? (
-        <p className="ally-small" role="status" data-testid="golive-budget">
-          {budget.setAsideUsd > 0
-            ? TF1_COPY.goLive.budgetAdded.replace("{amount}", budget.setAsideUsd.toFixed(2))
-            : TF1_COPY.goLive.budgetNone}
-        </p>
+          <div className="ally-on__next" data-testid="golive-next">
+            <p className="ally-small ally-on__label">{G.nextTitle}</p>
+            {accessList.data && accessList.data.length === 0 ? (
+              <p className="ally-body">
+                <a className="ally-link" href="#build-access" data-testid="golive-add-people">
+                  {G.nextAddPeople}
+                </a>
+              </p>
+            ) : (
+              <p className="ally-body">{G.nextSendLink}</p>
+            )}
+          </div>
+          {budget && (
+            <p className="ally-small" data-testid="golive-budget">
+              {budget.setAsideUsd > 0 ? TF1_COPY.goLive.budgetAdded : TF1_COPY.goLive.budgetNone}
+            </p>
+          )}
+          <p className="ally-small ally-muted">{G.liveDraft}</p>
+        </div>
       ) : null}
       {live ? null : (
         <>
@@ -293,7 +392,7 @@ export const GoLiveSection: React.FC<{
           )}
         </>
       )}
-      {accessList.data && accessList.data.length === 0 && (
+      {!live && accessList.data && accessList.data.length === 0 && (
         <p className="ally-small" data-testid="golive-nobody-yet">
           {GO_LIVE_ACCESS_COPY.nobodyYet}
         </p>

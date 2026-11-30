@@ -9,7 +9,7 @@ never says what a purpose will do (that is fixed in the catalogue).
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Type, TypeVar
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Type, TypeVar, Union
 
 from pydantic import BaseModel
 
@@ -51,6 +51,15 @@ from app.schemas.builder import (
     Industry,
     LearnedSection,
     PurposeId,
+    RowItem,
+    RowsOut,
+    RowsRequest,
+    RowsResponse,
+    SetupAnswer,
+    SetupAnswersOut,
+    SetupAnswersRequest,
+    SetupAnswersResponse,
+    SetupQuestionIn,
 )
 from app.utils.logger import get_logger
 
@@ -565,3 +574,126 @@ async def converse(
         pending=pending or "(none)",
         message=message or "(no message)",
     )
+
+
+# --- setup answers (UX2) -----------------------------------------------------
+
+SETUP_ANSWER_CHARS = 600
+
+
+def _setup_answer(
+    question: SetupQuestionIn, raw: str
+) -> Optional[Union[str, List[str]]]:
+    """The model's answer in the shape the question takes, or None to ask the owner."""
+    text = " ".join(raw.split()).strip()
+    if not text:
+        return None
+    if question.kind == "yes_no":
+        word = text.lower().rstrip(".")
+        return word if word in ("yes", "no") else None
+    if question.kind == "choices":
+        offered = {c.strip().lower(): c for c in question.choices}
+        picked = [
+            offered[part.strip().lower()]
+            for part in re.split(r"\s*\|\s*|\s*,\s*", text)
+            if part.strip().lower() in offered
+        ]
+        return list(dict.fromkeys(picked)) or None
+    if question.kind == "phone":
+        digits = re.sub(r"\D", "", text)
+        return text[:40] if 7 <= len(digits) <= 15 else None
+    if clinical_advice(text):
+        return None
+    return text[:SETUP_ANSWER_CHARS]
+
+
+async def setup_answers(
+    request: SetupAnswersRequest, timeout: Optional[float] = None
+) -> SetupAnswersResponse:
+    """A template's setup questions, answered from what was read (UX2: read first, then
+    ask only what is missing). Code keeps an answer only when it cites a detail we sent
+    and fits its question's kind; everything else is left for the owner."""
+    if not request.facts:
+        return SetupAnswersResponse(answers=[], dropped=0)
+    out = await call(
+        "setup_answers",
+        SetupAnswersOut,
+        LLMTask.ONBOARDING_SETUP_ANSWERS,
+        prompts=request.prompts,
+        timeout=timeout,
+        business=request.business or "(not named yet)",
+        facts="\n".join(
+            f"- [{fact.id}] {' '.join(fact.text.split())}" for fact in request.facts
+        ),
+        questions="\n".join(
+            f"{q.key} ({q.kind}): {q.ask}"
+            + (f" choices: {' | '.join(q.choices)}" if q.choices else "")
+            for q in request.questions
+        ),
+    )
+    known = {fact.id for fact in request.facts}
+    by_key = {q.key: q for q in request.questions}
+    answers: List[SetupAnswer] = []
+    dropped = 0
+    for item in out.answers:
+        question = by_key.get(item.key)
+        ids = [i for i in dict.fromkeys(item.fact_ids) if i in known][:3]
+        if not question or not ids or any(a.key == item.key for a in answers):
+            dropped += 1 if item.answer.strip() else 0
+            continue
+        answer = _setup_answer(question, item.answer)
+        if answer is None:
+            dropped += 1
+            continue
+        answers.append(SetupAnswer(key=item.key, answer=answer, fact_ids=ids))
+    return SetupAnswersResponse(answers=answers, dropped=dropped)
+
+
+#: UX2 (P5): at most this many entries from one answer.
+MAX_ROWS = 30
+
+
+async def rows(request: RowsRequest, timeout: Optional[float] = None) -> RowsResponse:
+    """An owner's answer turned into entries for one list (UX2, P5): "Tue Thu Sat
+    mornings at the desk" becomes the desk shifts of the coming week. Code keeps only
+    the list's own details and a choice that is one of its options; ally-be checks
+    each entry against the list before it is shown, and nothing is saved until the
+    owner confirms."""
+    out = await call(
+        "rows",
+        RowsOut,
+        LLMTask.ONBOARDING_ROWS,
+        prompts=request.prompts,
+        timeout=timeout,
+        list_name=request.list_name,
+        fields="\n".join(
+            f"- {f.key}: {f.label} ({f.type})"
+            + (f" options: {' | '.join(f.options)}" if f.options else "")
+            for f in request.fields
+        ),
+        today=request.today,
+        zone=request.zone,
+        text=" ".join(request.text.split()),
+    )
+    by_key = {f.key: f for f in request.fields}
+    kept: List[RowItem] = []
+    for row in out.rows:
+        values: Dict[str, str] = {}
+        for item in row.values:
+            field = by_key.get(item.key)
+            value = " ".join(item.value.split())[:500]
+            if not field or not value or item.key in values:
+                continue
+            if field.options:
+                match = next(
+                    (o for o in field.options if o.lower() == value.lower()), None
+                )
+                if match is None:
+                    continue
+                value = match
+            values[item.key] = value
+        if values:
+            kept.append(RowItem(values=values, time_guessed=row.time_guessed))
+        if len(kept) >= MAX_ROWS:
+            break
+    return RowsResponse(rows=kept, leftover=" ".join(out.leftover.split())[:1000])

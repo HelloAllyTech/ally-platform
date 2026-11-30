@@ -557,6 +557,19 @@ export function BotPageApp({
             confirmation: final.confirmation,
             parts: final.parts,
           },
+          // UX2 (§8): the memory consent question, its own card after the reply.
+          ...(final.consent
+            ? [
+                {
+                  id: final.consent.messageId,
+                  role: "assistant" as const,
+                  text: final.consent.text,
+                  citations: [],
+                  rateable: false,
+                  consent: { yes: final.consent.yes, no: final.consent.no },
+                },
+              ]
+            : []),
         ]);
       } catch (err) {
         clearInterval(timer);

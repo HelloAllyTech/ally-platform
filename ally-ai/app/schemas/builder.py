@@ -7,7 +7,7 @@ step by the shared fixture `ally-be/src/bot-draft/test/bot-draft.contract.json`.
 """
 
 from enum import Enum
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -327,3 +327,99 @@ class ExtractResponse(BaseModel):
     # The business's name as the pages write it ("" if they don't), for a draft the
     # owner hasn't named yet.
     business_name: str = ""
+
+
+# --- setup answers (UX2) -----------------------------------------------------
+
+
+class SetupQuestionIn(BaseModel):
+    """One of a template's setup questions, as ally-be sends it."""
+
+    key: str = Field(..., min_length=1, max_length=60)
+    ask: str = Field(..., min_length=1, max_length=300)
+    kind: Literal["text", "long_text", "yes_no", "choices", "phone"] = "text"
+    choices: List[str] = Field(default_factory=list, max_length=30)
+
+
+class SetupFactIn(BaseModel):
+    id: str = Field(..., min_length=1, max_length=80)
+    text: str = Field(..., min_length=1, max_length=1000)
+
+
+class SetupAnswersRequest(BaseModel):
+    """Answer a template's setup questions from what was read (UX2)."""
+
+    draft_id: Optional[str] = Field(None, max_length=200)
+    business: str = Field("", max_length=200)
+    questions: List[SetupQuestionIn] = Field(..., min_length=1, max_length=20)
+    facts: List[SetupFactIn] = Field(default_factory=list, max_length=200)
+    prompts: Optional[Dict[str, Any]] = None
+
+
+class SetupAnswerOut(BaseModel):
+    key: str = ""
+    answer: str = ""
+    fact_ids: List[str] = Field(default_factory=list)
+
+
+class SetupAnswersOut(BaseModel):
+    answers: List[SetupAnswerOut] = Field(default_factory=list)
+
+
+class SetupAnswer(BaseModel):
+    key: str
+    # yes_no: "yes" / "no"; choices: the chosen choices; otherwise the text.
+    answer: Union[str, List[str]]
+    fact_ids: List[str]
+
+
+class SetupAnswersResponse(BaseModel):
+    answers: List[SetupAnswer] = Field(default_factory=list)
+    # Answers the model gave that code refused (no known detail, not a valid choice).
+    dropped: int = 0
+
+
+class RowsFieldIn(BaseModel):
+    """One detail of the list the rows go into, as ally-be sends it (UX2)."""
+
+    key: str = Field(..., min_length=1, max_length=60)
+    label: str = Field(..., min_length=1, max_length=120)
+    type: str = Field(..., min_length=1, max_length=40)
+    options: List[str] = Field(default_factory=list, max_length=30)
+
+
+class RowsRequest(BaseModel):
+    """Turn an owner's answer into entries for one list (UX2, P5)."""
+
+    draft_id: Optional[str] = Field(None, max_length=200)
+    list_name: str = Field(..., min_length=1, max_length=120)
+    fields: List[RowsFieldIn] = Field(..., min_length=1, max_length=30)
+    text: str = Field(..., min_length=1, max_length=3000)
+    today: str = Field(..., min_length=8, max_length=40)
+    zone: str = Field("Asia/Kolkata", max_length=60)
+    prompts: Optional[Dict[str, Any]] = None
+
+
+class RowValueOut(BaseModel):
+    key: str = ""
+    value: str = ""
+
+
+class RowOut(BaseModel):
+    values: List[RowValueOut] = Field(default_factory=list)
+    time_guessed: bool = False
+
+
+class RowsOut(BaseModel):
+    rows: List[RowOut] = Field(default_factory=list)
+    leftover: str = ""
+
+
+class RowItem(BaseModel):
+    values: Dict[str, str]
+    time_guessed: bool = False
+
+
+class RowsResponse(BaseModel):
+    rows: List[RowItem] = Field(default_factory=list)
+    leftover: str = ""

@@ -7,7 +7,10 @@ import {
 } from '../../../whatsapp/shared-store/test/shared-store.pg';
 import { ChatbotMemberRole } from '../../enum/chatbot.enum';
 import { ChatbotAccessService } from '../../service/chatbot-access.service';
-import { ChatbotInvitesService } from '../chatbot-invites.service';
+import {
+  ChatbotInvitesService,
+  hashInviteToken,
+} from '../chatbot-invites.service';
 import { ChatbotMembersService } from '../chatbot-members.service';
 
 let actingUser = 0;
@@ -285,7 +288,7 @@ describePg('Chatbot team (Postgres)', () => {
     actingUser = ids.asha;
     const sent: Array<{ link: string }> = [];
     await invites(sent as never[]).create(bot, {
-      email: 'newperson@sb1b.test',
+      email: 'meena@sb1b.test',
       roles: [ChatbotMemberRole.EDITOR],
     });
     const token = new URL(sent[0].link).searchParams.get('token')!;
@@ -303,16 +306,38 @@ describePg('Chatbot team (Postgres)', () => {
     );
     expect(n).toBe(1);
 
-    // With the invited address: a limited account in the inviter's organisation.
-    const ok = await invites().accept(token, { email: 'NewPerson@sb1b.test' });
-    expect(ok).toMatchObject({ accountCreated: true, roles: ['editor'] });
-    const [created] = await ds.query(
-      `SELECT u.tenant_id, array_agg(g.name) AS groups FROM users u
-         JOIN user_groups ug ON ug."userId" = u.id JOIN groups g ON g.id = ug."groupId"
-        WHERE u.email = 'newperson@sb1b.test' GROUP BY u.tenant_id`,
+    // With the invited address: their own account joins.
+    const ok = await invites().accept(token, { email: 'Meena@sb1b.test' });
+    expect(ok).toMatchObject({ accountCreated: false, roles: ['editor'] });
+  });
+
+  it('never makes a login: an email with no account is refused (UX2 stop 3)', async () => {
+    await ds.query(
+      `INSERT INTO chatbot_members (chatbot_id, user_id, role, roles) VALUES ($1, $2, 'owner', ARRAY['owner'])`,
+      [bot, ids.asha],
     );
-    expect(created.tenant_id).toBe('tenant-a');
-    expect(created.groups).toEqual(['ASSISTANT_MEMBER']);
+    actingUser = ids.asha;
+    await expect(
+      invites().create(bot, {
+        email: 'newperson@sb1b.test',
+        roles: [ChatbotMemberRole.EDITOR],
+      }),
+    ).rejects.toMatchObject({ response: { errorCode: 'invite_no_account' } });
+
+    // An invite sent before the rule: refused on acceptance, and still no account.
+    const token = 'old-invite-token';
+    await ds.query(
+      `INSERT INTO chatbot_invites (chatbot_id, email, roles, invited_by, token_hash, expires_at)
+       VALUES ($1, 'newperson@sb1b.test', ARRAY['editor']::text[], $2, $3, now() + interval '1 day')`,
+      [bot, ids.asha, hashInviteToken(token)],
+    );
+    await expect(
+      invites().accept(token, { email: 'newperson@sb1b.test' }),
+    ).rejects.toMatchObject({ response: { errorCode: 'invite_no_account' } });
+    const [{ n }] = await ds.query(
+      `SELECT count(*)::int AS n FROM users WHERE email = 'newperson@sb1b.test'`,
+    );
+    expect(n).toBe(0);
   });
 
   it('refuses inviting a platform admin', async () => {

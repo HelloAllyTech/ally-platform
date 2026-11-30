@@ -22,6 +22,10 @@ export interface ChangeProposal {
   refused: boolean;
   message: string;
   changes: ProposedChange[];
+  /** UX2 (§5): a question about what it knows was answered; nothing to change. */
+  answered?: "knows";
+  /** UX2 (§5): a statement of fact the owner can add to What it knows. */
+  fact?: string;
 }
 
 export interface ChangeEntry {

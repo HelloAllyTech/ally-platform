@@ -101,6 +101,35 @@ export interface BuilderExtractRequest {
   prompts: Record<string, unknown>;
 }
 
+/** UX2: a template's setup questions, answered from what was read. */
+export interface BuilderSetupAnswersRequest {
+  draft_id: string;
+  business: string;
+  questions: { key: string; ask: string; kind: string; choices: string[] }[];
+  facts: { id: string; text: string }[];
+  prompts?: Record<string, unknown>;
+}
+
+export interface BuilderSetupAnswersResponse {
+  answers: { key: string; answer: string | string[]; fact_ids: string[] }[];
+  dropped: number;
+}
+
+/** UX2 (P5): an owner's answer turned into entries of one list. */
+export interface BuilderRowsRequest {
+  list_name: string;
+  fields: { key: string; label: string; type: string; options: string[] }[];
+  text: string;
+  today: string;
+  zone: string;
+  prompts?: Record<string, unknown>;
+}
+
+export interface BuilderRowsResponse {
+  rows: { values: Record<string, string>; time_guessed: boolean }[];
+  leftover: string;
+}
+
 export interface BuilderExtractResponse {
   facts: {
     section: string;

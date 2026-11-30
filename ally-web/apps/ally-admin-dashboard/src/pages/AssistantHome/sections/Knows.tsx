@@ -17,8 +17,11 @@ import { COPY } from "../../Onboarding/copy";
 import { HOME } from "../copy";
 import { Group, SectionHead } from "../fields";
 import { DocumentsList } from "./DocumentsList";
+import { ReadsFrom } from "./ReadsFrom";
 import { UnansweredList } from "./Scorecard";
 import { SourcesList } from "./Sources";
+import { READS_FROM_COPY } from "../copy/readsFrom";
+import "./readsFrom.css";
 
 import type { SectionProps } from "./props";
 
@@ -262,6 +265,11 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit, askCo
         subtitle={HOME.subtitles.knows}
         help={HOME.help.knows}
       />
+
+      {/* UX2 (§4): what it read, each with its status and its facts, before the facts. */}
+      <Group title={READS_FROM_COPY.title} testId="knows-reads-from">
+        <ReadsFrom botId={bot.id} facts={home.facts} />
+      </Group>
 
       <Group title={factsHeading(home.facts)} testId="knows-website">
         {groups.length === 0 ? (

@@ -141,6 +141,8 @@ export async function extractPdf(
   return { text, pages, sections: [] };
 }
 
+const NUL = /\u0000/g;
+
 export interface TextItem {
   str?: string;
   hasEOL?: boolean;
@@ -157,7 +159,10 @@ export interface TextItem {
 export function joinTextItems(items: TextItem[]): string {
   let out = '';
   for (const item of items) {
-    const str = item?.str ?? '';
+    // NUL characters come out of some fonts (Devanagari PDFs among them, UX2). Postgres refuses
+    // them in text ("invalid byte sequence 0x00"), so they're dropped here, before page offsets
+    // are counted.
+    const str = (item?.str ?? '').replace(NUL, '');
     out += str;
     if (item?.hasEOL) {
       out += '\n';

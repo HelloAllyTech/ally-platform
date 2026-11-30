@@ -1,8 +1,10 @@
+import { ChecklistService } from './checklist.service';
 import {
   Body,
   Controller,
   ForbiddenException,
   Get,
+  HttpCode,
   Param,
   ParseEnumPipe,
   ParseUUIDPipe,
@@ -37,7 +39,9 @@ import {
   ApplyChangeDto,
   SourceUrlDto,
   CorrectFactDto,
+  AddAnswerRowsDto,
 } from '../dto/assistant-home.dto';
+import { AnswerRowsService } from './answer-rows.service';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotRole } from '../../chatbot/access/chatbot-role.decorator';
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
@@ -68,6 +72,8 @@ export class AssistantHomeController {
     private readonly changes: ChangeService,
     private readonly sources: SourcesService,
     private readonly lists: HomeListsService,
+    private readonly checklist: ChecklistService,
+    private readonly answerRows: AnswerRowsService,
     // Assistant book P6: the Author's cost lock on page limits (Optional for the specs).
     @Optional() private readonly access?: ChatbotAccessService,
     @Optional() private readonly costLock?: CostLockService,
@@ -271,6 +277,57 @@ export class AssistantHomeController {
     @Param('eventId', ParseUUIDPipe) eventId: string,
   ) {
     return this.home.revertEdit(id, eventId, 'after');
+  }
+
+  @Get(':id/checklist')
+  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      "UX2: the assistant's checklist, five stages, each item's state and counts, and what's next",
+  })
+  getChecklist(@Param('id', ParseUUIDPipe) id: string) {
+    return this.checklist.get(id);
+  }
+
+  @Get(':id/answers')
+  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      "UX2: the example's questions, the owner's answers as typed, and what each became",
+  })
+  getAnswers(@Param('id', ParseUUIDPipe) id: string) {
+    return this.checklist.answers(id);
+  }
+
+  @Post(':id/answers/:key/rows')
+  @HttpCode(200)
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX2 (P5): an answer turned into entries of its list, checked and shown (nothing saved)',
+  })
+  previewAnswerRows(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('key') key: string,
+  ) {
+    return this.answerRows.preview(id, key);
+  }
+
+  @Post(':id/answers/:key/rows/add')
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'UX2 (P5): add the entries the owner confirmed, all or none',
+  })
+  addAnswerRows(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('key') key: string,
+    @Body() dto: AddAnswerRowsDto,
+  ) {
+    return this.answerRows.add(id, key, dto.rows);
   }
 
   @Get(':id/home')

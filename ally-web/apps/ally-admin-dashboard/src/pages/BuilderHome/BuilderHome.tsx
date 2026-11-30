@@ -72,7 +72,10 @@ export const BuilderHome: React.FC = () => {
   const { data: myPlan } = useGetMyPlanQuery();
 
   // Blank, untouched drafts are left out of the grid and the counts.
-  const bots = (data?.chatbots ?? []).filter(bot => !isBlankDraft(bot));
+  // UX2 (§1): newest first, so the one just made is at the top, not after 49 others.
+  const bots = (data?.chatbots ?? [])
+    .filter(bot => !isBlankDraft(bot))
+    .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
 
   // On exactly one chatbot with no right to create another: open it straight (here, not in
   // DefaultRedirect, and with `replace`, so Back never bounces off this page into it again).
@@ -108,14 +111,15 @@ export const BuilderHome: React.FC = () => {
 
   const createButton = canCreate ? (
     <Button
-      variant={ButtonVariant.PRIMARY}
+      // UX2 (§1): on a phone it says where it works before the tap, and isn't the main action.
+      variant={roomy ? ButtonVariant.PRIMARY : ButtonVariant.SECONDARY}
       size="sm"
       className="shrink-0"
       type="button"
       onClick={create}
     >
-      <Plus className="h-4 w-4" aria-hidden="true" />
-      {c.create.button}
+      {roomy && <Plus className="h-4 w-4" aria-hidden="true" />}
+      {roomy ? c.create.button : c.create.buttonNarrow}
     </Button>
   ) : null;
 
@@ -371,10 +375,10 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
       <EmptyState
         title={c.open.emptyTitle}
         subtitle={canCreate ? c.open.emptyCreate : c.open.emptyMember}
-        actionLabel={c.create.button}
+        actionLabel={c.open.emptyAction}
         onAction={onCreate}
         illustration={<EmptyChatbotsArt />}
-        hideActionButton
+        hideActionButton={!canCreate}
       />
     );
   }

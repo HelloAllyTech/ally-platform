@@ -6,7 +6,7 @@ import { LoggerService } from '../../logger/logger.service';
 import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
 import { BotDraftEntity } from '../entity/bot-draft.entity';
 import { BotDraftService } from '../service/bot-draft.service';
-import { autoNameStem, nextAutoName } from './auto-name';
+import { UNTITLED_NAME } from './auto-name';
 
 /**
  * Blank chatbots (stage 3, "Create and Build"): a chatbot is created at the click, before anything
@@ -110,17 +110,8 @@ export class BlankChatbotService implements OnModuleInit {
           message: 'Finish or remove one of your new assistants first.',
         });
       }
-      // Today's names this builder already holds, so the number after the date counts up.
-      const now = new Date();
-      const taken: { name: string }[] = await manager.query(
-        `SELECT name FROM chatbots WHERE created_by = $1 AND name LIKE $2`,
-        [userId, `${autoNameStem(now)}%`],
-      );
       const draft = await this.drafts.create({
-        name: nextAutoName(
-          now,
-          taken.map((row) => row.name),
-        ),
+        name: UNTITLED_NAME,
         blank: true,
       });
       return { draft, reused: false };

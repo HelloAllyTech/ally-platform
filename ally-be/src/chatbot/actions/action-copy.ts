@@ -140,6 +140,17 @@ export const DONE_LINE: Record<ReplyLanguage, Record<CardHeadline, string>> = {
 };
 
 /**
+ * UX2 (§9): a sign-up with no time (a volunteer sign-up) is *as* the person, not *for* them:
+ * "Done: you're registered for Rohit Deshmukh" read as if Rohit were the event.
+ */
+// COPY: needs approval (UX2)
+export const SIGNED_UP_LINE: Record<ReplyLanguage, string> = {
+  en: "Done: you're signed up as {what}.",
+  hi: 'हो गया: आप {what} के नाम से जुड़ गए हैं।',
+  'hi-latn': 'Ho gaya: aap {what} ke naam se jud gaye hain.',
+};
+
+/**
  * TF1 round 2 (Sahyog N-11): what happens next, after the done line of a write the team acts on.
  * Fixed and generic: a list stores no next step of its own, and nothing here is invented ("within
  * 3 working days" is the assistant's to say from the information, never this line's).

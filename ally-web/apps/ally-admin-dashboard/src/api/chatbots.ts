@@ -169,6 +169,53 @@ export const chatbotsApi = baseAPI.injectEndpoints({
 
     // ── assistant home (chunk 20d) ───────────────────────────────────────
 
+    /** UX2: the assistant's checklist, the spine of its home. */
+    getAssistantChecklist: builder.query<AssistantChecklist, string>({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.CHECKLIST(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` }],
+    }),
+
+    /** UX2 (§3): Your answers. */
+    getAssistantAnswers: builder.query<
+      {
+        template: string | null;
+        /** UX2 (§9): organisations or businesses. */
+        templateGroup?: "organisations" | "businesses" | null;
+        answers: AssistantAnswer[];
+      },
+      string
+    >({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.ANSWERS(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` }],
+    }),
+
+    previewAnswerRows: builder.mutation<AnswerRowsPreview, { id: string; key: string }>({
+      query: ({ id, key }) => ({
+        url: ApiEndpoints.CHATBOTS.ANSWER_ROWS(id, key),
+        method: HttpMethod.POST,
+      }),
+    }),
+
+    addAnswerRows: builder.mutation<
+      { added: number; list: string; listName: string },
+      { id: string; key: string; rows: Record<string, unknown>[] }
+    >({
+      query: ({ id, key, rows }) => ({
+        url: ApiEndpoints.CHATBOTS.ANSWER_ROWS_ADD(id, key),
+        method: HttpMethod.POST,
+        body: { rows },
+      }),
+      invalidatesTags: (r, _e, { id }) =>
+        r
+          ? [
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:lists` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:lists:${r.list}` },
+            ]
+          : [],
+    }),
+
     getAssistantHome: builder.query<AssistantHomeView, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.HOME(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:home` }],
@@ -430,6 +477,10 @@ export const chatbotsApi = baseAPI.injectEndpoints({
 
 export const {
   useGetAssistantHomeQuery,
+  useGetAssistantChecklistQuery,
+  useGetAssistantAnswersQuery,
+  usePreviewAnswerRowsMutation,
+  useAddAnswerRowsMutation,
   useSaveHomeFieldMutation,
   useChangeOwnRuleMutation,
   useChangeSafetyPackMutation,
@@ -462,3 +513,65 @@ export const {
   useRemoveBotImageMutation,
   useRestoreBotImageMutation,
 } = chatbotsApi;
+
+/** UX2: ally-be `bot-draft/home/checklist.ts`. */
+export type ChecklistState = "done" | "needs" | "todo" | "failed" | "busy";
+export type ChecklistStage = "about" | "understood" | "safe" | "practise" | "on";
+export type ChecklistItemId =
+  | "name"
+  | "answers"
+  | "sources"
+  | "learned"
+  | "lists"
+  | "safety"
+  | "safety_test"
+  | "try_it"
+  | "common_questions"
+  | "turn_on"
+  | "who"
+  | "share"
+  | "first_chat";
+
+export interface AssistantChecklist {
+  items: {
+    id: ChecklistItemId;
+    stage: ChecklistStage;
+    state: ChecklistState;
+    counts: Record<string, number | string[]>;
+  }[];
+  done: number;
+  total: number;
+  next: ChecklistItemId | null;
+  ready: boolean;
+}
+
+/** UX2 (§3): ally-be `bot-draft/home/answers.ts`. */
+export type AnswerBecame =
+  | { kind: "entries"; list: string; listName: string; n: number }
+  | { kind: "not_turned"; list: string; listName: string }
+  | { kind: "fact" }
+  | { kind: "options"; list: string; listName: string; n: number }
+  | { kind: "field"; list: string; listName: string }
+  | { kind: "helpline" }
+  | { kind: "pack" }
+  | { kind: "languages"; languages: string[] }
+  | { kind: "list"; list: string; listName: string };
+
+export interface AssistantAnswer {
+  key: string;
+  ask: string;
+  kind: string;
+  answer: string | boolean | string[] | null;
+  became: AnswerBecame[];
+  /** UX2 (P5): the list this answer can still be turned into entries of. */
+  rows?: { list: string; listName: string };
+}
+
+/** UX2 (P5): an answer turned into entries, checked against the list, before anything is saved. */
+export interface AnswerRowsPreview {
+  list: string;
+  listName: string;
+  rows: { values: Record<string, unknown>; timeGuessed: boolean }[];
+  refused: number;
+  leftover: string;
+}

@@ -3,7 +3,12 @@ import {
   KnowledgeReviewService,
   ownerTyped,
 } from '../knowledge-review.service';
-import { contactValuesIn, inPublicRole, scanForPii } from '../pii-scan';
+import {
+  contactValuesIn,
+  examplesOf,
+  inPublicRole,
+  scanForPii,
+} from '../pii-scan';
 
 const CHATBOT = 'bot-1';
 
@@ -12,6 +17,7 @@ function setup(
     knowledgePublicContacts?: string[];
     humanContact?: Record<string, string>;
     helplineNumbers?: string;
+    decline?: string;
   } = {},
   names: string[] = [],
 ) {
@@ -23,6 +29,7 @@ function setup(
           v: settings.knowledgePublicContacts ?? null,
           hc: settings.humanContact ?? null,
           hn: settings.helplineNumbers ?? null,
+          decline: settings.decline ?? null,
         },
       ];
     return [];
@@ -302,5 +309,77 @@ describe('an organisation’s own contacts and named staff roles (TF1 round 2, N
     expect(
       inPublicRole('Ramesh Gupta was given a wheelchair.', 'Ramesh Gupta'),
     ).toBe(false);
+  });
+});
+
+describe('what was found, in its words (UX2, P15)', () => {
+  const PAGE =
+    'Ghar Ki Roti Food Bank\nDesk volunteer Meera: call 98000 11223 (10 am to 2 pm) to sign up. ' +
+    'Donor Ravi Shah, ravi.shah@gmail.com, gave 40 kg of rice.';
+
+  it('reads the number before a bracket as itself, not "…(10"', () => {
+    expect(scanForPii(PAGE).findings.find((f) => f.kind === 'phone')).toEqual(
+      expect.objectContaining({ sample: '98******23', count: 1 }),
+    );
+  });
+
+  it('shows the text found and the words around it', () => {
+    const examples = examplesOf(PAGE);
+    expect(examples).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'phone',
+          value: '98000 11223',
+          context: expect.stringContaining('call 98000 11223 (10 am to 2 pm)'),
+        }),
+        expect.objectContaining({
+          kind: 'email',
+          value: 'ravi.shah@gmail.com',
+          context: expect.stringContaining(
+            'Donor Ravi Shah, ravi.shah@gmail.com',
+          ),
+        }),
+      ]),
+    );
+  });
+
+  it("never shows the assistant's own contact as a finding", () => {
+    expect(examplesOf(PAGE, ['98000 11223']).map((e) => e.kind)).toEqual([
+      'email',
+    ]);
+  });
+
+  it('lists each held document with its examples, worked out from its text', async () => {
+    const { service, query } = setup({
+      decline: 'Call our desk on 98000 11223.',
+    });
+    (query as jest.Mock).mockImplementation(async (sql: string) => {
+      if (sql.includes('FROM chatbots'))
+        return [
+          {
+            v: null,
+            hc: null,
+            hn: null,
+            decline: 'Call our desk on 98000 11223.',
+          },
+        ];
+      if (sql.includes('FROM kb_documents'))
+        return [
+          {
+            id: 'doc-1',
+            title: 'Volunteer page',
+            status: 'needs_review',
+            pii_findings: {
+              findings: [{ kind: 'email', sample: 'ra**om', count: 1 }],
+            },
+            raw_text: PAGE,
+          },
+        ];
+      return [];
+    });
+    const [item] = await service.listForReview(CHATBOT);
+    // The number the owner gave as where to send people is the assistant's own: not an example.
+    expect(item.examples.map((e) => e.kind)).toEqual(['email']);
+    expect(item.examples[0].value).toBe('ravi.shah@gmail.com');
   });
 });

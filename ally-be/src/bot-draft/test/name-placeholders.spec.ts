@@ -1,4 +1,9 @@
-import { isPlaceholder, realName } from '../name-placeholders';
+import {
+  DEFAULT_NAME_SQL,
+  isDefaultName,
+  isPlaceholder,
+  realName,
+} from '../name-placeholders';
 
 describe('a placeholder is never a name (Q4 N1)', () => {
   it.each([
@@ -67,5 +72,23 @@ describe('the auto name of a new chatbot', () => {
     expect(realName('Your new Ally Chatbot for schools', 'Saathi')).toBe(
       'Your new Ally Chatbot for schools',
     );
+  });
+});
+
+describe('UX2: "Untitled assistant" is a default name', () => {
+  it('never wins over a real name, and is recognised in SQL too', () => {
+    expect(realName('Untitled assistant', 'Ghar Ki Roti Food Bank')).toBe(
+      'Ghar Ki Roti Food Bank',
+    );
+    expect(isDefaultName('Your new Ally Chatbot 2711261')).toBe(true);
+    expect(isDefaultName('Ghar Ki Roti')).toBe(false);
+    const sql = new RegExp(DEFAULT_NAME_SQL, 'i');
+    for (const name of [
+      '',
+      'Untitled assistant',
+      'Your new Ally Chatbot 2711261',
+    ])
+      expect(sql.test(name)).toBe(true);
+    expect(sql.test('Saathi')).toBe(false);
   });
 });

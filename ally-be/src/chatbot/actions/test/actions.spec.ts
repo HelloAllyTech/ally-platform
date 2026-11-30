@@ -198,6 +198,40 @@ describe('ActionsService (BT1: taps answered in code)', () => {
     });
   });
 
+  // UX2 (§9): "Done: you're registered for Rohit Deshmukh" read as if Rohit were the event.
+  it('a sign-up with no time is said as the person, not for them', async () => {
+    const shown = offer({
+      card: {
+        action: 'create',
+        list: 'Volunteer sign-ups',
+        title: 'Rohit Deshmukh',
+        headline: 'registered',
+        details: [],
+      },
+    });
+    const { service, listTools } = setup({
+      ok: true,
+      replayed: false,
+      result: { passages: [{ record_id: 'r-1' }] },
+    });
+    listTools.confirmation.mockResolvedValue({
+      list: 'Volunteer sign-ups',
+      title: 'Rohit Deshmukh',
+      headline: 'registered',
+      details: [],
+    });
+    const decision = await service.perform(
+      turn({
+        ok: true,
+        firstUse: true,
+        claims: { kind: 'confirm', text: '', offer: shown, ...where },
+      }),
+    );
+    expect(decision?.body).toMatch(
+      /^Done: you're signed up as Rohit Deshmukh\./,
+    );
+  });
+
   it('an application says what happens next, with a fixed line (N-11)', async () => {
     const shown = offer({
       card: {

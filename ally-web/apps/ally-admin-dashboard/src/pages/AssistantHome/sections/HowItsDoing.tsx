@@ -72,7 +72,11 @@ const themeName = (theme: string) => t.themes[theme] ?? t.themeOther;
  * `{ lessThan: 5 }` and are shown as "Fewer than 5"; nothing here works one out from other numbers.
  * Stacked cards on a phone, two columns from 640px.
  */
-export const HowItsDoing: React.FC<{ botId: string }> = ({ botId }) => {
+export const HowItsDoing: React.FC<{
+  botId: string;
+  /** UX2 (§7): the empty state's one action, when the viewer can act on it. */
+  onShare?: () => void;
+}> = ({ botId, onShare }) => {
   const [range, setRange] = useState<OverviewRange>(30);
   const { data, isError, refetch } = useGetHomeOverviewQuery({ id: botId, range });
 
@@ -117,7 +121,14 @@ export const HowItsDoing: React.FC<{ botId: string }> = ({ botId }) => {
     <Group title={t.title} testId="overview-doing">
       {head}
       {silent ? (
-        <p className="ally-empty">{t.empty}</p>
+        <div className="ally-empty" data-testid="overview-empty">
+          <p style={{ margin: 0 }}>{t.empty}</p>
+          {onShare && (
+            <Button variant={ButtonVariant.SECONDARY} onClick={onShare}>
+              {t.emptyAction}
+            </Button>
+          )}
+        </div>
       ) : (
         <div className="ally-overview__cards" data-testid="overview-cards">
           <section className="ally-overview__card" aria-label={t.overTime}>

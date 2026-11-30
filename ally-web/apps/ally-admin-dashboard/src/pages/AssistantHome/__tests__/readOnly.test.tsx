@@ -28,6 +28,8 @@ const mockBot: Partial<Chatbot> = {
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotQuery: () => ({ data: mockBot, isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
+  useGetAssistantAnswersQuery: () => ({ data: undefined }),
   useGetAssistantHomeQuery: () => ({
     data: { canEdit: true, fields: {}, safety: {} },
     isLoading: false,
@@ -35,6 +37,7 @@ vi.mock("@api", async importOriginal => ({
     refetch: vi.fn(),
   }),
   useGetBotPageQuery: () => ({ data: { saved: true, link: "https://chat.example/b/sunrise" } }),
+  useGetInboxCountsQuery: () => ({ data: undefined }),
   useGetChatbotsQuery: () => ({ data: { chatbots: [mockBot] } }),
   // Book plan P6: the saved copilot is off here, so the old Change panel stays.
   useGetAssistantCopilotThreadQuery: () => ({ data: undefined }),
@@ -97,6 +100,6 @@ describe("AssistantHome readOnly (staff support view)", () => {
     const labels = [...screen.getByTestId("home-nav").querySelectorAll("button")].map(b =>
       b.textContent?.trim(),
     );
-    expect(labels.some(label => label?.startsWith("Conversations"))).toBe(true);
+    expect(labels.some(label => label?.startsWith("Inbox"))).toBe(true);
   });
 });

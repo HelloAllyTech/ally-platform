@@ -296,9 +296,16 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
         contentType: file.type,
       }).unwrap();
       await uploadToS3(file, res.presignedUrl);
+      // Saved at once, like the favicon: a logo left waiting for Save looked as if the upload
+      // hadn't worked ("Company logo upload does not work", 27 Nov).
+      // The same steps as Save: the org edit route stores it, then the replaced file goes.
+      await updateTenant({ id: tenantId, data: { logoUrl: res.logoUrl } }).unwrap();
+      if (localInitial.logoUrl) deleteLogo({ logoUrl: localInitial.logoUrl });
       set("logoUrl", res.logoUrl);
-    } catch {
-      toast.error(en.orgBranding.uploadFailed);
+      setLocalInitial(prev => ({ ...prev, logoUrl: res.logoUrl }));
+      toast.success(en.orgBranding.logoSaved);
+    } catch (error: any) {
+      toast.error(errorText(error, en.orgBranding.uploadFailed));
     } finally {
       setUploading(null);
     }

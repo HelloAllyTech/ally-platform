@@ -23,13 +23,10 @@ const input = () => screen.getByTestId("build-name-input") as HTMLInputElement;
 describe("BuildBreadcrumb", () => {
   afterEach(cleanup);
 
-  it("reads 'Back to Ally Assistants / name', the way back first", () => {
+  it("reads 'Assistants / name', the way back first", () => {
     mount();
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to Ally Assistants" })).toHaveAttribute(
-      "href",
-      "/assistants",
-    );
+    expect(screen.getByRole("link", { name: "Assistants" })).toHaveAttribute("href", "/assistants");
     expect(screen.getByTestId("build-name")).toHaveTextContent("Your new Ally Chatbot 2511261");
   });
 

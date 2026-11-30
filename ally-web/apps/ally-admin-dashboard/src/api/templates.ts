@@ -68,8 +68,30 @@ export const templatesApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: r => (r ? [TAG_TYPES.BOT_DRAFT] : []),
     }),
+
+    /**
+     * UX2: a template's setup questions answered from what was read, each with where it came
+     * from. Saves nothing; questions left out are the owner's to answer.
+     */
+    getUseCaseAnswers: builder.mutation<
+      { answers: FoundSetupAnswer[]; read: number },
+      { draftId: string; template: string }
+    >({
+      query: ({ draftId, template }) => ({
+        url: `${ApiEndpoints.BOT_DRAFTS.TEMPLATE(draftId)}/answers`,
+        method: HttpMethod.POST,
+        body: { template },
+      }),
+    }),
   }),
 });
+
+/** One setup question answered from what was read (ally-be `SetupAnswersService`). */
+export interface FoundSetupAnswer {
+  key: string;
+  value: string | boolean | string[];
+  sources: { title: string; url: string }[];
+}
 
 export const {
   useGetTemplateCatalogueQuery,
@@ -77,4 +99,5 @@ export const {
   useGetTemplateOriginQuery,
   useInstallTemplateMutation,
   useApplyDraftTemplateMutation,
+  useGetUseCaseAnswersMutation,
 } = templatesApi;

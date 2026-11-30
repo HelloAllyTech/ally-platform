@@ -58,6 +58,17 @@ export function consentWording(
     : { text: YOUNG[language], version: CONSENT_WORDING_VERSION.young };
 }
 
+/** UX2 (§8): the consent card's two buttons, in the reply's language. Both parse below. */
+// COPY: needs approval (UX2)
+export const CONSENT_BUTTONS: Record<
+  ReplyLanguage,
+  { yes: string; no: string }
+> = {
+  en: { yes: 'Yes', no: 'No' },
+  hi: { yes: 'हाँ', no: 'नहीं' },
+  'hi-latn': { yes: 'Haan', no: 'Nahin' },
+};
+
 const YES =
   /^(yes|y|ok|okay|sure|yes please|haan|haa|han|ha|ji|ji haan|theek hai|हाँ|हां|जी|जी हाँ|ठीक है)$/u;
 const NO = /^(no|n|no thanks|nahi|nahin|na|mat|नहीं|ना|मत)$/u;

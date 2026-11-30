@@ -18,6 +18,10 @@ from app.schemas.builder import (
     BuilderStepResponse,
     ExtractRequest,
     ExtractResponse,
+    RowsRequest,
+    RowsResponse,
+    SetupAnswersRequest,
+    SetupAnswersResponse,
 )
 
 
@@ -74,6 +78,26 @@ async def extract(payload: ExtractRequest):
     """
     with knowledge_errors("Unexpected error extracting facts"):
         return await tasks.extract(payload)
+
+
+@router.post("/setup-answers", response_model=SetupAnswersResponse, tags=["builder"])
+async def setup_answers(payload: SetupAnswersRequest):
+    """
+    UX2: a template's setup questions answered from what was read, each answer with
+    the details it came from. Only what is left is asked of the owner.
+    """
+    with knowledge_errors("Unexpected error answering setup questions"):
+        return await tasks.setup_answers(payload)
+
+
+@router.post("/rows", response_model=RowsResponse, tags=["builder"])
+async def rows(payload: RowsRequest):
+    """
+    UX2 (P5): an owner's answer turned into entries for one of their lists, shown for
+    a one-click confirm. Nothing is saved here.
+    """
+    with knowledge_errors("Unexpected error turning an answer into entries"):
+        return await tasks.rows(payload)
 
 
 @router.post("/change", response_model=ChangeResponse, tags=["builder"])

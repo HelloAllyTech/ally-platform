@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from typing import List
 
+from app.core.helpline.prompt import language_name
 from app.core.llm.dispatch import generate_structured
 from app.core.llm_usage.tasks import LLMTask
 from app.exceptions.custom_exceptions import LLMInvocationFailedException
@@ -30,6 +31,30 @@ def _format_facts(request: QuestionsRequest) -> str:
         f"- [{fact.id}] ({fact.section or 'about'}) {' '.join(fact.text.split())}"
         for fact in request.facts
     )
+
+
+# Languages the helpline's map doesn't name yet.
+_MORE_NAMES = {
+    "bn": "Bengali",
+    "gu": "Gujarati",
+    "te": "Telugu",
+    "ml": "Malayalam",
+    "pa": "Punjabi",
+    "ur": "Urdu",
+    "or": "Odia",
+}
+
+
+def prompt_language(code: str | None) -> str:
+    """The assistant's language as a name, never a bare code (UX2).
+
+    The prompt said "Use the business's language: hi.", and the model read "hi" as a
+    greeting: ten English questions, each starting "hi, ...".
+    """
+    tag = (code or "en").strip().lower().replace("_", "-")
+    if tag == "hi-latn":
+        return "Hinglish (Hindi written in English letters)"
+    return _MORE_NAMES.get(tag.split("-")[0]) or language_name(tag)
 
 
 def _key(question: str) -> str:
@@ -71,7 +96,7 @@ async def write_questions(request: QuestionsRequest) -> QuestionsResponse:
         facts=_format_facts(request),
         # With questions to leave out, ask for more so `count` new ones survive.
         count=str(min(20, request.count + len(request.exclude))),
-        language=request.language or "en",
+        language=prompt_language(request.language),
     )
     if not prompt:
         raise LLMInvocationFailedException(f"The prompt {PROMPT} is missing or empty.")

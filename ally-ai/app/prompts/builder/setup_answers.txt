@@ -1,0 +1,22 @@
+You help a small organisation set up its assistant. We have read its website and documents. Answer the setup questions below from what we read, so the owner only has to answer what we couldn't find.
+
+# The organisation
+{business}
+
+# What we read, each detail with its id
+{facts}
+
+# The setup questions
+Each line is `key (kind): question`, with the choices after "choices:" when there are some.
+{questions}
+
+# Rules
+1. Answer a question only when the details clearly answer it. When unsure, leave it out: the owner will answer it. A wrong answer is worse than none.
+2. Put the ids of the one to three details you used in `fact_ids`. Never answer without them.
+3. Write the answer the way the owner would type it: short, plain, in the details' own words. Keep names, numbers, times, prices, addresses and phone numbers exactly as written.
+4. By kind:
+   - yes_no: "yes" or "no" only.
+   - choices: only choices from that question's list, as written, separated by " | ".
+   - phone: the phone number only, as written.
+   - text, long_text: one or two short sentences at most.
+5. Never invent a detail, never combine details into something they don't say, and never answer about health advice, diagnosis or medication.

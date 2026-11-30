@@ -72,6 +72,29 @@ export interface InboxItem {
   chats: number;
 }
 
+export interface InboxCounts {
+  unread: number;
+  needsPerson: number;
+  safety: number;
+  /** UX2: people in the list (one row each), by channel, and chatting in the last 15 minutes. */
+  people: {
+    all: number;
+    whatsapp: number;
+    web: number;
+    widget: number;
+    live: number;
+    /** UX2 (§6): WhatsApp people chatting in the last 15 minutes (Share → WhatsApp). */
+    whatsappLive: number;
+  };
+}
+
+const NO_COUNTS: InboxCounts = {
+  unread: 0,
+  needsPerson: 0,
+  safety: 0,
+  people: { all: 0, whatsapp: 0, web: 0, widget: 0, live: 0, whatsappLive: 0 },
+};
+
 const userId = (): number => Number(ExecutionManager.getUserId() ?? 0);
 
 /** The inbox's list and counts (chunk 11a), from the shared store, for the assistants you can see. */
@@ -168,18 +191,11 @@ export class InboxService {
   }
 
   /** Unread chats and the two lists the nav and the notifications need: the reconnect snapshot. */
-  async counts(
-    scope?: string[],
-    chatbotId?: string,
-  ): Promise<{
-    unread: number;
-    needsPerson: number;
-    safety: number;
-  }> {
+  async counts(scope?: string[], chatbotId?: string): Promise<InboxCounts> {
     const all = scope ?? (await this.scope());
     // An Inbox held to one assistant counts that assistant's chats only, as its list does.
     const ids = chatbotId ? all.filter((id) => id === chatbotId) : all;
-    if (!ids.length) return { unread: 0, needsPerson: 0, safety: 0 };
+    if (!ids.length) return { ...NO_COUNTS, people: { ...NO_COUNTS.people } };
     const [row] = (await this.dataSource.query(
       `SELECT
          COUNT(*) FILTER (WHERE EXISTS (
@@ -197,10 +213,38 @@ export class InboxService {
           AND c.chatbot_id = ANY($2::uuid[])`,
       [userId(), ids],
     )) as { unread: string; needs_person: string; safety: string }[];
+    // UX2: the rows the list shows (one per person, any age) by channel, and who is chatting now:
+    // "See all 3 chats" and the channel chips. Counted the way the list groups them.
+    const [people] = (await this.dataSource.query(
+      `SELECT
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) AS all,
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (WHERE c.channel = 'whatsapp') AS whatsapp,
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
+           WHERE c.channel = 'web' AND COALESCE(c.metadata->'source'->>'kind', '') <> 'widget') AS web,
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
+           WHERE c.channel = 'web' AND c.metadata->'source'->>'kind' = 'widget') AS widget,
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
+           WHERE c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS live,
+         COUNT(DISTINCT COALESCE(c.contact_id, c.id)) FILTER (
+           WHERE c.channel = 'whatsapp'
+             AND c.last_message_at >= now() - interval '${LIVE_MINUTES} minutes') AS "whatsappLive"
+         FROM chatbot_conversations c
+         JOIN chatbots b ON b.id = c.chatbot_id AND b.archived_at IS NULL
+        WHERE c.chatbot_id = ANY($1::uuid[])`,
+      [ids],
+    )) as Record<keyof InboxCounts['people'], string>[];
     return {
       unread: Number(row?.unread ?? 0),
       needsPerson: Number(row?.needs_person ?? 0),
       safety: Number(row?.safety ?? 0),
+      people: {
+        all: Number(people?.all ?? 0),
+        whatsapp: Number(people?.whatsapp ?? 0),
+        web: Number(people?.web ?? 0),
+        widget: Number(people?.widget ?? 0),
+        live: Number(people?.live ?? 0),
+        whatsappLive: Number(people?.whatsappLive ?? 0),
+      },
     };
   }
 

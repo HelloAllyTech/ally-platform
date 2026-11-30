@@ -23,7 +23,7 @@ export const CHANGE_CONTROLS = {
   },
   afterApply: "You changed your assistant. Run a checkup to see the effect.",
   runCheckup: "Run checkup",
-  historyEmpty: "Nothing has changed yet.",
+  historyEmpty: "Nothing has changed yet. Tell me below what you'd like to change.",
   fromPanel: "From the Change panel",
   byHand: "Edited by hand",
   // COPY: needs approval (TF1 round 2)
@@ -63,3 +63,15 @@ export const CHANGE_CONTROLS = {
     helpline: "Helpline numbers confirmed",
   },
 } as const;
+
+/**
+ * UX2 (§9): the suggestions under "Change your assistant", fitting what the assistant is for.
+ * A helpline was offered "Don't discuss prices" and "Add our new branch". Assistants made from an
+ * organisation's template get these; businesses keep the deck's (`COPY.change.examples`).
+ */
+export const CARE_CHANGE_EXAMPLES = [
+  "Make it warmer",
+  "Add Hindi",
+  "Use simpler words",
+  "Shorten the greeting",
+];

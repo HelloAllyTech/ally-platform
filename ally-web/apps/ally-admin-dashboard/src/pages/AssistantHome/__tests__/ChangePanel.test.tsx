@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   apply: vi.fn(),
   undo: vi.fn(),
   history: { current: [] as unknown[] },
+  group: null as null | "organisations" | "businesses",
 }));
 
 const unwrapped = (fn: (...args: unknown[]) => unknown) => (args: unknown) => ({
@@ -18,6 +19,9 @@ const unwrapped = (fn: (...args: unknown[]) => unknown) => (args: unknown) => ({
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetChangesQuery: () => ({ data: h.history.current }),
+  useGetAssistantAnswersQuery: () => ({
+    data: { template: null, templateGroup: h.group, answers: [] },
+  }),
   useProposeChangeMutation: () => [unwrapped(h.propose), { isLoading: false }],
   useApplyChangeMutation: () => [unwrapped(h.apply), { isLoading: false }],
   // Chunk 20d-2: the History tab and the checkup run after Apply.
@@ -58,6 +62,21 @@ describe("ChangePanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     h.history.current = [];
+    h.group = null;
+  });
+
+  // UX2 (§9): a helpline was offered "Don't discuss prices" and "Add our new branch".
+  it("offers suggestions that fit an organisation's assistant", () => {
+    h.group = "organisations";
+    renderPanel();
+    expect(screen.getByText("Make it warmer")).toBeTruthy();
+    expect(screen.queryByText("Don't discuss prices")).toBeNull();
+  });
+
+  it("keeps the business suggestions otherwise", () => {
+    h.group = "businesses";
+    renderPanel();
+    expect(screen.getByText("Don't discuss prices")).toBeTruthy();
   });
 
   it("shows a proposal as before and after, and applies it", async () => {

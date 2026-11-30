@@ -1,0 +1,243 @@
+import React, { useState } from "react";
+
+import {
+  useAddAnswerRowsMutation,
+  useGetAssistantAnswersQuery,
+  usePreviewAnswerRowsMutation,
+} from "@api";
+import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
+import { Button } from "@components/button";
+import { ButtonVariant } from "@components/types";
+
+import { ANSWERS_COPY as C } from "../copy/answers";
+import { Group } from "../fields";
+
+import type { PartId, SectionId } from "../sections";
+
+import "./yourAnswers.css";
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
+
+const LANGUAGE: Record<string, string> = { en: "English", hi: "Hindi", "hi-Latn": "Hinglish" };
+
+/** What an answer became, in words. */
+export const becameLine = (b: AnswerBecame): string => {
+  switch (b.kind) {
+    case "entries":
+      return b.n === 1
+        ? fill(C.became.entriesOne, { list: b.listName })
+        : fill(C.became.entries, { n: b.n, list: b.listName });
+    case "not_turned":
+      return fill(C.became.not_turned, { list: b.listName });
+    case "options":
+      return fill(C.became.options, { n: b.n, list: b.listName });
+    case "field":
+      return fill(C.became.field, { list: b.listName });
+    case "languages":
+      return fill(C.became.languages, {
+        languages: b.languages.map(l => LANGUAGE[l] ?? l).join(", "),
+      });
+    case "list":
+      return fill(C.became.list, { list: b.listName });
+    default:
+      return C.became[b.kind];
+  }
+};
+
+const answerText = (a: AssistantAnswer["answer"]): string | null =>
+  a === null ? null : a === true ? C.yes : a === false ? C.no : Array.isArray(a) ? a.join(", ") : a;
+
+/** Where an answer lives now, so "Change it" opens it. */
+const placeOf = (a: AssistantAnswer): { section: SectionId; part?: PartId } =>
+  a.became.some(b => "list" in b)
+    ? { section: "knowledge", part: "lists" }
+    : a.became.some(b => b.kind === "helpline" || b.kind === "pack")
+      ? { section: "settings" }
+      : { section: "knowledge", part: "knows" };
+
+/** A time as people read it: "Tue 1 Dec, 9:00 am". */
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const whenText = (value: string): string => {
+  const at = new Date(value);
+  return Number.isNaN(at.getTime())
+    ? value
+    : at.toLocaleString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+};
+
+/** One entry as a line: its time first, then its other details. */
+export const rowLine = (values: Record<string, unknown>): string => {
+  // A detail that repeats another ("Kitchen · … · Kitchen", the name and the place) shows once.
+  const parts = [...new Set(Object.values(values).map(v => String(v).trim()))].filter(Boolean);
+  const times = parts.filter(p => ISO_TIME.test(p)).map(whenText);
+  const rest = parts.filter(p => !ISO_TIME.test(p));
+  return [...rest.slice(0, 1), ...times, ...rest.slice(1)].join(" · ");
+};
+
+/**
+ * UX2 (§3, P5): "Free text that describes rows is turned into rows, then shown for a one-click
+ * confirm. If it can't, it's kept as a note." Nothing is saved until Add.
+ */
+const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId, answer }) => {
+  const [preview, { isLoading: reading }] = usePreviewAnswerRowsMutation();
+  const [add, { isLoading: adding }] = useAddAnswerRowsMutation();
+  const [shown, setShown] = useState<AnswerRowsPreview | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const target = answer.rows!;
+  const R = C.rows;
+
+  const turn = async () => {
+    setProblem(null);
+    try {
+      setShown(await preview({ id: botId, key: answer.key }).unwrap());
+    } catch {
+      setProblem(R.failed);
+    }
+  };
+  const confirm = async () => {
+    if (!shown?.rows.length) return;
+    setProblem(null);
+    try {
+      await add({ id: botId, key: answer.key, rows: shown.rows.map(r => r.values) }).unwrap();
+      setShown(null);
+    } catch {
+      setProblem(R.failed);
+    }
+  };
+
+  if (!shown) {
+    return (
+      <div className="ally-answers__rows">
+        <Button
+          variant={ButtonVariant.SECONDARY}
+          size="sm"
+          type="button"
+          disabled={reading}
+          onClick={() => void turn()}
+        >
+          {reading ? R.reading : fill(R.turn, { list: target.listName })}
+        </Button>
+        {problem && <p className="ally-small ally-answers__problem">{problem}</p>}
+      </div>
+    );
+  }
+  const n = shown.rows.length;
+  return (
+    <div className="ally-answers__rows ally-answers__preview" data-testid="answer-rows-preview">
+      {n ? (
+        <>
+          <p className="ally-answers__rows-head">
+            {n === 1
+              ? fill(R.foundOne, { list: shown.listName })
+              : fill(R.found, { n, list: shown.listName })}
+          </p>
+          <ul className="ally-answers__rows-list">
+            {shown.rows.map((row, i) => (
+              <li key={i}>
+                {rowLine(row.values)}
+                {row.timeGuessed && <span className="ally-answers__guessed"> ({R.guessed})</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="ally-answers__rows-head">{fill(R.none, { list: shown.listName })}</p>
+      )}
+      {shown.refused > 0 && <p className="ally-small">{fill(R.refused, { n: shown.refused })}</p>}
+      {shown.leftover && <p className="ally-small">{fill(R.leftover, { text: shown.leftover })}</p>}
+      <div className="ally-answers__rows-actions">
+        {n > 0 && (
+          <Button
+            variant={ButtonVariant.PRIMARY}
+            size="sm"
+            type="button"
+            disabled={adding}
+            onClick={() => void confirm()}
+          >
+            {adding ? R.adding : n === 1 ? R.addOne : fill(R.add, { n })}
+          </Button>
+        )}
+        <Button variant={ButtonVariant.TEXT} size="sm" type="button" onClick={() => setShown(null)}>
+          {R.notNow}
+        </Button>
+      </div>
+      {problem && <p className="ally-small ally-answers__problem">{problem}</p>}
+    </div>
+  );
+};
+
+/**
+ * UX2 (§3, P5): "Nothing she said is lost." Every answer from setup, as written, with what it
+ * became ("→ 3 entries in Volunteer shifts", "→ added to What it knows"), or, when no row could be
+ * made from it, "Not turned into … yet. Add them now". Changing one opens where it lives now.
+ */
+export const YourAnswers: React.FC<{
+  botId: string;
+  canEdit: boolean;
+  go: (section: SectionId, part?: PartId) => void;
+}> = ({ botId, canEdit, go }) => {
+  const { data } = useGetAssistantAnswersQuery(botId);
+  if (!data?.template || !data.answers.length) return null;
+  return (
+    <Group title={C.title} hint={fill(C.hint, { template: data.template })} testId="your-answers">
+      <ul className="ally-answers">
+        {data.answers.map(a => {
+          const text = answerText(a.answer);
+          const place = placeOf(a);
+          const notTurned = a.became.find(b => b.kind === "not_turned");
+          return (
+            <li key={a.key} className="ally-answers__item" data-testid="your-answer">
+              <p className="ally-answers__ask">{a.ask}</p>
+              {text ? (
+                <q className="ally-answers__text">{text}</q>
+              ) : (
+                <p className="ally-small">{C.skipped}</p>
+              )}
+              {a.became
+                .filter(b => b.kind !== "not_turned")
+                .map(b => (
+                  <p key={b.kind + ("list" in b ? b.list : "")} className="ally-answers__became">
+                    {becameLine(b)}
+                  </p>
+                ))}
+              {notTurned && (
+                <p className="ally-answers__became ally-answers__became--warn">
+                  {becameLine(notTurned)}{" "}
+                  {canEdit && (
+                    <Button
+                      variant={ButtonVariant.TEXT}
+                      size="sm"
+                      type="button"
+                      className="ally-answers__link"
+                      onClick={() => go("knowledge", "lists")}
+                    >
+                      {C.became.addNow}
+                    </Button>
+                  )}
+                </p>
+              )}
+              {canEdit && a.rows && <RowsOffer botId={botId} answer={a} />}
+              {canEdit && !notTurned && (
+                <Button
+                  variant={ButtonVariant.TEXT}
+                  size="sm"
+                  type="button"
+                  className="ally-answers__link"
+                  onClick={() => go(place.section, place.part)}
+                >
+                  {text ? C.change : C.answerNow}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Group>
+  );
+};

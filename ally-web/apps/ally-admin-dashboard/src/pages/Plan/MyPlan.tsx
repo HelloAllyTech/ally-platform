@@ -7,8 +7,8 @@ import type { AssistantPlanUsage, MyPlan as MyPlanView } from "@api";
 import { ROUTES } from "@constants";
 
 import { PLAN } from "./copy";
-import { usd } from "./format";
-import { Meter, PlanAlertsBanner, SeatList } from "./ui";
+import { fullCount, usd } from "./format";
+import { Meter, placeCounts, PlanAlertsBanner, SeatList, sharedAllowance } from "./ui";
 
 import "../AssistantHome/ui/scale.css";
 import "../WhatsAppBot/list-page.css";
@@ -39,27 +39,38 @@ const AskToUpgrade: React.FC = () => {
   );
 };
 
-const AssistantUsage: React.FC<{ bot: AssistantPlanUsage }> = ({ bot }) => (
-  <section className="ally-plan__assistant" data-testid="plan-assistant">
-    <div className="ally-plan__assistant-head">
-      <h3 className="ally-plan__assistant-name">{bot.name}</h3>
-      <span
-        className={`ally-badge ${bot.status === "live" ? "ally-badge--good" : "ally-badge--muted"}`}
-      >
-        {bot.status === "live" ? PLAN.assistants.published : PLAN.assistants.draft}
-      </span>
-      <Link className="ally-small" to={shareLink(bot.chatbotId)} style={{ marginLeft: "auto" }}>
-        {PLAN.assistants.open}
-      </Link>
-    </div>
-    <p className="ally-small" style={{ margin: 0 }}>
-      {bot.seatSummary}
-      {bot.unassigned > 0 ? ` · ${PLAN.seats.unassigned(bot.unassigned)}` : ""}
-    </p>
-    <Meter label={PLAN.month.customers} bar={bot.customers} testId="plan-customers" />
-    <SeatList seats={bot.seats} />
-  </section>
-);
+const AssistantUsage: React.FC<{ bot: AssistantPlanUsage; places: boolean }> = ({
+  bot,
+  places,
+}) => {
+  const { used, total } = placeCounts(bot.seats);
+  return (
+    <section className="ally-plan__assistant" data-testid="plan-assistant">
+      <div className="ally-plan__assistant-head">
+        <h3 className="ally-plan__assistant-name">{bot.name}</h3>
+        <span
+          className={`ally-badge ${bot.status === "live" ? "ally-badge--good" : "ally-badge--muted"}`}
+        >
+          {bot.status === "live" ? PLAN.assistants.published : PLAN.assistants.draft}
+        </span>
+        <Link className="ally-small" to={shareLink(bot.chatbotId)} style={{ marginLeft: "auto" }}>
+          {PLAN.assistants.open}
+        </Link>
+      </div>
+      {places && (
+        <p className="ally-small" style={{ margin: 0 }}>
+          {PLAN.seats.summary(used, total)}
+        </p>
+      )}
+      <Meter label={PLAN.month.customers} bar={bot.customers} testId="plan-customers" />
+      {places && <SeatList seats={bot.seats} />}
+    </section>
+  );
+};
+
+/** The monthly messages every place includes, when they all include the same. */
+const placeMessages = (plan: MyPlanView): number | null =>
+  sharedAllowance((plan.assistants ?? []).flatMap(bot => bot.seats));
 
 /** The body, given the plan: also drawn by the tests and the e2e fixture. */
 export const MyPlanBody: React.FC<{ plan: MyPlanView }> = ({ plan }) => (
@@ -119,11 +130,23 @@ export const MyPlanBody: React.FC<{ plan: MyPlanView }> = ({ plan }) => (
     {plan.isCreator && (
       <section className="ally-plan__card" data-testid="plan-assistants">
         <h2>{PLAN.assistants.title}</h2>
-        <p className="ally-small" style={{ margin: 0 }}>
-          {PLAN.seats.hint}
+        {/* UX2 (P16): one true line about places, and the allowance said once. */}
+        <p className="ally-small" style={{ margin: 0 }} data-testid="plan-places-line">
+          {plan.seatsEnforced === false
+            ? PLAN.seats.notRequired
+            : [
+                PLAN.seats.hint,
+                placeMessages(plan) !== null
+                  ? PLAN.seats.allowanceOnce(fullCount(placeMessages(plan)!))
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
         </p>
         {plan.assistants?.length ? (
-          plan.assistants.map(bot => <AssistantUsage key={bot.chatbotId} bot={bot} />)
+          plan.assistants.map(bot => (
+            <AssistantUsage key={bot.chatbotId} bot={bot} places={plan.seatsEnforced !== false} />
+          ))
         ) : (
           <p className="ally-small">{PLAN.assistants.none}</p>
         )}

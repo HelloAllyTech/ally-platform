@@ -8,6 +8,7 @@ import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useCh
 import type { BotPageView, Chatbot, TestChatbotResponse } from "@types";
 
 import { HOME, fill } from "./copy";
+import { PROOF_COPY } from "./copy/proof";
 import { pickCopy } from "../../botPage/copy";
 import { useLiveSteps } from "../../botPage/liveSteps";
 import { Chat, ChatItem, PendingReply } from "../../botPage/screens/Chat";
@@ -84,6 +85,37 @@ const usePreviewPage = (bot: Chatbot, view: BotPageView | null): PublicBotPage |
       turnstileSiteKey: null,
     };
   }, [images, view]);
+};
+
+/**
+ * UX2 (§7, "moments of proof"): the first answer from the owner's own sources gets a short
+ * highlight naming where it came from ("It answered from page 2 of Ghar-Ki-Roti.pdf."). Null for
+ * a reply with no source (declined, a greeting, a crisis reply).
+ */
+export const proofLine = (result: TestChatbotResponse): string | null => {
+  if (String(result.handledBy) !== "rag") return null;
+  const first = result.citations.find(c => c.document_title?.trim());
+  if (!first) return null;
+  const title = first.document_title.trim();
+  return first.page_from > 0
+    ? fill(PROOF_COPY.page, { page: first.page_from, title })
+    : fill(PROOF_COPY.source, { title });
+};
+
+const PROOF_SEEN = (botId: string) => `ally-proof-seen:${botId}`;
+const proofSeen = (botId: string): boolean => {
+  try {
+    return localStorage.getItem(PROOF_SEEN(botId)) === "1";
+  } catch {
+    return false;
+  }
+};
+const markProofSeen = (botId: string) => {
+  try {
+    localStorage.setItem(PROOF_SEEN(botId), "1");
+  } catch {
+    // Private mode: it may show again next time, which is fine.
+  }
 };
 
 const citationsOf = (result: TestChatbotResponse) =>
@@ -208,6 +240,7 @@ export const TryIt: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const conversation = useRef<string | undefined>();
   const [whys, setWhys] = useState<Why[]>([]);
+  const [proof, setProof] = useState<string | null>(null);
   const draft = useMemo(() => (question ? { text: question } : null), [question]);
   const { data: home } = useGetAssistantHomeQuery(bot.id);
   const topics = (home?.fields.avoidTopics?.value as string[] | undefined) ?? [];
@@ -261,6 +294,11 @@ export const TryIt: React.FC<{
       }
       conversation.current = result.conversationId;
       setWhys(list => [...list, whyOf(text, result, topics)]);
+      const proven = proofLine(result);
+      if (proven && !proofSeen(bot.id)) {
+        markProofSeen(bot.id);
+        setProof(proven);
+      }
       setMessages(list => [
         ...list,
         {
@@ -338,6 +376,24 @@ export const TryIt: React.FC<{
             />
           </div>
         </PhonePreview>
+      )}
+      {proof && (
+        <div className="ally-proof" role="status" data-testid="try-proof">
+          <span className="ally-proof__tick" aria-hidden="true">
+            ✓
+          </span>
+          <p className="ally-proof__text">
+            <strong>{proof}</strong> {PROOF_COPY.more}
+          </p>
+          <Button
+            variant={ButtonVariant.TEXT}
+            size="sm"
+            type="button"
+            onClick={() => setProof(null)}
+          >
+            {PROOF_COPY.dismiss}
+          </Button>
+        </div>
       )}
       {whys.length > 0 && <WhyList whys={whys} />}
     </div>

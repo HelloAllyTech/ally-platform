@@ -17,6 +17,18 @@ export interface PiiFinding {
   count: number;
 }
 
+/**
+ * UX2 (P15): one finding shown as the owner will recognise it: the text found and the words
+ * around it. Worked out when the review list is read, from the document's own stored text, and
+ * never saved, so there is still no second copy of the personal data.
+ */
+export interface PiiExample {
+  kind: PiiKind;
+  value: string;
+  /** The sentence (or line) it is in, trimmed to about 120 characters around it. */
+  context: string;
+}
+
 export interface PiiScanResult {
   findings: PiiFinding[];
   total: number;
@@ -50,6 +62,16 @@ const PAN = /\b[A-Z]{5}\d{4}[A-Z]\b/g;
 const PASSPORT = /\b[A-Z][0-9]{7}\b/g;
 
 const digitsOf = (v: string) => v.replace(/\D/g, '');
+
+/**
+ * UX2 (P15): a phone match stops before a bracket that opens after a space: "98000 11223 (10 am
+ * to 5 pm)" is 98000 11223, not "98000 11223 (10", which read as a different number (…10).
+ */
+export function phoneText(match: string): string {
+  const cut = match.search(/\s\(/);
+  const head = (cut >= 0 ? match.slice(0, cut) : match).trim();
+  return digitsOf(head).length >= 10 ? head : match.trim();
+}
 
 export function maskValue(value: string): string {
   const v = value.trim();
@@ -91,8 +113,12 @@ const ORG_CUE =
 const ROLE_MAILBOX =
   /^(?:info|contact|contactus|hello|help|helpdesk|support|feedback|complaints?|enquir(?:y|ies)|inquir(?:y|ies)|office|admin|team|care|connect|listen|reception|desk|services?|grievances?)$/i;
 
-/** The sentence (or line) around a match. */
-function sentenceAt(body: string, index: number, length: number): string {
+/** Where the sentence (or line) around a match starts and ends. */
+function sentenceBounds(
+  body: string,
+  index: number,
+  length: number,
+): { from: number; to: number } {
   const before = body.slice(0, index);
   const start = Math.max(
     before.lastIndexOf('\n'),
@@ -102,8 +128,14 @@ function sentenceAt(body: string, index: number, length: number): string {
   const ends = ['\n', '. ', '! ', '? ', '; ']
     .map((s) => after.indexOf(s))
     .filter((i) => i >= 0);
-  const end = index + length + (ends.length ? Math.min(...ends) : after.length);
-  return body.slice(start + 1, end);
+  const to = index + length + (ends.length ? Math.min(...ends) : after.length);
+  return { from: start + 1, to };
+}
+
+/** The sentence (or line) around a match. */
+function sentenceAt(body: string, index: number, length: number): string {
+  const { from, to } = sentenceBounds(body, index, length);
+  return body.slice(from, to);
 }
 
 const domainOf = (email: string) => email.toLowerCase().split('@')[1] ?? '';
@@ -147,7 +179,46 @@ export function scanForPii(
   text: string,
   publicValues: string[] = [],
 ): PiiScanResult {
+  return scan(text, publicValues).result;
+}
+
+/** About this many characters either side of a finding in its context. */
+const CONTEXT_CHARS = 60;
+
+function contextOf(body: string, index: number, length: number): string {
+  const { from, to } = sentenceBounds(body, index, length);
+  const start = Math.max(from, index - CONTEXT_CHARS);
+  const end = Math.min(to, index + length + CONTEXT_CHARS);
+  const snippet = body.slice(start, end).replace(/\s+/g, ' ').trim();
+  return `${start > from ? '…' : ''}${snippet}${end < to ? '…' : ''}`;
+}
+
+/**
+ * UX2 (P15): the first contact detail or identity number of each kind the scan finds, with the
+ * words around it, by exactly the scan's rules (an organisation's own contacts are never
+ * examples). Read-time only; see `PiiExample`.
+ */
+export function examplesOf(
+  text: string,
+  publicValues: string[] = [],
+): PiiExample[] {
+  return scan(text, publicValues).examples;
+}
+
+function scan(
+  text: string,
+  publicValues: string[],
+): { result: PiiScanResult; examples: PiiExample[] } {
   const allowed = publicKeys(publicValues);
+  const examples: PiiExample[] = [];
+  const firstOf = (kind: PiiKind, value: string, index: number) => {
+    if (examples.some((e) => e.kind === kind)) return;
+    examples.push({
+      kind,
+      value,
+      context: contextOf(body, index, value.length),
+    });
+  };
   const orgDomains = new Set(
     publicValues.filter((v) => v.includes('@')).map(domainOf),
   );
@@ -160,15 +231,14 @@ export function scanForPii(
   };
   const body = text ?? '';
   const ids = new Set<string>();
-  for (const m of body.match(AADHAAR) ?? []) {
-    ids.add(digitsOf(m));
-    add('id_number', m);
+  for (const m of body.matchAll(AADHAAR)) {
+    ids.add(digitsOf(m[0]));
+    add('id_number', m[0]);
+    firstOf('id_number', m[0], m.index ?? 0);
   }
-  for (const m of [
-    ...(body.match(PAN) ?? []),
-    ...(body.match(PASSPORT) ?? []),
-  ]) {
-    add('id_number', m);
+  for (const m of [...body.matchAll(PAN), ...body.matchAll(PASSPORT)]) {
+    add('id_number', m[0]);
+    firstOf('id_number', m[0], m.index ?? 0);
   }
   // N-3: one contact of a kind in a sentence that presents it as the organisation's.
   const theOrganisations = (m: RegExpMatchArray, kind: RegExp) => {
@@ -185,14 +255,17 @@ export function scanForPii(
     if (orgDomains.has(domainOf(email))) continue;
     if (theOrganisations(m, EMAIL)) continue;
     add('email', email);
+    firstOf('email', m[0], m.index ?? 0);
   }
   for (const m of body.matchAll(PHONE)) {
-    const d = digitsOf(m[0]);
+    const shown = phoneText(m[0]);
+    const d = digitsOf(shown);
     if (d.length < 10 || d.length > 13) continue;
     if (ids.has(d)) continue;
     if (allowed.has(d.slice(-10))) continue;
     if (theOrganisations(m, PHONE)) continue;
     add('phone', d);
+    firstOf('phone', shown, (m.index ?? 0) + m[0].indexOf(shown));
   }
   const findings = [...found.values()];
   const distinctContacts = [...found.keys()].filter(
@@ -207,9 +280,12 @@ export function scanForPii(
   }
   const merged = [...byKind.values()];
   return {
-    findings: merged,
-    total: merged.reduce((n, f) => n + f.count, 0),
-    distinctContacts,
+    result: {
+      findings: merged,
+      total: merged.reduce((n, f) => n + f.count, 0),
+      distinctContacts,
+    },
+    examples,
   };
 }
 

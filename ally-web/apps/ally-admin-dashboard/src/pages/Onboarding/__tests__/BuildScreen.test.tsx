@@ -90,6 +90,7 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotDocumentsQuery: () => ({ data: [], refetch: vi.fn() }),
   useGetGoLiveChecklistQuery: () => ({ data: undefined, isError: true, refetch: vi.fn() }),
   useGetAccessListQuery: () => ({ data: undefined }),
+  useGetBotPageQuery: () => ({ data: undefined }),
   useGetSafetyTermsQuery: () => ({ data: undefined }),
   useGetChatbotSettingsQuery: () => ({ data: { overrides: {} }, isError: false }),
   useUpdateChatbotSettingsMutation: mutation(() => vi.fn()),
@@ -110,6 +111,7 @@ vi.mock("@api", async importOriginal => ({
   useGetBotTemplatesQuery: () => ({ data: h.templates, isLoading: false, isError: false }),
   useGetTemplateCatalogueQuery: () => ({ data: USE_CASES, isLoading: false, isError: false }),
   useApplyDraftTemplateMutation: mutation(() => h.useCase),
+  useGetUseCaseAnswersMutation: mutation(() => vi.fn().mockResolvedValue({ answers: [], read: 0 })),
   // The saved copilot ships dark: off here, so the browser-only Copilot stays.
   useGetAssistantCopilotThreadQuery: () => ({
     data: { enabled: h.copilotOn, messages: [] },
@@ -457,6 +459,43 @@ describe("Create and Build: modes", () => {
     });
   });
 
+  it("offers a typed fact for What it knows, and names languages in words (UX2, §5)", async () => {
+    h.wc = workingCopy({ buildMode: "copilot" });
+    h.propose.mockResolvedValue({
+      refused: false,
+      message: "Nothing to change in the settings.",
+      changes: [],
+      fact: "The grant is up to ₹15,000",
+      version: 3,
+      fieldVersions: {},
+    });
+    renderScreen();
+    const input = screen.getByLabelText(BUILD_COPY.copilot.inputLabel);
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "The grant is up to ₹15,000" } });
+      fireEvent.submit(input.closest("form")!);
+    });
+    const offer = await screen.findByTestId("copilot-fact");
+    expect(offer.textContent).toContain(BUILD_COPY.copilot.factOffer);
+    expect(within(offer).getByRole("button", { name: BUILD_COPY.copilot.factAdd })).toBeTruthy();
+
+    h.propose.mockResolvedValue({
+      refused: false,
+      message: "Replies in Hindi.",
+      changes: [{ field: "language", before: "en", after: "hi" }],
+      version: 3,
+      fieldVersions: { languages: "v1" },
+    });
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "reply in Hindi" } });
+      fireEvent.submit(input.closest("form")!);
+    });
+    const card = await screen.findByTestId("copilot-proposal");
+    expect(card.textContent).toContain("English");
+    expect(card.textContent).toContain("Hindi");
+    expect(card.textContent).not.toMatch(/: en\b|: hi\b/);
+  });
+
   it("reads a pasted address as a source, and explains a crawl that fails", async () => {
     h.wc = workingCopy({ buildMode: "copilot" });
     h.sources.mockResolvedValue({
@@ -574,11 +613,16 @@ describe("Create and Build: a new, blank chatbot", () => {
     renderScreen();
     fireEvent.click(screen.getByTestId("start-template"));
     fireEvent.click(screen.getByTestId("template-card-helpline"));
+    // UX2: the example reads the website or documents first; with neither, every question is asked.
+    expect(screen.getByTestId("read-first")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "I don't have a website or document" }));
+    });
     fireEvent.change(screen.getByRole("textbox", { name: "What’s your helpline number?" }), {
       target: { value: "1800-200-3000" },
     });
     await act(async () => {
-      fireEvent.click(screen.getByTestId("template-set-up"));
+      fireEvent.click(screen.getByTestId("read-first-set-up"));
     });
     expect(h.useCase).toHaveBeenCalledWith({
       draftId: "d1",

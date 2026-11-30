@@ -29,6 +29,10 @@ vi.mock("../sections/DocumentsList", () => ({
 vi.mock("../sections/Sources", () => ({
   SourcesList: () => <div data-testid="legacy-pages">pages</div>,
 }));
+// UX2: What it reads from sits at the top of What it knows; its own suite covers it.
+vi.mock("../sections/ReadsFrom", () => ({
+  ReadsFrom: () => <div data-testid="reads-from" />,
+}));
 vi.mock("../sections/Scorecard", () => ({
   UnansweredList: () => <div data-testid="unanswered" />,
 }));

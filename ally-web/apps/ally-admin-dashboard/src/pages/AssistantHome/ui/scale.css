@@ -309,6 +309,15 @@
   width: 44px;
   padding: 0;
 }
+/* UX2 (§7): the buttons' 16px side padding (above) won over `padding: 0` and squeezed the three
+   dots into a dash. The menu button keeps no padding, and its icon never shrinks. */
+.ally-more .ally-more__button {
+  padding: 0;
+  justify-content: center;
+}
+.ally-more__button svg {
+  flex: none;
+}
 .ally-more__menu {
   position: absolute;
   right: 0;
@@ -372,4 +381,29 @@
 .ally-btn--primary.ally-remove__confirm {
   min-height: 44px;
   background: var(--ally-danger);
+}
+
+/* UX2 (§7): "16 px body text minimum on the builder". Reading text is 16px here; hints 14px;
+   metadata, labels and buttons keep their sizes. Scoped, so the rest of the dashboard is untouched. */
+:where(.ally-home, .ally-inbox, .ally-list-page) .ally-note,
+:where(.ally-home, .ally-inbox, .ally-list-page) .ally-list__title,
+:where(.ally-home, .ally-inbox, .ally-list-page) .ally-home__subhead {
+  font-size: 16px;
+}
+.ally-home .ally-small,
+.ally-inbox .ally-small,
+.ally-list-page .ally-small {
+  font-size: 14px;
+}
+
+/* UX2 (§7): an empty state is read, not skimmed past: body size, muted (not faint), and room for
+   its one action. */
+.ally-home .ally-empty {
+  font-size: 16px;
+  color: var(--ally-muted);
+}
+.ally-home div.ally-empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
 }

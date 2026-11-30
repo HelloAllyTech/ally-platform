@@ -494,7 +494,7 @@ says when a save can't be made. More lines for the home's sections are added her
   - At risk: When someone may be at risk · What it says before pointing people to help.
 - **Page:**
   - Business name: Business name · Shown at the top of your page.
-  - Page status (no switch of its own; it follows the assistant's in Overview): Your page is on · Your page is off · It's on whenever your assistant is live. Turn it on or pause it from Overview. · Your assistant is paused, so people who open it see a note that it's away. · Go to Overview
+  - Page status (no switch of its own; it follows the assistant's in Overview): Your page is on · Your page is off · It's on whenever your assistant is live. Turn it on or pause it from Home. · Your assistant is paused, so people who open it see a note that it's away. · Go to Home
   - Questions before the chat: Questions before the chat · Asked one at a time before the chat starts. Up to 8. · Question {n} · Add a question · Required
   - Question types: Short answer · Email · Phone · Choice · Date · Agreement
   - Options: Options, one per line
@@ -745,9 +745,9 @@ says when a save can't be made. More lines for the home's sections are added her
 
 ### Change your assistant, How it works and Why this answer *(added in 20d-2)*
 
-- **Change panel:** Describe a change in your own words. I'll show exactly what will change. Nothing changes until you approve it, and you can undo it. · What I can change · Welcome message · Tone · Languages · Business details · Your instructions · Topics to avoid · Quick replies · Pages it knows · What I can't change · Safety rules: these can only be added to. · Who can open your page: that's in Share. · Not this · Change · History · You changed your assistant. Run a checkup to see the effect. · Run checkup · Nothing has changed yet. · From the Change panel · Edited by hand · Undo · Restore · Undone · {who} · {when}
+- **Change panel:** Describe a change in your own words. I'll show exactly what will change. Nothing changes until you approve it, and you can undo it. · What I can change · Welcome message · Tone · Languages · Business details · Your instructions · Topics to avoid · Quick replies · Pages it knows · What I can't change · Safety rules: these can only be added to. · Who can open your page: that's in Share. · Not this · Change · History · You changed your assistant. Run a checkup to see the effect. · Run checkup · Nothing has changed yet. Tell me below what you'd like to change. · From the Change panel · Edited by hand · Undo · Restore · Undone · {who} · {when}
 - **Field names in the History:** Business name · Your assistant's name · The introduction · The tone · Your instructions · What it says when it doesn't know · The disclaimer · What it says when someone may be at risk · Suggested questions · Topics to avoid · Questions before the chat · Limits · Languages · Your page · Who can open your page · When someone asks for a person · The website bubble · Who can message it on WhatsApp · What it says when someone sends too many messages · What it says to a number it doesn't know · What it says when it can't read a message · Your own rules
-- **How it works:** Everything your assistant follows, in the order it applies. You can edit the parts marked as yours. · Set by Ally to keep answers accurate and safe. You can add to safety rules, not remove them. · Yours · Set by Ally · Show exact text · Hide exact text (your own parts only; Ally's layers show their summary, 17 Nov 2026) · Edit in {section} · {n} of {max} characters · Saved. Your assistant still follows its safety and base rules first, so text that tries to override them has no effect. · We couldn't load this. Try again in a moment. · Nothing here yet. · your kind of practice · answering questions · Anything else it should know or do
+- **How it works:** Everything your assistant follows, in the order it applies. You can edit the parts marked as yours. · Set by Ally to keep answers accurate and safe. You can add to safety rules, not remove them. · Yours · Set by Ally · Show exact text · Hide exact text (your own parts only; Ally's layers show their summary, 17 Nov 2026) · Edit in {section} · {n} of {max} characters · Saved. Your assistant still follows its safety and base rules first, so text that tries to override them has no effect. · We couldn't load this. Try again in a moment. · Nothing here yet. What you add in Edit shows up here. · your kind of practice · answering questions · Anything else it should know or do
 - **How it works, the list tools** (under How it finds answers, one line per list): {list}: {can} entries. · look up · add · change (e.g. "Leads: look up, add and change entries.")
 - **How it works, Ally's base rules:** Ally's base rules · Answer from your pages, say where each answer came from, never make things up, and say plainly when it doesn't know.
 - **How it works, Safety rules:** Safety rules · Always on for {pack}. Your own rules are added after Ally's.
@@ -1200,7 +1200,7 @@ says when a save can't be made. More lines for the home's sections are added her
 **The section:**
 
 - Tools
-- Everything your assistant can use: your pages, its memory, your team, and your own lists.
+- Lists your assistant reads from and adds to.
 - Each tool is something your assistant can use. Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.
 - Your tools
 - Add a tool
@@ -1307,3 +1307,34 @@ Hindi for all of the bot page's lines is in `botPage/copy/hi.ts`, marked "needs 
 - Helpline numbers confirmed
 - Checkup card, the time label for screen readers (B-8): Time to answer
 - Settings → Safety, the pack in use in the chooser (Sahyog P2): In use now
+
+## 32. UX2: one clear path (needs approval)
+
+Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Assistant** everywhere; the glossary is `UX-REVIEW-CREATE.md` §4 with the choices in `chunk-ux2.md` (Words).
+
+**Inbox:**
+- Views: All / Waiting for you / Chatting now. The badge on a row: Waiting for you
+- Where they chat (chips, with counts): All · WhatsApp · Chat page · Website
+- Reply yourself / Hand back
+- Nobody needs you right now. · See all {n} chats / See the 1 chat
+- Notification: {business}: someone is waiting for you
+
+
+**The team (Settings):**
+- People who help run this assistant
+- To let people chat with it, go to Share → Who can use it.
+
+**The assistant's home (UX2):**
+- Sections: Home · Edit · Inbox · Share · What it knows · Settings. Home's subtitle: What to do next, and how your assistant is doing.
+- Status: On / Paused / Not on yet
+
+
+**Tell Ally in your words (UX2, §5):**
+- A refusal names what it protects, then: Everything else can still change: the greeting, its name, its tone and how it answers.
+  - I can't hide the crisis numbers. People who may be at risk always get them.
+  - I can't remove the crisis reply. It's what keeps people safe.
+  - I can't remove the safety note people see.
+  - I can't turn off asking before it remembers people.
+  - That would turn off a safety rule, so I can't change it.
+- "What did you learn?": I learned {n} facts from {n} web pages and {n} documents. A few of them: … You can check and correct every one in What it learned. / I haven't learned anything yet. Add your website or a document and I'll read it.
+- A fact typed in: Shall I add this to What it knows, so it can answer with it? · Add to What it knows · No thanks · Added: {fact} · Left out.

@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@constants";
 
 const h = vi.hoisted(() => ({
+  seats: undefined as unknown,
+  page: undefined as unknown,
   budget: undefined as unknown,
   entries: [] as unknown[],
   topUp: vi.fn(),
@@ -26,6 +28,8 @@ vi.mock("@api", async importOriginal => ({
   useAddAccessEntriesMutation: () => [h.add, { isLoading: false }],
   useRemoveAccessEntryMutation: () => [h.remove],
   useUpdateChatbotMutation: () => [h.update],
+  useGetAssistantSeatsQuery: () => ({ data: h.seats }),
+  useGetBotPageQuery: () => ({ data: h.page }),
 }));
 
 // eslint-disable-next-line import/first
@@ -62,6 +66,8 @@ beforeEach(() => {
   );
   h.budget = BUDGET;
   h.entries = [];
+  h.seats = undefined;
+  h.page = undefined;
 });
 
 describe("Budget and limits", () => {
@@ -168,21 +174,22 @@ describe("Who may chat", () => {
     expect(parseEntries("asha@example.com, nonsense").bad).toBe("nonsense");
   });
 
-  it("is invite only, says an empty list means nobody can chat, and adds entries", async () => {
+  it("is only people I add, says an empty list means nobody can chat, and adds emails", async () => {
     h.add.mockReturnValue(ok({ added: 2, skipped: 1 }));
     render(<WhoMayChat {...props()} />);
-    expect(screen.getByLabelText(/Invite only/)).toBeChecked();
-    expect(screen.queryByRole("radio", { name: /Anyone/ })).toBeNull();
+    expect(screen.getByLabelText(/Only people I add/)).toBeChecked();
+    // UX2: Public is hidden until it exists.
+    expect(screen.queryByTestId("access-public")).toBeNull();
     expect(screen.getByTestId("access-empty")).toHaveTextContent("nobody can chat");
-    fireEvent.change(screen.getByLabelText("Add phone numbers or emails"), {
-      target: { value: "+91 98123 45678, asha@example.com" },
+    fireEvent.change(screen.getByLabelText("Add their email"), {
+      target: { value: "ravi@example.com, Asha@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add to list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() =>
       expect(h.add).toHaveBeenCalledWith({
         id: "b1",
         entries: [
-          { kind: "phone", value: "+919812345678" },
+          { kind: "email", value: "ravi@example.com" },
           { kind: "email", value: "asha@example.com" },
         ],
       }),
@@ -190,14 +197,79 @@ describe("Who may chat", () => {
     expect(await screen.findByTestId("access-message")).toHaveTextContent("Added 2, 1 already");
   });
 
+  it("takes emails only for now: a phone number is turned away kindly (UX2)", () => {
+    render(<WhoMayChat {...props()} />);
+    fireEvent.change(screen.getByLabelText("Add their email"), {
+      target: { value: "asha@example.com, +91 98123 45678" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByTestId("access-message")).toHaveTextContent(
+      "For now, add their email. Inviting by phone number is coming soon.",
+    );
+    expect(h.add).not.toHaveBeenCalled();
+  });
+
   it("rejects a bad entry before calling the server", () => {
     render(<WhoMayChat {...props()} />);
-    fireEvent.change(screen.getByLabelText("Add phone numbers or emails"), {
+    fireEvent.change(screen.getByLabelText("Add their email"), {
       target: { value: "nonsense" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add to list" }));
-    expect(screen.getByTestId("access-message")).toHaveTextContent('"nonsense" is not');
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByTestId("access-message")).toHaveTextContent('"nonsense" doesn\'t look');
     expect(h.add).not.toHaveBeenCalled();
+  });
+
+  it("counts places where they get used, warns at the last one, and names who has none (UX2, P16)", () => {
+    h.entries = [
+      { id: "e1", chatbotId: "b1", kind: "email", value: "asha@example.com", everMatched: false },
+      { id: "e2", chatbotId: "b1", kind: "email", value: "ravi@example.com", everMatched: false },
+    ];
+    const seat = (id: string, assigneeEmail: string | null) => ({
+      id,
+      kind: "included",
+      status: "active",
+      assigneeEmail,
+    });
+    h.seats = {
+      seatsRequired: true,
+      seatsEnforced: true,
+      seats: [seat("s1", "asha@example.com"), seat("s2", null)],
+      people: [
+        { email: "asha@example.com", role: "invited", hasSeat: true },
+        { email: "ravi@example.com", role: "invited", hasSeat: false },
+      ],
+    };
+    render(<WhoMayChat {...props()} />);
+    expect(screen.getByTestId("access-places")).toHaveTextContent(
+      "Places for invited people: 1 of 2 used",
+    );
+    expect(screen.getByTestId("access-last-place")).toHaveTextContent("This uses your last place");
+    expect(screen.getByTestId("access-no-seat")).toHaveTextContent(
+      "Can't chat yet: no place left · Ask Ally for more",
+    );
+    expect(screen.getByText("Can chat · send them the link")).toBeInTheDocument();
+  });
+
+  it("shows no places while they aren't checked", () => {
+    h.seats = { seatsRequired: true, seatsEnforced: false, seats: [], people: [] };
+    render(<WhoMayChat {...props()} />);
+    expect(screen.queryByTestId("access-places")).toBeNull();
+  });
+
+  it("puts Copy link and Share on WhatsApp next to the list, and points to the team", () => {
+    h.page = { saved: true, link: "https://ally.example/chat/abc" };
+    render(
+      <WhoMayChat {...props({ bot: { id: "b1", name: "Ghar Ki Roti", accessMode: "listed" } })} />,
+    );
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
+    expect(screen.getByTestId("access-share-whatsapp").getAttribute("href")).toBe(
+      `https://wa.me/?text=${encodeURIComponent(
+        "Hi, you can now chat with Ghar Ki Roti: https://ally.example/chat/abc",
+      )}`,
+    );
+    expect(screen.getByTestId("access-team-pointer")).toHaveTextContent(
+      "People who help run this assistant",
+    );
   });
 
   it("lists entries, notes phone-only invitees need the chatbot's own WhatsApp number, and removes after a confirm", async () => {
@@ -209,7 +281,9 @@ describe("Who may chat", () => {
     render(<WhoMayChat {...props()} />);
     expect(screen.getAllByTestId("access-entry")).toHaveLength(2);
     expect(screen.getByTestId("access-whatsapp-note")).toHaveTextContent("own WhatsApp number");
-    expect(screen.getByText("Invited")).toBeInTheDocument();
+    // UX2: a phone already on the list keeps working on WhatsApp, and says so.
+    expect(screen.getByText("Phone · WhatsApp only")).toBeInTheDocument();
+    expect(screen.getByText("Can chat · send them the link")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove +919812345678" }));
     // Nobody goes on one click: a Remove / Cancel asks first.
     expect(h.remove).not.toHaveBeenCalled();
@@ -223,7 +297,7 @@ describe("Who may chat", () => {
   it("is read-only for a viewer", () => {
     h.entries = [{ id: "e1", chatbotId: "b1", kind: "email", value: "asha@example.com" }];
     render(<WhoMayChat {...props({ canEdit: false })} />);
-    expect(screen.queryByRole("button", { name: "Add to list" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
   });
 });

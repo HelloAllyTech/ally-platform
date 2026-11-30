@@ -127,10 +127,25 @@ const SeatAssign: React.FC<{ seat: PlanSeat; index: number; assigning: SeatAssig
 };
 
 /** An assistant's seats: type, included or extra, who holds it, renewal, status and messages. */
+/** UX2: places that can be given (not ended or cancelled), and how many are taken. */
+export const placeCounts = (seats: PlanSeat[]) => {
+  const usable = seats.filter(seat => seat.status !== "lapsed" && seat.status !== "cancelled");
+  return { total: usable.length, used: usable.filter(seat => seat.assigneeEmail).length };
+};
+
+/** UX2: the one monthly allowance every place has, or null when they differ (or have none). */
+export const sharedAllowance = (seats: PlanSeat[]): number | null => {
+  const limits = new Set(seats.map(seat => seat.messages.limit));
+  const [only] = [...limits];
+  return limits.size === 1 && only !== null && only !== undefined ? only : null;
+};
+
 export const SeatList: React.FC<{ seats: PlanSeat[]; assigning?: SeatAssigning }> = ({
   seats,
   assigning,
 }) => {
+  // Said once above the list when every place has the same allowance; on each place otherwise.
+  const eachRow = sharedAllowance(seats) === null;
   if (!seats.length) return <p className="ally-small">{PLAN.seats.noSeats}</p>;
   return (
     <ul className="ally-seats" aria-label={PLAN.seats.title} data-testid="seat-list">
@@ -138,10 +153,11 @@ export const SeatList: React.FC<{ seats: PlanSeat[]; assigning?: SeatAssigning }
         <li key={seat.id} className="ally-seat" data-testid="seat-row">
           <div className="ally-seat__main">
             <span className="ally-seat__title">
+              {/* UX2: the allowance is said once, on Plan and usage, not on every place. */}
               <span>
-                {seat.messages.limit === null
-                  ? seat.typeName
-                  : PLAN.seats.allowance(seat.typeName, fullCount(seat.messages.limit))}
+                {eachRow && seat.messages.limit !== null
+                  ? PLAN.seats.placeWith(index + 1, seat.typeName, fullCount(seat.messages.limit))
+                  : PLAN.seats.place(index + 1)}
               </span>
               <span className="ally-badge ally-badge--muted">
                 {seat.kind === "extra" ? PLAN.seats.extra : PLAN.seats.included}
@@ -150,9 +166,11 @@ export const SeatList: React.FC<{ seats: PlanSeat[]; assigning?: SeatAssigning }
             </span>
             <span className="ally-seat__holder">{seat.assigneeEmail ?? PLAN.seats.free}</span>
             <span className="ally-seat__meta">
-              {seat.kind === "extra" && seat.nextRenewal
-                ? PLAN.seats.renews(longDay(seat.nextRenewal))
-                : PLAN.seats.since(longDay(seat.startDate))}
+              {seat.status === "lapsed" && seat.nextRenewal
+                ? PLAN.seats.ended(longDay(seat.nextRenewal))
+                : seat.kind === "extra" && seat.nextRenewal
+                  ? PLAN.seats.renews(longDay(seat.nextRenewal))
+                  : PLAN.seats.since(longDay(seat.startDate))}
             </span>
             {assigning && <SeatAssign seat={seat} index={index} assigning={assigning} />}
           </div>

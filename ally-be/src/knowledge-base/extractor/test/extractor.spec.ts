@@ -121,6 +121,30 @@ describe('extractDocument', () => {
       ).rejects.toThrow(/Could not open the PDF \(password required\)/);
     });
 
+    it('drops NUL characters from a Devanagari PDF and keeps its pages (UX2)', async () => {
+      // A Hindi line as some fonts extract it: NULs between the glyphs. Postgres refuses 0x00 in
+      // text, which failed the whole document ("Couldn't read") although it was readable.
+      const extracted = await extractWith(
+        fakePdfjs({
+          pages: [
+            [
+              { str: 'Gramin Mahila Udyam Sahayata Yojana', hasEOL: true },
+              { str: 'म\u0000हि\u0000ला उद्यम योजना\u0000', hasEOL: true },
+            ],
+            [{ str: 'Grant up to Rs 15,000.' }],
+          ],
+        }),
+      );
+
+      expect(extracted.text).not.toContain('\u0000');
+      expect(extracted.text).toContain('महिला उद्यम योजना');
+      expect(extracted.pages.map((p) => p.number)).toEqual([1, 2]);
+      const page2 = extracted.pages[1];
+      expect(extracted.text.slice(page2.start, page2.end)).toBe(
+        'Grant up to Rs 15,000.',
+      );
+    });
+
     it('rejects an empty upload', async () => {
       await expect(
         extractDocument({
@@ -294,6 +318,15 @@ describe('extractDocument', () => {
 
       expect(extracted.text).toBe(text);
       expect(extracted.pages).toEqual([]);
+    });
+
+    it('never keeps a NUL character, whatever the format (UX2)', async () => {
+      const extracted = await extractDocument({
+        sourceType: KbDocumentSourceType.PASTE,
+        text: 'योजना\u0000 grant\u0000 up to 15,000',
+      });
+
+      expect(extracted.text).toBe('योजना grant up to 15,000');
     });
 
     it('recognises short title-case lines as headings', async () => {

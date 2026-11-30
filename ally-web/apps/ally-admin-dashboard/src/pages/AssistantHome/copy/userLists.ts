@@ -8,8 +8,7 @@
 export const USER_LISTS = {
   // Chunk 8a (deck §29): the section is Tools; lists are some of its tools.
   title: "Tools",
-  subtitle:
-    "Everything your assistant can use: your pages, its memory, your team, and your own lists.",
+  subtitle: "Lists your assistant reads from and adds to.",
   help: "Each tool is something your assistant can use. Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.",
 
   tools: {

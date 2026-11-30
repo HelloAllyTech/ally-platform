@@ -2,6 +2,7 @@ import React from "react";
 
 import { CheckupSection } from "./Checkup";
 import { PersonalitySection } from "./Personality";
+import { YourAnswers } from "./YourAnswers";
 import { ChatbotBuild } from "../../Onboarding/create/ChatbotBuild";
 import { Parts } from "../ui/Parts";
 
@@ -20,6 +21,10 @@ export const BuildSection: React.FC<
   <>
     <Parts parts={["personality", "checkup"]} value={part} onChange={onPart} testId="build-parts" />
     <div id={`part-panel-${part}`} role="tabpanel" aria-labelledby={`part-tab-${part}`}>
+      {/* UX2 (§3): what was said at setup, kept and shown first. */}
+      {part === "personality" && (
+        <YourAnswers botId={props.bot.id} canEdit={props.canEdit} go={props.go} />
+      )}
       {!props.canEdit ? (
         part === "checkup" ? (
           <CheckupSection {...props} />

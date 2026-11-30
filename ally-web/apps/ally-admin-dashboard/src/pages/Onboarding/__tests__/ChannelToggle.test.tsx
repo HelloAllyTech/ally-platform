@@ -38,11 +38,11 @@ beforeEach(() => {
 });
 
 describe("channel toggle", () => {
-  it("is a labelled radio group with Bot page chosen first", () => {
+  it("is a labelled radio group with Chat page chosen first", () => {
     render(<DraftTestPane draftId="d1" view={view} />);
     const group = screen.getByRole("radiogroup", { name: C.label });
     const radios = within(group).getAllByRole("radio");
-    expect(radios.map(r => r.textContent)).toEqual(["Bot page", "WhatsApp", "Widget"]);
+    expect(radios.map(r => r.textContent)).toEqual(["Chat page", "WhatsApp", "Chat bubble"]);
     expect(radios[0].getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("draft-test-transcript").className).toContain("ally-dt__list--page");
     expect(screen.queryByTestId("draft-test-strip")).toBeNull();

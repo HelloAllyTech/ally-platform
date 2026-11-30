@@ -1,3 +1,8 @@
+import {
+  asksWhatItKnows,
+  knowsSummary,
+  refusalFor,
+} from '../service/change-intent';
 import { LimitsService } from 'src/billing/service/limits.service';
 import {
   ConflictException,
@@ -53,9 +58,11 @@ export interface Proposal {
   refused: boolean;
   message: string;
   changes: ProposedChange[];
+  /** UX2 (§5): a question about what it knows was answered; nothing to change. */
+  answered?: 'knows';
+  /** UX2 (§5): a statement of fact the owner can add to What it knows. */
+  fact?: string;
 }
-
-const REFUSAL = new SafetyLockedError('change by chat').message;
 
 /** A request that is about the suggested questions (the chips under the chat). */
 const ABOUT_QUESTIONS = /\b(suggest\w*|questions?|starters?|chips?|faqs?)\b/i;
@@ -100,6 +107,16 @@ export class ChangeService {
       chatbotId,
       ChatbotMemberRole.EDITOR,
     );
+    // UX2 (§5): a question about what it knows gets an answer, never a change, and no model.
+    if (asksWhatItKnows(request)) {
+      const draft = await this.drafts.findByChatbot(chatbotId);
+      return {
+        refused: false,
+        answered: 'knows',
+        message: knowsSummary(draft?.learned?.facts ?? []),
+        changes: [],
+      };
+    }
     // CR1: change by chat is an owner-side run on the creator's plan.
     await this.limits?.assertOwnerRun(
       chatbot.createdBy,
@@ -128,7 +145,9 @@ export class ChangeService {
       safety_rules: packFor(chatbot.safetyPack)?.rules ?? [],
       ...(prompts ? { prompts } : {}),
     });
-    if (out.refused) return { refused: true, message: REFUSAL, changes: [] };
+    // UX2 (§5): a refusal names the rule it protects and what can still change.
+    if (out.refused)
+      return { refused: true, message: refusalFor(request), changes: [] };
     return {
       refused: false,
       message: out.reply,

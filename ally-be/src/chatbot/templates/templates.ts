@@ -57,6 +57,11 @@ export interface SetupQuestion {
   choices?: string[];
   hint?: string;
   fills: SetupFill[];
+  /**
+   * UX2 (§3, P5): the list this answer can be turned into entries of ("Tue Thu Sat mornings at
+   * the desk" → Volunteer shifts), offered under Your answers with a one-click confirm.
+   */
+  rows?: string;
 }
 
 /**
@@ -520,6 +525,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       },
       fact('shifts', 'Do you have volunteer shifts coming up?', {
         hint: 'You can add their times in Tools with Repeat weekly.',
+        rows: 'volunteer_shifts',
       }),
     ],
     checkups: [
@@ -911,6 +917,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
     setup: [
       fact('doctors', 'Which doctors take appointments?', {
         hint: 'Add their times in Tools with Repeat weekly.',
+        rows: 'slots',
       }),
       {
         key: 'services',
@@ -1040,6 +1047,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       },
       fact('who', 'Who do clients book with?', {
         hint: 'Add their times in Tools with Repeat weekly.',
+        rows: 'slots',
       }),
       fact('hours', 'When are you open?'),
     ],
@@ -1142,7 +1150,10 @@ export const TEMPLATES: UseCaseTemplate[] = [
       fact(
         'tables',
         'How many tables do you take bookings for, and how many seats?',
-        { hint: 'Add their times in Tools with Repeat weekly.' },
+        {
+          hint: 'Add their times in Tools with Repeat weekly.',
+          rows: 'tables',
+        },
       ),
     ],
     checkups: [
@@ -1573,6 +1584,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
     setup: [
       fact('classes', 'Which classes do you run?', {
         hint: 'Add their times in Tools with Repeat weekly.',
+        rows: 'classes',
       }),
       {
         key: 'plans',

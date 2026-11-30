@@ -144,26 +144,51 @@ describe("Locked quick replies", () => {
 });
 
 describe("Knowledge review", () => {
-  it("lists held sources with what was found, and approves one", async () => {
+  it("lists held sources with what was found in its words, and uses one (UX2, P15)", async () => {
+    h.review = [
+      {
+        id: "d1",
+        title: "Volunteer page",
+        status: "held",
+        findings: [{ kind: "phone", sample: "98******23", count: 2 }],
+        examples: [
+          {
+            kind: "phone",
+            value: "98000 11223",
+            context: "Desk volunteer Meera: call 98000 11223 (10 am to 2 pm) to sign up.",
+          },
+        ],
+      },
+    ];
+    h.approve.mockReturnValue({ unwrap: () => Promise.resolve() });
+    render(<KnowledgeTools bot={{ id: "b1" } as never} canEdit canManage />);
+    expect(screen.getByText("Volunteer page")).toBeTruthy();
+    const finding = screen.getByTestId("review-finding");
+    expect(finding.textContent).toContain("We found a phone number: 98000 11223");
+    expect(finding.textContent).toContain("call 98000 11223 (10 am to 2 pm)");
+    expect(finding.textContent).toContain("1 more like this in the same file.");
+    fireEvent.click(screen.getByRole("button", { name: "It's fine, use it" }));
+    await waitFor(() => expect(h.approve).toHaveBeenCalledWith({ id: "b1", documentId: "d1" }));
+  });
+
+  it("an older server's masked sample still reads plainly", () => {
     h.review = [
       {
         id: "d1",
         title: "Staff.pdf",
         status: "held",
-        findings: [{ kind: "email", sample: "a***z", count: 2 }],
+        findings: [{ kind: "email", sample: "a***z", count: 1 }],
       },
     ];
-    h.approve.mockReturnValue({ unwrap: () => Promise.resolve() });
     render(<KnowledgeTools bot={{ id: "b1" } as never} canEdit canManage />);
-    expect(screen.getByText("Staff.pdf")).toBeTruthy();
-    expect(screen.getByText(/email \(2\) a\*\*\*z/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(h.approve).toHaveBeenCalledWith({ id: "b1", documentId: "d1" }));
+    expect(screen.getByTestId("review-finding").textContent).toBe(
+      "We found an email address: a***z",
+    );
   });
 
   it("only an author can approve", () => {
     h.review = [{ id: "d1", title: "Staff.pdf", status: "held", findings: [] }];
     render(<KnowledgeTools bot={{ id: "b1" } as never} canEdit canManage={false} />);
-    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "It's fine, use it" })).toBeDisabled();
   });
 });

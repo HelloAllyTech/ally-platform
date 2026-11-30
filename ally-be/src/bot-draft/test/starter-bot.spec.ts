@@ -71,7 +71,7 @@ describe('starterOps', () => {
     const questions = ops.find((op) => op.path === '/suggestedQuestions')
       ?.value as string[];
     expect(questions).toEqual([
-      'What do you offer, and what does it cost?',
+      'What do you offer, and how do I get it?',
       'What are your opening hours?',
     ]);
   });

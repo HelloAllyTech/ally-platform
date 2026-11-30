@@ -2,9 +2,12 @@
  * The builder's home (stage 2): the assistants to open, and a Create button in the header. All new wording. // COPY: needs approval
  */
 export const BUILDER_HOME = {
-  title: "Your Ally Assistants",
+  // UX2 (§1): one word everywhere, "Assistants".
+  title: "Assistants",
   create: {
-    button: "Create new assistant",
+    button: "New assistant",
+    /** On a phone: plainly not the main action, and says where it works. */
+    buttonNarrow: "New assistant · on a computer",
     openLink: "Back to your assistants",
   },
   tabs: {
@@ -14,9 +17,10 @@ export const BUILDER_HOME = {
     archived: "Archived",
   },
   open: {
-    emptyTitle: "No Ally Assistants here 😮",
-    emptyMember: "You haven't been added to an assistant yet. Ask its author to add you.",
-    emptyCreate: "Create your first Ally assistant and change the world 🚀",
+    emptyTitle: "You don't have any assistants yet.",
+    emptyMember: "Ask your Ally contact to let you make assistants.",
+    emptyCreate: "An assistant answers people's questions from your own documents and website.",
+    emptyAction: "Make your first assistant",
     loadFailed: "Could not load your assistants.",
   },
   archivedLoadFailed: "Could not load the archived assistants.",
@@ -24,8 +28,8 @@ export const BUILDER_HOME = {
   unfinished: "Unfinished",
   waiting: "{count} waiting for a person",
   narrow: {
-    title: "Open this on a laptop to create an assistant",
-    body: "Creating an assistant needs a wider screen. Open Ally on a laptop or desktop to create one, then manage it from any device.",
+    title: "Making an assistant needs a computer",
+    body: "Open Ally on a laptop or desktop to make one. Everything else works here, on your phone.",
   },
 } as const;
 

@@ -12,7 +12,7 @@ export const CHANNELS_COPY = {
     lookNote: "Your page shows your name, your logo, one colour and this welcome line.",
   },
   address: {
-    note: "Ally gives every assistant its own short address. It can't be changed, and old links still open it.",
+    note: "This is your assistant's own address. It stays the same, so links you've shared keep working.",
   },
   limits: {
     perVisitorDay: "Messages per person per day",
@@ -22,7 +22,8 @@ export const CHANNELS_COPY = {
   sites: {
     title: "Sites it has loaded on",
     hint: "The chat bubble can go on any website. These are the sites it has appeared on. People still need to sign in to chat.",
-    empty: "The bubble hasn't appeared on any website yet.",
+    empty:
+      "The bubble hasn't appeared on any website yet. Add it to your website under On your website, and it shows here once it loads.",
     loadFailed: "Couldn't load the list of sites.",
     lastSeen: "Last seen {date}",
     loads: "About {n} loads",

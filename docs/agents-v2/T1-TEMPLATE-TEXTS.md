@@ -24,7 +24,7 @@
 | Card button | "Use this template" |
 | What a card lists | "Sets up: {lists}" · "Safety: {pack}" · "Asks you {n} questions" |
 | Setup questions title | "A few questions to make it yours" |
-| Under each question | "Skip for now" · "We'll add examples you can replace later." |
+| Under each question | "Skip for now" · "Leave it blank and we'll put in a sample you replace before turning it on." |
 | Tools, third choice | **Add from a template** · "Add a whole use case: lists, what your assistant may do, and checkup questions." |
 | Tools, before installing | "This adds to your assistant. Nothing you already have is changed." |
 | Result, added | "Added: {lists}." |
@@ -34,7 +34,7 @@
 | Result, pack raised | "Safety is now {pack}. You can see what that means in Safety." |
 | Result, checkup | "{n} checkup questions added. **Run the checkup**" |
 | Overview and How it works | "Set up from: {template}" |
-| Overview, while examples remain | "{n} example entries are still in {list}. **Replace the examples**" |
+| Overview, while examples remain | "Samples to replace in {list}: {n}. **Replace the examples**" |
 | An example entry in a list | "Example" (pill) |
 | Before publishing, while examples remain | "Some lists still have example entries. Your assistant may share them as if they were yours. **Replace them** or **Publish anyway**" |
 | Installing never publishes | (no text; the assistant stays a draft or as it was) |

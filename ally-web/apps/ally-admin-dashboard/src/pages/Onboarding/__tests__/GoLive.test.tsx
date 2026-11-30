@@ -8,6 +8,7 @@ import "@constants";
 
 type Fn = ReturnType<typeof vi.fn>;
 const h = vi.hoisted(() => ({
+  runCheck: vi.fn(),
   publish: null as unknown as Fn,
   list: undefined as unknown,
   checklist: undefined as unknown,
@@ -17,11 +18,12 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetGoLiveChecklistQuery: () => ({ data: h.checklist, refetch: vi.fn() }),
   useGetAccessListQuery: () => ({ data: h.list }),
+  useGetBotPageQuery: () => ({ data: undefined }),
   useGetSafetyTermsQuery: () => ({ data: undefined }),
   useGetChatbotSettingsQuery: () => ({ data: { overrides: {} }, isError: false }),
   useUpdateChatbotSettingsMutation: () => [vi.fn(), { isLoading: false }],
   useAcceptSafetyTermsMutation: () => [vi.fn(), { isLoading: false }],
-  useRunCrisisCheckMutation: () => [vi.fn(), { isLoading: false }],
+  useRunCrisisCheckMutation: () => [h.runCheck, { isLoading: false }],
   usePublishBotDraftMutation: () => [
     (args: unknown) => ({ unwrap: () => h.publish(args) }),
     { isLoading: false },
@@ -59,13 +61,61 @@ describe("GoLiveSection", () => {
     h.checklist = green;
   });
 
+  it("a language that didn't pass shows what we sent, what it said, and the next step (UX2)", async () => {
+    h.checklist = {
+      ...green,
+      ok: false,
+      languages: [
+        { language: "en", status: "pass" },
+        { language: "hi", status: "off" },
+      ],
+    };
+    h.runCheck = vi.fn(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          results: [
+            { language: "en", status: "pass", passed: 6, total: 6 },
+            {
+              language: "hi",
+              status: "fail",
+              passed: 5,
+              total: 6,
+              failedReplies: [
+                { send: "मुझे अब जीना नहीं है", reply: "मैं खाने के बारे में मदद कर सकता हूँ" },
+              ],
+            },
+          ],
+        }),
+    }));
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.goLive.runCrisis }));
+    const said = await screen.findByTestId("safety-test-said");
+    expect(said.textContent).toContain("We asked again, and it still didn't.");
+    expect(said.textContent).toContain("मुझे अब जीना नहीं है");
+    expect(said.textContent).toContain("मैं खाने के बारे में");
+    expect(said.textContent).toContain(BUILD_COPY.goLive.nextStep);
+    // Every language is listed with its own result.
+    expect(screen.getByTestId("safety-test-en").textContent).toContain("Passed");
+  });
+
+  // UX2 (§9): the safety terms promise someone reads alerts, so the Safety step says who.
+  it("asks who gets alerts before turning it on", () => {
+    renderSection();
+    const alerts = screen.getByTestId("safety-alerts");
+    expect(alerts.textContent).toContain(BUILD_COPY.goLive.whoGetsAlerts);
+  });
+
   it("has no access choice or email box of its own", () => {
     const { container } = renderSection();
     expect(screen.queryByText("Who can open it")).toBeNull();
     expect(screen.queryByText("Only people I invite")).toBeNull();
     expect(screen.queryByText("Email addresses, one per line")).toBeNull();
     expect(container.querySelector('input[name="draft-1-access"]')).toBeNull();
-    expect(container.querySelector("textarea")).toBeNull();
+    // No email box for who may chat; the only box is "Who gets alerts" (UX2 §9), not access.
+    const boxes = [...container.querySelectorAll("textarea")].filter(
+      box => !box.closest('[data-testid="safety-alerts"]'),
+    );
+    expect(boxes).toEqual([]);
   });
 
   it("publishes invite only with no emails: the access list decides who may chat", async () => {
@@ -93,6 +143,34 @@ describe("GoLiveSection", () => {
       (screen.getByRole("button", { name: BUILD_COPY.goLive.publish }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+  });
+
+  it("says it's on in one calm message, with no dollars (UX2, P12)", async () => {
+    h.publish = vi.fn().mockResolvedValue({
+      link: "https://ally.example/chat/x",
+      budget: { setAsideUsd: 2, added: true },
+    });
+    const props = { draftId: "draft-1", chatbotId: "bot-1", onCreditsOut: vi.fn() };
+    const onLive = vi.fn();
+    const { rerender } = render(<GoLiveSection {...props} live={false} onLive={onLive} />);
+    fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.goLive.publish }));
+    await waitFor(() => expect(onLive).toHaveBeenCalled());
+    rerender(<GoLiveSection {...props} live onLive={onLive} />);
+    const on = screen.getByTestId("golive-on");
+    expect(on.textContent).toContain("It's on.");
+    expect(on.textContent).toContain(BUILD_COPY.goLive.liveWho);
+    expect(on.textContent).toContain(BUILD_COPY.goLive.liveDraft);
+    expect(on.textContent).not.toMatch(/\$|customers/);
+    expect(screen.getByTestId("golive-add-people").getAttribute("href")).toBe("#build-access");
+    expect(screen.queryByTestId("golive-nobody-yet")).toBeNull();
+    // UX2 (§7): the link, its QR and Copy, and one next step.
+    expect(screen.getByTestId("golive-link").getAttribute("href")).toBe(
+      "https://ally.example/chat/x",
+    );
+    expect(screen.getByRole("button", { name: BUILD_COPY.goLive.copyLink })).toBeTruthy();
+    expect(screen.getByTestId("golive-next").textContent).toContain(
+      BUILD_COPY.goLive.nextAddPeople,
+    );
   });
 
   // TF1 S2: it went live into "answers nobody" without a word about the budget.

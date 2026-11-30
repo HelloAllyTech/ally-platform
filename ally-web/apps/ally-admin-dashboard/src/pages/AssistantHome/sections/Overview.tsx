@@ -121,7 +121,7 @@ export const OverviewSection: React.FC<
         />
       </Group>
 
-      <HowItsDoing botId={bot.id} />
+      <HowItsDoing botId={bot.id} onShare={canEdit ? () => go("channels") : undefined} />
 
       {canEdit && home.knowledgeStaleNudge && home.knowledgeStaleDocumentId && (
         <StaleNudge

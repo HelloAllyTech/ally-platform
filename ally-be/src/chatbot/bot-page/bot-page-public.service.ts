@@ -6,7 +6,9 @@ import { withoutStopLine } from '../safety/chat-notice';
 export { withoutStopLine } from '../safety/chat-notice';
 import { ActionsService } from '../actions/actions.service';
 import { LANGUAGE_CHOICE } from '../actions/action-copy';
+import { CONSENT_BUTTONS } from '../privacy/memory-consent-copy';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
+import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import {
   ActionPartsService,
   type ReplyParts,
@@ -138,7 +140,7 @@ export interface PublicBotPage {
    * any code is asked for, and under a blocked reply: the builder's own numbers first when set,
    * then the helpline link.
    */
-  crisis: { numbers: string | null; helplineUrl: string };
+  crisis: { numbers: string | null; helplineUrl: string; compact: boolean };
   /**
    * The fixed notice that an AI and people at the organisation may read the chat (stage 4), shown
    * on the page's first screen on every channel. Never empty: the owner's wording only when it
@@ -288,6 +290,8 @@ export interface PublicFinal {
   blocked?: 'OUT_OF_CREDITS' | 'REMOVED_FROM_LIST';
   /** TF1 round 2 (Saathi B-2): the name this reply saved, for "Your name: … · Remove". */
   name?: string;
+  /** UX2 (§8): the memory consent question, as its own small card with two buttons. */
+  consent?: { messageId: string; text: string; yes: string; no: string };
 }
 
 /** The bot page's refusals, mapped onto the repo's `ErrorCode` contract (see error-code.enum.ts). */
@@ -459,13 +463,16 @@ export class BotPagePublicService {
         settings.limits.maxMessageChars,
         BOT_PAGE_BOUNDS.maxMessageChars,
       ),
-      language: settings.language,
+      language: pageLanguageOf(settings.language, available.chatbot),
       turnstileSiteKey:
         page.access === BotPageAccess.PUBLIC ? this.turnstile.siteKey : null,
       // The builder's own numbers only (R6): never the platform's defaults. Q4 G7: confirmed ones.
       crisis: {
         numbers: crisisHelplines(available.chatbot.settings) || null,
         helplineUrl: CRISIS_LINK,
+        // UX2 stop 2 (approved 28 Nov): a compact line for assistants without the Mental health
+        // pack; helplines keep the full block. Never hidden either way.
+        compact: !isHelplinePack(available.chatbot.safetyPack),
       },
       ...this.notices(available),
     };
@@ -1046,19 +1053,21 @@ export class BotPagePublicService {
       };
     }
 
-    // Stage 5 (D7): with memory on, the one consent question follows the agent's own reply (after the start notice).
-    const consentQuestion = await this.privacy?.consentQuestion({
-      chatbot,
-      contactId: contact.id,
-      decision,
-      text,
-    });
-    if (consentQuestion) {
-      decision = {
-        ...decision,
-        body: `${decision.body}\n\n${consentQuestion}`,
-      };
-    }
+    // Stage 5 (D7): with memory on, the one consent question follows the agent's own reply.
+    // UX2 (§8): on the page it is its own small card, never stuck onto an answer, and only once
+    // the person has written twice (their first question gets a plain answer).
+    const written = (
+      await this.conversations.recentHistory(conversation.id)
+    ).filter((m) => m.role === 'user').length;
+    const consentQuestion =
+      written >= 2
+        ? await this.privacy?.consentQuestion({
+            chatbot,
+            contactId: contact.id,
+            decision,
+            text,
+          })
+        : null;
 
     const outbound = await this.conversations.appendMessage(conversation.id, {
       channel: ConversationChannel.WEB,
@@ -1137,6 +1146,25 @@ export class BotPagePublicService {
       } satisfies AgentFallbackEvent);
     }
 
+    // UX2 (§8): the consent question as its own message, after the reply.
+    const consent = consentQuestion
+      ? {
+          messageId: (
+            await this.conversations.appendMessage(conversation.id, {
+              channel: ConversationChannel.WEB,
+              direction: WaMessageDirection.OUTBOUND,
+              role: ConversationMessageRole.ASSISTANT,
+              text: consentQuestion,
+              status: WaMessageStatus.SENT,
+              handledBy: WaHandledBy.TEMPLATE,
+              inReplyToId: inbound.id,
+            })
+          ).id,
+          text: consentQuestion,
+          ...CONSENT_BUTTONS[replyLanguageOf(text, decision.language)],
+        }
+      : null;
+
     const steps = doneSteps(decision);
     const confirmation = await this.confirmationFor(
       chatbot.id,
@@ -1190,6 +1218,7 @@ export class BotPagePublicService {
         ? { blocked: decision.blocked }
         : {}),
       ...(nameNotice ? { name: nameNotice.name } : {}),
+      ...(consent ? { consent } : {}),
     };
   }
 
@@ -1670,6 +1699,30 @@ function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
   if (at < 1) return '***';
   return `${email[0]}***${email.slice(at)}`;
+}
+
+/** UX2 stop 2: a helpline is an assistant on the Mental health safety pack. */
+export function isHelplinePack(pack: string | null | undefined): boolean {
+  return pack === SafetyPackId.MENTAL_HEALTH;
+}
+
+/**
+ * UX2 (§8): the page's words (sign-in, buttons) in the assistant's language. When the owner left
+ * it on "auto", a Hindi-first assistant, or one that doesn't speak English, uses Hindi; otherwise
+ * the visitor's browser still decides. An explicit choice always wins.
+ */
+export function pageLanguageOf<L extends string>(
+  language: L,
+  chatbot: Parameters<typeof speaksEnglishAndHindi>[0],
+): L | 'hi' {
+  if (language !== 'auto') return language;
+  const bases = enabledLanguagesOf(chatbot as never).map(
+    (l) => l.trim().toLowerCase().split('-')[0],
+  );
+  if (bases[0] === 'hi' || (bases.includes('hi') && !bases.includes('en'))) {
+    return 'hi';
+  }
+  return language;
 }
 
 /** BT1: whether to offer the language choice: English and Hindi (or Hinglish) both enabled. */

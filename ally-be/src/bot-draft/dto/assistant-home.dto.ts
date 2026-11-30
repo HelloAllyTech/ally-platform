@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsDefined,
   IsIn,
@@ -166,4 +167,14 @@ export class ChangePackDto {
   @IsString()
   @MaxLength(300)
   reason?: string;
+}
+
+/** UX2 (P5): the entries the owner confirmed, as the preview showed them. */
+export class AddAnswerRowsDto {
+  @ApiProperty({ type: [Object] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @IsObject({ each: true })
+  rows!: Record<string, unknown>[];
 }

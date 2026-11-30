@@ -177,6 +177,8 @@ export interface HomeDocument {
   id: string;
   title: string;
   status: string;
+  /** UX2: why it couldn't be read (absent from an older ally-be). */
+  statusMessage?: string | null;
   private: boolean;
   isGlobal: boolean;
   archived: boolean;

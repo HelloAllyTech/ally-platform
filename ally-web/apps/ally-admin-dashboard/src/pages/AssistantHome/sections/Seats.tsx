@@ -7,7 +7,7 @@ import { ButtonVariant } from "@components/types";
 
 import { LoadFailed } from "./AccessLists";
 import { PLAN } from "../../Plan/copy";
-import { Meter, SeatList } from "../../Plan/ui";
+import { Meter, placeCounts, SeatList } from "../../Plan/ui";
 import { ListError, ListRow, ListRows, ListSkeleton } from "../ui/List";
 
 /** A seat nobody holds that can still be given (not lapsed or cancelled). */
@@ -20,8 +20,12 @@ const ROLE_WORD: Record<string, string> = {
   owner: "Author",
   editor: "Editor",
   viewer: "Viewer",
-  invited: "Invited",
+  invited: "Can chat",
 };
+
+/** UX2: places are real only while they are checked (an older ally-be: while required). */
+export const placesOn = (view: Pick<AssistantSeatsView, "seatsRequired" | "seatsEnforced">) =>
+  view.seatsEnforced ?? view.seatsRequired;
 
 /** The seats block, drawn from the view (the tests draw it directly). */
 export const SeatsBlock: React.FC<{
@@ -31,7 +35,7 @@ export const SeatsBlock: React.FC<{
   error: string | null;
   onAssign: (seatId: string, email: string | null) => void;
 }> = ({ view, canManage, busy, error, onAssign }) => {
-  if (!view.seatsRequired) {
+  if (!placesOn(view)) {
     return (
       <p className="ally-small" data-testid="seats-not-required">
         {PLAN.seats.notRequired}
@@ -40,11 +44,14 @@ export const SeatsBlock: React.FC<{
   }
   const free = freeSeat(view.seats);
   const withoutSeat = view.people.filter(person => !person.hasSeat);
+  const { used, total } = placeCounts(view.seats);
   return (
     <div className="ally-home__list-block" data-testid="share-seats">
       <p className="ally-body" style={{ margin: 0 }} data-testid="seat-summary">
-        {view.seatSummary}
-        {view.unassigned > 0 ? ` · ${PLAN.seats.unassigned(view.unassigned)}` : ""}
+        {PLAN.seats.summary(used, total)}
+      </p>
+      <p className="ally-small" style={{ margin: 0 }}>
+        {PLAN.seats.hintCount(total)}
       </p>
       <SeatList
         seats={view.seats}
@@ -56,7 +63,7 @@ export const SeatsBlock: React.FC<{
             <ListRow
               key={person.email}
               title={person.email}
-              badge={<span className="ally-badge ally-badge--muted">{PLAN.seats.noSeatBadge}</span>}
+              badge={<span className="ally-badge ally-badge--warn">{PLAN.seats.noSeatBadge}</span>}
               meta={ROLE_WORD[person.role] ?? person.role}
               actions={
                 canManage && free ? (
@@ -69,14 +76,16 @@ export const SeatsBlock: React.FC<{
                   >
                     {PLAN.seats.giveSeat}
                   </Button>
-                ) : undefined
+                ) : (
+                  <span className="ally-small">{PLAN.seats.askForMore}</span>
+                )
               }
             />
           ))}
         </ListRows>
       )}
       <Meter label={PLAN.month.customers} bar={view.customers} />
-      {!canManage && <p className="ally-small">{PLAN.seats.ownerOnly}</p>}
+      <p className="ally-small">{canManage ? PLAN.seats.toAdd : PLAN.seats.ownerOnly}</p>
       <ListError error={error} />
     </div>
   );

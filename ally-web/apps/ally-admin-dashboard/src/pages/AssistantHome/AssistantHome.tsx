@@ -3,10 +3,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import {
+  useGetAssistantChecklistQuery,
   useGetAssistantCopilotThreadQuery,
   useGetAssistantHomeQuery,
   useGetBotPageQuery,
   useGetChatbotQuery,
+  useGetInboxCountsQuery,
 } from "@api";
 import { HomeCopilotPanel } from "@components/assistant-workspace";
 import { Button } from "@components/button";
@@ -40,7 +42,9 @@ import { KnowledgeSection } from "./sections/Knowledge";
 import { OverviewSection } from "./sections/Overview";
 import { SettingsSection } from "./sections/Settings";
 import { TryIt } from "./TryIt";
+import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
+import { CHECKLIST_TARGET, ChecklistRail, NextStepCard } from "./ui/ChecklistRail";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
@@ -96,11 +100,25 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   } = useGetChatbotQuery(botId, { skip: !botId });
   const home = useGetAssistantHomeQuery(botId, { skip: !botId });
   const { data: page } = useGetBotPageQuery(botId, { skip: !botId });
+  // UX2 (§2): the checklist, the home's spine; refreshed while something is being read.
+  const [checkPoll, setCheckPoll] = useState(0);
+  const { data: checklist } = useGetAssistantChecklistQuery(botId, {
+    skip: !botId || readOnly,
+    pollingInterval: checkPoll,
+  });
+  useEffect(() => {
+    setCheckPoll(checklist?.items.some(i => i.state === "busy") ? 6000 : 0);
+  }, [checklist]);
   // Book plan P6: with the saved copilot on, "Change your assistant" becomes the copilot and the
   // one History. The thread read needs the build capability, so anyone else keeps the old panel.
   const copilotThread = useGetAssistantCopilotThreadQuery(botId, { skip: !botId || readOnly });
   const copilotOn = Boolean(copilotThread.data?.enabled);
   const { restore, restoring } = useRestoreAssistant();
+  // UX2 (§6): the Inbox tab shows unread chats and a live dot while someone is chatting.
+  const { data: inboxCounts } = useGetInboxCountsQuery(
+    { chatbotId: botId },
+    { skip: !botId || readOnly, pollingInterval: 30000 },
+  );
 
   const fromUrl = sectionFromUrl(params);
   // A Responder-only member sees Conversations and nothing else: any other link lands there.
@@ -203,9 +221,24 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const archived = Boolean(bot.archivedAt);
   const canEdit = !readOnly && !archived && access.build && home.data.canEdit;
   const canManage = !readOnly && !archived && access.manage;
+  const brand = (
+    page?.settings as { brand?: { accent?: string; accentContrast?: string } } | undefined
+  )?.brand;
+  const orgColour = brand?.accentContrast ?? brand?.accent ?? null;
+  const greeting = (home.data.fields as Record<string, { value?: unknown }>).introduction?.value as
+    | string
+    | undefined;
   const tryIt = (question?: string) => {
     setTryQuestion(question);
     setPanel("try");
+  };
+  const openItem = (id: keyof typeof CHECKLIST_TARGET) => {
+    const target = CHECKLIST_TARGET[id];
+    if (target === "try") {
+      if (!readOnly) tryIt();
+      return;
+    }
+    go(target.section, target.part);
   };
   // The knowledge book's passage actions open the saved copilot with the passage attached.
   const askCopilot: AskCopilot | undefined =
@@ -329,7 +362,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               data-section={section}
               data-part={part ?? undefined}
             >
-              <header className="ally-home__top">
+              <header
+                className="ally-home__top ally-home__top--face"
+                style={
+                  {
+                    "--ally-org": orgColour ?? "var(--ally-accent)",
+                  } as React.CSSProperties
+                }
+              >
                 <nav className="ally-home__crumb ally-small" aria-label="Breadcrumb">
                   <Link
                     to={archived ? `${ROUTES.WHATSAPP_BOT}?archived=1` : ROUTES.WHATSAPP_BOT}
@@ -341,7 +381,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   <span aria-current="page">{bot.name}</span>
                 </nav>
                 <div className="ally-home__title-row">
-                  <h1 className="ally-home__title">{bot.name}</h1>
+                  {/* UX2 (§7): the assistant's face: its initial in the organisation's colour,
+                      its name and its greeting. */}
+                  <div className="ally-home__identity">
+                    <AssistantAvatar name={bot.name} colour={orgColour} />
+                    <div className="ally-home__identity-text">
+                      <h1 className="ally-home__title">{bot.name}</h1>
+                      <AssistantGreeting text={greeting} />
+                    </div>
+                  </div>
                   {!readOnly && <AssistantSwitcher bot={bot} section={section} phone={phone} />}
                   <StatusPill bot={bot} />
                   <span className="ally-small ally-home__saving" aria-live="polite">
@@ -447,37 +495,71 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               </header>
 
               <div className={`ally-home__body${panel ? " ally-home__body--panel" : ""}`}>
-                <nav
-                  className="ally-home__nav"
-                  aria-label={bot.name}
-                  hidden={shown.length < 2}
-                  data-testid="home-nav"
-                >
-                  <ul>
-                    {shown.map(id => (
-                      <li key={id}>
-                        <button
-                          type="button"
-                          className="ally-home__nav-item"
-                          aria-current={id === section ? "page" : undefined}
-                          onClick={() => go(id)}
-                        >
-                          {STRUCTURE.sections[id]}
-                          {id === "knowledge" && bot.stats.openUnanswered > 0 && (
-                            <span className="ally-home__count">{bot.stats.openUnanswered}</span>
-                          )}
-                          {id === "conversations" && (bot.waitingForPerson ?? 0) > 0 && (
-                            <span className="ally-home__count" data-testid="waiting-count">
-                              {bot.waitingForPerson}
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
+                <div className="ally-home__left">
+                  {checklist && !archived && !access.responderOnly && (
+                    <ChecklistRail checklist={checklist} onOpen={openItem} compact={phone} />
+                  )}
+                  <nav
+                    className="ally-home__nav"
+                    aria-label={bot.name}
+                    hidden={shown.length < 2}
+                    data-testid="home-nav"
+                  >
+                    <ul>
+                      {shown.map(id => (
+                        <li key={id}>
+                          <button
+                            type="button"
+                            className="ally-home__nav-item"
+                            aria-current={id === section ? "page" : undefined}
+                            onClick={() => go(id)}
+                          >
+                            {STRUCTURE.sections[id]}
+                            {id === "knowledge" && bot.stats.openUnanswered > 0 && (
+                              <span className="ally-home__count">{bot.stats.openUnanswered}</span>
+                            )}
+                            {id === "conversations" && (bot.waitingForPerson ?? 0) > 0 && (
+                              <span className="ally-home__count" data-testid="waiting-count">
+                                {bot.waitingForPerson}
+                              </span>
+                            )}
+                            {id === "conversations" &&
+                              !(bot.waitingForPerson ?? 0) &&
+                              (inboxCounts?.unread ?? 0) > 0 && (
+                                <span
+                                  className="ally-home__count ally-home__count--quiet"
+                                  data-testid="unread-count"
+                                  aria-label={fill(STRUCTURE.inboxTab.unread, {
+                                    n: inboxCounts?.unread ?? 0,
+                                  })}
+                                >
+                                  {inboxCounts?.unread}
+                                </span>
+                              )}
+                            {id === "conversations" && (inboxCounts?.people?.live ?? 0) > 0 && (
+                              <span
+                                className="ally-home__live"
+                                data-testid="live-dot"
+                                role="img"
+                                aria-label={fill(STRUCTURE.inboxTab.live, {
+                                  n: inboxCounts?.people?.live ?? 0,
+                                })}
+                                title={fill(STRUCTURE.inboxTab.live, {
+                                  n: inboxCounts?.people?.live ?? 0,
+                                })}
+                              />
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
+                </div>
 
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
+                  {section === "overview" && checklist && canEdit && (
+                    <NextStepCard checklist={checklist} onOpen={openItem} />
+                  )}
                   {render(section)}
                 </main>
 

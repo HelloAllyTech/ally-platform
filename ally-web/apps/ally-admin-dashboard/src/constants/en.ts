@@ -138,6 +138,8 @@ export const en = {
       title: "Go to a page",
       placeholder: "Go to a page…",
       empty: "No page matches that.",
+      // UX2 (§1): offered beside Assistants, for the people who can make one.
+      newAssistant: "New assistant",
       recent: "Recent",
       allPages: "Pages",
       hint: "↑↓ to move, Enter to open, Esc to close",
@@ -197,6 +199,7 @@ export const en = {
     faviconWrongType: "Favicon must be a PNG, ICO, WebP or JPG file",
     faviconTooLarge: "Favicon must be 512 KB or smaller",
     faviconSaved: "Favicon updated",
+    logoSaved: "Logo updated",
     uploadFailed: "Upload failed. Try again.",
     welcomeLine: "Welcome line",
     welcomeLineHint: "One line under the logo on the login page and the talker page.",
@@ -451,6 +454,11 @@ export const en = {
     verify: "Verify",
     helloAllyUrl: "helloally.ai",
     failedToGenerateOTP: "Failed to generate OTP. Please try again.",
+    // UX2 (§1): an unknown email is told what to do; there's no self sign-up.
+    noAccount: "We don't have an account for this email. Ask your Ally contact to add you.",
+    /** UX2 (§9): instead of "This account does not have the required role". */
+    noAdminAccess:
+      "This email can't sign in here. If you should have access, ask your Ally contact.",
     failedToVerifyOTP: "Failed to verify OTP. Please try again.",
     invalidEmailError: "Please enter a valid email address",
     profileSettings: "Profile settings",
@@ -1835,7 +1843,7 @@ export const en = {
       loading: "Loading…",
       tabsLabel: "Account sections",
       planAndCredits: "Plan and credits",
-      seatsAndPlan: "Seats and plan",
+      seatsAndPlan: "Plan and usage",
       changeLog: "Change log",
       signedInAs: "Signed in as",
       /** The Change log tab: the public change log, narrowed to Ally Assistants. */
@@ -2294,8 +2302,7 @@ export const en = {
       groupAdvanced: "Advanced",
       advancedHint: "Rarely needed. Ask Ally before changing these.",
       enabledLabel: "Answer messages",
-      enabledHelp:
-        "Turn off to stop this assistant replying. Unpublishing it from Overview does the same.",
+      enabledHelp: "Turn off to stop this assistant replying. Pausing it from Home does the same.",
       showTypingLabel: "Show typing on WhatsApp",
       showTypingHelp:
         "Shows the typing dots while the assistant works on a reply. WhatsApp also marks the person's message as read (blue ticks). Only Ally admins can change this.",

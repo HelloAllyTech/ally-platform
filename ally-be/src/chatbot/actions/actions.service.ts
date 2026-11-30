@@ -23,6 +23,7 @@ import { headlineFor } from '../agent-tools/entry-words';
 import {
   CALLBACK_CANCELLED_LINE,
   DONE_LINE,
+  SIGNED_UP_LINE,
   NEXT_STEP,
   TAP_REPLY,
   fillCopy,
@@ -230,9 +231,12 @@ export class ActionsService {
             'callback'
             ? CALLBACK_CANCELLED_LINE[language]
             : [
-                fillCopy(DONE_LINE[language][headline], {
-                  what: whatOf(shown),
-                }),
+                fillCopy(
+                  headline === 'registered' && !hasWhen(shown)
+                    ? SIGNED_UP_LINE[language]
+                    : DONE_LINE[language][headline],
+                  { what: whatOf(shown) },
+                ),
                 NEXT_STEP[language][headline],
               ]
                 .filter(Boolean)
@@ -302,6 +306,11 @@ export function plainReason(message: string | null | undefined): string | null {
 }
 
 /** "Sun 29 Nov 2026, 11:00, Bandra West station": the card's when and where, else its title. */
+/** Whether the card says when (a shift, an event), so "registered for {when}" makes sense. */
+function hasWhen(card: { details: { label: string }[] }): boolean {
+  return card.details.some((d) => d.label === 'When');
+}
+
 function whatOf(card: {
   title: string;
   details: { label: string; value: string }[];

@@ -94,10 +94,16 @@ export const LikelyQuestions: React.FC<{
       {state === "done" && results.length > 0 && (
         <>
           <p className="ally-small" role="status">
-            {fill(T_LIKELY.summary, {
-              n: results.filter(r => r.verdict === "ok").length,
-              total: results.length,
-            })}
+            {fill(
+              results.filter(r => r.verdict === "ok").length === 1
+                ? T_LIKELY.summaryOne
+                : T_LIKELY.summary,
+              {
+                n: results.filter(r => r.verdict === "ok").length,
+                total: results.length,
+                checks: results.filter(r => r.verdict !== "ok").length,
+              },
+            )}
           </p>
           <ul className="ally-dt__likely-list">
             {results.map((row, n) => {

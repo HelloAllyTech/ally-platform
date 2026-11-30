@@ -14,7 +14,8 @@ export const HOW = {
   warning:
     "Saved. Your assistant still follows its safety and base rules first, so text that tries to override them has no effect.",
   unavailable: "We couldn't load this. Try again in a moment.",
-  none: "Nothing here yet.",
+  // UX2 (§7): an empty part says what goes there.
+  none: "Nothing here yet. What you add in Edit shows up here.",
   layers: {
     base: {
       title: "Ally's base rules",

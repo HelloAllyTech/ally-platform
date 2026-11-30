@@ -7,7 +7,12 @@ export class AddDialogueLengthToScenarioStates1700000000000 implements Migration
   // v1.139.2 release failed here with "cannot extract elements from a
   // scalar"), and an empty array makes jsonb_agg return NULL, which
   // jsonb_set would write over the whole `metadata` column.
+  //
+  // Its timestamp sorts it before the migration that creates `scenarios`, so on an empty database
+  // there is nothing to update yet (UX2: a fresh database must build from migrations). Skipping
+  // is safe: `scenarios` is created later with no rows.
   public async up(queryRunner: QueryRunner): Promise<void> {
+    if (!(await queryRunner.hasTable('scenarios'))) return;
     await queryRunner.query(`
       UPDATE scenarios
       SET
@@ -30,6 +35,7 @@ export class AddDialogueLengthToScenarioStates1700000000000 implements Migration
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    if (!(await queryRunner.hasTable('scenarios'))) return;
     await queryRunner.query(`
       UPDATE scenarios
       SET

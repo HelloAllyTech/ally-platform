@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import {
   useAddAccessEntriesMutation,
   useGetAccessListQuery,
+  useGetAssistantSeatsQuery,
+  useGetBotPageQuery,
   useRemoveAccessEntryMutation,
   useUpdateChatbotMutation,
 } from "@api";
@@ -13,10 +15,14 @@ import { ButtonVariant } from "@components/types";
 import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";
+import { PLAN } from "../../Plan/copy";
+import { placeCounts } from "../../Plan/ui";
+import { copyToClipboard } from "../../WhatsAppBot/shared";
 import { TF1_COPY } from "../copy/tf1";
 import { Group } from "../fields";
 import { InlineConfirm } from "../ui/List";
 import { useHomeField } from "../useHomeField";
+import { placesOn } from "./Seats";
 
 import type { SectionProps } from "./props";
 
@@ -29,8 +35,15 @@ export const normalisePhone = (raw: string): string | null => {
   return digits.length >= 7 && digits.length <= 15 ? `+${digits}` : null;
 };
 
-/** Splits pasted text (lines, commas, semicolons) into entries; the first bad one is returned. */
-export const parseEntries = (text: string): { entries: AccessEntryInput[]; bad: string | null } => {
+/**
+ * Splits pasted text (lines, commas, semicolons) into entries; the first bad one is returned.
+ * UX2: `emailsOnly` (the invite box, for now) refuses a phone number as `phone`, since the chat
+ * page signs people in by email only; WA-C §4 brings phone invites back with WhatsApp sign-in.
+ */
+export const parseEntries = (
+  text: string,
+  options: { emailsOnly?: boolean } = {},
+): { entries: AccessEntryInput[]; bad: string | null; phone?: boolean } => {
   const parts = text
     .split(/[\n,;]+/)
     .map(p => p.trim())
@@ -43,6 +56,7 @@ export const parseEntries = (text: string): { entries: AccessEntryInput[]; bad: 
     }
     const phone = normalisePhone(part);
     if (!phone) return { entries, bad: part };
+    if (options.emailsOnly) return { entries, bad: part, phone: true };
     entries.push({ kind: "phone", value: phone });
   }
   return { entries, bad: null };
@@ -54,6 +68,14 @@ export const parseEntries = (text: string): { entries: AccessEntryInput[]; bad: 
  */
 export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const { data, isError } = useGetAccessListQuery(bot.id);
+  // UX2 (P16): places, counted where they get used; only while they're checked.
+  const { data: seats } = useGetAssistantSeatsQuery(bot.id);
+  const places = seats && Array.isArray(seats.seats) && placesOn(seats) ? seats : null;
+  const counts = places ? placeCounts(places.seats) : null;
+  const seated = new Set(places?.people.filter(p => p.hasSeat).map(p => p.email) ?? []);
+  const { data: page } = useGetBotPageQuery(bot.id);
+  const link = page?.saved ? page.link : null;
+  const [copied, setCopied] = useState(false);
   const [add, { isLoading: adding }] = useAddAccessEntriesMutation();
   const [remove] = useRemoveAccessEntryMutation();
   const [update] = useUpdateChatbotMutation();
@@ -71,7 +93,8 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const { entries, bad } = parseEntries(text);
+    const { entries, bad, phone } = parseEntries(text, { emailsOnly: true });
+    if (phone) return setMessage({ ok: false, text: C.add.phone });
     if (bad) return setMessage({ ok: false, text: C.add.invalid(bad) });
     if (entries.length === 0) return setMessage({ ok: false, text: C.add.nothing });
     try {
@@ -116,9 +139,16 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
 
       {canEdit && (
         <form onSubmit={submit} noValidate>
-          <label className="ally-field__label" htmlFor={`access-add-${bot.id}`}>
-            {C.add.label}
-          </label>
+          <div className="ally-access__add-head">
+            <label className="ally-field__label" htmlFor={`access-add-${bot.id}`}>
+              {C.add.label}
+            </label>
+            {counts && (
+              <span className="ally-small" data-testid="access-places">
+                {PLAN.seats.summary(counts.used, counts.total)}
+              </span>
+            )}
+          </div>
           <textarea
             id={`access-add-${bot.id}`}
             className="ally-input"
@@ -128,10 +158,43 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             onChange={e => setText(e.target.value)}
           />
           <p className="ally-field__hint">{C.add.hint}</p>
+          {counts && counts.total - counts.used === 1 && (
+            <p className="ally-field__hint" data-testid="access-last-place">
+              {PLAN.seats.lastPlace}
+            </p>
+          )}
+          {counts && counts.total > 0 && counts.used >= counts.total && (
+            <p className="ally-field__hint" data-testid="access-no-place">
+              {PLAN.seats.full}
+            </p>
+          )}
           <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={adding}>
             {C.add.action}
           </Button>
         </form>
+      )}
+      {link && (
+        <div className="ally-btn-row" data-testid="access-share">
+          <Button
+            variant={ButtonVariant.SECONDARY}
+            type="button"
+            onClick={() => {
+              void copyToClipboard(link);
+              setCopied(true);
+            }}
+          >
+            {copied ? C.share.copied : C.share.copy}
+          </Button>
+          <a
+            className="ally-link"
+            href={`https://wa.me/?text=${encodeURIComponent(C.share.message(bot.name, link))}`}
+            target="_blank"
+            rel="noreferrer"
+            data-testid="access-share-whatsapp"
+          >
+            {C.share.whatsapp}
+          </a>
+        </div>
       )}
       {message && (
         <p
@@ -174,12 +237,19 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                 <td>{entry.label ? `${entry.label} (${entry.value})` : entry.value}</td>
                 <td>{C.list.kinds[entry.kind] ?? entry.kind}</td>
                 <td>
-                  {/* Phone and email entries only: users and organisations have nothing to prove. */}
-                  {entry.everMatched === undefined
-                    ? "—"
-                    : entry.everMatched
-                      ? C.list.matched
-                      : C.list.never}
+                  {/* Phone and email entries only: users and organisations have nothing to prove.
+                      UX2: never silently seatless; an email without a place says so. */}
+                  {places && entry.kind === "email" && !seated.has(entry.value) ? (
+                    <span data-testid="access-no-seat">
+                      {PLAN.seats.noSeatBadge} · {PLAN.seats.askForMore}
+                    </span>
+                  ) : entry.everMatched === undefined ? (
+                    "—"
+                  ) : entry.everMatched ? (
+                    C.list.matched
+                  ) : (
+                    C.list.never
+                  )}
                 </td>
                 <td>
                   {canEdit &&
@@ -207,6 +277,9 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
           </tbody>
         </table>
       )}
+      <p className="ally-small" data-testid="access-team-pointer">
+        {C.teamPointer}
+      </p>
     </Group>
   );
 };
@@ -258,24 +331,27 @@ const AccessChoices: React.FC<{
           <span className="ally-field__hint">{C.mode.listedHint}</span>
         </span>
       </label>
-      <label
-        className={`ally-home__choice${pageAccess === "public" ? " is-on" : ""}`}
-        data-testid="access-public"
-      >
-        <Input
-          className="!h-4 !w-4"
-          type="radio"
-          name={`access-mode-${botId}`}
-          checked={pageAccess === "public"}
-          disabled
-          readOnly
-          aria-label={TF1_COPY.access.publicChoiceLabel}
-        />
-        <span>
-          <span className="ally-home__strong">{TF1_COPY.access.publicChoice}</span>
-          <span className="ally-field__hint">{TF1_COPY.access.publicChoiceHint}</span>
-        </span>
-      </label>
+      {/* UX2: Public is hidden until it exists; a page that is public already still shows it. */}
+      {pageAccess === "public" && (
+        <label
+          className={`ally-home__choice${pageAccess === "public" ? " is-on" : ""}`}
+          data-testid="access-public"
+        >
+          <Input
+            className="!h-4 !w-4"
+            type="radio"
+            name={`access-mode-${botId}`}
+            checked={pageAccess === "public"}
+            disabled
+            readOnly
+            aria-label={TF1_COPY.access.publicChoiceLabel}
+          />
+          <span>
+            <span className="ally-home__strong">{TF1_COPY.access.publicChoice}</span>
+            <span className="ally-field__hint">{TF1_COPY.access.publicChoiceHint}</span>
+          </span>
+        </label>
+      )}
     </fieldset>
     {/* TF1 B2: who can chat now, in one plain line, from the page's own access. */}
     <p className="ally-field__hint" data-testid="who-can-chat-line">

@@ -6,6 +6,13 @@
  */
 export const AUTO_NAME_PREFIX = 'Your new Ally Chatbot';
 
+/**
+ * UX2: what a new assistant is called until it is named. Every draft of every owner had the same
+ * dated name, and it showed in Try it's replies; "Untitled assistant" says plainly that a name is
+ * still to come. Older drafts keep their auto names, which still count as defaults.
+ */
+export const UNTITLED_NAME = 'Untitled assistant';
+
 /** DDMMYY, on the server's UTC calendar (the API has no timezone for the builder). */
 export const autoNameDay = (now: Date): string => {
   const dd = String(now.getUTCDate()).padStart(2, '0');

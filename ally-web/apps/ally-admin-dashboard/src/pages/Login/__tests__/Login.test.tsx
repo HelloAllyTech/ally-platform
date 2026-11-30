@@ -229,6 +229,10 @@ vi.mock("@constants", () => ({
       failedToGenerateOTP: "Failed to generate OTP. Please try again.",
       failedToVerifyOTP: "Failed to verify OTP. Please try again.",
       invalidEmailError: "Please enter a valid email address",
+      // UX2: plain words for a refused sign-in.
+      noAccount: "We don't have an account for this email. Ask your Ally contact to add you.",
+      noAdminAccess:
+        "This email can't sign in here. If you should have access, ask your Ally contact.",
     },
   },
 }));
@@ -802,7 +806,10 @@ describe("Login", () => {
         ] as any);
         renderAt("/login");
         expect(screen.queryByTestId("assistants-login-no-account")).toBeNull();
-        expect(toast.error).toHaveBeenCalledWith("No account found associated with this email");
+        // UX2 (§1, approved 29 Nov): the toast says it in plain words, not the server's.
+        expect(toast.error).toHaveBeenCalledWith(
+          "We don't have an account for this email. Ask your Ally contact to add you.",
+        );
       });
 
       it("clears the notice as soon as the email is edited", () => {

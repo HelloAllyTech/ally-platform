@@ -30,6 +30,8 @@ class Rejection(StrEnum):
     CONDITION_DROPPED = "condition_dropped"
     #: TF1 round 2 (Sahyog N-2): it said whether the person qualifies.
     ELIGIBILITY_VERDICT = "eligibility_verdict"
+    #: UX2 (§8): asked in Devanagari, answered in Hindi typed in Latin letters.
+    WRONG_SCRIPT = "wrong_script"
 
 
 def rejection_feedback(
@@ -108,6 +110,10 @@ REJECTIONS: Dict[Rejection, str] = {
         "It said whether this person qualifies, is approved or will get it. This "
         "assistant never decides that: give the criteria from the information, "
         "citing them, and say who decides (the team, the board or the office)."
+    ),
+    Rejection.WRONG_SCRIPT: (
+        "They wrote in Hindi in Devanagari script, and it answered in Hindi typed in "
+        "Latin letters. Write the same answer in Devanagari script, as they did."
     ),
     Rejection.CONDITION_DROPPED: (
         "It stated a rule without the condition the information gives it (an "

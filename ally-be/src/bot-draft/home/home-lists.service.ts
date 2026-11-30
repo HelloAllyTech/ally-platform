@@ -154,6 +154,8 @@ export class HomeListsService {
           id: d.id,
           title: d.title,
           status: d.status,
+          // UX2 (§4): why it couldn't be read, said next to it.
+          statusMessage: d.statusMessage ?? null,
           private: d.private,
           isGlobal: d.isGlobal,
           archived: d.archived,

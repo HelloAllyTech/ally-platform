@@ -38,6 +38,10 @@ import type {
   BuilderChangeRequest,
   BuilderChangeResponse,
   BuilderExtractRequest,
+  BuilderRowsRequest,
+  BuilderRowsResponse,
+  BuilderSetupAnswersRequest,
+  BuilderSetupAnswersResponse,
   BuilderExtractResponse,
   BuilderStepRequest,
   BuilderStepResponse,
@@ -1174,6 +1178,42 @@ export class AiService {
   ): Promise<BuilderExtractResponse> {
     return this.makeRequest<BuilderExtractResponse, BuilderExtractRequest>(
       ENDPOINTS.BUILDER_EXTRACT,
+      request,
+      true,
+      'post',
+      undefined,
+      false,
+      BUILDER_LIMITS.extractMs,
+      true,
+    );
+  }
+
+  /**
+   * UX2: a template's setup questions answered from what was read, each with the facts it came
+   * from. redactBody=true: the facts are a business's own text and can carry names and phones.
+   */
+  async setupAnswers(
+    request: BuilderSetupAnswersRequest,
+  ): Promise<BuilderSetupAnswersResponse> {
+    return this.makeRequest<
+      BuilderSetupAnswersResponse,
+      BuilderSetupAnswersRequest
+    >(
+      ENDPOINTS.BUILDER_SETUP_ANSWERS,
+      request,
+      true,
+      'post',
+      undefined,
+      false,
+      BUILDER_LIMITS.extractMs,
+      true,
+    );
+  }
+
+  /** UX2 (P5): an owner's answer turned into list entries (nothing saved). */
+  async builderRows(request: BuilderRowsRequest): Promise<BuilderRowsResponse> {
+    return this.makeRequest<BuilderRowsResponse, BuilderRowsRequest>(
+      ENDPOINTS.BUILDER_ROWS,
       request,
       true,
       'post',

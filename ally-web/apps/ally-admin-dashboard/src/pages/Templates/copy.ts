@@ -17,7 +17,7 @@ export const TEMPLATE_COPY = {
   asks: "Asks you {n} questions",
   questionsTitle: "A few questions to make it yours",
   skip: "Skip for now",
-  skipNote: "We'll add examples you can replace later.",
+  skipNote: "Leave it blank and we'll put in a sample you replace before turning it on.",
   name: "What's it called?",
   yes: "Yes",
   no: "No",
@@ -41,7 +41,7 @@ export const TEMPLATE_COPY = {
     done: "Done",
   },
   origin: "Set up from: {template}",
-  examplesLeft: "{n} example entries are still in {list}.",
+  examplesLeft: "Samples to replace in {list}: {n}.",
   replaceExamples: "Replace the examples",
   example: "Example",
   publishWarning:

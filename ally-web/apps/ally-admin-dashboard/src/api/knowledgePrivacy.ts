@@ -16,6 +16,8 @@ export interface ReviewItem {
   title: string;
   status: string;
   findings: PiiFindingView[];
+  /** UX2 (P15): what was found, with the words around it (absent from an older ally-be). */
+  examples?: { kind: string; value: string; context: string }[];
 }
 
 export interface KnowledgeFreshness {

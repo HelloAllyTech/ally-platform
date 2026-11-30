@@ -1,21 +1,42 @@
-/* Roles as checkboxes and badges (Stage 1b). */
-.ally-role-checks {
-  display: flex;
+/* Role badges (Stage 1b). */
+.ally-role-badges {
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 4px;
+}
+
+/* UX2: one role, as radio buttons, the chosen one explained under it. */
+.ally-role-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin: 8px 0 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
-.ally-role-checks__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.ally-role-choice__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
   cursor: pointer;
+  min-height: 36px;
 }
-.ally-role-badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.ally-role-choice__item.is-on {
+  background: var(--ally-accent-soft, rgba(59, 59, 217, 0.08));
+}
+.ally-role-choice__radio {
+  margin-top: 4px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ally-accent);
+}
+.ally-role-choice__name {
+  display: block;
+  font-weight: 600;
+}
+.ally-role-choice__help {
+  display: block;
 }

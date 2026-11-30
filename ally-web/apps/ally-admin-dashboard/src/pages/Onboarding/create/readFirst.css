@@ -1,0 +1,184 @@
+/* UX2: read first, then ask only what's missing. Admin skin tokens (`.ally-v2`). */
+.ally-readfirst {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+  padding: 4px 0 32px;
+  animation: ally-readfirst-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ally-readfirst-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ally-readfirst__step {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ally-accent);
+}
+.ally-readfirst__title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--ally-ink);
+}
+.ally-readfirst__lede {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ally-ink-2);
+}
+.ally-readfirst__card {
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ally-readfirst__card--primary {
+  border: 2px solid var(--ally-accent);
+}
+.ally-readfirst__drop {
+  border-style: dashed;
+  border-width: 2px;
+  align-items: flex-start;
+}
+.ally-readfirst__label {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ally-ink);
+}
+.ally-readfirst__row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.ally-readfirst__row .ally-input {
+  flex: 1;
+  min-height: 44px;
+  font-size: 16px;
+}
+.ally-readfirst__progress {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ally-line);
+}
+.ally-readfirst__progress li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ally-line);
+  font-size: 16px;
+  color: var(--ally-ink-2);
+}
+.ally-readfirst__progress li:last-child {
+  border-bottom: 0;
+}
+.ally-readfirst__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ally-good);
+}
+.ally-readfirst__progress li[data-state="busy"] .ally-readfirst__dot {
+  background: var(--ally-accent);
+  animation: ally-readfirst-pulse 1.2s ease-in-out infinite;
+}
+.ally-readfirst__progress li[data-state="failed"] .ally-readfirst__dot {
+  background: var(--ally-danger);
+}
+@keyframes ally-readfirst-pulse {
+  50% {
+    transform: scale(1.5);
+    opacity: 0.5;
+  }
+}
+.ally-readfirst__learned {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ally-good);
+}
+.ally-readfirst__actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.ally-readfirst__heading {
+  margin: 18px 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ally-muted);
+  font-weight: 500;
+}
+.ally-readfirst__question {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface);
+}
+.ally-readfirst__question.is-found {
+  background: var(--ally-good-bg);
+  border-color: color-mix(in srgb, var(--ally-good) 35%, transparent);
+}
+.ally-readfirst__question .ally-templates__question {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.ally-readfirst__source {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ally-good);
+}
+.ally-readfirst__looking {
+  animation: ally-readfirst-pulse-text 1.6s ease-in-out infinite;
+}
+@keyframes ally-readfirst-pulse-text {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ally-readfirst,
+  .ally-readfirst__looking,
+  .ally-readfirst__progress li[data-state="busy"] .ally-readfirst__dot {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  .ally-readfirst__title {
+    font-size: 24px;
+  }
+  .ally-readfirst__row {
+    flex-direction: column;
+  }
+}
+.ally-readfirst__back {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-size: 15px;
+  cursor: pointer;
+}

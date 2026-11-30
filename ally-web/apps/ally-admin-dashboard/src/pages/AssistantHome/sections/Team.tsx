@@ -32,7 +32,7 @@ import {
   RemoveButton,
 } from "../ui/List";
 import { RoleBadges } from "../ui/RoleBadges";
-import { RoleChecks } from "../ui/RoleChecks";
+import { highestRole, RoleChoice } from "../ui/RoleChoice";
 
 const nameOf = (member: TeamMember) => member.name ?? member.email ?? String(member.userId);
 
@@ -56,7 +56,8 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
   const [create, { isLoading: sending }] = useCreateChatbotInviteMutation();
   const [revoke, { isLoading: revoking }] = useRevokeChatbotInviteMutation();
   const [email, setEmail] = useState("");
-  const [roles, setRoles] = useState<ChatbotMemberRole[]>([ChatbotMemberRole.VIEWER]);
+  // UX2: no role chosen for them; the owner must choose.
+  const [role, setRole] = useState<ChatbotMemberRole | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
@@ -64,16 +65,21 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
   const send = async () => {
     const clean = email.trim();
     if (!clean) return;
+    if (!role) {
+      setError(PEOPLE.invite.chooseRole);
+      return;
+    }
     setError(null);
     setNote(null);
     try {
-      const result = await create({ id: botId, email: clean, roles }).unwrap();
+      const result = await create({ id: botId, email: clean, roles: [role] }).unwrap();
       setNote(
         result.emailSent === false
           ? PEOPLE.invite.notSent
           : fill(PEOPLE.invite.sent, { email: clean }),
       );
       setEmail("");
+      setRole(null);
     } catch (failure) {
       setError(inviteError(failure));
     }
@@ -117,18 +123,20 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
         <Button
           variant={ButtonVariant.TERTIARY}
           type="button"
-          disabled={!email.trim() || sending}
+          disabled={!email.trim() || !role || sending}
           onClick={() => void send()}
         >
           {PEOPLE.invite.send}
         </Button>
       </div>
-      <RoleChecks
+      <p className="ally-field__label">{PEOPLE.invite.rolesLabel}</p>
+      <RoleChoice
         legend={PEOPLE.invite.rolesLabel}
-        value={roles}
-        onChange={setRoles}
-        onLast={() => setError(PEOPLE.oneRole)}
-        showHelp
+        value={role}
+        onChange={next => {
+          setRole(next);
+          setError(null);
+        }}
       />
       {note && (
         <p className="ally-small" role="status">
@@ -256,8 +264,8 @@ const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botI
 };
 
 /**
- * Who is on the team (Stage 1b): roles as checkboxes (any mix, at least one), remove, leave, hand
- * over ownership (the creator), and invite by email with the pending invites. Owners change it;
+ * People who help run this assistant (Stage 1b; UX2): one role each (radio buttons), remove,
+ * leave, make someone else the author (the creator), and invite by email with the pending invites. Owners change it;
  * everyone else sees it and can leave. Refusals are explained from their error codes.
  */
 export const TeamList: React.FC<{
@@ -279,6 +287,9 @@ export const TeamList: React.FC<{
   if (isError) return <LoadFailed onRetry={() => void refetch()} />;
 
   const me = members.find(member => member.userId === myUserId);
+  // UX2: the only author can't leave; say so instead of offering a button that fails.
+  const authors = members.filter(member => rolesOfMember(member).includes(ChatbotMemberRole.OWNER));
+  const onlyAuthor = Boolean(me && authors.length === 1 && authors[0].userId === me.userId);
 
   const changeRoles = async (target: TeamMember, roles: ChatbotMemberRole[]) => {
     setError(null);
@@ -339,7 +350,9 @@ export const TeamList: React.FC<{
               }
               meta={member.name ? (member.email ?? undefined) : undefined}
               actions={
-                canManage && removingId === member.userId ? (
+                // UX2 (P17): your own row has no ×; "Leave this assistant" below is the one way.
+                member.userId === myUserId ? undefined : canManage &&
+                  removingId === member.userId ? (
                   <InlineConfirm
                     question={fill(PEOPLE.removeQuestion, { name })}
                     confirmLabel={PEOPLE.removeConfirm}
@@ -359,12 +372,11 @@ export const TeamList: React.FC<{
               }
             >
               {canManage ? (
-                <RoleChecks
+                <RoleChoice
                   legend={fill(PEOPLE.rolesLabel, { name })}
-                  value={rolesOfMember(member)}
+                  value={highestRole(rolesOfMember(member))}
                   disabled={saving}
-                  onChange={roles => void changeRoles(member, roles)}
-                  onLast={() => setError(PEOPLE.oneRole)}
+                  onChange={role => void changeRoles(member, [role])}
                 />
               ) : (
                 <RoleBadges roles={member.roles} role={member.role} />
@@ -377,7 +389,12 @@ export const TeamList: React.FC<{
       {!canManage && <p className="ally-small">{PEOPLE.readOnly}</p>}
       <ListError error={error} />
 
-      {me && (
+      {me && onlyAuthor && (
+        <p className="ally-small" data-testid="team-only-author">
+          {PEOPLE.onlyAuthor}
+        </p>
+      )}
+      {me && !onlyAuthor && (
         <div>
           {leavingNow ? (
             <InlineConfirm

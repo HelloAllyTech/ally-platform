@@ -382,6 +382,23 @@ export class S3Service {
     return `https://${bucket}.s3.${region}.amazonaws.com/${path}`;
   }
 
+  /**
+   * The lasting URL of an object a browser shows (an organisation's logo or favicon). In
+   * production the S3 address; with a browser-facing endpoint set (LocalStack in dev,
+   * AWS_S3_PRESIGN_ENDPOINT_URL), that endpoint, path style, because the file was uploaded there:
+   * an amazonaws.com URL for a local upload never loads ("Company logo upload does not work").
+   */
+  publicObjectUrl(
+    bucket: string,
+    key: string,
+    region: string | undefined,
+  ): string {
+    const local = process.env.AWS_S3_PRESIGN_ENDPOINT_URL?.replace(/\/+$/, '');
+    return local
+      ? `${local}/${bucket}/${key}`
+      : `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+  }
+
   sanitizeFileName(fileName: string, maxLength: number = 128): string {
     // Remove any path traversal attempts and dangerous characters
     return fileName

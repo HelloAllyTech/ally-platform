@@ -13,7 +13,6 @@ import pytest
 
 from app.core.knowledge_base.knowledge_chunk_service import KnowledgeChunkService
 
-
 DOC_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 CHUNK_A = "11111111-1111-1111-1111-111111111111"
 

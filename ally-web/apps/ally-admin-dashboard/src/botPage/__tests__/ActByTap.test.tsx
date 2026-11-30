@@ -146,6 +146,42 @@ describe("act by tap on the bot page", () => {
     expect(within(card).getByRole("button", { name: "Confirm" })).toBeDisabled();
   });
 
+  // UX2 (§8): the memory question is its own small card, never stuck onto the answer.
+  it("asks about memory in its own card, answered with a tap", async () => {
+    const user = userEvent.setup();
+    const ANSWER: PublicFinal = {
+      reply: "We run food drives every Sunday.",
+      citations: [],
+      messageId: "m1",
+      conversationId: "c1",
+      consent: {
+        messageId: "m1-consent",
+        text: "Can I remember things you tell me? Reply YES or NO.",
+        yes: "Yes",
+        no: "No",
+      },
+    };
+    const THANKS: PublicFinal = {
+      reply: "Thanks. I'll remember.",
+      citations: [],
+      messageId: "m2",
+      conversationId: "c1",
+    };
+    const { api, send } = fakeApi([ANSWER, THANKS]);
+    render(<BotPageApp slug="rha" api={api} />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+    await user.type(await screen.findByLabelText("Your message"), "and on Sunday?{Enter}");
+
+    const card = await screen.findByTestId("bp-consent");
+    expect(card).toHaveTextContent("Can I remember things you tell me?");
+    expect(screen.getByText("We run food drives every Sunday.")).not.toHaveTextContent("remember");
+    await user.click(within(card).getByRole("button", { name: "Yes" }));
+    expect(send.mock.calls[1][1]).toBe("Yes");
+    await screen.findByText("Thanks. I'll remember.");
+    // Answered: its buttons go.
+    expect(within(screen.getByTestId("bp-consent")).queryByRole("button")).toBeNull();
+  });
+
   it("a crisis reply carries no chips or cards", async () => {
     const user = userEvent.setup();
     const { api } = fakeApi([

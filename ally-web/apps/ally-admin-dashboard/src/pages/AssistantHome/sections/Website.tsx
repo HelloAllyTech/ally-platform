@@ -21,8 +21,16 @@ const API_ORIGIN = (() => {
 })();
 
 /** The line an owner pastes into their site (chunk 13): the loader on the bot page's own origin. */
-export const widgetSnippet = (pageLink: string, slug: string): string =>
-  `<script src="${new URL(pageLink).origin}/widget.js" data-assistant="${slug}" async></script>`;
+export const widgetSnippet = (pageLink: string, slug: string): string => {
+  // UX2 (run, 29 Nov): an assistant whose page isn't saved yet has no link; Share used to crash.
+  let origin = "";
+  try {
+    origin = new URL(pageLink).origin;
+  } catch {
+    origin = "";
+  }
+  return `<script src="${origin}/widget.js" data-assistant="${slug}" async></script>`;
+};
 
 /**
  * On your website (chunk 13): the line to copy and how the bubble looks. Since stage 7 it may

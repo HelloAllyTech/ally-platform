@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 
 import {
   useApplyBotTemplateMutation,
@@ -20,7 +21,8 @@ import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot"
 import { AssistantWorkspace } from "@components/assistant-workspace";
 import { useKnowledgeBookEnabled } from "@components/knowledge-book";
 import { Button, Orb, SplitBuild } from "@components/v2";
-import type { AssistantCopilotRequest, TemplateAnswers } from "@types";
+import { ROUTES } from "@constants";
+import type { AssistantCopilotRequest, TemplateAnswers, TemplateCard } from "@types";
 
 import { BuildBreadcrumb } from "./BuildBreadcrumb";
 import { Copilot } from "./Copilot";
@@ -40,6 +42,7 @@ import {
   suggestionsFor,
 } from "./logic";
 import { PendingBar } from "./PendingBar";
+import { ReadThenAsk } from "./ReadThenAsk";
 import { SourcesSection } from "./Sources";
 import { StartPanel } from "./StartPanel";
 import { useDraftEvents } from "./useDraftEvents";
@@ -94,12 +97,15 @@ export const BuildScreen: React.FC<{
   const copy = useWorkingCopy(draftId);
   const wc = copy.wc;
   const draft = useGetBotDraftQuery(draftId);
+  const navigate = useNavigate();
   const [narration, setNarration] = useState<Narration[]>([]);
   // TF1 round 2 (Saathi B-7): after Go live the section stays, with "It's live", the link and the
   // budget set aside, instead of vanishing with no confirmation.
   const [wentLive, setWentLive] = useState(false);
   const [mode, setMode] = useState<BuildMode | null>(null);
   const [startedPath, setStartedPath] = useState<StartPath | null>(null);
+  // UX2: the example being set up, read first then only the missing questions asked.
+  const [example, setExample] = useState<TemplateCard | null>(null);
   const [startBusy, setStartBusy] = useState(false);
   const [startProblem, setStartProblem] = useState<string | null>(null);
   const [templatesOffered, setTemplatesOffered] = useState(true);
@@ -191,7 +197,11 @@ export const BuildScreen: React.FC<{
       .catch(() => undefined);
   };
 
-  const begin = async (path: Exclude<StartPath, "scratch">, action: () => Promise<unknown>) => {
+  /** True when it started; a refusal is shown as the start problem. */
+  const begin = async (
+    path: Exclude<StartPath, "scratch">,
+    action: () => Promise<unknown>,
+  ): Promise<boolean> => {
     setStartBusy(true);
     setStartProblem(null);
     try {
@@ -200,6 +210,7 @@ export const BuildScreen: React.FC<{
       // Stored before the re-read, so a reload straight after a template still opens the form.
       await chooseMode(modeAfterStart(path), path);
       refreshAll();
+      return true;
     } catch (error) {
       if (isCreditsRequired(error)) {
         copy.markCreditsOut();
@@ -212,6 +223,7 @@ export const BuildScreen: React.FC<{
       } else {
         setStartProblem(messageOf(error) ?? B.templates.failedApply);
       }
+      return false;
     } finally {
       setStartBusy(false);
     }
@@ -234,12 +246,14 @@ export const BuildScreen: React.FC<{
     });
 
   // TF1 S6: a use-case template applies whole to the draft (T1 "one click in setup").
-  const onUseCase = (templateId: string, answers: TemplateAnswers) =>
-    void begin("template", async () => {
+  const onUseCaseAsync = (templateId: string, answers: TemplateAnswers) =>
+    begin("template", async () => {
       const { result } = await applyUseCase({ draftId, template: templateId, answers }).unwrap();
       setTemplateNote({ name: result.template.name, indexing: 0 });
       await afterTemplate();
     });
+  const onUseCase = (templateId: string, answers: TemplateAnswers) =>
+    void onUseCaseAsync(templateId, answers);
 
   /**
    * A3, G5: after a template, the interview opens in "make it yours" mode in the copilot pane,
@@ -414,7 +428,7 @@ export const BuildScreen: React.FC<{
         ) : (
           <h2 className="ally-heading">{chatbotName}</h2>
         )}
-        {!start && (
+        {!start && !example && (
           <div className="ally-build__modes" role="group" aria-label={B.modes.label}>
             {(["copilot", "form"] as const).map(m => (
               <button
@@ -450,7 +464,29 @@ export const BuildScreen: React.FC<{
             : fill(B.templates.applied, { name: templateNote.name })}
         </p>
       )}
-      {start ? (
+      {example ? (
+        <ReadThenAsk
+          draftId={draftId}
+          template={example}
+          draft={draft.data}
+          busy={startBusy}
+          problem={startProblem}
+          creditsOut={copy.creditsOut}
+          addAddress={sources.addAddress}
+          addFiles={sources.addFiles}
+          onBack={() => setExample(null)}
+          onSetUp={(answers, name) =>
+            void (async () => {
+              if (name) await copy.commit("name", name);
+              if (await onUseCaseAsync(example.id, answers)) {
+                setExample(null);
+                // UX2 (§2): Set it up lands on the assistant's home, with its checklist.
+                if (wc.chatbotId) navigate(ROUTES.CHATBOT_DETAIL.replace(":botId", wc.chatbotId));
+              }
+            })()
+          }
+        />
+      ) : start ? (
         <StartPanel
           busy={startBusy}
           problem={startProblem}
@@ -458,6 +494,7 @@ export const BuildScreen: React.FC<{
           templatesOffered={templatesOffered && wc.blank && !wc.template}
           onTemplate={onTemplate}
           onUseCase={onUseCase}
+          onChooseExample={setExample}
           onWebsite={onWebsite}
           onDocuments={onDocuments}
           onInterview={onInterview}

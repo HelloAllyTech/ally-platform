@@ -1,4 +1,10 @@
-import { realName } from '../name-placeholders';
+import {
+  DEFAULT_NAME_SQL,
+  isDefaultName,
+  isPlaceholder,
+  NAME_PATHS,
+  realName,
+} from '../name-placeholders';
 import {
   BadRequestException,
   ConflictException,
@@ -43,7 +49,6 @@ import {
   sectorPackOnStaff,
   STAFF_PACK_REASON,
 } from '../safety-pack/safety-packs';
-import { isPlaceholder, NAME_PATHS } from '../name-placeholders';
 import { LoggerService } from '../../logger/logger.service';
 import {
   LEARNED_FACTS_CHANGED,
@@ -991,14 +996,13 @@ export class BotDraftService {
     // ("Your assistant" on the card and in chat after the owner had named it). An owner's own chat
     // name is never touched.
     const named = String(next.draftConfig?.name ?? '').trim();
+    // UX2: any default chat name follows ("Your new Ally Chatbot 2711261: …" in every test reply).
     if (
       next.draftConfig &&
-      /^your assistant$/i.test(
-        String(next.draftConfig.assistantName ?? '').trim(),
-      ) &&
+      isDefaultName(String(next.draftConfig.assistantName ?? '')) &&
       named &&
       realName(named, '') === named &&
-      !/^your assistant$/i.test(named)
+      !isDefaultName(named)
     ) {
       next.draftConfig = {
         ...next.draftConfig,
@@ -1063,12 +1067,12 @@ export class BotDraftService {
       next.chatbotId &&
       typedName &&
       realName(typedName, '') === typedName &&
-      !/^your assistant$/i.test(typedName)
+      !isDefaultName(typedName)
     ) {
       await this.drafts.manager
         ?.query(
           `UPDATE chatbots SET name = $2::text,
-                  persona = CASE WHEN COALESCE(persona->>'displayName', '') ~* '^(your assistant)?$'
+                  persona = CASE WHEN COALESCE(persona->>'displayName', '') ~* '${DEFAULT_NAME_SQL}'
                                  THEN jsonb_set(COALESCE(persona, '{}'::jsonb), '{displayName}', to_jsonb(left($2::text, 60)))
                                  ELSE persona END
             WHERE id = $1 AND status = 'draft'`,

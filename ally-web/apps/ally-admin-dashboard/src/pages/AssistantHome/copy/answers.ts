@@ -1,0 +1,41 @@
+/**
+ * UX2 (§3, P5): Your answers. Every line is new wording (TEXTS-UX2.md). // COPY: needs approval
+ */
+export const ANSWERS_COPY = {
+  title: "Your answers",
+  hint: "What you told us when you set it up from {template}, kept as you wrote it.",
+  skipped: "Skipped",
+  yes: "Yes",
+  no: "No",
+  became: {
+    entries: "→ {n} entries in {list}",
+    entriesOne: "→ 1 entry in {list}",
+    not_turned: "Not turned into {list} yet.",
+    addNow: "Add them now",
+    fact: "→ added to What it knows",
+    options: "→ {n} choices in {list}",
+    field: "→ used in {list}",
+    helpline: "→ given in crisis replies, once you confirm it in Settings",
+    pack: "→ extra safety rules turned on",
+    languages: "→ replies in {languages}",
+    list: "→ {list} added",
+  },
+  change: "Change it",
+  answerNow: "Answer it",
+  /** UX2 (§3, P5): turning an answer into entries, confirmed first. */
+  rows: {
+    turn: "Turn into {list}",
+    reading: "Reading your answer…",
+    found: "{n} entries for {list}. Check them, then add them.",
+    foundOne: "1 entry for {list}. Check it, then add it.",
+    guessed: "time guessed",
+    refused: "{n} more couldn't be made: a detail was missing.",
+    leftover: "Not turned into entries: “{text}”",
+    add: "Add these {n}",
+    addOne: "Add this one",
+    adding: "Adding…",
+    notNow: "Not now",
+    none: "We couldn't turn this into {list}. It's kept in What it knows, and you can add them yourself.",
+    failed: "That didn't work. Try again.",
+  },
+} as const;

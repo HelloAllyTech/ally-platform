@@ -189,6 +189,10 @@ describe('TenantService', () => {
       sanitizeFileName: jest.fn((name: string) => name),
       generatePresignedUrl: jest.fn(),
       deleteObject: jest.fn(),
+      // The real one: it only builds a string.
+      publicObjectUrl: jest.fn((bucket: string, key: string, region: string) =>
+        S3Service.prototype.publicObjectUrl(bucket, key, region),
+      ),
     };
 
     const mockTenantCaseSharedService = {

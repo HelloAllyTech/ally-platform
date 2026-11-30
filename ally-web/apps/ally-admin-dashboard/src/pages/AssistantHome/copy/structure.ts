@@ -5,27 +5,36 @@
  */
 export const STRUCTURE = {
   sections: {
-    overview: "Overview",
-    build: "Build",
-    conversations: "Conversations",
-    channels: "Channels",
-    knowledge: "Knowledge",
+    // UX2: the glossary's words (`UX-REVIEW-CREATE.md` §4); the tab and the page are both "Inbox".
+    overview: "Home",
+    build: "Edit",
+    conversations: "Inbox",
+    channels: "Share",
+    knowledge: "What it knows",
     settings: "Settings",
   },
   subtitles: {
-    build: "How your chatbot introduces itself and talks, and a check that it answers well.",
-    channels: "Where people reach your chatbot, and who can open each one.",
-    knowledge: "What your chatbot answers from, and your own lists.",
-    settings: "Safety, quick replies, hand over, memory, your team and removing the chatbot.",
+    build: "How your assistant introduces itself and answers, and a test that it answers well.",
+    channels: "Where people reach your assistant, and who can use it.",
+    knowledge: "What your assistant learned, where it came from, and your own lists.",
+    settings: "Safety, quick replies, hand over, memory, your team and removing the assistant.",
   },
   parts: {
-    personality: "Personality",
-    checkup: "Check-up",
-    knows: "What it knows",
+    personality: "How it answers",
+    checkup: "Test it",
+    knows: "What it learned",
     lists: "Lists",
   },
   partsLabel: "Parts of this section",
+  /** UX2 (§6): what the Inbox tab shows besides its name. */
+  inboxTab: {
+    unread: "{n} unread",
+    live: "{n} chatting now",
+  },
   channels: {
+    // UX2 (§6): from Share → WhatsApp to its chats.
+    whatsappChats: "See WhatsApp chats ({n})",
+    whatsappLive: "{n} live now",
     pagesTitle: "Your pages",
     shareLinkTitle: "Link and QR code",
   },
@@ -36,11 +45,11 @@ export const STRUCTURE = {
     howTitle: "How it works",
     handoverTitle: "Hand over",
     memoryTitle: "Memory",
-    peopleTitle: "People and seats",
-    archivedTitle: "What an archived chatbot says",
+    peopleTitle: "People who help run this assistant",
+    archivedTitle: "What an archived assistant says",
     archivedHint:
-      "Shown to anyone who messages this chatbot after you archive it. The crisis link is always added and can't be removed.",
-    archivedPlaceholder: "This chatbot is no longer available.",
+      "Shown to anyone who messages this assistant after you archive it. The crisis link is always added and can't be removed.",
+    archivedPlaceholder: "This assistant is no longer available.",
     archiveTitle: "Archive or remove",
   },
 } as const;

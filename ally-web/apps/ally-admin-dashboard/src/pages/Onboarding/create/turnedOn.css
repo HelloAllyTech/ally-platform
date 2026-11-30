@@ -1,0 +1,64 @@
+/* UX2 (§7): "turning it on gets a calm confirmation screen with the link, QR and next step". */
+.ally-on {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #1f8a4c 30%, transparent);
+  background: color-mix(in srgb, #1f8a4c 6%, var(--ally-bg, #fff));
+}
+.ally-on__lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+}
+.ally-on__tick {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #1f8a4c;
+  color: #fff;
+  font-weight: 700;
+  flex: none;
+}
+.ally-on__share {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.ally-on__qr {
+  padding: 8px;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid var(--ally-line, #e3e5e8);
+}
+.ally-on__link {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.ally-on__url {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.ally-on__actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ally-on__label {
+  margin: 0;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ally-on__next p {
+  margin: 0;
+}

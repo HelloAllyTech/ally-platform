@@ -128,7 +128,7 @@ export function moneyOf(text: string): number | null {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Today's date in the zone, as y, m, d and the weekday (0 Sunday). */
-function todayIn(zone: string, now: Date) {
+export function todayIn(zone: string, now: Date) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', {
       timeZone: zone,
@@ -150,7 +150,7 @@ function todayIn(zone: string, now: Date) {
 }
 
 /** The zone's offset at an instant, as "+05:30". */
-function offsetOf(zone: string, at: Date): string {
+export function offsetOf(zone: string, at: Date): string {
   const name =
     new Intl.DateTimeFormat('en-GB', {
       timeZone: zone,

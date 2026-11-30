@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -26,6 +28,7 @@ import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { draftView } from '../service/bot-draft-view';
 import { BotDraftService } from '../service/bot-draft.service';
 import { answersOf } from './template-answers';
+import { SetupAnswersService } from './setup-answers.service';
 import { TemplateService } from './template.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
@@ -48,6 +51,13 @@ export class DraftTemplateDto extends InstallTemplateDto {
   template!: string;
 }
 
+export class TemplateChoiceDto {
+  @ApiPropertyOptional({ example: 'food_bank' })
+  @IsString()
+  @MaxLength(40)
+  template!: string;
+}
+
 /** Use-case templates (Agents v2, T1): the catalogue, and one-click install in setup or Tools. */
 @ApiTags('Chatbots')
 @ApiBearerAuth()
@@ -58,6 +68,7 @@ export class TemplateController {
   constructor(
     private readonly templates: TemplateService,
     private readonly drafts: BotDraftService,
+    private readonly setupAnswers: SetupAnswersService,
   ) {}
 
   @Get('chatbots/:id/templates')
@@ -110,6 +121,24 @@ export class TemplateController {
   @ApiOperation({ summary: 'The use-case templates, before a setup starts' })
   draftCatalogue() {
     return this.templates.catalogue();
+  }
+
+  // UX2: read first, then ask only what's missing. Saves nothing.
+  @Post('bot-drafts/:id/use-case/answers')
+  @HttpCode(HttpStatus.OK)
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'A template’s setup questions, answered from what was read',
+    description:
+      'For each setup question the website and documents answer: the value and where it came from. Questions left out are for the owner. Saves nothing; any failure returns no answers.',
+  })
+  async answersFromSources(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TemplateChoiceDto,
+  ) {
+    const draft = await this.drafts.get(id);
+    return this.setupAnswers.answers(draft, dto.template);
   }
 
   // TF1: its own path. It shared `bot-drafts/:id/template` with the library templates (Create's

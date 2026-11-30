@@ -56,7 +56,7 @@ export class GoLiveGateService {
    */
   async check(
     chatbotId: string,
-    override: { purpose?: string | null } = {},
+    override: { purpose?: string | null; languages?: string[] | null } = {},
   ): Promise<GoLiveCheck> {
     const [row] = (await this.dataSource.query(
       `SELECT id, purpose, settings, persona FROM chatbots WHERE id = $1`,
@@ -73,6 +73,7 @@ export class GoLiveGateService {
       },
       state,
       enforced: this.enforced(),
+      languages: override.languages ?? null,
     });
   }
 
@@ -91,13 +92,17 @@ export class GoLiveGateService {
     const purpose = draft?.draft_config
       ? purposeOf(draft.draft_config as Parameters<typeof purposeOf>[0])
       : null;
-    return this.check(chatbotId, purpose ? { purpose } : {});
+    const languages = workingLanguages(draft?.draft_config);
+    return this.check(chatbotId, {
+      ...(purpose ? { purpose } : {}),
+      ...(languages ? { languages } : {}),
+    });
   }
 
   /** Refuses with the missing items, before anything is written. Clears a gate pause on success. */
   async assertCanGoLive(
     chatbotId: string,
-    override: { purpose?: string | null } = {},
+    override: { purpose?: string | null; languages?: string[] | null } = {},
   ): Promise<GoLiveCheck> {
     const check = await this.check(chatbotId, override);
     if (!check.ok && check.enforced) {
@@ -142,4 +147,17 @@ export class GoLiveGateService {
       return true;
     });
   }
+}
+
+/** UX2: the languages ticked in the working copy, when it lists any. */
+export function workingLanguages(
+  config: Record<string, unknown> | null | undefined,
+): string[] | null {
+  const list = (config as { languages?: unknown } | null | undefined)
+    ?.languages;
+  if (!Array.isArray(list)) return null;
+  const clean = list.filter(
+    (l): l is string => typeof l === 'string' && l.trim().length > 0,
+  );
+  return clean.length ? clean : null;
 }

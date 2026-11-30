@@ -1,0 +1,292 @@
+import React, { useState } from "react";
+
+import type { AssistantChecklist, ChecklistItemId, ChecklistStage, ChecklistState } from "@api";
+import { Button } from "@components/button";
+import { ButtonVariant } from "@components/types";
+
+import { CHECKLIST_COPY as C } from "../copy/checklist";
+
+import type { PartId, SectionId } from "../sections";
+
+import "./checklist.css";
+
+const STAGES: ChecklistStage[] = ["about", "understood", "safe", "practise", "on"];
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
+
+/** Where each item is done: a section (and part) of the home, or Try it. */
+export const CHECKLIST_TARGET: Record<
+  ChecklistItemId,
+  { section: SectionId; part?: PartId } | "try"
+> = {
+  name: { section: "build", part: "personality" },
+  answers: { section: "build", part: "personality" },
+  sources: { section: "knowledge", part: "knows" },
+  learned: { section: "knowledge", part: "knows" },
+  lists: { section: "knowledge", part: "lists" },
+  safety: { section: "settings" },
+  safety_test: { section: "build", part: "checkup" },
+  try_it: "try",
+  common_questions: { section: "build", part: "checkup" },
+  turn_on: { section: "build", part: "personality" },
+  who: { section: "channels" },
+  share: { section: "channels" },
+  first_chat: { section: "conversations" },
+};
+
+const num = (v: unknown) => (typeof v === "number" ? v : 0);
+const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+
+const LANGUAGE: Record<string, string> = {
+  en: "English",
+  hi: "Hindi",
+  mr: "Marathi",
+  ta: "Tamil",
+  kn: "Kannada",
+  te: "Telugu",
+  bn: "Bengali",
+};
+const languages = (codes: string[]) => codes.map(c => LANGUAGE[c] ?? c).join(", ");
+
+/** The short line under an item: its count, or why it needs you. */
+export const itemLine = (item: AssistantChecklist["items"][number]): string | null => {
+  const c = item.counts;
+  const L = C.lines;
+  switch (item.id) {
+    case "answers":
+      return fill(L.answersOf, { answered: num(c.answered), total: num(c.total) });
+    case "sources": {
+      if (item.state === "failed") return L.failed;
+      if (item.state === "busy") return L.reading;
+      if (item.state === "needs") return L.held;
+      const pages = num(c.pages);
+      const docs = num(c.documents);
+      const p = pages === 1 ? L.pagesOne : fill(L.pages, { pages });
+      const d = docs === 1 ? L.documentsOne : fill(L.documents, { documents: docs });
+      return pages && docs ? `${p} · ${d}` : pages ? p : docs ? d : null;
+    }
+    case "learned":
+      return num(c.facts) === 1
+        ? L.factsOne
+        : num(c.facts) > 0
+          ? fill(L.facts, { n: num(c.facts) })
+          : null;
+    case "lists":
+      return num(c.samples) === 1
+        ? L.samplesOne
+        : num(c.samples) > 1
+          ? fill(L.samples, { n: num(c.samples) })
+          : null;
+    case "safety_test":
+      return list(c.failed).length
+        ? fill(L.langsFailed, { languages: languages(list(c.failed)) })
+        : list(c.untested).length
+          ? fill(L.langsUntested, { languages: languages(list(c.untested)) })
+          : null;
+    case "who":
+      return num(c.people) === 1
+        ? L.peopleOne
+        : num(c.people) > 1
+          ? fill(L.people, { n: num(c.people) })
+          : null;
+    case "first_chat":
+      return num(c.conversations) === 1
+        ? L.chatsOne
+        : num(c.conversations) > 1
+          ? fill(L.chats, { n: num(c.conversations) })
+          : null;
+    case "turn_on":
+      return item.state === "needs" ? L.paused : null;
+    default:
+      return null;
+  }
+};
+
+const ICON: Record<ChecklistState, string> = {
+  done: "✓",
+  needs: "!",
+  failed: "!",
+  todo: "",
+  busy: "",
+};
+
+/** The progress ring: a share of a circle, with the count beside it. */
+const Ring: React.FC<{ done: number; total: number }> = ({ done, total }) => {
+  const share = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <svg className="ally-check__ring" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="15.9" className="ally-check__ring-track" />
+      <circle
+        cx="18"
+        cy="18"
+        r="15.9"
+        className="ally-check__ring-fill"
+        strokeDasharray={`${share} 100`}
+        transform="rotate(-90 18 18)"
+      />
+    </svg>
+  );
+};
+
+/**
+ * UX2 (§2): the checklist on the home's left, always visible: "6 of 13 done", five stages, each
+ * item's state in colour and icon (never colour alone) with a short count, the next one
+ * highlighted. Each item opens its exact place. Once it's on and nothing needs attention, it folds
+ * to a "Ready" strip, and opens again by itself when something breaks.
+ */
+export const ChecklistRail: React.FC<{
+  checklist: AssistantChecklist;
+  onOpen: (id: ChecklistItemId) => void;
+  /** On a phone: starts folded to the count and what's next, opened with a tap. */
+  compact?: boolean;
+}> = ({ checklist, onOpen, compact = false }) => {
+  const [open, setOpen] = useState(false);
+  const [unfolded, setUnfolded] = useState(false);
+  const nextLabel = checklist.next ? C.items[checklist.next] : null;
+
+  if (checklist.ready && !open) {
+    return (
+      <div className="ally-check ally-check--ready" data-testid="checklist-ready">
+        <span className="ally-check__ready-mark" aria-hidden="true">
+          ✓
+        </span>
+        <span className="ally-check__ready-text">
+          {fill(C.ready, { done: checklist.done, total: checklist.total })}
+        </span>
+        <Button
+          variant={ButtonVariant.TEXT}
+          size="sm"
+          type="button"
+          className="ally-check__toggle"
+          onClick={() => setOpen(true)}
+        >
+          {C.show}
+        </Button>
+      </div>
+    );
+  }
+
+  if (compact && !unfolded) {
+    return (
+      <section className="ally-check" aria-label={C.label} data-testid="checklist">
+        <div className="ally-check__head">
+          <Ring done={checklist.done} total={checklist.total} />
+          <div>
+            <strong className="ally-check__count" data-testid="checklist-progress">
+              {fill(C.progress, { done: checklist.done, total: checklist.total })}
+            </strong>
+            <span className="ally-small ally-check__next-line">
+              {nextLabel ? fill(C.next, { item: nextLabel.toLowerCase() }) : C.allDone}
+            </span>
+          </div>
+          <Button
+            variant={ButtonVariant.TEXT}
+            size="sm"
+            type="button"
+            className="ally-check__toggle"
+            aria-expanded={false}
+            onClick={() => setUnfolded(true)}
+          >
+            {C.show}
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="ally-check" aria-label={C.label} data-testid="checklist">
+      <div className="ally-check__head">
+        <Ring done={checklist.done} total={checklist.total} />
+        <div>
+          <strong className="ally-check__count" data-testid="checklist-progress">
+            {fill(C.progress, { done: checklist.done, total: checklist.total })}
+          </strong>
+          <span className="ally-small ally-check__next-line">
+            {nextLabel ? fill(C.next, { item: nextLabel.toLowerCase() }) : C.allDone}
+          </span>
+        </div>
+        {checklist.ready && (
+          <Button
+            variant={ButtonVariant.TEXT}
+            size="sm"
+            type="button"
+            className="ally-check__toggle"
+            onClick={() => setOpen(false)}
+          >
+            {C.hide}
+          </Button>
+        )}
+      </div>
+      {STAGES.map((stage, index) => {
+        const items = checklist.items.filter(i => i.stage === stage);
+        if (!items.length) return null;
+        const stageDone = items.filter(i => i.state === "done").length;
+        return (
+          <div key={stage} className="ally-check__stage">
+            <h3 className="ally-check__stage-title">
+              <span>
+                {index + 1} · {C.stages[stage]}
+              </span>
+              <span>
+                {stageDone}/{items.length}
+              </span>
+            </h3>
+            <ul className="ally-check__items">
+              {items.map(item => {
+                const line = itemLine(item);
+                const isNext = item.id === checklist.next;
+                return (
+                  <li key={item.id}>
+                    <Button
+                      variant={ButtonVariant.TEXT}
+                      type="button"
+                      className="ally-check__item"
+                      data-state={item.state}
+                      data-next={isNext || undefined}
+                      data-testid={`checklist-${item.id}`}
+                      aria-current={isNext ? "step" : undefined}
+                      onClick={() => onOpen(item.id)}
+                    >
+                      <span className="ally-check__icon" aria-hidden="true">
+                        {ICON[item.state]}
+                      </span>
+                      <span className="ally-check__text">
+                        <span className="ally-check__label">{C.items[item.id]}</span>
+                        <span className="ally-sr-only"> · {C.states[item.state]}</span>
+                        {line && <span className="ally-check__line">{line}</span>}
+                      </span>
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </section>
+  );
+};
+
+/** The Home section's card for the next item: what it is, why, and its one action. */
+export const NextStepCard: React.FC<{
+  checklist: AssistantChecklist;
+  onOpen: (id: ChecklistItemId) => void;
+}> = ({ checklist, onOpen }) => {
+  const next = checklist.next;
+  if (!next) return null;
+  const item = checklist.items.find(i => i.id === next);
+  const line = item ? itemLine(item) : null;
+  return (
+    <section className="ally-check-next" data-testid="next-step" data-state={item?.state}>
+      <p className="ally-check-next__eyebrow">{C.nextCard.eyebrow}</p>
+      <h2 className="ally-check-next__title">{C.items[next]}</h2>
+      {line && <p className="ally-check-next__line">{line}</p>}
+      <p className="ally-check-next__why">{C.nextCard.why[next]}</p>
+      <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => onOpen(next)}>
+        {C.nextCard.action[next]}
+      </Button>
+    </section>
+  );
+};

@@ -72,13 +72,35 @@ export const Review: React.FC<{
         {docs.map(doc => (
           <li key={doc.id} data-testid="review-item">
             <strong>{doc.title}</strong>
-            <ul>
-              {doc.findings.map(f => (
-                <li key={f.kind} className="ally-small">
-                  {K.found}: {f.kind} ({f.count}) {f.sample}
-                </li>
-              ))}
+            <ul className="ally-review__found">
+              {doc.findings.map(f => {
+                const example = doc.examples?.find(e => e.kind === f.kind);
+                return (
+                  <li key={f.kind} data-testid="review-finding">
+                    {example ? (
+                      <>
+                        <span>
+                          {fill(K.foundOne, { what: K.foundKinds[f.kind] ?? f.kind })}{" "}
+                          <strong>{example.value}</strong>
+                        </span>
+                        <q className="ally-review__context">{example.context}</q>
+                      </>
+                    ) : f.kind === "name" ? (
+                      <span>{fill(K.foundName, { sample: f.sample })}</span>
+                    ) : (
+                      <span>
+                        {fill(K.foundOne, { what: K.foundKinds[f.kind] ?? f.kind })}{" "}
+                        <strong>{f.sample}</strong>
+                      </span>
+                    )}
+                    {f.count > 1 && (
+                      <span className="ally-small"> {fill(K.foundMore, { n: f.count - 1 })}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
+            <p className="ally-small">{K.foundAsk}</p>
             <div className="ally-btn-row">
               <Button
                 variant={ButtonVariant.SECONDARY}
