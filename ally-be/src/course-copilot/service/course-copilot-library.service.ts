@@ -478,6 +478,36 @@ export class CourseCopilotLibraryService {
     }));
   }
 
+  /**
+   * Library characters whose name contains `name` (case-insensitive), in the asker's slice of
+   * the library (visibleCharacters' rule), an exact name first. For a trainer who asks for a
+   * character by name: the description search ranks by fit and may not return them at all.
+   */
+  async characterProfilesByName(
+    name: string,
+    limit = 5,
+  ): Promise<CharacterProfile[]> {
+    const text = String(name ?? '').trim();
+    if (text.length < 2) return [];
+    const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const rows: { id: string }[] = await this.dataSource
+      .getRepository(ScenarioCharacter)
+      .createQueryBuilder('c')
+      .select('c.id', 'id')
+      .where('c.name ILIKE :pattern', { pattern })
+      .limit(50)
+      .getRawMany();
+    const exact = text.toLowerCase();
+    return (await this.characterProfiles(rows.map((row) => String(row.id))))
+      .sort(
+        (a, b) =>
+          Number(b.name.trim().toLowerCase() === exact) -
+            Number(a.name.trim().toLowerCase() === exact) ||
+          a.name.localeCompare(b.name),
+      )
+      .slice(0, limit);
+  }
+
   private async visibleCharacters(ids: string[]): Promise<ScenarioCharacter[]> {
     const valid = ids.filter((id) => isUUID(id));
     if (!valid.length) return [];

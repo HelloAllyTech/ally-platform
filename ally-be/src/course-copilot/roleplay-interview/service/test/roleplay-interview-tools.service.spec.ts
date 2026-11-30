@@ -329,6 +329,66 @@ describe('RoleplayInterviewToolsService', () => {
   });
 
   describe('search_characters', () => {
+    const kamakshi = {
+      id: 'ch-9',
+      name: 'Kamakshi',
+      summary: '52, homemaker',
+      profileText: 'Kamakshi is a homemaker in Madurai.',
+      hasVoices: true,
+    };
+
+    it('looks a named character up by name and records the choice without asking again', async () => {
+      library.characterProfilesByName = jest.fn().mockResolvedValue([kamakshi]);
+      const ctx = context({ brief: COMPLETE_BRIEF });
+      const out = await service.execute(
+        'search_characters',
+        { name: 'kamakshi' },
+        ctx,
+      );
+      expect(library.characterProfilesByName).toHaveBeenCalledWith('kamakshi');
+      expect(fitCheck.suggest).not.toHaveBeenCalled();
+      expect(out.modelResult).toMatchObject({
+        ok: true,
+        recommendedId: 'ch-9',
+        reason: 'The trainer asked for Kamakshi by name.',
+      });
+      expect(out.modelResult.next).toContain('client.characterId = "ch-9"');
+      expect(out.modelResult.next).toContain('Do not ask again');
+      expect(ctx.session.brief.characterChoice).toMatchObject({
+        searched: true,
+        matches: 1,
+      });
+    });
+
+    it('asks which one when several characters match the name', async () => {
+      library.characterProfilesByName = jest.fn().mockResolvedValue([
+        { ...kamakshi, id: 'ch-9', name: 'Kamakshi R' },
+        { ...kamakshi, id: 'ch-10', name: 'Kamakshi S' },
+      ]);
+      const out = await service.execute(
+        'search_characters',
+        { name: 'Kamakshi' },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      expect(out.modelResult.recommendedId).toBeNull();
+      expect(out.modelResult.characters).toHaveLength(2);
+      expect(out.modelResult.next).toContain(
+        'ask_trainer with field characterId',
+      );
+    });
+
+    it('says plainly when no library character has that name', async () => {
+      library.characterProfilesByName = jest.fn().mockResolvedValue([]);
+      const out = await service.execute(
+        'search_characters',
+        { name: 'Zed' },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      expect(out.modelResult.characters).toEqual([]);
+      expect(out.modelResult.next).toContain('No character named "Zed"');
+      expect(out.summary).toBe('No library character named "Zed"');
+    });
+
     it('builds a structured brief for the fit check', async () => {
       fitCheck.suggest.mockResolvedValue({
         characters: [

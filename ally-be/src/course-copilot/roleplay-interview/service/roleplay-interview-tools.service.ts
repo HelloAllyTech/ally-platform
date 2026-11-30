@@ -308,7 +308,9 @@ const LOOKUP_TOOLS: AgentToolDefinition[] = [
     description:
       'Search the Character Library for characters who could play this client, with a fit ' +
       'check: characters [{id, name, summary, hasVoices, profileExcerpt}], recommendedId (or ' +
-      'null: write a new character) and the reason. ' +
+      'null: write a new character) and the reason. When the trainer names a character ' +
+      '("use Kamakshi", "pick Kamakshi from the library"), on a card or in a message, call it ' +
+      'with that name: the description search ranks by fit and may not return them. ' +
       DATA_NOTE,
     input_schema: {
       type: 'object',
@@ -318,8 +320,12 @@ const LOOKUP_TOOLS: AgentToolDefinition[] = [
           description:
             'Who the client is and what they bring to the conversation.',
         },
+        name: {
+          type: 'string',
+          description:
+            'A library character the trainer asked for by name; looked up by name instead of fit.',
+        },
       },
-      required: ['description'],
     },
   },
   {
@@ -838,6 +844,8 @@ export class RoleplayInterviewToolsService {
     context: RoleplayInterviewToolContext,
   ): Promise<RoleplayInterviewToolOutcome> {
     const b = context.session.brief ?? {};
+    const wantedName = String(input?.name ?? '').trim();
+    if (wantedName) return this.searchCharactersByName(wantedName, context);
     const description =
       String(input?.description ?? '').trim() || b.client?.description || '';
     if (!description) {
@@ -928,6 +936,61 @@ export class RoleplayInterviewToolsService {
     }
   }
 
+  /**
+   * A character the trainer asked for by name. One exact match is the trainer's choice already:
+   * record it, no second question. Several: ask which. None: say so plainly.
+   */
+  private async searchCharactersByName(
+    name: string,
+    context: RoleplayInterviewToolContext,
+  ): Promise<RoleplayInterviewToolOutcome> {
+    let found: Awaited<
+      ReturnType<CourseCopilotLibraryService['characterProfilesByName']>
+    > = [];
+    try {
+      found = await this.library.characterProfilesByName(name);
+    } catch (error) {
+      this.logger.warn(
+        `[ROLEPLAY_INTERVIEW] character name lookup failed for ${context.session.id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+    await this.recordSearch(context, found.length);
+    const characters = found.map((c) => ({
+      id: c.id,
+      name: c.name,
+      summary: c.summary,
+      hasVoices: c.hasVoices,
+      profileExcerpt: c.profileText.slice(0, 280),
+    }));
+    const exact = found.filter(
+      (c) => c.name.trim().toLowerCase() === name.toLowerCase(),
+    );
+    const chosen =
+      exact.length === 1 ? exact[0] : found.length === 1 ? found[0] : null;
+    return {
+      modelResult: {
+        ok: true,
+        characters,
+        recommendedId: chosen?.id ?? null,
+        reason: chosen ? `The trainer asked for ${chosen.name} by name.` : null,
+        next: chosen
+          ? `The trainer chose ${chosen.name} by name: record client.characterId = "${chosen.id}" ` +
+            'with update_brief and carry on. Do not ask again which character to use.'
+          : found.length
+            ? 'Several library characters match that name: ask_trainer with field characterId, one ' +
+              'option per character above (value = its id), and say which name each is.'
+            : `No character named "${name}" is in this trainer's Character Library. Say so in one ` +
+              'line, and offer the characters found before or a new character.',
+        note: DATA_NOTE,
+      },
+      summary: found.length
+        ? `Found ${found.length} library character${found.length === 1 ? '' : 's'} named like "${name}"`
+        : `No library character named "${name}"`,
+    };
+  }
+
   /** The search ran: the plan's character rule reads this (see characterChoiceProblem). */
   private async recordSearch(
     context: RoleplayInterviewToolContext,
@@ -954,7 +1017,8 @@ const CHOOSE_CHARACTER_NEXT =
   'Before writing a new character, ask the trainer: ask_trainer with field characterId, one ' +
   'option per character above who could play this client (value = its id; mark the ' +
   `recommendedId recommended, with its reason) and a last option "Create a new character" (value = "${NEW_CHARACTER_VALUE}"). ` +
-  'Write a new character only if the trainer picks that.';
+  'Write a new character only if the trainer picks that. If the trainer names a different ' +
+  'library character instead, call search_characters with that name.';
 
 /**
  * The plan's character rule, in code: a roleplay played by a new character needs the Character
