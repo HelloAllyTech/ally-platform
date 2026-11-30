@@ -22,6 +22,8 @@ import {
   GetOrganizationMetricsResponse,
   GetStatisticsChartRequest,
   GetStatisticsScopeOptionsRequest,
+  CustomerCourseDetail,
+  CustomerOrgCourses,
   CustomerOverview,
   RecordCustomerOutreachRequest,
   StatisticsInsights,
@@ -149,6 +151,25 @@ const analyticsAPI = baseAPI.injectEndpoints({
     getCustomerStatistics: builder.query<CustomerOverview, void>({
       query: () => ({
         url: ApiEndpoints.ANALYTICS.GET_CUSTOMER_STATISTICS,
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    /** How each course is doing in one organisation, for Ally staff. */
+    getCustomerOrgCourses: builder.query<CustomerOrgCourses, string>({
+      query: tenantId => ({
+        url: ApiEndpoints.ANALYTICS.CUSTOMER_ORG_COURSES(tenantId),
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    /** One course in one organisation, module by module, for Ally staff. */
+    getCustomerOrgCourse: builder.query<
+      CustomerCourseDetail,
+      { tenantId: string; courseId: string }
+    >({
+      query: ({ tenantId, courseId }) => ({
+        url: ApiEndpoints.ANALYTICS.CUSTOMER_ORG_COURSE(tenantId, courseId),
         method: HttpMethod.GET,
       }),
     }),
@@ -318,6 +339,8 @@ const analyticsAPI = baseAPI.injectEndpoints({
 
 export const {
   useGetCustomerStatisticsQuery,
+  useGetCustomerOrgCoursesQuery,
+  useGetCustomerOrgCourseQuery,
   useRecordCustomerOutreachMutation,
   useGetStatisticsInsightsQuery,
   useUpdateStatisticsInsightStateMutation,

@@ -4586,6 +4586,39 @@
           "same_other": "Nothing new since {{date}}. {{count}} still need a message.",
           "sameClear": "Nothing new since {{date}}, and no organisation needs a message."
         }
+      },
+      "depth": {
+        "title": "One organisation in depth",
+        "orgLabel": "Organisation",
+        "orgChoose": "Choose an organisation",
+        "courseLabel": "Course",
+        "allCourses": "All courses",
+        "prompt": "Choose an organisation to see how its courses are doing.",
+        "coursesNone": "This organisation has no courses yet.",
+        "error": "Could not load this organisation's courses.",
+        "summary": "Across {{courses}} courses: {{started}} started, {{completed}} finished, {{stalled}} stalled.",
+        "columns": {
+          "course": "Course",
+          "started": "Started",
+          "finished": "Finished",
+          "finishedPercent": "Finished of started",
+          "typicalDays": "Typical days",
+          "stalled": "Stalled",
+          "score": "Average score"
+        },
+        "facts": {
+          "items": "Items",
+          "enrolled": "Enrolled",
+          "started": "Started",
+          "finished": "Finished",
+          "finishedPercent": "Finished of enrolled",
+          "typicalDays": "Typical days to finish"
+        },
+        "modules": "Module by module",
+        "modulesNone": "This course has no modules yet.",
+        "moduleLine": "{{reached}} reached · {{finished}} finished",
+        "moduleTime": "typically {{minutes}} min",
+        "note": "Counts learners with an enrolment in a course. Stalled means started, not finished, and no activity for 14 days. These are the same numbers the organisation sees on its own Course tab."
       }
     },
     "across": {

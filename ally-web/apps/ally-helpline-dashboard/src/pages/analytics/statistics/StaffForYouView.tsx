@@ -11,6 +11,7 @@ import {
   CustomerCardId,
   DEFAULT_CUSTOMER_LAYOUT,
 } from "./CustomersView";
+import { OrgInDepth } from "./OrgInDepth";
 import { LiveNumbers } from "./seen";
 import { useSeenComparison } from "./useSeenComparison";
 
@@ -169,6 +170,8 @@ export const StaffForYouView: FunctionComponent<StaffForYouViewProps> = ({
           <CustomerCard id={id} overview={overview} />
         </div>
       ))}
+
+      <OrgInDepth orgs={overview.orgs} />
 
       {editing && (
         <section

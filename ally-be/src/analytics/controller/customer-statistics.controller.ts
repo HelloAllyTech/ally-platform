@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -11,6 +19,8 @@ import { StaffOnly } from 'src/auth/decorators/staff-only.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { ExecutionManager } from 'src/common/execution/execution-manager';
 import {
+  CustomerCourseDetail,
+  CustomerOrgCourses,
   CustomerOutreachBodyDto,
   CustomerOverview,
 } from '../dto/customer-statistics.dto';
@@ -42,6 +52,35 @@ export class CustomerStatisticsController {
   @ApiResponse({ status: 200, description: 'The customer overview' })
   async overview(): Promise<CustomerOverview> {
     return this.service.getOverview(requireUserId());
+  }
+
+  @Get('organisations/:tenantId/courses')
+  @RequireFeatureToggle(FeatureToggleKey.ANALYTICS)
+  @ApiOperation({
+    summary: 'How each course is doing in one organisation',
+    description:
+      'One row per course the organisation has: learners who started, who finished, how long it takes and who is stalled. Counts only. The organisation must be in your scope.',
+  })
+  @ApiResponse({ status: 200, description: "The organisation's courses" })
+  async orgCourses(
+    @Param('tenantId', new ParseUUIDPipe()) tenantId: string,
+  ): Promise<CustomerOrgCourses> {
+    return this.service.getOrgCourses(requireUserId(), tenantId);
+  }
+
+  @Get('organisations/:tenantId/courses/:courseId')
+  @RequireFeatureToggle(FeatureToggleKey.ANALYTICS)
+  @ApiOperation({
+    summary: 'One course in one organisation, module by module',
+    description:
+      'The course facts and, for each module in order, how many learners reached it and finished it, and how long it takes. Counts only.',
+  })
+  @ApiResponse({ status: 200, description: 'The course in the organisation' })
+  async orgCourse(
+    @Param('tenantId', new ParseUUIDPipe()) tenantId: string,
+    @Param('courseId', new ParseUUIDPipe()) courseId: string,
+  ): Promise<CustomerCourseDetail> {
+    return this.service.getOrgCourse(requireUserId(), tenantId, courseId);
   }
 
   @Post('outreach')

@@ -6,7 +6,12 @@ import { ExecutionManager } from '../../../common/execution/execution-manager';
 import { CustomerStatisticsController } from '../customer-statistics.controller';
 
 describe('CustomerStatisticsController', () => {
-  const service = { getOverview: jest.fn(), recordContact: jest.fn() };
+  const service = {
+    getOverview: jest.fn(),
+    recordContact: jest.fn(),
+    getOrgCourses: jest.fn(),
+    getOrgCourse: jest.fn(),
+  };
   const controller = new CustomerStatisticsController(service as never);
 
   afterEach(() => jest.restoreAllMocks());
@@ -23,7 +28,7 @@ describe('CustomerStatisticsController', () => {
     ).toBe(true);
   });
 
-  it.each(['overview', 'outreach'] as const)(
+  it.each(['overview', 'outreach', 'orgCourses', 'orgCourse'] as const)(
     'needs the Analytics toggle on %s, so a narrow platform-admin login cannot reach it',
     (name) => {
       const options = Reflect.getMetadata(
@@ -39,6 +44,16 @@ describe('CustomerStatisticsController', () => {
     service.getOverview.mockResolvedValue({ orgs: [] });
     expect(await controller.overview()).toEqual({ orgs: [] });
     expect(service.getOverview).toHaveBeenCalledWith(7);
+  });
+
+  it("reads an organisation's courses, and one course, for the signed-in user", async () => {
+    jest.spyOn(ExecutionManager, 'getUserId').mockReturnValue(7 as never);
+    service.getOrgCourses.mockResolvedValue({ courses: [] });
+    service.getOrgCourse.mockResolvedValue({ modules: [] });
+    await controller.orgCourses('t1');
+    await controller.orgCourse('t1', 'c1');
+    expect(service.getOrgCourses).toHaveBeenCalledWith(7, 't1');
+    expect(service.getOrgCourse).toHaveBeenCalledWith(7, 't1', 'c1');
   });
 
   it('records a contact as the signed-in user', async () => {
