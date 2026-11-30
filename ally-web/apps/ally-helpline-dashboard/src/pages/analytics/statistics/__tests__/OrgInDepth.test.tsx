@@ -126,10 +126,31 @@ describe("one organisation in depth", () => {
     expect(screen.getByTestId("customers-depth-facts").textContent).toContain("20%");
     const modules = screen.getByTestId("customers-depth-modules");
     expect(modules.textContent).toContain("Section 1");
-    expect(modules.textContent).toContain(JSON.stringify({ minutes: 30 }));
-    expect(modules.textContent).not.toContain(JSON.stringify({ minutes: null }));
+    expect(modules.textContent).toContain("statisticsLibrary.modules.minutes");
+    expect(modules.textContent).toMatch(/value\\?":30/);
+    expect(modules.textContent).not.toContain("hours");
     fireEvent.change(screen.getByTestId("customers-depth-course"), { target: { value: "" } });
     expect(screen.getByTestId("customers-depth-table")).toBeTruthy();
+  });
+
+  it("reads a module that took days in hours, not minutes", () => {
+    courseState = {
+      data: {
+        ...detail,
+        modules: [
+          { sectionId: "a", title: "Section 1", reached: 8, completed: 5, medianMinutes: 5895 },
+        ],
+      },
+      isError: false,
+      isFetching: false,
+      refetch,
+    };
+    render(<OrgInDepth orgs={orgs} />);
+    chooseOrg("t1");
+    fireEvent.change(screen.getByTestId("customers-depth-course"), { target: { value: "c1" } });
+    const text = screen.getByTestId("customers-depth-modules").textContent;
+    expect(text).toContain("statisticsLibrary.modules.hours");
+    expect(text).toMatch(/value\\?":98\.3/);
   });
 
   it("clears the course when the organisation changes", () => {

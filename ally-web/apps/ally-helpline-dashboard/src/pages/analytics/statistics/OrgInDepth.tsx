@@ -9,6 +9,15 @@ const selectClass =
   "min-h-11 min-w-[260px] max-w-full rounded border border-border-light bg-white px-3 text-sm text-typography-900";
 
 const dash = "—";
+
+/** Minutes up to two hours, then hours: a module that took days reads "98.3 hours", not "5895 min". */
+const moduleTime = (
+  minutes: number,
+  t: (key: string, options?: Record<string, unknown>) => string,
+) =>
+  minutes >= 120
+    ? t("statisticsLibrary.modules.hours", { value: Math.round((minutes / 60) * 10) / 10 })
+    : t("statisticsLibrary.modules.minutes", { value: Math.round(minutes) });
 const num = (value: number | null, digits = 0): string =>
   value === null ? dash : value.toLocaleString(undefined, { maximumFractionDigits: digits });
 
@@ -299,7 +308,7 @@ const CourseModules: FunctionComponent<{
                   })}
                   {m.medianMinutes !== null &&
                     ` · ${t("statisticsLibrary.customers.depth.moduleTime", {
-                      minutes: Math.round(m.medianMinutes),
+                      time: moduleTime(m.medianMinutes, t),
                     })}`}
                 </span>
               </div>
