@@ -19,5 +19,9 @@ EnvironmentFile=/etc/bug-hunter/env
 ExecStartPre=+/opt/ally-platform/bug-hunter/deploy/update.sh
 ExecStart=/usr/bin/flock -n /var/lib/bug-hunter/run.lock /opt/bug-hunter/venv/bin/bug-hunter daily --live --with-lenses --max-cost-usd 3
 ExecStartPost=/opt/bug-hunter/venv/bin/bug-hunter approvals expire
+# close what the facts already decided (PR merged/closed, CI green again), then turn
+# every new verdict into memory (user, 2026-11-30: admins cannot judge each bug)
+ExecStartPost=/opt/bug-hunter/venv/bin/bug-hunter resolve
+ExecStartPost=/opt/bug-hunter/venv/bin/bug-hunter feedback
 TimeoutStartSec=6h
 Nice=10
