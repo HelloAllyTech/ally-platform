@@ -59,7 +59,10 @@ async def test_bulk_upsert_after_retire_writes_new_chunk_live_not_retired():
 
     # Embedding succeeds and the upsert writes the new chunk
     embedding_service.embed_many.return_value = [[0.1]]
-    vector_db.create_documents_bulk.return_value = {"succeeded": [CHUNK_A], "failed": []}
+    vector_db.create_documents_bulk.return_value = {
+        "succeeded": [CHUNK_A],
+        "failed": [],
+    }
 
     # Retire the document's chunks, then index a new one without an explicit state
     await service.set_document_state(DOC_ID, state="retired")

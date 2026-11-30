@@ -28,7 +28,6 @@ import { PlanView, PlanViewService } from './plan-view.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const NUDGE_AFTER_DAYS = 7;
-export const RELEASE_AFTER_DAYS = 14;
 /**
  * How the idle hand-back's note starts. P8's Measures counts idle-lead
  * releases by it (`plan_events.detail.note`), so keep the two together.
