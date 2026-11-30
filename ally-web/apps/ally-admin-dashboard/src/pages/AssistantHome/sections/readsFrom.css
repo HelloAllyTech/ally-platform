@@ -57,8 +57,11 @@ li[data-status="failed"] .ally-reads__dot {
 li[data-status="removed"] .ally-reads__dot {
   background: var(--ally-line-strong);
 }
-li[data-status="removed"] .ally-reads__name {
-  opacity: 0.6;
+/* A removed source reads as set aside by its colour, not by fading it: opacity dropped the text
+   below the 4.5:1 contrast the accessibility check requires. */
+li[data-status="removed"] .ally-reads__name,
+li[data-status="removed"] .ally-reads__name * {
+  color: var(--ally-muted);
 }
 @keyframes ally-reads-pulse {
   50% {

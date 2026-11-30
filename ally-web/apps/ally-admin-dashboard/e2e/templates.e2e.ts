@@ -136,7 +136,7 @@ test.describe("Templates in Tools", () => {
     await page.goto(`/dev/assistant-home/${BOT_ID}?section=overview`);
     const origin = page.getByTestId("template-origin");
     await expect(origin).toContainText("Set up from: Clinic or doctor");
-    await expect(origin).toContainText("2 example entries are still in Price list.");
+    await expect(origin).toContainText("Samples to replace in Price list: 2.");
     await check(page);
   });
 });

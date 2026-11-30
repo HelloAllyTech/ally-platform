@@ -289,6 +289,35 @@ const SCORECARD = {
   checkup: { passed: 18, total: 20, at: "2026-11-10T10:00:00.000Z" },
 };
 
+/**
+ * The home's checklist (UX2, `GET :id/checklist`). Without a route the catch-all answers `[]`, and
+ * the home crashes reading `checklist.items`, which blanks every screen that opens it.
+ */
+export const CHECKLIST = {
+  items: [
+    { id: "name", stage: "about", state: "done", counts: {} },
+    {
+      id: "sources",
+      stage: "about",
+      state: "done",
+      counts: { pages: 4, documents: 1, failed: 0, held: 0, reading: 0 },
+    },
+    { id: "learned", stage: "understood", state: "done", counts: { facts: 37 } },
+    { id: "lists", stage: "understood", state: "needs", counts: { samples: 1 } },
+    {
+      id: "safety_test",
+      stage: "safe",
+      state: "needs",
+      counts: { passed: ["en"], failed: [], untested: ["hi"] },
+    },
+    { id: "turn_on", stage: "on", state: "todo", counts: {} },
+  ],
+  done: 3,
+  total: 6,
+  next: "lists",
+  ready: false,
+};
+
 /** How it's doing (stage 7, `GET :id/home/overview`): counts only, small groups held back. */
 const OVERVIEW = {
   range: 30,
@@ -524,6 +553,7 @@ export async function mockAssistantHome(
     }
     // Chunk Q2a: the live scorecard on the Overview.
     if (path === `${base}/scorecard`) return json(route, SCORECARD);
+    if (path === `${base}/checklist`) return json(route, CHECKLIST);
     // Stage 7: How it's doing on the Overview (counts only; groups under 5 held back).
     if (path === `${base}/home/overview`) {
       const range = Number(url.searchParams.get("range") ?? 30);
