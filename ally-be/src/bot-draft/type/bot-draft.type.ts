@@ -4,13 +4,13 @@ import type {
 } from '../../chatbot/type/bot-page.type';
 import {
   BotDraftActor,
+  BotDraftTone,
   DesignId,
   LearnedSection,
   PurposeId,
   SafetyPackId,
 } from '../enum/bot-draft.enum';
 
-type BotDraftTone = 'warm' | 'professional' | 'friendly' | 'formal';
 type BotDraftAccessMode = 'public' | 'organisation' | 'invite';
 
 /**

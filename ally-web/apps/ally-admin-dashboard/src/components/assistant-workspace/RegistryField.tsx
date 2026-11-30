@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 
 import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { TooltipIcon } from "@assets";
-import { Button, Switch } from "@components/v2";
+import { Button, Select, Switch } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { WS } from "./copy";
@@ -145,25 +145,24 @@ export const RegistryField: React.FC<{
 
   let control: React.ReactNode;
   if (kind === "choice") {
+    // The app's own listbox select, never a native `<select>`. A saved value outside the list
+    // (an older free-text one) stays shown, so nothing looks blank, until the person picks one.
+    const choices = choicesOf(field);
+    const options = choices.map(choice => ({ value: choice, label: choice }));
+    if (!choices.includes(text)) options.unshift({ value: text, label: text || F.empty });
     control = (
-      <select
-        id={id}
-        className="ally-input"
+      <Select
+        label={field.label}
+        showLabel={false}
         value={text}
+        options={options}
         disabled={disabled}
-        aria-describedby={describedBy}
-        onChange={event => {
-          setText(event.target.value);
-          void commit(event.target.value);
+        describedBy={describedBy}
+        onChange={next => {
+          setText(next);
+          void commit(next);
         }}
-      >
-        {!choicesOf(field).includes(text) && <option value={text}>{text || F.empty}</option>}
-        {choicesOf(field).map(choice => (
-          <option key={choice} value={choice}>
-            {choice}
-          </option>
-        ))}
-      </select>
+      />
     );
   } else if (kind === "toggle") {
     control = (
@@ -225,10 +224,14 @@ export const RegistryField: React.FC<{
   return (
     <div className="ally-ws__field" data-field={field.name} data-testid={`ws-field-${field.name}`}>
       <div className="ally-ws__field-head">
-        {kind !== "toggle" && (
-          <label className="ally-label" htmlFor={id}>
-            {field.label}
-          </label>
+        {kind === "choice" ? (
+          <span className="ally-label">{field.label}</span>
+        ) : (
+          kind !== "toggle" && (
+            <label className="ally-label" htmlFor={id}>
+              {field.label}
+            </label>
+          )
         )}
         {field.pending && <span className="ally-badge ally-ws__tag">{F.waiting}</span>}
         {field.staged && !field.pending && <Help text={F.stagedHint} />}

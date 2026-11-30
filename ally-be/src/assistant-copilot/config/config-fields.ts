@@ -2,6 +2,7 @@ import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
 } from '../../chatbot/enum/chatbot.enum';
+import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { STAGED_FIELDS } from '../../bot-draft/working-copy/staged-fields';
 
 /**
@@ -130,9 +131,11 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     affectsAnswers: true,
   }),
   wc('introduction', 'Greeting', 'personality', { affectsAnswers: true }),
+  // Only these four are accepted on save, so the hint lists them: the copilot offers just these,
+  // and the workspace form shows a dropdown for any hint written as `a | b | c`.
   wc('tone', 'Tone', 'personality', {
     affectsAnswers: true,
-    hint: 'a few words, e.g. "warm and plain"',
+    hint: BOT_DRAFT_TONES.join(' | '),
   }),
   wc('instructions', 'Instructions', 'answering', {
     affectsAnswers: true,
