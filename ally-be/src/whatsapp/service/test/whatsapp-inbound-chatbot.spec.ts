@@ -452,6 +452,25 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     expect(sentBody()).toContain('You will not receive any more messages');
   });
 
+  // WA-B §2: STOP in the languages the assistant reads, as the whole message.
+  it.each(['STOP', 'band karo', 'Band karo!', 'मैसेज बंद करो', 'mat bhejo'])(
+    'opts out on "%s"',
+    async (text) => {
+      await service.handle(inbound(text));
+
+      expect(aiService.runAgent).not.toHaveBeenCalled();
+      expect(sentBody()).toContain('You will not receive any more messages');
+    },
+  );
+
+  it('does not opt out on a sentence that only contains a STOP phrase', async () => {
+    await service.handle(inbound('dukaan band karo kab hoti hai?'));
+
+    expect(sentBody() ?? '').not.toContain(
+      'You will not receive any more messages',
+    );
+  });
+
   it('answers the platform number per organisation, as before chatbots', async () => {
     identityService.identify.mockResolvedValue({
       ...contact,

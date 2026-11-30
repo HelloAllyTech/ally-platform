@@ -1,4 +1,6 @@
 import { usageContext } from 'src/billing/context/usage-context';
+import { ConsentLedgerService } from '../outbound/contacts/consent-ledger.service';
+import { OPT_IN_PHRASES, OPT_OUT_PHRASES } from '../outbound/wa-b-copy';
 import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { Injectable, Inject, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -77,6 +79,15 @@ const BLOCKED_NOTICE_TTL_SECONDS = 86_400;
  */
 const OPT_OUT_WORDS = new Set(['stop', 'unsubscribe', 'cancel', 'quit']);
 const OPT_IN_WORDS = new Set(['start', 'subscribe', 'resume']);
+/** WA-B §2: STOP and START in Hindi and Hinglish too (whole-message phrases, `wa-b-copy.ts`). */
+const OPT_OUT_ANY = new Set([
+  ...OPT_OUT_WORDS,
+  ...Object.values(OPT_OUT_PHRASES).flat(),
+]);
+const OPT_IN_ANY = new Set([
+  ...OPT_IN_WORDS,
+  ...Object.values(OPT_IN_PHRASES).flat(),
+]);
 
 /**
  * Send-retry budget for `reply()`.
@@ -198,6 +209,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly parts?: ActionPartsService,
     // WA-A: voice notes, images and documents. Optional for the specs: without it, as before.
     @Optional() private readonly media?: WaMediaService,
+    // WA-B §2: STOP and START recorded in the opt-in ledger.
+    @Optional() private readonly consentLedger?: ConsentLedgerService,
   ) {}
 
   async handle(inbound: InboundWhatsAppMessage): Promise<void> {
@@ -864,7 +877,7 @@ export class WhatsAppInboundService {
   ): Promise<boolean> {
     const normalised = ChatbotReplyService.normalise(text);
 
-    if (OPT_OUT_WORDS.has(normalised)) {
+    if (OPT_OUT_ANY.has(normalised)) {
       await this.contactRepository.update(
         { id: contact.id },
         {
@@ -872,6 +885,10 @@ export class WhatsAppInboundService {
           optedOutAt: new Date(),
         },
       );
+      // WA-B §2: the opt-in ledger records it for each assistant this number chats with.
+      void this.consentLedger
+        ?.recordKeyword(contact.id, 'opt_out')
+        .catch(() => undefined);
       const template = (
         await this.templateService.findByKind(WaTemplateKind.CONSENT, chatbotId)
       ).find((t) => t.patterns.some((p) => OPT_OUT_WORDS.has(p.toLowerCase())));
@@ -892,7 +909,7 @@ export class WhatsAppInboundService {
     }
 
     if (contact.consentStatus === WaConsentStatus.OPTED_OUT) {
-      if (OPT_IN_WORDS.has(normalised)) {
+      if (OPT_IN_ANY.has(normalised)) {
         await this.contactRepository.update(
           { id: contact.id },
           {
@@ -901,6 +918,9 @@ export class WhatsAppInboundService {
             optedOutAt: null,
           },
         );
+        void this.consentLedger
+          ?.recordKeyword(contact.id, 'opt_in')
+          .catch(() => undefined);
         await this.reply(
           contact,
           conversation,

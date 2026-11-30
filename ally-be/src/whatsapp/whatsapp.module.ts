@@ -51,6 +51,11 @@ import { OutboundNumberService } from './outbound/outbound-number.service';
 import { OutboundJobsService } from './outbound/outbound-jobs.service';
 import { MessageTemplatesService } from './outbound/templates/message-templates.service';
 import { MessageTemplatesController } from './outbound/templates/message-templates.controller';
+import { ConsentLedgerService } from './outbound/contacts/consent-ledger.service';
+import { ContactsService } from './outbound/contacts/contacts.service';
+import { ContactsController } from './outbound/contacts/contacts.controller';
+import { SegmentService } from './outbound/contacts/segment.service';
+import { EntryFactsService } from './outbound/uses/entry-facts.service';
 
 /**
  * WhatsApp: the first connector type for chatbots.
@@ -100,6 +105,7 @@ import { MessageTemplatesController } from './outbound/templates/message-templat
     WhatsAppBusinessNumberController,
     // WA-B: Meta message templates.
     MessageTemplatesController,
+    ContactsController,
   ],
   providers: [
     // WA-A §3: delivery status per outgoing message.
@@ -110,6 +116,10 @@ import { MessageTemplatesController } from './outbound/templates/message-templat
     OutboundNumberService,
     MessageTemplatesService,
     OutboundJobsService,
+    ConsentLedgerService,
+    SegmentService,
+    EntryFactsService,
+    ContactsService,
     WhatsAppRateLimitService,
     WhatsAppIdentityService,
     WhatsAppPhoneMappingService,
