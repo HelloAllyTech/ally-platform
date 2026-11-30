@@ -22,6 +22,8 @@ import type {
 } from "@types";
 
 import { ForYouView } from "./ForYouView";
+import { GlossaryContext } from "./GlossaryContext";
+import { GlossaryPanel } from "./GlossaryPanel";
 import {
   LayoutItem,
   SavedLayouts,
@@ -81,6 +83,8 @@ export const StatisticsPage: FunctionComponent<StatisticsPageProps> = ({ library
   // alone: it answers null for a person with no preferences yet, so there is no
   // cache entry for an optimistic update to write into.
   const [localLayouts, setLocalLayouts] = useState<SavedLayouts>({});
+  // The "How Statistics counts things" panel; `focus` is the term a card's note linked to.
+  const [glossary, setGlossary] = useState<{ open: boolean; focus?: string }>({ open: false });
   const [localSubjects, setLocalSubjects] = useState<Record<string, string>>({});
 
   const savedLayouts = (prefs?.[STATISTICS_LAYOUTS_PREF_KEY] ?? {}) as SavedLayouts;
@@ -198,72 +202,90 @@ export const StatisticsPage: FunctionComponent<StatisticsPageProps> = ({ library
   const pinnedIds = new Set(pinKeys.map(k => k.split("?")[0]));
 
   return (
-    <div className="flex flex-col gap-2 py-2" data-testid="statistics-dashboard">
-      <p className="text-sm text-typography-600">{t("statisticsLibrary.tagline")}</p>
-      <div
-        className="flex gap-1 border-b border-border-light"
-        role="tablist"
-        aria-label={t("statisticsLibrary.title")}
-      >
-        {tabs.map(id => (
+    <GlossaryContext.Provider
+      value={{ openGlossary: term => setGlossary({ open: true, focus: term }) }}
+    >
+      <div className="flex flex-col gap-2 py-2" data-testid="statistics-dashboard">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <p className="text-sm text-typography-600">{t("statisticsLibrary.tagline")}</p>
           <button
-            key={id}
             type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => selectTab(id)}
-            className={`-mb-px min-h-11 border-b-[3px] px-4 text-sm ${
-              tab === id
-                ? "border-[#2a5db0] font-semibold text-[#1c4488]"
-                : "border-transparent text-typography-600 hover:text-typography-900"
-            }`}
-            data-testid={`statistics-tab-${id}`}
+            onClick={() => setGlossary(g => ({ open: !g.open }))}
+            aria-expanded={glossary.open}
+            className="min-h-11 text-sm text-statistics-link underline"
+            data-testid="statistics-glossary-open"
           >
-            {t(`statisticsLibrary.tabs.${id}`)}
+            {t("statisticsLibrary.glossary.open")}
           </button>
-        ))}
-      </div>
+        </div>
+        {glossary.open && (
+          <GlossaryPanel focus={glossary.focus} onClose={() => setGlossary({ open: false })} />
+        )}
+        <div
+          className="flex gap-1 border-b border-border-light"
+          role="tablist"
+          aria-label={t("statisticsLibrary.title")}
+        >
+          {tabs.map(id => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => selectTab(id)}
+              className={`-mb-px min-h-11 border-b-[3px] px-4 text-sm ${
+                tab === id
+                  ? "border-statistics-link font-semibold text-statistics-link-strong"
+                  : "border-transparent text-typography-600 hover:text-typography-900"
+              }`}
+              data-testid={`statistics-tab-${id}`}
+            >
+              {t(`statisticsLibrary.tabs.${id}`)}
+            </button>
+          ))}
+        </div>
 
-      {tab === "foryou" && customers.data ? (
-        <StaffForYouView
-          overview={customers.data}
-          saved={localLayouts.customers ?? savedLayoutFor(prefs, "customers")}
-          onLayoutChange={ids => persistLayout("customers", ids)}
-        />
-      ) : tab === "foryou" || !activeView ? (
-        <ForYouView
-          charts={charts}
-          views={views}
-          pinKeys={pinKeys}
-          onPinsChange={keys => persistLayout("pins", keys)}
-          onOpen={openPinned}
-          onOpenInsight={openInsight}
-        />
-      ) : (
-        <StatisticsView
-          key={activeView.id}
-          view={activeView}
-          charts={charts}
-          range={range}
-          onRangeChange={setRange}
-          layoutKeys={resolveViewLayout(
-            isLegacyLayout(
-              { ...prefs, [STATISTICS_LAYOUTS_PREF_KEY]: { ...savedLayouts, ...localLayouts } },
-              activeView.id,
-            ) && Array.isArray(savedFor(activeView.id))
-              ? groupBySection(activeView, savedFor(activeView.id) as string[])
-              : savedFor(activeView.id),
-            activeView,
-            charts,
-          )}
-          onLayoutChange={keys => persistLayout(activeView.id, keys)}
-          subjectId={activeView.subject ? subjectFor(activeView.subject) : undefined}
-          onSubjectChange={id => activeView.subject && chooseSubject(activeView.subject, id)}
-          pinnedIds={pinnedIds}
-          onTogglePin={togglePin}
-          focusChart={params.get("chart") ?? undefined}
-        />
-      )}
-    </div>
+        {tab === "foryou" && customers.data ? (
+          <StaffForYouView
+            overview={customers.data}
+            saved={localLayouts.customers ?? savedLayoutFor(prefs, "customers")}
+            onLayoutChange={ids => persistLayout("customers", ids)}
+          />
+        ) : tab === "foryou" || !activeView ? (
+          <ForYouView
+            charts={charts}
+            views={views}
+            pinKeys={pinKeys}
+            onPinsChange={keys => persistLayout("pins", keys)}
+            onOpen={openPinned}
+            onOpenInsight={openInsight}
+          />
+        ) : (
+          <StatisticsView
+            key={activeView.id}
+            view={activeView}
+            charts={charts}
+            range={range}
+            onRangeChange={setRange}
+            layoutKeys={resolveViewLayout(
+              isLegacyLayout(
+                { ...prefs, [STATISTICS_LAYOUTS_PREF_KEY]: { ...savedLayouts, ...localLayouts } },
+                activeView.id,
+              ) && Array.isArray(savedFor(activeView.id))
+                ? groupBySection(activeView, savedFor(activeView.id) as string[])
+                : savedFor(activeView.id),
+              activeView,
+              charts,
+            )}
+            onLayoutChange={keys => persistLayout(activeView.id, keys)}
+            subjectId={activeView.subject ? subjectFor(activeView.subject) : undefined}
+            onSubjectChange={id => activeView.subject && chooseSubject(activeView.subject, id)}
+            pinnedIds={pinnedIds}
+            onTogglePin={togglePin}
+            focusChart={params.get("chart") ?? undefined}
+          />
+        )}
+      </div>
+    </GlossaryContext.Provider>
   );
 };

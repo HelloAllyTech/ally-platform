@@ -1,8 +1,11 @@
-import { FunctionComponent, ReactNode } from "react";
+import { FunctionComponent, ReactNode, useId, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
 import { Button, InlineNotification, SkeletonPlaceholder } from "@ally-ui-mono/ui-shared";
+import type { StatisticsChartBasis } from "@types";
+
+import { BasisButton, BasisPanel } from "./BasisNote";
 
 interface StatCardProps {
   /** The question the card answers. It is the heading, not the chart's name. */
@@ -13,6 +16,8 @@ interface StatCardProps {
   controls?: ReactNode;
   /** Pins the card to For you. Absent when the chart cannot be pinned or the page is being customised. */
   pin?: { pinned: boolean; label: string; onToggle: () => void };
+  /** How the card is counted; draws the ⓘ and its note. Absent on a backend that does not send it. */
+  basis?: StatisticsChartBasis;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
@@ -29,12 +34,15 @@ export const StatCard: FunctionComponent<StatCardProps> = ({
   takeaway,
   controls,
   pin,
+  basis,
   loading = false,
   error = false,
   onRetry,
   children,
 }) => {
   const { t } = useTranslation();
+  const [basisOpen, setBasisOpen] = useState(false);
+  const basisId = useId();
   return (
     <section
       className="flex h-full flex-col gap-3 rounded-xl border border-[#e3ded2] bg-white p-5 md:px-6"
@@ -64,15 +72,26 @@ export const StatCard: FunctionComponent<StatCardProps> = ({
             </svg>
           </button>
         )}
-        <h2 className={`text-base font-semibold text-typography-900 ${pin ? "pr-8" : ""}`}>
-          {title}
-        </h2>
+        <div className={`flex items-start gap-1 ${pin ? "pr-8" : ""}`}>
+          <h2 className="min-w-0 flex-1 text-base font-semibold text-typography-900">{title}</h2>
+          {basis && (
+            <span className="-mr-2 -mt-3">
+              <BasisButton
+                title={title}
+                open={basisOpen}
+                onToggle={() => setBasisOpen(o => !o)}
+                panelId={basisId}
+              />
+            </span>
+          )}
+        </div>
         {takeaway && !loading && !error && (
           <p className="mt-1 text-sm text-typography-600" data-testid="statistics-takeaway">
             {takeaway}
           </p>
         )}
       </header>
+      {basis && basisOpen && <BasisPanel basis={basis} id={basisId} />}
       {controls}
       {loading ? (
         <div className="flex flex-col gap-2" role="status">

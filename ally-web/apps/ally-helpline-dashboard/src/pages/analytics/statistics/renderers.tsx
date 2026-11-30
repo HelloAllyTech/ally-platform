@@ -579,6 +579,7 @@ const LearnerTable = ({ entry, range }: SelfRendererProps) => {
     <div data-testid="statistics-card-TSQ-009">
       <StatCard
         title={entry.question}
+        basis={entry.basis}
         takeaway={
           table ? t("statisticsLibrary.takeaway.learnerTable", { count: table.count }) : null
         }
@@ -662,6 +663,7 @@ const CourseTable = ({ entry }: SelfRendererProps) => {
     <div data-testid="statistics-card-TSQ-013">
       <StatCard
         title={entry.question}
+        basis={entry.basis}
         takeaway={
           table ? t("statisticsLibrary.takeaway.courseTable", { count: table.count }) : null
         }

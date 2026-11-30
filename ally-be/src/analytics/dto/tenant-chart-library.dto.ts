@@ -26,12 +26,27 @@ import {
   SCOPE_KINDS,
   ScopeKind,
 } from '../repository/tenant-scope-options.repository';
+import {
+  BASIS_COUNTS,
+  BASIS_PERIODS,
+  BasisCounts,
+  BasisPeriod,
+  GLOSSARY_TERMS,
+  GlossaryTerm,
+} from '../constants/tenant-chart-basis.constants';
 import { ChartAvailabilityState } from '../util/tenant-chart-library.util';
 
 export class TenantChartFilterDto {
   @ApiProperty({ enum: ['course', 'simulation', 'learner'] })
   key!: 'course' | 'simulation' | 'learner';
   @ApiProperty() required!: boolean;
+}
+
+export class TenantChartBasisDto {
+  @ApiProperty({ enum: BASIS_COUNTS }) counts!: BasisCounts;
+  @ApiProperty({ enum: BASIS_PERIODS }) period!: BasisPeriod;
+  @ApiProperty({ isArray: true, enum: GLOSSARY_TERMS })
+  terms!: GlossaryTerm[];
 }
 
 export class TenantChartLibraryEntryDto {
@@ -67,6 +82,13 @@ export class TenantChartLibraryEntryDto {
     description: 'Why the chart is sparse or unavailable; null when available',
   })
   reason!: string | null;
+  @ApiProperty({
+    required: false,
+    type: () => TenantChartBasisDto,
+    description:
+      'How the chart is counted: what, over which period, and the defined words it uses. Keys into the web locale files.',
+  })
+  basis?: TenantChartBasisDto;
 }
 
 export class TenantStatisticsViewSectionDto {

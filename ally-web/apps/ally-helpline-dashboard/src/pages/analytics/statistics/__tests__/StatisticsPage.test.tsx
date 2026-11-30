@@ -197,6 +197,17 @@ describe("For you for Ally staff", () => {
 });
 
 describe("the Statistics page", () => {
+  it("opens and closes 'How Statistics counts things' above the tabs' content", () => {
+    renderPage();
+    expect(screen.queryByTestId("statistics-glossary")).toBeNull();
+    fireEvent.click(screen.getByTestId("statistics-glossary-open"));
+    expect(screen.getByTestId("statistics-glossary")).toBeTruthy();
+    // The tab the person was on stays where it was.
+    expect(screen.getByTestId("view-organisation")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("statistics-glossary-close"));
+    expect(screen.queryByTestId("statistics-glossary")).toBeNull();
+  });
+
   it("offers For you, then the tabs the backend sends views for", () => {
     renderPage();
     expect(

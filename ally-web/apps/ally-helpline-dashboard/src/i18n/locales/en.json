@@ -4670,6 +4670,110 @@
         "completed": "Finished",
         "score": "Average score"
       }
+    },
+    "basis": {
+      "toggleAria": "How “{{title}}” is counted",
+      "heading": "How this is counted",
+      "labels": {
+        "counts": "What it counts",
+        "period": "Period",
+        "who": "Who is included",
+        "words": "Words used here"
+      },
+      "who": "Learners in your organisation. Suspended accounts are left out.",
+      "counts": {
+        "activity": "Practice sessions that were completed, and the learners who completed them.",
+        "learnerStatus": "Each learner, grouped by how recently they last completed a session.",
+        "courseAssignments": "Courses assigned to learners. One learner on one course counts once.",
+        "courseList": "The courses in your organisation and whether anyone has started them.",
+        "courseItems": "The parts of a course (articles, quizzes, roleplays) and whether each learner started or finished them.",
+        "scoredSessions": "Completed sessions that were scored from 0 to 100.",
+        "skills": "Skill levels (0 to 100) taken from scored sessions.",
+        "behaviours": "Helpful and unhelpful behaviours found in scored sessions.",
+        "ratings": "Star ratings that learners gave their own sessions.",
+        "reviews": "Completed sessions shared for review, and the reviews they received.",
+        "learnerProfile": "One learner's details and the courses they are on."
+      },
+      "period": {
+        "selected": "The period chosen at the top of this tab.",
+        "last90": "The last 90 days, whatever period is chosen at the top of this tab.",
+        "allTime": "Everything to date. The period chosen at the top of this tab does not change it.",
+        "today": "How things stand today. The period chosen at the top of this tab does not change it."
+      }
+    },
+    "glossary": {
+      "title": "How Statistics counts things",
+      "intro": "The same word means the same thing on every chart. Each card's “How this is counted” note gives the short version.",
+      "open": "How Statistics counts things",
+      "close": "Close",
+      "openTerm": "More on “{{term}}”",
+      "terms": {
+        "learnersCounted": {
+          "title": "Who is counted",
+          "short": "Learners in your organisation.",
+          "body": "Charts count the learners in your organisation and their sessions. Suspended accounts are left out."
+        },
+        "periodButtons": {
+          "title": "The period buttons",
+          "short": "They change charts about activity, not about courses or skills.",
+          "body": "Last 30 days, Last 90 days, Last 12 months and All time change the charts that count activity: sessions, learners practising and scores in that period. Charts about courses, skills and progress show everything to date, and say so in their note."
+        },
+        "activeLearner": {
+          "title": "Active learner",
+          "short": "A learner who completed at least one session in the period.",
+          "body": "A learner who completed at least one session in the period. This is different from the Active status in the learner list, which means practised in the last 14 days."
+        },
+        "completedSession": {
+          "title": "Completed session",
+          "short": "A practice session the learner finished.",
+          "body": "A practice session the learner finished. A session that was dropped or left unfinished is not counted."
+        },
+        "scoredSession": {
+          "title": "Scored session",
+          "short": "A completed session with a score from 0 to 100.",
+          "body": "A completed session that has been scored from 0 to 100. The score comes from Ally's automatic assessment of the conversation against the skills the roleplay practises, so scores can be compared across roleplays."
+        },
+        "learnerStatus": {
+          "title": "Learner status",
+          "short": "Active, at risk, dormant or never started.",
+          "body": "From the learner's last completed session: Active is within the last 14 days, At risk is 15 to 30 days ago, Dormant is more than 30 days ago, and Never started means no completed session yet."
+        },
+        "typical": {
+          "title": "Typical",
+          "short": "The middle value, not the average.",
+          "body": "The middle value: half the learners are above it and half below. We use it instead of the average so a few very long or very short cases do not distort the picture."
+        },
+        "change": {
+          "title": "Improving, steady, declining",
+          "short": "Compares a learner's latest score with their first.",
+          "body": "A learner is improving or declining when their latest score is at least 5 points above or below their first. Anything closer is steady."
+        },
+        "cohort": {
+          "title": "Cohort",
+          "short": "Learners grouped by the month they started the course.",
+          "body": "Learners grouped by the month they started the course. Courses do not record cohorts, so the start month stands in for one."
+        },
+        "moduleLevel": {
+          "title": "Module level",
+          "short": "The hardest roleplay level inside the module.",
+          "body": "A module's level is the hardest difficulty set on the roleplays inside it. A module with no roleplays, or none with a difficulty, has no level."
+        },
+        "skillLevel": {
+          "title": "Skill level",
+          "short": "A skill's score from 0 to 100.",
+          "body": "How well a learner showed a skill in scored sessions, from 0 to 100. “Before” is their first scored practice and “after” is their latest."
+        },
+        "trust": {
+          "title": "Trust in scores",
+          "short": "How many scored conversations a clinician has checked.",
+          "body": "Ally scores each conversation automatically. This shows how many scored conversations a clinician has checked by hand, so you can judge how far to rely on the scores. More checks mean more reason to rely on them."
+        },
+        "smallSample": {
+          "title": "Small samples",
+          "short": "Few learners or sessions: counts instead of percentages.",
+          "body": "When there are few learners or sessions, a percentage or average can mislead. A card then shows counts only, or waits until there is enough data, and says what it needs. A table cell needs at least 3 learners behind it, and a score spread needs at least 5 sessions."
+        }
+      }
     }
   }
 }

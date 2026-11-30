@@ -207,6 +207,13 @@ export class CoursePilotStagesReportService {
   async report(
     session: CourseCopilotSession,
   ): Promise<CoursePilotStagesReport> {
+    // The course's own status: published in the chat, the editor or anywhere else.
+    const trackPublished = session.trackId
+      ? await this.messages.manager
+          .query(`SELECT status FROM tracks WHERE id = $1`, [session.trackId])
+          .then((rows: { status: string }[]) => rows?.[0]?.status === 'ACTIVE')
+          .catch(() => false)
+      : false;
     const [messages, jobs] = await Promise.all([
       this.messages.find({
         where: { sessionId: session.id },
@@ -239,6 +246,7 @@ export class CoursePilotStagesReportService {
         finishedAt: j.finishedAt ?? null,
       })),
       stagesSwitch: Boolean(this.config.courseCopilot?.stages),
+      trackPublished,
     });
   }
 }
@@ -269,6 +277,8 @@ export function buildStagesReport(input: {
   messages: ReportMessage[];
   jobs: ReportJob[];
   stagesSwitch: boolean;
+  /** The course is live (tracks.status ACTIVE). */
+  trackPublished?: boolean;
 }): CoursePilotStagesReport {
   const { session, messages, jobs } = input;
   const brief: CourseBrief = session.brief ?? {};
@@ -436,7 +446,13 @@ export function buildStagesReport(input: {
   rows.push({ ...plan, agents: planAgents(state, plan.status) });
   const build = buildRow(jobs, status);
   rows.push({ ...build, agents: buildAgents(jobs) });
-  const course = courseRow(session, status, messages, eventsFor('course'));
+  const course = courseRow(
+    session,
+    status,
+    messages,
+    eventsFor('course'),
+    Boolean(input.trackPublished || (state as any).publish?.published),
+  );
   rows.push({
     ...course,
     agents:
@@ -451,7 +467,7 @@ export function buildStagesReport(input: {
             },
           ],
   });
-  rows.push(publishRow(session, state, jobs));
+  rows.push(publishRow(session, state, jobs, Boolean(input.trackPublished)));
   rows.push(improveRow(state, messages));
   return { staged, sessionStatus: status, stages: rows };
 }
@@ -560,6 +576,7 @@ function publishRow(
   session: CourseCopilotSession,
   state: CoursePilotState,
   jobs: ReportJob[],
+  trackPublished = false,
 ): CoursePilotStageRow {
   const record = (state as any).publish as CoursePilotPublishRecord | undefined;
   const built = (session.metadata as any)?.buildCompletedAt ?? null;
@@ -602,6 +619,16 @@ function publishRow(
         critic: (state as any).critic ?? null,
       });
   const warnings = checks.filter((c) => c.result !== 'pass').length;
+  if (!record?.published && trackPublished) {
+    // Published in the editor, or before this check was recorded.
+    return {
+      ...base,
+      status: 'passed',
+      why: 'Published outside this chat (in the editor, or before this check was recorded).',
+      checks: [],
+      agents: agent('not_run'),
+    };
+  }
   if (record?.published) {
     return {
       ...base,
@@ -900,6 +927,7 @@ function courseRow(
   status: CourseCopilotSessionStatus,
   messages: ReportMessage[],
   events: StageEvent[],
+  published = false,
 ): Omit<CoursePilotStageRow, 'agents'> {
   const built = (session.metadata as any)?.buildCompletedAt ?? null;
   const edits = messages.filter(
@@ -913,11 +941,16 @@ function courseRow(
     what: 'The course exists; the copilot changes it on request and the trainer publishes it.',
     enteredAt: built ? iso(built) : null,
     leftAt: null,
-    status: editing || built ? (editing ? 'current' : 'passed') : 'not_reached',
-    why: editing
-      ? `Course written${edits ? `; ${edits} change${edits === 1 ? '' : 's'} made since` : ''}.`
-      : built
-        ? 'Course written.'
+    // A live course has passed this stage; editing it goes on, but it is no longer in progress.
+    status:
+      editing || built
+        ? editing && !published
+          ? 'current'
+          : 'passed'
+        : 'not_reached',
+    why:
+      editing || built
+        ? `Course written${published ? ' and published' : ''}${edits ? `; ${edits} change${edits === 1 ? '' : 's'} made since` : ''}.`
         : 'Not reached yet.',
     checks: [],
     events,

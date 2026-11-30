@@ -58,6 +58,15 @@ export default {
       // Semantic status scales (destructive, success, warning) stay literal so
       // error/success/warning colours remain recognisable across every theme.
       colors: {
+        // Statistics (helpline analytics): its link blue and warm note colours, as tokens
+        // (check-color-literals). Same values in both apps' configs.
+        statistics: {
+          link: "#2a5db0",
+          "link-strong": "#1c4488",
+          action: "#264d8e",
+          line: "#e3ded2",
+          note: "#f1eee6",
+        },
         /*
          * `white` is BONE, not #FFF.
          *

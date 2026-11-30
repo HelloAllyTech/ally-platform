@@ -11,6 +11,7 @@ import type {
   StatisticsFilterValues,
 } from "@types";
 
+import { BasisDisclosure } from "./BasisNote";
 import { CardFilters } from "./CardFilters";
 import { CHART_RENDERERS } from "./renderers";
 import { StatCard } from "./StatCard";
@@ -129,6 +130,7 @@ export const ChartHost: FunctionComponent<ChartHostProps> = ({
         ) : (
           <DataComponent entry={entry} data={data.data} sparse={data.state === "sparse"} />
         )}
+        {entry.basis && <BasisDisclosure basis={entry.basis} title={entry.question} />}
       </div>
     );
   }
@@ -164,6 +166,7 @@ export const ChartHost: FunctionComponent<ChartHostProps> = ({
     <div className="h-full" data-testid={`statistics-card-${entry.id}`}>
       <StatCard
         title={entry.question}
+        basis={entry.basis}
         takeaway={takeaway}
         controls={controls}
         pin={
