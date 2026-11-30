@@ -211,6 +211,9 @@ The Metabase-embedded dashboards on this page (Real call logs / Simulations) ren
 instrumented from this app. `statistics.exported` is therefore **not implemented**; it needs
 either a native export or a Metabase-side event.
 
+**Organisation in depth** (the Ally-staff view, `statistics/OrgInDepth.tsx`) sends no events of
+its own: opening it, its module bars and its links are not tracked.
+
 ### Account & Global
 
 | Constant                   | Event Name                 | Description                                           |
