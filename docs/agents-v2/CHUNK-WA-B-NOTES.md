@@ -270,7 +270,8 @@ Wiki: the Assistants card in `concepts.md` names `whatsapp/outbound/` and the ki
   - The AppModule dependency check.
   - Each commit hook's related tests (up to 2,169 per commit).
   - `nest build` (a full typecheck) and lint on every staged file.
-  - **The full ally-be suite has not been run as one.** It is listed in "Before the PR".
+  - **The full suite, as CI runs it** (`npm test -- --forceExit --detectOpenHandles`): 1,463 suites, 21,688 tests passed, 0 failed (the Postgres suites skip without a database).
+  - `npm run lint`: 0 errors (3 warnings in files this branch doesn't touch). It needs `NODE_OPTIONS=--max-old-space-size=8192` on a laptop.
 - **ally-web admin.** The Assistant home suites (1,277 tests, 36 files) plus the 10 new WA-B tests; the admin typecheck; ESLint on the changed files; the commit hook's full `npm test`.
 - **Known failures, not from this branch.** Four existing Postgres suites fail the same way on plain master (checked in a throwaway master worktree against `ally_wab`; master fails 7, this branch 6):
   - `lists-owner.pg` ("Visitor · 4821" vs the number);
@@ -283,7 +284,7 @@ Wiki: the Assistants card in `concepts.md` names `whatsapp/outbound/` and the ki
 ## Before the PR
 
 - Texts approved (`TEXTS-WA-B.md`).
-- The full ally-be suite and lint, once more after the rebase.
+- The full ally-be suite and lint once more after the rebase (both clean on 30 Nov before it).
 - The product manual proposal (`PR-WA-B.md` carries its line).
 - Rebase on master.
 
