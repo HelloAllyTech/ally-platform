@@ -36,7 +36,7 @@ export const BasisButton: FunctionComponent<BasisButtonProps> = ({
         height="16"
         viewBox="0 0 24 24"
         fill="none"
-        stroke={open ? "#2A5DB0" : "currentColor"}
+        stroke={open ? "rgb(var(--color-primary-500))" : "currentColor"}
         strokeWidth="2"
         strokeLinecap="round"
         aria-hidden="true"
@@ -65,7 +65,7 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
   return (
     <div
       id={id}
-      className="rounded-lg border border-[#e3ded2] bg-[#f1eee6] p-3 text-sm text-typography-700"
+      className="rounded-lg border border-badge-border bg-secondary-50 p-3 text-sm text-typography-700"
       data-testid="statistics-basis"
     >
       <dl className="flex flex-col gap-2">
@@ -98,7 +98,7 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
                   <button
                     type="button"
                     onClick={() => openGlossary(term)}
-                    className="font-medium text-[#2a5db0] underline"
+                    className="font-medium text-primary-500 underline"
                     aria-label={t("statisticsLibrary.glossary.openTerm", {
                       term: t(`statisticsLibrary.glossary.terms.${term}.title`),
                     })}
@@ -117,7 +117,7 @@ export const BasisPanel: FunctionComponent<BasisPanelProps> = ({ basis, id }) =>
       <button
         type="button"
         onClick={() => openGlossary()}
-        className="mt-2 min-h-11 text-sm text-[#2a5db0] underline"
+        className="mt-2 min-h-11 text-sm text-primary-500 underline"
         data-testid="statistics-basis-glossary"
       >
         {t("statisticsLibrary.glossary.open")}
@@ -142,7 +142,7 @@ export const BasisDisclosure: FunctionComponent<{ basis: StatisticsChartBasis; t
         aria-controls={panelId}
         aria-label={t("statisticsLibrary.basis.toggleAria", { title })}
         onClick={() => setOpen(o => !o)}
-        className="min-h-11 self-start text-sm text-[#2a5db0] underline"
+        className="min-h-11 self-start text-sm text-primary-500 underline"
         data-testid="statistics-basis-toggle"
       >
         {t("statisticsLibrary.basis.heading")}
