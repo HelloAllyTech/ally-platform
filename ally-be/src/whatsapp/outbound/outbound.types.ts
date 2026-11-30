@@ -70,6 +70,11 @@ export interface SendRequest {
   /** Reply buttons for a free-text send inside the window. */
   buttons?: OutboundButton[];
   /**
+   * A template's quick-reply buttons: the payload returned when each is tapped, in the
+   * template's button order (an empty string leaves that button without one).
+   */
+  buttonPayloads?: string[];
+  /**
    * One message per key, ever: a second request with the same key returns the first one's result
    * and never sends again. E.g. `reminder:<entryId>:<startsAt>`.
    */
@@ -96,7 +101,9 @@ export type SkipReason =
   | 'daily_limit'
   | 'duplicate'
   | 'confirmed_in_chat'
-  | 'entry_changed';
+  | 'entry_changed'
+  /** The owner blocked this number. */
+  | 'blocked';
 
 export type SendResult =
   | {

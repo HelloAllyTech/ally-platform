@@ -56,6 +56,7 @@ import { ContactsService } from './outbound/contacts/contacts.service';
 import { ContactsController } from './outbound/contacts/contacts.controller';
 import { SegmentService } from './outbound/contacts/segment.service';
 import { EntryFactsService } from './outbound/uses/entry-facts.service';
+import { OutboundSenderService } from './outbound/send/outbound-sender.service';
 
 /**
  * WhatsApp: the first connector type for chatbots.
@@ -120,6 +121,7 @@ import { EntryFactsService } from './outbound/uses/entry-facts.service';
     SegmentService,
     EntryFactsService,
     ContactsService,
+    OutboundSenderService,
     WhatsAppRateLimitService,
     WhatsAppIdentityService,
     WhatsAppPhoneMappingService,

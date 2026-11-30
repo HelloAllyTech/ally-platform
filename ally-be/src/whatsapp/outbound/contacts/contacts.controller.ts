@@ -39,20 +39,20 @@ const userId = (): number | undefined =>
 @ApiTags('WhatsApp contacts')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
-@Controller('v1/chatbots/:chatbotId/whatsapp/contacts')
+@Controller('v1/chatbots/:id/whatsapp/contacts')
 @CallerScopedRoute()
 export class ContactsController {
   constructor(private readonly contacts: ContactsService) {}
 
   @Get()
-  @ChatbotRole(ChatbotMemberRole.VIEWER, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.VIEWER, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
     summary:
       'Contacts, filtered by search, tags, a list’s entries, last chat or opt-in',
   })
   list(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Query() query: ContactListQueryDto,
   ) {
     return this.contacts.list(chatbotId, {
@@ -75,29 +75,29 @@ export class ContactsController {
   }
 
   @Get('tags')
-  @ChatbotRole(ChatbotMemberRole.VIEWER, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.VIEWER, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Every tag in use, with its count' })
-  tags(@Param('chatbotId', ParseUUIDPipe) chatbotId: string) {
+  tags(@Param('id', ParseUUIDPipe) chatbotId: string) {
     return this.contacts.tags(chatbotId);
   }
 
   @Post('import/preview')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
     summary:
       'Read a contacts CSV with a column mapping: the rows and each bad row',
   })
   preview(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Body() body: ContactImportPreviewDto,
   ) {
     return this.contacts.importPreview(chatbotId, body);
   }
 
   @Post('import')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
     summary: 'Import contacts, with the owner’s statement of how they agreed',
@@ -105,29 +105,29 @@ export class ContactsController {
       'Refused without a statement (`statement_required`) or purposes. A number that opted out stays opted out.',
   })
   import(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Body() body: ContactImportDto,
   ) {
     return this.contacts.importContacts(chatbotId, body, userId());
   }
 
   @Get(':contactId')
-  @ChatbotRole(ChatbotMemberRole.VIEWER, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.VIEWER, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'One contact, with fields and the consent history' })
   get(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Param('contactId', ParseUUIDPipe) contactId: string,
   ) {
     return this.contacts.get(chatbotId, contactId);
   }
 
   @Patch(':contactId')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Change a contact’s name, tags or fields' })
   update(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Param('contactId', ParseUUIDPipe) contactId: string,
     @Body() body: UpdateContactDto,
   ) {
@@ -135,14 +135,14 @@ export class ContactsController {
   }
 
   @Post(':contactId/consents')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
     summary:
       'Record that a person agreed (a form, a call, a chat) or asked to stop',
   })
   recordConsent(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Param('contactId', ParseUUIDPipe) contactId: string,
     @Body() body: RecordConsentDto,
   ) {

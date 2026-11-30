@@ -90,6 +90,17 @@ export type ChatbotSettingsOverride = Partial<
    */
   timeZone?: string;
   /**
+   * WA-B §4: the automatic WhatsApp messages, each off until the owner turns it on (Channels →
+   * WhatsApp → Templates). Quiet hours are "HH:MM" in `timeZone`; default 21:00 to 08:00.
+   * Per bot only, like `memory`.
+   */
+  outbound?: {
+    confirmations?: boolean;
+    reminders?: boolean;
+    callbackFollowUps?: boolean;
+    quietHours?: { start?: string; end?: string };
+  };
+  /**
    * Per-user dollar limits (stage 6, D1), in micros; null or absent = no limit. Counted per end
    * person in the chatbot's time zone. Per bot only, written by the budget panel
    * (`PUT v1/chatbots/:id/user-limits`), read by the credits gate.

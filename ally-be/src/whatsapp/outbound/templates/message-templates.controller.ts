@@ -42,35 +42,35 @@ const userId = (): number | undefined =>
 @ApiTags('WhatsApp message templates')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
-@Controller('v1/chatbots/:chatbotId/whatsapp/message-templates')
+@Controller('v1/chatbots/:id/whatsapp/message-templates')
 @CallerScopedRoute()
 export class MessageTemplatesController {
   constructor(private readonly templates: MessageTemplatesService) {}
 
   @Get()
-  @ChatbotRole(ChatbotMemberRole.VIEWER, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.VIEWER, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
     summary: "The assistant's WhatsApp message templates, with Meta's status",
   })
   list(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
   ): Promise<MessageTemplateView[]> {
     return this.templates.list(chatbotId);
   }
 
   @Post('sync')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Fetch every template and its status from Meta' })
   sync(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
   ): Promise<{ synced: number }> {
     return this.templates.sync(chatbotId);
   }
 
   @Post()
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
     summary: 'Create a template; with `submit`, send it to Meta for review',
@@ -78,7 +78,7 @@ export class MessageTemplatesController {
       'Refused with `errorCode: template_invalid` and the `problems` by name when it breaks one of WhatsApp’s rules.',
   })
   create(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Body() body: CreateMessageTemplateDto,
   ): Promise<MessageTemplateView> {
     return this.templates.create(
@@ -93,13 +93,13 @@ export class MessageTemplatesController {
   }
 
   @Patch(':id')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
     summary: 'Change a template; one Meta knows goes back for review',
   })
   update(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateMessageTemplateDto,
   ): Promise<MessageTemplateView> {
@@ -111,22 +111,22 @@ export class MessageTemplatesController {
   }
 
   @Post(':id/submit')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Send a draft to Meta for review' })
   submit(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<MessageTemplateView> {
     return this.templates.submit(chatbotId, id);
   }
 
   @Put(':id/variables')
-  @ChatbotRole(ChatbotMemberRole.EDITOR, 'chatbotId')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Which fact fills each {{n}} when it is sent' })
   setVariables(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
+    @Param('id', ParseUUIDPipe) chatbotId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: TemplateVariableMapDto,
   ): Promise<MessageTemplateView> {

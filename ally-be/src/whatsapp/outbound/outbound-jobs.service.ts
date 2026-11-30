@@ -4,11 +4,13 @@ import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import { OutboundNumberService } from './outbound-number.service';
 import { MessageTemplatesService } from './templates/message-templates.service';
+import { OutboundSenderService } from './send/outbound-sender.service';
 
 /**
  * WA-B: the outbound background jobs. The scheduler's runner holds a Postgres advisory lock per
  * interval, so none of these runs twice across replicas.
  *
+ * - every minute: due sends (and sends whose outcome was lost marked uncertain);
  * - daily: sync every connected account's templates (the webhook keeps them current between).
  */
 @Injectable()
@@ -19,9 +21,17 @@ export class OutboundJobsService implements OnModuleInit {
     private readonly dataSource: DataSource,
     private readonly numbers: OutboundNumberService,
     private readonly templates: MessageTemplatesService,
+    private readonly sender: OutboundSenderService,
   ) {}
 
   onModuleInit(): void {
+    scheduledTaskRegistry.register(
+      '1min',
+      'whatsapp-outbound-sends',
+      async () => {
+        await this.sender.runDue();
+      },
+    );
     scheduledTaskRegistry.register('daily', 'whatsapp-template-sync', () =>
       this.syncAllTemplates(),
     );

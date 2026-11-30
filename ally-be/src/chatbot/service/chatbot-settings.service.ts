@@ -223,9 +223,10 @@ export class ChatbotSettingsService {
     // Q4 B11 ("Change entries: Do it" didn't stick): what a settings screen doesn't edit (the
     // list abilities, memory, the time zone) keeps its stored value when the screen leaves it out,
     // so saving General can't put back a copy loaded before the list wizard changed it.
+    // WA-B: so do the automatic WhatsApp messages (`outbound`), set on Channels → WhatsApp.
     const kept = options.byOwner
       ? Object.fromEntries(
-          (['abilities', 'memory', 'timeZone'] as const)
+          (['abilities', 'memory', 'timeZone', 'outbound'] as const)
             .filter((k) => rest[k] === undefined && chatbot.settings?.[k])
             .map((k) => [k, chatbot.settings![k]]),
         )
