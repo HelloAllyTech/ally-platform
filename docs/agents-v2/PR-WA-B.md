@@ -68,5 +68,6 @@ Other rules:
 
 Manual: proposal 0411c63f-3726-4c36-a90a-5b7c601a1ec4
 Manual: proposal 3d51f151-a9ce-4eb2-ab1c-5df01879f171
+Manual: proposal 80c195da-89b9-4fab-a7c0-0364d023a184
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
