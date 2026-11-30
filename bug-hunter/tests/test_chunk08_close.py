@@ -114,6 +114,9 @@ def test_deploy_units_share_one_lock_and_never_use_actions() -> None:
         units["bug-hunter-daily.service"]
     )
     assert "Restart=always" in units["bug-hunter-worker.service"]
+    # after the sweep: close what the facts decided, then apply verdicts to memory
+    daily = units["bug-hunter-daily.service"]
+    assert daily.index("bug-hunter resolve") < daily.index("bug-hunter feedback")
     assert "checkout --quiet --detach" in units["update.sh"]
 
 
