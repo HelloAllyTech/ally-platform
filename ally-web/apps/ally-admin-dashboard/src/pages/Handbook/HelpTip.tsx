@@ -1,0 +1,25 @@
+import React from "react";
+
+import { Tooltip } from "@ally-ui-mono/ui-shared";
+import { TooltipIcon } from "@assets";
+
+/**
+ * The admin's help tooltip (ally-web CLAUDE.md "Add tooltips for non-obvious controls"): an
+ * information icon that explains a control's hidden behaviour in a sentence or two.
+ */
+export const HelpTip: React.FC<{ text: string; name: string; align?: "top" | "bottom" }> = ({
+  text,
+  name,
+  align = "top",
+}) => (
+  <Tooltip label={text} align={align}>
+    <button
+      type="button"
+      className="inline-flex cursor-pointer items-center"
+      aria-label={name}
+      data-testid="handbook-help"
+    >
+      <TooltipIcon />
+    </button>
+  </Tooltip>
+);

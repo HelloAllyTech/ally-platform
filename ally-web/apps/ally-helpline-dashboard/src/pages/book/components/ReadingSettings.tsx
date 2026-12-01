@@ -1,0 +1,185 @@
+import { Minus, Plus, RotateCcw } from "lucide-react";
+
+import { OptionGroup } from "./OptionGroup";
+import { COPY } from "../copy";
+import { activePreset, PRESETS, type PresetId, stepSize } from "../model/prefs";
+import { type BookPrefs, SIZES } from "../state/bookLocalState";
+import { useBookPrefs } from "../state/BookStateContext";
+
+const S = COPY.settings;
+
+/**
+ * The body of the Aa panel (PLAN §9.6). Every control applies immediately to the
+ * text behind it — there is no Save. Rendered inside a popover on wide screens and
+ * a bottom sheet on phones.
+ */
+export const ReadingSettings = ({
+  chapterMinutes,
+  onShowLegend,
+}: {
+  /** Reading time of the open chapter at each depth, when a chapter is open. */
+  chapterMinutes?: { essentials: number; full: number } | null;
+  onShowLegend?: () => void;
+}) => {
+  const [prefs, setPrefs] = useBookPrefs();
+  const preset = activePreset(prefs);
+  const set =
+    <K extends keyof BookPrefs>(key: K) =>
+    (value: BookPrefs[K]) =>
+      setPrefs({ [key]: value } as Partial<BookPrefs>);
+  const sizeStep = SIZES.indexOf(prefs.size) + 1;
+
+  return (
+    <div className="book-settings">
+      <OptionGroup<PresetId>
+        label={S.presets}
+        value={preset}
+        variant="card"
+        columns={3}
+        onChange={id => setPrefs(PRESETS[id])}
+        options={[
+          { value: "comfortable", label: S.presetComfortable, hint: S.presetComfortableHint },
+          { value: "large", label: S.presetLarge, hint: S.presetLargeHint },
+          { value: "focus", label: S.presetFocus, hint: S.presetFocusHint },
+        ]}
+      />
+
+      <OptionGroup<BookPrefs["theme"]>
+        label={S.theme}
+        value={prefs.theme}
+        variant="card"
+        columns={4}
+        onChange={set("theme")}
+        options={[
+          { value: "light", label: S.themeLight, attrs: { "data-swatch": "light" } },
+          { value: "sepia", label: S.themeSepia, attrs: { "data-swatch": "sepia" } },
+          { value: "dark", label: S.themeDark, attrs: { "data-swatch": "dark" } },
+          { value: "system", label: S.themeSystem, attrs: { "data-swatch": "system" } },
+        ]}
+      />
+
+      <div className="book-options">
+        <div className="book-options__label" id="book-size-label">
+          {S.textSize}
+        </div>
+        <div className="book-stepper" role="group" aria-labelledby="book-size-label">
+          <button
+            type="button"
+            className="book-stepper__btn"
+            onClick={() => setPrefs({ size: stepSize(prefs.size, -1) })}
+            disabled={sizeStep === 1}
+            aria-label={S.smaller}
+          >
+            <Minus aria-hidden="true" size={16} />
+            <span aria-hidden="true" className="book-stepper__a book-stepper__a--small">
+              A
+            </span>
+          </button>
+          <div className="book-stepper__dots" aria-live="polite">
+            <span className="book-visually-hidden">{S.sizeValue(sizeStep)}</span>
+            {SIZES.map((s, i) => (
+              <span
+                key={s}
+                aria-hidden="true"
+                className="book-stepper__dot"
+                data-on={i < sizeStep ? "true" : "false"}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="book-stepper__btn"
+            onClick={() => setPrefs({ size: stepSize(prefs.size, 1) })}
+            disabled={sizeStep === SIZES.length}
+            aria-label={S.larger}
+          >
+            <span aria-hidden="true" className="book-stepper__a book-stepper__a--large">
+              A
+            </span>
+            <Plus aria-hidden="true" size={16} />
+          </button>
+        </div>
+      </div>
+
+      <OptionGroup<BookPrefs["font"]>
+        label={S.font}
+        value={prefs.font}
+        variant="card"
+        columns={2}
+        onChange={set("font")}
+        options={[
+          { value: "serif", label: S.fontSerif, attrs: { "data-face": "serif" } },
+          { value: "sans", label: S.fontSans, attrs: { "data-face": "sans" } },
+          {
+            value: "hyperlegible",
+            label: S.fontHyperlegible,
+            attrs: { "data-face": "hyperlegible" },
+          },
+          { value: "dyslexic", label: S.fontDyslexic, attrs: { "data-face": "dyslexic" } },
+        ]}
+      />
+
+      <OptionGroup<BookPrefs["depth"]>
+        label={S.depth}
+        value={prefs.depth}
+        variant="card"
+        columns={2}
+        onChange={set("depth")}
+        options={[
+          {
+            value: "essentials",
+            label: S.depthEssentials,
+            hint: chapterMinutes
+              ? S.depthReadingTime(chapterMinutes.essentials)
+              : S.depthEssentialsHint,
+          },
+          {
+            value: "full",
+            label: S.depthFull,
+            hint: chapterMinutes ? S.depthReadingTime(chapterMinutes.full) : S.depthFullHint,
+          },
+        ]}
+      />
+
+      <OptionGroup<BookPrefs["width"]>
+        label={S.width}
+        value={prefs.width}
+        columns={3}
+        onChange={set("width")}
+        options={[
+          { value: "narrow", label: S.widthNarrow },
+          { value: "comfortable", label: S.widthComfortable },
+          { value: "wide", label: S.widthWide },
+        ]}
+      />
+
+      <OptionGroup<BookPrefs["spacing"]>
+        label={S.spacing}
+        value={prefs.spacing}
+        columns={3}
+        onChange={set("spacing")}
+        options={[
+          { value: "compact", label: S.spacingCompact },
+          { value: "comfortable", label: S.spacingComfortable },
+          { value: "airy", label: S.spacingAiry },
+        ]}
+      />
+
+      <div className="book-settings__foot">
+        <button
+          type="button"
+          className="book-textbtn"
+          onClick={() => setPrefs({ theme: "system", ...PRESETS.comfortable })}
+        >
+          <RotateCcw aria-hidden="true" size={16} />
+          {S.reset}
+        </button>
+        {onShowLegend && (
+          <button type="button" className="book-textbtn" onClick={onShowLegend}>
+            {S.help}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -50,6 +50,9 @@ export const ROUTES = {
   // An admin-designed landing page: /<tenant code>/<slug>, and /<tenant code>/<slug>/<block>
   // under it. Last in line on purpose: it matches any two-part address, so the page asks
   // the server and hands anything that is not a live landing page to the app's own routes.
+  // The public Handbook (plans/book-ai): front door, chapters, about. A static
+  // first segment, so it outranks LANDING_PAGE's /:tenantCode/:slug.
+  BOOK: "/book/:slug/*",
   LANDING_PAGE: "/:tenantCode/:slug/*",
 
   // Private Routes
