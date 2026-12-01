@@ -101,7 +101,12 @@ export const ReaderShell = () => {
           <span className="book-visually-hidden">{COPY.exitFocus}</span>
         </button>
       )}
-      <TopBar trail={trail} chapterMinutes={chrome.chapterMinutes} showFocus={chrome.isChapter} />
+      <TopBar
+        trail={trail}
+        chapterMinutes={chrome.chapterMinutes}
+        showFocus={chrome.isChapter}
+        chapterId={chrome.isChapter ? currentId : undefined}
+      />
       <div className="book-reader__body">
         {paneVisible && (
           <aside id="book-contents" className="book-pane" aria-label={COPY.contents}>

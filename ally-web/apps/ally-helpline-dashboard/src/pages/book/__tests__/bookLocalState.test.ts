@@ -23,8 +23,21 @@ const memory = (): StorageLike & { data: Map<string, string> } => {
 };
 
 describe("reader local state — CONTRACT shape and key", () => {
-  it("uses ally.book.<slug>.v1", () => {
-    expect(storageKey("ai")).toBe("ally.book.ai.v1");
+  it("uses ally.book.<slug>.v2, and reads a v1 value once when there is no v2", () => {
+    expect(storageKey("ai")).toBe("ally.book.ai.v2");
+    const s = memory();
+    s.data.set(
+      "ally.book.ai.v1",
+      JSON.stringify({ prefs: { size: 22 }, progress: { c1: { readRevision: 1, readAt: "t" } } }),
+    );
+    const loaded = loadState("ai", s);
+    expect(loaded.state.prefs.size).toBe(22);
+    expect(loaded.state.progress.c1.readRevision).toBe(1);
+    // The v1 value is left alone (an older build may still read it).
+    expect(s.data.get("ally.book.ai.v1")).toBeDefined();
+    // And once a v2 value exists it wins.
+    s.data.set("ally.book.ai.v2", JSON.stringify({ prefs: { size: 16 }, progress: {} }));
+    expect(loadState("ai", s).state.prefs.size).toBe(16);
   });
 
   it("round-trips through storage", () => {
@@ -36,7 +49,7 @@ describe("reader local state — CONTRACT shape and key", () => {
       at: "2026-12-01",
     });
     expect(saveState("ai", state, s)).toBe(true);
-    expect(JSON.parse(s.data.get("ally.book.ai.v1")!)).toEqual({
+    expect(JSON.parse(s.data.get("ally.book.ai.v2")!)).toEqual({
       prefs: DEFAULT_PREFS,
       progress: { c1: { readRevision: 2, readAt: "2026-12-01" } },
     });
@@ -64,7 +77,7 @@ describe("reader local state — CONTRACT shape and key", () => {
 
   it("corrupt JSON doesn't throw", () => {
     const s = memory();
-    s.data.set("ally.book.ai.v1", "{not json");
+    s.data.set("ally.book.ai.v2", "{not json");
     expect(loadState("ai", s).state).toEqual(emptyState());
   });
 
@@ -103,9 +116,10 @@ describe("reducer", () => {
   it("mark unread undoes read but keeps the place", () => {
     let s = bookReducer(emptyState(), { type: "scroll", chapterId: "c1", fraction: 0.5 });
     s = bookReducer(s, { type: "markRead", chapterId: "c1", revision: 1, at: "t" });
-    s = bookReducer(s, { type: "markUnread", chapterId: "c1" });
-    expect(s.progress.c1).toEqual({ readRevision: 0, readAt: "", scroll: 0.5 });
-    expect(bookReducer(s, { type: "markUnread", chapterId: "c1" })).toBe(s);
+    s = bookReducer(s, { type: "markUnread", chapterId: "c1", at: "t2" });
+    // The time is kept (newer than the read) so an account can tell it replaces it.
+    expect(s.progress.c1).toEqual({ readRevision: 0, readAt: "t2", scroll: 0.5 });
+    expect(bookReducer(s, { type: "markUnread", chapterId: "c1", at: "t3" })).toBe(s);
   });
 
   it("visit records the chapter to resume; one-time flags stay set", () => {

@@ -2471,3 +2471,340 @@ a.book-door:hover {
     margin-bottom: 2px;
   }
 }
+
+/* ---------- Saved, highlights and notes (PLAN §9.4, §9.11) ----------
+   Colours are the island's own tokens; nothing here introduces a new one. */
+.book-sheet[data-side="right"] .book-sheet__panel {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: min(420px, 100vw);
+  animation: book-slide-right var(--reader-ease);
+}
+@keyframes book-slide-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* A reader's highlights, painted without touching the text (CSS Custom Highlight API). */
+::highlight(book-hl) {
+  background-color: var(--reader-mark);
+  color: var(--reader-ink);
+}
+::highlight(book-hl-note) {
+  background-color: var(--reader-mark);
+  color: var(--reader-ink);
+  text-decoration: underline dotted;
+  text-decoration-color: var(--reader-accent);
+  text-decoration-thickness: 2px;
+}
+
+/* The floating toolbar over a selection. */
+.book-seltool {
+  position: fixed;
+  z-index: 45;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--reader-rule);
+  background: var(--reader-raised);
+  box-shadow: var(--reader-shadow);
+  font-family: var(--reader-ui-font);
+  animation: book-fade var(--reader-ease);
+}
+.book-seltool__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--reader-ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.book-seltool__btn:hover {
+  background: var(--reader-surface);
+}
+.book-seltool__btn:focus-visible {
+  outline: 3px solid var(--reader-accent);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .book-seltool__btn {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+}
+@media (max-width: 420px) {
+  /* Words give way to icons on the narrowest phones; the accessible names stay. */
+  .book-seltool__btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .book-seltool__btn {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+
+/* The note form. */
+.book-noteform {
+  display: grid;
+  gap: 8px;
+}
+.book-noteform__quote-label,
+.book-noteform__label {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--reader-ink-soft);
+}
+.book-noteform__quote {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--reader-mark);
+  background: var(--reader-surface);
+  border-radius: 0 8px 8px 0;
+  max-height: 7.5em;
+  overflow: auto;
+  font-family: var(--reader-body-font);
+  font-size: 0.95rem;
+}
+.book-noteform__text {
+  width: 100%;
+  min-height: 7em;
+  padding: 10px 12px;
+  border: 1px solid var(--reader-control);
+  border-radius: var(--reader-radius-control);
+  background: var(--reader-raised);
+  color: var(--reader-ink);
+  font-family: var(--reader-body-font);
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.book-noteform__count {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--reader-ink-soft);
+}
+.book-noteform__count[data-over="true"] {
+  color: var(--reader-ink);
+  font-weight: 700;
+}
+.book-noteform__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Notes, in the chapter's panel and on My notes. */
+.book-notelist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.book-notecard {
+  padding: 12px 14px;
+  border: 1px solid var(--reader-rule);
+  border-radius: var(--reader-radius-control);
+  background: var(--reader-raised);
+}
+.book-notecard[data-focused="true"] {
+  border-color: var(--reader-accent);
+  box-shadow: 0 0 0 1px var(--reader-accent);
+}
+.book-notecard__quote {
+  margin: 0 0 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--reader-mark);
+  font-family: var(--reader-body-font);
+  font-size: 0.95rem;
+  color: var(--reader-ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.book-notecard__body {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.book-notecard__kind {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--reader-ink-soft);
+}
+.book-notecard__changed {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--reader-accent-wash);
+  font-size: 0.85rem;
+}
+.book-notecard__changed svg {
+  flex: none;
+  margin-top: 2px;
+}
+.book-notecard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.book-notecard__confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.875rem;
+}
+.book-textbtn--danger {
+  font-weight: 700;
+}
+.book-notes-empty {
+  padding: 16px 0;
+  color: var(--reader-ink-soft);
+}
+.book-notes-empty__hint {
+  font-size: 0.9rem;
+}
+
+/* Saved in Contents. */
+.book-nav__chips {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.book-chip[aria-pressed="true"] {
+  background: var(--reader-accent-wash);
+  border-color: var(--reader-accent);
+  color: var(--reader-accent);
+}
+.book-nav__saved {
+  display: inline-flex;
+  color: var(--reader-accent);
+}
+.book-nav__saved-list {
+  display: grid;
+  gap: 8px;
+}
+.book-nav__saved-empty {
+  margin: 4px 8px;
+  font-size: 0.9rem;
+  color: var(--reader-ink-soft);
+}
+
+/* Saved and My notes pages. */
+.book-personal {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.book-personal__tabs {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 8px;
+  border-bottom: 1px solid var(--reader-rule);
+}
+.book-personal__tab {
+  padding: 8px 12px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--reader-ink-soft);
+  text-decoration: none !important;
+  font-weight: 500;
+}
+.book-personal__tab.active,
+.book-personal__tab[aria-current="page"] {
+  color: var(--reader-ink);
+  border-bottom-color: var(--reader-accent);
+}
+.book-personal__intro {
+  margin: 0;
+  color: var(--reader-ink-soft);
+}
+.book-personal__group {
+  margin-top: 16px;
+}
+.book-personal__group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 8px;
+  font-size: 1.1rem !important;
+}
+.book-personal__crumb {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--reader-ink-soft);
+}
+.book-personal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.book-personal__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.book-personal__link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--reader-ink);
+  text-decoration: none !important;
+}
+.book-personal__link:hover {
+  background: var(--reader-surface);
+}
+.book-personal__title {
+  flex: 1;
+}
+.book-personal__meta {
+  font-size: 0.85rem;
+  color: var(--reader-ink-soft);
+}
+
+/* Where a reader's data lives. */
+.book-syncline {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--reader-ink-soft);
+}
+.book-syncline--page {
+  margin: 0 0 8px;
+}
+
+@media print {
+  .book-seltool,
+  .book-syncline {
+    display: none !important;
+  }
+}

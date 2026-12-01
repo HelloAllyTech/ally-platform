@@ -13,6 +13,8 @@ import { LOCAL_STORAGE_KEYS, Permissions } from "@constants";
 import { setUser, authenticate, unauthenticate, setPermissions } from "@reducer";
 import { RootState, store } from "@store";
 
+import { clearSyncedBookData } from "../pages/book/state/bookLocalState";
+
 /**
  * Outcome of checking the stored session against the server.
  * - `ok`: the user and permissions loaded and are in the store.
@@ -141,6 +143,9 @@ export const useUser = () => {
 
     // The next person on this browser may belong to another org.
     localStorage.removeItem(LOCAL_STORAGE_KEYS.ORG_BRANDING);
+
+    // …and must not find this reader's saved handbook chapters, highlights and notes.
+    clearSyncedBookData(localStorage);
   };
 
   return {

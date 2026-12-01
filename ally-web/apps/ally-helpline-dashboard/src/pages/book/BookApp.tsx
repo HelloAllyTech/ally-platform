@@ -15,10 +15,13 @@ import { isNotAvailable, isTypingTarget } from "./model/keys";
 import { prefsToIsland } from "./model/prefs";
 import { buildNav } from "./model/tree";
 import { BookStateProvider, useBookPrefs } from "./state/BookStateContext";
+import { BookSyncProvider } from "./sync/useReaderSync";
 import { About } from "./views/About";
 import { FrontDoorView } from "./views/FrontDoor";
+import { MyNotesView } from "./views/MyNotesView";
 import { NotAvailable } from "./views/NotAvailable";
 import { ReaderShell } from "./views/ReaderShell";
+import { SavedView } from "./views/SavedView";
 
 import "./book.css";
 
@@ -89,6 +92,7 @@ const BookIsland = ({ slug }: { slug: string }) => {
   const [contentsOpen, setContentsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [searchFocusRequest, setSearchFocusRequest] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const [, setPrefs] = useBookPrefs();
@@ -136,6 +140,8 @@ const BookIsland = ({ slug }: { slug: string }) => {
     setSettingsOpen,
     legendOpen,
     setLegendOpen,
+    notesOpen,
+    setNotesOpen,
     focusSearch,
     searchFocusRequest,
     announce,
@@ -169,15 +175,19 @@ const BookIsland = ({ slug }: { slug: string }) => {
       </a>
       <BookDataContext.Provider value={data}>
         <BookUiContext.Provider value={ui}>
-          {hidden ? (
-            <NotAvailable />
-          ) : (
-            <Routes>
-              <Route index element={<FrontDoorView frontQuery={front} />} />
-              <Route path="about" element={<About />} />
-              <Route path="*" element={<ReaderShell />} />
-            </Routes>
-          )}
+          <BookSyncProvider>
+            {hidden ? (
+              <NotAvailable />
+            ) : (
+              <Routes>
+                <Route index element={<FrontDoorView frontQuery={front} />} />
+                <Route path="about" element={<About />} />
+                <Route path="saved" element={<SavedView />} />
+                <Route path="notes" element={<MyNotesView />} />
+                <Route path="*" element={<ReaderShell />} />
+              </Routes>
+            )}
+          </BookSyncProvider>
         </BookUiContext.Provider>
       </BookDataContext.Provider>
       <div className="book-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
