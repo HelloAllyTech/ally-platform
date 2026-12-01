@@ -82,6 +82,9 @@ export enum FeatureToggleKey {
   PRODUCT_UPDATES = 'product_updates',
   PRODUCT_ROADMAP = 'product_roadmap',
   PRODUCT_MANUAL = 'product_manual',
+  // The Handbook (/admin/book/ai): upload documents, update and publish the public handbook.
+  // Dark by default (no defaultEnabled): an owner switches it on per user.
+  HANDBOOK = 'handbook',
   USERS = 'users',
 
   // Analytics (route itself is SUPER_ADMIN-tier; two sub-tabs are SDA-only)
@@ -709,6 +712,13 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
       'The Product Manual under Roadmap: read the guide to the whole product, search it, and ask its chat. Also needs a Roadmap role.',
     legacyGrants: ALL_ADMIN_TIERS,
     defaultEnabled: true,
+  },
+  {
+    key: FeatureToggleKey.HANDBOOK,
+    label: 'Handbook',
+    description:
+      'The Handbook tab (Book → AI): add documents, update the public handbook and restore earlier versions. Off for everyone until switched on.',
+    legacyGrants: SUPER_ADMIN_TIER,
   },
   {
     key: FeatureToggleKey.USERS,
