@@ -10,15 +10,15 @@ interface StepStripProps {
 }
 
 /**
- * "How this works": ① Add documents ② We read them ③ Update the handbook. Step ③ does not exist in
- * this release, so it says "Coming next" rather than looking like something to click.
+ * "How this works": ① Add documents ② We read them ③ Update the handbook. Shown in full on the first
+ * visit, then as one line with the current step marked (PLAN §10.1).
  */
 export const StepStrip: React.FC<StepStripProps> = ({ current, compact = false }) => {
   const copy = en.handbook.steps;
   const steps = [
     { n: 1, title: copy.one, body: copy.oneBody },
     { n: 2, title: copy.two, body: copy.twoBody },
-    { n: 3, title: copy.three, body: copy.threeBody, note: copy.comingNext },
+    { n: 3, title: copy.three, body: copy.threeBody },
   ] as const;
 
   return (
@@ -43,12 +43,7 @@ export const StepStrip: React.FC<StepStripProps> = ({ current, compact = false }
                 {step.n}
               </span>
               <span className="flex flex-col gap-1">
-                <span className="text-sm text-typography-900">
-                  {step.title}
-                  {"note" in step && (
-                    <span className="ml-2 text-xs text-typography-600">{step.note}</span>
-                  )}
-                </span>
+                <span className="text-sm text-typography-900">{step.title}</span>
                 {!compact && <span className="text-xs text-typography-700">{step.body}</span>}
               </span>
             </li>

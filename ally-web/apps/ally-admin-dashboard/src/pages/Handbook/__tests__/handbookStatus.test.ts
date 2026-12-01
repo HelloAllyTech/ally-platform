@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  fileTypeOf,
-  isInFlight,
-  overviewView,
-  problemLine,
-  statusLabel,
-  statusWordOf,
-} from "../handbookStatus";
+import { fileTypeOf, isInFlight, problemLine, statusLabel, statusWordOf } from "../handbookStatus";
+import { overviewView } from "../handbookRun";
 import { overviewOf, source } from "./harness";
 
 describe("status words", () => {
