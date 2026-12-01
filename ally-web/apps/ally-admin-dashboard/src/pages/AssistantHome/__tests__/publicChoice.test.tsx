@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({ save: vi.fn(), update: vi.fn() }));
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  // UX3: copying or sharing the link ticks the checklist.
+  useMarkChecklistMutation: () => [vi.fn()],
   useGetAccessListQuery: () => ({ data: [], isError: false }),
   useAddAccessEntriesMutation: () => [vi.fn(), { isLoading: false }],
   useRemoveAccessEntryMutation: () => [vi.fn()],

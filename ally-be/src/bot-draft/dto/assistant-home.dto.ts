@@ -178,3 +178,21 @@ export class AddAnswerRowsDto {
   @IsObject({ each: true })
   rows!: Record<string, unknown>[];
 }
+
+/** UX3 (U2): a written answer to a setup question that was skipped. */
+export class AnswerLaterDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(2000)
+  answer!: string;
+}
+
+/** UX3: the owner's own actions the checklist ticks from. */
+export const CHECKLIST_MARKS = ['shared', 'learned_checked'] as const;
+export type ChecklistMark = (typeof CHECKLIST_MARKS)[number];
+
+export class ChecklistMarkDto {
+  @ApiProperty({ enum: CHECKLIST_MARKS })
+  @IsIn(CHECKLIST_MARKS)
+  mark!: ChecklistMark;
+}

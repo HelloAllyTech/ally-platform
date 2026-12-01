@@ -189,6 +189,47 @@ export const chatbotsApi = baseAPI.injectEndpoints({
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` }],
     }),
 
+    /**
+     * UX3: the owner copied or shared the link, or said what it learned looks right. The answer is
+     * the checklist itself, written straight into its cache.
+     */
+    markChecklist: builder.mutation<
+      AssistantChecklist,
+      { id: string; mark: "shared" | "learned_checked" }
+    >({
+      query: ({ id, mark }) => ({
+        url: ApiEndpoints.CHATBOTS.CHECKLIST_MARK(id),
+        method: HttpMethod.POST,
+        body: { mark },
+      }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(chatbotsApi.util.upsertQueryData("getAssistantChecklist", id, data));
+        } catch {
+          // Nothing to tell: the owner's action (copying, sharing) already happened.
+        }
+      },
+    }),
+
+    /** UX3 (U2): a written answer to a setup question that was skipped. */
+    answerLater: builder.mutation<{ key: string }, { id: string; key: string; answer: string }>({
+      query: ({ id, key, answer }) => ({
+        url: ApiEndpoints.CHATBOTS.ANSWER(id, key),
+        method: HttpMethod.PUT,
+        body: { answer },
+      }),
+      invalidatesTags: (r, _e, { id }) =>
+        r
+          ? [
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` },
+              // Its notes changed: what it knows.
+              { type: TAG_TYPES.CHATBOT_DETAIL, id },
+            ]
+          : [],
+    }),
+
     previewAnswerRows: builder.mutation<AnswerRowsPreview, { id: string; key: string }>({
       query: ({ id, key }) => ({
         url: ApiEndpoints.CHATBOTS.ANSWER_ROWS(id, key),
@@ -481,6 +522,8 @@ export const {
   useGetAssistantAnswersQuery,
   usePreviewAnswerRowsMutation,
   useAddAnswerRowsMutation,
+  useMarkChecklistMutation,
+  useAnswerLaterMutation,
   useSaveHomeFieldMutation,
   useChangeOwnRuleMutation,
   useChangeSafetyPackMutation,
@@ -514,8 +557,8 @@ export const {
   useRestoreBotImageMutation,
 } = chatbotsApi;
 
-/** UX2: ally-be `bot-draft/home/checklist.ts`. */
-export type ChecklistState = "done" | "needs" | "todo" | "failed" | "busy";
+/** UX2: ally-be `bot-draft/home/checklist.ts`. UX3: `noted` is done, with a note (amber). */
+export type ChecklistState = "done" | "noted" | "needs" | "todo" | "failed" | "busy";
 export type ChecklistStage = "about" | "understood" | "safe" | "practise" | "on";
 export type ChecklistItemId =
   | "name"

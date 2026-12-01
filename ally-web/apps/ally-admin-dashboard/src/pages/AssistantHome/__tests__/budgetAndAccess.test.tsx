@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  // UX3: copying or sharing the link ticks the checklist.
+  useMarkChecklistMutation: () => [vi.fn()],
   useGetChatbotBudgetQuery: () => ({ data: h.budget, isError: false }),
   useTopUpChatbotBudgetMutation: () => [h.topUp],
   useSetChatbotBudgetMutation: () => [h.setBudget],

@@ -1128,6 +1128,10 @@ export const ApiEndpoints = {
     HOME: (id: string) => `/v1/chatbots/${id}/home`,
     /** UX2: the home's checklist (five stages, each item's state, what's next). */
     CHECKLIST: (id: string) => `/v1/chatbots/${id}/checklist`,
+    /** UX3: the owner's own actions the checklist ticks from (shared, learned checked). */
+    CHECKLIST_MARK: (id: string) => `/v1/chatbots/${id}/checklist/mark`,
+    /** UX3 (U2): answer a setup question that was skipped. */
+    ANSWER: (id: string, key: string) => `/v1/chatbots/${id}/answers/${encodeURIComponent(key)}`,
     /** UX2: the example's questions, the answers as typed, and what each became. */
     ANSWERS: (id: string) => `/v1/chatbots/${id}/answers`,
     /** UX2 (P5): an answer turned into entries (preview), and adding them. */

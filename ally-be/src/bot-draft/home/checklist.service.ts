@@ -5,6 +5,7 @@ import { TEMPLATE_KNOWLEDGE_TAG } from '../../knowledge-base/constants/template-
 import { isDefaultName } from '../name-placeholders';
 import { TemplateRegistryService } from '../templates/template-registry.service';
 import { TemplateService } from '../templates/template.service';
+import type { ChecklistMark } from '../dto/assistant-home.dto';
 import { answersView, AnswerView } from './answers';
 import { buildChecklist, Checklist } from './checklist';
 
@@ -30,14 +31,19 @@ export class ChecklistService {
       [draft],
       [install],
       [docs],
-      [runs],
       [people],
       [chats],
       gate,
       samples,
     ] = await Promise.all([
-      q<{ status: string; last_tested_at: Date | null }>(
-        `SELECT status, last_tested_at FROM chatbots WHERE id = $1`,
+      q<{
+        status: string;
+        last_tested_at: Date | null;
+        shared_at: Date | null;
+        learned_checked_at: Date | null;
+      }>(
+        `SELECT status, last_tested_at, shared_at, learned_checked_at
+           FROM chatbots WHERE id = $1`,
       ),
       q<{
         name: string | null;
@@ -45,10 +51,12 @@ export class ChecklistService {
         pages: number | null;
         crawl: string | null;
         facts: number | null;
+        likely: boolean | null;
       }>(
         `SELECT draft_config->>'name' AS name, draft_config->>'introduction' AS intro,
                 (crawl->>'pagesRead')::int AS pages, crawl->>'status' AS crawl,
-                jsonb_array_length(COALESCE(learned->'facts', '[]'::jsonb)) AS facts
+                jsonb_array_length(COALESCE(learned->'facts', '[]'::jsonb)) AS facts,
+                likely_last IS NOT NULL AS likely
            FROM bot_drafts WHERE chatbot_id = $1 AND status <> 'abandoned'
           ORDER BY "updatedAt" DESC LIMIT 1`,
       ),
@@ -76,9 +84,6 @@ export class ChecklistService {
             AND NOT (COALESCE(tags, '{}') && ARRAY['${TEMPLATE_KNOWLEDGE_TAG}', 'owner-notes', 'learned-facts']::text[])`,
       ),
       q<{ n: number }>(
-        `SELECT count(*)::int AS n FROM chatbot_checkup_runs WHERE chatbot_id = $1`,
-      ),
-      q<{ n: number }>(
         `SELECT count(*)::int AS n FROM chatbot_audience WHERE chatbot_id = $1`,
       ),
       q<{ n: number }>(
@@ -99,6 +104,9 @@ export class ChecklistService {
       if (total) answers = { answered, total };
     }
     const name = (draft?.name ?? '').trim();
+    // The gate's settings items (audience, a person to reach, purpose, the terms); the crisis
+    // check is the safety test's own item.
+    const settings = gate.items.filter((i) => i.item !== 'crisis_check');
     return buildChecklist({
       live: bot?.status === 'live',
       paused: bot?.status === 'paused',
@@ -117,18 +125,37 @@ export class ChecklistService {
       facts: Number(draft?.facts ?? 0),
       samplesLeft: samples.total,
       samplesIn: samples.lists.map((l) => l.name),
-      safetySettingsDone: gate.items
-        .filter((i) => i.item !== 'crisis_check')
-        .every((i) => i.done),
+      safetySettings: {
+        done: settings.filter((i) => i.done).length,
+        total: settings.length,
+        missing: settings.filter((i) => !i.done).map((i) => i.item),
+      },
       languages: gate.languages.map((l) => ({
         language: l.language,
         status: l.status,
       })),
       tested: Boolean(bot?.last_tested_at),
-      checkupRuns: Number(runs?.n ?? 0),
+      // UX3 (U4): the ten common questions keep their last run on the working copy; the
+      // checkup runs table also holds the safety test's, so it can't say this.
+      commonQuestionsRun: Boolean(draft?.likely),
+      learnedChecked: Boolean(bot?.learned_checked_at),
+      shared: Boolean(bot?.shared_at),
       people: Number(people?.n ?? 0),
       conversations: Number(chats?.n ?? 0),
     });
+  }
+
+  /**
+   * UX3: the owner did the thing an item asks for: copied or shared the link, or said what it
+   * learned looks right. Kept from the first time; doing it again changes nothing.
+   */
+  async mark(chatbotId: string, mark: ChecklistMark): Promise<Checklist> {
+    const column = mark === 'shared' ? 'shared_at' : 'learned_checked_at';
+    await this.dataSource.query(
+      `UPDATE chatbots SET ${column} = COALESCE(${column}, now()) WHERE id = $1`,
+      [chatbotId],
+    );
+    return this.get(chatbotId);
   }
 
   /**

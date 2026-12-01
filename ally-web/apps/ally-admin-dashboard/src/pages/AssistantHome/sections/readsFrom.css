@@ -99,3 +99,18 @@ li[data-status="failed"] .ally-reads__why {
     animation: none;
   }
 }
+
+/* UX3 (U16): "Looks right" under what it learned. */
+.ally-learned-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ally-line);
+}
+.ally-learned-check .ally-field__hint {
+  margin: 0;
+  flex: 1 1 260px;
+}

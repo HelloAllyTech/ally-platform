@@ -125,6 +125,7 @@ describe('the form routes enforce the cost lock', () => {
       {} as never,
       {} as never, // checklist (UX2)
       {} as never, // answer rows (UX2)
+      {} as never, // templates (UX3)
       editor() as never,
       lockService(true),
     );

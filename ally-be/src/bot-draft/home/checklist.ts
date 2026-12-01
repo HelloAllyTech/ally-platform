@@ -1,11 +1,28 @@
 /**
  * UX2 (§2): the assistant's checklist, the spine of its home. Five stages a new helper goes
- * through, each item done, needs you, not started, failed or in progress, with a short count.
+ * through, each item done, done with a note, needs you, not started, failed or in progress, with
+ * a short count.
+ *
+ * UX3: it tells the truth. A partial problem is "done with a note" (amber, counts as done), never
+ * a red failure; red only when the step can't work at all. Each item ticks only from its own
+ * action. NEXT picks what stops people first: a failure, then paused or nobody can chat, then
+ * safety, then the rest.
  * It guides and never blocks (Shehbaz, 27 Nov: "make it in minutes, master it as long as you
  * like"); only the safety items also gate turning it on, through the go-live gate as before.
  */
 
-export type ChecklistState = 'done' | 'needs' | 'todo' | 'failed' | 'busy';
+export type ChecklistState =
+  | 'done'
+  /** UX3: done, with something worth knowing (a source that failed, a skipped answer). */
+  | 'noted'
+  | 'needs'
+  | 'todo'
+  | 'failed'
+  | 'busy';
+
+/** Counts as done: in the count, the ring and "ready". */
+export const isDone = (state: ChecklistState): boolean =>
+  state === 'done' || state === 'noted';
 
 export type ChecklistStage =
   | 'about'
@@ -41,9 +58,12 @@ export interface Checklist {
   items: ChecklistItem[];
   done: number;
   total: number;
-  /** The item to do next: a failure first, then the first one not done, in order. */
+  /**
+   * The item to do next: a failure, then paused or nobody can chat, then safety, then the first
+   * that needs you, then the first not started. Never one that is done with a note.
+   */
   next: ChecklistItemId | null;
-  /** Live, and nothing failed or waiting: the home shows a "Ready" strip. */
+  /** Live, and nothing failed or waiting (notes are fine): the home shows a "Ready" strip. */
   ready: boolean;
 }
 
@@ -62,15 +82,24 @@ export interface ChecklistInput {
   samplesLeft: number;
   /** The names of the lists that still hold samples. */
   samplesIn?: string[];
-  /** The go-live gate's settings items (audience, human contact, purpose, terms), done or not. */
-  safetySettingsDone: boolean;
+  /**
+   * The go-live gate's settings items (audience, human contact, purpose, terms): how many are
+   * done, and which are still missing, in the gate's order.
+   */
+  safetySettings: { done: number; total: number; missing: string[] };
   /** Each enabled language's safety test. */
   languages: {
     language: string;
     status: 'pass' | 'off' | 'unchecked' | 'no_suite';
   }[];
+  /** The owner sent a message in Try it (the safety test doesn't count). */
   tested: boolean;
-  checkupRuns: number;
+  /** The ten common questions have been run (their last run is kept on the working copy). */
+  commonQuestionsRun: boolean;
+  /** UX3: the owner pressed "Looks right" on what it learned. */
+  learnedChecked: boolean;
+  /** UX3: the owner copied the link, shared it on WhatsApp or opened the QR code. */
+  shared: boolean;
   people: number;
   conversations: number;
 }
@@ -109,40 +138,68 @@ export function buildChecklist(input: ChecklistInput): Checklist {
   );
   if (input.answers) {
     const { answered, total } = input.answers;
-    add('answers', answered >= total ? 'done' : 'needs', { answered, total });
+    // A skipped question is a choice, not a fault: done, with the skipped ones named.
+    add('answers', answered >= total ? 'done' : 'noted', {
+      answered,
+      total,
+      skipped: Math.max(0, total - answered),
+    });
   }
   const docs = input.documents;
   const read = input.pagesRead + docs.ready;
-  // Done once anything has been read: a file that couldn't be read is named in the line, not a
-  // red "didn't work" over sources that work. Red only when nothing could be read.
+  const someFailed = input.crawlFailed || docs.failed > 0;
+  // Red only when nothing could be read. Something read with a website or file that failed is
+  // done with a note, and the line says which (a website is a website, not "a file").
   add(
     'sources',
-    (input.crawlFailed || docs.failed > 0) && read === 0
+    someFailed && read === 0
       ? 'failed'
       : input.crawlRunning || docs.reading > 0
         ? 'busy'
         : docs.held > 0
           ? 'needs'
           : read > 0
-            ? 'done'
+            ? someFailed
+              ? 'noted'
+              : 'done'
             : 'todo',
     {
       pages: input.pagesRead,
       documents: docs.ready,
       failed: docs.failed,
+      websiteFailed: input.crawlFailed ? 1 : 0,
       held: docs.held,
       reading: docs.reading,
     },
   );
-  add('learned', input.facts > 0 ? 'done' : read > 0 ? 'busy' : 'todo', {
-    facts: input.facts,
-  });
+  // Its job is "check what it learned": done when the owner says it looks right, not when facts
+  // exist.
+  add(
+    'learned',
+    input.facts > 0
+      ? input.learnedChecked
+        ? 'done'
+        : 'todo'
+      : read > 0
+        ? 'busy'
+        : 'todo',
+    { facts: input.facts },
+  );
   // Which lists still hold the template's samples, so the line can say where they are.
   add('lists', input.samplesLeft > 0 ? 'needs' : 'done', {
     samples: input.samplesLeft,
     in: input.samplesIn ?? [],
   });
-  add('safety', input.safetySettingsDone ? 'done' : 'todo');
+  const settings = input.safetySettings;
+  add(
+    'safety',
+    settings.done >= settings.total
+      ? 'done'
+      : settings.done > 0
+        ? 'needs'
+        : 'todo',
+    { done: settings.done, total: settings.total, missing: settings.missing },
+  );
   const langs = input.languages;
   const failed = langs.filter((l) => l.status === 'off').map((l) => l.language);
   const untested = langs
@@ -163,19 +220,30 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     { passed, failed, untested },
   );
   add('try_it', input.tested ? 'done' : 'todo');
-  add('common_questions', input.checkupRuns > 0 ? 'done' : 'todo');
+  add('common_questions', input.commonQuestionsRun ? 'done' : 'todo');
   add('turn_on', input.live ? 'done' : input.paused ? 'needs' : 'todo');
   add('who', input.people > 0 ? 'done' : 'todo', { people: input.people });
-  add('share', input.conversations > 0 ? 'done' : 'todo');
+  // Sharing is the owner's own action; someone chatting shows it was shared too.
+  add('share', input.shared || input.conversations > 0 ? 'done' : 'todo');
   add('first_chat', input.conversations > 0 ? 'done' : 'todo', {
     conversations: input.conversations,
   });
 
-  const done = items.filter((i) => i.state === 'done').length;
+  const done = items.filter((i) => isDone(i.state)).length;
+  const open = (i: ChecklistItem) => i.state === 'needs' || i.state === 'todo';
+  const byId = (id: ChecklistItemId) => items.find((i) => i.id === id);
+  // What stops people using it comes first, whatever the list order.
+  const blocking = [
+    input.paused ? byId('turn_on') : undefined,
+    input.live && input.people === 0 ? byId('who') : undefined,
+    byId('safety'),
+    byId('safety_test'),
+  ].filter((i): i is ChecklistItem => Boolean(i && open(i)));
   const next =
     items.find((i) => i.state === 'failed') ??
+    blocking[0] ??
     items.find((i) => i.state === 'needs') ??
-    items.find((i) => i.state !== 'done' && i.state !== 'busy') ??
+    items.find((i) => i.state === 'todo') ??
     null;
   return {
     items,

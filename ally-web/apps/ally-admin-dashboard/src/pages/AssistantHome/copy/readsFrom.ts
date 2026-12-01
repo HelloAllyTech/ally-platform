@@ -32,4 +32,10 @@ export const READS_FROM_COPY = {
   showOne: "Show the fact from it",
   hide: "Hide",
   open: "Open the page",
+  /** UX3 (U16): the owner says what it learned looks right; that ticks the checklist. */
+  check: {
+    ask: "Read them through. If something's wrong, correct it. When they're right, say so.",
+    action: "Looks right",
+    done: "You said these look right. Correct any of them whenever you like.",
+  },
 } as const;

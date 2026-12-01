@@ -206,6 +206,86 @@ export class TemplateService {
     return result;
   }
 
+  /**
+   * UX3 (U2): a question skipped at setup, answered later from Your answers. Only written answers
+   * (text): the phone, yes/no and choice questions feed the helpline, safety rules and languages,
+   * which have their own settings. The answer is kept as typed and marked as answered later, and
+   * what it says goes into its notes the way setup puts it there. Nothing else is installed: an
+   * answer for a list is offered as entries from Your answers, as before.
+   */
+  async answerLater(
+    chatbotId: string,
+    key: string,
+    text: string,
+  ): Promise<{ key: string }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const repo = this.dataSource.getRepository(ChatbotTemplateInstall);
+    const install = await repo.findOne({
+      where: { chatbotId },
+      order: { installedAt: 'ASC' },
+    });
+    if (!install) {
+      throw new NotFoundException({
+        errorCode: 'no_setup_answers',
+        message: 'This assistant wasn’t set up from an example.',
+      });
+    }
+    const { template } = await this.templateOrRefuse(install.templateId);
+    const question = template.setup.find((q) => q.key === key);
+    if (!question) {
+      throw new NotFoundException({
+        errorCode: 'unknown_question',
+        message: 'That question isn’t in this example.',
+      });
+    }
+    if (question.kind !== 'text' && question.kind !== 'long_text') {
+      throw new BadRequestException({
+        errorCode: 'answer_in_settings',
+        message: 'Change this one where it’s used.',
+      });
+    }
+    const answer = text.trim();
+    if (!answer) {
+      throw new BadRequestException({
+        errorCode: 'empty_answer',
+        message: 'Write an answer first.',
+      });
+    }
+    const before = (install.setupAnswers ?? {}) as SetupAnswers &
+      Record<string, unknown>;
+    const later = Array.isArray(before[ANSWERED_LATER_KEY])
+      ? (before[ANSWERED_LATER_KEY] as string[])
+      : [];
+    const after = {
+      ...before,
+      [key]: answer,
+      [ANSWERED_LATER_KEY]: later.includes(key) ? later : [...later, key],
+    };
+    // Facts don't depend on the time zone (only entries do).
+    const zone = 'Asia/Kolkata';
+    const had = planInstall(template, before, { zone }).facts;
+    const added = planInstall(template, after, { zone }).facts.filter(
+      (f) => !had.includes(f),
+    );
+    install.setupAnswers = after as Record<string, unknown>;
+    await repo.save(install);
+    const draft = await this.draftOf(chatbotId);
+    if (draft && added.length) {
+      const config = {
+        ...draft.draftConfig,
+        ownerNotes: withNotes(draft.draftConfig.ownerNotes, added),
+      };
+      const saved = await this.drafts.update(draft, { draftConfig: config });
+      const documentId = await this.publish.ownerNotes(saved, config);
+      if (documentId !== (saved.source?.ownerNotesDocumentId ?? null)) {
+        await this.drafts.update(saved, {
+          source: { ...saved.source, ownerNotesDocumentId: documentId },
+        });
+      }
+    }
+    return { key };
+  }
+
   /** Setup: the draft takes the template's purpose, pack, instructions and languages too. */
   async installOnDraft(
     draft: BotDraftEntity,
@@ -572,6 +652,9 @@ function listName(key: string): string {
 }
 
 /** The owner's notes with these lines added once each. */
+/** UX3 (U2): the setup questions answered later from Your answers, in the install's answers. */
+export const ANSWERED_LATER_KEY = '_answered_later';
+
 export function withNotes(notes: string, lines: string[]): string {
   const have = notes ?? '';
   const add = lines.filter((line) => !have.includes(line));

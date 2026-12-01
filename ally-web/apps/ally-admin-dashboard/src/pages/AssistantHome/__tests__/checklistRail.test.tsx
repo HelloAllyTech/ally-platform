@@ -101,3 +101,67 @@ describe("NextStepCard", () => {
     ).toBe("3 samples to replace");
   });
 });
+
+/** UX3: the checklist tells the truth. */
+describe("ChecklistRail (UX3)", () => {
+  const one = (i: ReturnType<typeof item>): AssistantChecklist => ({
+    items: [i],
+    done: 0,
+    total: 1,
+    next: null,
+    ready: false,
+  });
+
+  it("a partial problem is done with a note, in amber, said in words; a website is a website", () => {
+    const sources = item("sources", "about", "noted", {
+      pages: 0,
+      documents: 1,
+      failed: 0,
+      websiteFailed: 1,
+      held: 0,
+      reading: 0,
+    });
+    expect(itemLine(sources)).toBe("1 document · website couldn't be reached");
+    expect(
+      itemLine(item("sources", "about", "noted", { documents: 9, failed: 1, websiteFailed: 0 })),
+    ).toBe("9 documents · 1 couldn't be read");
+    expect(itemLine(item("sources", "about", "failed", { failed: 0, websiteFailed: 1 }))).toBe(
+      "The website couldn't be reached",
+    );
+    render(<ChecklistRail checklist={one(sources)} onOpen={vi.fn()} />);
+    const row = screen.getByTestId("checklist-sources");
+    expect(row.getAttribute("data-state")).toBe("noted");
+    expect(row.textContent).toContain("Done, with a note");
+  });
+
+  it("skipped answers, safety 3 of 4, and facts still to check", () => {
+    expect(itemLine(item("answers", "about", "noted", { answered: 1, total: 4, skipped: 3 }))).toBe(
+      "1 of 4 answered · 3 skipped",
+    );
+    expect(
+      itemLine(item("safety", "safe", "needs", { done: 3, total: 4, missing: ["safety_terms"] })),
+    ).toBe("3 of 4 · Accept the safety terms");
+    expect(itemLine(item("learned", "understood", "todo", { facts: 31 }))).toBe(
+      "31 facts to check",
+    );
+    expect(itemLine(item("learned", "understood", "done", { facts: 31 }))).toBe("31 facts");
+  });
+
+  it("draws its ticks: no √ character anywhere", () => {
+    const { container } = render(<ChecklistRail checklist={LIST} onOpen={vi.fn()} />);
+    expect(container.textContent).not.toMatch(/[√✓]/);
+    expect(container.querySelector(".ally-check__icon svg")).toBeTruthy();
+  });
+
+  it("paused: NEXT says it's away and turns it on", () => {
+    render(
+      <NextStepCard
+        checklist={{ ...one(item("turn_on", "on", "needs")), next: "turn_on" }}
+        onOpen={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("next-step").textContent).toContain(
+      "It's paused. People see that it's away.",
+    );
+  });
+});

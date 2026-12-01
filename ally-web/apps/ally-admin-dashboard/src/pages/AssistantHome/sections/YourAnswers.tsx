@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import {
+  useAnswerLaterMutation,
   useAddAnswerRowsMutation,
   useGetAssistantAnswersQuery,
   usePreviewAnswerRowsMutation,
@@ -189,6 +190,74 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
   );
 };
 
+/** UX3 (U2): only written answers are answered here; the others have their own settings. */
+const writtenHere = (a: AssistantAnswer) => a.kind === "text" || a.kind === "long_text";
+
+/**
+ * UX3 (U2): "Answer it" on a skipped question opens a box under it, with Save. Saving keeps the
+ * answer as typed and adds what it says to What it knows, as setup does.
+ */
+const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId, answer }) => {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [save, { isLoading: saving }] = useAnswerLaterMutation();
+  const id = `answer-${answer.key}`;
+  if (!open) {
+    return (
+      <Button
+        variant={ButtonVariant.TEXT}
+        size="sm"
+        type="button"
+        className="ally-answers__link"
+        onClick={() => setOpen(true)}
+      >
+        {C.answerNow}
+      </Button>
+    );
+  }
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!text.trim()) return setProblem(C.later.empty);
+    setProblem(null);
+    try {
+      await save({ id: botId, key: answer.key, answer: text.trim() }).unwrap();
+      setOpen(false);
+    } catch {
+      setProblem(C.later.failed);
+    }
+  };
+  return (
+    <form className="ally-answers__later" onSubmit={e => void submit(e)}>
+      <label className="ally-sr-only" htmlFor={id}>
+        {answer.ask}
+      </label>
+      <textarea
+        id={id}
+        className="ally-input"
+        rows={answer.kind === "long_text" ? 4 : 2}
+        value={text}
+        placeholder={C.later.placeholder}
+        onChange={e => setText(e.target.value)}
+        autoFocus
+      />
+      <div className="ally-btn-row">
+        <Button variant={ButtonVariant.PRIMARY} size="sm" type="submit" disabled={saving}>
+          {saving ? C.later.saving : C.later.save}
+        </Button>
+        <Button variant={ButtonVariant.TEXT} size="sm" type="button" onClick={() => setOpen(false)}>
+          {C.later.cancel}
+        </Button>
+      </div>
+      {problem && (
+        <p className="ally-small ally-answers__problem" role="alert">
+          {problem}
+        </p>
+      )}
+    </form>
+  );
+};
+
 /**
  * UX2 (§3, P5): "Nothing she said is lost." Every answer from setup, as written, with what it
  * became ("→ 3 entries in Volunteer shifts", "→ added to What it knows"), or, when no row could be
@@ -240,7 +309,8 @@ export const YourAnswers: React.FC<{
                 </p>
               )}
               {canEdit && a.rows && <RowsOffer botId={botId} answer={a} />}
-              {canEdit && !notTurned && (
+              {canEdit && !text && writtenHere(a) && <AnswerNow botId={botId} answer={a} />}
+              {canEdit && !notTurned && (text || !writtenHere(a)) && (
                 <Button
                   variant={ButtonVariant.TEXT}
                   size="sm"

@@ -87,3 +87,11 @@
 .ally-answers__problem {
   color: var(--ally-danger, #b42318);
 }
+
+/* UX3 (U2): answering a skipped question in place. */
+.ally-answers__later {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
