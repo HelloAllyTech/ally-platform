@@ -237,6 +237,11 @@ export const botDraftsApi = baseAPI.injectEndpoints({
       }),
     }),
 
+    /** The last run of the likely questions on this working copy, or null (Edit → Test it). */
+    getLastLikelyBotDraft: builder.query<(RunLikelyResponse & { at: string }) | null, string>({
+      query: id => ({ url: ApiEndpoints.BOT_DRAFTS.RUN_LIKELY(id), method: HttpMethod.GET }),
+    }),
+
     /** Ask the likely questions of the draft's assistant (can take up to about 90 seconds). */
     runLikelyBotDraft: builder.mutation<RunLikelyResponse, { id: string; count?: number }>({
       query: ({ id, count }) => ({
@@ -498,6 +503,7 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 export const {
   useTestBotDraftMutation,
   useRunLikelyBotDraftMutation,
+  useGetLastLikelyBotDraftQuery,
   useProposeBotDraftChangeMutation,
   useApplyBotDraftChangeMutation,
   useUndoBotDraftChangeMutation,

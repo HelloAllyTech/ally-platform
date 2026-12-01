@@ -36,7 +36,6 @@ export const LikelyQuestions: React.FC<{
   const [runLikely] = useRunLikelyBotDraftMutation();
   const [state, setState] = useState<"running" | "done" | "failed">("running");
   const [results, setResults] = useState<LikelyResult[]>([]);
-  const [openRow, setOpenRow] = useState<number | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -92,65 +91,77 @@ export const LikelyQuestions: React.FC<{
         </p>
       )}
       {state === "done" && results.length > 0 && (
-        <>
-          <p className="ally-small" role="status">
-            {fill(
-              results.filter(r => r.verdict === "ok").length === 1
-                ? T_LIKELY.summaryOne
-                : T_LIKELY.summary,
-              {
-                n: results.filter(r => r.verdict === "ok").length,
-                total: results.length,
-                checks: results.filter(r => r.verdict !== "ok").length,
-              },
-            )}
-          </p>
-          <ul className="ally-dt__likely-list">
-            {results.map((row, n) => {
-              const open = openRow === n;
-              const good = row.verdict === "ok";
-              return (
-                <li key={`${n}-${row.question}`} className="ally-dt__likely-row">
-                  <div className="ally-dt__likely-head">
-                    <span
-                      role="img"
-                      aria-label={good ? T_LIKELY.ok : T_LIKELY.check}
-                      className={`ally-dt__mark ${good ? "is-ok" : "is-check"}`}
-                    >
-                      {good ? "✓" : "⚠"}
-                    </span>
-                    <button
-                      type="button"
-                      className="ally-dt__likely-toggle"
-                      aria-expanded={open}
-                      aria-label={`${open ? T_LIKELY.hide : T_LIKELY.show}: ${row.question}`}
-                      onClick={() => setOpenRow(open ? null : n)}
-                    >
-                      <strong>{row.question}</strong>
-                      {!open && <span className="ally-small">{oneLine(row.reply)}</span>}
-                    </button>
-                  </div>
-                  {open && (
-                    <div className="ally-dt__likely-body">
-                      <p>{row.reply}</p>
-                      {row.reason && (
-                        <p className="ally-small">
-                          {T_LIKELY.reason}: {row.reason}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  {onOpen && (
-                    <Button variant="secondary" disabled={disabled} onClick={() => onOpen(row)}>
-                      {T_LIKELY.openInChat}
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+        <LikelyResultsList results={results} onOpen={onOpen} disabled={disabled} />
       )}
     </section>
+  );
+};
+
+/** The likely questions' results: how many answered well, then each question, opened for its reply. */
+export const LikelyResultsList: React.FC<{
+  results: LikelyResult[];
+  onOpen?: (row: LikelyResult) => void;
+  disabled?: boolean;
+}> = ({ results, onOpen, disabled = false }) => {
+  const [openRow, setOpenRow] = useState<number | null>(null);
+  return (
+    <>
+      <p className="ally-small" role="status">
+        {fill(
+          results.filter(r => r.verdict === "ok").length === 1
+            ? T_LIKELY.summaryOne
+            : T_LIKELY.summary,
+          {
+            n: results.filter(r => r.verdict === "ok").length,
+            total: results.length,
+            checks: results.filter(r => r.verdict !== "ok").length,
+          },
+        )}
+      </p>
+      <ul className="ally-dt__likely-list">
+        {results.map((row, n) => {
+          const open = openRow === n;
+          const good = row.verdict === "ok";
+          return (
+            <li key={`${n}-${row.question}`} className="ally-dt__likely-row">
+              <div className="ally-dt__likely-head">
+                <span
+                  role="img"
+                  aria-label={good ? T_LIKELY.ok : T_LIKELY.check}
+                  className={`ally-dt__mark ${good ? "is-ok" : "is-check"}`}
+                >
+                  {good ? "✓" : "⚠"}
+                </span>
+                <button
+                  type="button"
+                  className="ally-dt__likely-toggle"
+                  aria-expanded={open}
+                  aria-label={`${open ? T_LIKELY.hide : T_LIKELY.show}: ${row.question}`}
+                  onClick={() => setOpenRow(open ? null : n)}
+                >
+                  <strong>{row.question}</strong>
+                  {!open && <span className="ally-small">{oneLine(row.reply)}</span>}
+                </button>
+              </div>
+              {open && (
+                <div className="ally-dt__likely-body">
+                  <p>{row.reply}</p>
+                  {row.reason && (
+                    <p className="ally-small">
+                      {T_LIKELY.reason}: {row.reason}
+                    </p>
+                  )}
+                </div>
+              )}
+              {onOpen && (
+                <Button variant="secondary" disabled={disabled} onClick={() => onOpen(row)}>
+                  {T_LIKELY.openInChat}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 };

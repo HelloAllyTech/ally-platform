@@ -138,4 +138,12 @@ export class BotDraftEntity extends BaseWithoutTenantEntity {
   /** The builder's last mode on this chatbot. */
   @Column({ name: 'build_mode', type: 'varchar', length: 16, nullable: true })
   buildMode?: 'copilot' | 'form' | null;
+
+  /** The last run of the ten likely questions (Edit → Test it), replaced by the next run. */
+  @Column({ name: 'likely_last', type: 'jsonb', nullable: true })
+  likelyLast?: {
+    at: string;
+    generated: number;
+    results: Record<string, unknown>[];
+  } | null;
 }

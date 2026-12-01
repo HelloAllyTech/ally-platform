@@ -82,7 +82,10 @@ export class BotDraftLikelyService {
       'checkup',
     );
     const planned = await this.checkupQuestions.likelyQuestions(draft, count);
-    if (!planned.length) return { generated: 0, results: [] as LikelyResult[] };
+    if (!planned.length) {
+      await this.keep(draftId, 0, []);
+      return { generated: 0, results: [] as LikelyResult[] };
+    }
 
     const prompts = await this.graderPrompts();
     const context = {
@@ -135,7 +138,35 @@ export class BotDraftLikelyService {
       clearTimeout(timer);
       stop.abort();
     }
+    await this.keep(draftId, planned.length, results);
     return { generated: planned.length, results };
+  }
+
+  /** The last run, for Edit → Test it on opening; null when they haven't been run. */
+  async last(draftId: string): Promise<{
+    at: string;
+    generated: number;
+    results: LikelyResult[];
+  } | null> {
+    const draft = await this.preview.findReadable(draftId);
+    return (draft.likelyLast as never) ?? null;
+  }
+
+  /** Keeps this run in place of the last one. A failure to keep it never fails the run. */
+  private async keep(
+    draftId: string,
+    generated: number,
+    results: LikelyResult[],
+  ): Promise<void> {
+    try {
+      await this.preview.keepLikely(draftId, {
+        at: new Date().toISOString(),
+        generated,
+        results: results as unknown as Record<string, unknown>[],
+      });
+    } catch {
+      // Only what's shown on opening Test it is lost; the run's own results still come back.
+    }
   }
 
   private async ask(

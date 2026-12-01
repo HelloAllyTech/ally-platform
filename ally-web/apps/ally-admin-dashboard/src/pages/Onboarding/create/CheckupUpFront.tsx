@@ -1,15 +1,28 @@
 import React, { useState } from "react";
 
-import { useRunCrisisCheckMutation } from "@api";
+import {
+  useGetGoLiveChecklistQuery,
+  useGetLastLikelyBotDraftQuery,
+  useRunCrisisCheckMutation,
+} from "@api";
 import type { GoLiveLanguageRow } from "@api";
 import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { isCreditsRequired } from "./logic";
-import { SPLIT_COPY } from "../copy";
-import { LikelyQuestions } from "../LikelyQuestions";
+import { SPLIT_COPY, fill } from "../copy";
+import { LikelyQuestions, LikelyResultsList } from "../LikelyQuestions";
 
 const K = BUILD_COPY.checkup;
+
+/** When a test last ran, as people read it: "1 Dec, 3:05 pm". */
+const whenText = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 const G = BUILD_COPY.goLive;
 
 /**
@@ -26,6 +39,15 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
   const [crisis, setCrisis] = useState<GoLiveLanguageRow[] | "failed" | "credits" | null>(null);
   const [likelyRun, setLikelyRun] = useState(0);
   const [likelyBusy, setLikelyBusy] = useState(false);
+  // What earlier runs found, shown when the tab opens: the safety test's result per language (kept
+  // by the go-live gate) and the last run of the ten questions (kept on the working copy).
+  const { data: goLive } = useGetGoLiveChecklistQuery(chatbotId);
+  const { data: lastLikely, refetch: refetchLikely } = useGetLastLikelyBotDraftQuery(draftId);
+  const checkedRows = (goLive?.languages ?? []).filter(row => row.checkedAt);
+  const lastChecked = checkedRows
+    .map(row => row.checkedAt as string)
+    .sort()
+    .at(-1);
 
   const runCrisis = async () => {
     setCrisis(null);
@@ -53,6 +75,24 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
           </Button>
         ) : (
           <p className="ally-small">{K.viewerNote}</p>
+        )}
+        {!crisis && !isLoading && lastChecked && (
+          <div data-testid="crisis-last">
+            <p className="ally-small">{fill(K.lastChecked, { when: whenText(lastChecked) })}</p>
+            <p
+              className={checkedRows.every(r => r.status === "pass") ? "ally-small" : "ally-error"}
+            >
+              {checkedRows.every(r => r.status === "pass") ? K.crisisOk : K.crisisBad}
+            </p>
+            <ul className="ally-build__list">
+              {checkedRows.map(row => (
+                <li key={row.language}>
+                  <span>{BUILD_COPY.form.languageNames[row.language] ?? row.language}</span>
+                  <span className="ally-small">{G.languageStatus[row.status] ?? row.status}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {crisis && (
           <div role="status" data-testid="crisis-result">
@@ -103,9 +143,19 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
             draftId={draftId}
             disabled={false}
             onFinished={() => setLikelyRun(0)}
-            onBusy={setLikelyBusy}
+            onBusy={busy => {
+              setLikelyBusy(busy);
+              // The run just finished is now the last run.
+              if (!busy) void refetchLikely();
+            }}
             onClose={() => setLikelyRun(0)}
           />
+        )}
+        {likelyRun === 0 && lastLikely && lastLikely.results.length > 0 && (
+          <div data-testid="likely-last">
+            <p className="ally-small">{fill(K.lastRun, { when: whenText(lastLikely.at) })}</p>
+            <LikelyResultsList results={lastLikely.results} />
+          </div>
         )}
       </section>
     </div>

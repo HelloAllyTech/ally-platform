@@ -129,7 +129,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   const section: SectionId = shown.includes(fromUrl.section) ? fromUrl.section : shown[0];
   const part: PartId | null =
     section === "build"
-      ? ((fromUrl.part === "checkup" ? "checkup" : "personality") as PartId)
+      ? ((fromUrl.part === "checkup" || fromUrl.part === "tune"
+          ? fromUrl.part
+          : "personality") as PartId)
       : section === "knowledge"
         ? ((fromUrl.part === "lists" ? "lists" : "knows") as PartId)
         : section === "channels"
@@ -331,7 +333,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         return (
           <BuildSection
             {...props}
-            part={part === "checkup" ? "checkup" : "personality"}
+            part={part === "checkup" || part === "tune" ? part : "personality"}
             onPart={next => go("build", next)}
           />
         );

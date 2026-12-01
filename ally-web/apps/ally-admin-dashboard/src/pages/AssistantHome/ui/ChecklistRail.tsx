@@ -20,7 +20,7 @@ export const CHECKLIST_TARGET: Record<
   ChecklistItemId,
   { section: SectionId; part?: PartId } | "try"
 > = {
-  name: { section: "build", part: "personality" },
+  name: { section: "build", part: "tune" },
   answers: { section: "build", part: "personality" },
   sources: { section: "knowledge", part: "knows" },
   learned: { section: "knowledge", part: "knows" },
@@ -29,7 +29,7 @@ export const CHECKLIST_TARGET: Record<
   safety_test: { section: "build", part: "checkup" },
   try_it: "try",
   common_questions: { section: "build", part: "checkup" },
-  turn_on: { section: "build", part: "personality" },
+  turn_on: { section: "build", part: "tune" },
   who: { section: "channels" },
   share: { section: "channels" },
   first_chat: { section: "conversations" },
@@ -64,7 +64,11 @@ export const itemLine = (item: AssistantChecklist["items"][number]): string | nu
       const docs = num(c.documents);
       const p = pages === 1 ? L.pagesOne : fill(L.pages, { pages });
       const d = docs === 1 ? L.documentsOne : fill(L.documents, { documents: docs });
-      return pages && docs ? `${p} · ${d}` : pages ? p : docs ? d : null;
+      const read = pages && docs ? `${p} · ${d}` : pages ? p : docs ? d : null;
+      // Done with a file that couldn't be read: it's named after what was read.
+      const failed = num(c.failed);
+      const unread = failed === 1 ? L.unreadOne : failed > 1 ? fill(L.unread, { n: failed }) : null;
+      return [read, unread].filter(Boolean).join(" · ") || null;
     }
     case "learned":
       return num(c.facts) === 1
@@ -72,12 +76,14 @@ export const itemLine = (item: AssistantChecklist["items"][number]): string | nu
         : num(c.facts) > 0
           ? fill(L.facts, { n: num(c.facts) })
           : null;
-    case "lists":
-      return num(c.samples) === 1
-        ? L.samplesOne
-        : num(c.samples) > 1
-          ? fill(L.samples, { n: num(c.samples) })
-          : null;
+    case "lists": {
+      const n = num(c.samples);
+      // One list holds them: say which, so it reads as a leftover to remove.
+      const where = list(c.in);
+      if (n > 0 && where.length === 1)
+        return fill(n === 1 ? L.samplesInOne : L.samplesIn, { n, list: where[0] });
+      return n === 1 ? L.samplesOne : n > 1 ? fill(L.samples, { n }) : null;
+    }
     case "safety_test":
       return list(c.failed).length
         ? fill(L.langsFailed, { languages: languages(list(c.failed)) })

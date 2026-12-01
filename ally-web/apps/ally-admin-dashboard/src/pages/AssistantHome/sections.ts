@@ -15,7 +15,8 @@ export type SectionId = (typeof SECTION_IDS)[number];
 
 /** The parts of a section that is split in two (`?part=`). */
 export const PARTS = {
-  build: ["personality", "checkup"],
+  // How it answers (setup answers), Fine-tune (the builder beside Try it), Test it.
+  build: ["personality", "tune", "checkup"],
   knowledge: ["knows", "lists"],
   // WA-B: Channels' WhatsApp templates and contacts, beside where people find the assistant.
   channels: ["reach", "templates", "contacts"],
@@ -62,7 +63,7 @@ const OLD_LINKS: Record<string, Target> = {
   inbox: { section: "conversations" },
   people: { section: "settings" },
   connectors: { section: "channels" },
-  test: { section: "build", part: "personality", tryIt: true },
+  test: { section: "build", part: "tune", tryIt: true },
 };
 
 /** `?tool=` on the old Lists section: the built-in tools moved out of it. */

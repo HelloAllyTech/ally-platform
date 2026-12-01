@@ -6,10 +6,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
 
-const h = vi.hoisted(() => ({ test: vi.fn(), draftId: "wc1" }));
+const h = vi.hoisted(() => ({
+  test: vi.fn(),
+  draftId: "wc1",
+  goLive: undefined as unknown,
+  lastLikely: undefined as unknown,
+}));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetChatbotWorkingCopyQuery: () => ({ data: { draftId: h.draftId }, isError: false }),
+  useGetGoLiveChecklistQuery: () => ({ data: h.goLive }),
+  useGetLastLikelyBotDraftQuery: () => ({ data: h.lastLikely, refetch: vi.fn() }),
   useRunCrisisCheckMutation: () => [
     (args: unknown) => ({ unwrap: () => h.test(args) }),
     { isLoading: false },
@@ -94,5 +101,46 @@ describe("Build for an existing chatbot", () => {
     const result = await screen.findByTestId("crisis-result");
     expect(result.textContent).toContain(K.crisisBad);
     expect(result.textContent).toContain(BUILD_COPY.goLive.languageStatus.off);
+  });
+
+  it("shows what earlier test runs found when the tab opens", () => {
+    h.goLive = {
+      languages: [
+        { language: "en", status: "pass", checkedAt: "2026-12-01T09:30:00Z", passed: 5, total: 5 },
+        { language: "hi", status: "unchecked", checkedAt: null, passed: null, total: null },
+      ],
+    };
+    h.lastLikely = {
+      at: "2026-12-01T09:40:00Z",
+      generated: 2,
+      results: [
+        {
+          question: "When do you open?",
+          verdict: "ok",
+          reason: null,
+          reply: "At 7 pm.",
+          handledBy: "rag",
+          citations: 1,
+        },
+        {
+          question: "Can I bring my dog?",
+          verdict: "check",
+          reason: "Not in what it read",
+          reply: "I'm not sure.",
+          handledBy: "rag",
+          citations: 0,
+        },
+      ],
+    };
+    render(<ChatbotBuild chatbotId="c1" canEdit part="checkup" />);
+    const safety = screen.getByTestId("crisis-last");
+    expect(safety.textContent).toContain("Last checked");
+    expect(safety.textContent).toContain(BUILD_COPY.checkup.crisisOk);
+    const likely = screen.getByTestId("likely-last");
+    expect(likely.textContent).toContain("Last run");
+    expect(likely.textContent).toContain("When do you open?");
+    expect(likely.textContent).toContain("Can I bring my dog?");
+    h.goLive = undefined;
+    h.lastLikely = undefined;
   });
 });

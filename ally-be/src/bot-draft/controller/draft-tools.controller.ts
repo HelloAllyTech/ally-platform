@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -45,15 +46,27 @@ export class DraftToolsController {
     private readonly changes: DraftChangeService,
   ) {}
 
+  @Get(':id/run-likely')
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary: 'The last run of the likely questions, or null',
+    description:
+      'What Edit → Test it shows on opening: when the last run was, how many questions, and each result as `run-likely` returned it. Null when they have never been run on this working copy.',
+  })
+  last(@Param('id', ParseUUIDPipe) id: string) {
+    return this.likely.last(id);
+  }
+
   @Post(':id/run-likely')
   @HttpCode(200)
   @AssistantScope('service')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
   @ApiOperation({
     summary:
-      'Ask the assistant being built its likely questions (nothing saved)',
+      'Ask the assistant being built its likely questions (the last run is kept)',
     description:
-      'Writes up to `count` (1-10, default 10) questions from what was learned, asks each as a single turn on the draft as it is now, and grades each reply with the checkup grader. Nothing is saved: no checkup question, no checkup run. 409 `setup_finished` once the setup is published or abandoned. `generated` is 0 (and `results` empty) when nothing has been learned yet. One question that fails comes back as `check`; the batch gives up after 90 seconds.',
+      'Writes up to `count` (1-10, default 10) questions from what was learned, asks each as a single turn on the draft as it is now, and grades each reply with the checkup grader. No checkup question or checkup run is saved; the run itself is kept as the last run (GET returns it). 409 `setup_finished` once the setup is published or abandoned. `generated` is 0 (and `results` empty) when nothing has been learned yet. One question that fails comes back as `check`; the batch gives up after 90 seconds.',
   })
   run(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RunLikelyDto) {
     return this.likely.run(id, dto.count ?? LIKELY_LIMITS.defaultCount);

@@ -51,7 +51,7 @@ export const OverviewSection: React.FC<
   const [statusError, setStatusError] = useState<string | null>(null);
   const toggle = async () => {
     if (neverLive) {
-      go("build", "personality");
+      go("build", "tune");
       return;
     }
     setStatusError(null);
