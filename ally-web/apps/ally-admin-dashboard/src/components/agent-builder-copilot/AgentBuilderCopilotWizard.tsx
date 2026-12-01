@@ -390,8 +390,9 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   } = useAgentBuilderRevision(formMethods);
 
   // A new character the roleplay agent wrote goes into the Character Library once the roleplay is
-  // generated, and is updated there after a change to the character, so the next roleplay can
-  // reuse it. A roleplay played by a library character adds nothing.
+  // generated, so the next roleplay can reuse it. Later changes ("make her older") change only
+  // this roleplay, never the library entry, which other roleplays may use. A roleplay played by a
+  // library character adds nothing.
   const [saveInterviewCharacter] = useSaveRoleplayInterviewCharacterMutation();
   const librarySavedRef = useRef(false);
   const syncLibraryCharacter = async () => {
@@ -404,16 +405,13 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         character: Object.fromEntries(fields.map(field => [field, v[field]])),
       }).unwrap();
       const saved = session?.brief?.savedCharacter;
-      if (!saved) return;
-      const first = !librarySavedRef.current;
+      if (!saved || librarySavedRef.current) return;
       librarySavedRef.current = true;
       setHistory(previous => [
         ...previous,
         {
           question: interviewStrings.libraryQuestion,
-          answer: first
-            ? interviewStrings.addedToLibrary(saved.name)
-            : interviewStrings.updatedInLibrary(saved.name),
+          answer: interviewStrings.addedToLibrary(saved.name),
         },
       ]);
     } catch {
@@ -475,21 +473,6 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       row => row.status === "done" && ["knowledgeSources", "states"].includes(row.id),
     );
     if (touched) void memoriesRef.current();
-  }, [revisions]);
-
-  // And after a change that touched who the character is.
-  const librarySeenRevisionsRef = useRef(0);
-  useEffect(() => {
-    const last = revisions[revisions.length - 1];
-    if (!last || last.status !== "done") return;
-    if (librarySeenRevisionsRef.current >= revisions.length) return;
-    librarySeenRevisionsRef.current = revisions.length;
-    const touchedCharacter = last.rows.some(
-      row =>
-        row.status === "done" &&
-        ["characterDetails", "characterProfileText", "voices"].includes(row.id),
-    );
-    if (touchedCharacter && librarySavedRef.current) void syncRef.current();
   }, [revisions]);
 
   // Reopening a roleplay: the saved conversation arrives with the form's values (after the

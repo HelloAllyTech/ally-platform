@@ -16613,7 +16613,6 @@ export const en = {
     historyQuestion: "Roleplay interview",
     addedToLibrary: (name: string) =>
       `${name} is now in the Character Library, so other roleplays can use this character.`,
-    updatedInLibrary: (name: string) => `${name} is updated in the Character Library too.`,
     libraryQuestion: "Character Library",
     historyAnswer: (competency: string, mode: string) =>
       `Plan approved: ${mode} roleplay for ${competency}. Building it now.`,
