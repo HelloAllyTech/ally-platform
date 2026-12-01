@@ -20,6 +20,7 @@ import {
   Tooltip,
 } from "@ally-ui-mono/ui-shared";
 import {
+  useGetHandbookVersionsQuery,
   useRemoveHandbookSourceMutation,
   useRetryHandbookSourceMutation,
   useSetHandbookAliasMutation,
@@ -82,6 +83,12 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
   const [setAlias, aliasState] = useSetHandbookAliasMutation();
   const [removeSource, removeState] = useRemoveHandbookSourceMutation();
   const [retrySource] = useRetryHandbookSourceMutation();
+  // "In version 7": a document's version is an id; the versions list turns it into a number.
+  const versionsQuery = useGetHandbookVersionsQuery(slug);
+  const versionNumbers = useMemo(
+    () => new Map((versionsQuery.data?.versions ?? []).map(v => [v.id, v.number])),
+    [versionsQuery.data],
+  );
 
   const rows = useMemo<Row[]>(() => {
     const bySource = new Map(uploads.entries.filter(e => e.sourceId).map(e => [e.sourceId, e]));
@@ -251,6 +258,11 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
                     }}
                     onRetryUpload={() => row.entry && uploads.retry(row.entry.key)}
                     onDismissUpload={() => row.entry && uploads.dismiss(row.entry.key)}
+                    versionNumber={
+                      row.source?.includedInVersion
+                        ? (versionNumbers.get(row.source.includedInVersion) ?? null)
+                        : null
+                    }
                   />
                 ))}
               </TableBody>
@@ -293,6 +305,8 @@ interface DocumentRowProps {
   onRemove: () => void;
   onRetryUpload: () => void;
   onDismissUpload: () => void;
+  /** The number of the version this document is in, once the versions list has said. */
+  versionNumber: number | null;
 }
 
 const DocumentRow: React.FC<DocumentRowProps> = ({
@@ -304,6 +318,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
   onRemove,
   onRetryUpload,
   onDismissUpload,
+  versionNumber,
 }) => {
   const copy = en.handbook.documents;
   const { source, entry } = row;
@@ -407,7 +422,9 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
       <TableCell>
         {source?.status === "ready"
           ? source.includedInVersion
-            ? copy.included
+            ? versionNumber !== null
+              ? copy.inVersion(versionNumber)
+              : copy.included
             : copy.waitingForUpdate
           : ""}
       </TableCell>
