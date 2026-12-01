@@ -82,7 +82,17 @@ export interface RoleplayInterviewCharacterSheet {
   hides: string;
   opensUpWhen: string;
   speaks: string;
+  /** A new character's age and gender, so the persona is not invented. A library character has its own. */
+  age?: number;
+  gender?: RoleplayInterviewGender;
 }
+
+export type RoleplayInterviewGender = 'female' | 'male' | 'non-binary';
+export const ROLEPLAY_INTERVIEW_GENDERS: readonly RoleplayInterviewGender[] = [
+  'female',
+  'male',
+  'non-binary',
+];
 
 export interface RoleplayInterviewPlanState {
   name: string;
@@ -95,6 +105,11 @@ export interface RoleplayInterviewPlan {
   characterSheet: RoleplayInterviewCharacterSheet;
   /** 2-5 moments the character must create so the learner can practise. */
   moments: string[];
+  /**
+   * 1-3 moments where the character tempts the learner towards an unhelpful behaviour (advice,
+   * reassurance, judging), so the learner practises resisting it. Absent on plans made before.
+   */
+  temptations?: string[];
   /** 3-5, most guarded first. Score bands are laid out later (stateDesignForMode). */
   states: RoleplayInterviewPlanState[];
   passCriteria: { helpful: string[]; unhelpful: string[]; minScore: number };
@@ -140,6 +155,15 @@ export interface RoleplayInterviewGeneration {
   lengthMinutes?: number;
   triggerWarningIds?: string[];
   states: RoleplayInterviewPlanState[];
+  /** The plan's title: the roleplay's title, not generated again. */
+  title?: string;
+  /** The approved opening line: the first opening dialogue in every language. */
+  openingLine?: string;
+  /** Who the plan named (a new character): the persona keeps this name, age and gender. */
+  persona?: { name?: string; age?: number; gender?: RoleplayInterviewGender };
+  /** The plan's moments, which the role instruction always lists. */
+  moments?: string[];
+  temptations?: string[];
 }
 
 // ── Question cards: Course Copilot's shape, so the web renders one QuestionCard ──

@@ -731,6 +731,26 @@ describe('AgentBuilderChainService', () => {
     });
   });
 
+  describe("Course Copilot's moments (IDEA-0963)", () => {
+    it('sends the moments to every field as the approved plan', async () => {
+      await service.buildScenarioFromBrief(
+        baseInput({ moments: ['Mentions skipping meals', ' '] }),
+        CTX,
+      );
+      const role = callsFor(AgentBuilderField.ROLE_INSTRUCTION)[0][0];
+      expect(role.approvedPlan).toEqual({
+        moments: ['Mentions skipping meals', ' '],
+      });
+    });
+
+    it('sends no approved plan without moments', async () => {
+      await service.buildScenarioFromBrief(baseInput({ moments: [] }), CTX);
+      expect(
+        callsFor(AgentBuilderField.ROLE_INSTRUCTION)[0][0].approvedPlan,
+      ).toBeUndefined();
+    });
+  });
+
   describe('Stage Director memories', () => {
     const SD = 'ally_ai_learn_system_main_agent_prompt_stage_director';
     const states = [

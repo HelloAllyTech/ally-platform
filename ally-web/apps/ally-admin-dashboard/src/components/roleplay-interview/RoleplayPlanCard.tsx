@@ -43,7 +43,15 @@ export const RoleplayPlanCard: React.FC<RoleplayPlanCardProps> = ({
 
       <div className="mt-3 flex flex-col gap-3">
         <div>
-          <h4 className="font-medium text-typography-900">{plan.characterSheet.name}</h4>
+          <h4 className="font-medium text-typography-900">
+            {plan.characterSheet.name}
+            {(plan.characterSheet.age || plan.characterSheet.gender) && (
+              <span className="font-normal text-typography-500">
+                {" "}
+                · {s.identity(plan.characterSheet.age, plan.characterSheet.gender)}
+              </span>
+            )}
+          </h4>
           <p className="text-typography-800">{plan.characterSheet.summary}</p>
           <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
             <dt className="text-typography-500">{s.hides}</dt>
@@ -63,6 +71,17 @@ export const RoleplayPlanCard: React.FC<RoleplayPlanCardProps> = ({
             ))}
           </ul>
         </div>
+
+        {Boolean(plan.temptations?.length) && (
+          <div>
+            <h4 className="font-medium text-typography-900">{s.temptations}</h4>
+            <ul className="list-disc pl-5 text-typography-800">
+              {plan.temptations!.map(moment => (
+                <li key={moment}>{moment}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div>
           <h4 className="font-medium text-typography-900">{s.states}</h4>

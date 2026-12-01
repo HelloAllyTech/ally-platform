@@ -215,6 +215,17 @@ const PROPOSE_PLAN: AgentToolDefinition = {
             description: 'What the helper must do.',
           },
           speaks: { type: 'string', description: 'How they talk.' },
+          age: {
+            type: 'number',
+            description:
+              'Age in years. Required for a new character; leave out for a library character.',
+          },
+          gender: {
+            type: 'string',
+            enum: ['female', 'male', 'non-binary'],
+            description:
+              'Required for a new character; leave out for a library character.',
+          },
         },
         required: ['name', 'summary', 'hides', 'opensUpWhen', 'speaks'],
       },
@@ -222,7 +233,16 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         type: 'array',
         items: { type: 'string' },
         description:
-          '2-5 moments the character must create for the learner to practise.',
+          '2-5 moments the character must create for the learner to practise: each one an ' +
+          'opening for a helpful behaviour.',
+      },
+      temptations: {
+        type: 'array',
+        items: { type: 'string' },
+        description:
+          '1-3 moments where the character pulls the learner towards one of the unhelpful ' +
+          'behaviours (asks for advice, wants reassurance, invites judging), so the learner ' +
+          'practises resisting it: "asks you to just tell her what to do".',
       },
       states: {
         type: 'array',
@@ -251,6 +271,7 @@ const PROPOSE_PLAN: AgentToolDefinition = {
       'title',
       'characterSheet',
       'moments',
+      'temptations',
       'states',
       'passCriteria',
       'openingLine',

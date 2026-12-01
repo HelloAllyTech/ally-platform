@@ -8,6 +8,7 @@ import {
   resolveTheme,
   stepSize,
 } from "../model/prefs";
+import { COPY } from "../copy";
 import { minDwellMs, shouldMarkRead } from "../model/readDetection";
 import { chapterStatus } from "../model/status";
 import { buildNav, filterByTitle, highlightParts } from "../model/tree";
@@ -104,7 +105,16 @@ describe("Aa preferences", () => {
   it("recognises a preset only when every field matches", () => {
     expect(activePreset(DEFAULT_PREFS)).toBe("comfortable");
     expect(activePreset({ ...DEFAULT_PREFS, ...PRESETS.large })).toBe("large");
+    expect(activePreset({ ...DEFAULT_PREFS, ...PRESETS.distractionFree })).toBe("distractionFree");
     expect(activePreset({ ...DEFAULT_PREFS, size: 20 })).toBeNull();
+  });
+  it("no preset is called Focus: that is the name of the hide-the-chrome mode", () => {
+    const labels = [
+      COPY.settings.presetComfortable,
+      COPY.settings.presetLarge,
+      COPY.settings.presetDistractionFree,
+    ];
+    expect(labels).not.toContain(COPY.focus);
   });
   it("reading time recalculates with Depth", () => {
     expect(readingMinutesForDepth(10, { total: 1000, deeper: 300 }, "full")).toBe(10);

@@ -760,6 +760,12 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       { id: generation.competencyId, name: generation.competencyName },
       { shouldDirty: true, shouldValidate: false },
     );
+    if (generation.triggerWarningIds?.length) {
+      formMethods.setValue(FORM_FIELD_IDS.TRIGGER_WARNING_IDS, generation.triggerWarningIds, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    }
     let picked: RoleplayDesign | null = null;
     try {
       picked = await fetchDesign(generation.mode).unwrap();
@@ -817,6 +823,15 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       statesOnForm: states.length > 0,
       ...(libraryCharacter ? { libraryCharacter: true } : {}),
       ...(languages.length ? { languages } : {}),
+      // The plan the trainer approved: its title goes on as it is, and the server keeps its
+      // opening line, character and moments in the fields they belong to.
+      ...(generation.title ? { title: generation.title } : {}),
+      approvedPlan: {
+        ...(generation.openingLine ? { openingLine: generation.openingLine } : {}),
+        ...(generation.persona && !libraryCharacter ? { persona: generation.persona } : {}),
+        ...(generation.moments?.length ? { moments: generation.moments } : {}),
+        ...(generation.temptations?.length ? { temptations: generation.temptations } : {}),
+      },
     });
   };
 

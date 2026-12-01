@@ -16644,6 +16644,9 @@ export const en = {
       opensUpWhen: "Opens up when",
       speaks: "Speaks",
       moments: "Moments the client must create",
+      temptations: "Temptations: moments that pull the learner towards an unhelpful response",
+      identity: (age?: number, gender?: string) =>
+        [age ? `${age} years old` : "", gender ?? ""].filter(Boolean).join(", "),
       states: "How the client opens up",
       pass: (minScore: number) => `What a pass looks like (pass mark ${minScore})`,
       helpful: "Helpful:",

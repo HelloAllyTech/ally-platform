@@ -25,7 +25,7 @@ export const prefsToIsland = (
   style: { "--reader-size": `${prefs.size / 16}rem` },
 });
 
-export type PresetId = "comfortable" | "large" | "focus";
+export type PresetId = "comfortable" | "large" | "distractionFree";
 
 /** Presets touch reading comfort only; theme stays the reader's (or the device's). */
 export const PRESETS: Record<PresetId, Omit<BookPrefs, "theme" | "navCollapsed">> = {
@@ -37,7 +37,13 @@ export const PRESETS: Record<PresetId, Omit<BookPrefs, "theme" | "navCollapsed">
     spacing: DEFAULT_PREFS.spacing,
   },
   large: { size: 24, font: "hyperlegible", depth: "full", width: "comfortable", spacing: "airy" },
-  focus: { size: 20, font: "serif", depth: "essentials", width: "narrow", spacing: "airy" },
+  distractionFree: {
+    size: 20,
+    font: "serif",
+    depth: "essentials",
+    width: "narrow",
+    spacing: "airy",
+  },
 };
 
 export const activePreset = (prefs: BookPrefs): PresetId | null => {

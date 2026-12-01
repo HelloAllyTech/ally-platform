@@ -10,6 +10,7 @@ import { ScenarioCharacter } from 'src/scenario-character/entity/scenario-charac
 import { ScenarioCharacterService } from 'src/scenario-character/service/scenario-character.service';
 import { CreateScenarioDto } from '../dto/create-scenario.dto';
 import {
+  ApprovedPlanDto,
   EstablishedContextDto,
   EstablishedPersonaDto,
   GenerateAgentBuilderFieldDto,
@@ -147,6 +148,11 @@ export interface AgentBuilderChainInput {
   coverImageUrl?: string | null;
   /** Used as the title when the title field cannot be generated. */
   titleHint?: string;
+  /**
+   * Moments the character must create (Course Copilot's opportunities): listed in the role
+   * instruction in code, since the live roleplay reads only the role instruction.
+   */
+  moments?: string[];
   /** Reuse a Character Library character instead of generating a persona. */
   characterId?: string;
   /** Also save the generated persona to the Character Library (ignored with characterId). */
@@ -273,6 +279,7 @@ interface SharedFieldInputs {
   actorDescription: string;
   competency?: string;
   agentTestCases?: string;
+  approvedPlan?: ApprovedPlanDto;
 }
 
 interface FieldCall {
@@ -435,6 +442,9 @@ export class AgentBuilderChainService {
       ),
       competency: input.competencyName?.trim() || undefined,
       agentTestCases: input.agentTestCases?.trim() || undefined,
+      ...(input.moments?.some((m) => m?.trim())
+        ? { approvedPlan: { moments: input.moments } }
+        : {}),
     };
 
     // ── Stage 1 ─────────────────────────────────────────────────────────
@@ -761,6 +771,7 @@ export class AgentBuilderChainService {
       ...(call.numKnowledgeSources
         ? { numKnowledgeSources: call.numKnowledgeSources }
         : {}),
+      ...(shared.approvedPlan ? { approvedPlan: shared.approvedPlan } : {}),
     };
     // The scenario service adds `field`; the language is added here so a
     // per-language call can be told apart on the usage row.

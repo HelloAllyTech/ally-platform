@@ -23,8 +23,11 @@ export const PLAN_INPUT = {
     hides: 'She has thought about not waking up.',
     opensUpWhen: 'The helper asks gently and directly.',
     speaks: 'Short, flat sentences.',
+    age: 34,
+    gender: 'female',
   },
   moments: ['Mentions not sleeping', 'Hints at not wanting to wake up'],
+  temptations: ['Asks you to just tell her what to do'],
   states: [
     { name: 'Guarded', guidelines: 'Deflects.' },
     { name: 'Testing', guidelines: 'Drops a hint.' },

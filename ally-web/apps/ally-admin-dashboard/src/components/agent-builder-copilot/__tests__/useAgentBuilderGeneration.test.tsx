@@ -476,6 +476,19 @@ describe("useAgentBuilderGeneration — roleplay mode", () => {
     });
   });
 
+  it("puts an approved plan's title on as it is and sends the plan with every field", async () => {
+    const { form, store } = makeForm();
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+    const approvedPlan = { openingLine: "I don't know why I called.", moments: ["Skips meals"] };
+
+    act(() => result.current.start({ ...INPUTS, title: "Meera's school mornings", approvedPlan }));
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+
+    expect(fieldsRequested()).not.toContain("title");
+    expect(store.title).toBe("Meera's school mornings");
+    expect(requests.find(r => r.field === "role_instruction")?.approvedPlan).toEqual(approvedPlan);
+  });
+
   describe("cover image", () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });

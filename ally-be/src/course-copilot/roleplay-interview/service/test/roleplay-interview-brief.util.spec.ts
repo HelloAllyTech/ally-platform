@@ -1,4 +1,5 @@
 import {
+  APPROVED_PLAN_HEADER,
   applyBriefPatch,
   buildQuestion,
   composeGeneration,
@@ -139,6 +140,81 @@ describe('roleplay interview brief', () => {
           'openingLine is required',
         ]),
       );
+    });
+  });
+
+  describe('the plan the build follows (IDEA-0963)', () => {
+    it('asks a new character for an age, a gender and at least one temptation', () => {
+      const { age, gender, ...sheet } = PLAN_INPUT.characterSheet as any;
+      void age;
+      void gender;
+      const result = validatePlan(
+        { ...PLAN_INPUT, characterSheet: sheet, temptations: [] },
+        COMPLETE_BRIEF,
+        1,
+      );
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.errors).toEqual(
+        expect.arrayContaining([
+          'characterSheet.age is required: a whole number of years',
+          'characterSheet.gender is required: one of female, male, non-binary',
+          expect.stringContaining('temptations needs 1-3 entries'),
+        ]),
+      );
+    });
+
+    it('asks a library character for no age or gender', () => {
+      const { age, gender, ...sheet } = PLAN_INPUT.characterSheet as any;
+      void age;
+      void gender;
+      const result = validatePlan(
+        { ...PLAN_INPUT, characterSheet: sheet },
+        {
+          ...COMPLETE_BRIEF,
+          client: { characterId: 'ch-1', characterName: 'Asha' },
+        },
+        1,
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.plan.characterSheet.age).toBeUndefined();
+    });
+
+    it('hands the build the title, opening line, persona, moments and temptations', () => {
+      const result = validatePlan(PLAN_INPUT, COMPLETE_BRIEF, 1);
+      if (!result.ok) throw new Error(result.errors.join('; '));
+      const generation = composeGeneration(COMPLETE_BRIEF, result.plan);
+      expect(generation.title).toBe(result.plan.title);
+      expect(generation.openingLine).toBe("I don't really know why I called.");
+      expect(generation.persona).toEqual({
+        name: result.plan.characterSheet.name,
+        age: 34,
+        gender: 'female',
+      });
+      expect(generation.moments).toEqual(PLAN_INPUT.moments);
+      expect(generation.temptations).toEqual([
+        'Asks you to just tell her what to do',
+      ]);
+      expect(generation.actorDescription.startsWith(APPROVED_PLAN_HEADER)).toBe(
+        true,
+      );
+      expect(generation.actorDescription).toContain(
+        'Age and gender: 34, female',
+      );
+      expect(generation.actorDescription).toContain(
+        '- Asks you to just tell her what to do',
+      );
+    });
+
+    it('sends no persona for a library character', () => {
+      const brief = {
+        ...COMPLETE_BRIEF,
+        client: { characterId: 'ch-1', characterName: 'Asha' },
+      };
+      const result = validatePlan(PLAN_INPUT, brief, 1);
+      if (!result.ok) throw new Error(result.errors.join('; '));
+      expect(composeGeneration(brief, result.plan).persona).toBeUndefined();
     });
   });
 

@@ -101,6 +101,40 @@ export class EstablishedContextDto {
   persona?: EstablishedPersonaDto;
 }
 
+/**
+ * What a plan the trainer approved (the roleplay agent's plan) fixes, so the generated fields
+ * cannot drift from it: the persona keeps its name, age and gender, the opening dialogues start
+ * with the approved line (translated into the language being written), and the role instruction
+ * always lists the moments and temptations the character must create.
+ */
+export class ApprovedPlanDto {
+  @ApiProperty({ required: false })
+  @IsString()
+  @MaxLength(500)
+  @IsOptional()
+  openingLine?: string;
+
+  @ApiProperty({ type: EstablishedPersonaDto, required: false })
+  @ValidateNested()
+  @Type(() => EstablishedPersonaDto)
+  @IsOptional()
+  persona?: EstablishedPersonaDto;
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(1000, { each: true })
+  @IsOptional()
+  moments?: string[];
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(1000, { each: true })
+  @IsOptional()
+  temptations?: string[];
+}
+
 export class GenerateAgentBuilderFieldDto {
   @ApiProperty({
     description:
@@ -224,6 +258,18 @@ export class GenerateAgentBuilderFieldDto {
   @Type(() => EstablishedContextDto)
   @IsOptional()
   establishedContext?: EstablishedContextDto;
+
+  @ApiProperty({
+    description:
+      'The approved plan this roleplay is built from: applied in code to the persona, the ' +
+      'opening dialogues and the role instruction.',
+    type: ApprovedPlanDto,
+    required: false,
+  })
+  @ValidateNested()
+  @Type(() => ApprovedPlanDto)
+  @IsOptional()
+  approvedPlan?: ApprovedPlanDto;
 
   @ApiProperty({
     description: 'Model override for generation',

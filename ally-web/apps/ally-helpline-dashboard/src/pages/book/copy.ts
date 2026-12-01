@@ -227,8 +227,9 @@ export const COPY = {
     presetComfortableHint: "The defaults",
     presetLarge: "Large print",
     presetLargeHint: "Bigger, clearer letters",
-    presetFocus: "Focus",
-    presetFocusHint: "Narrow column, essentials only",
+    // Not "Focus": that is the name of the hide-the-chrome mode in the top bar.
+    presetDistractionFree: "Distraction-free",
+    presetDistractionFreeHint: "Narrow column, essentials only",
     theme: "Theme",
     themeSystem: "Match my device",
     themeLight: "Light",

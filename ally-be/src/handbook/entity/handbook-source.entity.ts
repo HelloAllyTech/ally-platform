@@ -73,7 +73,12 @@ export class HandbookSource {
   @Column({ name: 'temp_key', type: 'varchar', length: 255, nullable: true })
   tempKey?: string | null;
 
-  /** The published version this document's key points went into (set from P2). */
+  /**
+   * The version live when an update first considered this document: its key points are in a
+   * chapter, or deliberately left waiting in the orphan pool (they are then in no
+   * `handbook_node_notes` row, and are never deleted). Null = no finished update has looked at it
+   * yet, which is the only "pending" state.
+   */
   @Column({ name: 'included_in_version', type: 'uuid', nullable: true })
   includedInVersion?: string | null;
 

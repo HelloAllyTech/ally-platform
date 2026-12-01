@@ -19,6 +19,13 @@ export type AgentBuilderField =
   | "language_voices";
 
 /** Mirrors the server's EstablishedContextDto. */
+export interface AgentBuilderApprovedPlan {
+  openingLine?: string;
+  persona?: { name?: string; age?: number; gender?: string };
+  moments?: string[];
+  temptations?: string[];
+}
+
 export interface AgentBuilderEstablishedContext {
   challengeDescription?: string;
   persona?: Partial<AgentBuilderPersona>;
@@ -96,6 +103,12 @@ export interface GenerateAgentBuilderFieldRequest {
    * by the first-stage fields themselves and by `spoken_languages`.
    */
   establishedContext?: AgentBuilderEstablishedContext;
+  /**
+   * The plan the trainer approved (roleplay agent). The server applies it in code: the persona
+   * keeps its name, age and gender, the opening dialogues start with the approved line, and the
+   * role instruction lists the moments and temptations.
+   */
+  approvedPlan?: AgentBuilderApprovedPlan;
   /**
    * `states` only: the roleplay mode picked in the wizard. The server lays the states out for it
    * (a rupture state below 0, then bands sized for the mode).

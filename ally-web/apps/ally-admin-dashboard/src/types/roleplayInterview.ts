@@ -37,8 +37,13 @@ export interface RoleplayInterviewPlan {
     hides: string;
     opensUpWhen: string;
     speaks: string;
+    /** A new character's age and gender; a library character has its own. */
+    age?: number;
+    gender?: string;
   };
   moments: string[];
+  /** Moments that pull the learner towards an unhelpful behaviour. Absent on older plans. */
+  temptations?: string[];
   states: { name: string; guidelines: string }[];
   passCriteria: { helpful: string[]; unhelpful: string[]; minScore: number };
   openingLine: string;
@@ -79,6 +84,14 @@ export interface RoleplayInterviewGeneration {
   lengthMinutes?: number;
   triggerWarningIds?: string[];
   states: { name: string; guidelines: string }[];
+  /** The plan's title: set on the roleplay, not generated again. */
+  title?: string;
+  /** The approved opening line: the first opening dialogue in every language. */
+  openingLine?: string;
+  /** A new character's name, age and gender from the plan: the persona keeps them. */
+  persona?: { name?: string; age?: number; gender?: string };
+  moments?: string[];
+  temptations?: string[];
 }
 
 /** A persisted transcript row, as GET sessions/:id returns it. */
