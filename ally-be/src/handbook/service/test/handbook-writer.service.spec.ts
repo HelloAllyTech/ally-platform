@@ -221,7 +221,8 @@ describe('HandbookWriterService (fake LLM)', () => {
       new Error('echo of the secret prompt'),
       new Error('again'),
     ]);
-    const err = await t.writer.write(t.ctx, t.job).catch((e) => e as Error);
-    expect(err.message).toBe(HandbookErrorCode.PROCESSING_FAILED);
+    await expect(t.writer.write(t.ctx, t.job)).rejects.toThrow(
+      new HandbookProcessingError(HandbookErrorCode.PROCESSING_FAILED),
+    );
   });
 });
