@@ -15,6 +15,7 @@ import {
   HandbookNodeStatus,
   HandbookNodeType,
   HandbookVersionStatus,
+  HandbookWriteKind,
 } from '../enum/handbook.enum';
 import { checkChapter, gateCodes } from '../util/chapter.util';
 import { OutlineNode, startPath, validateOutline } from '../util/outline.util';
@@ -25,6 +26,12 @@ import {
   SnapshotRow,
   summarise,
 } from '../util/run.util';
+import {
+  mergedChapterIds,
+  redirectsFor,
+  redirectTarget,
+  snapshotPaths,
+} from '../util/restructure.util';
 import { HandbookTreeService, queryRows } from './handbook-tree.service';
 
 export interface CheckResult {
@@ -177,10 +184,15 @@ export class HandbookVersionService {
       });
       const pub = await this.tree.published(handbookId, m);
       const prevRows = pub ? await this.tree.snapshot(pub.id, m) : null;
+      const merged = mergedChapterIds(
+        prevRows,
+        rows,
+        await this.mergedInto(m, handbookId),
+      );
       return this.insertVersion(m, handbookId, rows, {
         runId,
         previousVersionId: pub?.id ?? null,
-        summary: summarise(diffSnapshots(prevRows, rows)),
+        summary: summarise(diffSnapshots(prevRows, rows, merged)),
         status: HandbookVersionStatus.DRAFT,
       });
     });
@@ -242,11 +254,90 @@ export class HandbookVersionService {
     });
   }
 
+  /** Node id → the node a merge folded it into (null when it was not merged). */
+  private async mergedInto(
+    m: EntityManager,
+    handbookId: string,
+  ): Promise<Map<string, string | null>> {
+    return new Map(
+      queryRows<{ id: string; into: string | null }>(
+        await m.query(
+          `SELECT "id", "merged_into_id" AS "into" FROM "handbook_nodes" WHERE "handbook_id" = $1`,
+          [handbookId],
+        ),
+      ).map((r) => [r.id, r.into]),
+    );
+  }
+
+  /**
+   * Old paths keep working (§7.4): every chapter path readers knew in the outgoing version that is
+   * not a live path in the incoming one gets a redirect (moved / merged / removed). Redirects that
+   * pointed at a node the incoming version no longer has are re-pointed the same way, and a
+   * redirect whose path is live again is dropped (a live path always wins anyway). Written in the
+   * publish transaction, so readers never see a new version without its redirects.
+   */
+  private async writeRedirects(
+    m: EntityManager,
+    handbookId: string,
+    prev: SnapshotRow[] | null,
+    next: SnapshotRow[],
+  ): Promise<void> {
+    const mergedInto = await this.mergedInto(m, handbookId);
+    const parentNow = new Map(
+      queryRows<{ id: string; parentId: string | null }>(
+        await m.query(
+          `SELECT "id", "parent_id" AS "parentId" FROM "handbook_nodes" WHERE "handbook_id" = $1`,
+          [handbookId],
+        ),
+      ).map((r) => [r.id, r.parentId]),
+    );
+    const rows = prev ? redirectsFor(prev, next, mergedInto) : [];
+    for (const r of rows) {
+      await m.query(
+        `INSERT INTO "handbook_slug_redirects" ("handbook_id", "from_path", "node_id", "reason")
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT ("handbook_id", "from_path")
+         DO UPDATE SET "node_id" = EXCLUDED."node_id", "reason" = EXCLUDED."reason"`,
+        [handbookId, r.fromPath, r.nodeId, r.reason],
+      );
+    }
+    const inNext = new Set(next.map((r) => r.nodeId));
+    const prevParent = new Map([
+      ...parentNow,
+      ...(prev ?? []).map((r) => [r.nodeId, r.parentId] as const),
+    ]);
+    const stale = queryRows<{ id: string; nodeId: string }>(
+      await m.query(
+        `SELECT "id", "node_id" AS "nodeId" FROM "handbook_slug_redirects"
+          WHERE "handbook_id" = $1 AND NOT ("node_id" = ANY($2::uuid[]))`,
+        [handbookId, [...inNext]],
+      ),
+    );
+    for (const r of stale) {
+      const t = redirectTarget(r.nodeId, prevParent, inNext, mergedInto);
+      if (!t) continue;
+      await m.query(
+        `UPDATE "handbook_slug_redirects" SET "node_id" = $2, "reason" = $3 WHERE "id" = $1`,
+        [r.id, t.nodeId, t.reason],
+      );
+    }
+    const live = [...snapshotPaths(next).values()].map((p) => p.toLowerCase());
+    await m.query(
+      `DELETE FROM "handbook_slug_redirects" WHERE "handbook_id" = $1 AND lower("from_path") = ANY($2::text[])`,
+      [handbookId, live],
+    );
+  }
+
   private async switchPublished(
     m: EntityManager,
     handbookId: string,
     versionId: string,
   ): Promise<void> {
+    const outgoing = await this.tree.published(handbookId, m);
+    const prevRows =
+      outgoing && outgoing.id !== versionId
+        ? await this.tree.snapshot(outgoing.id, m)
+        : null;
     await m.query(
       `UPDATE "handbook_versions" SET "status" = 'superseded'
         WHERE "handbook_id" = $1 AND "status" = 'published' AND "id" <> $2`,
@@ -257,6 +348,7 @@ export class HandbookVersionService {
       [versionId],
     );
     const rows = await this.tree.snapshot(versionId, m);
+    await this.writeRedirects(m, handbookId, prevRows, rows);
     const hidden = new Set(
       queryRows<{ id: string }>(
         await m.query(
@@ -368,6 +460,7 @@ export class HandbookVersionService {
               now?.bodyMd ?? null,
             ) as HandbookChangeGrade,
             whatChanged: RESTORED_WHAT_CHANGED,
+            writeKind: HandbookWriteKind.RESTORE,
             wordCount: from.wordCount,
             readingMinutes: from.readingMinutes,
             createdInRun: null,
@@ -418,7 +511,31 @@ export class HandbookVersionService {
           level: r.level as HandbookNode['level'],
           prerequisiteIds: r.prerequisiteIds,
           status: HandbookNodeStatus.ACTIVE,
+          mergedIntoId: null,
         },
+      );
+    }
+    // Key point links follow the restored chapters (those key points that still exist), so the
+    // next update starts from what readers see; key points no restored chapter holds wait in the
+    // orphan pool and are assigned again.
+    const cvIds = rows
+      .filter((r) => r.chapterVersionId)
+      .map((r) => r.chapterVersionId!);
+    await m.query(
+      `DELETE FROM "handbook_node_notes" nn USING "handbook_nodes" n
+        WHERE nn."node_id" = n."id" AND n."handbook_id" = $1`,
+      [handbookId],
+    );
+    if (cvIds.length) {
+      await m.query(
+        `INSERT INTO "handbook_node_notes" ("node_id", "note_id")
+         SELECT cv."node_id", x.note_id
+           FROM "handbook_chapter_versions" cv
+           CROSS JOIN LATERAL unnest(cv."note_ids") AS x(note_id)
+           JOIN "handbook_notes" hn ON hn."id" = x.note_id
+          WHERE cv."id" = ANY($1::uuid[])
+         ON CONFLICT DO NOTHING`,
+        [cvIds],
       );
     }
   }
@@ -445,9 +562,16 @@ export class HandbookVersionService {
     const prev = v.previousVersionId
       ? await this.tree.snapshot(v.previousVersionId)
       : null;
-    // Merges arrive with the restructure step of incremental updates (a later phase); it will pass
-    // the merged node ids here. Until then a chapter that left the tree counts as removed.
-    const changes = diffSnapshots(prev, next, new Set<string>());
+    // A chapter that left the tree by a merge counts as merged; otherwise as removed.
+    const changes = diffSnapshots(
+      prev,
+      next,
+      mergedChapterIds(
+        prev,
+        next,
+        await this.mergedInto(this.dataSource.manager, handbookId),
+      ),
+    );
     const cvIds = next
       .filter((r) => r.chapterVersionId)
       .map((r) => r.chapterVersionId!);

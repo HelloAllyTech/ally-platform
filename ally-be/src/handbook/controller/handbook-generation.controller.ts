@@ -118,6 +118,20 @@ export class HandbookGenerationController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.HANDBOOK)
+  @Post('runs/:id/recheck')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Check a held update again (e.g. after hiding problem chapters): no model calls; publishes or stays held',
+  })
+  recheck(
+    @Param('slug') slug: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RunView> {
+    return this.runs.recheck(slug, id);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.HANDBOOK)
   @Post('runs/:id/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

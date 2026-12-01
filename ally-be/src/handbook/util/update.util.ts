@@ -1,4 +1,5 @@
 import {
+  HANDBOOK_MIN_NOTES_PER_CHAPTER,
   HANDBOOK_ASSIGN_MARGIN,
   HANDBOOK_ASSIGN_STRONG_SIMILARITY,
   HANDBOOK_COMPACT_EVERY_REVISIONS,
@@ -8,6 +9,7 @@ import {
 import { HandbookChangeGrade } from '../enum/handbook.enum';
 import { inputHash } from './outline.util';
 import { wordsOf } from './no-copy.util';
+import { centroidOf } from './cluster.util';
 import { dot } from './vector.util';
 
 /**
@@ -80,6 +82,44 @@ export function assignByMargin(
     }
   }
   return { added, orphans, ambiguous };
+}
+
+/**
+ * The orphan pool as topic groups, for the restructure step: each key point (in id order) joins the
+ * group whose centroid it is at least `strong` similar to (the best one), else starts a new group.
+ * The same threshold as assignment, so "a group" means what "a chapter's material" means. Groups
+ * below the minimum key points are left out: too thin to become a chapter, they keep waiting.
+ * Deterministic. (The whole-book skeleton clustering is NOT used here: it forces at least four
+ * chapters, which would cut one new topic into pieces.)
+ */
+export function groupOrphans(
+  notes: { id: string; vector: Float32Array }[],
+  strong = HANDBOOK_ASSIGN_STRONG_SIMILARITY,
+  minSize = HANDBOOK_MIN_NOTES_PER_CHAPTER,
+): { noteIds: string[]; centroid: Float32Array }[] {
+  const groups: { ids: string[]; vecs: Float32Array[]; c: Float32Array }[] = [];
+  for (const n of [...notes].sort((a, b) => a.id.localeCompare(b.id))) {
+    let best = -1;
+    let bestSim = -Infinity;
+    groups.forEach((g, i) => {
+      const s = dot(n.vector, g.c);
+      if (s > bestSim) {
+        bestSim = s;
+        best = i;
+      }
+    });
+    if (best >= 0 && bestSim >= strong) {
+      const g = groups[best];
+      g.ids.push(n.id);
+      g.vecs.push(n.vector);
+      g.c = centroidOf(g.vecs);
+    } else {
+      groups.push({ ids: [n.id], vecs: [n.vector], c: n.vector });
+    }
+  }
+  return groups
+    .filter((g) => g.ids.length >= minSize)
+    .map((g) => ({ noteIds: [...g.ids].sort(), centroid: g.c }));
 }
 
 // ── §7.3 Revise, don't rewrite ─────────────────────────────────────────────────────────────────

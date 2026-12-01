@@ -2,6 +2,7 @@ import { HandbookChangeGrade } from '../../enum/handbook.enum';
 import { inputHash } from '../outline.util';
 import {
   assignByMargin,
+  groupOrphans,
   guardGrade,
   parseGrade,
   planChapterWork,
@@ -223,5 +224,39 @@ describe('change-grading guards', () => {
     expect(parseGrade('major')).toBe('major');
     expect(parseGrade('new')).toBeNull();
     expect(parseGrade(3)).toBeNull();
+  });
+});
+
+describe('groupOrphans (the orphan pool as topic groups)', () => {
+  it('keeps one new topic together and leaves a too-small group waiting', () => {
+    const notes = [
+      ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((id, i) => ({
+        id,
+        vector: vec(1, 0.02 * i, 0),
+      })),
+      { id: 'b1', vector: vec(0, 1, 0) },
+      { id: 'b2', vector: vec(0, 1, 0.05) },
+    ];
+    const groups = groupOrphans(notes);
+    expect(groups.map((g) => g.noteIds)).toEqual([
+      ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'],
+    ]);
+  });
+
+  it('separates two topics and is repeatable', () => {
+    const notes = ['x', 'y'].flatMap((t, ti) =>
+      [0, 1, 2].map((i) => ({
+        id: `${t}${i}`,
+        vector: ti ? vec(0, 1, 0.01 * i) : vec(1, 0, 0.01 * i),
+      })),
+    );
+    const a = groupOrphans(notes);
+    expect(a.map((g) => g.noteIds)).toEqual([
+      ['x0', 'x1', 'x2'],
+      ['y0', 'y1', 'y2'],
+    ]);
+    expect(groupOrphans([...notes].reverse()).map((g) => g.noteIds)).toEqual(
+      a.map((g) => g.noteIds),
+    );
   });
 });
