@@ -77,7 +77,7 @@ export const WA_B = {
     fillPrefix: "Fill",
     fillSuffix: "with",
     footer: "Footer (optional)",
-    buttons: "Quick-reply buttons (optional, one per line)",
+    buttons: "Quick-reply buttons (optional, one per line or separated by commas)",
     buttonsHint: "Up to 10, each up to 25 characters. For a reminder: Confirm, Change, Cancel.",
     healthNote:
       "Health assistants can fill in only names, the date, the time and the place: a reminder never says what the appointment is for.",

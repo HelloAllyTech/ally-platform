@@ -67,7 +67,7 @@ export const TemplateForm: React.FC<{
     const full: TemplateContent = {
       ...content,
       buttons: buttons
-        .split("\n")
+        .split(/[\n,]/)
         .map(b => b.trim())
         .filter(Boolean),
     };

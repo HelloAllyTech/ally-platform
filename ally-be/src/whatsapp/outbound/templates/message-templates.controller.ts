@@ -92,7 +92,7 @@ export class MessageTemplatesController {
     );
   }
 
-  @Patch(':id')
+  @Patch(':templateId')
   @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({
@@ -100,7 +100,7 @@ export class MessageTemplatesController {
   })
   update(
     @Param('id', ParseUUIDPipe) chatbotId: string,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('templateId', ParseUUIDPipe) id: string,
     @Body() body: UpdateMessageTemplateDto,
   ): Promise<MessageTemplateView> {
     return this.templates.update(chatbotId, id, {
@@ -110,24 +110,24 @@ export class MessageTemplatesController {
     });
   }
 
-  @Post(':id/submit')
+  @Post(':templateId/submit')
   @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Send a draft to Meta for review' })
   submit(
     @Param('id', ParseUUIDPipe) chatbotId: string,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('templateId', ParseUUIDPipe) id: string,
   ): Promise<MessageTemplateView> {
     return this.templates.submit(chatbotId, id);
   }
 
-  @Put(':id/variables')
+  @Put(':templateId/variables')
   @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Which fact fills each {{n}} when it is sent' })
   setVariables(
     @Param('id', ParseUUIDPipe) chatbotId: string,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('templateId', ParseUUIDPipe) id: string,
     @Body() body: TemplateVariableMapDto,
   ): Promise<MessageTemplateView> {
     return this.templates.setVariableMap(chatbotId, id, body.variableMap);

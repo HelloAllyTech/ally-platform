@@ -168,6 +168,24 @@ describe("WA-B: WhatsApp templates", () => {
   });
 });
 
+describe("WA-B: template buttons", () => {
+  it("reads buttons written on one line with commas as separate buttons", async () => {
+    api.create.mockReturnValue(ok({}));
+    render(<TemplateForm botId="b1" health={false} onDone={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(new RegExp(WA_B.templateForm.buttons.slice(0, 20))), {
+      target: { value: "Confirm, Change, Cancel" },
+    });
+    fireEvent.submit(screen.getByTestId("wa-template-form"));
+    await waitFor(() =>
+      expect(api.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: expect.objectContaining({ buttons: ["Confirm", "Change", "Cancel"] }),
+        }),
+      ),
+    );
+  });
+});
+
 describe("WA-B: automatic messages", () => {
   it("each is off until turned on, and turning one on saves it", async () => {
     api.save.mockReturnValue(ok(SETTINGS));
