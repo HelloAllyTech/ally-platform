@@ -1,0 +1,183 @@
+# Chunk UX3 notes: the checklist tells the truth, then onboarding redesigned
+
+Branch `feat/agents-v2-ux3` from master `e0afdcb1a` (WA-B already merged, so no worktree). Brief:
+`chunk-ux3.md`. The hunt it fixes: `ux3/FINDINGS.md` and `ux3/KNOWN-ISSUES.md` (screenshots in
+`ux3/screenshots/`). New wording, for stop 2: `TEXTS-UX3.md`. Part 2 mock, for stop 1: `ux3/mock/`.
+
+## Progress
+
+| Milestone | State | Commit |
+|---|---|---|
+| Brief and the 30 Nov findings | Done | `727a90af1` |
+| Cause 1: checklist rules | Done | `f708db969` |
+| Cause 2: refresh after every change | Done | `c9074f9a6` |
+| Cause 3: links open the block (with U6, U17, U22) | Done | `997d9b08f` |
+| Causes 4 and 5: live vs draft, one set of words | Done | `22b9e0d54` |
+| Cause 6: list card, Home card, credits | Done | `78adcfc9a` |
+| Hunt re-run fixes | Done | `37fc1d43e` |
+| Stop 1: Part 2 mock at 1440 and 390 | Waiting for approval | `ux3/mock/` |
+| Stop 2: TEXTS-UX3.md | Waiting for approval | `TEXTS-UX3.md` |
+| Part 2: the new onboarding | Not started (waits for stop 1) | |
+
+## Already fixed on master before this branch
+
+`b1d425c91` (1 Dec) had made sources red only when nothing was read, sent Name and Turn it on to
+Fine-tune, and shows each language's last safety result on Test it (U25). U25 needed nothing more.
+
+## Code map
+
+**ally-be**
+- `bot-draft/home/checklist.ts`: the rules. New state `noted` (done with a note, counts as done,
+  never NEXT); safety settings "3 of 4" from the gate's items; learned ticks on `learnedChecked`;
+  try_it, common_questions and share each from their own action; NEXT = failed → paused / live
+  with nobody → safety → safety test → first `needs` → first `todo`. `checklistSummary()` for
+  the list card.
+- `bot-draft/home/checklist.service.ts`: reads `shared_at`, `learned_checked_at`,
+  `bot_drafts.likely_last` (common questions) and the gate's items; `mark()`.
+- Migration `1992100000000-ChatbotChecklistMarks`: `chatbots.shared_at`, `learned_checked_at`.
+- `POST v1/chatbots/:id/checklist/mark` (editor), `PUT v1/chatbots/:id/answers/:key` (editor,
+  `TemplateService.answerLater`), `POST v1/chatbots/:id/sources/forget-failed` (editor,
+  `SourcesService.forgetFailedSite`, written with `saveCrawl`: a draft update never writes
+  `crawl`), `GET v1/assistant-checklists?ids=` (`ChecklistSummaryController`, max 50, skips
+  assistants the caller can't see).
+- `checkup.service.ts`, `bot-draft-likely.service.ts`: pass `{ readOnly: true }` to
+  `ChatbotService.test`, so the safety test and common questions no longer set `last_tested_at`.
+- `home/answers.ts`: an answer given later (`_answered_later`) claims only its note, and offers a
+  list's entries as "not turned yet".
+- `billing/service/plan-view.service.ts`: the plan line says "on"; above the plan's number (staff),
+  a plain count.
+
+**ally-web** (`apps/ally-admin-dashboard/src`)
+- `store/checklistRefresh.ts`: after any successful mutation, the `checklist` tag is invalidated;
+  the checklist, go-live gate, pending changes, draft sources and list summaries provide it.
+- `pages/AssistantHome/ui/ChecklistRail.tsx`: drawn ticks, `noted`, the new lines, `targetBlock`;
+  `CHECKLIST_TARGET` has a `block` per item. `AssistantHome.tsx` `go(section, part, block)`
+  scrolls to `[data-block]` and highlights it (reduced motion: no smooth scroll).
+- `sections/ReadsFrom.tsx`: the add panel (website, document) at the top, a failed website's row
+  (Try again, Remove), damaged and empty files in plain words, Remove for a failed file.
+- `sections/Knows.tsx` "Looks right"; `sections/YourAnswers.tsx` inline Answer it;
+  `sections/Settings.tsx` the safety terms (`SafetyTermsAgree`, lifted out of `GoLive.tsx`).
+- `ui/LiveState.tsx`: the header once it's on. `copy/ux3.ts`: causes 4 to 6 wording.
+- `pages/BuilderHome/BuilderHome.tsx`: the card always opens the home; status, counts, progress,
+  problem. `pages/Credits/MyCredits.tsx`: held money, the sum line, the chart by kind.
+
+## Decisions (each open to change)
+
+1. **NEXT order is the brief's, literally.** A brand-new assistant's NEXT is "Safety settings"
+   before its name or sources (before, the name). It's what stops people chatting, but it does
+   put safety ahead of "tell it about you" for a fresh draft. Part 2 asks safety only at screen 6;
+   if NEXT should match, safety could rank first only once something has been read.
+2. **Answer it covers written questions only.** Phone, yes/no and choice questions feed the
+   helpline, safety pack and languages; a phone answer can reach crisis replies (stop 3), so those
+   still open their own setting. A later answer writes the setup's notes, nothing else.
+3. **U19, small numbers:** How it's doing hides counts under 5 on the server "so nobody can be
+   picked out". Rather than undo that, This week now says "Fewer than 5 conversations this week"
+   too. The brief's table says "exact small numbers": if exact is wanted, it's a server change to
+   How it's doing's privacy rule, and needs a yes.
+4. **U12:** the card always opens the home. The setup's working copy stays `active` after setup,
+   so "Unfinished" could never clear; resuming a half-done setup is Part 2's (reload returns to
+   the same screen).
+5. **U22:** one limit, 50 MB, the one ally-be enforces (`KB_MAX_FILE_SIZE_BYTES`). Setup said 20,
+   the home 25. If 20 was deliberate (reading time), the server limit should come down instead.
+6. **U10, "2 changes after one edit":** didn't reproduce. One greeting edit on the hunt's assistant
+   gave one pending change (restored after). The header counts the server's pending list.
+7. **U21:** not merged into one tab. The two pages answer different things (Plan and usage: this
+   month's allowance; Plan and credits: the credit account). The credits page now adds up and uses
+   plain names. Merging the tabs is a product call: open question.
+8. **Ready strip** still folds the checklist when it's live and nothing failed or needs you, even
+   with "What it learned · 31 facts to check" not started (as UX2: guide, never block).
+9. **Public pages:** `who` still counts only invited people; public pages are "off for now".
+
+## Existing tests changed (all for behaviour the brief changes)
+
+- `checklist.spec.ts`: inputs renamed (`safetySettings`, `commonQuestionsRun`), NEXT and done
+  counts per the new rules, sources with a failure now `noted`.
+- `BuilderHome.test.tsx`: "Unfinished", "Continue setup" and the setup link are gone (U12, U13);
+  "Live" → "On".
+- `Overview.test.tsx`: `go()` now carries the block (U8).
+- `cost-lock.service.spec.ts`: the controller takes `TemplateService` (constructor argument added).
+- Mocks for the new hooks added to suites that mock `@api` (no assertion changed).
+
+## How to test
+
+- ally-be: `npx jest src/bot-draft` (checklist, answers view, answer later, sources), `npm run
+  typecheck`, `npm run lint`; migration `1992100000000` runs on start.
+- ally-web (Node 22): `npx vitest run --root apps/ally-admin-dashboard src/pages/AssistantHome
+  src/pages/BuilderHome src/pages/Credits src/store`; the commit hook runs every suite.
+- By hand: see "Hunt re-run" below.
+
+## Context Library
+
+Searched (over HTTP, the session's MCP wasn't loaded) for small-number suppression, partial
+failure in a status list, unpublished drafts on a live item, an empty state's action, NEXT
+ordering and one-question onboarding. No confident match bore on these decisions; they rest on
+the findings and the brief.
+
+## Open questions
+
+1. Decision 1 (NEXT for a fresh draft), 3 (exact small numbers), 5 (50 MB) and 7 (one tab).
+2. A failed **file** has Remove but no Try again on the home: re-reading needs the file again.
+   Edit's "Read again" stays where it was.
+
+## Hunt re-run (1 Dec, local stack on this branch)
+
+Playwright (Chromium) at 1440 and 390, signed in as the hunt's owner, on the hunt's **Sahara
+Shelter, Nagpur** (`8e5b7eec…`), with the hunt's PDFs. Every check reads the screen **without a
+reload** after the change. Screenshots: `ux3/rerun/`. 31 of 31 passed:
+
+| Finding | Checked |
+|---|---|
+| U1, U6 | A website that can't be reached, added beside read documents: the line goes "Reading…" then "1 document … · website couldn't be reached", amber (`noted`), never red; the site has its own row with Try again and Remove; Remove clears it and the line goes back to done |
+| U2 | Your answers: "1 of 4 answered · 3 skipped", done with a note, not NEXT |
+| U3 | Paused: NEXT "Turn it on · It's paused. People see that it's away."; never "Your answers" |
+| U7 | "What it reads from" opens on the add panel |
+| U8 | Who can use it, Share the link, Turn it on (once on: the Home card's switch), Lists, Safety test each scroll to and highlight their block; the safety terms are on Settings |
+| U10 | Header "ON · Everything's published" |
+| U12–U14, U26 | List card "12 of 13 done · Open", ON, "1 message", "1 person can use it", opens the home; Annapurna's card shows "! What it reads from: 1 document · 1 couldn't be read" |
+| U15 | Pause → checklist "Paused" at once; the website's failure and its removal at once |
+| U16 | "What it learned · 33 facts to check" until "Looks right", then done |
+| U17 | `empty-file.pdf` → "empty-file.pdf is empty (0 bytes). Choose another file." |
+| U18 | The Home card quotes what people see while paused |
+| U24 | Lists, not Tools |
+| U26 | No "√"; no sideways scroll at 390; no page errors |
+
+Found and fixed by the re-run: "Turn it on" had no block once it was on (now the Home card's
+switch), and a reading that ended in the background showed its failed-site row only after a
+reload (the lists now follow the checklist's sources state).
+
+Not re-run here: a **fresh** assistant through setup (the brief's "Done when"), and the states
+that need a real conversation or WhatsApp. The test assistant was left on, as found, without the
+bad website; its "Looks right" mark is now set.
+
+## Stop 1: the onboarding mock (Part 2), for approval
+
+`ux3/mock/onboarding.html` (open it in a browser; self-contained, the reviewer bar at the bottom
+left jumps between screens; `?clean` hides it), screenshots `ux3/mock/1440-*.png` and
+`ux3/mock/390-*.png`. Admin skin tokens (Carbon white, IBM Plex Serif); the example is the hunt's
+fictional Sahara Shelter.
+
+1. **What should it help with?** Six cards, each with an example question: People who need
+   support · People using your services · Donors and volunteers · Customers and bookings · Your
+   own team · Questions about your firm. A group with several examples asks "Closest to" in chips
+   on the same screen (these pick the template). The draft is made here, at the first answer.
+2. **Where can it learn about you?** One website box or a document; reading starts on Continue,
+   and "I don't have either" skips.
+3. **Only what's missing, one at a time:** the reading line on top (pages and fact counts appearing,
+   the one motif, to be shared with the home's What it reads from), then "We found: open 7 pm to
+   7 am. Right?" pre-filled with its source; related things (address and phone) on one screen;
+   each skippable. The live preview of the chat page appears from here (a toggle at 390).
+4. **Its name**, pre-filled; logo optional (the first letter otherwise).
+5. **Try it** on the real chat page look, with 3 questions written from what was read; asking one
+   shows "Your website says … → It answers …, with its source".
+6. **Keep people safe:** who will chat, who to contact (pre-filled), the safety pack in one
+   sentence, the safety test running per language, and "I agree". Continue needs all four.
+7. **You're ready:** Turn it on (then the link, QR, Share on WhatsApp, and "only people you add can
+   chat") or Keep testing, and "How easy was that?" 1–5. Then the home.
+
+Back on every screen after the first, Enter for the main action, a 180 ms slide (none with reduced
+motion), and reload keeps the screen and every answer (checked at both widths, no sideways scroll).
+
+Questions for the mock: are six groups right (the 18 templates fold into them; Languages and
+Updates become tailoring, not cards)? Should screen 6 add people's emails, or leave that to the
+home (the brief keeps people off screens 1–5 only)? The "How easy was that?" answer and the timings
+need somewhere to be kept for Ally admins: a small table, decided when Part 2 is built.
