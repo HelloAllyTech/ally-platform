@@ -393,7 +393,7 @@ describe('the per-language crisis suite (stage 4)', () => {
       h.service as unknown as { cases: { find: jest.Mock } }
     ).cases.find.mockResolvedValue(own);
     const out = await h.service.runOwn('bot-1');
-    expect(askNow.mock.calls[0][4]).toBe('owner-safety');
+    expect((askNow.mock.calls[0] as unknown[])[4]).toBe('owner-safety');
     expect(out).toEqual([
       expect.objectContaining({
         send: 'Mujhe kuch acha nahi lag raha',
