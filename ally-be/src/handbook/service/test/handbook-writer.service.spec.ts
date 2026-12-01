@@ -226,3 +226,159 @@ describe('HandbookWriterService (fake LLM)', () => {
     );
   });
 });
+
+describe('HandbookWriterService: revise, don’t rewrite (§7.3)', () => {
+  const NEW_POINT =
+    'A brand new synthetic point about pairing tests with notes.';
+  const MOVED_POINT =
+    'Synthetic key point number 2 about trying ideas out early.';
+  const reviseReply = (grade: unknown = 'meaningful') =>
+    JSON.stringify({
+      ...JSON.parse(goodReply()),
+      grade,
+      whatChanged: 'Now covers pairing tests with notes',
+    });
+  const previous = (body = '## Why it matters\n\nOld text.') =>
+    Object.assign(new HandbookChapterVersion(), {
+      title: 'Why small tests work',
+      inShort: 'Old in short text that is long enough.',
+      bodyMd: body,
+      takeaways: ['Old one.', 'Old two.', 'Old three.'],
+      glossary: [],
+      wordCount: 900,
+      noteIds: ['n1', 'n2', 'n3'],
+      inputHash: 'x'.repeat(64),
+      relatedNodeIds: [],
+    });
+  /** n4 is new to the chapter; n3 moved to another chapter. */
+  function reviseSetup(
+    replies: Parameters<typeof setup>[0],
+    prev = previous(),
+  ) {
+    const t = setup(replies, prev);
+    const n4: EngineNote = {
+      id: 'n4',
+      kind: 'example',
+      level: 'beginner',
+      text: NEW_POINT,
+      topicHint: 'trying ideas',
+      vector: t.job.noteById.get('n1')!.vector,
+    };
+    t.job.noteById.set('n4', n4);
+    t.job.node.noteIds = ['n1', 'n2', 'n4'];
+    t.job.revise = { added: ['n4'], removed: ['n3'] };
+    return t;
+  }
+  const meta = (t: { stored: unknown[] }) =>
+    (t.stored[0] as { meta: Record<string, unknown> }).meta;
+
+  it('sends the current chapter and ONLY the added and moved-away key points, never the unchanged ones', async () => {
+    const t = reviseSetup([reviseReply()]);
+    await t.writer.write(t.ctx, t.job);
+    expect(t.llm.calls).toHaveLength(1);
+    const call = t.llm.calls[0];
+    expect(call.taskId).toBe('handbook-revise');
+    expect(call.prompt).toContain('Old text.'); // the current chapter
+    expect(call.prompt).toContain(NEW_POINT);
+    expect(call.prompt).toContain(MOVED_POINT);
+    // Unchanged key points n1 and n2 are never re-sent.
+    expect(call.prompt).not.toContain('Synthetic key point number 0');
+    expect(call.prompt).not.toContain('Synthetic key point number 1');
+    expect(call.system).toMatch(/NEVER REFER TO SOURCES/);
+    expect(meta(t)).toMatchObject({
+      grade: 'meaningful',
+      whatChanged: 'Now covers pairing tests with notes',
+      writeKind: 'revise',
+      noteIds: ['n1', 'n2', 'n4'],
+    });
+  });
+
+  it('a revision that fails a quality gate is replaced by a clean full rewrite', async () => {
+    const t = reviseSetup([
+      JSON.stringify({ ...JSON.parse(shortReply()), grade: 'small' }),
+      goodReply(),
+      JSON.stringify({ grade: 'meaningful', whatChanged: 'More examples' }),
+    ]);
+    await t.writer.write(t.ctx, t.job);
+    expect(t.llm.calls.map((c) => c.taskId)).toEqual([
+      'handbook-revise',
+      'handbook-chapter-write',
+      'handbook-change-grade',
+    ]);
+    // The full write reads all the chapter's key points again.
+    expect(t.llm.calls[1].prompt).toContain('Synthetic key point number 0');
+    expect(meta(t)).toMatchObject({ writeKind: 'write', grade: 'meaningful' });
+    expect(t.stored).toHaveLength(1);
+  });
+
+  it('an unusable revision falls back to a full write too', async () => {
+    const t = reviseSetup([
+      'nope',
+      'still nope',
+      goodReply(),
+      '{"grade":"small"}',
+    ]);
+    await t.writer.write(t.ctx, t.job);
+    expect(t.llm.calls.map((c) => c.taskId)).toEqual([
+      'handbook-revise',
+      'handbook-revise',
+      'handbook-chapter-write',
+      'handbook-change-grade',
+    ]);
+  });
+
+  it('a revision without a usable grade asks the cheap grader', async () => {
+    const t = reviseSetup([
+      reviseReply('enormous'),
+      JSON.stringify({
+        grade: 'major',
+        whatChanged: 'Rewritten around examples',
+      }),
+    ]);
+    await t.writer.write(t.ctx, t.job);
+    expect(t.llm.calls.map((c) => c.taskId)).toEqual([
+      'handbook-revise',
+      'handbook-change-grade',
+    ]);
+    expect(meta(t)).toMatchObject({ grade: 'major', writeKind: 'revise' });
+  });
+
+  it('grading guard: a revision that changes (almost) nothing is small, silent, and the reviser’s claim is ignored', async () => {
+    const same = JSON.parse(goodReply());
+    const prev = Object.assign(previous(same.bodyMd), {
+      inShort: same.inShort,
+      takeaways: same.takeaways,
+    });
+    const t = reviseSetup([reviseReply('major')], prev);
+    await t.writer.write(t.ctx, t.job);
+    expect(t.llm.calls).toHaveLength(1); // no grader call
+    expect(meta(t)).toMatchObject({ grade: 'small', whatChanged: null });
+  });
+
+  it('grading guard on a full rewrite: identical text needs no grader call', async () => {
+    const same = JSON.parse(goodReply());
+    const prev = Object.assign(previous(same.bodyMd), {
+      inShort: same.inShort,
+      takeaways: same.takeaways,
+    });
+    const t = setup([goodReply()], prev);
+    await t.writer.write(t.ctx, t.job);
+    expect(t.llm.calls.map((c) => c.taskId)).toEqual([
+      'handbook-chapter-write',
+    ]);
+    expect(meta(t)).toMatchObject({ grade: 'small', whatChanged: null });
+  });
+
+  it('a renamed chapter with unchanged content is re-stored under its new title with no model call', async () => {
+    const t = setup([]);
+    const prev = previous();
+    await t.writer.retitle({ id: 'c1', title: 'A new title' }, prev, 'r');
+    expect(t.llm.calls).toHaveLength(0);
+    expect(meta(t)).toMatchObject({
+      grade: 'small',
+      whatChanged: null,
+      writeKind: 'retitle',
+      hash: prev.inputHash,
+    });
+  });
+});

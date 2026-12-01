@@ -237,3 +237,183 @@ export function buildGradeUserPrompt(
       .join('\n')}`;
   return `${side('OLD', old)}\n\n${side('NEW', next)}`;
 }
+
+// ── Revising a chapter (strong model, §7.3) ─────────────────────────────────────────────────────
+
+const REVISE_INTRO = `You revise one chapter of the Ally Handbook: a public, plain-language handbook about AI, product and technology for curious people who are not engineers. Readers range from beginners to intermediates, and some of them have read this chapter before.
+
+You get the chapter as readers see it now, and ONLY what changed in the key points it is built on:
+- ADDED KEY POINTS: facts this chapter may now use. Work each one in where it teaches best: extend a section, add to the worked example, or add a "## " heading of its own when it is a new idea.
+- MOVED-AWAY KEY POINTS: facts that another chapter now teaches. Cut what this chapter says about them down to at most one sentence, and link to that chapter only if it is under LINKABLE CHAPTERS.
+
+REVISION RULES (most important)
+- Change only what the added and moved-away key points require. Keep the rest (structure, headings, wording, examples) as it is: a returning reader should recognise the chapter.
+- Every NEW factual claim must come from the ADDED KEY POINTS. Do not add facts, statistics, studies, dates, named products or named people from anywhere else. Facts already in the chapter may stay unless they belong to a moved-away key point.
+- The whole revised chapter must still follow every rule below, including the length.
+
+`;
+
+const REVISE_RETURN = `GRADE YOUR CHANGE for readers who read the old version:
+- "small": wording or clarity only; nothing a returning reader would miss.
+- "meaningful": something new to learn, a corrected fact, a new example or section.
+- "major": the chapter now says something substantially different or much more.
+"whatChanged": one plain line for readers, at most 20 words, about the content ("Now covers how models are evaluated"), never about sources, documents or the editing process.
+
+Return ONLY a JSON object: {"inShort":"...","bodyMd":"...","takeaways":["..."],"glossary":[{"term":"...","definition":"..."}],"grade":"small|meaningful|major","whatChanged":"..."}`;
+
+/**
+ * The reviser shares the writer's rules word for word (sources, structure, length, diagrams,
+ * formatting, links, voice, other fields): only the opening and the reply shape differ.
+ */
+export function buildReviserSystem(voice: HandbookVoice): string {
+  const w = buildWriterSystem(voice);
+  const rules = w.slice(
+    w.indexOf('NEVER REFER TO SOURCES'),
+    w.indexOf('Return ONLY a JSON object'),
+  );
+  return `${REVISE_INTRO}${rules}${REVISE_RETURN}`;
+}
+
+export interface ReviseContext extends Omit<WriterContext, 'points'> {
+  current: {
+    inShort: string;
+    bodyMd: string;
+    takeaways: string[];
+    glossary: { term: string; definition: string }[];
+  };
+  /** ONLY the key points new to this chapter. */
+  added: { kind: string; level: string; text: string }[];
+  /** ONLY the key points that moved to another chapter. */
+  removed: { kind: string; level: string; text: string }[];
+}
+
+export function buildReviseUserPrompt(c: ReviseContext): string {
+  const point = (p: { kind: string; level: string; text: string }, i: number) =>
+    `${i + 1}. [${p.kind.toUpperCase()}, ${p.level}] ${p.text}`;
+  const parts = [
+    `HANDBOOK: ${c.bookTitle}`,
+    `WHERE THIS CHAPTER SITS: ${c.breadcrumb.join(' › ')}`,
+    `CHAPTER TITLE: ${c.title}`,
+    `LEVEL: ${c.level}`,
+    `BRIEF (scope; respect "Not covered here"):\n${c.brief}`,
+    c.prerequisites.length
+      ? `HELPFUL TO HAVE READ: ${c.prerequisites.join('; ')}`
+      : 'HELPFUL TO HAVE READ: none.',
+    c.siblings.length
+      ? `NEIGHBOURING CHAPTERS (do not cover their topics in depth): ${c.siblings.join('; ')}`
+      : '',
+    c.links.length
+      ? `LINKABLE CHAPTERS (use these exact links, only if helpful):\n${c.links
+          .map((l) => `- [${l.title}](${l.href})`)
+          .join('\n')}`
+      : 'LINKABLE CHAPTERS: none.',
+    `CURRENT CHAPTER\nIn short: ${c.current.inShort}\n\nBody:\n<<<\n${c.current.bodyMd}\n>>>\n\nTakeaways:\n${c.current.takeaways
+      .map((t) => `- ${t}`)
+      .join('\n')}\n\nGlossary:\n${
+      c.current.glossary
+        .map((g) => `- ${g.term}: ${g.definition}`)
+        .join('\n') || '(none)'
+    }`,
+    `ADDED KEY POINTS (the only new facts you may use):\n${
+      c.added.map(point).join('\n') || '(none)'
+    }`,
+    `MOVED-AWAY KEY POINTS (now taught by another chapter):\n${
+      c.removed.map(point).join('\n') || '(none)'
+    }`,
+  ];
+  if (c.problems?.length) {
+    parts.push(
+      `YOUR PREVIOUS DRAFT HAD THESE PROBLEMS. Fix every one:\n${c.problems
+        .map((p) => `- ${p}`)
+        .join('\n')}`,
+    );
+  }
+  return parts.filter(Boolean).join('\n\n');
+}
+
+// ── Restructuring the outline (strong model, §7.4) ──────────────────────────────────────────────
+
+export function buildRestructureSystem(maxOps: number): string {
+  return `You are the editor of a plain-language handbook about AI, product and technology for readers who are not engineers. People are already reading it, so the outline must stay STABLE: change as little as possible.
+
+You get the outline (sections x…, subsections s…, chapters c… with their key-point counts and briefs), a list of chapters flagged as too thin or oversized, and GROUPS g… of new material that fits no chapter yet (for each: how many key points, the level mix, a few topic labels and the chapters it sits nearest to).
+
+Propose at most ${maxOps} operations (fewer is better; none is a fine answer):
+- {"op":"add","group":"g1","parent":"s2","after":"c4","title":"...","brief":"..."}: a new chapter from a group, placed in subsection s2 after chapter c4 ("after": null = first). Only when the group is a real topic of its own that no chapter covers. A group that is too small or overlaps a chapter can stay unplaced: just leave it out.
+- {"op":"split","node":"c9","parts":[{"title":"...","brief":"..."},{"title":"...","brief":"..."}]}: an oversized chapter becomes two (code divides its key points). The first part keeps the chapter's place.
+- {"op":"merge","node":"c4","into":"c5"} (optionally "title" and "brief" for c5): a thin chapter, or two that overlap, become one. Subsections can merge into subsections the same way.
+- {"op":"move","node":"c7","to":"s3","after":"c2","reason":"..."}: ONLY when a newcomer could not follow the current order; "reason" says why in one sentence. Chapters move between subsections, subsections between sections.
+- {"op":"rename","node":"s2","title":"..."} (optionally "brief"): only when the title no longer says what is inside. Give a new brief only if the scope changed.
+- {"op":"delete","node":"c4"}: only for a chapter with no material left.
+
+Rules code will check (an operation that breaks one is dropped): every section has subsections and every subsection chapters, 4 to 9 children each, at most 9; titles at most 7 plain words, no colon-subtitles, no acronyms unless the everyday name; chapter briefs are 2 to 4 sentences for the writer ending with a line "Not covered here: ..." naming what neighbouring chapters cover. Never mention or allude to where material came from (no books, papers, authors, companies-as-sources or documents).
+
+Return ONLY JSON: {"operations":[...]} using only the refs you were given.`;
+}
+
+export interface RestructureInput {
+  sections: {
+    ref: string;
+    title: string;
+    subsections: {
+      ref: string;
+      title: string;
+      chapters: {
+        ref: string;
+        title: string;
+        level: string;
+        keyPoints: number;
+        brief: string;
+      }[];
+    }[];
+  }[];
+  flags: { ref: string; problem: 'thin' | 'oversized'; keyPoints: number }[];
+  groups: {
+    ref: string;
+    keyPoints: number;
+    levels: string;
+    topics: string[];
+    nearest: string[];
+  }[];
+  minKeyPoints: number;
+}
+
+/** Outline, briefs and group SUMMARIES only: never a key point's text. */
+export function buildRestructureUserPrompt(i: RestructureInput): string {
+  const outline = i.sections
+    .map(
+      (s) =>
+        `SECTION ${s.ref}: ${s.title}\n` +
+        s.subsections
+          .map(
+            (u) =>
+              `  SUBSECTION ${u.ref}: ${u.title}\n` +
+              u.chapters
+                .map(
+                  (c) =>
+                    `    CHAPTER ${c.ref} [${c.level}, ${c.keyPoints} key points]: ${c.title}\n      ${c.brief.replace(/\s+/g, ' ')}`,
+                )
+                .join('\n'),
+          )
+          .join('\n'),
+    )
+    .join('\n\n');
+  const flags = i.flags.length
+    ? i.flags
+        .map((f) =>
+          f.problem === 'thin'
+            ? `- ${f.ref} has too few key points (${f.keyPoints}; a chapter needs ${i.minKeyPoints}): merge it, or delete it if it has none.`
+            : `- ${f.ref} is oversized (${f.keyPoints} key points): consider a split.`,
+        )
+        .join('\n')
+    : '(none)';
+  const groups = i.groups.length
+    ? i.groups
+        .map(
+          (g) =>
+            `- GROUP ${g.ref}: ${g.keyPoints} key points, ${g.levels}; topics: ${g.topics.join('; ') || 'unlabelled'}; nearest chapters: ${g.nearest.join(', ') || 'none'}`,
+        )
+        .join('\n')
+    : '(none)';
+  return `OUTLINE\n${outline}\n\nFLAGGED CHAPTERS\n${flags}\n\nGROUPS OF NEW MATERIAL\n${groups}`;
+}

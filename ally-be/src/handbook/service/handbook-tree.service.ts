@@ -136,6 +136,27 @@ export class HandbookTreeService {
     return new Map(list.map((cv) => [cv.nodeId, cv]));
   }
 
+  /** Per chapter: `revise` versions since its last full `write` (drives compaction, §7.3). */
+  async revisionsSinceWrite(
+    nodeIds: string[],
+    m: EntityManager = this.dataSource.manager,
+  ): Promise<Map<string, number>> {
+    if (!nodeIds.length) return new Map();
+    const list = rows<{ nodeId: string; c: number }>(
+      await m.query(
+        `SELECT cv."node_id" AS "nodeId", count(*)::int AS c
+           FROM "handbook_chapter_versions" cv
+          WHERE cv."node_id" = ANY($1::uuid[]) AND cv."write_kind" = 'revise'
+            AND cv."revision" > coalesce((
+              SELECT max(w."revision") FROM "handbook_chapter_versions" w
+               WHERE w."node_id" = cv."node_id" AND w."write_kind" = 'write'), 0)
+          GROUP BY cv."node_id"`,
+        [nodeIds],
+      ),
+    );
+    return new Map(list.map((r) => [r.nodeId, r.c]));
+  }
+
   async published(
     handbookId: string,
     m: EntityManager = this.dataSource.manager,

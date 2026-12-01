@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import {
-  HANDBOOK_ASSIGN_STRONG_SIMILARITY,
   HANDBOOK_NAME_MAX_OUTPUT_TOKENS,
   HANDBOOK_NAMING_NOTES_PER_CHAPTER,
   HANDBOOK_ORDER_MAX_OUTPUT_TOKENS,
@@ -40,6 +39,7 @@ import {
   prerequisitesInOrder,
   uniqueSlugs,
 } from '../util/outline.util';
+import { AssignTarget, assignByMargin } from '../util/update.util';
 import { dot, fromBuffer, toBuffer } from '../util/vector.util';
 import { HandbookEmbeddingService } from './handbook-embedding.service';
 import { HandbookModelService } from './handbook-model.service';
@@ -65,8 +65,10 @@ export interface GenerationContext {
 export interface Assignment {
   /** Chapter id → newly matched key point ids. */
   added: Map<string, string[]>;
-  /** Key points that fit no existing chapter (the restructure step's input, a later phase). */
+  /** Key points that fit no existing chapter: the orphan pool, the restructure step's input. */
   orphans: EngineNote[];
+  /** Orphans that matched a chapter strongly but lost on the margin (torn between two). */
+  ambiguous: number;
 }
 
 const beginnerShare = (levels: string[]) =>
@@ -240,8 +242,10 @@ export class HandbookOutlineService {
 
   /**
    * Update runs: match key points that are in no chapter yet to the chapter whose brief (or key
-   * point centroid) they are closest to. Strong match → that chapter changes; otherwise the key
-   * point waits in the orphan pool. `apply: false` is the free preview.
+   * point centroid) they are closest to, with a margin rule (`assignByMargin`): a strong match
+   * that clearly beats the runner-up → that chapter changes; otherwise the key point waits in the
+   * orphan pool. Assignments are persisted in `handbook_node_notes`; the pool is simply every
+   * ready key point no active chapter holds. `apply: false` is the free preview.
    */
   async assign(handbookId: string, apply: boolean): Promise<Assignment> {
     const notes = await this.tree.notes(handbookId);
@@ -250,7 +254,8 @@ export class HandbookOutlineService {
     const assigned = new Set(chapters.flatMap((c) => c.noteIds));
     const fresh = notes.filter((n) => !assigned.has(n.id));
     const added = new Map<string, string[]>();
-    if (!fresh.length || !chapters.length) return { added, orphans: fresh };
+    if (!fresh.length || !chapters.length)
+      return { added, orphans: fresh, ambiguous: 0 };
 
     const vecById = new Map(notes.map((n) => [n.id, n.vector]));
     const briefs = new Map(
@@ -261,38 +266,24 @@ export class HandbookOutlineService {
         ),
       ).map((r) => [r.id, r.e ? fromBuffer(r.e) : null]),
     );
-    const targets = chapters.map((c) => ({
-      id: c.id,
-      brief: briefs.get(c.id) ?? null,
-      centroid: c.noteIds.length
-        ? centroidOf(
-            c.noteIds
-              .map((id) => vecById.get(id))
-              .filter((v): v is Float32Array => !!v),
-          )
-        : null,
-    }));
-
-    const orphans: EngineNote[] = [];
-    for (const note of fresh) {
-      let best: string | null = null;
-      let bestSim = -Infinity;
-      for (const t of targets) {
-        const s = Math.max(
-          t.brief ? dot(note.vector, t.brief) : -1,
-          t.centroid ? dot(note.vector, t.centroid) : -1,
-        );
-        if (s > bestSim) {
-          bestSim = s;
-          best = t.id;
-        }
-      }
-      if (best && bestSim >= HANDBOOK_ASSIGN_STRONG_SIMILARITY) {
-        added.set(best, [...(added.get(best) ?? []), note.id]);
-      } else {
-        orphans.push(note);
-      }
-    }
+    // Hidden chapters take no new material: an admin took them down.
+    const targets: AssignTarget[] = chapters
+      .filter((c) => !c.hidden)
+      .map((c) => ({
+        id: c.id,
+        brief: briefs.get(c.id) ?? null,
+        centroid: c.noteIds.length
+          ? centroidOf(
+              c.noteIds
+                .map((id) => vecById.get(id))
+                .filter((v): v is Float32Array => !!v),
+            )
+          : null,
+      }));
+    const res = assignByMargin(fresh, targets);
+    for (const [k, v] of res.added) added.set(k, v);
+    const freshById = new Map(fresh.map((n) => [n.id, n]));
+    const orphans = res.orphans.map((id) => freshById.get(id)!);
 
     if (apply && added.size) {
       const nodeIds: string[] = [];
@@ -309,7 +300,7 @@ export class HandbookOutlineService {
         [nodeIds, noteIds],
       );
     }
-    return { added, orphans };
+    return { added, orphans, ambiguous: res.ambiguous };
   }
 
   // ── Outlining (paid) ────────────────────────────────────────────────────────────────────────
@@ -633,6 +624,11 @@ export class HandbookOutlineService {
       }
     });
 
+    await this.embedMissingBriefs(handbookId);
+  }
+
+  /** Brief embeddings for chapters that have a brief but none yet (new, renamed or re-scoped). */
+  async embedMissingBriefs(handbookId: string): Promise<void> {
     const missing = queryRows<{ id: string; brief: string }>(
       await this.dataSource.query(
         `SELECT "id", "brief" FROM "handbook_nodes"

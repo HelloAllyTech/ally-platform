@@ -4,6 +4,8 @@ import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import {
   HANDBOOK_GRADE_MAX_OUTPUT_TOKENS,
   HANDBOOK_GRADE_TASK_ID,
+  HANDBOOK_REVISE_MAX_OUTPUT_TOKENS,
+  HANDBOOK_REVISE_TASK_ID,
   HANDBOOK_WRITE_MAX_OUTPUT_TOKENS,
   HANDBOOK_WRITE_TASK_ID,
   HANDBOOK_WRITER_MAX_NOTES,
@@ -11,12 +13,18 @@ import {
 } from '../constants/handbook-generation.constants';
 import {
   buildGradeUserPrompt,
+  buildReviserSystem,
+  buildReviseUserPrompt,
   buildWriterSystem,
   buildWriterUserPrompt,
   HANDBOOK_GRADE_SYSTEM,
 } from '../constants/handbook-generation.prompt';
 import { HandbookChapterVersion } from '../entity/handbook-chapter-version.entity';
-import { HandbookChangeGrade, HandbookErrorCode } from '../enum/handbook.enum';
+import {
+  HandbookChangeGrade,
+  HandbookErrorCode,
+  HandbookWriteKind,
+} from '../enum/handbook.enum';
 import {
   bodyWordCount,
   chapterReferencesSource,
@@ -30,6 +38,7 @@ import {
 import { HandbookProcessingError } from '../util/handbook-error.util';
 import { inputHash } from '../util/outline.util';
 import { wordsOf } from '../util/no-copy.util';
+import { guardGrade, parseGrade } from '../util/update.util';
 import { HandbookModelService } from './handbook-model.service';
 import { centralNotes, GenerationContext } from './handbook-outline.service';
 import { EngineNote, TreeNode } from './handbook-tree.service';
@@ -45,6 +54,16 @@ export interface WriteJob {
   paths: Map<string, string>;
   relatedIds: string[];
   previous: HandbookChapterVersion | null;
+  /**
+   * Revise (the previous text plus ONLY these key point ids) instead of writing in full. Set by
+   * `planChapterWork`; absent means a full write.
+   */
+  revise?: { added: string[]; removed: string[] };
+}
+
+interface Graded {
+  grade: HandbookChangeGrade;
+  whatChanged: string | null;
 }
 
 const headingsOf = (md: string) =>
@@ -55,6 +74,10 @@ const headingsOf = (md: string) =>
  * version at once, so a stop or crash never loses it. Code checks the draft; a draft with problems
  * gets ONE more attempt with the problems spelled out, and the better of the two is kept. Any
  * remaining gate problem is left for the checking phase to hold the version on.
+ *
+ * Updates (§7.3) revise instead: the current chapter plus ONLY the added and moved-away key
+ * points go to the reviser, never the key points it already teaches. A revision that fails a gate
+ * (or comes back unusable) is replaced by a clean full write, so a patch never ships worse text.
  */
 @Injectable()
 export class HandbookWriterService {
@@ -101,7 +124,7 @@ export class HandbookWriterService {
       breadcrumb.unshift(p.title);
     }
 
-    const base = {
+    const frame = {
       bookTitle: job.bookTitle,
       breadcrumb,
       title: node.title,
@@ -115,11 +138,6 @@ export class HandbookWriterService {
         title: byId.get(id)!.title,
         href: href(id),
       })),
-      points: notes.map((n) => ({
-        kind: n.kind,
-        level: n.level,
-        text: n.text,
-      })),
     };
     const checkCtx = {
       bookSlug: job.bookSlug,
@@ -129,6 +147,19 @@ export class HandbookWriterService {
         .filter(Boolean) as string[],
     };
 
+    if (job.revise && job.previous) {
+      const revised = await this.revise(ctx, job, frame, checkCtx);
+      if (revised) return revised;
+    }
+
+    const base = {
+      ...frame,
+      points: notes.map((n) => ({
+        kind: n.kind,
+        level: n.level,
+        text: n.text,
+      })),
+    };
     const attempt = async (problems?: ChapterProblem[]) => {
       const res = await this.model.json(
         {
@@ -174,23 +205,136 @@ export class HandbookWriterService {
       }
     }
 
-    let grade: HandbookChangeGrade = HandbookChangeGrade.NEW;
-    let whatChanged: string | null = null;
+    let graded: Graded = {
+      grade: HandbookChangeGrade.NEW,
+      whatChanged: null,
+    };
     if (job.previous) {
-      ({ grade, whatChanged } = await this.grade(ctx, job.previous, chapter));
+      graded =
+        guardGrade(gradeText(job.previous), {
+          title: node.title,
+          ...chapter,
+        }) ?? (await this.grade(ctx, job.previous, chapter));
     }
+    return this.save(ctx, job, chapter, graded, HandbookWriteKind.WRITE);
+  }
 
-    const words = bodyWordCount(chapter.bodyMd);
-    const hash = inputHash(node.noteIds, node.brief, job.voice);
-    return this.store(node, chapter, {
-      hash,
-      grade,
-      whatChanged,
-      words,
+  /**
+   * One revision attempt. Null when it cannot be used (unusable reply, or a quality gate fails):
+   * the caller then writes the chapter in full.
+   */
+  private async revise(
+    ctx: GenerationContext,
+    job: WriteJob,
+    frame: Omit<
+      Parameters<typeof buildReviseUserPrompt>[0],
+      'current' | 'added' | 'removed'
+    >,
+    checkCtx: Parameters<typeof checkChapter>[1],
+  ): Promise<HandbookChapterVersion | null> {
+    const prev = job.previous!;
+    const points = (ids: string[]) =>
+      ids
+        .map((id) => job.noteById.get(id))
+        .filter((n): n is EngineNote => !!n)
+        .slice(0, HANDBOOK_WRITER_MAX_NOTES)
+        .map((n) => ({ kind: n.kind, level: n.level, text: n.text }));
+    // Whether a "Where views differ" block may stay depends on ALL the chapter's stances.
+    const stances = job.node.noteIds.filter(
+      (id) => job.noteById.get(id)?.kind === 'stance',
+    ).length;
+    const res = await this.model.json(
+      {
+        taskId: HANDBOOK_REVISE_TASK_ID,
+        task: LlmTask.HANDBOOK_REVISE,
+        system: buildReviserSystem(job.voice),
+        prompt: buildReviseUserPrompt({
+          ...frame,
+          current: {
+            inShort: prev.inShort,
+            bodyMd: prev.bodyMd,
+            takeaways: prev.takeaways,
+            glossary: prev.glossary,
+          },
+          added: points(job.revise!.added),
+          removed: points(job.revise!.removed),
+        }),
+        maxTokens: HANDBOOK_REVISE_MAX_OUTPUT_TOKENS,
+        handbookId: ctx.handbookId,
+        runId: ctx.runId,
+      },
+      (raw) => {
+        const { chapter } = normaliseChapter(raw, stances);
+        if (!chapter.bodyMd) return null;
+        return {
+          chapter,
+          grade: parseGrade(raw.grade),
+          whatChanged: cleanWhatChanged(raw.whatChanged),
+        };
+      },
+    );
+    await ctx.spend(res.costUsd);
+    if (!res.value) return null;
+    const { chapter } = res.value;
+    if (gateCodes(checkChapter(chapter, checkCtx)).length) return null;
+    const graded: Graded =
+      guardGrade(gradeText(prev), {
+        title: job.node.title,
+        ...chapter,
+      }) ??
+      (res.value.grade
+        ? { grade: res.value.grade, whatChanged: res.value.whatChanged }
+        : await this.grade(ctx, prev, chapter));
+    return this.save(ctx, job, chapter, graded, HandbookWriteKind.REVISE);
+  }
+
+  private save(
+    ctx: GenerationContext,
+    job: WriteJob,
+    chapter: WrittenChapter,
+    graded: Graded,
+    writeKind: HandbookWriteKind,
+  ): Promise<HandbookChapterVersion> {
+    return this.store(job.node, chapter, {
+      hash: inputHash(job.node.noteIds, job.node.brief, job.voice),
+      grade: graded.grade,
+      whatChanged: graded.whatChanged,
+      words: bodyWordCount(chapter.bodyMd),
       runId: ctx.runId,
       relatedIds: job.relatedIds,
-      noteIds: node.noteIds,
+      noteIds: job.node.noteIds,
+      writeKind,
     });
+  }
+
+  /**
+   * A renamed chapter whose content needs no change: the same text under the new title, as a new
+   * revision graded small (silent), so search and the reader show the new title. No model.
+   */
+  async retitle(
+    node: { id: string; title: string },
+    previous: HandbookChapterVersion,
+    runId: string,
+  ): Promise<HandbookChapterVersion> {
+    return this.store(
+      node,
+      {
+        inShort: previous.inShort,
+        bodyMd: previous.bodyMd,
+        takeaways: previous.takeaways,
+        glossary: previous.glossary,
+      },
+      {
+        hash: previous.inputHash,
+        grade: HandbookChangeGrade.SMALL,
+        whatChanged: null,
+        words: previous.wordCount,
+        runId,
+        relatedIds: previous.relatedNodeIds,
+        noteIds: previous.noteIds,
+        writeKind: HandbookWriteKind.RETITLE,
+      },
+    );
   }
 
   /** How big a rewrite was (cheap model). Unusable reply → "meaningful": better a mark than none. */
@@ -249,6 +393,7 @@ export class HandbookWriterService {
       runId: string | null;
       relatedIds: string[];
       noteIds: string[];
+      writeKind?: HandbookWriteKind;
     },
   ): Promise<HandbookChapterVersion> {
     return this.dataSource.transaction(async (m) => {
@@ -273,11 +418,19 @@ export class HandbookWriterService {
           wordCount: meta.words,
           readingMinutes: readingMinutes(meta.words),
           createdInRun: meta.runId,
+          writeKind: meta.writeKind ?? HandbookWriteKind.WRITE,
         }),
       );
     });
   }
 }
+
+const gradeText = (v: HandbookChapterVersion) => ({
+  title: v.title,
+  inShort: v.inShort,
+  bodyMd: v.bodyMd,
+  takeaways: v.takeaways,
+});
 
 /** One reader-facing line or nothing: ≤ 25 words, never about sources. */
 export function cleanWhatChanged(v: unknown): string | null {
