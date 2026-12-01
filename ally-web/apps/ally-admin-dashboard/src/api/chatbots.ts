@@ -172,7 +172,11 @@ export const chatbotsApi = baseAPI.injectEndpoints({
     /** UX2: the assistant's checklist, the spine of its home. */
     getAssistantChecklist: builder.query<AssistantChecklist, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.CHECKLIST(id), method: HttpMethod.GET }),
-      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` }],
+      // UX3 (U15): also the checklist tag, which any change refreshes (store/checklistRefresh).
+      providesTags: (_r, _e, id) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` },
+        TAG_TYPES.CHECKLIST,
+      ],
     }),
 
     /** UX2 (§3): Your answers. */

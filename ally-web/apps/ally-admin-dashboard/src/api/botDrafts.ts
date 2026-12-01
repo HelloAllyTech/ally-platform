@@ -471,6 +471,8 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 
     getGoLiveChecklist: builder.query<GoLiveChecklist, string>({
       query: chatbotId => ({ url: WC.goLive(chatbotId), method: HttpMethod.GET }),
+      // UX3 (U15): refreshed after any change, so "Ready to turn on" is never left over.
+      providesTags: [TAG_TYPES.CHECKLIST],
     }),
 
     getSafetyTerms: builder.query<SafetyTerms, string>({

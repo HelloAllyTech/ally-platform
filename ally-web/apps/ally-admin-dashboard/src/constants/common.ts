@@ -1880,6 +1880,8 @@ export const TAG_TYPES = {
   CHATBOTS: "chatbots",
   CHATBOT_DETAIL: "chatbotDetail",
   BOT_DRAFT: "botDraft",
+  /** UX3 (U15): the checklist and go-live gate, refreshed after any change. */
+  CHECKLIST: "checklist",
   CHECKUP: "checkup",
   SOURCES: "sources",
   SCORECARD: "scorecard",

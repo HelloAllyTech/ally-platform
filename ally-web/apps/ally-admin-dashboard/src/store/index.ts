@@ -8,6 +8,8 @@ import reportUploadSlice from "@reducer/reportUploadReducer";
 import socketStatusSlice from "@reducer/socketStatusReducer";
 import userSlice from "@reducer/userReducer";
 
+import { checklistRefresh } from "./checklistRefresh";
+
 export const store = configureStore({
   reducer: {
     [baseAPI.reducerPath]: baseAPI.reducer,
@@ -28,7 +30,7 @@ export const store = configureStore({
           "persist/REHYDRATE",
         ],
       },
-    }).concat(baseAPI.middleware, evaluatorAPI.middleware),
+    }).concat(baseAPI.middleware, evaluatorAPI.middleware, checklistRefresh),
 });
 
 export type RootState = ReturnType<typeof store.getState>;
