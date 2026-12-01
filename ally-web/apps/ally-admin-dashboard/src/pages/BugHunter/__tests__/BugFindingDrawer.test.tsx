@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@constants";
@@ -190,7 +191,11 @@ const finding = (overrides: Record<string, unknown> = {}) => ({
 
 const renderDrawer = (data: Record<string, unknown>, canTriage = true) => {
   getBugFinding.mockReturnValue({ data, isLoading: false, isError: false });
-  return render(<BugFindingDrawer id="finding-1" onClose={vi.fn()} canTriage={canTriage} />);
+  return render(
+    <MemoryRouter>
+      <BugFindingDrawer id="finding-1" onClose={vi.fn()} canTriage={canTriage} />
+    </MemoryRouter>,
+  );
 };
 
 /** Opens one of the drawer's collapsed sections by its header. */
@@ -258,6 +263,18 @@ describe("BugFindingDrawer — the decision log (OPP-0776)", () => {
     expect(d7).toHaveTextContent("retry_fix");
     expect(d7).toHaveTextContent("by the rule");
     expect(d7).toHaveTextContent("the model would have: ask_human");
+  });
+
+  it("links a Bug Hunter v2 bug to its report, where the verdict is given", () => {
+    renderDrawer(finding({ reportId: 37 }));
+    const link = screen.getByTestId("drawer-verdict-link");
+    expect(link).toHaveTextContent("Report and verdict");
+    expect(link).toHaveAttribute("href", "/bug-hunter-v2/37");
+  });
+
+  it("shows no verdict link for a bug with no report yet (or an old Bug Hunter row)", () => {
+    renderDrawer(finding());
+    expect(screen.queryByTestId("drawer-verdict-link")).toBeNull();
   });
 
   it("shows no log for a bug nothing has decided about yet", () => {

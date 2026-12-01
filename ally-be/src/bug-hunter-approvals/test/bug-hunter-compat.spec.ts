@@ -117,6 +117,7 @@ describe('BugHunterCompatService (v2 in the old page shape)', () => {
       proven: true,
       confidence: 0.6,
       engine: 'bug-hunter-v2',
+      reportId: 10,
     });
     expect(items[0].evidence).toContain(
       'Root cause\nMath.floor on dollar floats',
