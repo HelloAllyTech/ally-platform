@@ -195,10 +195,11 @@ function fixture(options: { role?: ChatbotMemberRole; admin?: boolean } = {}) {
     { id: 9, email: 'ravi@elsewhere.test', tenant: 'tenant-2' },
   ];
   const lockedChatbot = { id: BOT } as Chatbot;
+  const lockFind = jest.fn().mockResolvedValue(lockedChatbot);
   const dataSource = {
     transaction: <T>(run: (manager: unknown) => Promise<T>) =>
       run({
-        getRepository: () => ({ findOne: async () => lockedChatbot }),
+        getRepository: () => ({ findOne: lockFind }),
       }),
     query: jest.fn(async (sql: string, params: unknown[]) => {
       if (sql.includes('JOIN tenants')) {
@@ -224,7 +225,7 @@ function fixture(options: { role?: ChatbotMemberRole; admin?: boolean } = {}) {
     chatbots as never,
     replies as never,
   );
-  return { service, pageAccess, audience, chatbots, replies, access };
+  return { service, pageAccess, audience, chatbots, replies, access, lockFind };
 }
 
 describe('Home lists (chunk 20d-2)', () => {
@@ -270,6 +271,21 @@ describe('Home lists (chunk 20d-2)', () => {
       version: added.version,
     });
     expect(removed.items).toEqual([]);
+  });
+
+  it('locks the bot FOR NO KEY UPDATE, so an insert that references it is not blocked', async () => {
+    // FOR UPDATE blocked the audience insert's foreign-key check (it runs on another connection)
+    // until the statement timed out: adding a WhatsApp number failed with "Something went wrong".
+    const { service, lockFind } = fixture();
+    const empty = await service.read(BOT, 'pageAccess');
+    await service.change(BOT, 'pageAccess', {
+      op: 'add',
+      item: { kind: BotPageAccessKind.EMAIL, value: 'asha@clinic.test' },
+      version: empty.version,
+    });
+    expect(lockFind).toHaveBeenCalledWith(
+      expect.objectContaining({ lock: { mode: 'for_no_key_update' } }),
+    );
   });
 
   it('refuses a change based on a list that changed since, with the current list', async () => {

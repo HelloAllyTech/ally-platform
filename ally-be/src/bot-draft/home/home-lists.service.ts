@@ -96,9 +96,13 @@ export class HomeListsService {
       list === 'team' ? ChatbotMemberRole.OWNER : ChatbotMemberRole.EDITOR,
     );
     return this.dataSource.transaction(async (manager) => {
+      // FOR NO KEY UPDATE, not FOR UPDATE: it still serialises two saves of the same lists, but
+      // lets an insert that references the bot (the audience, the team) pass its foreign-key
+      // check. Those inserts run outside this transaction, so FOR UPDATE made them wait for it
+      // until the statement timed out ("Something went wrong" on adding a number).
       const chatbot = await manager.getRepository(Chatbot).findOne({
         where: { id: chatbotId },
-        lock: { mode: 'pessimistic_write' },
+        lock: { mode: 'for_no_key_update' },
       });
       if (!chatbot) throw new NotFoundException('Chatbot not found');
       const before = await this.items(chatbotId, list);
