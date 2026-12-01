@@ -182,6 +182,7 @@ export const BugReportForm: FC<BugReportFormProps> = ({
       open={open}
       onClose={handleClose}
       size="sm"
+      selectorPrimaryFocus="#bug-report-description"
       containerClassName={fullScreen ? FULL_SCREEN_CONTAINER : undefined}
       data-testid={fullScreen ? "bug-report-form-full-screen" : undefined}
     >
