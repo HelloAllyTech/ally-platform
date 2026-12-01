@@ -92,7 +92,7 @@ export const OverviewSection: React.FC<
         help={HOME.help.overview}
       />
 
-      <Group testId="overview-status">
+      <Group testId="overview-status" block="status">
         <div className="ally-home__row">
           <p className="ally-body ally-home__strong">
             {live

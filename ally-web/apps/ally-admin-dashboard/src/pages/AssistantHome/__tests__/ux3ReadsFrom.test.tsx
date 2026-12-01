@@ -15,6 +15,7 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetSourcesQuery: () => ({ data: [], refetch: vi.fn() }),
   useGetChatbotWorkingCopyQuery: () => ({ data: { draftId: "d1" } }),
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
   useGetBotDraftSourcesQuery: () => ({ data: h.sources }),
   useForgetFailedSiteMutation: () => [h.forget, { isLoading: false }],
   useAddBotDraftSourcesMutation: () => [(args: unknown) => ({ unwrap: () => h.add(args) })],
@@ -26,7 +27,7 @@ vi.mock("../useHomeList", () => ({
 
 /* eslint-disable import/first */
 import { ReadsFrom, fileProblem, plainReason } from "../sections/ReadsFrom";
-import { targetBlock } from "../ui/ChecklistRail";
+import { targetBlock, targetOf } from "../ui/ChecklistRail";
 /* eslint-enable import/first */
 
 const site = (status: string) => ({
@@ -97,5 +98,23 @@ describe("targetBlock (UX3, U8)", () => {
     expect(targetBlock(safety(["safety_terms"]), "safety")).toBe("safety-terms");
     expect(targetBlock(safety(["audience_age", "safety_terms"]), "safety")).toBe("safety");
     expect(targetBlock(undefined, "lists")).toBe("lists");
+  });
+});
+
+describe("targetOf (UX3, U8)", () => {
+  const turnOn = (state: "todo" | "done" | "needs") => ({
+    id: "turn_on" as const,
+    stage: "on" as const,
+    state,
+    counts: {},
+  });
+  it("Turn it on opens Before you turn it on, then the On / Pause switch once it's on or paused", () => {
+    expect(targetOf("turn_on", turnOn("todo"))).toMatchObject({
+      section: "build",
+      block: "before-you-turn-on",
+    });
+    expect(targetOf("turn_on", turnOn("done"))).toEqual({ section: "overview", block: "status" });
+    expect(targetOf("turn_on", turnOn("needs"))).toEqual({ section: "overview", block: "status" });
+    expect(targetOf("try_it", undefined)).toBe("try");
   });
 });

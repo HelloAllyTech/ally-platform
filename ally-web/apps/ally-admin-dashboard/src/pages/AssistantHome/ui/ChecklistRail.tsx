@@ -41,6 +41,22 @@ export const CHECKLIST_TARGET: Record<
   first_chat: { section: "conversations" },
 };
 
+/**
+ * UX3 (U8): where an item opens as it stands. Once it's on (or paused), "Turn it on" opens the
+ * Home card's On / Pause switch: "Before you turn it on" has done its job and is hidden.
+ */
+export const targetOf = (
+  id: ChecklistItemId,
+  item: AssistantChecklist["items"][number] | undefined,
+): (typeof CHECKLIST_TARGET)[ChecklistItemId] => {
+  const target = CHECKLIST_TARGET[id];
+  if (target === "try") return target;
+  if (id === "turn_on" && (item?.state === "done" || item?.state === "needs")) {
+    return { section: "overview", block: "status" };
+  }
+  return { ...target, block: targetBlock(item, target.block) };
+};
+
 /** UX3 (U8): the block for an item as it stands, e.g. safety settings missing only the terms. */
 export const targetBlock = (
   item: AssistantChecklist["items"][number] | undefined,

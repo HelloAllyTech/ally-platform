@@ -16,6 +16,7 @@ vi.mock("@api", async importOriginal => ({
   useGetSourcesQuery: () => ({ data: h.pages, refetch: vi.fn() }),
   // UX3: the add panel and a website that couldn't be reached.
   useGetChatbotWorkingCopyQuery: () => ({ data: undefined }),
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
   useGetBotDraftSourcesQuery: () => ({ data: undefined }),
   useForgetFailedSiteMutation: () => [vi.fn(), { isLoading: false }],
   useAddBotDraftSourcesMutation: () => [vi.fn()],

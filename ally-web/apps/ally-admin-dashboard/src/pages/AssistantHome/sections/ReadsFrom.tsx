@@ -1,7 +1,8 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import {
   useForgetFailedSiteMutation,
+  useGetAssistantChecklistQuery,
   useGetBotDraftSourcesQuery,
   useGetChatbotWorkingCopyQuery,
   useGetSourcesQuery,
@@ -81,16 +82,23 @@ export const fileProblem = (file: File): string | null => {
  * UX3 (U7): adding, right where the checklist sends you: a website, or a document. A website is
  * read through the working copy like Edit's; a file goes the same way as setup's.
  */
-const AddSource: React.FC<{ botId: string; draftId: string; onAdded: () => void }> = ({
-  botId,
-  draftId,
-  onAdded,
-}) => {
+const AddSource: React.FC<{
+  botId: string;
+  draftId: string;
+  onAdded: () => void;
+  /** The checklist's sources state: when reading ends, "Reading {address}…" has had its day. */
+  sourcesState?: string;
+}> = ({ botId, draftId, onAdded, sourcesState }) => {
   const { addAddress, addFiles } = useSources(draftId, botId);
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const settled = useRef(sourcesState);
+  useEffect(() => {
+    if (settled.current !== sourcesState && sourcesState !== "busy") setSaid(null);
+    settled.current = sourcesState;
+  }, [sourcesState]);
   const run = async (
     label: string,
     action: () => Promise<{ failure?: { errorCode: string; message: string } | null }>,
@@ -197,7 +205,21 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
   // UX3 (U6): the working copy says whether the last website it tried couldn't be reached.
   const { data: wc } = useGetChatbotWorkingCopyQuery(botId);
   const draftId = wc?.draftId ?? null;
-  const { data: sources } = useGetBotDraftSourcesQuery(draftId ?? "", { skip: !draftId });
+  const { data: sources, refetch: refetchSources } = useGetBotDraftSourcesQuery(draftId ?? "", {
+    skip: !draftId,
+  });
+  // UX3 (U15): reading ends in the background, with no change of the owner's to refresh on. The
+  // checklist polls while reading; when its sources state moves, these lists follow at once.
+  const { data: checklist } = useGetAssistantChecklistQuery(botId);
+  const sourcesState = checklist?.items.find(i => i.id === "sources")?.state;
+  const seen = useRef(sourcesState);
+  useEffect(() => {
+    if (seen.current === sourcesState) return;
+    seen.current = sourcesState;
+    if (draftId) void refetchSources();
+    documents.refetch();
+    void refetchPages();
+  }, [sourcesState]); // eslint-disable-line react-hooks/exhaustive-deps
   const { addAddress } = useSources(draftId, botId);
   const [forget, { isLoading: forgetting }] = useForgetFailedSiteMutation();
   const [retrying, setRetrying] = useState(false);
@@ -243,7 +265,9 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
 
   return (
     <div className="ally-reads" data-testid="reads-from">
-      {canEdit && draftId && <AddSource botId={botId} draftId={draftId} onAdded={added} />}
+      {canEdit && draftId && (
+        <AddSource botId={botId} draftId={draftId} onAdded={added} sourcesState={sourcesState} />
+      )}
       <p className="ally-reads__summary" data-testid="reads-from-summary">
         {readsFromSummary(usedPages, usedDocs, learned)}
         {reading && <span className="ally-reads__reading"> · {C.stillReading}</span>}

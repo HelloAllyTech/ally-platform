@@ -44,7 +44,7 @@ import { SettingsSection } from "./sections/Settings";
 import { TryIt } from "./TryIt";
 import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
-import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetBlock } from "./ui/ChecklistRail";
+import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetOf } from "./ui/ChecklistRail";
 import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
@@ -270,19 +270,15 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     setPanel("try");
   };
   const openItem = (id: keyof typeof CHECKLIST_TARGET) => {
-    const target = CHECKLIST_TARGET[id];
+    const target = targetOf(
+      id,
+      checklist?.items.find(i => i.id === id),
+    );
     if (target === "try") {
       if (!readOnly) tryIt();
       return;
     }
-    go(
-      target.section,
-      target.part,
-      targetBlock(
-        checklist?.items.find(i => i.id === id),
-        target.block,
-      ),
-    );
+    go(target.section, target.part, target.block);
   };
   // The knowledge book's passage actions open the saved copilot with the passage attached.
   const askCopilot: AskCopilot | undefined =
