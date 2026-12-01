@@ -38,6 +38,7 @@
  * | GET  v1/inbox/conversations?chatbotId=                  | InboxController.list                      | conversations | Conversation list (list scope, see below) |
  * | GET  v1/inbox/counts?chatbotId=                         | InboxController.counts                    | conversations | Conversation counts (list scope) |
  * | GET  v1/chatbots/:id/whatsapp/message-templates         | MessageTemplatesController.list           | setup         | WA-B: WhatsApp message templates |
+ * | GET  v1/chatbots/:id/whatsapp/message-templates/fields  | MessageTemplatesController.fields         | setup         | List fields a template detail may use |
  * | GET  v1/chatbots/:id/whatsapp/contacts                  | ContactsController.list                   | conversations | WA-B: customers, their tags and consent |
  * | GET  v1/chatbots/:id/whatsapp/contacts/tags             | ContactsController.tags                   | conversations | WA-B: the tags on customers |
  * | GET  v1/chatbots/:id/whatsapp/contacts/:contactId       | ContactsController.get                    | conversations | WA-B: one customer and their consent history |
@@ -128,6 +129,10 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'InboxController.list': { policy: C, what: 'Conversation list' },
   'InboxController.counts': { policy: C, what: 'Conversation counts' },
   'MessageTemplatesController.list': { policy: S, what: 'Message templates' },
+  'MessageTemplatesController.fields': {
+    policy: S,
+    what: 'Fields a template may use',
+  },
   'ContactsController.list': { policy: C, what: 'Contacts' },
   'ContactsController.tags': { policy: C, what: 'Contact tags' },
   'ContactsController.get': { policy: C, what: 'A contact' },

@@ -25,6 +25,7 @@ import {
   TemplateVariableMapDto,
   UpdateMessageTemplateDto,
 } from '../dto/message-template.dto';
+import { TemplateFieldList } from './template-fields';
 import {
   MessageTemplatesService,
   MessageTemplateView,
@@ -57,6 +58,19 @@ export class MessageTemplatesController {
     @Param('id', ParseUUIDPipe) chatbotId: string,
   ): Promise<MessageTemplateView[]> {
     return this.templates.list(chatbotId);
+  }
+
+  @Get('fields')
+  @ChatbotRole(ChatbotMemberRole.VIEWER, 'id')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
+  @ApiOperation({
+    summary:
+      "The assistant's list fields a template detail may be filled from (none for a health assistant)",
+  })
+  fields(
+    @Param('id', ParseUUIDPipe) chatbotId: string,
+  ): Promise<TemplateFieldList[]> {
+    return this.templates.fields(chatbotId);
   }
 
   @Post('sync')

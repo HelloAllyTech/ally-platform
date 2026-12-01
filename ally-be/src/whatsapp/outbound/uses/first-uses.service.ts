@@ -17,7 +17,10 @@ import {
   MessageTemplatesService,
   MessageTemplateView,
 } from '../templates/message-templates.service';
-import { TemplateVariableSource } from '../templates/template.types';
+import {
+  isFieldMapping,
+  TemplateVariableSource,
+} from '../templates/template.types';
 import {
   BOOKING_CONFIRMED_TEXT,
   CALLBACK_FOLLOWUP_TEXT,
@@ -348,11 +351,47 @@ export class FirstUsesService {
       }
     };
     const out: Record<string, string> = {};
-    for (const [n, source] of Object.entries(template.variableMap ?? {})) {
-      const v = value(source);
+    for (const [n, mapping] of Object.entries(template.variableMap ?? {})) {
+      const v = isFieldMapping(mapping)
+        ? // A health assistant's details never come from a list field (checked on save too).
+          ((health
+            ? null
+            : await this.fieldText(
+                facts,
+                mapping.list,
+                mapping.field,
+                language,
+              )) ?? (mapping.fallback ? value(mapping.fallback) : null))
+        : value(mapping);
       if (v) out[n] = v;
     }
     return out;
+  }
+
+  /** A list field's value as a message says it: dates and times in the assistant's time zone. */
+  private async fieldText(
+    facts: EntryFacts,
+    list: string,
+    field: string,
+    language: 'en' | 'hi',
+  ): Promise<string | null> {
+    const found = await this.facts.fieldValue(
+      facts.chatbotId,
+      facts.entryId,
+      list,
+      field,
+    );
+    if (!found) return null;
+    const { type, value } = found;
+    if (type === 'datetime') {
+      const at = new Date(String(value));
+      return Number.isNaN(at.getTime())
+        ? null
+        : `${dateText(at, facts.timeZone, language)}, ${timeText(at, facts.timeZone, language)}`;
+    }
+    if (type === 'date') return dayText(String(value).slice(0, 10), language);
+    const text = String(value).trim();
+    return text ? text.slice(0, 200) : null;
   }
 
   // ─────────────────────────────────────────────────────────── helpers

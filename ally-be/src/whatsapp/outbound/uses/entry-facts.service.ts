@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { assistantZone } from 'src/chatbot/agent-tools/list-tools';
+import { offeredField } from '../templates/template-fields';
 import { dayIn } from '../zone-time';
 
 /**
@@ -32,6 +33,7 @@ interface FieldRow {
   key: string;
   type: string;
   options: { to?: string } | null;
+  privacy?: { never_store?: boolean; masked?: boolean } | null;
 }
 
 const PLACE_KEY =
@@ -124,9 +126,53 @@ export class EntryFactsService {
     };
   }
 
+  /**
+   * One field's raw value for a template detail: on the entry itself when it's in `list`, else on
+   * the entry it relates to in `list` (a booking's shift). Null when there's none, or when the field
+   * may no longer fill a message (removed, or marked private since the template was saved).
+   */
+  async fieldValue(
+    chatbotId: string,
+    entryId: string,
+    list: string,
+    field: string,
+  ): Promise<{ type: string; value: unknown } | null> {
+    const [entry]: {
+      data: Record<string, unknown>;
+      collection_id: string;
+      key: string;
+    }[] = await this.dataSource.query(
+      `SELECT r.data, r.collection_id, l.key
+         FROM collection_records r JOIN collections l ON l.id = r.collection_id
+        WHERE r.id = $1 AND r.chatbot_id = $2 AND r.deleted_at IS NULL`,
+      [entryId, chatbotId],
+    );
+    if (!entry) return null;
+    const fields = await this.fieldsOf(entry.collection_id);
+    const read = (rows: FieldRow[], data: Record<string, unknown>) => {
+      const f = rows.find((r) => r.key === field);
+      if (!f || !offeredField(f)) return null;
+      const value = data[field];
+      return value === null || value === undefined || value === ''
+        ? null
+        : { type: f.type, value };
+    };
+    if (entry.key === list) return read(fields, entry.data);
+    for (const f of fields) {
+      if (f.type !== 'relation' || !f.options?.to || f.options.to === 'contact')
+        continue;
+      const relatedId = entry.data[f.key];
+      if (typeof relatedId !== 'string') continue;
+      const related = await this.related(chatbotId, relatedId);
+      if (!related || related.key !== list) continue;
+      return read(await this.fieldsOf(related.collection_id), related.data);
+    }
+    return null;
+  }
+
   private async fieldsOf(collectionId: string): Promise<FieldRow[]> {
     return this.dataSource.query(
-      `SELECT key, type, options FROM collection_fields
+      `SELECT key, type, options, privacy FROM collection_fields
         WHERE collection_id = $1 AND archived_at IS NULL
         ORDER BY position, key`,
       [collectionId],
@@ -138,8 +184,9 @@ export class EntryFactsService {
       collection_id: string;
       data: Record<string, unknown>;
       settings: { title_field?: string } | null;
+      key: string;
     }[] = await this.dataSource.query(
-      `SELECT r.collection_id, r.data, l.settings
+      `SELECT r.collection_id, r.data, l.settings, l.key
          FROM collection_records r JOIN collections l ON l.id = r.collection_id
         WHERE r.id::text = $1 AND r.chatbot_id = $2 AND r.deleted_at IS NULL`,
       [id, chatbotId],

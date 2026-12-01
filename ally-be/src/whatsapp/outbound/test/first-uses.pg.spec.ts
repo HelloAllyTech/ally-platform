@@ -18,6 +18,7 @@ import { ConsentLedgerService } from '../contacts/consent-ledger.service';
 import { OutboundNumberService } from '../outbound-number.service';
 import { OutboundSenderService } from '../send/outbound-sender.service';
 import { MessageTemplatesService } from '../templates/message-templates.service';
+import { TemplateFieldsService } from '../templates/template-fields';
 import { EntryFactsService } from '../uses/entry-facts.service';
 import { callbackDueAt, FirstUsesService } from '../uses/first-uses.service';
 import { OutboundActionsService } from '../uses/outbound-actions.service';
@@ -432,6 +433,135 @@ describePg(
           await actions.typedCancel({ ...where(), contactId: null }),
         ).toBeNull();
         expect(tokens.issue).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('details filled from list fields', () => {
+      const BOT_ROW = () => ({
+        id: bot,
+        name: 'Sukoon Clinic',
+        safety_pack: null,
+        settings: null,
+      });
+      const reminderWith = async (variableMap: Record<string, unknown>) => {
+        const t = (await templates.list(bot)).find(
+          (x) => x.name === 'appointment_reminder',
+        )!;
+        return { ...t, variableMap } as typeof t;
+      };
+
+      it('offers short fields and leaves out notes, status, people and links', async () => {
+        const lists = await new TemplateFieldsService(ds).available(bot, false);
+        const keys = (list: string) =>
+          lists.find((l) => l.list === list)?.fields.map((f) => f.key) ?? [];
+        expect(keys('slots')).toEqual(
+          expect.arrayContaining(['practitioner', 'starts_at']),
+        );
+        expect(keys('slots')).not.toContain('open');
+        expect(keys('appointments')).toEqual(
+          expect.arrayContaining(['service', 'booked_for']),
+        );
+        for (const hidden of ['notes', 'status', 'client', 'slot'])
+          expect(keys('appointments')).not.toContain(hidden);
+        expect(
+          await new TemplateFieldsService(ds).available(bot, true),
+        ).toEqual([]);
+      });
+
+      it('fills a detail from the booking’s slot, dates in the assistant’s zone', async () => {
+        const at = tomorrowAt(16);
+        const facts = await new EntryFactsService(ds).factsFor(
+          bot,
+          await book(at),
+        );
+        const vars = await uses.variablesFor(
+          BOT_ROW(),
+          facts!,
+          await reminderWith({
+            '1': 'person_name',
+            '2': { list: 'slots', field: 'practitioner' },
+            '3': { list: 'slots', field: 'starts_at' },
+          }),
+        );
+        expect(vars['2']).toBe('Dr Rao');
+        expect(vars['3']).toMatch(/4:00\s?pm$/i);
+      });
+
+      it('uses the fallback when the booking has no value, and leaves the detail out without one', async () => {
+        const facts = await new EntryFactsService(ds).factsFor(
+          bot,
+          await book(tomorrowAt(16)),
+        );
+        const vars = await uses.variablesFor(
+          BOT_ROW(),
+          facts!,
+          await reminderWith({
+            '1': {
+              list: 'appointments',
+              field: 'booked_for',
+              fallback: 'person_name',
+            },
+            '2': { list: 'appointments', field: 'service' },
+            '3': {
+              list: 'event_registrations',
+              field: 'event',
+              fallback: 'assistant_name',
+            },
+          }),
+        );
+        expect(vars['1']).toBe('Test person');
+        expect(vars['2']).toBeUndefined();
+        expect(vars['3']).toBe('Sukoon Clinic');
+      });
+
+      it('a field marked private after the template was saved fills nothing', async () => {
+        const facts = await new EntryFactsService(ds).factsFor(
+          bot,
+          await book(tomorrowAt(16)),
+        );
+        await ds.query(
+          `UPDATE collection_fields SET privacy = '{"never_store": true}'
+            WHERE key = 'practitioner'
+              AND collection_id IN (SELECT id FROM collections WHERE chatbot_id = $1)`,
+          [bot],
+        );
+        const vars = await uses.variablesFor(
+          BOT_ROW(),
+          facts!,
+          await reminderWith({ '2': { list: 'slots', field: 'practitioner' } }),
+        );
+        expect(vars['2']).toBeUndefined();
+      });
+
+      it('saving refuses a field a message may not say, and keeps one it may', async () => {
+        const t = (await templates.list(bot)).find(
+          (x) => x.name === 'appointment_reminder',
+        )!;
+        await expect(
+          templates.setVariableMap(bot, t.id, {
+            '1': 'person_name',
+            '2': { list: 'appointments', field: 'notes' },
+          }),
+        ).rejects.toMatchObject({
+          response: { problems: ['variable_field_unknown'] },
+        });
+        await templates.setVariableMap(bot, t.id, {
+          '1': 'person_name',
+          '2': {
+            list: 'slots',
+            field: 'practitioner',
+            fallback: 'entry_place',
+          },
+        });
+        expect(
+          (await templates.list(bot)).find((x) => x.id === t.id)!.variableMap[
+            '2'
+          ],
+        ).toEqual({
+          list: 'slots',
+          field: 'practitioner',
+          fallback: 'entry_place',
+        });
       });
     });
 
