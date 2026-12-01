@@ -127,6 +127,24 @@ export const ANALYTICS_EVENTS = {
   HELPLINE_SUPERVISOR_ALERTED: "helpline_supervisor_alerted",
   HELPLINE_QA_VIEWED: "helpline_qa_viewed",
 
+  // Handbook reader (`/book/:slug`), public and usually signed out. Coarse enums, ids and
+  // counts only. NEVER a search query, a note, a highlight, feedback text or anything the
+  // reader wrote. The reader's notes and lists also carry `ph-no-capture`.
+  BOOK_FRONT_DOOR_VIEWED: "book_front_door_viewed",
+  BOOK_START_PATH_CLICKED: "book_start_path_clicked",
+  BOOK_CONTINUE_CLICKED: "book_continue_clicked",
+  BOOK_CHAPTER_OPENED: "book_chapter_opened",
+  BOOK_CHAPTER_COMPLETED: "book_chapter_completed",
+  BOOK_SEARCH_SUBMITTED: "book_search_submitted",
+  BOOK_SEARCH_RESULT_CLICKED: "book_search_result_clicked",
+  BOOK_READING_SETTINGS_CHANGED: "book_reading_settings_changed",
+  BOOK_DEPTH_CHANGED: "book_depth_changed",
+  BOOK_FOCUS_MODE_TOGGLED: "book_focus_mode_toggled",
+  BOOK_CHAPTER_FEEDBACK: "book_chapter_feedback",
+  BOOK_SIGNIN_NUDGE_SHOWN: "book_signin_nudge_shown",
+  BOOK_SIGNIN_NUDGE_CLICKED: "book_signin_nudge_clicked",
+  BOOK_UPDATED_BANNER_SEEN: "book_updated_banner_seen",
+
   // Conversational homepage at /v2 — public and signed out. Topics are coarse
   // enums. The ONLY free text is `question_text`, sent for a question Ally had
   // no answer for, scrubbed of emails, numbers and links first (see
@@ -414,4 +432,18 @@ export const ANALYTICS_PROPS = {
   ROADMAP_JOB: "job",
   DURATION_MS: "duration_ms",
   ROADMAP_ROLE: "role",
+
+  // Handbook reader. `chapter_id` is the chapter's node id; `setting` is the NAME of the
+  // reading setting that changed, never its value.
+  BOOK_SLUG: "book_slug",
+  BOOK_CHAPTER_ID: "chapter_id",
+  BOOK_SIGNED_IN: "signed_in",
+  BOOK_RETURNING: "returning",
+  BOOK_SETTING: "setting",
+  BOOK_DEPTH: "depth",
+  BOOK_METHOD: "method",
+  BOOK_RESULT_KIND: "result_kind",
+  BOOK_POSITION: "position",
+  BOOK_FEEDBACK_KIND: "feedback_kind",
+  BOOK_CHAPTER_STATUS: "chapter_status",
 } as const;

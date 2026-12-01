@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 
 import { useSearchBookQuery } from "@api/handbookPublic";
 
+import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { useBookData } from "../BookContext";
 import { COPY } from "../copy";
 import { useDebouncedValue } from "../hooks/hooks";
@@ -50,6 +51,21 @@ export const useBookSearch = (query: string) => {
     trimmed.length >= SEARCH_MIN_CHARS && (debounced !== trimmed || server.isFetching);
   const done =
     !pending && (trimmed.length < SEARCH_MIN_CHARS || !!server.currentData || server.isError);
+
+  // One event per search that has settled, with how many results it found — never the
+  // words that were searched for (they can describe what someone is going through).
+  const track = useBookTrack();
+  const reported = useRef("");
+  const total = titles.matches.length + mentioned.length;
+  useEffect(() => {
+    if (!done || trimmed.length < SEARCH_MIN_CHARS || server.isError) return;
+    if (reported.current === trimmed) return;
+    reported.current = trimmed;
+    track(BOOK_EVENTS.BOOK_SEARCH_SUBMITTED, { [BOOK_PROPS.RESULT_COUNT]: total });
+  }, [done, trimmed, total, server.isError, track]);
+  useEffect(() => {
+    if (trimmed.length < SEARCH_MIN_CHARS) reported.current = "";
+  }, [trimmed]);
   return {
     active: trimmed.length > 0,
     titles,
@@ -184,6 +200,7 @@ export const MentionedIn = ({
   onNavigate?: () => void;
 }) => {
   const { slug } = useBookData();
+  const track = useBookTrack();
   if (failed) return <p className="book-search-note">{SQ.failed}</p>;
   if (hits.length === 0 && !pending) return null;
   return (
@@ -193,13 +210,19 @@ export const MentionedIn = ({
         <p className="book-search-note">{SQ.searching}</p>
       ) : (
         <ul className="book-results__list">
-          {hits.map(h => (
+          {hits.map((h, i) => (
             <li key={h.id}>
               <Link
                 className="book-result"
                 to={bookHref(slug, h.path)}
                 data-search-item
-                onClick={onNavigate}
+                onClick={() => {
+                  track(BOOK_EVENTS.BOOK_SEARCH_RESULT_CLICKED, {
+                    [BOOK_PROPS.BOOK_RESULT_KIND]: "mention",
+                    [BOOK_PROPS.BOOK_POSITION]: i + 1,
+                  });
+                  onNavigate?.();
+                }}
               >
                 <span className="book-result__title">{h.title}</span>
                 <span className="book-result__crumb">{h.breadcrumb.join(" › ")}</span>

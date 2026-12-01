@@ -13,6 +13,7 @@ import {
   useBookSearch,
   useResultKeys,
 } from "./Search";
+import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { useBookData, useBookUi, useProgress } from "../BookContext";
 import { COPY } from "../copy";
 import { bookHref } from "../model/format";
@@ -47,6 +48,7 @@ export const ContentsNav = ({
   const { statusOf, readUnder } = useProgress();
   const [query, setQuery] = useState("");
   const [savedOnly, setSavedOnly] = useState(false);
+  const track = useBookTrack();
   const saved = useMemo(() => new Set(bookmarksOf(state)), [state]);
   const search = useBookSearch(query);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -128,7 +130,15 @@ export const ContentsNav = ({
             data-search-item={filtering ? "" : undefined}
             data-status={status}
             aria-current={current ? "page" : undefined}
-            onClick={onNavigate}
+            onClick={() => {
+              if (filtering)
+                track(BOOK_EVENTS.BOOK_SEARCH_RESULT_CLICKED, {
+                  [BOOK_PROPS.BOOK_RESULT_KIND]: "title",
+                  [BOOK_PROPS.BOOK_POSITION]:
+                    search.titles.matches.findIndex(m => m.id === node.id) + 1,
+                });
+              onNavigate?.();
+            }}
           >
             <span className="book-nav__title">
               {filtering ? <Highlight text={node.title} query={query} /> : node.title}

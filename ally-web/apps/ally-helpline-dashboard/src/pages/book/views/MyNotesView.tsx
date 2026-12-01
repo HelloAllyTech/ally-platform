@@ -35,7 +35,7 @@ export const MyNotesView = () => {
   const gone = [...byChapter.keys()].filter(id => nav && !order.has(id));
 
   const renderList = (list: LocalNote[], chapterPath?: string) => (
-    <ul className="book-notelist">
+    <ul className="book-notelist ph-no-capture">
       {list
         .slice()
         .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))

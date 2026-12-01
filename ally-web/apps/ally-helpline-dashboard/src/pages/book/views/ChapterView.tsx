@@ -12,6 +12,7 @@ import {
 
 import { ChapterSkeleton, LoadFailed, NotFound } from "./States";
 import { usePageMeta } from "../../blog/usePageMeta";
+import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { useBookData, useBookUi, useProgress } from "../BookContext";
 import { NoteEditor } from "../components/annotations/NoteEditor";
 import { NotesPanel } from "../components/annotations/NotesPanel";
@@ -181,6 +182,19 @@ const ChapterPage = ({
     }),
   );
 
+  // Analytics: this chapter was opened (once per chapter view). Ids and enums only.
+  const track = useBookTrack();
+  const openedStatus = useRef(statusOf(chapter.id));
+  useEffect(() => {
+    track(BOOK_EVENTS.BOOK_CHAPTER_OPENED, {
+      [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id,
+      [BOOK_PROPS.BOOK_CHAPTER_STATUS]: openedStatus.current,
+      level: chapter.level,
+    });
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter.id]);
+
   // Remember this as the chapter to resume.
   useEffect(() => {
     dispatch({
@@ -259,8 +273,22 @@ const ChapterPage = ({
         revision: chapter.revision,
         at: new Date().toISOString(),
       });
+      track(BOOK_EVENTS.BOOK_CHAPTER_COMPLETED, {
+        [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id,
+        [BOOK_PROPS.BOOK_METHOD]: "auto",
+      });
     }
-  }, [reachedEnd, dwell, shownMinutes, read, status, chapter.id, chapter.revision, dispatch]);
+  }, [
+    reachedEnd,
+    dwell,
+    shownMinutes,
+    read,
+    status,
+    chapter.id,
+    chapter.revision,
+    dispatch,
+    track,
+  ]);
   const [bannerSeen, setBannerSeen] = useState(false);
   const showUpdated = status === "updated" && !bannerSeen;
 
@@ -331,6 +359,20 @@ const ChapterPage = ({
     read &&
     completedCount(state) >= 3 &&
     !state.signinNudgeDismissed;
+
+  // Analytics: the "Updated" banner was on screen; the sign-in note was on screen.
+  const bannerReported = useRef(false);
+  useEffect(() => {
+    if (!showUpdated || bannerReported.current) return;
+    bannerReported.current = true;
+    track(BOOK_EVENTS.BOOK_UPDATED_BANNER_SEEN, { [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id });
+  }, [showUpdated, chapter.id, track]);
+  const nudgeReported = useRef(false);
+  useEffect(() => {
+    if (!showNudge || nudgeReported.current) return;
+    nudgeReported.current = true;
+    track(BOOK_EVENTS.BOOK_SIGNIN_NUDGE_SHOWN);
+  }, [showNudge, track]);
 
   // Highlights and notes (PLAN §9.11).
   const proseRoot = useRef<HTMLDivElement>(null);
@@ -571,12 +613,16 @@ const ChapterPage = ({
                     chapterId: chapter.id,
                     at: new Date().toISOString(),
                   })
-                : dispatch({
+                : (dispatch({
                     type: "markRead",
                     chapterId: chapter.id,
                     revision: chapter.revision,
                     at: new Date().toISOString(),
-                  })
+                  }),
+                  track(BOOK_EVENTS.BOOK_CHAPTER_COMPLETED, {
+                    [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id,
+                    [BOOK_PROPS.BOOK_METHOD]: "manual",
+                  }))
             }
           >
             {read ? C.markUnread : C.markRead}
@@ -588,7 +634,10 @@ const ChapterPage = ({
             tone="quiet"
             onDismiss={() => dispatch({ type: "flag", flag: "signinNudgeDismissed" })}
           >
-            {COPY.signinNudge} <Link to={signInHref}>{COPY.signinAction}</Link>{" "}
+            {COPY.signinNudge}{" "}
+            <Link to={signInHref} onClick={() => track(BOOK_EVENTS.BOOK_SIGNIN_NUDGE_CLICKED)}>
+              {COPY.signinAction}
+            </Link>{" "}
             {COPY.signinNudgeTail}
           </Notice>
         )}

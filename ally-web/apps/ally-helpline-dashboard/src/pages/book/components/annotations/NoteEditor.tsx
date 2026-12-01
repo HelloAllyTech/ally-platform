@@ -31,7 +31,7 @@ export const NoteEditor = ({
       closeLabel={N.cancel}
     >
       <form
-        className="book-noteform"
+        className="book-noteform ph-no-capture"
         onSubmit={e => {
           e.preventDefault();
           if (trimmed && left >= 0) onSave(trimmed);
