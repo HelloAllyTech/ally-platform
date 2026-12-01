@@ -2776,6 +2776,41 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configuredBy: 'LLM_FAST_MODEL (tier default)',
   },
   {
+    id: 'handbook-distil',
+    task: LlmTask.HANDBOOK_DISTIL,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'Staff add a PDF or EPUB under admin → Book → AI (Handbook); the durable worker reads it into key points',
+    detail:
+      'One call per passage of the document (about 9,000 characters, cut at headings and paragraphs), ' +
+      'JSON out, asking for short paraphrased key points and nothing quoted. Every point then passes ' +
+      'the no-copy guard against its own passage and a filter that drops points referring to "the ' +
+      'author", "this book" and the like; code, not the model, enforces both. The passage is sent to ' +
+      'the model and never stored: not in a row, a log or the usage record (`llm_usage` keeps token ' +
+      'counts and the handbook id only). A reply that will not parse is retried once; a document ' +
+      'where over 30% of passages yield nothing fails as processing_failed. HandbookDistilService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+  },
+  {
+    id: 'handbook-embed',
+    task: LlmTask.HANDBOOK_EMBED,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'The worker stores a document’s key points (and, from the update phase, when a chapter is matched to new key points)',
+    detail:
+      'Key points embedded in batches of 96 at 512 dimensions (text-embedding-3-small can return a ' +
+      'shorter vector) and kept as float32 bytea; cosine similarity is a dot product in Node because ' +
+      'pgvector is not installed. HandbookEmbeddingService.',
+    kind: AiTaskKind.EMBEDDING,
+    provider: 'openai',
+    defaultModel: 'text-embedding-3-small',
+    configuredBy: 'HANDBOOK_EMBEDDING_MODEL (code constant)',
+  },
+  {
     id: 'knowledge-book-chaptering',
     task: LlmTask.KNOWLEDGE_BOOK_CHAPTERING,
     runtime: LlmRuntime.ALLY_BE,

@@ -1363,6 +1363,28 @@ safety pack), so nothing here duplicates configuration.
 | `assistant_copilot_visits` | PK `(chatbotId, userId)`, `lastVisitAt`, `previousVisitAt` | Each member's own last visit, for "Since you last looked". Private: no route returns another member's row. Staff reads on a grant record none |
 | `assistant_change_events` | `id`, `chatbotId` (FK CASCADE), `at`, `area` (CHECK `setting`/`knowledge`/`activity`/`access`), `origin` (CHECK `form`/`copilot`/`upload`/`system`), `actor` (CHECK `person`/`copilot`/`system`), `userId`, `field`, `label`, `before`/`after` (jsonb), `summary`, `reason`, `costNote`, `state` (CHECK `live`/`waiting`/`discarded`/`applied`), `operationId`, `undoes`, `undoneBy`, `copilotMessageId`, `detail` (jsonb); idx `(chatbotId, at DESC)`, `(chatbotId, field, at DESC)` | **The one change-event format** the Undo toast and the History timeline read. Written by the config registry (copilot and confirm cards), and from events (`assistant.change`) by the assistant home's hand edits and the working copy; the knowledge book (P2) emits the same event with area `knowledge` and an `operationId`. Undo writes a new row with `undoes` and sets `undoneBy` on the original; "restore this value" is a new row. `waiting` rows become `applied` on Apply (`assistant.changes-applied`). The draft's own `bot_drafts.events` still keeps only its newest 200; this keeps all of them, pruned by `CHANGE_HISTORY_RETENTION` (keep everything younger than 365 days; past 5,000 rows per assistant the oldest older rows go) |
 
+### 3.28 Handbook (`handbook`)
+
+Staff add PDF or EPUB documents; each is read once into short paraphrased **key points** and the file
+is deleted (a public handbook is written from the key points in later phases). Hand-written SQL,
+migration `1991100000000-CreateHandbook`, snake_case columns, `timestamptz`. **Not multi-tenant**: it
+is one platform-level product, gated by the `handbook` admin toggle (no `defaultEnabled`, so held by
+nobody until switched on per user, hence no backfill). **Confidentiality is part of the schema:** there
+is deliberately no filename, embedded title/author, file or raw-text column anywhere, and a jest test
+(`handbook-confidentiality.spec.ts`) fails if one is added. Error columns hold a fixed code, never an
+exception message.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `handbooks` | `id`, `slug` (UNIQUE; `ai` is seeded), `title`, `tagline`, `about_text`, `visibility` (CHECK `hidden`/`live`, default `hidden`), `voice`, `label_counter` | One row per book; `label_counter` is bumped under a row lock to give the next `Document N` label. |
+| `handbook_sources` | `id`, `handbook_id` (FK CASCADE), `label_no` (UNIQUE with `handbook_id`, never reused), `file_type` (CHECK `pdf`/`epub`), `size_bytes`, `pages`, `alias` (optional private code staff type), `sha256` (duplicate detection only), `status` (CHECK `uploading`/`queued`/`reading`/`ready`/`failed`/`duplicate`/`removed`), `error_code`, `duplicate_of_label`, `note_count`, `tokens_in`/`tokens_out`, `temp_key` (random object key while the file waits; null after deletion), `included_in_version`, `uploaded_by` | A document is a numbered label plus non-identifying facts. A removed row stays as an empty tombstone (its `sha256` is cleared so the same file can be added again). |
+| `handbook_notes` | `id`, `handbook_id` (FK CASCADE), `source_id` (FK CASCADE), `kind` (definition/claim/mechanism/example/stance/caveat), `text` (paraphrase, never raw text), `topic_hint`, `level` (beginner/intermediate), `embedding` (bytea, unit-length float32 x 512) | **Admin-only**; no public DTO may carry `text`, `source_id` or an id of this table. Cosine similarity is a dot product in Node (pgvector is not installed). |
+| `handbook_jobs` | `id`, `handbook_id` (FK CASCADE), `type` (`distil`), `source_id`, `status` (CHECK `queued`/`running`/`done`/`failed`), `attempts`, `run_after`, `lease_until`, `last_error_code` | Durable queue claimed with `FOR UPDATE SKIP LOCKED` and a lease, so a deploy or crash never strands work. Index `(status, run_after)`. |
+
+The uploaded file waits under a random key (`handbook-temp/<slug>/<uuid>`) in the private bucket and is
+deleted when the outcome is final (a failure that was not about the file's content keeps it for a day so
+Retry works; a sweeper deletes anything left).
+
 ---
 
 ## 4. Weaviate (vector DB — `ally-ai`)
@@ -1468,6 +1490,7 @@ stores share a key rather than matching on content); `Conversation.chat_id` ↔ 
 | Daily activity / engagement for analytics                                                                   | `user_daily_scores`, `badge_users`                                                                                                                                                                                                                                                                               |
 | Analytics dashboard config                                                                                  | `dashboards` (current), `dashboard` (legacy)                                                                                                                                                                                                                                                                     |
 | What a Builder session actually read, and what already exists on the platform                               | `builder_evidence` (per session, failures included), `builder_repo_catalogs` (per repo); the hand-written reuse lines are `src/builder/constants/builder-capabilities.constants.ts`                                                                                                                              |
+| Which documents were added to the handbook, whether they were read, and how many key points came out | `handbook_sources` (a numbered `label_no`, `status`, `error_code`, `note_count`; never a name) → `handbook_notes` (the paraphrased key points); work is `handbook_jobs`; spend is `llm_usage` rows whose `task` starts `handbook_` (§3.28) |
 | What the Product Manual says, who changed a page and why, and what the weekly agent is working through | `manual_pages` (current text; `release_state = 'next'` = ships in next release) → `manual_revisions` (every version, `author_kind`, `reason`); open work is `manual_proposals`; runs are `manual_runs`; spend is `llm_usage` rows whose `task` starts `product_manual_` (§3.26) |
 | An internal roadmap idea or bug + its votes                                                                 | `roadmap_opportunities`, `roadmap_allocations` (score is `SUM(weightedVotes)`, never a column)                                                                                                                                                                                                                   |
 | How the roadmap RANKS an opportunity                                                                        | `roadmap_rank_weights` (the four weights) + `roadmap_opportunity_goal_impacts` (goal coverage) + `roadmap_allocations` (votes AND distinct backers). All four factors are computed in SQL per read — **there is no stored composite score**                                                                      |
