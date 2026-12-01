@@ -271,7 +271,12 @@ export const YourAnswers: React.FC<{
   const { data } = useGetAssistantAnswersQuery(botId);
   if (!data?.template || !data.answers.length) return null;
   return (
-    <Group title={C.title} hint={fill(C.hint, { template: data.template })} testId="your-answers">
+    <Group
+      title={C.title}
+      hint={fill(C.hint, { template: data.template })}
+      testId="your-answers"
+      block="your-answers"
+    >
       <ul className="ally-answers">
         {data.answers.map(a => {
           const text = answerText(a.answer);

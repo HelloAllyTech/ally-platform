@@ -178,6 +178,18 @@ export class AssistantHomeController {
     return this.sources.remove(id, dto.url);
   }
 
+  @Post(':id/sources/forget-failed')
+  @HttpCode(200)
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX3 (U6): forget a website that could not be reached (nothing was read from it)',
+  })
+  forgetFailedSite(@Param('id', ParseUUIDPipe) id: string) {
+    return this.sources.forgetFailedSite(id);
+  }
+
   @Post(':id/sources/:eventId/restore')
   @ChatbotRole(ChatbotMemberRole.EDITOR)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)

@@ -14,7 +14,8 @@ export const FILE_SIZE_LIMITS = {
   VIDEO: 15 * 1024 * 1024, // 15MB
   // Knowledge-corpus documents. 25MB client-side against ally-be's 50MB server cap, so an
   // oversized file is rejected before the upload starts rather than after it completes.
-  DOCUMENT: 25 * 1024 * 1024, // 25MB
+  // UX3 (U22): the limit ally-be enforces (KB_MAX_FILE_SIZE_BYTES), said the same everywhere.
+  DOCUMENT: 50 * 1024 * 1024, // 50MB
 };
 
 export const ASPECT_RATIO = 16 / 9;

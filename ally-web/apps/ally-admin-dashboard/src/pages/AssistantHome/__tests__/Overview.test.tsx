@@ -121,7 +121,8 @@ describe("the live line", () => {
     view({}, { go });
     expect(screen.getByTestId("overview-status").textContent).toContain(la.nobody);
     fireEvent.click(screen.getByRole("button", { name: la.link }));
-    expect(go).toHaveBeenCalledWith("channels");
+    // UX3 (U8): straight to the Who can use it block.
+    expect(go).toHaveBeenCalledWith("channels", undefined, "who-can-use-it");
   });
 });
 
@@ -252,7 +253,8 @@ describe("the one switch", () => {
     const go = vi.fn();
     view({}, { bot: { id: "bot-1", status: "draft" }, go });
     fireEvent.click(screen.getByRole("button", { name: TF1_COPY.overview.finishToGoLive }));
-    expect(go).toHaveBeenCalledWith("build", "tune");
+    // UX3 (U8): straight to "Before you turn it on".
+    expect(go).toHaveBeenCalledWith("build", "tune", "before-you-turn-on");
     expect(h.setStatus).not.toHaveBeenCalled();
   });
 

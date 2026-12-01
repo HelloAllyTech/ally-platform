@@ -15,28 +15,43 @@ const STAGES: ChecklistStage[] = ["about", "understood", "safe", "practise", "on
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
-/** Where each item is done: a section (and part) of the home, or Try it. */
+const num = (v: unknown) => (typeof v === "number" ? v : 0);
+const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+
+/**
+ * Where each item is done: a section (and part) of the home, or Try it. UX3 (U8): and the block
+ * in it (`data-block`), which the home scrolls to and highlights.
+ */
 export const CHECKLIST_TARGET: Record<
   ChecklistItemId,
-  { section: SectionId; part?: PartId } | "try"
+  { section: SectionId; part?: PartId; block?: string } | "try"
 > = {
   name: { section: "build", part: "tune" },
-  answers: { section: "build", part: "personality" },
-  sources: { section: "knowledge", part: "knows" },
-  learned: { section: "knowledge", part: "knows" },
-  lists: { section: "knowledge", part: "lists" },
-  safety: { section: "settings" },
-  safety_test: { section: "build", part: "checkup" },
+  answers: { section: "build", part: "personality", block: "your-answers" },
+  sources: { section: "knowledge", part: "knows", block: "reads-from" },
+  learned: { section: "knowledge", part: "knows", block: "learned" },
+  lists: { section: "knowledge", part: "lists", block: "lists" },
+  safety: { section: "settings", block: "safety" },
+  safety_test: { section: "build", part: "checkup", block: "safety-test" },
   try_it: "try",
-  common_questions: { section: "build", part: "checkup" },
-  turn_on: { section: "build", part: "tune" },
-  who: { section: "channels" },
-  share: { section: "channels" },
+  common_questions: { section: "build", part: "checkup", block: "common-questions" },
+  turn_on: { section: "build", part: "tune", block: "before-you-turn-on" },
+  who: { section: "channels", block: "who-can-use-it" },
+  share: { section: "channels", block: "share-link" },
   first_chat: { section: "conversations" },
 };
 
-const num = (v: unknown) => (typeof v === "number" ? v : 0);
-const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+/** UX3 (U8): the block for an item as it stands, e.g. safety settings missing only the terms. */
+export const targetBlock = (
+  item: AssistantChecklist["items"][number] | undefined,
+  fallback?: string,
+): string | undefined => {
+  if (item?.id === "safety") {
+    const missing = list(item.counts.missing);
+    if (missing.length === 1 && missing[0] === "safety_terms") return "safety-terms";
+  }
+  return fallback;
+};
 
 const LANGUAGE: Record<string, string> = {
   en: "English",

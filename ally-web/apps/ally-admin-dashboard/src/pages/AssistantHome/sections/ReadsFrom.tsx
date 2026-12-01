@@ -1,8 +1,23 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 
-import { useGetSourcesQuery } from "@api";
+import {
+  useForgetFailedSiteMutation,
+  useGetBotDraftSourcesQuery,
+  useGetChatbotWorkingCopyQuery,
+  useGetSourcesQuery,
+} from "@api";
+import { Button } from "@components/button";
+import { Input } from "@components/input";
+import { ButtonVariant } from "@components/types";
 import type { HomeDocument, HomeFact } from "@types";
 
+import { crawlFailureText, looksLikeAddress } from "../../Onboarding/create/logic";
+import {
+  FORMATS,
+  SOURCE_ACCEPT,
+  SOURCE_MAX_BYTES,
+  useSources,
+} from "../../Onboarding/create/useSources";
 import { READS_FROM_COPY as C } from "../copy/readsFrom";
 import { useHomeList } from "../useHomeList";
 
@@ -44,16 +59,159 @@ export const documentStatus = (doc: DocWithMessage, facts: number): Row["status"
   return "reading";
 };
 
+/** UX3 (U17): a parser's own words ("Could not open the PDF (Invalid PDF structure.)") in plain ones. */
+export const plainReason = (reason: string | null): string | null => {
+  if (!reason) return null;
+  if (/could not open|invalid pdf|corrupt|damaged|unexpected end|bad xref/i.test(reason)) {
+    return C.damaged;
+  }
+  return reason;
+};
+
+/** UX3 (U17): what's wrong with a file before it's sent, in its own name; null when it's fine. */
+export const fileProblem = (file: File): string | null => {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!FORMATS[ext]) return fill(C.add.wrongType, { name: file.name });
+  if (file.size === 0) return fill(C.add.empty, { name: file.name });
+  if (file.size > SOURCE_MAX_BYTES) return fill(C.add.tooLarge, { name: file.name });
+  return null;
+};
+
+/**
+ * UX3 (U7): adding, right where the checklist sends you: a website, or a document. A website is
+ * read through the working copy like Edit's; a file goes the same way as setup's.
+ */
+const AddSource: React.FC<{ botId: string; draftId: string; onAdded: () => void }> = ({
+  botId,
+  draftId,
+  onAdded,
+}) => {
+  const { addAddress, addFiles } = useSources(draftId, botId);
+  const [address, setAddress] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const run = async (
+    label: string,
+    action: () => Promise<{ failure?: { errorCode: string; message: string } | null }>,
+    done: string,
+  ) => {
+    setBusy(label);
+    setSaid(null);
+    try {
+      const out = await action();
+      if (out?.failure)
+        setSaid({ ok: false, text: crawlFailureText(out.failure.errorCode, out.failure.message) });
+      else {
+        setSaid({ ok: true, text: done });
+        onAdded();
+      }
+    } catch {
+      setSaid({ ok: false, text: C.add.failed });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const read = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!looksLikeAddress(address)) return setSaid({ ok: false, text: C.add.notAddress });
+    void run(address, () => addAddress(address), fill(C.add.reading, { address: address.trim() }));
+  };
+  const choose = (picked: File | undefined) => {
+    if (file.current) file.current.value = "";
+    if (!picked) return;
+    const problem = fileProblem(picked);
+    if (problem) return setSaid({ ok: false, text: problem });
+    void run(picked.name, () => addFiles([picked]), fill(C.add.added, { name: picked.name }));
+  };
+  return (
+    <div className="ally-reads__add" data-testid="reads-from-add">
+      <form className="ally-reads__add-site" onSubmit={read}>
+        <label className="ally-field__label" htmlFor={`add-site-${botId}`}>
+          {C.add.website}
+        </label>
+        <div className="ally-reads__add-row">
+          <Input
+            id={`add-site-${botId}`}
+            className="ally-input"
+            inputMode="url"
+            value={address}
+            placeholder={C.add.websitePlaceholder}
+            onChange={e => setAddress(e.target.value)}
+          />
+          <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={Boolean(busy)}>
+            {C.add.read}
+          </Button>
+        </div>
+      </form>
+      <div className="ally-reads__add-doc">
+        <span className="ally-field__label">{C.add.document}</span>
+        <div className="ally-reads__add-row">
+          <Button
+            variant={ButtonVariant.SECONDARY}
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => file.current?.click()}
+          >
+            {C.add.choose}
+          </Button>
+          <span className="ally-small">{C.add.hint}</span>
+        </div>
+        <Input
+          ref={file}
+          type="file"
+          className="ally-sr-only"
+          accept={SOURCE_ACCEPT}
+          aria-label={C.add.choose}
+          data-testid="reads-from-file"
+          onChange={e => choose(e.target.files?.[0])}
+        />
+      </div>
+      {(busy || said) && (
+        <p
+          className={said && !said.ok ? "ally-error" : "ally-small"}
+          role={said && !said.ok ? "alert" : "status"}
+          data-testid="reads-from-add-said"
+        >
+          {busy ? fill(C.add.uploading, { name: busy }) : said?.text}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /**
  * UX2 (§4, P6): exactly what it read and what it took from each. One summary line, then each web
  * page and document with a plain status and its facts, opening into them. "Still reading" shows
  * only while something is. A file that failed says why and what to do; a file whose facts were
  * taken but couldn't be indexed says so, instead of "Couldn't read" next to facts it plainly used.
  */
-export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[] }> = ({ botId, facts }) => {
-  const { data: pages = [] } = useGetSourcesQuery(botId);
+export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: boolean }> = ({
+  botId,
+  facts,
+  canEdit = false,
+}) => {
+  const { data: pages = [], refetch: refetchPages } = useGetSourcesQuery(botId);
   const documents = useHomeList(botId, "documents");
   const docs = (documents.items as DocWithMessage[]).filter(d => !d.archived);
+  // UX3 (U6): the working copy says whether the last website it tried couldn't be reached.
+  const { data: wc } = useGetChatbotWorkingCopyQuery(botId);
+  const draftId = wc?.draftId ?? null;
+  const { data: sources } = useGetBotDraftSourcesQuery(draftId ?? "", { skip: !draftId });
+  const { addAddress } = useSources(draftId, botId);
+  const [forget, { isLoading: forgetting }] = useForgetFailedSiteMutation();
+  const [retrying, setRetrying] = useState(false);
+  const failedSite =
+    sources?.crawl.status === "failed" && sources.crawl.domain
+      ? {
+          domain: sources.crawl.domain,
+          why: crawlFailureText(sources.crawl.failure?.errorCode, sources.crawl.failure?.message),
+        }
+      : null;
+  const added = () => {
+    documents.refetch();
+    void refetchPages();
+  };
 
   const rows: Row[] = [
     ...pages.map(page => ({
@@ -85,10 +243,48 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[] }> = ({ botI
 
   return (
     <div className="ally-reads" data-testid="reads-from">
+      {canEdit && draftId && <AddSource botId={botId} draftId={draftId} onAdded={added} />}
       <p className="ally-reads__summary" data-testid="reads-from-summary">
         {readsFromSummary(usedPages, usedDocs, learned)}
         {reading && <span className="ally-reads__reading"> · {C.stillReading}</span>}
       </p>
+      {failedSite && (
+        <div className="ally-reads__site" data-status="failed" data-testid="reads-from-site-failed">
+          <span className="ally-reads__dot" aria-hidden="true" />
+          <span className="ally-reads__name">
+            <strong>{failedSite.domain}</strong>
+            <span className="ally-small">
+              {C.site.kind} · {C.site.failed}
+            </span>
+            <span className="ally-reads__why">{failedSite.why}</span>
+            {canEdit && (
+              <span className="ally-btn-row">
+                <Button
+                  variant={ButtonVariant.SECONDARY}
+                  size="sm"
+                  type="button"
+                  disabled={retrying}
+                  onClick={() => {
+                    setRetrying(true);
+                    void addAddress(failedSite.domain).finally(() => setRetrying(false));
+                  }}
+                >
+                  {C.site.retry}
+                </Button>
+                <Button
+                  variant={ButtonVariant.TEXT}
+                  size="sm"
+                  type="button"
+                  disabled={forgetting}
+                  onClick={() => void forget(botId)}
+                >
+                  {C.site.remove}
+                </Button>
+              </span>
+            )}
+          </span>
+        </div>
+      )}
       {rows.length > 0 && (
         <ul className="ally-reads__rows">
           {rows.map(row => (
@@ -104,7 +300,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[] }> = ({ botI
                     </span>
                     {row.status === "failed" && (
                       <span className="ally-reads__why">
-                        {row.reason ? `${row.reason} ` : ""}
+                        {plainReason(row.reason) ? `${plainReason(row.reason)} ` : ""}
                         {C.failedNext}
                       </span>
                     )}
@@ -115,6 +311,17 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[] }> = ({ botI
                   </span>
                 </summary>
                 <div className="ally-reads__facts">
+                  {/* UX3 (U17): a file that couldn't be read can be removed from here. */}
+                  {canEdit && row.kind === "document" && row.status === "failed" && (
+                    <Button
+                      variant={ButtonVariant.TEXT}
+                      size="sm"
+                      type="button"
+                      onClick={() => void documents.change({ op: "remove", id: row.key })}
+                    >
+                      {C.removeFile}
+                    </Button>
+                  )}
                   {row.url && (
                     <a
                       className="ally-link ally-small"

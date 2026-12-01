@@ -64,7 +64,11 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
 
   return (
     <div className="ally-build__checkup" data-testid="checkup-upfront">
-      <section className="ally-build__section" aria-labelledby="checkup-crisis">
+      <section
+        className="ally-build__section"
+        aria-labelledby="checkup-crisis"
+        data-block="safety-test"
+      >
         <h3 className="ally-build__section-title" id="checkup-crisis">
           {K.crisisTitle}
         </h3>
@@ -120,7 +124,11 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
           </div>
         )}
       </section>
-      <section className="ally-build__section" aria-labelledby="checkup-likely">
+      <section
+        className="ally-build__section"
+        aria-labelledby="checkup-likely"
+        data-block="common-questions"
+      >
         <h3 className="ally-build__section-title" id="checkup-likely">
           {K.likelyTitle}
         </h3>

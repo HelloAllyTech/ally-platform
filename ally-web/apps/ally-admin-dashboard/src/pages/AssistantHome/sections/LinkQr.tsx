@@ -38,7 +38,12 @@ export const LinkQr: React.FC<{
   };
 
   return (
-    <Group title={t.link} hint={CHANNELS_COPY.address.note} testId="overview-link">
+    <Group
+      title={t.link}
+      hint={CHANNELS_COPY.address.note}
+      testId="overview-link"
+      block="share-link"
+    >
       <div className="ally-home__link">
         <div ref={qr} className="ally-home__qr">
           <Qr link={page.link} />

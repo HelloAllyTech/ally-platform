@@ -122,7 +122,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const hasPhone = (data ?? []).some(e => e.kind === "phone");
 
   return (
-    <Group title={C.title} hint={C.hint} testId="who-may-chat">
+    <Group title={C.title} hint={C.hint} testId="who-may-chat" block="who-can-use-it">
       {/* TF1 round 2: an organisation-only page (the onboarding template) switches the same way. */}
       {pageAccess !== "invite" && home?.fields?.pageAccess ? (
         <PublicPageSwitch

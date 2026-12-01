@@ -299,8 +299,8 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit, askCo
       />
 
       {/* UX2 (§4): what it read, each with its status and its facts, before the facts. */}
-      <Group title={READS_FROM_COPY.title} testId="knows-reads-from">
-        <ReadsFrom botId={bot.id} facts={home.facts} />
+      <Group title={READS_FROM_COPY.title} testId="knows-reads-from" block="reads-from">
+        <ReadsFrom botId={bot.id} facts={home.facts} canEdit={canEdit} />
       </Group>
 
       <Group title={factsHeading(home.facts)} testId="knows-website" block="learned">

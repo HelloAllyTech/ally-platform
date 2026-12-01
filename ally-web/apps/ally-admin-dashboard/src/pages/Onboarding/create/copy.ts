@@ -28,7 +28,7 @@ export const BUILD_COPY = {
     chooseFiles: "Choose files",
     upload: "Add these files",
     removeFile: "Remove {name}",
-    fileLimits: "PDF or Word files, up to 10 at a time, 20 MB each.",
+    fileLimits: "PDF or Word files, up to 10 at a time, 50 MB each.",
     starterNote:
       "Your assistant is on the right. Ask it something: it will answer once it knows a little.",
   },
@@ -385,7 +385,7 @@ export const READ_FIRST_COPY = {
     readIt: "Read it",
     filesTitle: "Add a PDF or Word file",
     filesHint:
-      "A leaflet, a handbook or a list of services. Up to 20 MB each. Hindi and other languages are fine.",
+      "A leaflet, a handbook or a list of services. Up to 50 MB each. Hindi and other languages are fine.",
     chooseFile: "Choose a file",
     readingSite: "Reading {domain}… {n} pages so far",
     readSite: "Read {n} pages from {domain}",

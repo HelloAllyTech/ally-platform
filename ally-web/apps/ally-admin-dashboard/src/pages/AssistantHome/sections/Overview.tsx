@@ -51,7 +51,8 @@ export const OverviewSection: React.FC<
   const [statusError, setStatusError] = useState<string | null>(null);
   const toggle = async () => {
     if (neverLive) {
-      go("build", "tune");
+      // UX3 (U8): straight to "Before you turn it on", not the top of a long form.
+      go("build", "tune", "before-you-turn-on");
       return;
     }
     setStatusError(null);
@@ -93,7 +94,11 @@ export const OverviewSection: React.FC<
                 : t.draft}
           </p>
           {live && (
-            <button type="button" className="ally-link ally-small" onClick={() => go("channels")}>
+            <button
+              type="button"
+              className="ally-link ally-small"
+              onClick={() => go("channels", undefined, nobody ? "who-can-use-it" : "share-link")}
+            >
               {la.link}
             </button>
           )}

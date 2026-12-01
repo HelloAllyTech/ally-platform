@@ -114,6 +114,33 @@ function harness() {
 }
 
 describe('SourcesService', () => {
+  // UX3 (U6): a website that couldn't be reached can be removed; what was read before stays.
+  it('forgets a website that could not be reached, keeping the pages read before', async () => {
+    const h = harness();
+    const pages = h.store.row().crawl.pages.length;
+    h.store.poke({
+      crawl: {
+        ...h.store.row().crawl,
+        status: 'failed',
+        problem: 'unreachable',
+      },
+    });
+    const saveCrawl = jest
+      .spyOn(h.store.service, 'saveCrawl')
+      .mockResolvedValue(undefined);
+    await expect(h.service.forgetFailedSite('bot-1')).resolves.toEqual({
+      forgotten: true,
+    });
+    const [, crawl] = saveCrawl.mock.calls[0];
+    expect(crawl).toMatchObject({ status: 'done', problem: undefined });
+    expect(crawl.pages).toHaveLength(pages);
+    // Nothing to forget once it isn't failing.
+    h.store.poke({ crawl: { ...h.store.row().crawl, status: 'done' } });
+    await expect(h.service.forgetFailedSite('bot-1')).resolves.toEqual({
+      forgotten: false,
+    });
+  });
+
   it('lists each page it read with how many details came from it', async () => {
     const h = harness();
     const list = await h.service.list('bot-1');

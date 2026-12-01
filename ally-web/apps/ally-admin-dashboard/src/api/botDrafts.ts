@@ -467,6 +467,8 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 
     getBotDraftSources: builder.query<SourcesView, string>({
       query: id => ({ url: WC.sources(id), method: HttpMethod.GET }),
+      // UX3 (U6): a forgotten or retried website shows at once on the home.
+      providesTags: [TAG_TYPES.BOT_DRAFT, TAG_TYPES.CHECKLIST],
     }),
 
     getGoLiveChecklist: builder.query<GoLiveChecklist, string>({

@@ -32,6 +32,33 @@ export const READS_FROM_COPY = {
   showOne: "Show the fact from it",
   hide: "Hide",
   open: "Open the page",
+  /** UX3 (U7): adding, at the top of What it reads from. */
+  add: {
+    website: "Add a website",
+    websitePlaceholder: "yourwebsite.org",
+    read: "Read it",
+    reading: "Reading {address}…",
+    document: "Add a document",
+    choose: "Choose a file",
+    uploading: "Adding {name}…",
+    added: "Added {name}. It's being read now.",
+    hint: "PDF or Word, up to 50 MB.",
+    notAddress: "That doesn't look like a web address. Try something like yourwebsite.org.",
+    empty: "{name} is empty (0 bytes). Choose another file.",
+    tooLarge: "{name} is over 50 MB. Choose a smaller file.",
+    wrongType: "{name} isn't a PDF or Word file.",
+    failed: "That didn't work. Try again.",
+  },
+  /** UX3 (U6): a website that couldn't be reached gets its own row. */
+  site: {
+    kind: "Website",
+    failed: "Couldn't reach it",
+    retry: "Try again",
+    remove: "Remove",
+  },
+  /** UX3 (U17): a file that couldn't be opened, in plain words. */
+  damaged: "It couldn't be opened. It may be damaged.",
+  removeFile: "Remove",
   /** UX3 (U16): the owner says what it learned looks right; that ticks the checklist. */
   check: {
     ask: "Read them through. If something's wrong, correct it. When they're right, say so.",

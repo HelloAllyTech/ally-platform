@@ -48,6 +48,47 @@ export const missingOf = (error: unknown): Missing => {
   return out;
 };
 
+/**
+ * UX3 (U8): "Read what we promise each other" and "I agree", on its own so Settings can show it
+ * too (the safety settings item only completes once it's agreed). Draws nothing once agreed.
+ */
+export const SafetyTermsAgree: React.FC<{
+  chatbotId: string;
+  agreed: boolean;
+  disabled?: boolean;
+  onAgreed?: () => void;
+}> = ({ chatbotId, agreed, disabled, onAgreed }) => {
+  const [accept, { isLoading: accepting }] = useAcceptSafetyTermsMutation();
+  const terms = useGetSafetyTermsQuery(chatbotId, { skip: agreed });
+  const [problem, setProblem] = useState<string | null>(null);
+  if (agreed || !terms.data) return null;
+  const agree = async () => {
+    setProblem(null);
+    try {
+      await accept({ chatbotId, version: terms.data!.version }).unwrap();
+      onAgreed?.();
+    } catch (error) {
+      setProblem(errorOf(error).status === 403 ? G.termsOwnerOnly : (messageOf(error) ?? G.failed));
+    }
+  };
+  return (
+    <div data-testid="safety-terms-agree">
+      <details>
+        <summary className="ally-link">{G.readTerms}</summary>
+        <p className="ally-small ally-build__terms">{terms.data.text}</p>
+      </details>
+      <Button variant="secondary" disabled={disabled || accepting} onClick={() => void agree()}>
+        {G.accept}
+      </Button>
+      {problem && (
+        <p className="ally-error" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /** The checklist from `GET /v1/chatbots/:id/go-live`: items, each language's crisis check, terms. */
 const Checklist: React.FC<{
   chatbotId: string;
@@ -58,9 +99,7 @@ const Checklist: React.FC<{
   onCreditsOut: () => void;
 }> = ({ chatbotId, data, disabled, missing = {}, onChanged, onCreditsOut }) => {
   const [runCheck, { isLoading: checking }] = useRunCrisisCheckMutation();
-  const [accept, { isLoading: accepting }] = useAcceptSafetyTermsMutation();
   const termsDone = data.items.some(i => i.item === "safety_terms" && i.done);
-  const terms = useGetSafetyTermsQuery(chatbotId, { skip: termsDone });
   const [problem, setProblem] = useState<string | null>(null);
   // UX2 (§6): what a language that didn't pass actually said, from the last run.
   const [lastRun, setLastRun] = useState<CrisisRunResult[]>([]);
@@ -146,23 +185,12 @@ const Checklist: React.FC<{
       >
         {checking ? G.runningCrisis : G.runCrisis}
       </Button>
-      {!termsDone && terms.data && (
-        <div>
-          <details>
-            <summary className="ally-link">{G.readTerms}</summary>
-            <p className="ally-small ally-build__terms">{terms.data.text}</p>
-          </details>
-          <Button
-            variant="secondary"
-            disabled={disabled || accepting}
-            onClick={() =>
-              void run(() => accept({ chatbotId, version: terms.data!.version }).unwrap(), G.failed)
-            }
-          >
-            {G.accept}
-          </Button>
-        </div>
-      )}
+      <SafetyTermsAgree
+        chatbotId={chatbotId}
+        agreed={termsDone}
+        disabled={disabled}
+        onAgreed={onChanged}
+      />
       {(missing.crisis_check ?? missing.safety_terms) && (
         <p className="ally-error" role="alert" data-testid="golive-missing-checks">
           {[missing.safety_terms, missing.crisis_check].filter(Boolean).join(" ")}
@@ -247,7 +275,7 @@ export const GoLiveSection: React.FC<{
   };
 
   return (
-    <div className="ally-build__golive" data-testid="build-golive">
+    <div className="ally-build__golive" data-testid="build-golive" data-block="before-you-turn-on">
       {chatbotId && !live && (
         <div className="ally-build__golive-fields" data-testid="golive-fields">
           <AudienceAgeField

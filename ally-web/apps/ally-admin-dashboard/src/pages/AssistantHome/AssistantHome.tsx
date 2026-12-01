@@ -44,7 +44,7 @@ import { SettingsSection } from "./sections/Settings";
 import { TryIt } from "./TryIt";
 import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
-import { CHECKLIST_TARGET, ChecklistRail, NextStepCard } from "./ui/ChecklistRail";
+import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetBlock } from "./ui/ChecklistRail";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
@@ -155,16 +155,44 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   );
 
   const mainRef = useRef<HTMLDivElement>(null);
+  // UX3 (U8): the block a checklist item or NEXT button opens, scrolled to once it's drawn.
+  const [pendingBlock, setPendingBlock] = useState<string | null>(null);
   const go = useCallback(
-    (id: SectionId, next?: PartId) => {
+    (id: SectionId, next?: PartId, block?: string) => {
       setParams(id === "overview" ? {} : next ? { section: id, part: next } : { section: id });
+      setPendingBlock(block ?? null);
       // Focus moves to the new section's heading, for keyboard and screen reader users.
-      requestAnimationFrame(() =>
-        mainRef.current?.querySelector<HTMLElement>("[data-section-heading]")?.focus(),
-      );
+      if (!block) {
+        requestAnimationFrame(() =>
+          mainRef.current?.querySelector<HTMLElement>("[data-section-heading]")?.focus(),
+        );
+      }
     },
     [setParams],
   );
+  useEffect(() => {
+    if (!pendingBlock) return undefined;
+    // The block may wait for its data: look for it for a few seconds, then give up quietly.
+    let tries = 0;
+    let fade: number | undefined;
+    const timer = window.setInterval(() => {
+      const el = mainRef.current?.querySelector<HTMLElement>(`[data-block="${pendingBlock}"]`);
+      if (!el && ++tries < 25) return;
+      window.clearInterval(timer);
+      setPendingBlock(null);
+      if (!el) return;
+      const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "start" });
+      el.classList.add("ally-block--found");
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+      fade = window.setTimeout(() => el.classList.remove("ally-block--found"), 2400);
+    }, 120);
+    return () => {
+      window.clearInterval(timer);
+      if (fade) window.clearTimeout(fade);
+    };
+  }, [pendingBlock, section, part]);
   useEffect(() => {
     if (fromUrl.tryIt) setParams({});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -246,7 +274,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       if (!readOnly) tryIt();
       return;
     }
-    go(target.section, target.part);
+    go(
+      target.section,
+      target.part,
+      targetBlock(
+        checklist?.items.find(i => i.id === id),
+        target.block,
+      ),
+    );
   };
   // The knowledge book's passage actions open the saved copilot with the passage attached.
   const askCopilot: AskCopilot | undefined =

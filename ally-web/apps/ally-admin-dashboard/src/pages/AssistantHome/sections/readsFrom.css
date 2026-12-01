@@ -114,3 +114,47 @@ li[data-status="failed"] .ally-reads__why {
   margin: 0;
   flex: 1 1 260px;
 }
+
+/* UX3 (U7): adding a website or a document, at the top of What it reads from. */
+.ally-reads__add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 24px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--ally-surface-2);
+}
+.ally-reads__add > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.ally-reads__add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ally-reads__add-row .ally-input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+/* UX3 (U6): a website that couldn't be reached, with Try again and Remove. Amber: a partial
+   problem never reads as a total failure. */
+.ally-reads__site {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  border: 1px solid var(--ally-line);
+  background: var(--ally-warn-bg);
+}
+.ally-reads__site .ally-reads__dot {
+  background: var(--ally-warn);
+}
+.ally-reads__site .ally-btn-row {
+  margin-top: 8px;
+}

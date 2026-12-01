@@ -74,7 +74,7 @@ export const ListsSection: React.FC<
   const current = builtIn ? null : (live.find(l => l.key === open) ?? live[0] ?? null);
 
   return (
-    <div className="ally-home__section ally-lists">
+    <div className="ally-home__section ally-lists" data-block="lists">
       <SectionHead title={t().title} subtitle={t().subtitle} help={t().help} />
 
       {mode.kind === "setup" && catalogue ? (

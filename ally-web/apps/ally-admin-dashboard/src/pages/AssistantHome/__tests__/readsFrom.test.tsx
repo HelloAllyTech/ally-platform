@@ -13,7 +13,13 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetSourcesQuery: () => ({ data: h.pages }),
+  useGetSourcesQuery: () => ({ data: h.pages, refetch: vi.fn() }),
+  // UX3: the add panel and a website that couldn't be reached.
+  useGetChatbotWorkingCopyQuery: () => ({ data: undefined }),
+  useGetBotDraftSourcesQuery: () => ({ data: undefined }),
+  useForgetFailedSiteMutation: () => [vi.fn(), { isLoading: false }],
+  useAddBotDraftSourcesMutation: () => [vi.fn()],
+  useCreateChatbotDocumentUploadUrlMutation: () => [vi.fn()],
 }));
 vi.mock("../useHomeList", () => ({
   useHomeList: () => ({ items: h.documents }),

@@ -216,6 +216,15 @@ export const chatbotsApi = baseAPI.injectEndpoints({
       },
     }),
 
+    /** UX3 (U6): forget a website that couldn't be reached (nothing was read from it). */
+    forgetFailedSite: builder.mutation<{ forgotten: boolean }, string>({
+      query: id => ({
+        url: ApiEndpoints.CHATBOTS.SOURCE_FORGET_FAILED(id),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, id) => [...botTags(id), TAG_TYPES.BOT_DRAFT],
+    }),
+
     /** UX3 (U2): a written answer to a setup question that was skipped. */
     answerLater: builder.mutation<{ key: string }, { id: string; key: string; answer: string }>({
       query: ({ id, key, answer }) => ({
@@ -527,6 +536,7 @@ export const {
   usePreviewAnswerRowsMutation,
   useAddAnswerRowsMutation,
   useMarkChecklistMutation,
+  useForgetFailedSiteMutation,
   useAnswerLaterMutation,
   useSaveHomeFieldMutation,
   useChangeOwnRuleMutation,

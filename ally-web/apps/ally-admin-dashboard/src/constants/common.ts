@@ -1203,6 +1203,8 @@ export const ApiEndpoints = {
       `/v1/chatbots/${id}/scorecard/feedback/${feedbackId}/fine`,
     SOURCE_PREVIEW: (id: string) => `/v1/chatbots/${id}/sources/preview`,
     SOURCE_REMOVE: (id: string) => `/v1/chatbots/${id}/sources/remove`,
+    /** UX3 (U6): forget a website that couldn't be reached. */
+    SOURCE_FORGET_FAILED: (id: string) => `/v1/chatbots/${id}/sources/forget-failed`,
     SOURCE_RESTORE: (id: string, eventId: string) =>
       `/v1/chatbots/${id}/sources/${eventId}/restore`,
     CHECKUP_RUNS: (id: string) => `/v1/chatbots/${id}/checkup/runs`,

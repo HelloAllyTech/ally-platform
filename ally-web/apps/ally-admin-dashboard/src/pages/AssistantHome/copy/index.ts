@@ -30,7 +30,7 @@ export const HOME = {
   sections: {
     overview: "Home",
     knows: "What it knows",
-    lists: "Tools",
+    lists: "Lists",
     personality: "Personality",
     safety: "Safety",
     how: "How it works",

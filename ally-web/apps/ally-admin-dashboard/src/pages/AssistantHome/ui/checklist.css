@@ -247,3 +247,13 @@
   width: 13px;
   height: 13px;
 }
+
+/* UX3 (U8): the block a checklist item opened, highlighted for a moment. */
+.ally-block--found {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 4px;
+  transition: outline-color 400ms ease;
+}
+.ally-block--found:focus {
+  outline: 2px solid var(--ally-accent);
+}

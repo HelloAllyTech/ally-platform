@@ -64,7 +64,7 @@ export const LISTS = {
   },
   documents: {
     upload: "Upload a file",
-    uploadHint: "PDF, Word or EPUB, up to 25 MB.",
+    uploadHint: "PDF, Word or EPUB, up to 50 MB.",
     fromLibrary: "Add from your library",
     libraryLabel: "Documents in your library",
     libraryEmpty: "There are no other documents in your library.",
@@ -72,7 +72,7 @@ export const LISTS = {
     library: "From your library",
     uploading: "Uploading {name}…",
     wrongType: "We can only read PDF, Word or EPUB files.",
-    tooLarge: "That file is over 25 MB. Try a smaller one.",
+    tooLarge: "That file is over 50 MB. Try a smaller one.",
     failed: "That upload didn't finish. Try again.",
     empty: "No documents yet. Upload a file, or add one from your library.",
     close: "Close",
