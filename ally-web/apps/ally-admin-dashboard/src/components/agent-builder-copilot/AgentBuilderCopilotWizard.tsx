@@ -35,6 +35,7 @@ import { Competency } from "../competency";
 import { PromptLike, promptUsesMemories, useMapMemories } from "../memories/useMemoriesAutoMap";
 import { RoleplayInterviewPanel } from "../roleplay-interview";
 import { ButtonVariant } from "../types";
+import { coverUrlOf } from "./roleplayCover";
 import {
   GenerationTask,
   GenerationTaskStatus,
@@ -725,7 +726,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         ? {
             libraryCover: {
               characterId: character.id,
-              coverImageUrl: String(formMethods.getValues("coverImageUrl") ?? "") || null,
+              coverImageUrl: coverUrlOf(formMethods.getValues("coverImageUrl")) || null,
             },
           }
         : {}),
@@ -835,7 +836,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         ? {
             libraryCover: {
               characterId: libraryCharacter.id,
-              coverImageUrl: String(formMethods.getValues("coverImageUrl") ?? "") || null,
+              coverImageUrl: coverUrlOf(formMethods.getValues("coverImageUrl")) || null,
             },
           }
         : {}),

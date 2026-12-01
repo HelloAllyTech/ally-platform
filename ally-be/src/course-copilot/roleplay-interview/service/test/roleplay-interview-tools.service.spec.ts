@@ -348,6 +348,57 @@ describe('RoleplayInterviewToolsService', () => {
       );
     });
 
+    it('treats a question listing competencies as the competency card, field or not', async () => {
+      const a = '11111111-1111-4111-8111-111111111111';
+      const b = '22222222-2222-4222-8222-222222222222';
+      library.usableCompetencyNames = jest.fn().mockResolvedValue(
+        new Map([
+          [a, 'Empathy'],
+          [b, 'Verbal communication'],
+        ]),
+      );
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which competency?',
+          kind: 'singleSelect',
+          options: [
+            { id: 'o1', label: 'Empathy', value: a, recommended: true },
+            { id: 'o2', label: 'Verbal communication', value: b },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(question.field).toBe('competencyIds');
+      expect(question.options.map((o: any) => o.value)).toEqual([
+        a,
+        b,
+        'browse',
+        'create',
+      ]);
+    });
+
+    it('leaves a question of other choices alone', async () => {
+      library.usableCompetencyNames = jest.fn().mockResolvedValue(new Map());
+      library.characterProfiles = jest.fn().mockResolvedValue([]);
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which goal?',
+          kind: 'singleSelect',
+          options: [
+            { id: 'o1', label: 'Reflect feelings', recommended: true },
+            { id: 'o2', label: 'Assess risk' },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(question.field).toBeUndefined();
+      expect(question.options).toHaveLength(2);
+    });
+
     it('gives a competency question a recommended pick, browsing and creating', async () => {
       const outcome = await service.execute(
         'ask_trainer',

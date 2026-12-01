@@ -650,6 +650,15 @@ describe("useAgentBuilderGeneration — roleplay mode", () => {
         expect(store.coverImageUrl).toBe("https://img/studio.png");
       });
 
+      it("makes a cover when the upload field holds its empty value ({}), not a URL", async () => {
+        const { form, store } = makeForm({ coverImageUrl: {} });
+        const { result } = renderHook(() => useAgentBuilderGeneration(form));
+        act(() => result.current.start(INPUTS));
+        await waitFor(() => expect(result.current.phase).toBe("done"));
+        expect(mocks.studio.generate).toHaveBeenCalled();
+        expect(store.coverImageUrl).toBe("https://img/studio.png");
+      });
+
       it("keeps a cover the trainer added", async () => {
         const { form, store } = makeForm({ coverImageUrl: "https://img/mine.png" });
         const { result } = renderHook(() => useAgentBuilderGeneration(form));

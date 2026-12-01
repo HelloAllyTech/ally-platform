@@ -91,3 +91,7 @@ export const generateRoleplayCover = async (
     .catch(() => undefined);
   return { kind: "done", url: image.imageUrl, flagged: image.check ? !image.check.passed : false };
 };
+
+/** The cover on the form, when there is one: a URL. The upload field's empty value is `{}`. */
+export const coverUrlOf = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";

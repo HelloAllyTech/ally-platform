@@ -34,7 +34,7 @@ import {
   toCastPicks,
 } from "@utils/agentBuilderVoicePick";
 
-import { generateRoleplayCover } from "./roleplayCover";
+import { coverUrlOf, generateRoleplayCover } from "./roleplayCover";
 
 /**
  * Drives Agent Builder Copilot's chained field generation.
@@ -654,7 +654,10 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
       const makeCover = async (): Promise<void> => {
         await Promise.allSettled([foundation, runsByField.get("title")]);
         if (abortedRef.current) return;
-        const current = String(formMethods.getValues("coverImageUrl") ?? "").trim();
+        // The upload field starts as an empty object, not "": only a URL is a cover. (Reading it as
+        // a string turned that object into "[object Object]", a "cover" every new roleplay had, so
+        // the wizard skipped every cover.)
+        const current = coverUrlOf(formMethods.getValues("coverImageUrl"));
         // A library character's stock photo is not this roleplay's cover: it is replaced. Only a
         // cover the trainer put on the form stays.
         const stock = inputs.libraryCover?.coverImageUrl?.trim() || "";

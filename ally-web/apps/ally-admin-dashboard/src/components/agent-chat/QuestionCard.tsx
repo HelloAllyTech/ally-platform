@@ -39,9 +39,11 @@ export interface QuestionCardProps {
   /**
    * Sends the answer. May resolve `false` to say the server never received it (the turn was
    * refused because another was still streaming), which unlocks the card so it can be answered
-   * again instead of sitting frozen on a reply nobody got.
+   * again instead of sitting frozen on a reply nobody got. May resolve `"open"` when the host
+   * took the pick itself without sending (a picker it opened, a page in a new tab): the card
+   * unlocks quietly and locks once the host delivers an answer (`answeredWith`).
    */
-  onAnswer: (payload: AgentAnswerPayload) => void | Promise<boolean | void>;
+  onAnswer: (payload: AgentAnswerPayload) => void | Promise<boolean | void | "open">;
   disabled?: boolean;
   /** Pinned above the feed (Builder's mid-build pause) rather than inline: marked until answered. */
   emphasised?: boolean;
@@ -148,6 +150,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     answeredWith ?? summarizeAnswer(answeredAnswer),
   );
   const answered = lockedSummary !== null;
+  // An answer the host delivered later (a pick made in a picker it opened) locks the card too.
+  useEffect(() => {
+    if (answeredWith && lockedSummary === null) setLockedSummary(answeredWith);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answeredWith]);
   // Q2 and Q6: where focus goes after this card's own answer is locked or refused.
   const [focusTarget, setFocusTarget] = useState<{ kind: "summary" | "retry"; n: number } | null>(
     null,
@@ -174,6 +181,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     // instead of falling to <body>.
     setFocusTarget({ kind: "summary", n: Date.now() });
     void Promise.resolve(onAnswer(payload)).then(delivered => {
+      if (delivered === "open") {
+        setLockedSummary(null);
+        return;
+      }
       if (delivered === false) {
         // Q6: say so, and put focus back where the answer was given.
         setLockedSummary(null);

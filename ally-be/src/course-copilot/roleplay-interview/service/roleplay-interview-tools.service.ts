@@ -414,6 +414,7 @@ export class RoleplayInterviewToolsService {
   ): Promise<RoleplayInterviewToolOutcome> {
     switch (name) {
       case 'ask_trainer': {
+        input = await this.withLibraryField(input, context);
         const position = roleplayPilotPosition(context);
         const refusal = position ? roleplayQuestionRefusal(position) : null;
         if (refusal) {
@@ -1072,6 +1073,41 @@ export class RoleplayInterviewToolsService {
         ? `Found ${found.length} library character${found.length === 1 ? '' : 's'} named like "${name}"`
         : `No library character named "${name}"`,
     };
+  }
+
+  /**
+   * A question whose options are all competencies (or all library characters) is that card,
+   * even when the agent left out its field: the field is what records the pick in the brief and
+   * adds Browse and Create to the card.
+   */
+  private async withLibraryField(
+    input: Record<string, any>,
+    context: RoleplayInterviewToolContext,
+  ): Promise<Record<string, any>> {
+    if (input?.field || !Array.isArray(input?.options)) return input;
+    const values = input.options
+      .map((o: any) => String(o?.value ?? '').trim())
+      .filter(Boolean);
+    if (
+      values.length < 2 ||
+      values.length !== input.options.length ||
+      !values.every((v: string) => isUUID(v))
+    ) {
+      return input;
+    }
+    const competencies = await this.library
+      .usableCompetencyNames(values, context.userId)
+      .catch(() => new Map<string, string>());
+    if (values.every((v: string) => competencies.has(v))) {
+      return { ...input, field: 'competencyIds' };
+    }
+    const characters = await this.library
+      .characterProfiles(values)
+      .catch(() => []);
+    if (values.every((v: string) => characters.some((c) => c.id === v))) {
+      return { ...input, field: 'characterId' };
+    }
+    return input;
   }
 
   /**

@@ -156,27 +156,27 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
     questionId: string;
     optionIds: string[];
   } | null>(null);
-  const handleAnswer = (payload: AgentAnswerPayload) => {
+  const handleAnswer = async (payload: AgentAnswerPayload): Promise<boolean | "open"> => {
     const question = messages.find(m => m.question?.id === payload.questionId)?.question;
     const chosen = payload.answer?.selectedOptionIds ?? [];
     const pickedWith = (value: string) =>
       question?.options?.find(o => o.value === value && chosen.includes(o.id));
     if (question?.field === "characterId" && pickedWith(BROWSE_CHARACTER_VALUE)) {
       setBrowsing({ kind: "character", questionId: payload.questionId, optionIds: chosen });
-      return;
+      return "open";
     }
     if (question?.field === "competencyIds") {
       if (pickedWith(CREATE_COMPETENCY_VALUE)) {
         window.open(absoluteAppUrl(ROUTES.COMPETENCIES), "_blank", "noopener");
         toast.info(strings.competencies.createOpened);
-        return;
+        return "open";
       }
       if (pickedWith(BROWSE_COMPETENCY_VALUE)) {
         setBrowsing({ kind: "competency", questionId: payload.questionId, optionIds: chosen });
-        return;
+        return "open";
       }
     }
-    void send(payload.message, { questionId: payload.questionId, answer: payload.answer });
+    return send(payload.message, { questionId: payload.questionId, answer: payload.answer });
   };
   const handleBrowsePick = (picked: { id: string; name: string }) => {
     if (!browsing) return;
