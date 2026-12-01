@@ -40,7 +40,11 @@ export const ReadingSettings = ({
         options={[
           { value: "comfortable", label: S.presetComfortable, hint: S.presetComfortableHint },
           { value: "large", label: S.presetLarge, hint: S.presetLargeHint },
-          { value: "focus", label: S.presetFocus, hint: S.presetFocusHint },
+          {
+            value: "distractionFree",
+            label: S.presetDistractionFree,
+            hint: S.presetDistractionFreeHint,
+          },
         ]}
       />
 
