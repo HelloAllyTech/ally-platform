@@ -4,7 +4,9 @@ mode), behind interfaces tests can fake.
 Lifecycle: backlog -> queued -> running -> needs_you | failed | done.
 
 - **backlog**: collected, not started. In autonomous mode the worker takes these in
-  order; in manual mode they wait for an admin's Start fix (-> queued).
+  order; in manual mode they wait for an admin's Start fix (-> queued). A staff report
+  (source ``reported``) is the exception: it starts by itself in manual mode too, ahead
+  of the rest of the backlog (user, 2026-12-01).
 - **queued**: an admin pressed Start fix or Retry; taken before any backlog bug.
 - **running** -> **needs_you** (a suggested fix or an escalation waiting for a verdict),
   **failed** (the run broke or hit a limit; Retry queues it again) or **done** (no bug,
@@ -16,7 +18,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Protocol
+from typing import Any, Callable, Protocol, Sequence
 
 from bug_hunter.queue.actions import Action
 from bug_hunter.signals.base import Candidate
@@ -140,7 +142,14 @@ class BugQueue(Protocol):
 
     def keys_seen(self, keys: list[str]) -> set[str]: ...
 
-    def claim(self, mode: str, now: datetime | None = None) -> Bug | None: ...
+    def claim(
+        self,
+        mode: str,
+        now: datetime | None = None,
+        *,
+        apps: Sequence[str] = (),
+        reported_only: bool = False,
+    ) -> Bug | None: ...
 
     def started_since(self, since: datetime) -> int: ...
 
@@ -172,6 +181,38 @@ def abandoned(limit_s: int) -> str:
         f"the worker stopped during this run (no result {limit_s // 60} min after it "
         "started): press Retry"
     )
+
+
+REPORTED = "reported"
+
+
+def startable(
+    b: Bug, mode: str, apps: Sequence[str], reported_only: bool = False
+) -> bool:
+    """Whether the worker may start this bug now (the rule ``claim`` applies in SQL).
+
+    - queued (an admin asked): always, outside off.
+    - backlog: in autonomous mode; a staff report also in manual mode. Only when its app
+      is a rollout app: one with no app waits for an admin to pick it, instead of being
+      taken and put back on every tick (which used up the daily run limit).
+    - ``reported_only`` (past the daily run limit): staff reports only.
+    """
+    if mode == "off":
+        return False
+    if reported_only and b.source != REPORTED:
+        return False
+    if b.status == "queued":
+        return True
+    return (
+        b.status == "backlog"
+        and b.app in apps
+        and (mode == "autonomous" or b.source == REPORTED)
+    )
+
+
+def claim_order(b: Bug) -> tuple[Any, ...]:
+    """Queued first (an admin asked), then staff reports, then the oldest."""
+    return (b.status != "queued", b.source != REPORTED, b.created_at, b.id or 0)
 
 
 def claimable(mode: str) -> tuple[str, ...]:
@@ -226,14 +267,20 @@ class InMemoryQueue:
         wanted = set(keys)
         return {b.signal_key for b in self.rows if b.signal_key in wanted}
 
-    def claim(self, mode: str, now: datetime | None = None) -> Bug | None:
-        for status in claimable(mode):
-            for b in sorted(self.rows, key=lambda b: (b.created_at, b.id or 0)):
-                if b.status == status:
-                    b.status, b.reason = "running", None
-                    b.attempts += 1
-                    b.started_at = now or _now()
-                    return b
+    def claim(
+        self,
+        mode: str,
+        now: datetime | None = None,
+        *,
+        apps: Sequence[str] = (),
+        reported_only: bool = False,
+    ) -> Bug | None:
+        for b in sorted(self.rows, key=claim_order):
+            if startable(b, mode, apps, reported_only):
+                b.status, b.reason = "running", None
+                b.attempts += 1
+                b.started_at = now or _now()
+                return b
         return None
 
     def started_since(self, since: datetime) -> int:
@@ -339,22 +386,38 @@ class PostgresQueue:
         ).fetchall()
         return {r["signal_key"] for r in rows}
 
-    def claim(self, mode: str, now: datetime | None = None) -> Bug | None:
-        # `now` is for the in-memory fake; Postgres stamps its own clock
-        statuses = list(claimable(mode))
-        if not statuses:
+    def claim(
+        self,
+        mode: str,
+        now: datetime | None = None,
+        *,
+        apps: Sequence[str] = (),
+        reported_only: bool = False,
+    ) -> Bug | None:
+        # `now` is for the in-memory fake; Postgres stamps its own clock. The rule and
+        # the order are `startable` and `claim_order`; SKIP LOCKED so two workers never
+        # take the same bug
+        if mode == "off":
             return None
-        # queued first (an admin asked), then the oldest; SKIP LOCKED so two workers
-        # never take the same bug
         row = self.conn.execute(
             """UPDATE bughunter.bugs SET status = 'running', reason = NULL,
                  attempts = attempts + 1, started_at = now(), updated_at = now()
                WHERE id = (
-                 SELECT id FROM bughunter.bugs WHERE status = ANY(%s)
-                 ORDER BY (status = 'queued') DESC, created_at, id
+                 SELECT id FROM bughunter.bugs
+                  WHERE (status = 'queued'
+                         OR (status = 'backlog' AND app = ANY(%(apps)s)
+                             AND (%(auto)s OR source = %(reported)s)))
+                    AND (NOT %(reported_only)s OR source = %(reported)s)
+                 ORDER BY (status = 'queued') DESC, (source = %(reported)s) DESC,
+                          created_at, id
                  LIMIT 1 FOR UPDATE SKIP LOCKED)
                RETURNING *""",
-            (statuses,),
+            {
+                "apps": list(apps),
+                "auto": mode == "autonomous",
+                "reported": REPORTED,
+                "reported_only": reported_only,
+            },
         ).fetchone()
         return self._row(row) if row else None
 
