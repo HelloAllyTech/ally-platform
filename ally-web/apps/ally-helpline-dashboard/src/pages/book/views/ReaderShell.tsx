@@ -106,7 +106,7 @@ export const ReaderShell = () => {
         {paneVisible && (
           <aside id="book-contents" className="book-pane" aria-label={COPY.contents}>
             <nav aria-label={COPY.contents}>
-              <ContentsNav currentId={currentId} />
+              <ContentsNav currentId={currentId} branchId={isBranch ? node?.id : undefined} />
             </nav>
           </aside>
         )}
@@ -127,7 +127,11 @@ export const ReaderShell = () => {
           closeLabel={COPY.closeContents}
         >
           <nav aria-label={COPY.contents}>
-            <ContentsNav currentId={currentId} onNavigate={() => ui.setContentsOpen(false)} />
+            <ContentsNav
+              currentId={currentId}
+              branchId={isBranch ? node?.id : undefined}
+              onNavigate={() => ui.setContentsOpen(false)}
+            />
           </nav>
         </Sheet>
       )}

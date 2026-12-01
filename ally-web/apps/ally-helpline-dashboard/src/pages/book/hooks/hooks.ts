@@ -2,18 +2,20 @@ import { useEffect, useRef, useState } from "react";
 
 /** `matchMedia` as state; false where matchMedia doesn't exist (tests, old browsers). */
 export const useMediaQuery = (query: string): boolean => {
-  const get = () =>
+  // Guarded: matchMedia is missing in some test DOMs, and mocks may return nothing.
+  const read = (): MediaQueryList | undefined =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia(query).matches
-      : false;
-  const [matches, setMatches] = useState(get);
+      ? (window.matchMedia(query) ?? undefined)
+      : undefined;
+  const [matches, setMatches] = useState(() => !!read()?.matches);
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") return undefined;
-    const mql = window.matchMedia(query);
-    const on = () => setMatches(mql.matches);
+    const mql = read();
+    if (!mql) return undefined;
+    const on = () => setMatches(!!mql.matches);
     on();
     mql.addEventListener?.("change", on);
     return () => mql.removeEventListener?.("change", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
   return matches;
 };

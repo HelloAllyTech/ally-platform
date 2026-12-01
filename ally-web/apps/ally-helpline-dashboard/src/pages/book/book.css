@@ -2446,3 +2446,28 @@ a.book-door:hover {
     font-size: 0.8rem;
   }
 }
+
+/* Outside Contents there's room to say "Updated" in words, not just the dot. */
+.book-overview__chapter .book-mark__word {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+}
+
+/* Phones: 44 px targets for every standalone link, not only buttons. */
+@media (max-width: 700px) {
+  .book-related a,
+  .book-byline a,
+  .book-article__crumbs a,
+  .book-door__path a,
+  .book-state__links a,
+  .book-noresults__list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .book-article__crumbs {
+    margin-bottom: 2px;
+  }
+}

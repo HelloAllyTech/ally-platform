@@ -32,9 +32,12 @@ import type { NavNode } from "../model/tree";
  */
 export const ContentsNav = ({
   currentId,
+  branchId,
   onNavigate,
 }: {
   currentId?: string;
+  /** A section/subsection page is open: show its own branch expanded. */
+  branchId?: string;
   onNavigate?: () => void;
 }) => {
   const { slug, nav } = useBookData();
@@ -47,10 +50,12 @@ export const ContentsNav = ({
   const listRef = useRef<HTMLDivElement>(null);
   const keys = useResultKeys(listRef, inputRef, () => setQuery(""));
 
-  const currentBranch = useMemo(
-    () => (nav && currentId ? nav.ancestors(currentId).map(n => n.id) : []),
-    [nav, currentId],
-  );
+  const currentBranch = useMemo(() => {
+    if (!nav) return [];
+    if (currentId) return nav.ancestors(currentId).map(n => n.id);
+    if (branchId) return [...nav.ancestors(branchId).map(n => n.id), branchId];
+    return [];
+  }, [nav, currentId, branchId]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(currentBranch));
   // Navigating somewhere new opens its branch; it never closes what the reader opened.
   useEffect(() => {

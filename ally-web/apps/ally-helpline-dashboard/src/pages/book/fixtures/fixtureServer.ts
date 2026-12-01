@@ -258,11 +258,15 @@ const notFound = (message: string): { error: FetchBaseQueryError } => ({
   error: { status: 404, data: { message } },
 });
 
+/** Every URL the fixture answered, in order (tests count the search calls). */
+export const fixtureRequests: string[] = [];
+
 export const fixtureBaseQuery = async (
   args: string | FetchArgs,
   mode: FixtureMode,
 ): Promise<{ data: unknown } | { error: FetchBaseQueryError }> => {
   const url = typeof args === "string" ? args : args.url;
+  fixtureRequests.push(url);
   const params = typeof args === "string" ? {} : ((args.params ?? {}) as Record<string, unknown>);
   const method = typeof args === "string" ? "GET" : (args.method ?? "GET").toUpperCase();
   const m = /\/v1\/public\/books\/([^/?]+)(\/[^?]*)?/.exec(url);

@@ -102,7 +102,7 @@ export const FrontDoorView = ({
             value={query}
             onChange={setQuery}
             onKeyDown={keys.onInputKeyDown}
-            resultsId="book-front-results"
+            resultsId={search.active ? "book-front-results" : undefined}
             focusRequest={ui.searchFocusRequest}
           />
           <SearchStatus search={search} />
