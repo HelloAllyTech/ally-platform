@@ -31,7 +31,7 @@ export class OutboundNumberService {
   async forChatbot(chatbotId: string): Promise<OutboundNumber | null> {
     const rows: { id: string; waba_id: string; settings: unknown }[] =
       await this.dataSource.query(
-        `SELECT n.id, n.waba_id, c.settings
+        `SELECT n.id, n.waba_id, c.config AS settings
            FROM connectors c
            JOIN wa_business_numbers n ON n.connector_id = c.id AND n."deletedAt" IS NULL
           WHERE c.chatbot_id = $1 AND c.type = 'whatsapp' AND c."deletedAt" IS NULL

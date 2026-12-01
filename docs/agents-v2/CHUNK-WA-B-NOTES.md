@@ -112,7 +112,7 @@ Nothing has run against Meta, the live Docker stack or production. That was by d
 7. The window, from the last inbound `chatbot_messages` row and `whatsappWindowOpen`. Free text is allowed inside it. Outside it, an **approved** template is required: `window_closed_no_template` or `template_not_approved`.
 8. Quiet hours: 21:00 to 08:00 by default, in the assistant's time zone, settable. The send is **deferred** to when they end, not dropped. A confirmation to someone who wrote in the last 30 minutes is exempt.
 9. Credits (`CREDITS_STATE.creditsAvailable`, customers): `no_credits`.
-10. The number's daily limit, for template sends only: business-initiated conversations in a rolling 24 hours, 250 by default or `dailyLimit` in the connector's settings. Over it, the send is deferred until the oldest counted send is 24 hours old.
+10. The number's daily limit, for template sends only: business-initiated conversations in a rolling 24 hours, 250 by default or `dailyLimit` in the connector's `config`. Over it, the send is deferred until the oldest counted send is 24 hours old.
 
 **Pacing.** At most 60 sends per assistant per one-minute tick, so a batch goes out over minutes.
 
