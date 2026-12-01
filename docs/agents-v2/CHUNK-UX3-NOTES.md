@@ -181,3 +181,29 @@ Questions for the mock: are six groups right (the 18 templates fold into them; L
 Updates become tailoring, not cards)? Should screen 6 add people's emails, or leave that to the
 home (the brief keeps people off screens 1–5 only)? The "How easy was that?" answer and the timings
 need somewhere to be kept for Ally admins: a small table, decided when Part 2 is built.
+
+## Part 2: approved 1 Dec ("Build Part 2"), design
+
+The mock, `TEXTS-UX3.md` and decisions 1–7 above were approved as they stand.
+
+- **Where:** `/assistants/new` and `/assistants/new/:draftId` render the new flow
+  (`pages/Onboarding/flow/`). No `CreateGate`: it works from 390 px up. The old Build screen stays
+  for Edit → Fine-tune, and `?classic` on the setup address opens it for a setup in progress.
+- **The draft is made at the first answer:** screen 1 has no draft; picking a card makes it
+  (`POST /v1/bot-drafts`, blank), touches it and remembers the choice.
+- **State on the draft, not the browser:** `bot_drafts.onboarding` (jsonb, migration): the screen,
+  the card and example chosen, answers before install, whether it was installed, and timestamps
+  (started, each screen reached, first working answer, turned on) and the 1–5 ease answer.
+  `GET`/`PATCH /v1/bot-drafts/:id/onboarding`. Reload returns to the same screen with all of it.
+- **Screen 3:** the example's own setup questions, one at a time, found ones pre-filled from
+  `POST …/use-case/answers` with their source; asked once reading has settled (or a minute has
+  passed). Nothing found means everything is asked; a failed read never blocks. The example is
+  installed (`POST …/use-case`) when screen 3 ends.
+- **Screen 5:** `GET /v1/bot-drafts/:id/first-questions` writes 3 questions from what was read
+  (the checkup's own writer, nothing graded or kept), each with the fact it came from; asking one
+  runs the draft test and shows "Your website says … → It answers … · source". The first
+  answer with a source is the "first working answer".
+- **Screens 6–7:** the go-live gate's own pieces (audience, a person to reach, purpose if missing,
+  the safety test, `SafetyTermsAgree`), then Publish (`POST …/publish`), which turns it on.
+- **Admins:** `GET /v1/staff/onboarding-metrics`: setups started, reached each screen, turned on;
+  median minutes to first working answer and to on; the ease average. Shown on a small staff page.

@@ -35,6 +35,8 @@ import { DraftChangeService } from './service/draft-change.service';
 import { ChatbotChangesController } from './controller/chatbot-changes.controller';
 import { AssistantHomeController } from './home/assistant-home.controller';
 import { ChecklistSummaryController } from './home/checklist-summary.controller';
+import { OnboardingMetricsController } from './onboarding/onboarding-metrics.controller';
+import { OnboardingMetricsService } from './onboarding/onboarding-metrics.service';
 import { AssistantHomeService } from './home/assistant-home.service';
 import { ChangeService } from './home/change.service';
 import { SourcesService } from './home/sources.service';
@@ -94,6 +96,7 @@ import { BotDraftService } from './service/bot-draft.service';
     ChatbotChangesController,
     AssistantHomeController,
     ChecklistSummaryController,
+    OnboardingMetricsController,
     CheckupController,
     // Stage 4: the per-language crisis check the go-live gate reads.
     CrisisSuiteController,
@@ -129,6 +132,7 @@ import { BotDraftService } from './service/bot-draft.service';
     TemplateRegistryService,
     SetupAnswersService,
     ChecklistService,
+    OnboardingMetricsService,
     AnswerRowsService,
     TemplateAdminService,
     // Stage 3: Create and Build.

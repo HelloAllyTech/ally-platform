@@ -58,6 +58,19 @@ export class DraftToolsController {
     return this.likely.last(id);
   }
 
+  @Get(':id/first-questions')
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX3: three questions written from what was read, each with its fact',
+    description:
+      "For the new onboarding's Try it: three likely questions and the fact each came from, written by the checkup's own writer. Nothing is asked, graded or kept. Empty when nothing has been read yet.",
+  })
+  firstQuestions(@Param('id', ParseUUIDPipe) id: string) {
+    return this.likely.firstQuestions(id);
+  }
+
   @Post(':id/run-likely')
   @HttpCode(200)
   @AssistantScope('service')

@@ -143,6 +143,37 @@ export class BotDraftLikelyService {
   }
 
   /** The last run, for Edit → Test it on opening; null when they haven't been run. */
+  /**
+   * UX3 Part 2, screen 5: three questions people would ask, written from what was read, each with
+   * the fact it came from ("Your website says …"). The checkup's own writer; nothing is asked,
+   * graded or kept. Empty when nothing has been read yet.
+   */
+  async firstQuestions(
+    draftId: string,
+  ): Promise<{ questions: { question: string; says: string | null }[] }> {
+    const { draft, chatbotId } = await this.preview.prepare(draftId);
+    await this.limits?.assertOwnerRun(
+      draft.ownerUserId,
+      `first-questions:${draftId}:${randomUUID()}`,
+      'setup',
+    );
+    const planned = await usageContext.with(
+      {
+        chatbotId,
+        draftId: draft.id,
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.SETUP,
+      },
+      () => this.checkupQuestions.likelyQuestions(draft, 3),
+    );
+    return {
+      questions: planned.map((p) => ({
+        question: p.question,
+        says: p.facts[0] ?? null,
+      })),
+    };
+  }
+
   async last(draftId: string): Promise<{
     at: string;
     generated: number;
