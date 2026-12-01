@@ -16,9 +16,17 @@ const clean = (items?: string[]): string[] =>
   (items ?? []).map((item) => String(item ?? '').trim()).filter(Boolean);
 
 /**
+ * The share of the limit the generated role instruction always keeps: who the character is and
+ * how they talk matters as much as the moments.
+ */
+const MIN_BODY_SHARE = 0.45;
+
+/**
  * The role instruction with the plan's moments and temptations listed at its end. Already
- * listed: unchanged. Too long together: the generated part is shortened at a sentence end, so
- * the moments always fit within the limit.
+ * listed: unchanged. Together within the limit: both kept whole. Too long: the moments give up
+ * their bracketed notes ("(opportunity to reflect…)") first, then each is shortened at a word,
+ * so the generated part keeps at least MIN_BODY_SHARE of the limit; whatever is still over is
+ * cut from the generated part at a sentence end.
  */
 export function withPlanMoments(
   roleInstruction: string,
@@ -36,17 +44,57 @@ export function withPlanMoments(
   ) {
     return body;
   }
-  const section = [
-    ...(practice.length
-      ? [PLAN_MOMENTS_HEADING, ...practice.map((m) => `- ${m}`)]
-      : []),
-    ...(tempt.length
-      ? [PLAN_TEMPTATIONS_HEADING, ...tempt.map((m) => `- ${m}`)]
-      : []),
-  ].join('\n');
+  const build = (each: (item: string) => string) =>
+    [
+      ...(practice.length
+        ? [PLAN_MOMENTS_HEADING, ...practice.map((m) => `- ${each(m)}`)]
+        : []),
+      ...(tempt.length
+        ? [PLAN_TEMPTATIONS_HEADING, ...tempt.map((m) => `- ${each(m)}`)]
+        : []),
+    ].join('\n');
+  const budget =
+    maxChars - Math.min(body.length, Math.round(maxChars * MIN_BODY_SHARE)) - 2;
+  let section = build((m) => m);
+  if (section.length > budget) section = build(withoutNote);
+  if (section.length > budget) {
+    const fixed = build(() => '').length;
+    const each = Math.max(
+      40,
+      Math.floor((budget - fixed) / (practice.length + tempt.length)),
+    );
+    section = build((m) => clip(withoutNote(m), each));
+  }
   const room = maxChars - section.length - 2;
   if (room <= 0) return section.slice(0, maxChars);
   return `${shortenAtSentence(body, room)}\n\n${section}`;
+}
+
+/**
+ * What a note for the trainer looks like: why the moment is there, not what the character does.
+ */
+const TRAINER_NOTE =
+  /\b(opportunit|chance|invites?|tempts?|practi[sc]e|tests?|core moment|helper|learner|counsell?or|volunteer)/i;
+
+/**
+ * A moment without its trailing note for the trainer, bracketed or after a dash:
+ * "She cries. (opportunity to reflect)" and "She cries — opens a chance to reflect" -> "She cries".
+ * A dash that starts the character's own words is kept.
+ */
+function withoutNote(item: string): string {
+  const bracketed = item.replace(/\s*\([^()]*\)\s*\.?\s*$/, '').trim();
+  if (bracketed !== item.trim()) return bracketed || item;
+  const dash = item.match(/^(.*\S)\s+[—–-]\s+([^—–]+)$/);
+  if (dash && TRAINER_NOTE.test(dash[2])) return dash[1].trim();
+  return item;
+}
+
+/** At most `max` characters, cut at a word, with an ellipsis when cut. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trim()}…`;
 }
 
 /** At most `max` characters, cut after the last full sentence that fits. */

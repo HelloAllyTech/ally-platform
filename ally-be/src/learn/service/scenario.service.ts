@@ -4213,9 +4213,13 @@ export class ScenarioService {
         catalog,
         dto.languageId,
       );
-      const line = await this.openaiTranslationsService
-        .translateText(approvedOpening, language.code)
-        .catch(() => approvedOpening);
+      // The plan is written in English (the interview's language): an English tab keeps the
+      // approved words exactly, rather than a translation that rewords them.
+      const line = /^en\b/i.test(language.code)
+        ? approvedOpening
+        : await this.openaiTranslationsService
+            .translateText(approvedOpening, language.code)
+            .catch(() => approvedOpening);
       return { field, value: approvedOpeningLine(line || approvedOpening) };
     }
 

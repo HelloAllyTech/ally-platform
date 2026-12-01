@@ -7611,6 +7611,17 @@ describe('ScenarioService', () => {
       expect(opening.value).toBe('पता नहीं मैंने क्यों फ़ोन किया।');
       expect(autofillService.generateContentFromPrompt).not.toHaveBeenCalled();
 
+      openaiTranslationsService.translateText.mockClear();
+      const english = await service.generateAgentBuilderField({
+        field: AgentBuilderField.OPENING_STATEMENTS,
+        actorDescription: brief,
+        languageId: '1',
+        approvedPlan,
+      });
+      // English keeps the approved words: no translation to reword them.
+      expect(english.value).toBe("I don't know why I called.");
+      expect(openaiTranslationsService.translateText).not.toHaveBeenCalled();
+
       autofillService.generateContentFromPrompt.mockResolvedValueOnce(
         '{"name":"Priya","age":29,"gender":"male","profession":"Teacher"}',
       );
