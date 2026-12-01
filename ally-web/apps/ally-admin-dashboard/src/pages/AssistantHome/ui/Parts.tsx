@@ -2,17 +2,20 @@ import React from "react";
 
 import { STRUCTURE } from "../copy/structure";
 
-/** The two parts of Build or Knowledge: a tab each, arrow keys move between them. */
+/** The parts of Build, Knowledge or Channels: a tab each, arrow keys move between them. */
 export function Parts<T extends string>({
   parts,
   value,
   onChange,
   testId,
+  labels,
 }: {
   parts: readonly T[];
   value: T;
   onChange: (part: T) => void;
   testId?: string;
+  /** Labels for parts not in STRUCTURE.parts (WA-B's Channels parts). */
+  labels?: Partial<Record<T, string>>;
 }) {
   return (
     <div
@@ -40,7 +43,7 @@ export function Parts<T extends string>({
             onChange(parts[(next + parts.length) % parts.length]);
           }}
         >
-          {STRUCTURE.parts[part as keyof typeof STRUCTURE.parts] ?? part}
+          {labels?.[part] ?? STRUCTURE.parts[part as keyof typeof STRUCTURE.parts] ?? part}
         </button>
       ))}
     </div>

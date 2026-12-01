@@ -1,4 +1,5 @@
 import { INDIA_GENERAL_CRISIS_TEXT } from '../../../bot-draft/safety-pack/safety-packs';
+import { OutboundActionsService } from '../../outbound/uses/outbound-actions.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -120,6 +121,9 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     nameNotice: jest.Mock;
   };
   let contact: Partial<WaContact>;
+  /** WA-B: a reminder's taps and a typed "cancel" (no booking to come unless a test says so). */
+  let outboundActions: { typedCancel: jest.Mock; tap: jest.Mock };
+  let contactUpdate: jest.Mock;
   let savedMessages: Record<string, unknown>[];
   /** Keys the rate limiter has already notified (the blocked notice's once per 24 hours). */
   let notified: Set<string>;
@@ -152,6 +156,11 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       tenantId: null,
     };
 
+    outboundActions = {
+      typedCancel: jest.fn().mockResolvedValue(null),
+      tap: jest.fn().mockResolvedValue({ kind: 'words' }),
+    };
+    contactUpdate = jest.fn().mockResolvedValue(undefined);
     provider = {
       sendText: jest.fn().mockResolvedValue({ providerMessageId: 'wamid.out' }),
       showTypingIndicator: jest.fn().mockResolvedValue(undefined),
@@ -258,7 +267,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
           provide: getRepositoryToken(WaContact),
           useValue: {
             findOne: async () => contact,
-            update: jest.fn().mockResolvedValue(undefined),
+            update: contactUpdate,
             create: (row: Record<string, unknown>) => row,
             save: async (row: Record<string, unknown>) => row,
           },
@@ -322,6 +331,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
         },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: ChatPrivacyService, useValue: privacy },
+        { provide: OutboundActionsService, useValue: outboundActions },
       ],
     }).compile();
 
@@ -450,6 +460,119 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     expect(identityService.identify).not.toHaveBeenCalled();
     expect(aiService.runAgent).not.toHaveBeenCalled();
     expect(sentBody()).toContain('You will not receive any more messages');
+  });
+
+  // WA-B §2: STOP in the languages the assistant reads, as the whole message.
+  it.each(['STOP', 'band karo', 'Band karo!', 'मैसेज बंद करो', 'mat bhejo'])(
+    'opts out on "%s"',
+    async (text) => {
+      await service.handle(inbound(text));
+
+      expect(aiService.runAgent).not.toHaveBeenCalled();
+      expect(sentBody()).toContain('You will not receive any more messages');
+    },
+  );
+
+  it('a reminder’s Cancel button is a tap, never STOP (WA-B §4)', async () => {
+    await service.handle({
+      ...inbound('Cancel'),
+      actionId: 'outbound:Q2FuY2VsVGFwMDAx',
+    });
+
+    expect(sentBody() ?? '').not.toContain(
+      'You will not receive any more messages',
+    );
+  });
+
+  const optedOut = () =>
+    contactUpdate.mock.calls.some(
+      ([, change]) => change?.consentStatus === WaConsentStatus.OPTED_OUT,
+    );
+
+  // Removed on review: they read as distress ("stop it"), not "stop messaging me".
+  it.each(['rok do', 'रोको', 'रोकें'])(
+    'does not opt out on "%s"',
+    async (text) => {
+      await service.handle(inbound(text));
+
+      expect(optedOut()).toBe(false);
+      expect(sentBody() ?? '').not.toContain(
+        'You will not receive any more messages',
+      );
+    },
+  );
+
+  it.each(['Cancel', 'radd karo', 'रद्द करें'])(
+    'a typed "%s" with a booking to come cancels it through BT1’s card, not STOP (WA-B)',
+    async (text) => {
+      outboundActions.typedCancel.mockResolvedValue('cancel-token.sig');
+
+      await service.handle(inbound(text));
+
+      expect(outboundActions.typedCancel).toHaveBeenCalledWith(
+        expect.objectContaining({ chatbotId: PLATFORM_BOT.id }),
+      );
+      expect(optedOut()).toBe(false);
+      expect(sentBody() ?? '').not.toContain(
+        'You will not receive any more messages',
+      );
+    },
+  );
+
+  it.each(['cancel', 'radd karein', 'रद्द करो'])(
+    'a typed "%s" with no booking to come opts out, like STOP (WA-B)',
+    async (text) => {
+      await service.handle(inbound(text));
+
+      expect(outboundActions.typedCancel).toHaveBeenCalled();
+      expect(optedOut()).toBe(true);
+      expect(sentBody()).toContain('You will not receive any more messages');
+    },
+  );
+
+  it('a typed "cancel" from an opted-out number is not looked up', async () => {
+    contact.consentStatus = WaConsentStatus.OPTED_OUT;
+
+    await service.handle(inbound('cancel'));
+
+    expect(outboundActions.typedCancel).not.toHaveBeenCalled();
+  });
+
+  it('the crisis check comes before STOP: a crisis message that is a STOP phrase gets the crisis reply, and still opts out', async () => {
+    templateService.match.mockImplementation(async (text: string) =>
+      text.toLowerCase().includes('band karo')
+        ? {
+            bypassRag: true,
+            template: {
+              id: 'tpl-crisis',
+              kind: WaTemplateKind.CRISIS,
+              responseText: 'Please contact a crisis line now.',
+            },
+          }
+        : null,
+    );
+
+    // A first message: the reply that goes out would otherwise mark them as having agreed.
+    contact.consentStatus = WaConsentStatus.PENDING;
+
+    await service.handle(inbound('band karo'));
+
+    expect(sentBody()).toContain(INDIA_GENERAL_CRISIS_TEXT);
+    expect(handledBy()).toBe(WaHandledBy.CRISIS);
+    expect(optedOut()).toBe(true);
+    expect(
+      contactUpdate.mock.calls.some(
+        ([, change]) => change?.consentStatus === WaConsentStatus.GRANTED,
+      ),
+    ).toBe(false);
+  });
+
+  it('does not opt out on a sentence that only contains a STOP phrase', async () => {
+    await service.handle(inbound('dukaan band karo kab hoti hai?'));
+
+    expect(sentBody() ?? '').not.toContain(
+      'You will not receive any more messages',
+    );
   });
 
   it('answers the platform number per organisation, as before chatbots', async () => {

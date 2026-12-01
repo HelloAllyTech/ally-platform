@@ -17,11 +17,14 @@ export type SectionId = (typeof SECTION_IDS)[number];
 export const PARTS = {
   build: ["personality", "checkup"],
   knowledge: ["knows", "lists"],
+  // WA-B: Channels' WhatsApp templates and contacts, beside where people find the assistant.
+  channels: ["reach", "templates", "contacts"],
 } as const;
 
 export type BuildPart = (typeof PARTS.build)[number];
 export type KnowledgePart = (typeof PARTS.knowledge)[number];
-export type PartId = BuildPart | KnowledgePart;
+export type ChannelsPart = (typeof PARTS.channels)[number];
+export type PartId = BuildPart | KnowledgePart | ChannelsPart;
 
 interface Target {
   section: SectionId;

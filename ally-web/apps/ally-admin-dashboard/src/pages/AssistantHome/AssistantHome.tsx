@@ -132,7 +132,11 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       ? ((fromUrl.part === "checkup" ? "checkup" : "personality") as PartId)
       : section === "knowledge"
         ? ((fromUrl.part === "lists" ? "lists" : "knows") as PartId)
-        : null;
+        : section === "channels"
+          ? ((fromUrl.part === "templates" || fromUrl.part === "contacts"
+              ? fromUrl.part
+              : "reach") as PartId)
+          : null;
   const [panel, setPanel] = useState<Panel>(fromUrl.tryIt && !readOnly ? "try" : null);
   const [tryQuestion, setTryQuestion] = useState<string | undefined>();
   const [copilotRequest, setCopilotRequest] = useState<AssistantCopilotRequest | null>(null);
@@ -339,7 +343,13 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           />
         );
       case "channels":
-        return <ChannelsSection {...props} />;
+        return (
+          <ChannelsSection
+            {...props}
+            part={part === "templates" || part === "contacts" ? part : "reach"}
+            onPart={next => go("channels", next)}
+          />
+        );
       case "settings":
         return <SettingsSection {...props} />;
       case "conversations":

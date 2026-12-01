@@ -28,6 +28,8 @@ export const SWITCHES = {
   unpublishBackfill: 'ASSISTANT_UNPUBLISH_BACKFILL_ENABLED',
   /** Stage 9: serve safety packs from their current release. Off: the code packs, as before. */
   packReleases: 'ASSISTANT_PACK_RELEASES_ENABLED',
+  /** WA-B: business-initiated WhatsApp sends (reminders, confirmations, follow-ups). Off: they wait queued. */
+  outbound: 'ASSISTANT_OUTBOUND_ENABLED',
 } as const;
 
 export function switchOn(

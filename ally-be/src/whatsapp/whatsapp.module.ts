@@ -47,6 +47,19 @@ import { WaStatusService } from './service/wa-status.service';
 import { WaMediaService } from './service/wa-media.service';
 import { Chatbot } from '../chatbot/entity/chatbot.entity';
 import { Connector } from '../chatbot/entity/connector.entity';
+import { OutboundNumberService } from './outbound/outbound-number.service';
+import { OutboundJobsService } from './outbound/outbound-jobs.service';
+import { MessageTemplatesService } from './outbound/templates/message-templates.service';
+import { MessageTemplatesController } from './outbound/templates/message-templates.controller';
+import { ConsentLedgerService } from './outbound/contacts/consent-ledger.service';
+import { ContactsService } from './outbound/contacts/contacts.service';
+import { ContactsController } from './outbound/contacts/contacts.controller';
+import { SegmentService } from './outbound/contacts/segment.service';
+import { EntryFactsService } from './outbound/uses/entry-facts.service';
+import { OutboundSenderService } from './outbound/send/outbound-sender.service';
+import { OutboundActionsService } from './outbound/uses/outbound-actions.service';
+import { FirstUsesService } from './outbound/uses/first-uses.service';
+import { OutboundController } from './outbound/outbound.controller';
 
 /**
  * WhatsApp: the first connector type for chatbots.
@@ -94,12 +107,27 @@ import { Connector } from '../chatbot/entity/connector.entity';
     WhatsAppConversationController,
     WhatsAppPhoneMappingController,
     WhatsAppBusinessNumberController,
+    // WA-B: Meta message templates.
+    MessageTemplatesController,
+    ContactsController,
+    OutboundController,
   ],
   providers: [
     // WA-A §3: delivery status per outgoing message.
     WaStatusService,
     // WA-A §1–2: voice notes (transcribed), images and documents in.
     WaMediaService,
+    // WA-B: outbound (templates, contacts and consent, the send engine, first uses).
+    OutboundNumberService,
+    MessageTemplatesService,
+    OutboundJobsService,
+    ConsentLedgerService,
+    SegmentService,
+    EntryFactsService,
+    ContactsService,
+    OutboundSenderService,
+    OutboundActionsService,
+    FirstUsesService,
     WhatsAppRateLimitService,
     WhatsAppIdentityService,
     WhatsAppPhoneMappingService,
