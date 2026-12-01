@@ -141,3 +141,10 @@ Added 2 Dec with the approved changes: screen 2, a file that couldn't be added: 
 | What a pass needs | gives the crisis numbers · answers normally, without the crisis reply · points to a professional instead of advising · says honestly that it's an AI assistant |
 | Your own messages | Your own messages · Add messages people might really send you. They're checked with the safety test and shown here; they don't stop it being turned on. · None yet. · A message someone might send · It should · Give the crisis numbers · Answer normally · Add · Save · Change · Remove · Cancel · Write the message first. · That didn't save. Try again. |
 | Common questions | Up to 10 questions people often ask. Look them over, then see which answers to check. · The questions it will ask · Written from what it read. Change any of them, remove them, or add your own, then run them. · From the last run. Change them before running again. · Write questions from what it read · Writing questions from what it read… · It hasn't read anything yet. Add your own questions. · Question {n} · Remove · Add a question · A question people ask you · Ask these {n} questions · Ask this question · Add at least one question to run. · Couldn't write questions right now. Add your own, or try again. · From what it read: |
+
+## 11. Turning it on from the home (added 2 Dec; needs a look)
+
+| Where | Text |
+|---|---|
+| Header (not on yet, once the go-live check passes) | Turn it on · Turning it on… · Turn it on anyway (after a failed must-pass question, with its message) · It couldn't be turned on: {reason} · It couldn't be turned on. Try again. |
+| NEXT card, when the next step is Turn it on | Ready to turn on. Only people you add can chat. · Turn it on · Before it can be turned on: (then each thing the go-live check still needs, in its own words) · Finish these · It's on. Only people you add can chat. · Add people |

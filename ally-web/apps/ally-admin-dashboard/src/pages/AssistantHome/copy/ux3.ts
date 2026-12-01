@@ -71,6 +71,23 @@ export const UX3_COPY = {
 
   /** U14: the Home card names the same problem as the checklist. */
   problem: "Needs a look: {problem}",
+
+  /**
+   * 2 Dec (Shehbaz: "Turn it on is hidden inside Fine-tune"): turning on from the home's header
+   * and its NEXT card, through the same go-live check. // COPY: needs approval
+   */
+  turnOn: {
+    button: "Turn it on",
+    turning: "Turning it on…",
+    ready: "Ready to turn on. Only people you add can chat.",
+    needs: "Before it can be turned on:",
+    fix: "Finish these",
+    on: "It's on. Only people you add can chat.",
+    addPeople: "Add people",
+    failed: "It couldn't be turned on: {reason}",
+    failedPlain: "It couldn't be turned on. Try again.",
+    anyway: "Turn it on anyway",
+  },
 } as const;
 
 /** U18: the line people get while it's paused: the owner's own words, or Ally's default. */

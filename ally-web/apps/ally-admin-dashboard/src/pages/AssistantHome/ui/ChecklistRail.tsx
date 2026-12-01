@@ -356,13 +356,20 @@ export const ChecklistRail: React.FC<{
 export const NextStepCard: React.FC<{
   checklist: AssistantChecklist;
   onOpen: (id: ChecklistItemId) => void;
-}> = ({ checklist, onOpen }) => {
+  /** 2 Dec: when the next step is turning it on (never on before), it's done here, in place. */
+  turnOn?: React.ReactNode;
+}> = ({ checklist, onOpen, turnOn }) => {
   const next = checklist.next;
   if (!next) return null;
   const item = checklist.items.find(i => i.id === next);
   const line = item ? itemLine(item) : null;
   return (
-    <section className="ally-check-next" data-testid="next-step" data-state={item?.state}>
+    <section
+      className="ally-check-next"
+      data-testid="next-step"
+      data-state={item?.state}
+      data-block="next-step"
+    >
       <p className="ally-check-next__eyebrow">{C.nextCard.eyebrow}</p>
       <h2 className="ally-check-next__title">{C.items[next]}</h2>
       {line && <p className="ally-check-next__line">{line}</p>}
@@ -371,9 +378,13 @@ export const NextStepCard: React.FC<{
           ? C.nextCard.whyPaused
           : C.nextCard.why[next]}
       </p>
-      <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => onOpen(next)}>
-        {C.nextCard.action[next]}
-      </Button>
+      {next === "turn_on" && item?.state === "todo" && turnOn ? (
+        turnOn
+      ) : (
+        <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => onOpen(next)}>
+          {C.nextCard.action[next]}
+        </Button>
+      )}
     </section>
   );
 };

@@ -306,3 +306,18 @@ your own" and "review, then run":
   what it read: …".
 - Tests: `stage4-apply-check.spec.ts` (+3), `bot-draft-likely.service.spec.ts` (+1),
   `TestIt.test.tsx` (6). The new texts are in `TEXTS-UX3.md` §10 and need a look.
+
+**"Turn it on" was hidden inside Fine-tune** (Shehbaz, 2 Dec, screenshot: the button sat below the
+safety test in Edit → Fine-tune, easy to miss). Now:
+- **Header:** a "Turn it on" button next to Try it, shown only while it isn't on (not paused) and
+  only once the go-live check passes.
+- **NEXT card:** when the next step is Turn it on, the card does it in place: "Ready to turn on.
+  Only people you add can chat." and the button; or "Before it can be turned on:" with what the
+  check still needs and "Finish these" (opens Before you turn it on); then "It's on…" and Add
+  people. The checklist's Turn it on item opens this card when it's next.
+- Both use `useTurnOn` (`AssistantHome/ui/TurnOnNow.tsx`): the same publish as Fine-tune (invite
+  only, organisation-only stays that), the same gate, and the same must-pass question ("Turn it
+  on anyway"). Nothing the gate refuses is allowed. Fine-tune's own button stays.
+- Tests: `turnOnNow.test.tsx` (5). Not tried on a real assistant: Umeed was already on, and the
+  local safety test can't pass without the AI service's OpenAI key, so no other assistant here is
+  ready; I didn't turn on any of Shehbaz's assistants to try it.

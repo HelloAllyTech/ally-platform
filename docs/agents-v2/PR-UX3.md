@@ -65,6 +65,10 @@ stop, minutes to a working answer and to on, and the ease average.
   - Common questions: written first, then reviewed (change, remove, add), then "Ask these {n}
     questions". Each result shows its reply and the facts it came from.
   - New texts: `TEXTS-UX3.md` §10.
+- **Turning on from the home:** "Turn it on" was easy to miss at the bottom of Fine-tune. The
+  header now has "Turn it on" once the go-live check passes, and the NEXT card turns it on in
+  place (or lists what's still needed, with "Finish these"). Same gate and publish as Fine-tune.
+  Texts: `TEXTS-UX3.md` §11.
 
 ### Safety
 - No crisis reply, safety rule or crisis number changed.
@@ -89,6 +93,6 @@ stop, minutes to a working answer and to on, and the ease average.
   every run on 1 Dec). Screen 7's Who can chat is covered by component tests.
 - **Not yet run:** the three people unaided (Meera, Arjun, Sunita). That needs people.
 
-Manual: proposal 7e837d25-eabb-4089-98ff-8784b46ecc02 (also 60a574b3-e53d-4632-950f-ca9d7f07c277, b78b7274-b0f1-4b8b-a971-d00626eca9cc, c647a636-d22b-41e2-b512-044cdffa2f74, 3f279351-feb8-4838-973b-193c7b3c5779)
+Manual: proposal 7e837d25-eabb-4089-98ff-8784b46ecc02 (also 60a574b3-e53d-4632-950f-ca9d7f07c277, b78b7274-b0f1-4b8b-a971-d00626eca9cc, c647a636-d22b-41e2-b512-044cdffa2f74, 3f279351-feb8-4838-973b-193c7b3c5779, 07baf094-ab98-4716-8f9b-06489e9e795b)
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -257,3 +257,20 @@
 .ally-block--found:focus {
   outline: 2px solid var(--ally-accent);
 }
+
+/* 2 Dec: turning it on from the NEXT card and the header. */
+.ally-turn-on__line {
+  margin: 0 0 8px;
+  color: var(--ally-ink);
+}
+.ally-check-next__needs {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--ally-ink);
+}
+.ally-home__turn-on {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

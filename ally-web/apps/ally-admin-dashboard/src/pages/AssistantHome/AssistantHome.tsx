@@ -48,6 +48,7 @@ import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetOf } from "./ui/Ch
 import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
+import { TurnOnButton, TurnOnNow } from "./ui/TurnOnNow";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
 
 import "./home.css";
@@ -270,6 +271,16 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     setPanel("try");
   };
   const openItem = (id: keyof typeof CHECKLIST_TARGET) => {
+    // 2 Dec: "Turn it on", when it's next, is done on the Home card, not deep in Fine-tune.
+    if (
+      id === "turn_on" &&
+      checklist?.next === "turn_on" &&
+      checklist.items.find(i => i.id === "turn_on")?.state === "todo" &&
+      canEdit
+    ) {
+      go("overview", undefined, "next-step");
+      return;
+    }
     const target = targetOf(
       id,
       checklist?.items.find(i => i.id === id),
@@ -487,6 +498,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                           {HOME.openPage}
                         </a>
                       )}
+                      {/* 2 Dec: turning on in view, once the go-live check passes. */}
+                      {canEdit && bot.status !== "live" && bot.status !== "paused" && (
+                        <TurnOnButton botId={bot.id} />
+                      )}
                       <Button
                         variant={ButtonVariant.PRIMARY}
                         type="button"
@@ -615,7 +630,20 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
                   {section === "overview" && checklist && canEdit && (
-                    <NextStepCard checklist={checklist} onOpen={openItem} />
+                    <NextStepCard
+                      checklist={checklist}
+                      onOpen={openItem}
+                      turnOn={
+                        <TurnOnNow
+                          botId={bot.id}
+                          onFix={() => {
+                            const t = CHECKLIST_TARGET.turn_on;
+                            if (t !== "try") go(t.section, t.part, t.block);
+                          }}
+                          onAddPeople={() => openItem("who")}
+                        />
+                      }
+                    />
                   )}
                   {render(section)}
                 </main>
