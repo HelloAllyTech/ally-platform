@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Attachment } from "@carbon/icons-react";
+
 import { useApplyBotDraftChangeMutation, useProposeBotDraftChangeMutation } from "@api";
 import type { DraftChangeProposal, ProposedChange } from "@api";
 import { Button, Chip } from "@components/v2";
@@ -508,7 +510,7 @@ export const Copilot: React.FC<{
       )}
 
       <form
-        className="ally-dt__form"
+        className="ally-build__composer"
         onSubmit={event => {
           event.preventDefault();
           void send(text);
@@ -529,11 +531,13 @@ export const Copilot: React.FC<{
         />
         <Button
           variant="ghost"
+          className="ally-build__attach"
           aria-label={C.attach}
+          title={C.attach}
           disabled={off || busy}
           onClick={() => fileRef.current?.click()}
         >
-          📎
+          <Attachment size={20} aria-hidden="true" />
         </Button>
         <input
           className="ally-input"

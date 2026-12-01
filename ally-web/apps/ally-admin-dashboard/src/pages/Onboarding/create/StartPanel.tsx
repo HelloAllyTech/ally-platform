@@ -1,29 +1,50 @@
 import React, { useRef, useState } from "react";
 
+import {
+  ArrowLeft,
+  ArrowRight,
+  Chat,
+  DocumentMultiple_01,
+  Earth,
+  Template,
+} from "@carbon/icons-react";
+
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { BotTemplateCard } from "@api";
 import { Button, PrimaryButton } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { BUILD_COPY } from "./copy";
+import { useReportStage } from "./CreateProgress";
 import { TemplateCatalog } from "./TemplateCatalog";
 import { SOURCE_ACCEPT, filesOk } from "./useSources";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
 import { TemplateSetup } from "../../Templates/TemplateSetup";
 import { fill } from "../copy";
 
+import type { CarbonIconType } from "@carbon/icons-react";
+
 const S = BUILD_COPY.start;
 
-type View = "choose" | "template" | "library" | "scratch" | "website" | "documents";
+type View = "choose" | "template" | "library" | "website" | "documents";
+
+/** Back to the choices: the same arrow and place on every sub-view. */
+const Back: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <Button variant="ghost" className="ally-create__back" onClick={onClick}>
+    <ArrowLeft size={16} aria-hidden="true" />
+    {S.back}
+  </Button>
+);
 
 /**
- * The left panel of a new, blank chatbot: Pick a template, or Start from scratch with a website,
+ * The left panel of a new, blank chatbot. One screen: start from an example (the quickest way,
+ * offered while the chatbot is blank), or build it from your own information with a website,
  * documents or an interview. The test chatbot is already on the right.
  */
 export const StartPanel: React.FC<{
   busy: boolean;
   problem: string | null;
-  /** $0: the scratch paths need AI, so they show the contact-Ally line; a template still works. */
+  /** $0: the own-information paths need AI, so they show the contact-Ally line; a template still works. */
   creditsOut: boolean;
   /** Hidden once the chatbot is no longer blank (409 `not_blank`). */
   templatesOffered: boolean;
@@ -64,10 +85,12 @@ export const StartPanel: React.FC<{
   const [address, setAddress] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [fileProblem, setFileProblem] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const useCases = useGetTemplateCatalogueQuery(undefined, {
     skip: view !== "template" || !onUseCase,
   });
+  useReportStage(view === "website" || view === "documents" ? "info" : "start");
 
   const error = (problem || fileProblem) && (
     <p className="ally-error" role="alert">
@@ -75,9 +98,19 @@ export const StartPanel: React.FC<{
     </p>
   );
 
+  const addFiles = (picked: File[]) => {
+    const next = [...files, ...picked];
+    if (!filesOk(next)) {
+      setFileProblem(S.fileLimits);
+      return;
+    }
+    setFileProblem(null);
+    setFiles(next);
+  };
+
   if (view === "template" && templatesOffered && onUseCase) {
     return (
-      <div className="ally-build__start" data-testid="start-use-cases">
+      <div className="ally-build__start ally-create" data-testid="start-use-cases">
         <TemplateSetup
           catalogue={useCases.data}
           loading={useCases.isLoading}
@@ -110,30 +143,34 @@ export const StartPanel: React.FC<{
   if (view === "website") {
     return (
       <form
-        className="ally-build__start"
+        className="ally-build__start ally-create"
         onSubmit={event => {
           event.preventDefault();
           if (address.trim() && !busy) onWebsite(address);
         }}
       >
-        <Button variant="ghost" onClick={() => setView("scratch")}>
-          {S.back}
-        </Button>
-        <label className="ally-field__label" htmlFor="build-start-address">
-          {S.addressLabel}
-        </label>
-        <input
-          id="build-start-address"
-          className="ally-input"
-          inputMode="url"
-          placeholder={S.addressPlaceholder}
-          value={address}
-          onChange={e => setAddress(e.target.value)}
-          autoFocus
-        />
-        <PrimaryButton type="submit" disabled={!address.trim() || busy}>
-          {S.read}
-        </PrimaryButton>
+        <Back onClick={() => setView("choose")} />
+        <h2 className="ally-create__title">{S.website}</h2>
+        <p className="ally-create__lede">{S.websiteLede}</p>
+        <div className="ally-readfirst__card ally-readfirst__card--primary">
+          <label className="ally-readfirst__label" htmlFor="build-start-address">
+            {S.addressLabel}
+          </label>
+          <div className="ally-readfirst__row">
+            <input
+              id="build-start-address"
+              className="ally-input"
+              inputMode="url"
+              placeholder={S.addressPlaceholder}
+              value={address}
+              onChange={e => setAddress(e.target.value)}
+              autoFocus
+            />
+            <PrimaryButton type="submit" disabled={!address.trim() || busy}>
+              {S.read}
+            </PrimaryButton>
+          </div>
+        </div>
         {error}
       </form>
     );
@@ -141,33 +178,47 @@ export const StartPanel: React.FC<{
 
   if (view === "documents") {
     return (
-      <div className="ally-build__start">
-        <Button variant="ghost" onClick={() => setView("scratch")}>
-          {S.back}
-        </Button>
-        <input
-          ref={fileRef}
-          type="file"
-          multiple
-          hidden
-          accept={SOURCE_ACCEPT}
-          data-testid="start-upload"
-          onChange={event => {
-            const next = [...files, ...Array.from(event.target.files ?? [])];
-            event.target.value = "";
-            if (!filesOk(next)) {
-              setFileProblem(S.fileLimits);
-              return;
-            }
-            setFileProblem(null);
-            setFiles(next);
+      <div className="ally-build__start ally-create">
+        <Back onClick={() => setView("choose")} />
+        <h2 className="ally-create__title">{S.documents}</h2>
+        <p className="ally-create__lede">{S.documentsLede}</p>
+        <div
+          className={`ally-readfirst__card ally-readfirst__drop ally-create__drop${dragging ? " is-over" : ""}`}
+          data-testid="start-drop"
+          onDragOver={event => {
+            event.preventDefault();
+            setDragging(true);
           }}
-        />
-        <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
-          {S.chooseFiles}
-        </Button>
+          onDragLeave={() => setDragging(false)}
+          onDrop={event => {
+            event.preventDefault();
+            setDragging(false);
+            const dropped = Array.from(event.dataTransfer.files ?? []);
+            if (dropped.length && !busy) addFiles(dropped);
+          }}
+        >
+          <DocumentMultiple_01 size={32} aria-hidden="true" className="ally-create__drop-icon" />
+          <p className="ally-readfirst__label">{S.dropHere}</p>
+          <p className="ally-small">{S.fileLimits}</p>
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            hidden
+            accept={SOURCE_ACCEPT}
+            data-testid="start-upload"
+            onChange={event => {
+              const picked = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              addFiles(picked);
+            }}
+          />
+          <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
+            {S.chooseFiles}
+          </Button>
+        </div>
         {files.length > 0 && (
-          <ul className="ally-build__list">
+          <ul className="ally-build__list ally-create__files">
             {files.map((file, index) => (
               <li key={`${file.name}-${index}`}>
                 <span>{file.name}</span>
@@ -183,75 +234,80 @@ export const StartPanel: React.FC<{
             ))}
           </ul>
         )}
-        <p className="ally-small">{S.fileLimits}</p>
-        <PrimaryButton disabled={!files.length || busy} onClick={() => onDocuments(files)}>
-          {S.upload}
-        </PrimaryButton>
+        <div className="ally-create__actions">
+          <PrimaryButton disabled={!files.length || busy} onClick={() => onDocuments(files)}>
+            {S.upload}
+          </PrimaryButton>
+        </div>
         {error}
       </div>
     );
   }
 
-  const scratch = view === "scratch";
-  const options = scratch
-    ? [
-        { id: "website", title: S.website, hint: S.websiteHint, go: () => setView("website") },
-        {
-          id: "documents",
-          title: S.documents,
-          hint: S.documentsHint,
-          go: () => setView("documents"),
-        },
-        { id: "interview", title: S.interview, hint: S.interviewHint, go: onInterview },
-      ]
-    : [
-        ...(templatesOffered
-          ? [
-              {
-                id: "template",
-                title: S.template,
-                hint: S.templateHint,
-                go: () => setView("template"),
-              },
-            ]
-          : []),
-        { id: "scratch", title: S.scratch, hint: S.scratchHint, go: () => setView("scratch") },
-      ];
+  const own: { id: string; title: string; hint: string; icon: CarbonIconType; go: () => void }[] = [
+    {
+      id: "website",
+      title: S.website,
+      hint: S.websiteHint,
+      icon: Earth,
+      go: () => setView("website"),
+    },
+    {
+      id: "documents",
+      title: S.documents,
+      hint: S.documentsHint,
+      icon: DocumentMultiple_01,
+      go: () => setView("documents"),
+    },
+    { id: "interview", title: S.interview, hint: S.interviewHint, icon: Chat, go: onInterview },
+  ];
 
   return (
-    <div className="ally-build__start" data-testid="start-panel">
-      {scratch && (
-        <Button variant="ghost" onClick={() => setView("choose")}>
-          {S.back}
-        </Button>
+    <div className="ally-build__start ally-create" data-testid="start-panel">
+      <h2 className="ally-create__title">{templatesOffered ? S.heading : S.scratch}</h2>
+      <p className="ally-create__lede">{templatesOffered ? S.lede : S.scratchHint}</p>
+      {templatesOffered && (
+        <button
+          type="button"
+          className="ally-create__hero ally-press"
+          data-testid="start-template"
+          disabled={busy}
+          onClick={() => setView("template")}
+        >
+          <span className="ally-create__hero-icon" aria-hidden="true">
+            <Template size={24} />
+          </span>
+          <span className="ally-create__hero-body">
+            <span className="ally-create__hero-title">
+              {S.template}
+              <span className="ally-create__badge">{S.quickest}</span>
+            </span>
+            <span className="ally-create__hint">{S.templateHint}</span>
+          </span>
+          <ArrowRight size={20} aria-hidden="true" className="ally-create__hero-arrow" />
+        </button>
       )}
-      {/* Right under the screen's title: it says where the test chatbot is, before the choices. */}
-      {!scratch && <p className="ally-small">{S.starterNote}</p>}
-      <h2 className="ally-heading">{scratch ? S.scratch : S.heading}</h2>
-      {scratch && creditsOut && <p className="ally-small">{BUILD_COPY.credits.body}</p>}
-      <ul
-        className="ally-methods"
-        data-testid="start-methods"
-        // The two ways to begin sit side by side; the ways to start from scratch stay a list. Narrow
-        // halves (the build area in tabs) drop back to one column on their own.
-        style={{
-          gridTemplateColumns: scratch ? "1fr" : "repeat(auto-fit, minmax(220px, 1fr))",
-        }}
-      >
-        {options.map(o => (
-          <li key={o.id}>
-            <button
-              type="button"
-              className="ally-method ally-press"
-              data-testid={`start-${o.id}`}
-              disabled={busy || (scratch && creditsOut)}
-              onClick={o.go}
-            >
-              <span className="ally-method__title">{o.title}</span>
-              <span className="ally-method__hint">{o.hint}</span>
-            </button>
-          </li>
-        ))}
+      {templatesOffered && <h3 className="ally-create__or">{S.orOwn}</h3>}
+      {creditsOut && <p className="ally-small">{BUILD_COPY.credits.body}</p>}
+      <ul className="ally-create__ways" data-testid="start-methods">
+        {own.map(o => {
+          const Icon = o.icon;
+          return (
+            <li key={o.id}>
+              <button
+                type="button"
+                className="ally-create__way ally-press"
+                data-testid={`start-${o.id}`}
+                disabled={busy || creditsOut}
+                onClick={o.go}
+              >
+                <Icon size={24} aria-hidden="true" className="ally-create__way-icon" />
+                <span className="ally-create__way-title">{o.title}</span>
+                <span className="ally-create__hint">{o.hint}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
       {error}
     </div>

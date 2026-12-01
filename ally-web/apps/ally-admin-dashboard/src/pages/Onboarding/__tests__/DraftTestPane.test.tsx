@@ -74,6 +74,26 @@ describe("DraftTestPane", () => {
     expect(screen.getByText(T.placeholder)).toBeTruthy();
   });
 
+  it("says what the pane is for while the assistant has no greeting or questions yet", async () => {
+    h.run.mockResolvedValue(reply("Hello."));
+    const blank = view({ draft: { assistantName: "", introduction: "", suggestedQuestions: [] } });
+    render(<DraftTestPane draftId="d1" view={blank} />);
+    expect(screen.getByTestId("draft-test-empty").textContent).toContain(
+      BUILD_COPY.testEmpty.title,
+    );
+    // The box is still there to ask in; once something is asked, the hint makes way.
+    await ask("Hi");
+    expect(screen.queryByTestId("draft-test-empty")).toBeNull();
+  });
+
+  it("shows no empty-state hint once there is a greeting, or while the AI is off", () => {
+    const { rerender } = render(<DraftTestPane draftId="d1" view={view()} />);
+    expect(screen.queryByTestId("draft-test-empty")).toBeNull();
+    const blank = view({ draft: { assistantName: "", introduction: "", suggestedQuestions: [] } });
+    rerender(<DraftTestPane draftId="d1" view={blank} aiOff={BUILD_COPY.credits.body} />);
+    expect(screen.queryByTestId("draft-test-empty")).toBeNull();
+  });
+
   it("offers the suggested questions until something is asked", async () => {
     h.run.mockResolvedValue(reply("Ten dollars."));
     render(<DraftTestPane draftId="d1" view={view()} />);

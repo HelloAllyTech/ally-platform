@@ -11,14 +11,20 @@ export const BUILD_COPY = {
   tooManyBlanks: "You have three new assistants that are still empty. Finish or remove one first.",
   start: {
     heading: "How would you like to start?",
+    lede: "Pick one to begin. You can add more and change anything later.",
     template: "Start from an example",
     templateHint: "A ready assistant for a common use, with its knowledge included.",
+    quickest: "Quickest",
     scratch: "Start with my own information",
     scratchHint: "Build it from your website, your documents or a short interview.",
+    orOwn: "Or build it from your own information",
     website: "From your website",
     websiteHint: "We read your pages and learn from them.",
+    websiteLede: "We read your pages and learn from them. You can check what it learned next.",
     documents: "From your documents",
     documentsHint: "PDF or Word files, up to 10 at a time.",
+    documentsLede: "A leaflet, a handbook or a list of services. We read them and learn from them.",
+    dropHere: "Drop files here, or choose them",
     interview: "Answer a few questions",
     interviewHint: "Ally asks, you answer.",
     back: "Back",
@@ -29,8 +35,22 @@ export const BUILD_COPY = {
     upload: "Add these files",
     removeFile: "Remove {name}",
     fileLimits: "PDF or Word files, up to 10 at a time, 20 MB each.",
-    starterNote:
-      "Your assistant is on the right. Ask it something: it will answer once it knows a little.",
+  },
+  /** The four steps across the top of the Create screen. */
+  progress: {
+    label: "Your progress",
+    steps: {
+      start: "Choose a start",
+      info: "Add your information",
+      yours: "Make it yours",
+      try: "Try it and turn it on",
+    },
+    states: { done: "Done", skipped: "Skipped" },
+  },
+  /** The test chatbot before it has a greeting or suggested questions. */
+  testEmpty: {
+    title: "Try your assistant here",
+    body: "Ask it anything, the way a real person would. It answers better as you add your information.",
   },
   modes: {
     label: "How to set it up",
@@ -377,7 +397,6 @@ export const isPausedMessage = (message: string | null | undefined): boolean =>
  */
 export const READ_FIRST_COPY = {
   read: {
-    step: "Step 1 of 2",
     title: "What should it read about you?",
     lede: "Add your website or a document. We read it, fill in what we can, and only ask you what's missing.",
     websiteLabel: "Your website",
@@ -401,7 +420,6 @@ export const READ_FIRST_COPY = {
     back: "Back to the examples",
   },
   found: {
-    step: "Step 2 of 2",
     looking: "Looking for your answers in what we read…",
     titleSome: "We found {found} answers. {missing} still needed.",
     titleAll: "We found all {found} answers. Check them.",
