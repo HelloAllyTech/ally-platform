@@ -1,4 +1,7 @@
-import { RoleplayInterviewToolsService } from '../roleplay-interview-tools.service';
+import {
+  libraryIdentity,
+  RoleplayInterviewToolsService,
+} from '../roleplay-interview-tools.service';
 import { RoleplayInterviewStatus } from '../../type/roleplay-interview.type';
 import { COMPLETE_BRIEF, PLAN_INPUT } from './roleplay-interview-fixtures';
 
@@ -397,6 +400,14 @@ describe('RoleplayInterviewToolsService', () => {
       const question = outcome.events?.[0]?.data as any;
       expect(question.field).toBeUndefined();
       expect(question.options).toHaveLength(2);
+    });
+
+    it("reads a library character's age and gender from its summary", () => {
+      expect(libraryIdentity('34, female, ASHA worker, Mandya')).toEqual({
+        age: 34,
+        gender: 'female',
+      });
+      expect(libraryIdentity('Teacher in Pune')).toEqual({});
     });
 
     it('lists the roleplay types and lays one out for this brief (IDEA-0964)', async () => {

@@ -4,6 +4,7 @@ import {
   buildQuestion,
   composeGeneration,
   withCharacterChoices,
+  withFixedChoices,
   shapeBriefPatch,
   stillNeeded,
   validatePlan,
@@ -138,7 +139,7 @@ describe('roleplay interview brief', () => {
       expect(result.errors).toEqual(
         expect.arrayContaining([
           'states needs at least Rupture, a starting state and Ready to end',
-          "moments needs 2-6 entries for this roleplay's length",
+          "moments needs 2-3 entries for this roleplay's length",
           'openingLine is required',
         ]),
       );
@@ -448,5 +449,83 @@ describe('the language question', () => {
       'browse',
       'new',
     ]);
+  });
+});
+
+describe('round 2 of the plan (IDEA-0964, Ankita 2026-12-01)', () => {
+  it('records beginner / intermediate / advanced as the stored difficulty', () => {
+    expect(
+      shapeBriefPatch({ difficulty: 'beginner' }, {}).fields.difficulty,
+    ).toBe('EASY');
+    expect(
+      shapeBriefPatch({ difficulty: 'Advanced' }, {}).fields.difficulty,
+    ).toBe('HARD');
+  });
+
+  it("offers Ankita's options on the mode, difficulty and duration cards, keeping the recommendation", () => {
+    const difficulty = withFixedChoices(
+      buildQuestion({
+        prompt: 'How hard?',
+        kind: 'singleSelect',
+        field: 'difficulty',
+        options: [
+          { id: 'a', label: 'Easy', value: 'EASY' },
+          { id: 'b', label: 'Hard', value: 'HARD', recommended: true },
+        ],
+      }),
+    );
+    expect(
+      difficulty.options!.map((o) => [o.label, o.value, !!o.recommended]),
+    ).toEqual([
+      ['Beginner', 'EASY', false],
+      ['Intermediate', 'MEDIUM', false],
+      ['Advanced', 'HARD', true],
+    ]);
+    const length = withFixedChoices(
+      buildQuestion({
+        prompt: 'How long?',
+        kind: 'singleSelect',
+        field: 'lengthMinutes',
+        options: [
+          { id: 'a', label: '8 minutes', value: '8', recommended: true },
+          { id: 'b', label: '20 minutes', value: '20' },
+        ],
+      }),
+    );
+    expect(length.options!.map((o) => [o.label, !!o.recommended])).toEqual([
+      ['Brief (2-5 min)', false],
+      ['Short (5-10 min)', true],
+      ['Medium (10-15 min)', false],
+      ['Extended (15-25 min)', false],
+    ]);
+    const mode = withFixedChoices(
+      buildQuestion({
+        prompt: 'Which mode?',
+        kind: 'singleSelect',
+        field: 'mode',
+        options: [
+          { id: 'a', label: 'Practice', value: 'practice', recommended: true },
+          { id: 'b', label: 'Learning', value: 'learning' },
+        ],
+      }),
+    );
+    expect(mode.options!.map((o) => o.value)).toEqual([
+      'learning',
+      'practice',
+      'performance',
+    ]);
+  });
+
+  it('asks every plan for a scenario and puts it in the brief the build reads', () => {
+    const { scenario, ...rest } = PLAN_INPUT as any;
+    void scenario;
+    const missing = validatePlan(rest, COMPLETE_BRIEF, 1);
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.errors).toContain('scenario is required');
+    const result = validatePlan(PLAN_INPUT, COMPLETE_BRIEF, 1);
+    if (!result.ok) throw new Error(result.errors.join('; '));
+    expect(
+      composeGeneration(COMPLETE_BRIEF, result.plan).actorDescription,
+    ).toContain('Scenario: A late-night call to a student helpline.');
   });
 });

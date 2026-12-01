@@ -13,6 +13,7 @@ vi.mock("@store", () => ({
 const plan: RoleplayInterviewPlan = {
   version: 1,
   title: "Riya: a quiet hint",
+  scenario: "A late-night call to a student helpline.",
   characterSheet: { name: "Riya", summary: "20", hides: "x", opensUpWhen: "y", speaks: "z" },
   roleplayType: { id: "risk_disclosure", name: "Risk disclosure", reason: "asks about suicide" },
   learningMoments: [
@@ -37,6 +38,9 @@ describe("the plan's state ladder (IDEA-0964)", () => {
   it("shows the type, every state with its range and where it starts, and each moment", () => {
     render(<RoleplayPlanCard plan={plan} onApprove={vi.fn()} approving={false} approved={false} />);
     expect(screen.getByTestId("plan-type").textContent).toContain("Roleplay type: Risk disclosure");
+    expect(screen.getByTestId("plan-scenario").textContent).toBe(
+      "A late-night call to a student helpline.",
+    );
     const states = screen.getByTestId("plan-states").textContent ?? "";
     expect(states).toContain("Rupture (-60 to 0)");
     expect(states).toContain("Hinting (0 to 60)");

@@ -16670,6 +16670,15 @@ export const en = {
       client: "Client",
       setting: "Setting",
       languages: "Languages",
+      duration: "Duration",
+      durationValue: (minutes: number) =>
+        minutes <= 5
+          ? "Brief (2-5 min)"
+          : minutes <= 10
+            ? "Short (5-10 min)"
+            : minutes <= 15
+              ? "Medium (10-15 min)"
+              : "Extended (15-25 min)",
       notes: "Notes",
       libraryCharacter: (name: string) => `${name} (Character Library)`,
     },
@@ -16700,9 +16709,9 @@ export const en = {
     },
   },
   roleplayAgentDifficulty: {
-    EASY: "Easy: cooperative client, one concern",
-    MEDIUM: "Medium: ambivalent client, one concern",
-    HARD: "Hard: distressed client, several concerns",
+    EASY: "Beginner: clear openings, mild temptations",
+    MEDIUM: "Intermediate: subtler openings, stronger temptations",
+    HARD: "Advanced: ambiguous openings, strong temptations",
   } as Record<string, string>,
 
   // Agent Builder wizard: the frame around the questions.

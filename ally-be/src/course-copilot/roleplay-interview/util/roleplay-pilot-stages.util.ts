@@ -46,13 +46,10 @@ export const ROLEPLAY_PILOT_STAGES: readonly RoleplayPilotStage[] = [
   },
   {
     id: 'skill',
-    title: 'Competency and mode',
+    title: 'Competency',
     goal:
-      'The competency it practises, picked from the library (list_competencies), and the mode: ' +
-      'learning (guided, supports on), practice (realistic, some support) or performance ' +
-      '(assessed, no support). When the trainer\'s words already name the mode ("practice", ' +
-      '"assessment"/"assessed"/"test" = performance, "guided"/"teach" = learning), record it ' +
-      'with update_brief instead of asking.',
+      'The competency it practises, picked from the library (list_competencies): the closest ' +
+      'match, one the trainer browses to, or a new one.',
     questions: 2,
     canPlan: false,
   },
@@ -68,14 +65,16 @@ export const ROLEPLAY_PILOT_STAGES: readonly RoleplayPilotStage[] = [
   },
   {
     id: 'practice',
-    title: 'Practice details',
+    title: 'Mode, difficulty and length',
     goal:
-      'Difficulty, language, what helpful and unhelpful responses look like, the pass mark and ' +
-      'length. Defaults, recorded with update_brief and named in your reply rather than asked: ' +
-      'the language the trainer writes in unless they named another; difficulty from their ' +
-      'words, else MEDIUM; behaviours from the competency. Ask only what they care about and ' +
-      'you cannot infer, then propose the plan.',
-    questions: 3,
+      'In this order (Ankita, "Roleplay Brief and Plan"): the mode (learning, practice or ' +
+      'assessment), the level of challenge (beginner, intermediate or advanced), the duration ' +
+      '(brief 2-5 min, short 5-10, medium 10-15, extended 15-25) and the language. When the ' +
+      'trainer\'s words already name one ("practice", "assessment"/"assessed"/"test" = ' +
+      'performance, "guided"/"teach" = learning; "beginner"; "ten minutes"), record it with ' +
+      'update_brief instead of asking. The language defaults to the one the trainer writes in. ' +
+      'Behaviours come from the competency. Then propose the plan.',
+    questions: 4,
     canPlan: true,
   },
   {
@@ -139,9 +138,6 @@ function missingFor(
       if (!ids.length || names.length !== ids.length) {
         missing.push('a competency from the library');
       }
-      if (!brief.mode || !ROLEPLAY_DESIGN_MODES.includes(brief.mode)) {
-        missing.push('the mode');
-      }
       break;
     }
     case 'client':
@@ -156,7 +152,11 @@ function missingFor(
     case 'practice':
       // Defaults are fine, but they must be in the brief before a plan: a plan without them
       // left the difficulty unset in half the eval runs. No pass mark: see validatePlan.
+      if (!brief.mode || !ROLEPLAY_DESIGN_MODES.includes(brief.mode)) {
+        missing.push('the mode');
+      }
       if (!brief.difficulty) missing.push('the difficulty');
+      if (typeof brief.lengthMinutes !== 'number') missing.push('the duration');
       if (!brief.languages?.length) missing.push('the language');
       break;
     default:
@@ -169,7 +169,7 @@ function missingFor(
 export const ROLEPLAY_FIELD_STAGE: Record<string, RoleplayPilotStageId> = {
   learnerProfileId: 'learners',
   competencyIds: 'skill',
-  mode: 'skill',
+  mode: 'practice',
   characterId: 'client',
   difficulty: 'practice',
   languageIds: 'practice',

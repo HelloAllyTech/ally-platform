@@ -189,7 +189,7 @@ describe('RoleplayInterviewToolsService with stages', () => {
       ok: false,
       error: 'stage_not_ready',
     });
-    expect(out.modelResult.message).toMatch(/Competency and mode/);
+    expect(out.modelResult.message).toMatch(/at "Competency"/);
   });
 
   it('asks without limits when stages are off', async () => {
@@ -223,10 +223,11 @@ describe('practice gate and stage-matched cards', () => {
     });
     expect(atClient.stage.id).toBe('client');
     expect(fieldStageRefusal(atClient, 'languageIds')).toMatch(
-      /languageIds belongs to "Practice details"/,
+      /languageIds belongs to "Mode, difficulty and length"/,
     );
     expect(fieldStageRefusal(atClient, 'characterId')).toBeNull();
-    expect(fieldStageRefusal(atClient, 'mode')).toBeNull();
+    // Mode now comes after the character (Ankita's order).
+    expect(fieldStageRefusal(atClient, 'mode')).toMatch(/belongs to/);
     expect(fieldStageRefusal(atClient, undefined)).toBeNull();
   });
 

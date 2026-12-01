@@ -119,6 +119,8 @@ export interface RoleplayInterviewPlan {
   version: number;
   title: string;
   characterSheet: RoleplayInterviewCharacterSheet;
+  /** Where, when and why the conversation happens, and the learner's role (2-3 lines). */
+  scenario?: string;
   /** The roleplay type from the library: the conversation shape and its default ladder. */
   roleplayType?: { id: string; name: string; reason: string };
   /** The learning moments. Absent on plans made before 2026-12-01. */

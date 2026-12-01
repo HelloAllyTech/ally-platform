@@ -12,11 +12,15 @@ export const COMPLETE_BRIEF: RoleplayInterviewBrief = {
   characterChoice: { searched: true, matches: 0 },
   setting: 'A late-night helpline call',
   languages: [{ languageId: 'l-1', label: 'English', code: 'en-US' }],
+  lengthMinutes: 10,
   notes: ['Keep it under ten minutes'],
 };
 
 export const PLAN_INPUT = {
   title: 'Asking about suicide',
+  scenario:
+    'A late-night call to a student helpline. Riya called after her roommate urged her to; the ' +
+    'volunteer has never spoken to her before.',
   characterSheet: {
     name: 'Riya',
     summary: 'A 20-year-old student, exhausted by exams.',

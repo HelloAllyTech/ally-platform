@@ -62,6 +62,14 @@ export const RoleplayBriefPanel: React.FC<RoleplayBriefPanelProps> = ({ brief, s
         />
         <Row label={s.client} value={client} />
         <Row label={s.setting} value={brief.setting} />
+        <Row
+          label={s.duration}
+          value={
+            typeof brief.lengthMinutes === "number"
+              ? s.durationValue(brief.lengthMinutes)
+              : undefined
+          }
+        />
         <Row label={s.languages} value={brief.languages?.map(l => l.label).join(", ")} />
         <Row label={s.notes} value={brief.notes?.length ? brief.notes.join("; ") : undefined} />
       </dl>

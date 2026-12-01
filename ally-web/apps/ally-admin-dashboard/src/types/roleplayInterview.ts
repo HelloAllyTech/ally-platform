@@ -58,6 +58,8 @@ export interface RoleplayInterviewPlan {
     age?: number;
     gender?: string;
   };
+  /** Where, when and why the conversation happens, and the learner's role. Absent on older plans. */
+  scenario?: string;
   /** The roleplay type from the library (Ankita's plan, step 1). Absent on older plans. */
   roleplayType?: { id: string; name: string; reason: string };
   /** Learning moments: opening, target behaviour, temptation, state. Absent on older plans. */

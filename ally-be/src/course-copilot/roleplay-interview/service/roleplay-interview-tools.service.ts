@@ -43,6 +43,7 @@ import {
   characterChoiceQuestion,
   withCharacterChoices,
   withCompetencyChoices,
+  withFixedChoices,
   shapeBriefPatch,
   stillNeeded,
   validatePlan,
@@ -239,6 +240,14 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         },
         required: ['name', 'summary', 'hides', 'opensUpWhen', 'speaks'],
       },
+      scenario: {
+        type: 'string',
+        description:
+          "2-3 lines: where, when and why the conversation happens, and the learner's role, in " +
+          "the learners' real setting and language (a home visit, a clinic, a helpline; never " +
+          'a generic therapy room). Give the character a reason to be here now that pulls ' +
+          'towards the learning moments. Keep it in scope for the competency.',
+      },
       roleplayType: {
         type: 'object',
         description:
@@ -307,6 +316,7 @@ const PROPOSE_PLAN: AgentToolDefinition = {
     required: [
       'title',
       'characterSheet',
+      'scenario',
       'roleplayType',
       'moments',
       'states',
@@ -504,8 +514,8 @@ export class RoleplayInterviewToolsService {
             summary: `Question refused: ${String(input?.field)} belongs to a later stage`,
           };
         }
-        const question = withCompetencyChoices(
-          withCharacterChoices(buildQuestion(input)),
+        const question = withFixedChoices(
+          withCompetencyChoices(withCharacterChoices(buildQuestion(input))),
         );
         if (position && context.pilot) {
           question.stage = position.stage.id;
@@ -958,6 +968,16 @@ export class RoleplayInterviewToolsService {
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
       };
     }
+    // A library character's sheet shows its library age and gender (Ankita's plan, step 3).
+    if (brief.client?.characterId) {
+      const [profile] = await this.library
+        .characterProfiles([brief.client.characterId])
+        .catch(() => []);
+      Object.assign(
+        result.plan.characterSheet,
+        libraryIdentity(profile?.summary ?? ''),
+      );
+    }
     const update = {
       plan: result.plan,
       planVersion: version,
@@ -1270,6 +1290,20 @@ export function passMarkRefusal(input: Record<string, any>): string | null {
     );
   }
   return null;
+}
+
+/** A library character's age and gender, from its summary ("34, female, ASHA worker, Mandya"). */
+export function libraryIdentity(summary: string): {
+  age?: number;
+  gender?: 'female' | 'male' | 'non-binary';
+} {
+  const m = /^\s*(\d{1,3})\s*,\s*(female|male|non-?binary)\b/i.exec(summary);
+  if (!m) return {};
+  const gender = m[2].toLowerCase().replace('nonbinary', 'non-binary') as
+    | 'female'
+    | 'male'
+    | 'non-binary';
+  return { age: Number(m[1]), gender };
 }
 
 /** What search_characters tells the agent once the character card is in front of the trainer. */

@@ -184,13 +184,25 @@ export function shapeBriefPatch(
     }
   }
   if (has('difficulty')) {
-    const value = String(patch.difficulty ?? '').toUpperCase();
+    // Trainers say beginner / intermediate / advanced (Ankita's levels); stored as before.
+    const value =
+      (
+        {
+          BEGINNER: 'EASY',
+          INTERMEDIATE: 'MEDIUM',
+          ADVANCED: 'HARD',
+        } as Record<string, string>
+      )[String(patch.difficulty ?? '').toUpperCase()] ??
+      String(patch.difficulty ?? '').toUpperCase();
     if (isNull('difficulty')) out.clear.add('difficulty');
     else if (
       (ROLEPLAY_INTERVIEW_DIFFICULTIES as readonly string[]).includes(value)
     ) {
       out.fields.difficulty = value as RoleplayInterviewBrief['difficulty'];
-    } else out.errors.push('difficulty must be EASY, MEDIUM or HARD');
+    } else
+      out.errors.push(
+        'difficulty must be beginner (EASY), intermediate (MEDIUM) or advanced (HARD)',
+      );
   }
   if (has('client')) {
     if (isNull('client')) out.clear.add('client');
@@ -323,6 +335,8 @@ export function validatePlan(
     return value_ ?? '';
   };
   const title = need(input?.title, 'title', 120);
+  // The scenario (Ankita's plan, step 2): where, when and why, and the learner's role.
+  const scenario = need(input?.scenario, 'scenario', 700);
   const sheet = input?.characterSheet ?? {};
   const characterSheet = {
     // A library character keeps its library name.
@@ -450,6 +464,7 @@ export function validatePlan(
       ...(type
         ? { roleplayType: { id: type.id, name: type.name, reason: typeReason } }
         : {}),
+      scenario,
       learningMoments,
       moments,
       temptations,
@@ -490,6 +505,7 @@ export function composeGeneration(
       `Age and gender: ${[sheet.age, sheet.gender].filter(Boolean).join(', ')}`,
     );
   }
+  if (plan.scenario) lines.push(`Scenario: ${plan.scenario}`);
   if (plan.roleplayType) {
     lines.push(
       `Roleplay type: ${plan.roleplayType.name} (${plan.roleplayType.reason})`,
@@ -812,4 +828,113 @@ export function momentLines(plan: RoleplayInterviewPlan): {
     };
   }
   return { moments: plan.moments, temptations: plan.temptations ?? [] };
+}
+
+// ── Mode, difficulty and duration cards (Ankita, "Roleplay Brief and Plan") ──
+
+const FIXED_CARD_OPTIONS: Partial<
+  Record<string, { label: string; value: string; description: string }[]>
+> = {
+  mode: [
+    {
+      label: 'Learning',
+      value: 'learning',
+      description:
+        'A first try: reminders, the state shown, an AI guide and a debrief.',
+    },
+    {
+      label: 'Practice',
+      value: 'practice',
+      description:
+        'Repetition towards independence: fewer supports, a debrief.',
+    },
+    {
+      label: 'Assessment',
+      value: 'performance',
+      description: 'On their own: no supports, no debrief.',
+    },
+  ],
+  difficulty: [
+    {
+      label: 'Beginner',
+      value: 'EASY',
+      description:
+        'Clear openings and mild temptations; the client warms quickly.',
+    },
+    {
+      label: 'Intermediate',
+      value: 'MEDIUM',
+      description: 'Subtler openings and stronger temptations.',
+    },
+    {
+      label: 'Advanced',
+      value: 'HARD',
+      description: 'Ambiguous openings, strong temptations, competing demands.',
+    },
+  ],
+  lengthMinutes: [
+    {
+      label: 'Brief (2-5 min)',
+      value: '5',
+      description: 'One focused concern.',
+    },
+    {
+      label: 'Short (5-10 min)',
+      value: '10',
+      description: 'A concern with some depth.',
+    },
+    {
+      label: 'Medium (10-15 min)',
+      value: '15',
+      description: 'Room for several moments.',
+    },
+    {
+      label: 'Extended (15-25 min)',
+      value: '20',
+      description: "Can carry a second layer, such as a family member's view.",
+    },
+  ],
+};
+
+/**
+ * The mode, difficulty and duration questions always offer Ankita's options, whatever the agent
+ * wrote; the agent's recommendation is kept when it names one of them.
+ */
+export function withFixedChoices(
+  question: RoleplayInterviewQuestion,
+): RoleplayInterviewQuestion {
+  const fixed = question.field ? FIXED_CARD_OPTIONS[question.field] : undefined;
+  if (!fixed) return question;
+  const recommendedValue = (question.options ?? []).find(
+    (o) => o.recommended,
+  )?.value;
+  const recommended =
+    question.field === 'lengthMinutes' && recommendedValue
+      ? (() => {
+          const band = durationBand(Number(recommendedValue));
+          return band
+            ? fixed[['brief', 'short', 'medium', 'extended'].indexOf(band)]
+                ?.value
+            : undefined;
+        })()
+      : question.field === 'difficulty' && recommendedValue
+        ? ((
+            {
+              BEGINNER: 'EASY',
+              INTERMEDIATE: 'MEDIUM',
+              ADVANCED: 'HARD',
+            } as Record<string, string>
+          )[recommendedValue.toUpperCase()] ?? recommendedValue.toUpperCase())
+        : recommendedValue;
+  return {
+    ...question,
+    kind: 'singleSelect',
+    options: fixed.map((o) => ({
+      id: o.value,
+      label: o.label,
+      value: o.value,
+      description: o.description,
+      ...(o.value === recommended ? { recommended: true } : {}),
+    })),
+  };
 }

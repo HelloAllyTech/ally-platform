@@ -40,6 +40,11 @@ export const RoleplayPlanCard: React.FC<RoleplayPlanCardProps> = ({
         {s.heading(plan.version)}
       </p>
       <h3 className="mt-1 text-base font-medium text-typography-900">{plan.title}</h3>
+      {plan.scenario && (
+        <p className="mt-1 text-typography-800" data-testid="plan-scenario">
+          {plan.scenario}
+        </p>
+      )}
 
       <div className="mt-3 flex flex-col gap-3">
         <div>
