@@ -2876,11 +2876,55 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'Old and new In short, headings and takeaways in; small / meaningful / major and a one-line reader-facing ' +
       '"what changed" out. Drives the reader’s Updated mark (small stays silent); staff can override it. An ' +
       'unusable reply grades meaningful. Never on a first version (always "new") or a restore (graded in code). ' +
-      'HandbookWriterService.',
+      'Since P4 it runs only after a full rewrite (or a revision whose own grade is unusable), and never when ' +
+      'less than 5% of the body’s words changed (graded small in code). HandbookWriterService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-4o-mini',
     configuredBy: 'LLM_FAST_MODEL',
+  },
+  {
+    id: 'handbook-revise',
+    task: LlmTask.HANDBOOK_REVISE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A Handbook update runs (admin → Book → AI → Update handbook): one call per existing chapter that gained or lost ' +
+      'key points (new documents matched to it, a merge or split moved key points)',
+    detail:
+      'The chapter’s current In short, body, takeaways and glossary, its brief and links, and ONLY the added and ' +
+      'removed key points go in (never its unchanged key points, never document text); the revised chapter plus a ' +
+      'small / meaningful / major grade and a one-line "what changed" come out. Code checks it with the same gates ' +
+      'as a full write; a revision that fails a gate, every 5th revision in a row (compaction), a chapter whose ' +
+      'key points came from a removed document, a brief or voice change, or a change touching over half its key ' +
+      'points is written in full instead (handbook-chapter-write). Prompt and reply are never logged. ' +
+      'HandbookWriterService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
+  {
+    id: 'handbook-restructure',
+    task: LlmTask.HANDBOOK_RESTRUCTURE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A Handbook update runs and there is something to restructure: a group of new key points that fits no chapter, ' +
+      'a chapter left with too few key points (often after a document was removed) or an oversized chapter. ' +
+      'At most one call per run; skipped when the same situation was already put to it in an earlier run',
+    detail:
+      'The outline (titles, types, order), each chapter’s brief (cut to 280 characters) and key-point count, and ' +
+      'per group of unplaced key points only a count, a level mix, topic labels and the chapters it sits nearest to ' +
+      'go in (a few thousand tokens; never key-point text). Operations add / split / merge / move / rename / delete ' +
+      'come out; each is checked in code against the outline limits (3 levels, 4–9 children, titles ≤ 7 words, no ' +
+      'prerequisite cycles), at most 10% of nodes per run, moves need a stated reason. Renames, moves and merges ' +
+      'write slug redirects at publish. An unusable reply changes nothing except the merges code must make for ' +
+      'chapters with too few key points. Prompt and reply are never logged. HandbookRestructureService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
   },
   {
     id: 'knowledge-book-chaptering',
