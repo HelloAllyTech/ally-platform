@@ -310,6 +310,8 @@ export const COPY = {
     continue: "Continue this section",
     done: "You've read every chapter here",
     chapterCount: (n: number) => (n === 1 ? "1 chapter" : `${n} chapters`),
+    metaDescription: (title: string, n: number) =>
+      `${title}: ${n === 1 ? "1 chapter" : `${n} chapters`} in plain language, in reading order.`,
   },
 
   about: {
