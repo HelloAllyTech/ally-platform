@@ -35,6 +35,13 @@ describe("resolveRouteMeta", () => {
     expect(resolveRouteMeta(`${ROUTES.ASSISTANTS_ADMIN}/pricing`).known).toBe(true);
   });
 
+  it("titles the Handbook and puts it under Product", () => {
+    const meta = resolveRouteMeta(ROUTES.HANDBOOK);
+    expect(meta.title).toBe("Handbook");
+    expect(meta.crumbs).toEqual([{ label: "Product" }, { label: "Handbook" }]);
+    expect(meta.known).toBe(true);
+  });
+
   it("tolerates a trailing slash", () => {
     expect(resolveRouteMeta("/analytics/").title).toBe("Analytics");
   });

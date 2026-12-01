@@ -92,6 +92,8 @@ export const en = {
       contacts: "Contacts",
       aiChatbots: "Assistants",
       allyConsole: "Ally Console",
+      // COPY: needs approval
+      handbook: "Handbook",
       settings: "Settings",
       logs: "Logs",
     },
@@ -17053,6 +17055,310 @@ export const en = {
       copyFailed: "Couldn't copy. Select the text and copy it yourself.",
       done: "I've copied it",
       loadFailed: "This didn't load.",
+    },
+  },
+  // The Handbook staff screen (`/book/ai`, plans/book-ai §10–§11). Part 1: Overview and Documents.
+  // Words follow plans/book-ai §11: Handbook, Key points, Add documents, Waiting / Reading / Ready /
+  // Couldn't read. Calm, specific, no blame, and always what to do next.
+  handbook: {
+    // COPY: needs approval
+    pageTitle: "Handbook",
+    // COPY: needs approval
+    pageIntro: "Add documents and we turn them into a handbook your readers can follow.",
+    // COPY: needs approval
+    tabsLabel: "Handbook sections",
+    tabs: {
+      // COPY: needs approval
+      overview: "Overview",
+      // COPY: needs approval
+      documents: "Documents",
+    },
+    visibility: {
+      // COPY: needs approval
+      hidden: "Hidden from readers",
+      // COPY: needs approval
+      live: "Live",
+      // COPY: needs approval
+      hiddenTip: "Readers see “being prepared” until the handbook is made live.",
+      // COPY: needs approval
+      liveTip: "Readers can open the handbook.",
+    },
+    // COPY: needs approval
+    loading: "Loading the Handbook…",
+    loadFailed: {
+      // COPY: needs approval
+      title: "We couldn't load the Handbook.",
+      // COPY: needs approval
+      body: "Nothing was lost. Check your connection and try again.",
+      // COPY: needs approval
+      retry: "Try again",
+    },
+    steps: {
+      // COPY: needs approval
+      heading: "How this works",
+      // COPY: needs approval
+      one: "Add documents",
+      // COPY: needs approval
+      oneBody: "PDF or EPUB. They're never stored or shown.",
+      // COPY: needs approval
+      two: "We read them",
+      // COPY: needs approval
+      twoBody: "We keep short key points, never the document itself.",
+      // COPY: needs approval
+      three: "Update the handbook",
+      // COPY: needs approval
+      threeBody: "We write it for readers. Make it live when ready.",
+      // COPY: needs approval
+      comingNext: "Coming next",
+      // COPY: needs approval
+      youAreHere: "You are here",
+    },
+    drop: {
+      // COPY: needs approval
+      title: "Drop PDF or EPUB files here",
+      // COPY: needs approval
+      or: "or",
+      // COPY: needs approval
+      choose: "Choose files",
+      // COPY: needs approval
+      chooseMore: "Add documents",
+      // COPY: needs approval
+      overlay: "Drop to add these documents",
+      // COPY: needs approval
+      privacy:
+        "Documents are never stored or shown. We keep only short key points, and the file's name is never sent to us.",
+      // COPY: needs approval
+      limits: (maxMb: number) => `PDF or EPUB, up to ${maxMb} MB each.`,
+      // COPY: needs approval
+      zoneLabel: "Add documents",
+    },
+    overview: {
+      // COPY: needs approval
+      statusLine: (visibility: string, documents: number, keyPoints: number) =>
+        `${visibility} · ${documents} ${documents === 1 ? "document" : "documents"} · ${keyPoints.toLocaleString("en-US")} key points`,
+      // COPY: needs approval
+      emptyHeadline: "Add your first documents",
+      // COPY: needs approval
+      emptyBody: "Start with a few PDF or EPUB files. You can add more at any time.",
+      // COPY: needs approval
+      readingHeadline: (done: number, total: number) =>
+        `Reading ${done} of ${total} ${total === 1 ? "document" : "documents"}…`,
+      // COPY: needs approval
+      readingBody:
+        "You can leave this page. We keep reading, and the Documents tab shows each one.",
+      // COPY: needs approval
+      readyHeadline: (n: number) => `${n} ${n === 1 ? "document is" : "documents are"} ready.`,
+      // COPY: needs approval
+      readyBody: "Updating the handbook comes next. You can keep adding documents until then.",
+      // COPY: needs approval
+      upToDateHeadline: "The handbook is up to date.",
+      // COPY: needs approval
+      upToDateBody: "Add more documents whenever you have them.",
+      // COPY: needs approval
+      noneReadableHeadline: "None of your documents could be read yet.",
+      // COPY: needs approval
+      noneReadableBody: "The Documents tab says why for each one, and what to do.",
+      // COPY: needs approval
+      addDocuments: "Add documents",
+      // COPY: needs approval
+      seeDocuments: "See documents",
+      counters: {
+        // COPY: needs approval
+        documents: "Documents",
+        // COPY: needs approval
+        keyPoints: "Key points",
+        // COPY: needs approval
+        ready: "Ready",
+        // COPY: needs approval
+        needAttention: "Need attention",
+      },
+      // COPY: needs approval
+      keyPointsTip:
+        "Short ideas we wrote in our own words from your documents. The handbook is written from these.",
+      // COPY: needs approval
+      attentionHeading: "Needs attention",
+      // COPY: needs approval
+      attentionBody: (n: number) =>
+        `${n} ${n === 1 ? "document" : "documents"} couldn't be read. See why on the Documents tab.`,
+    },
+    documents: {
+      // COPY: needs approval
+      heading: "Documents",
+      // COPY: needs approval
+      empty: "No documents yet. Drop PDF or EPUB files here to begin.",
+      // COPY: needs approval
+      tableLabel: "Documents",
+      columns: {
+        // COPY: needs approval
+        document: "Document",
+        // COPY: needs approval
+        type: "Type",
+        // COPY: needs approval
+        pages: "Pages",
+        // COPY: needs approval
+        added: "Added",
+        // COPY: needs approval
+        status: "Status",
+        // COPY: needs approval
+        keyPoints: "Key points",
+        // COPY: needs approval
+        inVersion: "In version",
+        // COPY: needs approval
+        actions: "Actions",
+      },
+      // COPY: needs approval
+      selectAll: "Select all documents",
+      // COPY: needs approval
+      selectRow: (label: string) => `Select ${label}`,
+      // COPY: needs approval
+      selected: (n: number) => `${n} selected`,
+      // COPY: needs approval
+      clearSelection: "Clear selection",
+      // COPY: needs approval
+      removeSelected: "Remove selected",
+      // COPY: needs approval
+      retrySelected: "Try again",
+      // COPY: needs approval
+      rowActions: (label: string) => `Actions for ${label}`,
+      pagesUnknown: "—",
+      // COPY: needs approval
+      waitingForUpdate: "Waiting for next update",
+      notInVersion: "—",
+      // COPY: needs approval
+      included: "Included",
+      // COPY: needs approval
+      sessionName:
+        "Shown only on this screen. We never receive, save or log it, and it's gone when you reload.",
+      // COPY: needs approval
+      stuckUpload: "This upload didn't finish. Remove it and add the file again.",
+      // COPY: needs approval
+      keyPointsCount: (n: number) => n.toLocaleString("en-US"),
+    },
+    status: {
+      // COPY: needs approval
+      waiting: "Waiting",
+      // COPY: needs approval
+      reading: "Reading",
+      // COPY: needs approval
+      ready: "Ready",
+      // COPY: needs approval
+      failed: "Couldn't read",
+      // COPY: needs approval
+      duplicate: "Duplicate",
+      // COPY: needs approval
+      sending: (percent: number) => `Sending ${percent}%`,
+      // COPY: needs approval
+      preparing: "Getting ready…",
+      // COPY: needs approval
+      waitingTip: "In the queue. Reading starts on its own, usually within a minute.",
+      // COPY: needs approval
+      readingTip: "We're reading this and writing down its key points.",
+      // COPY: needs approval
+      readyTip: "We kept its key points. The file itself isn't kept.",
+      // COPY: needs approval
+      failedTip: "Something stopped us reading this document. The line under it says what to do.",
+      // COPY: needs approval
+      duplicateTip: "This is the same file as one you already added, so it was skipped.",
+    },
+    errors: {
+      // COPY: needs approval
+      scanned_pdf: "This PDF is a scan with no readable text. We can't read it yet.",
+      // COPY: needs approval
+      protected_file: "This file is protected. Remove the protection and add it again.",
+      // COPY: needs approval
+      unreadable: "We couldn't read this file. Check that it opens normally, then add it again.",
+      // COPY: needs approval
+      too_long: "This document is too long. Split it into parts and add them separately.",
+      // COPY: needs approval
+      no_key_points: "We couldn't find ideas worth keeping in this document.",
+      // COPY: needs approval
+      upload_incomplete: "The upload didn't finish. Add the file again.",
+      // COPY: needs approval
+      processing_failed: "Something went wrong while reading this. You can try again.",
+      // COPY: needs approval
+      fallback: "We couldn't read this document. You can remove it and add it again.",
+      // COPY: needs approval
+      duplicate: (label: string) => `Already added as ${label}.`,
+      // COPY: needs approval
+      duplicateUnknown: "Already added.",
+      // COPY: needs approval
+      wrongType: "Only PDF and EPUB files can be added.",
+      // COPY: needs approval
+      tooBig: (maxMb: number) =>
+        `This file is over ${maxMb} MB. Split it into parts and add them separately.`,
+      // COPY: needs approval
+      empty: "This file is empty.",
+      // COPY: needs approval
+      uploadFailed: "The upload didn't finish. Check your connection, then try again.",
+      // COPY: needs approval
+      serverRefused: "We couldn't add this file. Try again in a moment.",
+    },
+    actions: {
+      // COPY: needs approval
+      editAlias: "Edit alias",
+      // COPY: needs approval
+      addAlias: "Add alias",
+      // COPY: needs approval
+      retry: "Try again",
+      // COPY: needs approval
+      remove: "Remove from handbook",
+      // COPY: needs approval
+      dismiss: "Dismiss",
+      // COPY: needs approval
+      aliasTip:
+        "A private code only your team sees, to tell documents apart. Use a code, not the real title. It's never shown to readers or sent to a model.",
+      // COPY: needs approval
+      removeTip:
+        "Deletes this document's key points. We don't keep the file, so you'd need to add it again to bring it back.",
+      // COPY: needs approval
+      retryTip: "Reads this document again.",
+    },
+    alias: {
+      // COPY: needs approval
+      title: (label: string) => `Alias for ${label}`,
+      // COPY: needs approval
+      field: "Alias",
+      // COPY: needs approval
+      hint: "Optional. Use a private code, not the real title.",
+      // COPY: needs approval
+      save: "Save",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      failed: "We couldn't save the alias. Try again.",
+    },
+    removeDialog: {
+      // COPY: needs approval
+      title: (label: string) => `Remove ${label} from the handbook?`,
+      // COPY: needs approval
+      titleMany: (n: number) => `Remove ${n} documents from the handbook?`,
+      // COPY: needs approval
+      body: (keyPoints: number) =>
+        keyPoints > 0
+          ? `Its ${keyPoints.toLocaleString("en-US")} key points will be deleted.`
+          : "Its key points will be deleted.",
+      // COPY: needs approval
+      bodyMany: "Their key points will be deleted.",
+      // COPY: needs approval
+      cantUndo:
+        "This can't be undone. We don't keep the file, so you'd need to add it again to bring it back.",
+      // COPY: needs approval
+      cantUndoMany:
+        "This can't be undone. We don't keep the files, so you'd need to add them again to bring them back.",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      confirm: "Remove",
+      // COPY: needs approval
+      failed: "We couldn't remove that. Nothing was changed. Try again.",
+    },
+    toast: {
+      // COPY: needs approval
+      removed: (n: number) => (n === 1 ? "Document removed." : `${n} documents removed.`),
+      // COPY: needs approval
+      retried: (n: number) => (n === 1 ? "Reading it again." : `Reading ${n} documents again.`),
+      // COPY: needs approval
+      retryFailed: "We couldn't try that again. Add the file again instead.",
     },
   },
 };
