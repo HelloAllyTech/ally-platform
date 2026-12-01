@@ -223,13 +223,16 @@ export class HandbookVersionService {
   /**
    * The atomic switch: the old published version becomes superseded and this one published, in
    * one transaction under a book row lock. Also rebuilds the Start here path and records which
-   * documents' key points are now in a published version. Publishing while the book is Hidden is
-   * allowed; readers simply see nothing until it is Live.
+   * documents are now accounted for: those with a key point in this version, and those the run
+   * considered (`consideredSourceIds`) even though all their key points are waiting in the orphan
+   * pool. Publishing while the book is Hidden is allowed; readers simply see nothing until it is
+   * Live.
    */
   async publish(
     handbookId: string,
     versionId: string,
     costUsd: number | null,
+    consideredSourceIds: string[] = [],
   ): Promise<void> {
     await this.dataSource.transaction(async (m) => {
       await m.query(`SELECT 1 FROM "handbooks" WHERE "id" = $1 FOR UPDATE`, [
@@ -251,7 +254,48 @@ export class HandbookVersionService {
                WHERE n."source_id" = s."id")`,
         [handbookId, versionId],
       );
+      await this.markConsidered(handbookId, versionId, consideredSourceIds, m);
     });
+  }
+
+  /**
+   * Ready documents no finished update has considered yet. Read BEFORE the key points are read, so
+   * every key point of these documents is in what the update looks at (key points only ever get
+   * added while a document is being read, never to a ready one).
+   */
+  async unconsideredSourceIds(
+    handbookId: string,
+    m: EntityManager = this.dataSource.manager,
+  ): Promise<string[]> {
+    return queryRows<{ id: string }>(
+      await m.query(
+        `SELECT "id" FROM "handbook_sources"
+          WHERE "handbook_id" = $1 AND "status" = 'ready' AND "included_in_version" IS NULL`,
+        [handbookId],
+      ),
+    ).map((r) => r.id);
+  }
+
+  /**
+   * Record that an update has considered these documents: every key point is in a chapter or is
+   * deliberately left waiting in the orphan pool. Nothing is deleted; the waiting key points stay
+   * where they are and are looked at again by every later update. Only ever called for a run that
+   * finished (published, or checked and found nothing to change), or a preview that found nothing
+   * an update could do. `versionId` is the version live at that moment.
+   */
+  async markConsidered(
+    handbookId: string,
+    versionId: string,
+    sourceIds: string[],
+    m: EntityManager = this.dataSource.manager,
+  ): Promise<void> {
+    if (!sourceIds.length) return;
+    await m.query(
+      `UPDATE "handbook_sources" SET "included_in_version" = $2, "updated_at" = now()
+        WHERE "handbook_id" = $1 AND "status" = 'ready' AND "included_in_version" IS NULL
+          AND "id" = ANY($3::uuid[])`,
+      [handbookId, versionId, sourceIds],
+    );
   }
 
   /** Node id → the node a merge folded it into (null when it was not merged). */

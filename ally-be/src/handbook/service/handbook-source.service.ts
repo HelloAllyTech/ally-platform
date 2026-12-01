@@ -17,6 +17,7 @@ import {
 } from '../constants/handbook.constants';
 import { Handbook } from '../entity/handbook.entity';
 import { HandbookSource } from '../entity/handbook-source.entity';
+import { HANDBOOK_WAITING_MESSAGE } from '../constants/handbook-generation.constants';
 import {
   HandbookErrorCode,
   HandbookFileType,
@@ -37,8 +38,13 @@ export interface HandbookSourceView {
   errorCode: string | null;
   duplicateOfLabel: string | null;
   noteCount: number;
-  /** Null until the document's key points are part of a published version. */
+  /**
+   * Null until a finished update has considered the document: its key points are then in a chapter
+   * or deliberately left waiting (see `keyPointsWaiting`). The version is the one live at the time.
+   */
   includedInVersion: string | null;
+  /** Key points of this document that no chapter took in yet (only once it was considered). */
+  keyPointsWaiting: number;
   /** The file is still waiting, so Retry is possible. */
   canRetry: boolean;
   createdAt: string;
@@ -52,9 +58,14 @@ export interface HandbookOverview {
   reading: number;
   ready: number;
   failed: number;
-  /** Ready documents not yet in a published version. */
+  /** Ready documents no finished update has considered yet: an update would have work to look at. */
   pending: number;
   keyPoints: number;
+  /**
+   * Key points of considered documents that no chapter took in: they wait for more material on
+   * their topic. Not a pending update.
+   */
+  waiting: { keyPoints: number; message: string | null };
   /** What the Overview's one primary button should do. */
   nextStep: 'add_documents' | 'reading' | 'ready';
 }
@@ -190,7 +201,7 @@ export class HandbookSourceService {
         [book.id, source.id],
       );
     });
-    return this.view(await this.require(book.id, sourceId));
+    return this.viewById(book.id, sourceId);
   }
 
   async list(
@@ -202,11 +213,12 @@ export class HandbookSourceService {
       where: { handbookId: book.id },
       order: { labelNo: 'DESC' },
     });
+    const waiting = await this.waitingBySource(book.id);
     return rows
       .filter(
         (r) => includeRemoved || r.status !== HandbookSourceStatus.REMOVED,
       )
-      .map((r) => this.view(r));
+      .map((r) => this.view(r, waiting.get(r.id) ?? 0));
   }
 
   async overview(slug: string): Promise<HandbookOverview> {
@@ -222,6 +234,9 @@ export class HandbookSourceService {
        FROM "handbook_sources" WHERE "handbook_id" = $1`,
       [book.id],
     );
+    const waitingKeyPoints = [
+      ...(await this.waitingBySource(book.id)).values(),
+    ].reduce((a, n) => a + n, 0);
     const nextStep: HandbookOverview['nextStep'] =
       row.documents === 0
         ? 'add_documents'
@@ -240,8 +255,45 @@ export class HandbookSourceService {
       failed: row.failed,
       pending: row.pending,
       keyPoints: row.keyPoints,
+      waiting: {
+        keyPoints: waitingKeyPoints,
+        message: waitingKeyPoints > 0 ? HANDBOOK_WAITING_MESSAGE : null,
+      },
       nextStep,
     };
+  }
+
+  /**
+   * Key points no active chapter holds, per document, for documents an update has already
+   * considered. A document nothing has considered yet is "new", not "waiting".
+   */
+  private async waitingBySource(
+    handbookId: string,
+  ): Promise<Map<string, number>> {
+    const rows = await this.dataSource.query(
+      `SELECT n."source_id" AS "id", count(*)::int AS "c"
+         FROM "handbook_notes" n
+         JOIN "handbook_sources" s ON s."id" = n."source_id"
+        WHERE n."handbook_id" = $1 AND s."status" = 'ready' AND s."included_in_version" IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM "handbook_node_notes" nn
+              JOIN "handbook_nodes" hn ON hn."id" = nn."node_id" AND hn."status" = 'active'
+             WHERE nn."note_id" = n."id")
+        GROUP BY n."source_id"`,
+      [handbookId],
+    );
+    return new Map(
+      (rows as { id: string; c: number }[]).map((r) => [r.id, Number(r.c)]),
+    );
+  }
+
+  private async viewById(
+    handbookId: string,
+    id: string,
+  ): Promise<HandbookSourceView> {
+    const source = await this.require(handbookId, id);
+    const waiting = await this.waitingBySource(handbookId);
+    return this.view(source, waiting.get(source.id) ?? 0);
   }
 
   async setAlias(
@@ -258,7 +310,7 @@ export class HandbookSourceService {
       );
     }
     await this.sources.update({ id: source.id }, { alias: cleaned || null });
-    return this.view(await this.require(book.id, sourceId));
+    return this.viewById(book.id, sourceId);
   }
 
   /** Retry a document whose file is still waiting (a failure that was not about its content). */
@@ -281,7 +333,7 @@ export class HandbookSourceService {
         [book.id, source.id],
       );
     });
-    return this.view(await this.require(book.id, sourceId));
+    return this.viewById(book.id, sourceId);
   }
 
   /**
@@ -334,7 +386,7 @@ export class HandbookSourceService {
     return source;
   }
 
-  private view(s: HandbookSource): HandbookSourceView {
+  private view(s: HandbookSource, waiting = 0): HandbookSourceView {
     return {
       id: s.id,
       label: labelOf(s.labelNo),
@@ -347,6 +399,7 @@ export class HandbookSourceService {
       duplicateOfLabel: s.duplicateOfLabel ? labelOf(s.duplicateOfLabel) : null,
       noteCount: s.noteCount,
       includedInVersion: s.includedInVersion ?? null,
+      keyPointsWaiting: waiting,
       canRetry: s.status === HandbookSourceStatus.FAILED && !!s.tempKey,
       createdAt: s.createdAt.toISOString(),
     };

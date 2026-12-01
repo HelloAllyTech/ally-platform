@@ -252,3 +252,35 @@ export function changeReason(
   if (!parts.length) return 'Brought up to date';
   return parts.join(', ');
 }
+
+/**
+ * Whether an update would actually do something: change, add, merge or remove a chapter. An update
+ * preview with none of these has nothing to publish, so it must not read as "pending" anywhere.
+ */
+export function updateIsActionable(p: {
+  changed: unknown[];
+  added: unknown[];
+  merged: unknown[];
+  removed: unknown[];
+}): boolean {
+  return (
+    p.changed.length > 0 ||
+    p.added.length > 0 ||
+    p.merged.length > 0 ||
+    p.removed.length > 0
+  );
+}
+
+/**
+ * Key points left in the orphan pool after the update's plan: the pool minus the groups the
+ * restructure step will really be asked about (those may become new chapters). A group the model
+ * has already seen in this very situation is not asked again (same fingerprint), so it is waiting,
+ * not proposed: `proposed` is empty then.
+ */
+export function waitingKeyPoints(
+  pool: string[],
+  proposed: { noteIds: string[] }[],
+): number {
+  const taken = new Set(proposed.flatMap((g) => g.noteIds));
+  return pool.filter((id) => !taken.has(id)).length;
+}

@@ -12,6 +12,7 @@ import {
   HANDBOOK_GRADE_TASK_ID,
   HANDBOOK_MIN_NOTES_PER_CHAPTER,
   HANDBOOK_RELATED_MAX,
+  HANDBOOK_WAITING_MESSAGE,
   HANDBOOK_WRITE_CONCURRENCY,
   HANDBOOK_WRITE_TASK_ID,
   HandbookVoice,
@@ -37,7 +38,9 @@ import {
   RESUMABLE,
   suggestedCap,
   TERMINAL,
+  updateIsActionable,
   usd,
+  waitingKeyPoints,
 } from '../util/run.util';
 import { ChapterWork, planChapterWork } from '../util/update.util';
 import { dot } from '../util/vector.util';
@@ -82,7 +85,16 @@ export interface PreviewView {
   removed: { title: string }[];
   estimate: { lowUsd: number; highUsd: number; chapters: number };
   suggestedCapUsd: number;
+  /** An update would change nothing readers see and ask no model: there is nothing to run. */
+  nothingToDo: boolean;
+  /**
+   * Key points no chapter takes in yet (and no new chapter is proposed for). They are waiting for
+   * more material on their topic; they are never deleted, and they are not a pending update.
+   */
+  waiting: { keyPoints: number; message: string | null };
 }
+
+const NO_WAITING = { keyPoints: 0, message: null };
 
 const CHAPTER_GATES = new Set<string>([
   HandbookGateCode.DIAGRAM_BROKEN,
@@ -204,6 +216,11 @@ export class HandbookRunService {
         code: HandbookErrorCode.RUN_IN_PROGRESS,
       });
     }
+    const published = await this.tree.published(book.id);
+    // Read before the key points: every key point of these documents is in what this looks at.
+    const unconsidered = published
+      ? await this.versions.unconsideredSourceIds(book.id)
+      : [];
     const notes = await this.tree.notes(book.id);
     if (!notes.length) {
       throw new BadRequestException(
@@ -211,7 +228,6 @@ export class HandbookRunService {
         'There are no key points yet. Add documents and wait until they have been read.',
       );
     }
-    const published = await this.tree.published(book.id);
     const firstGeneration = !published;
     const tree = await this.tree.activeTree(book.id);
     const chapters = tree.filter((n) => n.type === HandbookNodeType.CHAPTER);
@@ -242,6 +258,8 @@ export class HandbookRunService {
           .sort((a, b) => a.position - b.position);
         result = {
           firstGeneration,
+          nothingToDo: false,
+          waiting: NO_WAITING,
           changed: [],
           added: sections.map((s) => ({
             title: s.title,
@@ -280,6 +298,8 @@ export class HandbookRunService {
         const total = chapterCount(notes.length);
         result = {
           firstGeneration,
+          nothingToDo: false,
+          waiting: NO_WAITING,
           changed: [],
           added,
           merged: [],
@@ -300,6 +320,12 @@ export class HandbookRunService {
         writeModel,
         cheapModel,
       });
+    }
+
+    // Nothing an update could do: its documents are accounted for, so the Overview stops asking for
+    // an update. Their key points are untouched; the ones no chapter took stay waiting.
+    if (published && result.nothingToDo) {
+      await this.versions.markConsidered(book.id, published.id, unconsidered);
     }
 
     const suggestedCapUsd = suggestedCap(
@@ -410,7 +436,10 @@ export class HandbookRunService {
       }
     }
 
-    const added: PreviewView['added'] = plan.groups.map((g) => ({
+    // A group the restructure step has already seen in this very situation is not asked about
+    // again, so it cannot become a chapter: it waits instead of being proposed.
+    const proposed = plan.needsModel ? plan.groups : [];
+    const added: PreviewView['added'] = proposed.map((g) => ({
       title:
         HandbookRestructureService.groupTitle(g, plan.noteById) ??
         'New material', // COPY: needs approval
@@ -419,8 +448,25 @@ export class HandbookRunService {
     }));
     const restructureCalls = plan.needsModel ? 1 : 0;
     const toWrite = writes + added.length;
+    const waiting = waitingKeyPoints(
+      assignment.orphans.map((n) => n.id),
+      proposed,
+    );
     return {
       firstGeneration: false,
+      // The restructure step may still be asked about the outline (split, move, rename).
+      nothingToDo:
+        !plan.needsModel &&
+        !updateIsActionable({
+          changed,
+          added,
+          merged: plan.merged,
+          removed: plan.removed,
+        }),
+      waiting: {
+        keyPoints: waiting,
+        message: waiting > 0 ? HANDBOOK_WAITING_MESSAGE : null,
+      },
       changed,
       added,
       merged: plan.merged,
@@ -647,6 +693,10 @@ export class HandbookRunService {
       }
       if (!ctx.cursor.sorted) {
         await this.setPhase(run.id, HandbookRunPhase.SORTING);
+        // Read before sorting reads the key points. Kept in the cursor, so a resume or a recheck
+        // marks exactly these documents, and only once the run has finished.
+        ctx.cursor.consideredSources =
+          await this.versions.unconsideredSourceIds(book.id);
         if (run.kind === HandbookRunKind.FIRST)
           await this.outline.sortFirst(book.id);
         else await this.outline.assign(book.id, true);
@@ -683,13 +733,25 @@ export class HandbookRunService {
     // Checking and publishing are free, so only a cancel stops them. (The spending limit stops
     // new work; once every chapter is written, the run finishes.)
     if ((await this.status(runId)) !== HandbookRunStatus.RUNNING) return;
+    const run = await this.runs.findOneOrFail({ where: { id: runId } });
+    const considered = (
+      Array.isArray(run.cursor?.consideredSources)
+        ? run.cursor.consideredSources
+        : []
+    ).filter((x): x is string => typeof x === 'string');
     const { rows, issues } = await this.versions.check(book.id, book.slug);
     const same = await this.versions.sameAsPublished(book.id, rows);
     if (same) {
       // Nothing readers would see has changed: no new version, nothing spent beyond this point.
+      // The run did look at every document, so their key points that no chapter took in are now
+      // waiting, not pending.
       await this.finish(runId, HandbookRunStatus.DONE, {
         resultVersionId: same.id,
       });
+      // Only a run that really finished counts: a cancel that landed first marks nothing.
+      if ((await this.status(runId)) === HandbookRunStatus.DONE) {
+        await this.versions.markConsidered(book.id, same.id, considered);
+      }
       return;
     }
     const draft = await this.versions.createDraft(book.id, runId, rows);
@@ -705,7 +767,7 @@ export class HandbookRunService {
     const spent = Number(
       (await this.runs.findOneOrFail({ where: { id: runId } })).spentUsd,
     );
-    await this.versions.publish(book.id, draft.id, spent);
+    await this.versions.publish(book.id, draft.id, spent, considered);
     await this.finish(runId, HandbookRunStatus.DONE, {
       resultVersionId: draft.id,
     });
