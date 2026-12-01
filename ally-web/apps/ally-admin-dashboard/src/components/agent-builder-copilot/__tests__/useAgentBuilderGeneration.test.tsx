@@ -90,7 +90,45 @@ const mocks = vi.hoisted(() => {
         ),
       }),
   }));
-  return { state, requests, aborts, trigger, cover, translate };
+  // Image Studio: off unless a test turns it on.
+  const studio = {
+    enabled: false,
+    describe: vi.fn(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          description: "Meera at her kitchen table",
+          altText: "",
+          safety: { ok: true },
+        }),
+    })),
+    generate: vi.fn(() => ({
+      unwrap: () =>
+        Promise.resolve({
+          batchId: "b1",
+          images: [
+            {
+              id: "img-1",
+              status: "succeeded",
+              imageUrl: "https://img/studio.png",
+              check: { passed: true, issues: [] },
+            },
+          ],
+        }),
+    })),
+    poll: vi.fn(() => ({
+      unwrap: () =>
+        Promise.resolve([
+          {
+            id: "img-1",
+            status: "succeeded",
+            imageUrl: "https://img/studio.png",
+            check: { passed: true, issues: [] },
+          },
+        ]),
+    })),
+    accept: vi.fn(() => ({ unwrap: () => Promise.resolve({}) })),
+  };
+  return { state, requests, aborts, trigger, cover, translate, studio };
 });
 
 const { state, requests, aborts, trigger } = mocks;
@@ -101,6 +139,16 @@ vi.mock("@api", () => ({
   useLazyGetCoverImageJobQuery: () => [mocks.cover.poll],
   useTranslateForAgentBuilderMutation: () => [mocks.translate],
   useGetAvailableLanguageVoicesQuery: () => ({ data: CATALOG_FOR_MOCK, isLoading: false }),
+  useGetImageStudioConfigQuery: () => ({ data: { enabled: mocks.studio.enabled } }),
+  useGetImageSlotsQuery: () => ({
+    data: mocks.studio.enabled
+      ? [{ kind: "roleplay_cover", defaultStyleId: "editorial-photo" }]
+      : undefined,
+  }),
+  useDescribeImageMutation: () => [mocks.studio.describe],
+  useCreateImageJobsMutation: () => [mocks.studio.generate],
+  useLazyGetImageJobsQuery: () => [mocks.studio.poll],
+  useAcceptImageMutation: () => [mocks.studio.accept],
 }));
 
 // `agentBuilderApply` reaches `@store` through the `@constants` barrel, and
@@ -546,6 +594,78 @@ describe("useAgentBuilderGeneration — roleplay mode", () => {
         error: "you don't have permission to generate cover images",
       });
       expect(result.current.tasks.find(t => t.field === "title")?.status).toBe("done");
+    });
+
+    describe("through Image Studio (IDEA-0967)", () => {
+      beforeEach(() => {
+        mocks.studio.enabled = true;
+        mocks.studio.describe.mockClear();
+        mocks.studio.generate.mockClear();
+        mocks.cover.start.mockClear();
+      });
+      afterEach(() => {
+        mocks.studio.enabled = false;
+      });
+
+      it("makes the cover in the roleplay_cover slot, with the persona, and accepts it", async () => {
+        const { form, store } = makeForm();
+        const { result } = renderHook(() => useAgentBuilderGeneration(form));
+        act(() => result.current.start(INPUTS));
+        await waitFor(() => expect(result.current.phase).toBe("done"));
+        expect(mocks.cover.start).not.toHaveBeenCalled();
+        expect(mocks.studio.generate.mock.calls[0][0]).toMatchObject({
+          slotKind: "roleplay_cover",
+          styleId: "editorial-photo",
+          description: "Meera at her kitchen table",
+          variants: 1,
+          context: { title: "A tired daughter-in-law", persona: { name: "Suchi", age: 34 } },
+        });
+        expect(mocks.studio.accept).toHaveBeenCalledWith({ id: "img-1" });
+        expect(store.coverImageUrl).toBe("https://img/studio.png");
+        expect(result.current.tasks.find(t => t.key === "cover_image")).toMatchObject({
+          status: "done",
+          label: "Cover image: made in Image Studio",
+        });
+      });
+
+      it("replaces a library character's stock photo, using their cast sheet", async () => {
+        const { form, store } = makeForm({
+          name: "Gowramma",
+          age: 52,
+          gender: "female",
+          coverImageUrl: "https://img/stock.png",
+        });
+        const { result } = renderHook(() => useAgentBuilderGeneration(form));
+        act(() =>
+          result.current.start({
+            ...INPUTS,
+            libraryCharacter: true,
+            libraryCover: { characterId: "ch-1", coverImageUrl: "https://img/stock.png" },
+          }),
+        );
+        await waitFor(() => expect(result.current.phase).toBe("done"));
+        expect(mocks.studio.generate.mock.calls[0][0]).toMatchObject({
+          castCharacterIds: ["ch-1"],
+        });
+        expect(store.coverImageUrl).toBe("https://img/studio.png");
+      });
+
+      it("keeps a cover the trainer added", async () => {
+        const { form, store } = makeForm({ coverImageUrl: "https://img/mine.png" });
+        const { result } = renderHook(() => useAgentBuilderGeneration(form));
+        act(() =>
+          result.current.start({
+            ...INPUTS,
+            libraryCover: { characterId: "ch-1", coverImageUrl: "https://img/stock.png" },
+          }),
+        );
+        await waitFor(() => expect(result.current.phase).toBe("done"));
+        expect(mocks.studio.generate).not.toHaveBeenCalled();
+        expect(store.coverImageUrl).toBe("https://img/mine.png");
+        expect(result.current.tasks.find(t => t.key === "cover_image")?.label).toBe(
+          "Cover image: kept the one you added",
+        );
+      });
     });
 
     it("skips the cover when asked", async () => {

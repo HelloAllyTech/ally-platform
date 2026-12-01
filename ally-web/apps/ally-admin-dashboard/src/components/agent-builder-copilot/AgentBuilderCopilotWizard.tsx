@@ -720,6 +720,15 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       agentTestCases: goalTitles.join(", "),
       ...(runMode ? { roleplayMode: runMode, includeStates: Boolean(runStates) } : {}),
       ...(character || restored?.character ? { libraryCharacter: true } : {}),
+      // The library character's stock cover (already on the form) gives way to this roleplay's.
+      ...(character?.id
+        ? {
+            libraryCover: {
+              characterId: character.id,
+              coverImageUrl: String(formMethods.getValues("coverImageUrl") ?? "") || null,
+            },
+          }
+        : {}),
       ...((chosenLanguages.length ? chosenLanguages : (restored?.languages ?? [])).length
         ? { languages: chosenLanguages.length ? chosenLanguages : restored!.languages }
         : {}),
@@ -822,6 +831,14 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       includeStates: Boolean(picked?.states) && !states.length,
       statesOnForm: states.length > 0,
       ...(libraryCharacter ? { libraryCharacter: true } : {}),
+      ...(libraryCharacter
+        ? {
+            libraryCover: {
+              characterId: libraryCharacter.id,
+              coverImageUrl: String(formMethods.getValues("coverImageUrl") ?? "") || null,
+            },
+          }
+        : {}),
       ...(languages.length ? { languages } : {}),
       // The plan the trainer approved: its title goes on as it is, and the server keeps its
       // opening line, character and moments in the fields they belong to.
