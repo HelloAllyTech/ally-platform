@@ -9,6 +9,7 @@ import { ROUTES } from "@constants";
 import { PLAN } from "./copy";
 import { fullCount, usd } from "./format";
 import { Meter, placeCounts, PlanAlertsBanner, SeatList, sharedAllowance } from "./ui";
+import { UX3_COPY } from "../AssistantHome/copy/ux3";
 
 import "../AssistantHome/ui/scale.css";
 import "../WhatsAppBot/list-page.css";
@@ -51,7 +52,8 @@ const AssistantUsage: React.FC<{ bot: AssistantPlanUsage; places: boolean }> = (
         <span
           className={`ally-badge ${bot.status === "live" ? "ally-badge--good" : "ally-badge--muted"}`}
         >
-          {bot.status === "live" ? PLAN.assistants.published : PLAN.assistants.draft}
+          {/* UX3 (U13): On / Not on yet / Paused, the same words as everywhere else. */}
+          {UX3_COPY.status[bot.status as keyof typeof UX3_COPY.status] ?? UX3_COPY.status.draft}
         </span>
         <Link className="ally-small" to={shareLink(bot.chatbotId)} style={{ marginLeft: "auto" }}>
           {PLAN.assistants.open}

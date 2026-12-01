@@ -15,20 +15,19 @@ import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot"
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { en, ROUTES } from "@constants";
-import { Chatbot, ChatbotStatus } from "@types";
+import { Chatbot } from "@types";
 
 import { isBlankDraft } from "./blank";
 import { BUILDER_HOME, CREATE_MIN_WIDTH } from "./copy";
 import { EmptyChatbotsArt } from "./EmptyChatbotsArt";
 import { chatbotAccess } from "../AssistantHome/access";
 import { HOME } from "../AssistantHome/copy";
-import { TF1_COPY } from "../AssistantHome/copy/tf1";
+import { UX3_COPY } from "../AssistantHome/copy/ux3";
 import { day } from "../AssistantHome/dates";
 import { MoreMenu } from "../AssistantHome/ui/Menu";
 import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
 import { useMedia } from "../AssistantHome/userLists/useMedia";
-import { COPY as ONBOARDING_COPY } from "../Onboarding/copy";
 import { PlanAlertsBanner } from "../Plan/ui";
 import { fill, LoadError } from "../WhatsAppBot/shared";
 
@@ -38,11 +37,22 @@ import "../WhatsAppBot/list-page.css";
 const t = en.whatsappBot.bots;
 const c = BUILDER_HOME;
 
-/** Where a card opens: an unfinished setup where it left off, else the chatbot's own page. */
-export const botTarget = (bot: Chatbot): string =>
-  bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
-    ? ROUTES.CHATBOT_NEW_SESSION(bot.setupDraftId)
-    : ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id);
+/**
+ * Where a card opens: always its home, with the checklist (UX3, U12). The setup's working copy
+ * stays "active" after setup, so "an unfinished setup" could never be told from a finished one,
+ * and the old one-page setup reopened for assistants that were long set up.
+ */
+export const botTarget = (bot: Chatbot): string => ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id);
+
+/** UX3 (U13, U26): the card's words, one set everywhere, with plurals. */
+const cardMessages = (n: number) =>
+  n === 1 ? UX3_COPY.card.messagesOne : fill(UX3_COPY.card.messages, { n });
+const canUse = (n: number) =>
+  n === 0
+    ? UX3_COPY.card.nobodyCanUse
+    : n === 1
+      ? UX3_COPY.card.canUseOne
+      : fill(UX3_COPY.card.canUse, { n });
 
 /**
  * The builder's home (stage 2; replaces the old tabbed page): the chatbots to open, in All /
@@ -336,8 +346,7 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
                 )}
               </span>
               <span className="ally-list-page__stats ally-small">
-                <span>{fill(t.cardMessages, { count: bot.stats.messages })}</span>
-                <span>{fill(t.cardPeople, { count: bot.stats.people })}</span>
+                <span>{cardMessages(bot.stats.messages)}</span>
               </span>
             </button>
             {owner && (
@@ -392,10 +401,6 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
             key={bot.id}
             className={`ally-list-page__card-wrap${
               access.manage ? " ally-list-page__card-wrap--menu" : ""
-            }${
-              bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
-                ? " ally-list-page__card-wrap--home-link"
-                : ""
             }`}
           >
             <button
@@ -413,9 +418,7 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                 <span
                   className={`ally-badge ally-list-page__status ally-list-page__status--${bot.status}`}
                 >
-                  {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
-                    ? c.unfinished
-                    : t.status[bot.status]}
+                  {UX3_COPY.status[bot.status]}
                 </span>
               </span>
               {bot.description && (
@@ -441,27 +444,14 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                 )}
               </span>
               <span className="ally-list-page__stats ally-small">
-                <span>{fill(t.cardMessages, { count: bot.stats.messages })}</span>
-                <span>{fill(t.cardPeople, { count: bot.stats.people })}</span>
-                {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId && (
-                  <span className="ally-list-page__continue">{ONBOARDING_COPY.continueSetup}</span>
-                )}
+                <span>{cardMessages(bot.stats.messages)}</span>
+                {/* UX3 (U14): who can use it, the checklist's count; not who chatted. */}
+                <span>{canUse(bot.audienceCount ?? 0)}</span>
                 <span className="ally-list-page__role">
                   {access.roles.map(role => t.role[role]).join(" · ")}
                 </span>
               </span>
             </button>
-            {/* TF1 F5: before go-live, the home (Knowledge, Lists, Settings) is one click away. */}
-            {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId && (
-              <button
-                type="button"
-                className="ally-link ally-small ally-list-page__home-link"
-                data-testid={`open-home-${bot.id}`}
-                onClick={() => navigate(ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id))}
-              >
-                {TF1_COPY.list.openHome}
-              </button>
-            )}
             {access.manage && (
               <div className="ally-list-page__menu">
                 <MoreMenu

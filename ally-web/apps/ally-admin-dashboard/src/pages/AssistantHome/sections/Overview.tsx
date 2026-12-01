@@ -21,6 +21,7 @@ import { TemplateOriginLine } from "../../Templates/TemplateOriginLine";
 import { fill, HOME } from "../copy";
 import { LIVE_ACCESS_COPY as la, OVERVIEW_COPY as o } from "../copy/overview";
 import { TF1_COPY } from "../copy/tf1";
+import { UX3_COPY, awayMessage } from "../copy/ux3";
 import { Group, SectionHead } from "../fields";
 
 import type { SectionProps } from "./props";
@@ -90,7 +91,9 @@ export const OverviewSection: React.FC<
                 ? la.nobody
                 : la.live
               : bot.status === ChatbotStatus.PAUSED
-                ? t.paused
+                ? fill(UX3_COPY.paused.home, {
+                    message: awayMessage(home.fields?.archivedMessage?.value),
+                  })
                 : t.draft}
           </p>
           {live && (
@@ -126,7 +129,13 @@ export const OverviewSection: React.FC<
         />
       </Group>
 
-      <HowItsDoing botId={bot.id} onShare={canEdit ? () => go("channels") : undefined} />
+      <HowItsDoing
+        botId={bot.id}
+        onShare={canEdit && live ? () => go("channels") : undefined}
+        onFinish={
+          canEdit && neverLive ? () => go("build", "tune", "before-you-turn-on") : undefined
+        }
+      />
 
       {canEdit && home.knowledgeStaleNudge && home.knowledgeStaleDocumentId && (
         <StaleNudge

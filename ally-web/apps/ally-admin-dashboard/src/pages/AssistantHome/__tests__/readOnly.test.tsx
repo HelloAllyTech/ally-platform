@@ -29,6 +29,10 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotQuery: () => ({ data: mockBot, isLoading: false, isError: false, refetch: vi.fn() }),
   useGetAssistantChecklistQuery: () => ({ data: undefined }),
+  // UX3 (U10): the header of a live assistant reads its pending changes.
+  useGetChatbotWorkingCopyQuery: () => ({ data: undefined }),
+  useGetPendingChangesQuery: () => ({ data: undefined }),
+  useApplyWorkingCopyMutation: () => [vi.fn(), { isLoading: false }],
   useGetAssistantAnswersQuery: () => ({ data: undefined }),
   useGetAssistantHomeQuery: () => ({
     data: { canEdit: true, fields: {}, safety: {} },

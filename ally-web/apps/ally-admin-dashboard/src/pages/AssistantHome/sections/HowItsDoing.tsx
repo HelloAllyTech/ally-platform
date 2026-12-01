@@ -13,6 +13,7 @@ import { Segmented } from "@components/v2";
 import { Sparkline } from "../../Analytics/chartKit";
 import { fill } from "../copy";
 import { OVERVIEW_COPY as t } from "../copy/overview";
+import { UX3_COPY } from "../copy/ux3";
 import { Group } from "../fields";
 
 const RANGES = [
@@ -76,7 +77,9 @@ export const HowItsDoing: React.FC<{
   botId: string;
   /** UX2 (§7): the empty state's one action, when the viewer can act on it. */
   onShare?: () => void;
-}> = ({ botId, onShare }) => {
+  /** UX3 (U20): not on yet: the empty state's one action is finishing setup, not sharing. */
+  onFinish?: () => void;
+}> = ({ botId, onShare, onFinish }) => {
   const [range, setRange] = useState<OverviewRange>(30);
   const { data, isError, refetch } = useGetHomeOverviewQuery({ id: botId, range });
 
@@ -122,11 +125,17 @@ export const HowItsDoing: React.FC<{
       {head}
       {silent ? (
         <div className="ally-empty" data-testid="overview-empty">
-          <p style={{ margin: 0 }}>{t.empty}</p>
-          {onShare && (
-            <Button variant={ButtonVariant.SECONDARY} onClick={onShare}>
-              {t.emptyAction}
+          <p style={{ margin: 0 }}>{onFinish ? UX3_COPY.notOnYet.empty : t.empty}</p>
+          {onFinish ? (
+            <Button variant={ButtonVariant.SECONDARY} onClick={onFinish}>
+              {UX3_COPY.notOnYet.action}
             </Button>
+          ) : (
+            onShare && (
+              <Button variant={ButtonVariant.SECONDARY} onClick={onShare}>
+                {t.emptyAction}
+              </Button>
+            )
           )}
         </div>
       ) : (

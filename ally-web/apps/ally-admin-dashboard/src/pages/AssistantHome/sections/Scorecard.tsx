@@ -14,6 +14,7 @@ import { ButtonVariant } from "@components/types";
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY } from "../../Onboarding/copy";
 import { fill, HOME } from "../copy";
+import { UX3_COPY } from "../copy/ux3";
 import { Group } from "../fields";
 
 import type { PartId, SectionId } from "../sections";
@@ -205,6 +206,12 @@ export const Scorecard: React.FC<{
       <Group title={t.thisWeek} testId="overview-this-week">
         {data.thisWeek.conversations === 0 ? (
           <p className="ally-empty">{t.empty}</p>
+        ) : data.thisWeek.conversations < 5 ? (
+          // UX3 (U19): How it's doing, just below, shows fewer than 5 as "Fewer than 5" so nobody
+          // can be picked out; this says it the same way.
+          <p className="ally-body" data-testid="scorecard-few">
+            {UX3_COPY.thisWeek.few}
+          </p>
         ) : (
           <Headline
             view={data}

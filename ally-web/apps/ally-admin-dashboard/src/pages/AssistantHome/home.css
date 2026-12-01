@@ -1707,3 +1707,15 @@ button.ally-home__part:focus-visible {
   min-width: 0;
   font-size: 15px;
 }
+
+/* UX3 (U10): once it's on, whether what people see is what's here, with Publish changes. */
+.ally-home__live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ally-home__live-state .ally-home__publish {
+  height: auto;
+  padding: 0;
+}

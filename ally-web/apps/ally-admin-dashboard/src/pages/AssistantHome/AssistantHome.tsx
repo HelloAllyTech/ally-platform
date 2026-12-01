@@ -45,6 +45,7 @@ import { TryIt } from "./TryIt";
 import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
 import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetBlock } from "./ui/ChecklistRail";
+import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
@@ -448,10 +449,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                         ? HOME.saving.failed
                         : saveState === "saved"
                           ? HOME.saving.saved
-                          : canEdit
+                          : canEdit && bot.status !== "live"
                             ? HOME.saving.asYouGo
                             : ""}
                   </span>
+                  {/* UX3 (U10): once it's on, changes are drafts until Publish changes: say so. */}
+                  {!readOnly && !archived && bot.status === "live" && saveState !== "saving" && (
+                    <LiveState botId={bot.id} canEdit={canEdit} />
+                  )}
                   {!archived && !access.responderOnly && readOnly && page?.saved && (
                     <div className="ally-home__actions">
                       <a

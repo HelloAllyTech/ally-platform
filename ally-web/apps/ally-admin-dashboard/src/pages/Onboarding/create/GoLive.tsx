@@ -314,7 +314,8 @@ export const GoLiveSection: React.FC<{
           )}
         </div>
       )}
-      {data && chatbotId ? (
+      {/* UX3 (U26): once it's on, "Before you turn it on" has done its job. */}
+      {live ? null : data && chatbotId ? (
         <Checklist
           missing={missing}
           chatbotId={chatbotId}

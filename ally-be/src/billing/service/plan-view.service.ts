@@ -107,10 +107,12 @@ export class PlanViewService {
         name: plan.name,
         maxPublished: plan.maxPublished,
         published,
+        // UX3 (U13, U26): "on", the word every other screen uses; an account above its plan's
+        // number (Ally staff) gets a plain count, never "86 of 3".
         line:
-          plan.maxPublished === null
-            ? `${plan.name} · ${published} published`
-            : `${plan.name} · ${published} of ${plan.maxPublished} assistants published`,
+          plan.maxPublished === null || published > plan.maxPublished
+            ? `${plan.name} · ${published} ${published === 1 ? 'assistant' : 'assistants'} on`
+            : `${plan.name} · ${published} of ${plan.maxPublished} assistants on`,
         status: subscription?.status ?? 'active',
       },
       period,

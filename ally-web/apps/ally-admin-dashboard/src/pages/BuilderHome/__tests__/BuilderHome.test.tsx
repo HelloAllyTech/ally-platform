@@ -169,7 +169,8 @@ describe("BuilderHome", () => {
   it("lists the chatbots as cards with status and activity", () => {
     renderHome();
     expect(screen.getByText("Policy helper")).toBeTruthy();
-    expect(screen.getAllByText("Live").length).toBeGreaterThan(0);
+    // UX3 (U13): On / Not on yet / Paused everywhere.
+    expect(screen.getAllByText("On").length).toBeGreaterThan(0);
     expect(screen.getAllByText("5 messages, last 30 days").length).toBeGreaterThan(0);
   });
 
@@ -239,7 +240,8 @@ describe("BuilderHome", () => {
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/assistants/keep"));
   });
 
-  it("keeps a draft that has content, and sends it back to where setup left off", () => {
+  // UX3 (U12): the setup's working copy stays after setup, so a card always opens the home.
+  it("keeps a draft that has content, and opens its home with the checklist", () => {
     mockList = {
       chatbots: [
         bot({ status: ChatbotStatus.DRAFT, setupDraftId: "draft-1", documentCount: 2 }),
@@ -250,10 +252,11 @@ describe("BuilderHome", () => {
     renderHome();
     expect(screen.getByText("Policy helper")).toBeTruthy();
     fireEvent.click(screen.getByText("Policy helper"));
-    expect(screen.getByTestId("where").textContent).toBe("/assistants/new/draft-1");
+    expect(screen.getByTestId("where").textContent).toBe("/assistants/bot-1");
   });
 
-  it("marks a draft with an unfinished setup as Unfinished, and a normal draft as not live yet", () => {
+  // UX3 (U12, U13): no "Unfinished": every draft is Not on yet.
+  it("says Not on yet for every draft, whatever its setup", () => {
     mockList = {
       chatbots: [
         bot({
@@ -268,22 +271,8 @@ describe("BuilderHome", () => {
       canCreate: true,
     };
     renderHome();
-    expect(screen.getByText("Unfinished")).toBeTruthy();
-    expect(screen.getByText("Not live yet")).toBeTruthy();
-  });
-
-  // TF1 F5: before go-live the home was reachable only by URL.
-  it("a draft's card also opens its home (knowledge, lists, settings)", () => {
-    mockList = {
-      chatbots: [
-        bot({ id: "b9", status: ChatbotStatus.DRAFT, setupDraftId: "draft-1", documentCount: 2 }),
-        bot({ id: "bot-2", name: "Second" }),
-      ],
-      canCreate: true,
-    };
-    renderHome();
-    fireEvent.click(screen.getByTestId("open-home-b9"));
-    expect(screen.getByTestId("where").textContent).toBe("/assistants/b9");
+    expect(screen.queryByText("Unfinished")).toBeNull();
+    expect(screen.getAllByText("Not on yet")).toHaveLength(2);
   });
 
   it("does not show a blank draft's card", () => {

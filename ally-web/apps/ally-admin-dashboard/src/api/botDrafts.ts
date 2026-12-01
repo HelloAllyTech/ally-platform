@@ -421,6 +421,8 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 
     getPendingChanges: builder.query<PendingView, string>({
       query: id => ({ url: WC.pending(id), method: HttpMethod.GET }),
+      // UX3 (U10): the header's "1 change not published yet" follows every save.
+      providesTags: [TAG_TYPES.CHECKLIST],
     }),
 
     applyWorkingCopy: builder.mutation<ApplyResult, { id: string; fields?: string[] }>({

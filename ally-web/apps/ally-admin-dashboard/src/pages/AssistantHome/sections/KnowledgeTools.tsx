@@ -17,6 +17,7 @@ import { ButtonVariant } from "@components/types";
 import { ChatbotMemberRole } from "@types";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
+import { UX3_COPY } from "../copy/ux3";
 import { Group } from "../fields";
 
 import type { SectionProps } from "./props";
@@ -139,7 +140,13 @@ const Freshness: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEd
   const days = fresh.data?.knowledgeStaleDays ?? null;
   return (
     <Group title={K.freshTitle} testId="knowledge-freshness">
-      <p className="ally-small">{days === null ? K.freshNone : fill(K.freshDays, { n: days })}</p>
+      <p className="ally-small">
+        {days === null
+          ? K.freshNone
+          : days === 0
+            ? UX3_COPY.plural.readToday
+            : fill(K.freshDays, { n: days })}
+      </p>
       <ul className="ally-build__list">
         {own.map(doc => (
           <li key={doc.id}>

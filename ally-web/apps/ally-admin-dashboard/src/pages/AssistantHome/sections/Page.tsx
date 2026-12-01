@@ -8,6 +8,7 @@ import type { BotPageLimits, PrechatField } from "@types";
 import { LookAndFeelSection } from "../../WhatsAppBot/LookAndFeel";
 import { fill, HOME } from "../copy";
 import { CHANNELS_COPY } from "../copy/channels";
+import { UX3_COPY, awayMessage } from "../copy/ux3";
 import { Group, SectionHead, TextField, useDraftList } from "../fields";
 import { HomeField, useHomeField } from "../useHomeField";
 
@@ -273,9 +274,14 @@ export const PageSection: React.FC<SectionProps> = ({ bot, home, canEdit, go }) 
       <Group testId="page-status">
         <div className="ally-home__row">
           <div>
-            <p className="ally-body ally-home__strong">{on ? t.on : t.off}</p>
-            <p className="ally-small">
-              {on && bot.status === ChatbotStatus.PAUSED ? t.pausedNote : t.followsLive}
+            {/* UX3 (U18): while paused, quote exactly what people see. */}
+            <p className="ally-body ally-home__strong">
+              {bot.status === ChatbotStatus.PAUSED ? UX3_COPY.paused.page : on ? t.on : t.off}
+            </p>
+            <p className="ally-small" data-testid="page-status-note">
+              {bot.status === ChatbotStatus.PAUSED
+                ? fill(UX3_COPY.paused.people, { message: awayMessage(f.archivedMessage?.value) })
+                : t.followsLive}
             </p>
           </div>
           {canEdit && (

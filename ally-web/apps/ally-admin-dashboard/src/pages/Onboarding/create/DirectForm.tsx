@@ -6,6 +6,7 @@ import { LanguagesInput, LinesInput, TextInput, ToneInput } from "./Fields";
 import { GoLiveSection } from "./GoLive";
 import { SAFETY_RELEVANT, SUGGESTION_FIELD } from "./logic";
 import { SourcesSection } from "./Sources";
+import { UX3_COPY } from "../../AssistantHome/copy/ux3";
 
 import type { FieldCommon } from "./Fields";
 import type { SuggestionId } from "./logic";
@@ -141,7 +142,7 @@ export const DirectForm: React.FC<{
         <TextInput
           {...common("introduction")}
           label={T.greeting}
-          hint={T.greetingHint}
+          hint={UX3_COPY.labels.greetingHint}
           multiline
           maxLength={600}
         />

@@ -31,6 +31,7 @@ import {
   todayIn,
   wallOf,
 } from "./format";
+import { UX3_COPY } from "../copy/ux3";
 import { Sheet } from "../ui/Sheet";
 
 const t = () => HOME.userLists;
@@ -222,8 +223,10 @@ const CreatedBy: React.FC<{ list: UserList; entry: ListEntry }> = ({ list, entry
   const by = entry.created_by;
   if (!by) return null;
   const date = formatDateTime(entry.created_at, list.time_zone);
-  const text =
-    by.kind === "agent"
+  // UX3 (U23): a row the template added is an example, not something the owner added.
+  const text = by.example
+    ? UX3_COPY.sample
+    : by.kind === "agent"
       ? fill(t().form.addedByAssistant, { date })
       : by.kind === "import"
         ? fill(t().form.addedByImport, { date })
@@ -274,12 +277,12 @@ export const FieldInput: React.FC<{
   const hintId = `${id}-hint`;
   const label = field.required ? (
     <>
-      {field.label} <span className="ally-lists__needed">{t().form.needed}</span>
+      {field.label} <span className="ally-small">{UX3_COPY.plural.required}</span>
     </>
   ) : (
     field.label
   );
-  const plainLabel = field.required ? `${field.label} (${t().form.needed})` : field.label;
+  const plainLabel = field.required ? `${field.label} ${UX3_COPY.plural.required}` : field.label;
   const invalid = Boolean(refusal);
   const describedBy = [invalid && errorId].filter(Boolean).join(" ") || undefined;
   let control: React.ReactNode;
