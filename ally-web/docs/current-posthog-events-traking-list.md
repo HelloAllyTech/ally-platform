@@ -286,6 +286,32 @@ carry `ph-no-capture`. Sign-in itself is reported by ally-be's `auth.*` funnel.
 | `HOME_V2_SUPPORT_SHOWN`            | `home_v2_support_shown`            | The Tele-MANAS card was shown. Sends `source` (`header`, `suggestion`, `typed`) — never what was typed                              | `pages/home-v2/HomeV2.tsx` |
 | `HOME_V2_SIGN_IN_STARTED`          | `home_v2_sign_in_started`          | A sign-in began from the page. Sends `auth_method` (`email`, `google`) and, for email, `source` (`typed`, `remembered`)             | `pages/home-v2/HomeV2.tsx` |
 
+### Handbook reader (`/book/:slug`)
+
+The public Handbook, usually signed out, so `user_role` is not sent (these go through `captureEvent`, not
+`useAnalytics`). Every event carries `book_slug` and `signed_in` (boolean). Only ids, counts and coarse
+enums are sent: **never** a search query, a note or highlight, feedback text, or a reading-setting value
+(other than the depth choice). `chapter_id` is the chapter's node id. A search sends only how many results
+it found. The reader's notes and lists carry `ph-no-capture`, so autocapture and session replay skip them.
+Sent from `pages/book/analytics/bookAnalytics.ts`.
+
+| Constant                        | Event Name                      | Description                                                                                                                                 | Fires at                                                                     |
+| ------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `BOOK_FRONT_DOOR_VIEWED`        | `book_front_door_viewed`        | The front door was shown, once per visit. Sends `returning` (the reader has progress on this device)                                        | `pages/book/views/FrontDoor.tsx`                                             |
+| `BOOK_START_PATH_CLICKED`       | `book_start_path_clicked`       | The Start here / Next on the path button was used. Sends `position` (1-based step on the path)                                              | `pages/book/views/FrontDoor.tsx`                                             |
+| `BOOK_CONTINUE_CLICKED`         | `book_continue_clicked`         | The Continue card was used. Sends `method` (`resume` a half-read chapter, `next` the chapter after the last one read)                       | `pages/book/views/FrontDoor.tsx`                                             |
+| `BOOK_CHAPTER_OPENED`           | `book_chapter_opened`           | A chapter was opened, once per view. Sends `chapter_id`, `level`, `chapter_status` (`new`, `updated`, `read`, `none`)                       | `pages/book/views/ChapterView.tsx`                                           |
+| `BOOK_CHAPTER_COMPLETED`        | `book_chapter_completed`        | A chapter was finished. Sends `chapter_id`, `method` (`auto` reached the end after the minimum time, `manual` Mark as read)                 | `pages/book/views/ChapterView.tsx`                                           |
+| `BOOK_SEARCH_SUBMITTED`         | `book_search_submitted`         | A search settled (2+ characters, once per distinct search). Sends `result_count` only                                                       | `pages/book/components/Search.tsx`                                           |
+| `BOOK_SEARCH_RESULT_CLICKED`    | `book_search_result_clicked`    | A search result was opened. Sends `result_kind` (`title`, `mention`) and `position` (1-based)                                               | `pages/book/components/Search.tsx`, `ContentsNav.tsx`, `views/FrontDoor.tsx` |
+| `BOOK_READING_SETTINGS_CHANGED` | `book_reading_settings_changed` | A reading setting changed. Sends `setting` (`theme`, `size`, `font`, `depth`, `width`, `spacing`, `preset`, `reset`), never the value       | `pages/book/components/ReadingSettings.tsx`                                  |
+| `BOOK_DEPTH_CHANGED`            | `book_depth_changed`            | Depth was switched. Sends `depth` (`essentials`, `full`)                                                                                    | `pages/book/components/ReadingSettings.tsx`                                  |
+| `BOOK_FOCUS_MODE_TOGGLED`       | `book_focus_mode_toggled`       | Focus mode went on or off. Sends `enabled`                                                                                                  | `pages/book/BookApp.tsx`                                                     |
+| `BOOK_CHAPTER_FEEDBACK`         | `book_chapter_feedback`         | Feedback was sent (accepted by the server). Sends `feedback_kind` (`helpful`, `unclear`, `wrong`, `other`) and `chapter_id`, never the text | `pages/book/components/Feedback.tsx`                                         |
+| `BOOK_SIGNIN_NUDGE_SHOWN`       | `book_signin_nudge_shown`       | The once-only note after the third finished chapter was shown                                                                               | `pages/book/views/ChapterView.tsx`                                           |
+| `BOOK_SIGNIN_NUDGE_CLICKED`     | `book_signin_nudge_clicked`     | Its Sign in link was used                                                                                                                   | `pages/book/views/ChapterView.tsx`                                           |
+| `BOOK_UPDATED_BANNER_SEEN`      | `book_updated_banner_seen`      | The "Updated" banner was shown on a chapter the reader had read before. Sends `chapter_id`                                                  | `pages/book/views/ChapterView.tsx`                                           |
+
 ### Course landing page (`/course/:trackId`)
 
 The public share-link page, usually signed out, so `user_role` is often `unknown`. Only the story

@@ -8,6 +8,7 @@ import {
   useLazyGetBookFrontDoorQuery,
 } from "@api/handbookPublic";
 
+import { BOOK_EVENTS, BOOK_PROPS, sendBookEvent } from "./analytics/bookAnalytics";
 import { BookDataContext, type BookUi, BookUiContext } from "./BookContext";
 import { COPY } from "./copy";
 import { useIsPhone, useIsWide, usePrefersDark } from "./hooks/hooks";
@@ -90,6 +91,15 @@ const BookIsland = ({ slug }: { slug: string }) => {
   // Chrome state.
   const [focusMode, setFocusMode] = useState(false);
   const [contentsOpen, setContentsOpen] = useState(false);
+  // Focus mode on/off (not the first render: nothing was toggled).
+  const focusSeen = useRef(false);
+  useEffect(() => {
+    if (!focusSeen.current) {
+      focusSeen.current = true;
+      return;
+    }
+    sendBookEvent(slug, BOOK_EVENTS.BOOK_FOCUS_MODE_TOGGLED, { [BOOK_PROPS.ENABLED]: focusMode });
+  }, [focusMode, slug]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);

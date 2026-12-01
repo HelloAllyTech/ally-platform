@@ -1,6 +1,7 @@
 import { Minus, Plus, RotateCcw } from "lucide-react";
 
 import { OptionGroup } from "./OptionGroup";
+import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { COPY } from "../copy";
 import { activePreset, PRESETS, type PresetId, stepSize } from "../model/prefs";
 import { type BookPrefs, SIZES } from "../state/bookLocalState";
@@ -21,12 +22,23 @@ export const ReadingSettings = ({
   chapterMinutes?: { essentials: number; full: number } | null;
   onShowLegend?: () => void;
 }) => {
-  const [prefs, setPrefs] = useBookPrefs();
+  const [prefs, setPrefsRaw] = useBookPrefs();
+  const track = useBookTrack();
   const preset = activePreset(prefs);
+  /** Which setting changed — its name, never its value (depth is reported on its own). */
+  const changed = (setting: string) =>
+    track(BOOK_EVENTS.BOOK_READING_SETTINGS_CHANGED, { [BOOK_PROPS.BOOK_SETTING]: setting });
+  const setPrefs = (next: Partial<BookPrefs>, setting: string) => {
+    setPrefsRaw(next);
+    changed(setting);
+  };
   const set =
     <K extends keyof BookPrefs>(key: K) =>
-    (value: BookPrefs[K]) =>
-      setPrefs({ [key]: value } as Partial<BookPrefs>);
+    (value: BookPrefs[K]) => {
+      setPrefs({ [key]: value } as Partial<BookPrefs>, key);
+      if (key === "depth")
+        track(BOOK_EVENTS.BOOK_DEPTH_CHANGED, { [BOOK_PROPS.BOOK_DEPTH]: String(value) });
+    };
   const sizeStep = SIZES.indexOf(prefs.size) + 1;
 
   return (
@@ -36,7 +48,7 @@ export const ReadingSettings = ({
         value={preset}
         variant="card"
         columns={3}
-        onChange={id => setPrefs(PRESETS[id])}
+        onChange={id => setPrefs(PRESETS[id], "preset")}
         options={[
           { value: "comfortable", label: S.presetComfortable, hint: S.presetComfortableHint },
           { value: "large", label: S.presetLarge, hint: S.presetLargeHint },
@@ -66,7 +78,7 @@ export const ReadingSettings = ({
           <button
             type="button"
             className="book-stepper__btn"
-            onClick={() => setPrefs({ size: stepSize(prefs.size, -1) })}
+            onClick={() => setPrefs({ size: stepSize(prefs.size, -1) }, "size")}
             disabled={sizeStep === 1}
             aria-label={S.smaller}
           >
@@ -89,7 +101,7 @@ export const ReadingSettings = ({
           <button
             type="button"
             className="book-stepper__btn"
-            onClick={() => setPrefs({ size: stepSize(prefs.size, 1) })}
+            onClick={() => setPrefs({ size: stepSize(prefs.size, 1) }, "size")}
             disabled={sizeStep === SIZES.length}
             aria-label={S.larger}
           >
@@ -169,7 +181,7 @@ export const ReadingSettings = ({
         <button
           type="button"
           className="book-textbtn"
-          onClick={() => setPrefs({ theme: "system", ...PRESETS.comfortable })}
+          onClick={() => setPrefs({ theme: "system", ...PRESETS.comfortable }, "reset")}
         >
           <RotateCcw aria-hidden="true" size={16} />
           {S.reset}

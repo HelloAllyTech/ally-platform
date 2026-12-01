@@ -52,7 +52,7 @@ export const NotesPanel = ({
           <p className="book-notes-empty__hint">{N.panelEmptyHint}</p>
         </div>
       ) : (
-        <ul className="book-notelist">
+        <ul className="book-notelist ph-no-capture">
           {ordered.map(n => (
             <NoteCard
               key={n.id}
