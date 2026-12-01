@@ -93,9 +93,8 @@ import { PrivateLayout } from "./PrivateLayout";
 import { PublicRoute } from "./PublicRoute";
 import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
-import { CreateGate } from "../pages/BuilderHome/CreateGate";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
-import { OnboardingSession, OnboardingStart } from "../pages/Onboarding";
+import { NewAssistantSession, OnboardingFlow } from "../pages/Onboarding";
 import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
 
 /**
@@ -1191,9 +1190,8 @@ export const RouteLayout: React.FC = () => {
                 requiredPermissions={[Permissions.EDIT_WHATSAPP_BOT]}
                 fullBleed
               >
-                <CreateGate>
-                  <OnboardingStart />
-                </CreateGate>
+                {/* UX3 Part 2: the new onboarding, from 390px up; the draft is made at the first answer. */}
+                <OnboardingFlow />
               </PrivateLayout>
             }
           />
@@ -1205,7 +1203,7 @@ export const RouteLayout: React.FC = () => {
                 requiredPermissions={[Permissions.EDIT_WHATSAPP_BOT]}
                 fullBleed
               >
-                <OnboardingSession />
+                <NewAssistantSession />
               </PrivateLayout>
             }
           />

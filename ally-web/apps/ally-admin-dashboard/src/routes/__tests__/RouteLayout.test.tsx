@@ -144,6 +144,9 @@ vi.mock("../../pages/ChatbotSupport/ChatbotSupport", () => ({
 vi.mock("../../pages/Onboarding", () => ({
   OnboardingStart: () => <div>OnboardingStartPage</div>,
   OnboardingSession: () => <div>OnboardingSessionPage</div>,
+  // UX3 Part 2: the new onboarding's entry components.
+  OnboardingFlow: () => <div>OnboardingFlowPage</div>,
+  NewAssistantSession: () => <div>NewAssistantSessionPage</div>,
 }));
 
 // The Handbook is lazy-loaded; its own suite covers the screen.

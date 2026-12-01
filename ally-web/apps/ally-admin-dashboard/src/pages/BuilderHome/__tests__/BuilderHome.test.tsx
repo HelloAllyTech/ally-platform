@@ -443,13 +443,13 @@ describe("BuilderHome", () => {
       expect(screen.getByTestId("where").textContent).toBe("/assistants/new");
     });
 
-    it("below 1280px creates nothing and says to open it on a laptop", () => {
-      setWidth(1100);
+    // UX3 Part 2: the new onboarding works on a phone and makes nothing until the first answer.
+    it("opens the new onboarding at any width, a phone too", () => {
+      setWidth(390);
       renderHome();
-      // UX2 (§1): it says where it works before the tap.
-      fireEvent.click(screen.getByRole("button", { name: "New assistant · on a computer" }));
-      expect(screen.getByTestId("where").textContent).toBe("/assistants");
-      expect(screen.getByTestId("narrow-note").textContent).toContain("laptop");
+      fireEvent.click(screen.getByRole("button", { name: "New assistant" }));
+      expect(screen.getByTestId("where").textContent).toBe("/assistants/new");
+      expect(screen.queryByTestId("narrow-note")).toBeNull();
     });
   });
 

@@ -15,9 +15,11 @@ Branch `feat/agents-v2-ux3` from master `e0afdcb1a` (WA-B already merged, so no 
 | Causes 4 and 5: live vs draft, one set of words | Done | `22b9e0d54` |
 | Cause 6: list card, Home card, credits | Done | `78adcfc9a` |
 | Hunt re-run fixes | Done | `37fc1d43e` |
-| Stop 1: Part 2 mock at 1440 and 390 | Waiting for approval | `ux3/mock/` |
+| Stop 1: Part 2 mock at 1440 and 390 | Approved 1 Dec | `ux3/mock/` |
 | Stop 2: TEXTS-UX3.md | Waiting for approval | `TEXTS-UX3.md` |
-| Part 2: the new onboarding | Not started (waits for stop 1) | |
+| Stop 1 approved (1 Dec, "Build Part 2") | | |
+| Part 2 backend: place on the draft, first questions, staff numbers | Done | `2db489923` |
+| Part 2: the new onboarding | Done | this branch |
 
 ## Already fixed on master before this branch
 
@@ -207,3 +209,41 @@ The mock, `TEXTS-UX3.md` and decisions 1–7 above were approved as they stand.
   the safety test, `SafetyTermsAgree`), then Publish (`POST …/publish`), which turns it on.
 - **Admins:** `GET /v1/staff/onboarding-metrics`: setups started, reached each screen, turned on;
   median minutes to first working answer and to on; the ease average. Shown on a small staff page.
+
+## Part 2: built (1 Dec)
+
+**Code map (ally-web, `pages/Onboarding/flow/`):** `OnboardingFlow.tsx` (the frame, screens 1, 2
+and 4, the preview), `Missing.tsx` (3), `TryFirst.tsx` (5), `KeepSafe.tsx` (6), `Ready.tsx` (7),
+`useFlow.ts` (the draft, what's being read, the saved place), `groups.ts` (the six cards),
+`ReadingLine.tsx` (the motif, also on the home's What it reads from), `parts.tsx` (Back, Skip,
+the main action and Enter), `copy.ts`. `NewAssistantSession.tsx` keeps `?classic`. Staff:
+`AssistantsAdmin/panels/OnboardingMetrics.tsx`. `New assistant` on the list now works at any width.
+
+**Decisions made while building:**
+- Screen 3 asks at once; answers found in what was read fill in as they arrive (only into a box
+  the owner hasn't typed in), once the facts have stopped arriving for 8 seconds. A document's
+  facts come in well after it shows as read, so waiting for "read" asked everything.
+- The example is installed when screen 3 ends; going Back to it later keeps the answers and never
+  installs twice (they're changed on the home's Your answers afterwards).
+- Screen 5's questions are written once there are facts (17 s locally); until then, "ask your own".
+- Screen 6 is the gate's own pieces; Continue waits for the gate (or the gate not being enforced).
+- Screen 7 turns it on invite only, as Go live always has; the link is the chat page's own after a
+  reload. A refusal is said in its own words (seen: "Free publishes up to 3 assistants").
+- No logo upload problem blocks; the logo is the existing brand image.
+- Not built: grouping related questions onto one screen (the examples' questions carry no grouping;
+  each is one screen), and pre-filling "who to contact" from what was read (the contact is the
+  Settings field; a found phone answer goes in through the example's own helpline confirm).
+
+**Checked on the local stack (Playwright, real models, the hunt's `sahara-shelter.pdf`):**
+- 1440: screen 1 → first working answer (with "Your website says … → It answers …") in about 1:42,
+  on in about 2:00. 390: about 1:08 and 1:25. Both: no page errors, no sideways scroll, axe (WCAG 2
+  A/AA, reduced motion) with no serious or critical issue inside the flow.
+- Reload, Back and Skip on every screen (390): 20 of 20 (the choice and the name kept, the example
+  not installed twice).
+- Not run: Meera, Arjun and Sunita **unaided** (the brief's "Done when"): these runs are scripted.
+  That needs people.
+
+**Found along the way and fixed:** Try it's thread id must be `preview-<uuid>`; polling stopped
+when a document was read but its facts hadn't come; "Read … · 0 facts · Done" now says it's taking
+out the facts; the reading line's tick was the "√" glyph; the cards' hover text was white on the
+pale selected fill (axe); "Saved" showed before anything existed.

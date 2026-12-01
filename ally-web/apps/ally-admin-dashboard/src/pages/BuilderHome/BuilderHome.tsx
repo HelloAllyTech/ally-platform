@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   useGetArchivedChatbotsQuery,
-  useGetAssistantCopilotStatusQuery,
   useGetChatbotsQuery,
   useGetChecklistSummariesQuery,
   useGetMyPlanQuery,
@@ -20,7 +19,7 @@ import { en, ROUTES } from "@constants";
 import { Chatbot } from "@types";
 
 import { isBlankDraft } from "./blank";
-import { BUILDER_HOME, CREATE_MIN_WIDTH } from "./copy";
+import { BUILDER_HOME } from "./copy";
 import { EmptyChatbotsArt } from "./EmptyChatbotsArt";
 import { chatbotAccess } from "../AssistantHome/access";
 import { HOME } from "../AssistantHome/copy";
@@ -31,7 +30,6 @@ import { itemLine } from "../AssistantHome/ui/ChecklistRail";
 import { MoreMenu } from "../AssistantHome/ui/Menu";
 import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
-import { useMedia } from "../AssistantHome/userLists/useMedia";
 import { PlanAlertsBanner } from "../Plan/ui";
 import { fill, LoadError } from "../WhatsAppBot/shared";
 
@@ -76,12 +74,8 @@ export const BuilderHome: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const view = viewFromParams(params);
   const canCreate = Boolean(data?.canCreate);
-  // Book plan P6: with the saved copilot on, creating works at any width (the workspace becomes
-  // tabs); the 1280px floor stays only while it is off.
-  const copilotStatus = useGetAssistantCopilotStatusQuery();
-  const roomy =
-    useMedia(`(min-width: ${CREATE_MIN_WIDTH}px)`) || Boolean(copilotStatus.data?.enabled);
-  const [narrowNote, setNarrowNote] = useState(false);
+  // UX3 Part 2: the new onboarding works on a phone and makes nothing until the first answer,
+  // so New assistant opens it at any width (the old 1280px floor is gone).
   // CR1: a limit at 80% or more this month shows as a banner above the chatbots.
   const { data: myPlan } = useGetMyPlanQuery();
 
@@ -107,14 +101,7 @@ export const BuilderHome: React.FC = () => {
     setHeaderSlot(document.getElementById(ASSISTANT_HEADER_SLOT_ID));
   }, []);
 
-  const create = () => {
-    // Below the build screen's width nothing is created: no blank that can't be built.
-    if (!roomy) {
-      setNarrowNote(true);
-      return;
-    }
-    navigate(ROUTES.CHATBOT_NEW);
-  };
+  const create = () => navigate(ROUTES.CHATBOT_NEW);
 
   // The tabs are filtered views of one list: All (the default, so no param), Active, Archived.
   const setView = (next: BuilderView) =>
@@ -125,15 +112,14 @@ export const BuilderHome: React.FC = () => {
 
   const createButton = canCreate ? (
     <Button
-      // UX2 (§1): on a phone it says where it works before the tap, and isn't the main action.
-      variant={roomy ? ButtonVariant.PRIMARY : ButtonVariant.SECONDARY}
+      variant={ButtonVariant.PRIMARY}
       size="sm"
       className="shrink-0"
       type="button"
       onClick={create}
     >
-      {roomy && <Plus className="h-4 w-4" aria-hidden="true" />}
-      {roomy ? c.create.button : c.create.buttonNarrow}
+      <Plus className="h-4 w-4" aria-hidden="true" />
+      {c.create.button}
     </Button>
   ) : null;
 
@@ -161,17 +147,6 @@ export const BuilderHome: React.FC = () => {
             <PlanAlertsBanner alerts={myPlan.alerts} onOpen={() => navigate(ROUTES.MY_PLAN)} />
           </div>
         ) : null}
-
-        {canCreate && narrowNote && (
-          <p
-            className="ally-note ally-note--warn"
-            role="status"
-            data-testid="narrow-note"
-            style={{ marginBottom: 16 }}
-          >
-            <strong>{c.narrow.title}.</strong> {c.narrow.body}
-          </p>
-        )}
 
         <section data-testid="choice-open">
           <div className="ally-list-page__tabbar">

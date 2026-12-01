@@ -19,6 +19,7 @@ import {
   SOURCE_MAX_BYTES,
   useSources,
 } from "../../Onboarding/create/useSources";
+import { ReadingLine } from "../../Onboarding/flow/ReadingLine";
 import { READS_FROM_COPY as C } from "../copy/readsFrom";
 import { useHomeList } from "../useHomeList";
 
@@ -267,6 +268,20 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
     <div className="ally-reads" data-testid="reads-from">
       {canEdit && draftId && (
         <AddSource botId={botId} draftId={draftId} onAdded={added} sourcesState={sourcesState} />
+      )}
+      {/* UX3 Part 2: the onboarding's reading line, here too while something is being read. */}
+      {reading && (
+        <ReadingLine
+          what={rows.find(r => r.status === "reading")?.title ?? ""}
+          items={rows
+            .filter(r => r.status !== "removed")
+            .map(r => ({
+              key: r.key,
+              title: r.title,
+              state: r.status === "reading" ? "busy" : r.status === "failed" ? "failed" : "done",
+            }))}
+          facts={learned}
+        />
       )}
       <p className="ally-reads__summary" data-testid="reads-from-summary">
         {readsFromSummary(usedPages, usedDocs, learned)}

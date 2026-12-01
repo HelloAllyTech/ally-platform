@@ -69,6 +69,9 @@ const Support = lazy(() => import("./panels/embedded").then(m => ({ default: m.S
 const Switches = lazy(() => import("./LaunchPanels").then(m => ({ default: m.SwitchesPanel })));
 const Checklist = lazy(() => import("./LaunchPanels").then(m => ({ default: m.ChecklistPanel })));
 const DataCleanup = lazy(() => import("./LaunchPanels").then(m => ({ default: m.DataPanel })));
+const OnboardingMetrics = lazy(() =>
+  import("./panels/OnboardingMetrics").then(m => ({ default: m.OnboardingMetricsPanel })),
+);
 
 const S = COPY.sections;
 
@@ -144,6 +147,8 @@ export const buildSections = (): AdminSection[] => [
       { id: "switches", ...S.launch.views.switches, Panel: Switches },
       { id: "checklist", ...S.launch.views.checklist, Panel: Checklist },
       { id: "data", ...S.launch.views.data, Panel: DataCleanup },
+      // UX3 Part 2: how the new onboarding goes.
+      { id: "onboarding", ...S.launch.views.onboarding, Panel: OnboardingMetrics },
     ],
   },
 ];

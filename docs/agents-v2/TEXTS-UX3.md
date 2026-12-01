@@ -107,3 +107,24 @@ changed.
 | Plan and credits → new figure | Held for work in progress · Comes back to your free balance if the work doesn't need it. | | U21 |
 | Plan and credits, under the figures | {granted} granted − {set aside} set aside − {builder} building and testing − {held} held = {free} free balance. | | U21 |
 | Plan and credits → By kind of work | Testing · Setting up · Conversations · Safety replies · Other | Checkup-judge, Onboarding-ext…, Whatsapp-agent…, Chatbot-conver… | U21 |
+
+## 9. Part 2: the new onboarding
+
+File: `ally-web/.../pages/Onboarding/flow/copy.ts` (the approved mock's wording, with these
+additions). Frame: Ally · Step {n} of 7 · {step name} · Saved (only once a draft exists) · Back ·
+Continue · Enter ↵. Step names: What it helps with · Where it learns · A few things · Its name ·
+Try it · Keep people safe · You're ready.
+
+| Screen | Text |
+|---|---|
+| 1 | What should it help with? · Pick the closest. You can change anything later. · the six cards and their questions (`flow/groups.ts`) · Closest to · Starting… |
+| 2 | Where can it learn about you? · Your website or a document. It starts reading straight away, and you carry on. · Your website · yourwebsite.org · or · Add a document · A leaflet, a handbook, a list of services. PDF or Word, up to 50 MB. · Added: {name} · Read it · I don't have either · That doesn't look like a web address. Try something like yourwebsite.org. · We couldn't read that website. You can carry on, and add it again later. |
+| 3 | Step 3 of 7 · Only what's missing · Reading what you gave it. We'll only ask what we can't find. · We found: {value}. Right? · From “{source}” · We couldn't find this. Skip it if it doesn't apply. · Still reading. If it finds the answer, it fills it in here. · {n} of {total} · That's right · Continue · Skip this · Setting it up… |
+| 4 | What's it called? · The name people see on the chat page. · Name · Add a logo · Optional. Without one, it uses your first letter. · Adding the logo… |
+| 5 | Step 5 of 7 · Try it · Ask it what people ask you · Three questions written from what it read. This is what people will see. · Writing questions from what it read… · It hasn't read anything yet, so ask it something yourself. · Or ask your own question · Type a question · Ask · Thinking… · Your website says · It answers, with its source · {title}, page {page} · Looks good · Skip for now |
+| 6 | Step 6 of 7 · Before anyone can chat · Keep people safe · A few things, then it can be turned on. · {pack} is on: it always gives the crisis numbers to anyone who may be at risk, and follows its safety rules. · It always gives the crisis numbers to anyone who may be at risk, and never gives medical or legal advice. · What it's for · Safety test · We send messages from someone who may be at risk, in each language, and check it gives the crisis numbers. · Checking… · Run it again · Still needed: · All set. It can be turned on. (The audience, contact and terms fields are the existing Settings ones.) |
+| 7 | Step 7 of 7 · You're ready · It's on · Turn it on now, or keep testing. Either way, everything can be changed on its home. · Turn it on · Turning it on… · Keep testing · Only people you add can chat. Add them on its home, under Who can use it. · Copy link · Copied · Share on WhatsApp · Download the QR code · Have a question for {name}? Ask our assistant: {link} · How easy was that? · 1 is hard, 5 is very easy. · Thank you. · Go to its home · It couldn't be turned on yet: {reason} |
+| Preview | Your chat page · live preview · Show the preview · Hide the preview · Knows {n} facts / Knows 1 fact · Your assistant |
+| Reading line (also on the home) | Reading {what}… · {n} pages / 1 page · {n} facts so far / 1 fact so far · Read {what}. Taking out the facts… · Read {what} · {n} facts · Done · Couldn't read {what} |
+| Staff: Launch & data → How setup goes | How setup goes · The new onboarding, over the last {days} days: where people stop, how long the first working answer and turning it on take, and how easy they said it was. Counts only. · Setups started · Got a working answer in Try it · Turned it on · Median minutes to a working answer · Median minutes to on · How easy was that? (1–5) · {avg} from {n} answers · Not yet · Reached each screen · 7 days · 30 days · 90 days |
+| Assistants list | New assistant (now at any width; "New assistant · on a computer" and the laptop note are gone) |

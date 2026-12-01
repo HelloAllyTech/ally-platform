@@ -1352,6 +1352,11 @@ export const ApiEndpoints = {
     DOCUMENTS: (id: string) => `/v1/bot-drafts/${id}/documents`,
     DESCRIPTION: (id: string) => `/v1/bot-drafts/${id}/description`,
     PUBLISH: (id: string) => `/v1/bot-drafts/${id}/publish`,
+    /** UX3 Part 2: the new onboarding's place, and screen 5's first questions. */
+    ONBOARDING: (id: string) => `/v1/bot-drafts/${id}/onboarding`,
+    FIRST_QUESTIONS: (id: string) => `/v1/bot-drafts/${id}/first-questions`,
+    /** UX3 Part 2: how the new onboarding goes, for Ally staff. */
+    ONBOARDING_METRICS: "/v1/staff/onboarding-metrics",
     ABANDON: (id: string) => `/v1/bot-drafts/${id}/abandon`,
     CHECKUP: (id: string) => `/v1/bot-drafts/${id}/checkup`,
     /** Chat with the draft's real assistant while it is built (split build). */

@@ -1,0 +1,109 @@
+import React from "react";
+
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import "@constants";
+
+import type { TemplateCatalogue } from "@types";
+
+import { GROUPS, groupsOf, templateOf } from "../groups";
+import { Actions } from "../parts";
+import { ReadingLine } from "../ReadingLine";
+
+/** UX3 Part 2: the new onboarding's pieces. */
+const card = (id: string, name = id) => ({ id, name, setup: [] }) as never;
+const catalogue = {
+  suggested: null,
+  groups: [
+    { id: "organisations", name: "", templates: [card("services"), card("helpline")] },
+    { id: "businesses", name: "", templates: [card("clinic", "Clinic or doctor"), card("salon")] },
+  ],
+} as unknown as TemplateCatalogue;
+
+describe("groups", () => {
+  it("six cards, each with a question; only the examples this account has", () => {
+    expect(GROUPS).toHaveLength(6);
+    const shown = groupsOf(catalogue);
+    expect(shown.map(g => g.id)).toEqual(["support", "services", "customers"]);
+    expect(shown.find(g => g.id === "customers")!.templates.map(t => t.id)).toEqual([
+      "clinic",
+      "salon",
+    ]);
+  });
+
+  it("a card with one example picks it; with several, the chip chosen", () => {
+    const [support, services, customers] = groupsOf(catalogue);
+    expect(templateOf(services, null)?.id).toBe("services");
+    expect(templateOf(support, null)?.id).toBe("helpline");
+    expect(templateOf(customers, null)).toBeNull();
+    expect(templateOf(customers, "salon")?.id).toBe("salon");
+  });
+});
+
+describe("ReadingLine", () => {
+  it("reads, then says it's taking out the facts, never 'Done · 0 facts'", () => {
+    const { rerender } = render(
+      <ReadingLine
+        what="sahara-shelter"
+        items={[{ key: "d", title: "sahara-shelter", state: "busy" }]}
+        facts={0}
+      />,
+    );
+    expect(screen.getByTestId("reading-line").textContent).toContain("Reading sahara-shelter…");
+    rerender(
+      <ReadingLine
+        what="sahara-shelter"
+        items={[{ key: "d", title: "sahara-shelter", state: "done" }]}
+        facts={0}
+      />,
+    );
+    expect(screen.getByTestId("reading-line").textContent).toContain("Taking out the facts");
+    expect(screen.getByTestId("reading-line").getAttribute("data-state")).toBe("busy");
+    rerender(
+      <ReadingLine
+        what="sahara-shelter"
+        items={[{ key: "d", title: "sahara-shelter", state: "done" }]}
+        facts={29}
+      />,
+    );
+    expect(screen.getByTestId("reading-line").textContent).toContain(
+      "Read sahara-shelter · 29 facts",
+    );
+    expect(screen.getByTestId("reading-line").textContent).not.toMatch(/[√✓]/);
+  });
+
+  it("says plainly when nothing could be read, and draws nothing with nothing added", () => {
+    const { container, rerender } = render(<ReadingLine what="x.org" items={[]} facts={0} />);
+    expect(container.textContent).toBe("");
+    rerender(
+      <ReadingLine
+        what="x.org"
+        items={[{ key: "s", title: "x.org", state: "failed" }]}
+        facts={0}
+      />,
+    );
+    expect(screen.getByTestId("reading-line").textContent).toContain("Couldn't read x.org");
+  });
+});
+
+describe("Actions", () => {
+  it("Enter presses the main action, not while typing in a box or when it can't be pressed", () => {
+    const go = vi.fn();
+    const { rerender } = render(
+      <>
+        <textarea data-testid="box" />
+        <Actions onBack={vi.fn()} primary="Continue" onPrimary={go} />
+      </>,
+    );
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(go).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByTestId("box"), { key: "Enter" });
+    expect(go).toHaveBeenCalledTimes(1);
+    rerender(<Actions primary="Continue" onPrimary={go} disabled />);
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(go).toHaveBeenCalledTimes(1);
+    // No Back on the first screen; Back when given.
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+});

@@ -334,3 +334,56 @@
 .aa .cds--content-switcher-btn.cds--content-switcher--selected::after {
   background-color: var(--cds-button-primary, #0f62fe);
 }
+
+/* UX3 Part 2: How setup goes. */
+.aa-onboarding__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.aa-onboarding__days {
+  display: flex;
+  gap: 4px;
+}
+.aa-onboarding__day {
+  border: 1px solid #c6c6c6;
+  background: #fff;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.aa-onboarding__day[aria-pressed="true"] {
+  background: #161616;
+  color: #fff;
+}
+.aa-onboarding__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.aa-onboarding__figure {
+  border: 1px solid #e0e0e0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.aa-onboarding__value {
+  font-size: 24px;
+}
+.aa-onboarding__label {
+  font-size: 13px;
+  color: #525252;
+}
+.aa-onboarding__table {
+  border-collapse: collapse;
+  min-width: 320px;
+}
+.aa-onboarding__table th,
+.aa-onboarding__table td {
+  text-align: left;
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid #e0e0e0;
+  font-weight: 400;
+}

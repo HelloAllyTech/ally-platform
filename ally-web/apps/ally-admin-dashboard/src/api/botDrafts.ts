@@ -207,6 +207,45 @@ const WC = {
   crisisCheck: (chatbotId: string) => `/v1/chatbots/${chatbotId}/crisis-check`,
 };
 
+/** UX3 Part 2: ally-be `bot-draft/onboarding/onboarding-state.ts`. */
+export interface OnboardingState {
+  screen: number;
+  group?: string | null;
+  template?: string | null;
+  answers?: Record<string, unknown>;
+  question?: number;
+  installed?: boolean;
+  ease?: number | null;
+  startedAt?: string;
+  reached?: Record<string, string>;
+  firstAnswerAt?: string;
+  liveAt?: string;
+}
+
+export interface OnboardingPatch {
+  screen?: number;
+  group?: string | null;
+  template?: string | null;
+  answers?: Record<string, unknown>;
+  question?: number;
+  installed?: boolean;
+  ease?: number;
+  event?: "first_answer" | "live";
+}
+
+/** UX3 Part 2: ally-be `onboarding-metrics.service.ts`. */
+export interface OnboardingMetrics {
+  days: number;
+  started: number;
+  reached: number[];
+  firstAnswer: number;
+  live: number;
+  minutesToFirstAnswer: number | null;
+  minutesToLive: number | null;
+  easeAverage: number | null;
+  easeAnswers: number;
+}
+
 /** One likely question the draft's assistant was asked, and how it did. */
 export interface LikelyResult {
   question: string;
@@ -394,6 +433,48 @@ export const botDraftsApi = baseAPI.injectEndpoints({
     // ── Stage 3: Create and Build ─────────────────────────────────────────
 
     /** A blank chatbot at the click: idempotent, reuses the newest untouched blank (cap 3). */
+    /** UX3 Part 2: where the new onboarding is, so a reload returns to the same screen. */
+    getOnboarding: builder.query<{ onboarding: OnboardingState | null }, string>({
+      query: id => ({ url: ApiEndpoints.BOT_DRAFTS.ONBOARDING(id), method: HttpMethod.GET }),
+    }),
+
+    /** UX3 Part 2: one change; the answer is the state as kept, written into the cache. */
+    saveOnboarding: builder.mutation<
+      { onboarding: OnboardingState },
+      { id: string } & OnboardingPatch
+    >({
+      query: ({ id, ...body }) => ({
+        url: ApiEndpoints.BOT_DRAFTS.ONBOARDING(id),
+        method: HttpMethod.PATCH,
+        body,
+      }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(botDraftsApi.util.upsertQueryData("getOnboarding", id, data));
+        } catch {
+          // The screen keeps what the owner did; the next change tries again.
+        }
+      },
+    }),
+
+    /** UX3 Part 2, screen 5: three questions written from what was read, each with its fact. */
+    getFirstQuestions: builder.query<
+      { questions: { question: string; says: string | null }[] },
+      string
+    >({
+      query: id => ({ url: ApiEndpoints.BOT_DRAFTS.FIRST_QUESTIONS(id), method: HttpMethod.GET }),
+    }),
+
+    /** UX3 Part 2: how the new onboarding goes, for Ally staff. */
+    getOnboardingMetrics: builder.query<OnboardingMetrics, number | void>({
+      query: days => ({
+        url: ApiEndpoints.BOT_DRAFTS.ONBOARDING_METRICS,
+        method: HttpMethod.GET,
+        params: { days: days ?? 30 },
+      }),
+    }),
+
     createBlankBotDraft: builder.mutation<BlankDraftView, void>({
       query: () => ({ url: ApiEndpoints.BOT_DRAFTS.LIST, method: HttpMethod.POST, body: {} }),
       invalidatesTags: [TAG_TYPES.BOT_DRAFT],
@@ -516,6 +597,10 @@ export const {
   useGetCurrentBotDraftQuery,
   useCreateBotDraftMutation,
   useGetBotDraftQuery,
+  useGetOnboardingQuery,
+  useSaveOnboardingMutation,
+  useGetFirstQuestionsQuery,
+  useGetOnboardingMetricsQuery,
   useLazyGetBotDraftQuery,
   usePatchBotDraftMutation,
   useUndoBotDraftMutation,
