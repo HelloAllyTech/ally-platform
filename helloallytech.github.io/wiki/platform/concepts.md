@@ -561,7 +561,7 @@ out which meaning is in play before you change anything.
 **Also called:** the book, `handbook`, `/book/ai`, key points · **Not to be confused with:** the [Product Manual](#product-manual) (a staff guide to Ally itself, never public); the assistant knowledge book (`kb_chapters`, an assistant's own chapters); the developer wiki (this site).
 **Composed of:** `handbooks`, `handbook_sources` (a numbered label and non-identifying facts per document), `handbook_notes` (the paraphrased *key points*, with an embedding stored as bytea), and `handbook_jobs`, a durable lease-based queue (`FOR UPDATE SKIP LOCKED`, so a deploy never strands work). Each file is read once, cut into passages in memory, and distilled by a model into key points; a no-copy guard and a source-reference filter run in code, then the file is deleted. No document name, embedded title, file or original text is ever stored, logged or returned. The registry rows are `handbook-distil` and `handbook-embed` in the [AI task registry](#ai-task-registry).
 **Status:** Dark — gate: `FeatureToggleKey.HANDBOOK`, held by nobody until switched on per user. The engine for documents and key points is built; the written handbook, versions and the public reader are later phases.
-**Code:** `ally-be/src/handbook/` · `ally-be/src/database/migrations/1991100000000-CreateHandbook.ts`
+**Code:** `ally-be/src/handbook/` · `ally-be/src/database/migrations/1991100000000-CreateHandbook.ts` · `ally-web/apps/ally-admin-dashboard/src/pages/Handbook/`
 **Deep doc:** [DATA_SCHEMA §3.28](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
 
 ### Bug Hunter
