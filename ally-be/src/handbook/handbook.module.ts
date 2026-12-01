@@ -6,6 +6,7 @@ import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { HandbookAdminController } from './controller/handbook-admin.controller';
 import { HandbookFlagsAdminController } from './controller/handbook-flags-admin.controller';
 import { HandbookPublicController } from './controller/handbook-public.controller';
+import { HandbookReaderController } from './controller/handbook-reader.controller';
 import { HandbookGenerationController } from './controller/handbook-generation.controller';
 import { HandbookJob } from './entity/handbook-job.entity';
 import { HandbookChapterVersion } from './entity/handbook-chapter-version.entity';
@@ -13,6 +14,10 @@ import { HandbookFeedback } from './entity/handbook-feedback.entity';
 import { HandbookNodeNote } from './entity/handbook-node-note.entity';
 import { HandbookNode } from './entity/handbook-node.entity';
 import { HandbookRun } from './entity/handbook-run.entity';
+import { HandbookReaderBookmark } from './entity/handbook-reader-bookmark.entity';
+import { HandbookReaderNote } from './entity/handbook-reader-note.entity';
+import { HandbookReaderProgress } from './entity/handbook-reader-progress.entity';
+import { HandbookReaderState } from './entity/handbook-reader-state.entity';
 import { HandbookSlugRedirect } from './entity/handbook-slug-redirect.entity';
 import { HandbookVersionNode } from './entity/handbook-version-node.entity';
 import { HandbookVersion } from './entity/handbook-version.entity';
@@ -22,6 +27,8 @@ import { Handbook } from './entity/handbook.entity';
 import { HandbookFlagsService } from './service/handbook-flags.service';
 import { HandbookPublicStoreService } from './service/handbook-public-store.service';
 import { HandbookPublicService } from './service/handbook-public.service';
+import { HandbookReaderService } from './service/handbook-reader.service';
+import { HandbookReaderStoreService } from './service/handbook-reader-store.service';
 import { HandbookDistilService } from './service/handbook-distil.service';
 import { HandbookEmbeddingService } from './service/handbook-embedding.service';
 import { HandbookIngestService } from './service/handbook-ingest.service';
@@ -58,6 +65,10 @@ import { HandbookWriterService } from './service/handbook-writer.service';
       HandbookRun,
       HandbookSlugRedirect,
       HandbookFeedback,
+      HandbookReaderState,
+      HandbookReaderProgress,
+      HandbookReaderBookmark,
+      HandbookReaderNote,
     ]),
     // LlmCompletionService, the provider-agnostic call that records token counts only.
     LlmAgentModule,
@@ -70,6 +81,7 @@ import { HandbookWriterService } from './service/handbook-writer.service';
     HandbookGenerationController,
     HandbookFlagsAdminController,
     HandbookPublicController,
+    HandbookReaderController,
   ],
   providers: [
     HandbookEmbeddingService,
@@ -80,6 +92,9 @@ import { HandbookWriterService } from './service/handbook-writer.service';
     HandbookPublicStoreService,
     HandbookPublicService,
     HandbookFlagsService,
+    // Signed-in reader sync (P5).
+    HandbookReaderStoreService,
+    HandbookReaderService,
     // Generation engine (P2).
     HandbookTreeService,
     HandbookModelService,
