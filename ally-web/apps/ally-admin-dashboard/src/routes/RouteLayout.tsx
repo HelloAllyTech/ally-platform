@@ -169,6 +169,11 @@ const ContextLibrary = lazy(() =>
   })),
 );
 
+// Lazy-loaded: the Handbook staff screen (`handbook` toggle) is opened by a handful of people.
+const Handbook = lazy(() =>
+  import("../pages/Handbook/Handbook").then(module => ({ default: module.Handbook })),
+);
+
 // The owner's Plan and usage (CR1 Part C): any signed-in user, for themselves. Never dollars.
 const MyCredits = lazy(() =>
   import("../pages/Credits/MyCredits").then(module => ({ default: module.MyCredits })),
@@ -942,6 +947,15 @@ export const RouteLayout: React.FC = () => {
                 ]}
               >
                 <ContextLibrary />
+              </PrivateLayout>
+            }
+          />
+          {/* The Handbook: documents in, a public handbook out. Its own toggle, nothing else. */}
+          <Route
+            path={ROUTES.HANDBOOK}
+            element={
+              <PrivateLayout requiredFeature={FeatureToggleKey.HANDBOOK}>
+                <Handbook />
               </PrivateLayout>
             }
           />

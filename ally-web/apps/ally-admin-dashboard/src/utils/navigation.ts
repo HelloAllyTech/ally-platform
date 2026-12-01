@@ -190,6 +190,7 @@ const buildNavigationItems = (): NavigationItem[] => {
       section: "product",
     },
     { id: S.ALLY_GUIDE, label: l.allyConsole, path: ROUTES.ALLY_CONSOLE, section: "product" },
+    { id: S.HANDBOOK, label: l.handbook, path: ROUTES.HANDBOOK, section: "product" },
     // Settings & Logs
     { id: S.SETTINGS, label: l.settings, path: ROUTES.SETTINGS, section: "settings-logs" },
     { id: S.LOGS, label: l.logs, path: ROUTES.LOGS, section: "settings-logs" },
