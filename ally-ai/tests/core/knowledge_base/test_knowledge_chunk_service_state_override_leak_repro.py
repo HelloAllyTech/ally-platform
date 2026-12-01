@@ -57,7 +57,9 @@ async def test_state_override_leaks_between_collections_on_upsert_default():
         vdb_a, embedder, collection_name=VectorDBCollectionNames.KNOWLEDGE_CHUNKS
     )
     svc_b = KnowledgeChunkService(
-        vdb_b, embedder, collection_name=VectorDBCollectionNames.DEBRIEF_KNOWLEDGE_CHUNKS
+        vdb_b,
+        embedder,
+        collection_name=VectorDBCollectionNames.DEBRIEF_KNOWLEDGE_CHUNKS,
     )
 
     # Step 1: retire the document in collection A (sets the class-level override)
@@ -69,6 +71,7 @@ async def test_state_override_leaks_between_collections_on_upsert_default():
     vdb_b.create_documents_bulk.return_value = {"succeeded": [CHUNK_ID], "failed": []}
     await svc_b.bulk_upsert([make_item(CHUNK_ID, DOC_ID, "Body text")])
 
-    # Expected: the other collection's upsert should default to LIVE, not inherit A's override
+    # Expected: the other collection's upsert defaults to LIVE,
+    # not inheriting A's override
     props = vdb_b.create_documents_bulk.call_args.args[1][0]["properties"]
     assert props["state"] == "live"  # fails on current code: it is "retired"
