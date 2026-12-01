@@ -17,15 +17,6 @@ export type TemplateStatus =
   | 'paused'
   | 'disabled';
 
-export const TEMPLATE_STATUSES: readonly TemplateStatus[] = [
-  'draft',
-  'pending',
-  'approved',
-  'rejected',
-  'paused',
-  'disabled',
-];
-
 /** What a template says. Only text headers, quick-reply buttons and body variables are supported. */
 export interface TemplateContent {
   /** Lowercase letters, digits and underscores (Meta's rule). */

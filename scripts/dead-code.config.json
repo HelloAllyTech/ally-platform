@@ -88,6 +88,11 @@
       "path": "ally-be/src/analytics/constants/tenant-statistics-views.constants.ts",
       "name": "STATISTICS_DEFAULT_LAYOUT_FLOOR",
       "why": "Added on master by the Statistics views work (29ee5cf23) and not used yet; ignored so unrelated pull requests pass. Its owner should use it or delete it."
+    },
+    {
+      "path": "ally-be/src/whatsapp/outbound/outbound.types.ts",
+      "name": "ContactQuery",
+      "why": "WA-B's contract for WA-C (campaign audiences), which may only change additively; WA-C is its first user."
     }
   ]
 }

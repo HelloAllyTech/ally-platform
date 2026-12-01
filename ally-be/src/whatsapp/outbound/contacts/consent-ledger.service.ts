@@ -14,16 +14,6 @@ export type ConsentHow =
   | 'start_keyword'
   | 'owner';
 
-export const CONSENT_HOWS: readonly ConsentHow[] = [
-  'in_chat',
-  'form',
-  'import',
-  'booking',
-  'stop_keyword',
-  'start_keyword',
-  'owner',
-];
-
 /** Every purpose. */
 export const ALL_PURPOSES = '*';
 
