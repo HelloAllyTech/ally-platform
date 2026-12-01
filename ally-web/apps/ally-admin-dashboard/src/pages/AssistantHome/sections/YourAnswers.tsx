@@ -60,15 +60,32 @@ const placeOf = (a: AssistantAnswer): { section: SectionId; part?: PartId } =>
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const whenText = (value: string): string => {
   const at = new Date(value);
-  return Number.isNaN(at.getTime())
-    ? value
-    : at.toLocaleString("en-IN", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-      });
+  if (Number.isNaN(at.getTime())) return value;
+  // Use the timestamp's own numeric offset if present, not the host timezone
+  const m = value.match(/([+-]\d{2}):?(\d{2})$/);
+  if (m) {
+    const sign = m[1][0] === "-" ? -1 : 1;
+    const hours = parseInt(m[1].slice(1), 10);
+    const mins = parseInt(m[2], 10);
+    const offsetMinutes = sign * (hours * 60 + mins);
+    const local = new Date(at.getTime() + offsetMinutes * 60_000);
+    return local.toLocaleString("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+  }
+  // Fallback: no explicit offset in the string; use host timezone
+  return at.toLocaleString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 };
 
 /** One entry as a line: its time first, then its other details. */
