@@ -336,6 +336,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  text-align: left;
+}
+.ally-testit > button,
+.ally-testit__own > button {
+  align-self: flex-start;
 }
 .ally-testit__lang {
   border: 1px solid var(--ally-line);
@@ -363,9 +368,18 @@
 .ally-testit__msg {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  text-align: left;
   gap: 2px;
   padding: 8px 0;
   border-top: 1px solid var(--ally-line);
+}
+.ally-build .ally-testit .ally-testit__msg {
+  align-items: stretch;
+}
+.ally-testit__msg p,
+.ally-testit__lang > summary {
+  text-align: left;
 }
 .ally-testit__msg-head {
   display: flex;
