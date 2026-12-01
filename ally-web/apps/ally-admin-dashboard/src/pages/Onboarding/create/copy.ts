@@ -290,7 +290,9 @@ export const BUILD_COPY = {
     /** Over the results of an earlier run, shown when the tab opens. */
     lastRun: "Last run {when}",
     lastChecked: "Last checked {when}",
-    likelyBody: "Asks 10 questions people often ask and shows which answers to check.",
+    // UX3: the questions are reviewed first. // COPY: needs approval
+    likelyBody:
+      "Up to 10 questions people often ask. Look them over, then see which answers to check.",
     advanced: "My test questions",
     viewerNote: "Only editors can run tests.",
   },

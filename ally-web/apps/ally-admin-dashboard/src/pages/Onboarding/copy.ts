@@ -621,6 +621,8 @@ export const SPLIT_COPY = {
     show: "Show the full reply",
     hide: "Hide the full reply",
     reason: "Why it needs a look",
+    /** UX3: the facts the question was written from. // COPY: needs approval */
+    source: "From what it read:",
     openInChat: "Open in chat",
     opened: "Opened in the chat",
     close: "Close",

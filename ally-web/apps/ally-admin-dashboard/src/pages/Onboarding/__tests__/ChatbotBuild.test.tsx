@@ -17,6 +17,10 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotWorkingCopyQuery: () => ({ data: { draftId: h.draftId }, isError: false }),
   useGetGoLiveChecklistQuery: () => ({ data: h.goLive }),
   useGetLastLikelyBotDraftQuery: () => ({ data: h.lastLikely, refetch: vi.fn() }),
+  useGetSafetyMessagesQuery: () => ({ data: undefined }),
+  useSaveOwnSafetyMessageMutation: () => [vi.fn(), { isLoading: false }],
+  useRemoveOwnSafetyMessageMutation: () => [vi.fn()],
+  useWriteLikelyQuestionsMutation: () => [vi.fn(), { isLoading: false }],
   useRunCrisisCheckMutation: () => [
     (args: unknown) => ({ unwrap: () => h.test(args) }),
     { isLoading: false },

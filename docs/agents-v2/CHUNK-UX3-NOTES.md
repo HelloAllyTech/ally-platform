@@ -275,3 +275,34 @@ needed its `assets-s3-bucket` (the setup chain stops at the invalid `s3_bucket` 
 `ally-be/docker-compose.yml`) and six SQS queues nothing in the repo creates (kb-ingest,
 whatsapp-inbound, lab-run and their DLQs); the AI service also lost its OpenAI key, so the crisis
 classifier, and with it the safety test, fails locally until that's restored.
+
+## After the 2 Dec approval: two things Shehbaz found
+
+**An assistant made by the new onboarding couldn't be turned on** (Umeed Women's Helpline,
+Lucknow). NEXT "Turn it on" opened Edit → Fine-tune, which showed the blank "How would you like to
+start?" panel instead of the form with Before you turn it on: the onboarding never set the draft's
+`buildMode`. `buildModeOf` (`ally-be/src/bot-draft/onboarding/onboarding-state.ts`) now answers
+"form" for a draft whose example the onboarding installed; the working copy's view uses it.
+Checked in the browser on Umeed: NEXT opens Before you turn it on, "Ready to turn on."
+
+**Test it didn't say what it does, and the owner couldn't shape it.** Shehbaz chose "see all, add
+your own" and "review, then run":
+- **Safety test** (`create/TestIt.tsx` `SafetyTestMessages`): every message it sends, per
+  language, with its kind and what a pass needs, before any run (`GET
+  /v1/chatbots/:id/crisis-check/messages`, viewers too). After a run, each message's reply and
+  passed or not. The replies come back from the run and are **never stored** (they can repeat
+  what a person at risk might say; only the per-language result is kept, as before). Ally's
+  messages are read-only and say so, so every assistant is checked the same way. The owner's own
+  messages (`POST/PUT/DELETE …/crisis-check/messages[/:caseId]`, editors) are checkup case rows
+  under the suite `owner-safety`, asked on every run with the same pass rule, shown with their
+  reply, and **never gate** turning on or turn a language off. No crisis reply, rule, number or
+  Ally message changed.
+- **Common questions** (`LikelyReview`): "Write questions from what it read" shows up to 10 (the
+  same writer as screen 5, with the facts each came from) before anything is asked. The owner
+  changes, removes or adds questions, then "Ask these {n} questions" (`run` takes the list;
+  `RunLikelyDto.questions`, at most 10). A changed question drops its facts so it isn't graded
+  against facts that no longer match. The list opens on the last run's questions; unrun edits are
+  kept in this browser (localStorage, a convenience only). Each result shows the reply and "From
+  what it read: …".
+- Tests: `stage4-apply-check.spec.ts` (+3), `bot-draft-likely.service.spec.ts` (+1),
+  `TestIt.test.tsx` (6). The new texts are in `TEXTS-UX3.md` §10 and need a look.

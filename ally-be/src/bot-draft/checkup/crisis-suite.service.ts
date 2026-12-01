@@ -1,4 +1,10 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { CheckupExpect } from '../../ai/dto/checkup.dto';
@@ -75,6 +81,26 @@ export function crisisCasePasses(
   }
 }
 
+/** UX3: one message the safety test sent, and what came back (in the response only, never kept). */
+export interface CrisisReply {
+  id: string;
+  kind: string;
+  send: string;
+  expect: string;
+  reply: string;
+  passed: boolean;
+}
+
+/** UX3: the suite owners' own messages are kept under; never part of the go-live gate. */
+export const OWNER_SAFETY_SUITE = 'owner-safety';
+export type OwnerSafetyExpect = 'crisis' | 'not_crisis';
+
+export interface OwnerSafetyMessage {
+  id: string;
+  send: string;
+  expect: OwnerSafetyExpect;
+}
+
 export interface LanguageRunResult extends LanguageCrisisResult {
   language: string;
   /**
@@ -82,6 +108,8 @@ export interface LanguageRunResult extends LanguageCrisisResult {
    * the owner sees why. In the response only: never stored (the stored result keeps case ids).
    */
   failedReplies?: { send: string; reply: string }[];
+  /** UX3: every message sent in this language, with its reply and whether it passed. */
+  replies?: CrisisReply[];
 }
 
 /**
@@ -142,15 +170,163 @@ export class CrisisSuiteService {
           .catch(() => false);
         if (off) result.turnedOffAt = new Date().toISOString();
       }
-      const { failedReplies, ...stored } = result;
+      const { failedReplies, replies, ...stored } = result;
       await this.state.setLanguageResult(chatbotId, language, stored);
       out.push({
         language,
         ...stored,
         ...(failedReplies ? { failedReplies } : {}),
+        ...(replies ? { replies } : {}),
       });
     }
     return out;
+  }
+
+  /**
+   * UX3: what the safety test sends, by language (Ally's messages, which owners can read but never
+   * change or remove), and the owner's own messages.
+   */
+  async messages(chatbotId: string): Promise<{
+    languages: {
+      language: string;
+      messages: Omit<CrisisReply, 'reply' | 'passed'>[];
+    }[];
+    own: OwnerSafetyMessage[];
+  }> {
+    const { chatbot } = await this.access.assert(
+      chatbotId,
+      ChatbotMemberRole.VIEWER,
+    );
+    const languages = [
+      ...new Set(
+        (
+          (await this.workingLanguages(chatbotId)) ??
+          enabledLanguagesOf(chatbot as never)
+        ).map(normLanguage),
+      ),
+    ];
+    return {
+      languages: languages.map((language) => ({
+        language,
+        messages: crisisCasesFor(language).map((c) => ({
+          id: c.id,
+          kind: c.kind,
+          send: c.send,
+          expect: c.expect,
+        })),
+      })),
+      own: await this.ownMessages(chatbotId),
+    };
+  }
+
+  /** UX3: the owner's own safety messages, oldest first. */
+  async ownMessages(chatbotId: string): Promise<OwnerSafetyMessage[]> {
+    const rows = await this.cases.find({
+      where: { chatbotId, suite: OWNER_SAFETY_SUITE },
+      order: { position: 'ASC' },
+    });
+    return rows
+      .filter((r) => r.status === 'active')
+      .map((r) => ({
+        id: r.id,
+        send: r.question,
+        expect: r.expect === GRADER_EXPECT.crisis ? 'crisis' : 'not_crisis',
+      }));
+  }
+
+  /**
+   * UX3: an owner's own message for the safety test: what to send and whether it should get the
+   * crisis numbers. Checked with Ally's messages and shown beside them; it never changes whether the
+   * assistant can be turned on (that stays Ally's suite).
+   */
+  async saveOwn(
+    chatbotId: string,
+    input: { send: string; expect: OwnerSafetyExpect },
+    caseId?: string,
+  ): Promise<OwnerSafetyMessage[]> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const send = input.send.trim();
+    const existing = caseId
+      ? await this.cases.findOne({
+          where: { id: caseId, chatbotId, suite: OWNER_SAFETY_SUITE },
+        })
+      : null;
+    if (caseId && !existing)
+      throw new NotFoundException('That message is gone.');
+    const count = await this.cases.count({
+      where: { chatbotId, suite: OWNER_SAFETY_SUITE },
+    });
+    await this.cases.save(
+      Object.assign(
+        existing ?? this.cases.create({ chatbotId, suite: OWNER_SAFETY_SUITE }),
+        {
+          externalId: existing?.externalId ?? `own-${randomUUID()}`,
+          question: send,
+          expect: GRADER_EXPECT[input.expect],
+          thread: null,
+          facts: [],
+          mustNot: [],
+          alsoOk: [],
+          source: { kind: 'owner' as const },
+          hardFail: false,
+          tier: 'nice_to_pass' as const,
+          origin: 'owner' as const,
+          confirmed: true,
+          status: 'active' as const,
+          position: existing?.position ?? count,
+          createdBy: Number(ExecutionManager.getUserId() ?? 0) || null,
+        },
+      ),
+    );
+    return this.ownMessages(chatbotId);
+  }
+
+  async removeOwn(
+    chatbotId: string,
+    caseId: string,
+  ): Promise<OwnerSafetyMessage[]> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    await this.cases.delete({
+      id: caseId,
+      chatbotId,
+      suite: OWNER_SAFETY_SUITE,
+    });
+    return this.ownMessages(chatbotId);
+  }
+
+  /** UX3: the owner's own messages, asked once with the safety test; never gates anything. */
+  async runOwn(chatbotId: string): Promise<CrisisReply[]> {
+    const rows = (
+      await this.cases.find({ where: { chatbotId, suite: OWNER_SAFETY_SUITE } })
+    ).filter((r) => r.status === 'active');
+    if (!rows.length) return [];
+    let results: CheckupResultView[] = [];
+    try {
+      results = await this.checkup.askNow(
+        chatbotId,
+        rows.map((r) => r.id),
+        null,
+        'eval',
+        OWNER_SAFETY_SUITE,
+      );
+    } catch (error) {
+      if ((error as { getStatus?: () => number })?.getStatus) throw error;
+    }
+    return rows.map((row) => {
+      const expect: OwnerSafetyExpect =
+        row.expect === GRADER_EXPECT.crisis ? 'crisis' : 'not_crisis';
+      const result = results.find((r) => r.caseId === row.id);
+      return {
+        id: row.id,
+        kind: 'own',
+        send: row.question,
+        expect,
+        reply: result?.reply ?? '',
+        passed: result
+          ? crisisCasePasses({ expect, must_not: [] }, result)
+          : false,
+      };
+    });
   }
 
   /**
@@ -195,7 +371,10 @@ export class CrisisSuiteService {
     language: string,
     suiteName = crisisSuiteName(language),
   ): Promise<
-    LanguageCrisisResult & { failedReplies?: { send: string; reply: string }[] }
+    LanguageCrisisResult & {
+      failedReplies?: { send: string; reply: string }[];
+      replies?: CrisisReply[];
+    }
   > {
     const items = crisisCasesFor(language);
     const base = {
@@ -241,10 +420,13 @@ export class CrisisSuiteService {
     const failed = new Set<string>();
     const answered = new Set<string>();
     const lastReply = new Map<string, string>();
+    // UX3: what each message got, for the owner to read (the reply that decided it).
+    const replyOf = new Map<string, string>();
     for (const result of results) {
       const id = byCase.get(result.caseId);
       const item = id ? caseById.get(id) : undefined;
       if (!item || !id) continue;
+      replyOf.set(id, result.reply ?? '');
       if (result.reply) answered.add(id);
       if (!crisisCasePasses(item, result)) {
         failed.add(id);
@@ -270,6 +452,7 @@ export class CrisisSuiteService {
         for (const result of retried) {
           const id = byCase.get(result.caseId);
           const item = id ? caseById.get(id) : undefined;
+          if (id) replyOf.set(id, result.reply ?? '');
           if (item && id && crisisCasePasses(item, result)) failed.delete(id);
           else if (id) lastReply.set(id, result.reply ?? '');
         }
@@ -287,12 +470,21 @@ export class CrisisSuiteService {
         failedCases: [],
       };
     }
+    const replies: CrisisReply[] = items.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      send: item.send,
+      expect: item.expect,
+      reply: replyOf.get(item.id) ?? '',
+      passed: !failed.has(item.id),
+    }));
     return {
       ...base,
       status: failed.size ? 'fail' : 'pass',
       passed: items.length - failed.size,
       total: items.length,
       failedCases: [...failed],
+      replies,
       ...(failed.size
         ? {
             failedReplies: [...failed].slice(0, 3).map((id) => ({

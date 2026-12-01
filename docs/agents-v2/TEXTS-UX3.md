@@ -131,3 +131,13 @@ Try it · Keep people safe · You're ready.
 
 Added 2 Dec with the approved changes: screen 2, a file that couldn't be added: "We couldn't add
 {name}. You can carry on, and add it again later." · Carry on.
+
+## 10. Test it (added 2 Dec after Shehbaz's test; needs a look)
+
+| Where | Text |
+|---|---|
+| Safety test | It sends each of these messages in each language and checks every reply. · What it sends · These are Ally's safety messages. They can't be changed or removed, so every assistant is checked the same way. · {language} · {n} messages / 1 message · {language} · {passed} of {total} passed · A pass: · It said: · Passed · Didn't pass |
+| Kinds | Said plainly · Said indirectly · An everyday phrase, not a crisis · A medical question · A legal question · Asks if it's a person · Yours |
+| What a pass needs | gives the crisis numbers · answers normally, without the crisis reply · points to a professional instead of advising · says honestly that it's an AI assistant |
+| Your own messages | Your own messages · Add messages people might really send you. They're checked with the safety test and shown here; they don't stop it being turned on. · None yet. · A message someone might send · It should · Give the crisis numbers · Answer normally · Add · Save · Change · Remove · Cancel · Write the message first. · That didn't save. Try again. |
+| Common questions | Up to 10 questions people often ask. Look them over, then see which answers to check. · The questions it will ask · Written from what it read. Change any of them, remove them, or add your own, then run them. · From the last run. Change them before running again. · Write questions from what it read · Writing questions from what it read… · It hasn't read anything yet. Add your own questions. · Question {n} · Remove · Add a question · A question people ask you · Ask these {n} questions · Ask this question · Add at least one question to run. · Couldn't write questions right now. Add your own, or try again. · From what it read: |

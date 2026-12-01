@@ -55,8 +55,21 @@ reversing the 27 Nov laptop-only decision).
 Staff can see how it goes under Assistants admin → Launch & data → How setup goes: where people
 stop, minutes to a working answer and to on, and the ease average.
 
+### After the 2 Dec test
+- **Turning on an assistant made by the new onboarding:** NEXT "Turn it on" opened a blank "How
+  would you like to start?" instead of Before you turn it on. Fixed (`buildModeOf`).
+- **Test it says what it does, and the owner can shape it:**
+  - Safety test: every message it sends, per language, with what a pass needs; after a run, each
+    reply and passed or not (replies are never stored). Ally's messages are read-only. Owners can
+    add their own messages; they're asked and shown but never gate turning on.
+  - Common questions: written first, then reviewed (change, remove, add), then "Ask these {n}
+    questions". Each result shows its reply and the facts it came from.
+  - New texts: `TEXTS-UX3.md` §10.
+
 ### Safety
 - No crisis reply, safety rule or crisis number changed.
+- The safety test's Ally messages and pass rules are unchanged; the owner's own messages never
+  decide whether it can be turned on or switch a language off.
 - Phone answers, which can reach crisis replies, still go through Settings.
 - Turning on still goes through the go-live gate.
 
@@ -76,6 +89,6 @@ stop, minutes to a working answer and to on, and the ease average.
   every run on 1 Dec). Screen 7's Who can chat is covered by component tests.
 - **Not yet run:** the three people unaided (Meera, Arjun, Sunita). That needs people.
 
-Manual: proposal to be filed when this PR opens (it changes the home, the list and onboarding).
+Manual: proposal 7e837d25-eabb-4089-98ff-8784b46ecc02 (also 60a574b3-e53d-4632-950f-ca9d7f07c277, b78b7274-b0f1-4b8b-a971-d00626eca9cc, c647a636-d22b-41e2-b512-044cdffa2f74, 3f279351-feb8-4838-973b-193c7b3c5779)
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

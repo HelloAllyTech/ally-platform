@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { useRunLikelyBotDraftMutation } from "@api";
-import type { LikelyResult } from "@api";
+import type { LikelyQuestion, LikelyResult } from "@api";
 import { Button, Orb } from "@components/v2";
 
 import { SPLIT_COPY, fill } from "./copy";
@@ -32,7 +32,9 @@ export const LikelyQuestions: React.FC<{
   onFinished: () => void;
   onBusy: (busy: boolean) => void;
   onClose: () => void;
-}> = ({ draftId, disabled, onOpen, onFinished, onBusy, onClose }) => {
+  /** UX3: the owner's reviewed list (Test it); without it, it writes its own. */
+  questions?: LikelyQuestion[];
+}> = ({ draftId, disabled, onOpen, onFinished, onBusy, onClose, questions }) => {
   const [runLikely] = useRunLikelyBotDraftMutation();
   const [state, setState] = useState<"running" | "done" | "failed">("running");
   const [results, setResults] = useState<LikelyResult[]>([]);
@@ -41,7 +43,7 @@ export const LikelyQuestions: React.FC<{
     let live = true;
     void (async () => {
       try {
-        const out = await runLikely({ id: draftId, count: 10 }).unwrap();
+        const out = await runLikely({ id: draftId, count: 10, questions }).unwrap();
         if (!live) return;
         setResults(out.results ?? []);
         setState("done");
@@ -146,6 +148,11 @@ export const LikelyResultsList: React.FC<{
               {open && (
                 <div className="ally-dt__likely-body">
                   <p>{row.reply}</p>
+                  {(row.facts?.length ?? 0) > 0 && (
+                    <p className="ally-small" data-testid="likely-source">
+                      {T_LIKELY.source} {row.facts?.join(" ")}
+                    </p>
+                  )}
                   {row.reason && (
                     <p className="ally-small">
                       {T_LIKELY.reason}: {row.reason}
