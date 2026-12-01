@@ -1551,6 +1551,32 @@ export const ApiEndpoints = {
       `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}/confirm`,
     RETRY: (slug: string, id: string) =>
       `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}/retry`,
+    // Part 2: the update engine, versions, the outline, reader flags and settings.
+    PREVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/updates/preview`,
+    RUN_UPDATE: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/updates/run`,
+    RUN: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}`,
+    RESUME: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}/resume`,
+    CANCEL: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}/cancel`,
+    VERSIONS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/versions`,
+    VERSION: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/versions/${encodeURIComponent(id)}`,
+    RESTORE: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/versions/${encodeURIComponent(id)}/restore`,
+    VISIBILITY: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/visibility`,
+    OUTLINE: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/outline`,
+    CHAPTER: (slug: string, nodeId: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/chapters/${encodeURIComponent(nodeId)}`,
+    NODE_HIDDEN: (slug: string, nodeId: string, hidden: boolean) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/nodes/${encodeURIComponent(nodeId)}/${hidden ? "hide" : "unhide"}`,
+    GRADE: (slug: string, nodeId: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/nodes/${encodeURIComponent(nodeId)}/grade`,
+    FLAGS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/flags`,
+    FLAG: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/flags/${encodeURIComponent(id)}`,
+    SETTINGS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/settings`,
   },
 };
 
@@ -1707,7 +1733,7 @@ export const ROUTES = {
   // their sheets; `?sheet=new|bulk` the add flows.
   CONTEXT_LIBRARY: "/context-library",
   // The Handbook (`handbook` toggle): the staff screen for the public handbook. `?tab=` picks the
-  // tab (overview · documents). The slug is the book's own, `ai` today.
+  // tab (overview · documents · handbook · versions · settings). The slug is the book's own, `ai` today.
   HANDBOOK: "/book/ai",
   // Evaluator micro-app (public routes; evaluator email+password auth)
   EVALUATE: "/evaluate",
@@ -2033,6 +2059,11 @@ export const TAG_TYPES = {
   // The Handbook (staff screen). Also registered in baseApi.ts's `tagTypes`.
   HANDBOOK_OVERVIEW: "handbookOverview",
   HANDBOOK_SOURCES: "handbookSources",
+  HANDBOOK_RUN: "handbookRun",
+  HANDBOOK_VERSIONS: "handbookVersions",
+  HANDBOOK_OUTLINE: "handbookOutline",
+  HANDBOOK_FLAGS: "handbookFlags",
+  HANDBOOK_SETTINGS: "handbookSettings",
 };
 
 /**

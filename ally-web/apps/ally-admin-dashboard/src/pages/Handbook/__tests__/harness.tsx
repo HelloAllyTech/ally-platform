@@ -8,6 +8,8 @@ import { vi } from "vitest";
 
 import { baseAPI } from "../../../api/baseApi";
 
+import { FakeEngine } from "./fakeEngine";
+
 import type { HandbookOverview, HandbookSource } from "../../../api/handbook";
 
 /**
@@ -83,6 +85,11 @@ export class FakeServer {
   failures = new Map<string, number>();
   /** Upload URLs whose PUT should fail. */
   failingPuts = new Set<string>();
+  /**
+   * The update engine (part 2). Off by default so the part-1 suites see the first release's
+   * overview (no `state`); `withEngine()` turns it on.
+   */
+  engine: FakeEngine | null = null;
   private nextLabel = 1;
 
   constructor(initial: HandbookSource[] = []) {
@@ -90,16 +97,45 @@ export class FakeServer {
     this.nextLabel = initial.length + 1;
   }
 
+  /** Answer as the engine-era server: Overview `state`, runs, versions, outline, flags, settings. */
+  withEngine(): FakeEngine {
+    this.engine = new FakeEngine();
+    this.engine.onPublish = id => {
+      this.sources.forEach(s => {
+        if (s.status === "ready" && !s.includedInVersion) s.includedInVersion = id;
+      });
+    };
+    return this.engine;
+  }
+
+  overview(): HandbookOverview {
+    const base = overviewOf(this.sources, this.overviewOver);
+    if (!this.engine) return base;
+    return {
+      ...base,
+      visibility: this.engine.visibility,
+      ...this.engine.overview(base),
+      ...this.overviewOver,
+    };
+  }
+
   count(method: string, path: string): number {
     return this.requests.filter(r => r.method === method && r.url.split("?")[0] === path).length;
   }
 
-  handle(method: string, path: string, body: string): [number, unknown] {
+  handle(
+    method: string,
+    path: string,
+    body: string,
+    query = new URLSearchParams(),
+  ): [number, unknown] {
     const fail = this.failures.get(`${method} ${path}`);
     if (fail) return [fail, { message: "nope" }];
     if (method === "GET" && path === "/api/v1/handbooks/ai/overview") {
-      return [200, overviewOf(this.sources, this.overviewOver)];
+      return [200, this.overview()];
     }
+    const engine = this.engine?.handle(method, path, body, query);
+    if (engine) return engine;
     if (method === "GET" && path === "/api/v1/handbooks/ai/sources") {
       return [200, { sources: [...this.sources].reverse() }];
     }
@@ -219,7 +255,7 @@ export const installFakeFetch = (server: FakeServer) => {
         headers: Object.fromEntries(request.headers.entries()),
         body: text,
       });
-      const [status, body] = server.handle(request.method, url.pathname, text);
+      const [status, body] = server.handle(request.method, url.pathname, text, url.searchParams);
       return new Response(JSON.stringify(body), {
         status,
         headers: { "Content-Type": "application/json" },

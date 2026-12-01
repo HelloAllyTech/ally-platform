@@ -3,7 +3,6 @@ import type {
   HandbookOverview,
   HandbookSource,
   HandbookSourceStatus,
-  HandbookState,
 } from "@api";
 import { en } from "@constants";
 
@@ -93,27 +92,6 @@ export const fileTypeOf = (fileName: string): HandbookFileType | null => {
   if (lower.endsWith(".pdf")) return "pdf";
   if (lower.endsWith(".epub")) return "epub";
   return null;
-};
-
-/** The Overview's state, as far as this release can tell. */
-export type OverviewView = HandbookState | "none_ready";
-
-/**
- * Which state the Overview is in. The server's own `state` wins once it sends one (later parts);
- * until then it is worked out from the counts with the same rules as the contract: nothing added →
- * empty; anything on its way in → reading; ready documents none of which is in a version yet →
- * ready_first; some are → pending; every ready document is in a version → up_to_date.
- *
- * `none_ready` is this screen's own: documents exist but none could be read, which must not read as
- * "up to date".
- */
-export const overviewView = (overview: HandbookOverview): OverviewView => {
-  if (overview.state) return overview.state;
-  if (overview.documents === 0) return "empty";
-  if (overview.reading > 0) return "reading";
-  if (overview.ready === 0) return "none_ready";
-  if (overview.pending === 0) return "up_to_date";
-  return overview.pending === overview.ready ? "ready_first" : "pending";
 };
 
 /** Documents in a state a person has to act on: the attention list on the Overview. */

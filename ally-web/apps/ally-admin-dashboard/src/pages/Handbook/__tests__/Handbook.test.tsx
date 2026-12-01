@@ -48,14 +48,18 @@ afterEach(() => {
 });
 
 describe("Handbook: shell", () => {
-  it("shows exactly the tabs that exist: Overview and Documents, no dead ones", async () => {
+  it("shows the five tabs in the plan's order: Overview · Documents · Handbook · Versions · Settings", async () => {
     open();
     await screen.findByTestId("handbook-overview");
-    expect(screen.getByTestId("tab-overview")).toBeInTheDocument();
-    expect(screen.getByTestId("tab-documents")).toBeInTheDocument();
-    expect(screen.queryByText("Versions")).not.toBeInTheDocument();
-    expect(screen.queryByText("Settings")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("tab-handbook")).not.toBeInTheDocument();
+    const ids = ["overview", "documents", "handbook", "versions", "settings"];
+    const tabs = ids.map(id => screen.getByTestId(`tab-${id}`));
+    expect(tabs.map(t => t.textContent?.trim())).toEqual([
+      "Overview",
+      "Documents",
+      "Handbook",
+      "Versions",
+      "Settings",
+    ]);
   });
 
   it("opens the tab named in the address, and falls back to Overview for an unknown one", async () => {
@@ -99,8 +103,8 @@ describe("Handbook: Overview states", () => {
     expect(steps).toHaveTextContent("Add documents");
     expect(steps).toHaveTextContent("We read them");
     expect(steps).toHaveTextContent("Update the handbook");
-    // Step three does not exist yet and says so.
-    expect(steps).toHaveTextContent("Coming next");
+    // Step three exists now: no "coming next" note.
+    expect(steps).not.toHaveTextContent("Coming next");
     expect(steps.querySelector('[data-current="true"]')).toHaveTextContent("Add documents");
 
     expect(screen.getByTestId("handbook-dropzone")).toHaveTextContent(
@@ -123,7 +127,12 @@ describe("Handbook: Overview states", () => {
   });
 
   it.each([
-    ["first handbook", [source({ id: "a" }), source({ id: "b" })], "2 documents are ready."],
+    [
+      "first handbook",
+      [source({ id: "a" }), source({ id: "b" })],
+      "2 documents are ready. Build the first version.",
+      "Preview the handbook",
+    ],
     [
       "documents after a version",
       [
@@ -131,18 +140,23 @@ describe("Handbook: Overview states", () => {
         source({ id: "b", label: "Document 002" }),
         source({ id: "c", label: "Document 003" }),
       ],
-      "2 documents are ready.",
+      "2 new documents are ready.",
+      "Preview changes",
     ],
-    ["a single one", [source({ id: "a" })], "1 document is ready."],
-  ])("says N documents are ready, and shows no button yet: %s", async (_name, sources, line) => {
-    open(sources);
-    expect(await screen.findByTestId("handbook-headline")).toHaveTextContent(line);
-    expect(screen.getByTestId("handbook-overview").getAttribute("data-view")).toMatch(
-      /ready_first|pending/,
-    );
-    // Updating the handbook is not built: no button that does nothing.
-    expect(screen.queryByRole("button", { name: /update|preview|add documents/i })).toBeNull();
-  });
+    [
+      "a single one",
+      [source({ id: "a" })],
+      "1 document is ready. Build the first version.",
+      "Preview the handbook",
+    ],
+  ])(
+    "says N documents are ready, with the one preview button: %s",
+    async (_name, sources, line, button) => {
+      open(sources);
+      expect(await screen.findByTestId("handbook-headline")).toHaveTextContent(line);
+      expect(screen.getByTestId("handbook-primary")).toHaveTextContent(button);
+    },
+  );
 
   it("says up to date once every ready document is in a version, with Add documents", async () => {
     open([source({ id: "a", includedInVersion: "v1" })]);
@@ -177,8 +191,9 @@ describe("Handbook: Overview states", () => {
       source({ id: "b", label: "Document 002", noteCount: 4 }),
     ]);
     expect(await screen.findByTestId("handbook-status-line")).toHaveTextContent(
-      "Hidden from readers · 2 documents · 1,204 key points",
+      "Handbook: Hidden from readers · No version yet",
     );
+    expect(screen.getByText("1,204")).toBeInTheDocument();
   });
 });
 
