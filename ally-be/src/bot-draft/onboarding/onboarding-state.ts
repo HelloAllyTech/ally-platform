@@ -71,3 +71,14 @@ export function mergeOnboarding(
   if (patch.event === 'live') next.liveAt ??= at;
   return next;
 }
+
+/**
+ * The build screen's mode for a draft: the one remembered, else the form for an assistant the new
+ * onboarding installed its example on, so Edit → Fine-tune opens the form (with Before you turn
+ * it on), never the blank "How would you like to start?". Null leaves the start panel.
+ */
+export const buildModeOf = (draft: {
+  buildMode?: 'copilot' | 'form' | null;
+  onboarding?: OnboardingState | null;
+}): 'copilot' | 'form' | null =>
+  draft.buildMode ?? (draft.onboarding?.installed ? 'form' : null);

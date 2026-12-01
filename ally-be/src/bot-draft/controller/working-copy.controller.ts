@@ -46,6 +46,7 @@ import {
   WorkingCopyService,
   type WorkingCopyContext,
 } from '../working-copy/working-copy.service';
+import { buildModeOf } from '../onboarding/onboarding-state';
 
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
@@ -304,7 +305,7 @@ export class WorkingCopyController {
       live: ctx.live,
       blank: Boolean(d.blank),
       touched: Boolean(d.touchedAt),
-      buildMode: d.buildMode ?? null,
+      buildMode: buildModeOf(d),
       template: d.source?.template ?? null,
       fields: this.workingCopy.fields(d),
       settingsHash: settingsHash(

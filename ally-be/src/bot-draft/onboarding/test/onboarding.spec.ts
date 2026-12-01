@@ -1,4 +1,4 @@
-import { mergeOnboarding } from '../onboarding-state';
+import { buildModeOf, mergeOnboarding } from '../onboarding-state';
 import { OnboardingMetricsService } from '../onboarding-metrics.service';
 
 /** UX3 Part 2: the onboarding's place survives a reload; its timings are set once. */
@@ -83,5 +83,21 @@ describe('OnboardingMetricsService', () => {
       easeAverage: 4,
       easeAnswers: 2,
     });
+  });
+});
+
+describe('buildModeOf', () => {
+  it('opens the form for an assistant the onboarding set up; a remembered mode wins', () => {
+    expect(buildModeOf({ onboarding: { screen: 7, installed: true } })).toBe(
+      'form',
+    );
+    expect(buildModeOf({ onboarding: { screen: 2 } })).toBeNull();
+    expect(buildModeOf({})).toBeNull();
+    expect(
+      buildModeOf({
+        buildMode: 'copilot',
+        onboarding: { screen: 7, installed: true },
+      }),
+    ).toBe('copilot');
   });
 });
