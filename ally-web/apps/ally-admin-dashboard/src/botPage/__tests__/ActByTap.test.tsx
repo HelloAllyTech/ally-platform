@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { botPageApi } from "../api";
@@ -178,8 +178,10 @@ describe("act by tap on the bot page", () => {
     await user.click(within(card).getByRole("button", { name: "Yes" }));
     expect(send.mock.calls[1][1]).toBe("Yes");
     await screen.findByText("Thanks. I'll remember.");
-    // Answered: its buttons go.
-    expect(within(screen.getByTestId("bp-consent")).queryByRole("button")).toBeNull();
+    // Answered: its buttons go. They go a moment after the reply shows (disabled first), so wait.
+    await waitFor(() =>
+      expect(within(screen.getByTestId("bp-consent")).queryAllByRole("button")).toHaveLength(0),
+    );
   });
 
   it("a crisis reply carries no chips or cards", async () => {
