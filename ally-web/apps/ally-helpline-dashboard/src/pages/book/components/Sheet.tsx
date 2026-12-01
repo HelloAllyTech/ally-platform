@@ -73,7 +73,7 @@ export const Sheet = ({
   open: boolean;
   onClose: () => void;
   label: string;
-  side: "left" | "bottom";
+  side: "left" | "right" | "bottom";
   closeLabel: string;
   children: ReactNode;
 }) => {

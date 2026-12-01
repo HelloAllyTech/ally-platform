@@ -25,6 +25,12 @@ type Ctx = {
   slug: string;
   state: BookLocalState;
   dispatch: (action: BookAction) => void;
+  /**
+   * The state as it is right now, including actions dispatched a moment ago that
+   * have not rendered yet. For async code (the sync engine) that must not act on a
+   * stale snapshot.
+   */
+  getState: () => BookLocalState;
   /** False when this browser won't keep anything (private mode, blocked storage). */
   storageAvailable: boolean;
 };
@@ -47,7 +53,20 @@ export const BookStateProvider = ({
   storage?: StorageLike | null;
 }) => {
   const initial = useMemo(() => loadState(slug, storage), [slug, storage]);
-  const [state, dispatch] = useReducer(bookReducer, initial.state);
+  const [state, rawDispatch] = useReducer(bookReducer, initial.state);
+  const latest = useRef(initial.state);
+  // Settings changes are stamped here (the reducer stays pure) so that, once signed
+  // in, the device that changed a setting last wins.
+  const dispatch = useCallback((action: BookAction) => {
+    const stamped =
+      (action.type === "setPrefs" || action.type === "resetPrefs") && !action.at
+        ? { ...action, at: new Date().toISOString() }
+        : action;
+    // Reduce here too (it is pure) so `getState()` is current before React renders.
+    latest.current = bookReducer(latest.current, stamped);
+    rawDispatch(stamped);
+  }, []);
+  const getState = useCallback(() => latest.current, []);
   const [available, setAvailable] = useState(initial.available);
   const first = useRef(true);
   const fromOtherTab = useRef(false);
@@ -69,15 +88,16 @@ export const BookStateProvider = ({
       if (e.key !== storageKey(slug) || !e.newValue) return;
       const next = loadState(slug, storage).state;
       fromOtherTab.current = true;
-      dispatch({ type: "replace", state: next });
+      latest.current = next;
+      rawDispatch({ type: "replace", state: next });
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [slug, storage]);
 
   const value = useMemo(
-    () => ({ slug, state, dispatch, storageAvailable: available }),
-    [slug, state, available],
+    () => ({ slug, state, dispatch, getState, storageAvailable: available }),
+    [slug, state, dispatch, getState, available],
   );
   return <BookStateContext.Provider value={value}>{children}</BookStateContext.Provider>;
 };

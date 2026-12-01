@@ -19,6 +19,7 @@ import {
 } from "../components/Search";
 import { COPY } from "../copy";
 import { bookHref, minutes, shortDate } from "../model/format";
+import { bookmarksOf, notesOf } from "../state/bookLocalState";
 import { useBookState } from "../state/BookStateContext";
 
 import type { FrontDoor } from "../types";
@@ -141,6 +142,16 @@ export const FrontDoorView = ({
         </div>
         <div className="book-front__tools">
           <UpdateChip />
+          {bookmarksOf(state).length > 0 && (
+            <Link className="book-textbtn" to={bookHref(slug, "saved")}>
+              {COPY.save.savedLink}
+            </Link>
+          )}
+          {notesOf(state).length > 0 && (
+            <Link className="book-textbtn" to={bookHref(slug, "notes")}>
+              {COPY.save.myNotesLink}
+            </Link>
+          )}
           <AaControl />
         </div>
       </header>

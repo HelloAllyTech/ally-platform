@@ -5,6 +5,7 @@ import { Provider } from "react-redux";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { handbookMeAPI } from "@api/handbookMe";
 import { handbookPublicAPI } from "@api/handbookPublic";
 
 import BookApp from "../BookApp";
@@ -21,8 +22,14 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const makeStore = () =>
   configureStore({
-    reducer: { [handbookPublicAPI.reducerPath]: handbookPublicAPI.reducer },
-    middleware: gDM => gDM({ serializableCheck: false }).concat(handbookPublicAPI.middleware),
+    reducer: {
+      [handbookPublicAPI.reducerPath]: handbookPublicAPI.reducer,
+      [handbookMeAPI.reducerPath]: handbookMeAPI.reducer,
+    },
+    middleware: gDM =>
+      gDM({ serializableCheck: false })
+        .concat(handbookPublicAPI.middleware)
+        .concat(handbookMeAPI.middleware),
   });
 
 const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
