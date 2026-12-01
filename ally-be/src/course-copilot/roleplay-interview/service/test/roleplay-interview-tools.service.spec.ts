@@ -299,7 +299,7 @@ describe('RoleplayInterviewToolsService', () => {
       expect(ctx.session.brief.client.characterId).toBe('ch-1');
     });
 
-    it('a search records its matches and tells the agent to ask', async () => {
+    it('a search records its matches and shows the character card from code', async () => {
       fitCheck.suggest.mockResolvedValue({
         characters: [
           {
@@ -322,9 +322,44 @@ describe('RoleplayInterviewToolsService', () => {
         searched: true,
         matches: 1,
       });
+      const card = outcome.events?.[0];
+      expect(card?.event).toBe('question');
+      expect(card?.data.field).toBe('characterId');
+      expect(
+        card?.data.options.map((o: any) => [o.label, o.value, !!o.recommended]),
+      ).toEqual([
+        ['Asha', 'ch-1', true],
+        ['Browse the Character Library', 'browse', false],
+        ['Create a new character', 'new', false],
+      ]);
+      expect(outcome.endTurn).toBe(true);
       expect(String(outcome.modelResult.next)).toContain(
-        'Create a new character',
+        'Do not ask which character again',
       );
+    });
+
+    it('adds browsing and a new character to a character question the agent writes', async () => {
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which Asha?',
+          kind: 'singleSelect',
+          field: 'characterId',
+          options: [
+            { id: 'a1', label: 'Asha (teacher)', value: 'ch-1' },
+            { id: 'a2', label: 'Asha (nurse)', value: 'ch-2' },
+            { id: 'n', label: 'Create a new character', value: 'new' },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(question.options.map((o: any) => o.value)).toEqual([
+        'ch-1',
+        'ch-2',
+        'browse',
+        'new',
+      ]);
     });
   });
 

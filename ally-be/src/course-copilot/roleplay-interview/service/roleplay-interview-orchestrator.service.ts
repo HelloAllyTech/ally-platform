@@ -57,6 +57,7 @@ import {
 } from '../type/roleplay-interview.type';
 import { RoleplayInterviewMessageDto } from '../dto/roleplay-interview.dto';
 import {
+  BROWSE_CHARACTER_VALUE,
   ROLEPLAY_INTERVIEW_DEFAULT_MAX_ITERATIONS,
   ROLEPLAY_INTERVIEW_MAX_RETRIES,
   ROLEPLAY_INTERVIEW_MAX_TOKENS,
@@ -590,9 +591,22 @@ export class RoleplayInterviewOrchestratorService {
       if (question) break;
     }
     if (!question?.field) return none;
-    const values = dto.answer.optionIds
+    const picked = dto.answer.optionIds
       .map((id) => question!.options?.find((o) => o.id === id)?.value)
       .filter((value): value is string => Boolean(value));
+    // "Browse the Character Library": the character the trainer picked in the picker.
+    const browsed =
+      question.field === 'characterId' &&
+      picked[0] === BROWSE_CHARACTER_VALUE &&
+      dto.answer.characterId?.trim();
+    if (
+      question.field === 'characterId' &&
+      picked[0] === BROWSE_CHARACTER_VALUE &&
+      !browsed
+    ) {
+      return none;
+    }
+    const values = browsed ? [browsed] : picked;
     if (!values.length) return none;
     const field = question.field;
     const patch: Record<string, unknown> =

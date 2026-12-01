@@ -19,6 +19,11 @@ import {
 
 import { useRoleplayInterviewStream } from "../../hooks/useRoleplayInterviewStream";
 import { AgentAnswerPayload, AgentReceipt, ChatComposer, ChatMessage } from "../agent-chat";
+import {
+  BROWSE_CHARACTER_VALUE,
+  CharacterLibraryPicker,
+  PickedLibraryCharacter,
+} from "./CharacterLibraryPicker";
 import { LanguageVoiceChoice, LanguageVoicePicker } from "./LanguageVoicePicker";
 import { LanguageVoiceQuestion } from "./LanguageVoiceQuestion";
 import { RoleplayBriefPanel } from "./RoleplayBriefPanel";
@@ -141,8 +146,32 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
     feedEndRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, plan]);
 
-  const handleAnswer = (payload: AgentAnswerPayload) =>
-    send(payload.message, { questionId: payload.questionId, answer: payload.answer });
+  // "Browse the Character Library" on the character card opens the picker; the character picked
+  // there is the card's answer.
+  const [browsing, setBrowsing] = useState<{ questionId: string; optionId: string } | null>(null);
+  const handleAnswer = (payload: AgentAnswerPayload) => {
+    const question = messages.find(m => m.question?.id === payload.questionId)?.question;
+    const browse =
+      question?.field === "characterId" &&
+      question.options?.find(
+        o =>
+          o.value === BROWSE_CHARACTER_VALUE && payload.answer?.selectedOptionIds?.includes(o.id),
+      );
+    if (browse) {
+      setBrowsing({ questionId: payload.questionId, optionId: browse.id });
+      return;
+    }
+    void send(payload.message, { questionId: payload.questionId, answer: payload.answer });
+  };
+  const handleBrowsePick = (character: PickedLibraryCharacter) => {
+    if (!browsing) return;
+    const { questionId, optionId } = browsing;
+    setBrowsing(null);
+    void send(strings.library.chose(character.name), {
+      questionId,
+      answer: { selectedOptionIds: [optionId], characterId: character.id },
+    });
+  };
 
   /**
    * The language question answered with the picker: the languages go back as the question's
@@ -281,6 +310,9 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
               )}
             </span>
           </div>
+        )}
+        {browsing && !approved && (
+          <CharacterLibraryPicker onPick={handleBrowsePick} onClose={() => setBrowsing(null)} />
         )}
         <div ref={feedEndRef} />
       </div>

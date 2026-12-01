@@ -17,6 +17,8 @@ import {
   RoleplayInterviewQuestionOption,
 } from '../type/roleplay-interview.type';
 import {
+  BROWSE_CHARACTER_VALUE,
+  NEW_CHARACTER_VALUE,
   ROLEPLAY_INTERVIEW_BRIEF_LIMITS,
   ROLEPLAY_INTERVIEW_PLAN_LIMITS,
 } from '../constants/roleplay-interview.constants';
@@ -599,4 +601,82 @@ function oneName(name: string, errors: string[]): string {
     );
   }
   return name;
+}
+
+// ── The character card ───────────────────────────────────────────────────────
+
+export const CHARACTER_CARD = {
+  prompt: 'Who should play the client?',
+  browse: 'Browse the Character Library',
+  browseDescription: 'Search every character in the library and pick one.',
+  create: 'Create a new character',
+  createDescription: 'Written for this roleplay, then saved to the library.',
+};
+
+/**
+ * The character question, fixed in code: the closest library match (recommended when the search
+ * recommended it), browsing the whole library, or a new character. Null without a match.
+ */
+export function characterChoiceQuestion(
+  characters: { id: string; name: string; summary?: string }[],
+  recommendedId: string | null,
+  reason: string | null,
+): RoleplayInterviewQuestion | null {
+  const best =
+    characters.find((c) => c.id === recommendedId) ?? characters[0] ?? null;
+  if (!best) return null;
+  const recommended = best.id === recommendedId;
+  return buildQuestion({
+    prompt: CHARACTER_CARD.prompt,
+    kind: 'singleSelect',
+    field: 'characterId',
+    ...(recommended && reason ? { rationale: reason } : {}),
+    options: [
+      {
+        id: best.id,
+        label: best.name,
+        value: best.id,
+        ...(best.summary ? { description: best.summary.slice(0, 200) } : {}),
+        ...(recommended ? { recommended: true } : {}),
+      },
+      ...CHARACTER_CARD_FIXED_OPTIONS,
+    ],
+  });
+}
+
+const CHARACTER_CARD_FIXED_OPTIONS = [
+  {
+    id: BROWSE_CHARACTER_VALUE,
+    label: CHARACTER_CARD.browse,
+    value: BROWSE_CHARACTER_VALUE,
+    description: CHARACTER_CARD.browseDescription,
+  },
+  {
+    id: NEW_CHARACTER_VALUE,
+    label: CHARACTER_CARD.create,
+    value: NEW_CHARACTER_VALUE,
+    description: CHARACTER_CARD.createDescription,
+  },
+];
+
+/**
+ * A character question the agent wrote (several characters share a name, say) always offers
+ * browsing the library and a new character too, last and once.
+ */
+export function withCharacterChoices(
+  question: RoleplayInterviewQuestion,
+): RoleplayInterviewQuestion {
+  if (question.field !== 'characterId') return question;
+  const isFixed = (o: RoleplayInterviewQuestionOption) =>
+    o.value === BROWSE_CHARACTER_VALUE ||
+    o.value === NEW_CHARACTER_VALUE ||
+    o.id === BROWSE_CHARACTER_VALUE ||
+    o.id === NEW_CHARACTER_VALUE ||
+    /^create a new character$/i.test(o.label.trim());
+  const picks = (question.options ?? []).filter((o) => !isFixed(o));
+  return {
+    ...question,
+    kind: 'singleSelect',
+    options: [...picks, ...CHARACTER_CARD_FIXED_OPTIONS],
+  };
 }

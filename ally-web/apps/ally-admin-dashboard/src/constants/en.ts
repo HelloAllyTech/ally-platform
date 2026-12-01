@@ -16582,6 +16582,19 @@ export const en = {
       "e.g. A practice roleplay for teachers talking to a withdrawn 15-year-old student…",
     placeholder: "Answer, or tell me anything else…",
     useSteps: "Use the quick steps instead",
+    library: {
+      title: "Character Library",
+      help: "Search by name, job or situation, and pick who plays the client.",
+      search: "Search characters",
+      loading: "Loading characters…",
+      failed: "The Character Library could not load. Try again, or pick another option on the card.",
+      empty: "No characters match. Try another word, or close this and create a new character.",
+      use: "Use this character",
+      close: "Close",
+      details: (age: number | string, gender: string, profession: string | null) =>
+        [age ? `${age}` : "", gender, profession ?? ""].filter(Boolean).join(" · "),
+      chose: (name: string) => `${name} (from the Character Library)`,
+    },
     voices: {
       title: "Languages and voices",
       help: "Tick each language the client speaks. Pick a voice and listen to it, or let the agent pick one that matches the client.",

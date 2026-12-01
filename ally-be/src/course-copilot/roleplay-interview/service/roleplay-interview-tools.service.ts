@@ -32,6 +32,8 @@ import {
 import {
   applyBriefPatch,
   buildQuestion,
+  characterChoiceQuestion,
+  withCharacterChoices,
   shapeBriefPatch,
   stillNeeded,
   validatePlan,
@@ -436,7 +438,7 @@ export class RoleplayInterviewToolsService {
             summary: `Question refused: ${String(input?.field)} belongs to a later stage`,
           };
         }
-        const question = buildQuestion(input);
+        const question = withCharacterChoices(buildQuestion(input));
         if (position && context.pilot) {
           question.stage = position.stage.id;
           context.pilot.asked[position.stage.id] =
@@ -910,15 +912,37 @@ export class RoleplayInterviewToolsService {
         context,
         result.searchFailed ? 0 : characters.length,
       );
+      // Matches found: the trainer gets the character card from code (the closest match,
+      // browse the library, or a new character), not a list the model writes.
+      const card =
+        !result.searchFailed && characters.length
+          ? characterChoiceQuestion(
+              characters,
+              result.recommendedId ?? null,
+              result.reason ?? null,
+            )
+          : null;
+      if (card) {
+        return {
+          modelResult: {
+            ok: true,
+            characters,
+            recommendedId: result.recommendedId,
+            reason: result.reason,
+            next: CHARACTER_CARD_SHOWN,
+            note: DATA_NOTE,
+          },
+          summary: `Found ${characters.length} library characters`,
+          events: [{ event: 'question', data: card }],
+          endTurn: true,
+        };
+      }
       return {
         modelResult: {
           ok: true,
           characters,
           recommendedId: result.recommendedId,
           reason: result.reason,
-          ...(characters.length && !result.searchFailed
-            ? { next: CHOOSE_CHARACTER_NEXT }
-            : {}),
           ...(result.searchFailed
             ? {
                 searchFailed: true,
@@ -1032,6 +1056,13 @@ export class RoleplayInterviewToolsService {
     context.session.brief = brief;
   }
 }
+
+/** What search_characters tells the agent once the character card is in front of the trainer. */
+const CHARACTER_CARD_SHOWN =
+  'The trainer now sees the character card: the closest match above, browsing the whole ' +
+  'Character Library, or a new character. Do not ask which character again. End the turn with ' +
+  'one short line (who the closest match is, in a few words); their pick comes in their next ' +
+  'message and is recorded for you.';
 
 /** What search_characters asks of the agent when the library holds possible matches. */
 const CHOOSE_CHARACTER_NEXT =

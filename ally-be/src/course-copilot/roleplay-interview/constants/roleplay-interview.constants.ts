@@ -11,6 +11,12 @@ export const ROLEPLAY_INTERVIEW_MAX_TOKENS = 8192;
 /** The character question's option for "write a new character" (its other options are ids). */
 export const NEW_CHARACTER_VALUE = 'new';
 
+/**
+ * The character question's option for "Browse the Character Library": the trainer picks any
+ * library character in a picker, and the answer carries that character's id.
+ */
+export const BROWSE_CHARACTER_VALUE = 'browse';
+
 /** Bound on each of the runner's three retries (truncated, unreadable, empty). */
 export const ROLEPLAY_INTERVIEW_MAX_RETRIES = 2;
 

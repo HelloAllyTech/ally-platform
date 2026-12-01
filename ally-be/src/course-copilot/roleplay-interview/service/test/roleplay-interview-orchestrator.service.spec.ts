@@ -279,4 +279,55 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     ).toBeNull();
     expect(updateBrief).not.toHaveBeenCalled();
   });
+
+  it('records the character picked with "Browse the Character Library"', async () => {
+    const card = [
+      {
+        role: 'assistant',
+        metadata: {
+          questions: [
+            {
+              id: 'q-char',
+              prompt: 'Who should play the client?',
+              kind: 'singleSelect',
+              field: 'characterId',
+              options: [
+                { id: 'ch-1', label: 'Asha', value: 'ch-1' },
+                { id: 'browse', label: 'Browse', value: 'browse' },
+                { id: 'new', label: 'New', value: 'new' },
+              ],
+            },
+          ],
+        },
+      },
+    ] as any;
+    const updateBrief = jest
+      .fn()
+      .mockResolvedValue({ modelResult: { ok: true }, events: [] });
+    const service = build(updateBrief);
+    await service.recordAnswer(
+      {
+        questionId: 'q-char',
+        answer: { optionIds: ['browse'], characterId: 'ch-77' },
+      } as any,
+      card,
+      context,
+    );
+    expect(updateBrief).toHaveBeenCalledWith(
+      { client: { characterId: 'ch-77' } },
+      context,
+    );
+    // Browse with no character picked records nothing.
+    updateBrief.mockClear();
+    expect(
+      (
+        await service.recordAnswer(
+          { questionId: 'q-char', answer: { optionIds: ['browse'] } } as any,
+          card,
+          context,
+        )
+      ).note,
+    ).toBeNull();
+    expect(updateBrief).not.toHaveBeenCalled();
+  });
 });

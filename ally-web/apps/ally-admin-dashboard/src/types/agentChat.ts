@@ -45,6 +45,8 @@ export interface AgentStructuredAnswer {
   selectedOptionIds?: string[];
   customValues?: string[];
   none?: boolean;
+  /** Roleplay agent: the library character picked with "Browse the Character Library". */
+  characterId?: string;
 }
 
 /**

@@ -32,6 +32,16 @@ vi.mock("@api", () => ({
   useApproveRoleplayInterviewMutation: () => [mocks.approve, { isLoading: false }],
   useLinkRoleplayInterviewMutation: () => [vi.fn()],
   useAbandonRoleplayInterviewMutation: () => [vi.fn()],
+  useGetCharactersQuery: () => ({
+    data: {
+      characters: [
+        { id: "ch-77", name: "Gowramma", age: 52, gender: "female", profession: "Cook" },
+      ],
+      count: 1,
+    },
+    isFetching: false,
+    isError: false,
+  }),
   useGetAvailableLanguageVoicesQuery: () => ({
     data: [
       {
@@ -68,7 +78,27 @@ vi.mock("../../../hooks/useRoleplayInterviewStream", () => ({
   }),
 }));
 vi.mock("../../agent-chat", () => ({
-  ChatMessage: () => null,
+  // A question card: its first option, or the option the test names, picked by one button each.
+  ChatMessage: ({ message, onAnswerQuestion }: any) =>
+    message.question ? (
+      <div>
+        {message.question.options.map((o: any) => (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() =>
+              onAnswerQuestion({
+                message: o.label,
+                questionId: message.question.id,
+                answer: { selectedOptionIds: [o.id] },
+              })
+            }
+          >
+            {`pick ${o.label}`}
+          </button>
+        ))}
+      </div>
+    ) : null,
   AgentReceipt: () => null,
   ChatComposer: () => <div>composer</div>,
 }));
@@ -219,5 +249,49 @@ describe("RoleplayInterviewPanel: the agent asks for languages and voices", () =
           .at(-1) as HTMLSelectElement
       ).value,
     ).toBe("v-hi");
+  });
+});
+
+describe("RoleplayInterviewPanel character card", () => {
+  const card = {
+    id: "m1",
+    role: "assistant",
+    content: "",
+    question: {
+      id: "q-char",
+      prompt: "Who should play the client?",
+      kind: "singleSelect",
+      field: "characterId",
+      options: [
+        { id: "ch-1", label: "Asha", value: "ch-1", recommended: true },
+        { id: "browse", label: "Browse the Character Library", value: "browse" },
+        { id: "new", label: "Create a new character", value: "new" },
+      ],
+    },
+  };
+
+  it("opens the library on Browse and answers the card with the character picked there", async () => {
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Browse the Character Library"));
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(screen.getByTestId("character-library-picker")).toBeTruthy();
+    fireEvent.click(screen.getByText(en.roleplayInterview.library.use));
+    expect(mocks.send).toHaveBeenCalledWith(en.roleplayInterview.library.chose("Gowramma"), {
+      questionId: "q-char",
+      answer: { selectedOptionIds: ["browse"], characterId: "ch-77" },
+    });
+    expect(screen.queryByTestId("character-library-picker")).toBeNull();
+  });
+
+  it("sends any other pick straight away", async () => {
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Asha"));
+    expect(mocks.send).toHaveBeenCalledWith("Asha", {
+      questionId: "q-char",
+      answer: { selectedOptionIds: ["ch-1"] },
+    });
+    expect(screen.queryByTestId("character-library-picker")).toBeNull();
   });
 });
