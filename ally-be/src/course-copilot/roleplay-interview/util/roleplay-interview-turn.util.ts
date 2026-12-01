@@ -181,7 +181,15 @@ export function roleplayInterviewQuestionProblems(ending: {
   // The language question lists the whole catalog: the trainer's screen draws it as a language
   // and voice picker, not as a row of option buttons.
   const isLanguageQuestion = input.field === 'languageIds';
-  if (options.length > limits.maxOptions && !isLanguageQuestion) {
+  // Character and competency cards are trimmed to four picks in code, with Browse and Create
+  // added after: too many is not the agent's problem to fix there.
+  const isLibraryCard =
+    input.field === 'characterId' || input.field === 'competencyIds';
+  if (
+    options.length > limits.maxOptions &&
+    !isLanguageQuestion &&
+    !isLibraryCard
+  ) {
     problems.push({
       key: 'too_many_options',
       toModel: `Offer at most ${limits.maxOptions} options.`,
@@ -190,6 +198,7 @@ export function roleplayInterviewQuestionProblems(ending: {
   }
   if (
     options.length >= limits.minOptions &&
+    !isLibraryCard &&
     !options.some((option: any) => option && option.recommended)
   ) {
     problems.push({

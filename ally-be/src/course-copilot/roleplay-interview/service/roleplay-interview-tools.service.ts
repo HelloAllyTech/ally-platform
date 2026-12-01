@@ -924,7 +924,9 @@ export class RoleplayInterviewToolsService {
       // Matches found: the trainer gets the character card from code (the closest match,
       // browse the library, or a new character), not a list the model writes.
       const card =
-        !result.searchFailed && characters.length
+        !result.searchFailed &&
+        characters.length &&
+        !this.characterCardTooEarly(context)
           ? characterChoiceQuestion(
               characters,
               result.recommendedId ?? null,
@@ -952,6 +954,9 @@ export class RoleplayInterviewToolsService {
           characters,
           recommendedId: result.recommendedId,
           reason: result.reason,
+          ...(characters.length && !result.searchFailed
+            ? { next: CHARACTER_CARD_LATER }
+            : {}),
           ...(result.searchFailed
             ? {
                 searchFailed: true,
@@ -1023,6 +1028,28 @@ export class RoleplayInterviewToolsService {
     );
     const chosen =
       exact.length === 1 ? exact[0] : found.length === 1 ? found[0] : null;
+    // Several characters share the name: the trainer picks from a card built in code (each of
+    // them, browsing the library, or a new character), once the interview reaches the client.
+    const card =
+      !chosen && found.length > 1 && !this.characterCardTooEarly(context)
+        ? characterChoiceQuestion(characters, null, null, {
+            all: true,
+            prompt: `Which ${name} should play the client?`,
+          })
+        : null;
+    if (card) {
+      return {
+        modelResult: {
+          ok: true,
+          characters,
+          next: CHARACTER_CARD_SHOWN,
+          note: DATA_NOTE,
+        },
+        summary: `Found ${found.length} library characters named like "${name}"`,
+        events: [{ event: 'question', data: card }],
+        endTurn: true,
+      };
+    }
     return {
       modelResult: {
         ok: true,
@@ -1033,8 +1060,10 @@ export class RoleplayInterviewToolsService {
           ? `The trainer chose ${chosen.name} by name: record client.characterId = "${chosen.id}" ` +
             'with update_brief and carry on. Do not ask again which character to use.'
           : found.length
-            ? 'Several library characters match that name: ask_trainer with field characterId, one ' +
-              'option per character above (value = its id), and say which name each is.'
+            ? 'Several library characters match that name. Do not ask which yet, and do not tell ' +
+              'the trainer there is a choice to make: the interview is not at the client. When it ' +
+              `is, call search_characters with the name "${name}" again: the trainer then gets the ` +
+              'card.'
             : `No character named "${name}" is in this trainer's Character Library. Say so in one ` +
               'line, and offer the characters found before or a new character.',
         note: DATA_NOTE,
@@ -1043,6 +1072,17 @@ export class RoleplayInterviewToolsService {
         ? `Found ${found.length} library character${found.length === 1 ? '' : 's'} named like "${name}"`
         : `No library character named "${name}"`,
     };
+  }
+
+  /**
+   * Staged interviews ask about the client in their own stage: a character card shown earlier
+   * would be refused if the agent asked it, so code holds it back too.
+   */
+  private characterCardTooEarly(
+    context: RoleplayInterviewToolContext,
+  ): boolean {
+    const position = roleplayPilotPosition(context);
+    return Boolean(position && fieldStageRefusal(position, 'characterId'));
   }
 
   /** The search ran: the plan's character rule reads this (see characterChoiceProblem). */
@@ -1072,6 +1112,13 @@ const CHARACTER_CARD_SHOWN =
   'Character Library, or a new character. Do not ask which character again. End the turn with ' +
   'one short line (who the closest match is, in a few words); their pick comes in their next ' +
   'message and is recorded for you.';
+
+/** Matches found before the interview reached the client: the card waits for that stage. */
+const CHARACTER_CARD_LATER =
+  'Library characters could play this client, but the interview is not at the client yet. ' +
+  'Do not ask about the character now, and do not tell the trainer there is a choice to make. ' +
+  'When the interview reaches the client, call search_characters again: the trainer then gets ' +
+  'the character card.';
 
 /** What search_characters asks of the agent when the library holds possible matches. */
 const CHOOSE_CHARACTER_NEXT =

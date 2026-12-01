@@ -3,6 +3,7 @@ import {
   applyBriefPatch,
   buildQuestion,
   composeGeneration,
+  withCharacterChoices,
   shapeBriefPatch,
   stillNeeded,
   validatePlan,
@@ -398,5 +399,41 @@ describe('the language question', () => {
         message: 'Pick the languages.',
       }).map((p) => p.key),
     ).not.toContain('too_many_options');
+  });
+
+  it('leaves a character card with many matches to code: trimmed to four, Browse and Create added', () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({
+      id: `m${i}`,
+      label: `Meera ${i}`,
+      value: `ch-${i}`,
+    }));
+    const keys = roleplayInterviewQuestionProblems({
+      name: 'ask_trainer',
+      input: {
+        kind: 'singleSelect',
+        prompt: 'Which Meera?',
+        field: 'characterId',
+        options: many,
+      },
+      message: 'Which Meera?',
+    }).map((p) => p.key);
+    expect(keys).not.toContain('too_many_options');
+    expect(keys).not.toContain('no_recommendation');
+    const card = withCharacterChoices(
+      buildQuestion({
+        prompt: 'Which Meera?',
+        kind: 'singleSelect',
+        field: 'characterId',
+        options: many,
+      }),
+    );
+    expect(card.options!.map((o) => o.value)).toEqual([
+      'ch-0',
+      'ch-1',
+      'ch-2',
+      'ch-3',
+      'browse',
+      'new',
+    ]);
   });
 });

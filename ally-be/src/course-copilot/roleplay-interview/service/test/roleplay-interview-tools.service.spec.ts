@@ -430,7 +430,7 @@ describe('RoleplayInterviewToolsService', () => {
       });
     });
 
-    it('asks which one when several characters match the name', async () => {
+    it('shows a card from code when several characters match the name', async () => {
       library.characterProfilesByName = jest.fn().mockResolvedValue([
         { ...kamakshi, id: 'ch-9', name: 'Kamakshi R' },
         { ...kamakshi, id: 'ch-10', name: 'Kamakshi S' },
@@ -440,11 +440,35 @@ describe('RoleplayInterviewToolsService', () => {
         { name: 'Kamakshi' },
         context({ brief: COMPLETE_BRIEF }),
       );
-      expect(out.modelResult.recommendedId).toBeNull();
       expect(out.modelResult.characters).toHaveLength(2);
-      expect(out.modelResult.next).toContain(
-        'ask_trainer with field characterId',
+      const card = out.events?.[0]?.data as any;
+      expect(card.prompt).toBe('Which Kamakshi should play the client?');
+      expect(card.options.map((o: any) => o.value)).toEqual([
+        'ch-9',
+        'ch-10',
+        'browse',
+        'new',
+      ]);
+      expect(out.endTurn).toBe(true);
+    });
+
+    it('holds the card back until a staged interview reaches the client', async () => {
+      library.characterProfilesByName = jest.fn().mockResolvedValue([
+        { ...kamakshi, id: 'ch-9', name: 'Kamakshi R' },
+        { ...kamakshi, id: 'ch-10', name: 'Kamakshi S' },
+      ]);
+      const early = {
+        ...context({ brief: { learners: { who: 'Volunteers' } } }),
+        pilot: { asked: {} },
+      };
+      const out = await service.execute(
+        'search_characters',
+        { name: 'Kamakshi' },
+        early,
       );
+      expect(out.events ?? []).toHaveLength(0);
+      expect(out.endTurn).toBeFalsy();
+      expect(String(out.modelResult.next)).toContain('Do not ask which yet');
     });
 
     it('says plainly when no library character has that name', async () => {

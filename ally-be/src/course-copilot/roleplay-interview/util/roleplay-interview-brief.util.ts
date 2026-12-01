@@ -23,6 +23,7 @@ import {
   NEW_CHARACTER_VALUE,
   ROLEPLAY_INTERVIEW_BRIEF_LIMITS,
   ROLEPLAY_INTERVIEW_PLAN_LIMITS,
+  ROLEPLAY_INTERVIEW_QUESTION_LIMITS,
 } from '../constants/roleplay-interview.constants';
 
 /**
@@ -623,24 +624,33 @@ export function characterChoiceQuestion(
   characters: { id: string; name: string; summary?: string }[],
   recommendedId: string | null,
   reason: string | null,
+  options: { all?: boolean; prompt?: string } = {},
 ): RoleplayInterviewQuestion | null {
   const best =
     characters.find((c) => c.id === recommendedId) ?? characters[0] ?? null;
   if (!best) return null;
   const recommended = best.id === recommendedId;
+  // A description search offers its closest match; a name several characters share offers each
+  // of them (at most four; Browse reaches the rest).
+  const shown = options.all
+    ? [best, ...characters.filter((c) => c.id !== best.id)].slice(
+        0,
+        ROLEPLAY_INTERVIEW_QUESTION_LIMITS.maxOptions,
+      )
+    : [best];
   return buildQuestion({
-    prompt: CHARACTER_CARD.prompt,
+    prompt: options.prompt ?? CHARACTER_CARD.prompt,
     kind: 'singleSelect',
     field: 'characterId',
     ...(recommended && reason ? { rationale: reason } : {}),
     options: [
-      {
-        id: best.id,
-        label: best.name,
-        value: best.id,
-        ...(best.summary ? { description: best.summary.slice(0, 200) } : {}),
-        ...(recommended ? { recommended: true } : {}),
-      },
+      ...shown.map((c) => ({
+        id: c.id,
+        label: c.name,
+        value: c.id,
+        ...(c.summary ? { description: c.summary.slice(0, 200) } : {}),
+        ...(recommended && c.id === best.id ? { recommended: true } : {}),
+      })),
       ...CHARACTER_CARD_FIXED_OPTIONS,
     ],
   });
@@ -675,7 +685,10 @@ export function withCharacterChoices(
     o.id === BROWSE_CHARACTER_VALUE ||
     o.id === NEW_CHARACTER_VALUE ||
     /^create a new character$/i.test(o.label.trim());
-  const picks = (question.options ?? []).filter((o) => !isFixed(o));
+  // At most four characters: the rest are a Browse away.
+  const picks = (question.options ?? [])
+    .filter((o) => !isFixed(o))
+    .slice(0, ROLEPLAY_INTERVIEW_QUESTION_LIMITS.maxOptions);
   return {
     ...question,
     kind: 'singleSelect',
@@ -722,12 +735,14 @@ export function withCompetencyChoices(
     BROWSE_COMPETENCY_VALUE,
     CREATE_COMPETENCY_VALUE,
   ]);
-  const picks = (question.options ?? []).filter(
-    (o) =>
-      !fixed.has(String(o.value)) &&
-      !fixed.has(o.id) &&
-      !/^(browse|create)\b.*competenc/i.test(o.label.trim()),
-  );
+  const picks = (question.options ?? [])
+    .filter(
+      (o) =>
+        !fixed.has(String(o.value)) &&
+        !fixed.has(o.id) &&
+        !/^(browse|create)\b.*competenc/i.test(o.label.trim()),
+    )
+    .slice(0, ROLEPLAY_INTERVIEW_QUESTION_LIMITS.maxOptions);
   if (picks.length && !picks.some((o) => o.recommended)) {
     picks[0] = { ...picks[0], recommended: true };
   }
