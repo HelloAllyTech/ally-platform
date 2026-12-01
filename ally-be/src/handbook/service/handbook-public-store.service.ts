@@ -82,7 +82,7 @@ const SNIPPET_SOURCE = [
   `  regexp_replace(`,
   // The two marker characters can never be in the source, so a marker in the output is ours.
   `    translate(hit.in_short || ' ' || hit.body_md, chr(2) || chr(3), ''),`,
-  `    '\\]\\([^)]*\\)|:::[a-z]*|[\`]{3}[a-z]*', ' ', 'g'),`,
+  `    '\\]\\([^)]*\\)|:::[a-z]*|[\`]{3}[a-z]*|<[^>]{0,200}>', ' ', 'g'),`,
   `  '[#*_\`>~|\\[\\]]+', ' ', 'g')`,
 ].join('\n');
 

@@ -186,7 +186,6 @@ const HTML_ESCAPES: Record<string, string> = {
 export function renderSnippet(raw: string): string {
   const cleaned = raw
     // Controls other than the two markers (and ordinary whitespace) are noise or worse.
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0001\u0004-\u0008\u000B-\u001F\u007F-\u009F]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -212,7 +211,6 @@ export function renderSnippet(raw: string): string {
 export const FEEDBACK_TEXT_MAX = 500;
 
 const FEEDBACK_STRIP =
-  // eslint-disable-next-line no-control-regex
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F​-‏‪-‮⁦-⁩﻿]/g;
 
 /** Trim and strip control and bidirectional-override characters; empty becomes null. */
