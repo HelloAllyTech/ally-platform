@@ -38,6 +38,16 @@ describe('RoleplayInterviewToolsService', () => {
                 .map((id) => [id, 'Risk assessment']),
             ),
         ),
+      usableCompetencyNames: jest
+        .fn()
+        .mockImplementation(
+          async (ids: string[]) =>
+            new Map(
+              ids
+                .filter((id) => id === '11111111-1111-4111-8111-111111111111')
+                .map((id) => [id, 'Risk assessment']),
+            ),
+        ),
       characterProfiles: jest.fn().mockImplementation(async (ids: string[]) =>
         ids.includes('ch-1')
           ? [
@@ -336,6 +346,31 @@ describe('RoleplayInterviewToolsService', () => {
       expect(String(outcome.modelResult.next)).toContain(
         'Do not ask which character again',
       );
+    });
+
+    it('gives a competency question a recommended pick, browsing and creating', async () => {
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which competency?',
+          kind: 'singleSelect',
+          field: 'competencyIds',
+          options: [
+            { id: 'a', label: 'Empathy', value: 'comp-1' },
+            { id: 'b', label: 'Active listening', value: 'comp-2' },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(
+        question.options.map((o: any) => [o.value, !!o.recommended]),
+      ).toEqual([
+        ['comp-1', true],
+        ['comp-2', false],
+        ['browse', false],
+        ['create', false],
+      ]);
     });
 
     it('adds browsing and a new character to a character question the agent writes', async () => {

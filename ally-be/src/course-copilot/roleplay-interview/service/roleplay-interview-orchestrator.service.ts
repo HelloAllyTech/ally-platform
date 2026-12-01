@@ -58,6 +58,8 @@ import {
 import { RoleplayInterviewMessageDto } from '../dto/roleplay-interview.dto';
 import {
   BROWSE_CHARACTER_VALUE,
+  BROWSE_COMPETENCY_VALUE,
+  CREATE_COMPETENCY_VALUE,
   ROLEPLAY_INTERVIEW_DEFAULT_MAX_ITERATIONS,
   ROLEPLAY_INTERVIEW_MAX_RETRIES,
   ROLEPLAY_INTERVIEW_MAX_TOKENS,
@@ -606,7 +608,23 @@ export class RoleplayInterviewOrchestratorService {
     ) {
       return none;
     }
-    const values = browsed ? [browsed] : picked;
+    // The competency card: its competencies, plus one picked by browsing the library. "Create a
+    // new competency" opens the Competencies page and is not an answer.
+    const competencyPicks =
+      question.field === 'competencyIds'
+        ? [
+            ...picked.filter(
+              (v) =>
+                v !== BROWSE_COMPETENCY_VALUE && v !== CREATE_COMPETENCY_VALUE,
+            ),
+            ...(picked.includes(BROWSE_COMPETENCY_VALUE) &&
+            dto.answer.competencyId?.trim()
+              ? [dto.answer.competencyId.trim()]
+              : []),
+          ]
+        : null;
+    if (competencyPicks && !competencyPicks.length) return none;
+    const values = competencyPicks ?? (browsed ? [browsed] : picked);
     if (!values.length) return none;
     const field = question.field;
     const patch: Record<string, unknown> =

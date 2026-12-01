@@ -18,6 +18,8 @@ import {
 } from '../type/roleplay-interview.type';
 import {
   BROWSE_CHARACTER_VALUE,
+  BROWSE_COMPETENCY_VALUE,
+  CREATE_COMPETENCY_VALUE,
   NEW_CHARACTER_VALUE,
   ROLEPLAY_INTERVIEW_BRIEF_LIMITS,
   ROLEPLAY_INTERVIEW_PLAN_LIMITS,
@@ -679,4 +681,55 @@ export function withCharacterChoices(
     kind: 'singleSelect',
     options: [...picks, ...CHARACTER_CARD_FIXED_OPTIONS],
   };
+}
+
+// ── The competency card ──────────────────────────────────────────────────────
+
+export const COMPETENCY_CARD = {
+  browse: 'Browse the competency library',
+  browseDescription:
+    'Every competency, by cluster, with its helpful and unhelpful behaviours.',
+  create: 'Create a new competency',
+  createDescription:
+    'Opens the Competencies page; come back and browse to pick it.',
+};
+
+const COMPETENCY_CARD_FIXED_OPTIONS = [
+  {
+    id: BROWSE_COMPETENCY_VALUE,
+    label: COMPETENCY_CARD.browse,
+    value: BROWSE_COMPETENCY_VALUE,
+    description: COMPETENCY_CARD.browseDescription,
+  },
+  {
+    id: CREATE_COMPETENCY_VALUE,
+    label: COMPETENCY_CARD.create,
+    value: CREATE_COMPETENCY_VALUE,
+    description: COMPETENCY_CARD.createDescription,
+  },
+];
+
+/**
+ * The competency question, whatever the agent wrote: its competencies (the closest one
+ * recommended: the agent's pick, or its first), then browsing the library and creating one, last
+ * and once.
+ */
+export function withCompetencyChoices(
+  question: RoleplayInterviewQuestion,
+): RoleplayInterviewQuestion {
+  if (question.field !== 'competencyIds') return question;
+  const fixed = new Set<string>([
+    BROWSE_COMPETENCY_VALUE,
+    CREATE_COMPETENCY_VALUE,
+  ]);
+  const picks = (question.options ?? []).filter(
+    (o) =>
+      !fixed.has(String(o.value)) &&
+      !fixed.has(o.id) &&
+      !/^(browse|create)\b.*competenc/i.test(o.label.trim()),
+  );
+  if (picks.length && !picks.some((o) => o.recommended)) {
+    picks[0] = { ...picks[0], recommended: true };
+  }
+  return { ...question, options: [...picks, ...COMPETENCY_CARD_FIXED_OPTIONS] };
 }

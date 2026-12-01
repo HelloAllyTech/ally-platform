@@ -34,6 +34,7 @@ import {
   buildQuestion,
   characterChoiceQuestion,
   withCharacterChoices,
+  withCompetencyChoices,
   shapeBriefPatch,
   stillNeeded,
   validatePlan,
@@ -438,7 +439,9 @@ export class RoleplayInterviewToolsService {
             summary: `Question refused: ${String(input?.field)} belongs to a later stage`,
           };
         }
-        const question = withCharacterChoices(buildQuestion(input));
+        const question = withCompetencyChoices(
+          withCharacterChoices(buildQuestion(input)),
+        );
         if (position && context.pilot) {
           question.stage = position.stage.id;
           context.pilot.asked[position.stage.id] =
@@ -466,14 +469,14 @@ export class RoleplayInterviewToolsService {
       case 'list_competencies': {
         const query = input?.query ? String(input.query).trim() : '';
         const matches = query
-          ? await this.library.listCompetencies(query, 40)
+          ? await this.library.listCompetencies(query, 40, context.userId)
           : [];
         // The library is small and its names rarely match a trainer's words ("risk assessment" is
         // "Assessment of Harm & Response Planning"), so a search that matches nothing returns the
         // whole list rather than nothing: an empty answer read as "the library is down".
         const competencies = matches.length
           ? matches
-          : await this.library.listCompetencies(undefined, 100);
+          : await this.library.listCompetencies(undefined, 100, context.userId);
         return {
           modelResult: {
             ok: true,
@@ -618,13 +621,19 @@ export class RoleplayInterviewToolsService {
     // Everything named below comes from the library, never from the model.
     if (shaped.competencyIds) {
       // Only ids can match; a name or a placeholder would reach the database as a bad uuid.
-      const names = await this.library.competencyNames(
+      // The shared competencies and the trainer's own custom ones; never someone else's.
+      const names = await this.library.usableCompetencyNames(
         shaped.competencyIds.filter((id) => isUUID(id)),
+        context.userId,
       );
       const unknown = shaped.competencyIds.filter((id) => !names.has(id));
       if (unknown.length) {
         // The fix is always one of these, so hand them over rather than another lookup.
-        const library = await this.library.listCompetencies(undefined, 100);
+        const library = await this.library.listCompetencies(
+          undefined,
+          100,
+          context.userId,
+        );
         errors.push(
           `unknown competencyIds ${unknown.join(', ')}. Only these competencies exist; record the ` +
             `closest one by its id and tell the trainer which you chose: ` +

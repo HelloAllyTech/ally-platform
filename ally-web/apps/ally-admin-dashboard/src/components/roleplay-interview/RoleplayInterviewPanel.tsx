@@ -9,7 +9,7 @@ import {
   useLinkRoleplayInterviewMutation,
   useOpenRoleplayInterviewMutation,
 } from "@api";
-import { en } from "@constants";
+import { en, ROUTES } from "@constants";
 import {
   RoleplayInterviewBrief,
   RoleplayInterviewGeneration,
@@ -18,12 +18,14 @@ import {
 } from "@types";
 
 import { useRoleplayInterviewStream } from "../../hooks/useRoleplayInterviewStream";
+import { absoluteAppUrl } from "../../utils/absoluteAppUrl";
 import { AgentAnswerPayload, AgentReceipt, ChatComposer, ChatMessage } from "../agent-chat";
+import { BROWSE_CHARACTER_VALUE, CharacterLibraryPicker } from "./CharacterLibraryPicker";
 import {
-  BROWSE_CHARACTER_VALUE,
-  CharacterLibraryPicker,
-  PickedLibraryCharacter,
-} from "./CharacterLibraryPicker";
+  BROWSE_COMPETENCY_VALUE,
+  CompetencyLibraryPicker,
+  CREATE_COMPETENCY_VALUE,
+} from "./CompetencyLibraryPicker";
 import { LanguageVoiceChoice, LanguageVoicePicker } from "./LanguageVoicePicker";
 import { LanguageVoiceQuestion } from "./LanguageVoiceQuestion";
 import { RoleplayBriefPanel } from "./RoleplayBriefPanel";
@@ -146,31 +148,52 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
     feedEndRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length, plan]);
 
-  // "Browse the Character Library" on the character card opens the picker; the character picked
-  // there is the card's answer.
-  const [browsing, setBrowsing] = useState<{ questionId: string; optionId: string } | null>(null);
+  // "Browse the Character Library" / "Browse the competency library" on their cards open a picker;
+  // what is picked there is the card's answer. "Create a new competency" opens the Competencies
+  // page in a new tab (no competency agent yet).
+  const [browsing, setBrowsing] = useState<{
+    kind: "character" | "competency";
+    questionId: string;
+    optionIds: string[];
+  } | null>(null);
   const handleAnswer = (payload: AgentAnswerPayload) => {
     const question = messages.find(m => m.question?.id === payload.questionId)?.question;
-    const browse =
-      question?.field === "characterId" &&
-      question.options?.find(
-        o =>
-          o.value === BROWSE_CHARACTER_VALUE && payload.answer?.selectedOptionIds?.includes(o.id),
-      );
-    if (browse) {
-      setBrowsing({ questionId: payload.questionId, optionId: browse.id });
+    const chosen = payload.answer?.selectedOptionIds ?? [];
+    const pickedWith = (value: string) =>
+      question?.options?.find(o => o.value === value && chosen.includes(o.id));
+    if (question?.field === "characterId" && pickedWith(BROWSE_CHARACTER_VALUE)) {
+      setBrowsing({ kind: "character", questionId: payload.questionId, optionIds: chosen });
       return;
+    }
+    if (question?.field === "competencyIds") {
+      if (pickedWith(CREATE_COMPETENCY_VALUE)) {
+        window.open(absoluteAppUrl(ROUTES.COMPETENCIES), "_blank", "noopener");
+        toast.info(strings.competencies.createOpened);
+        return;
+      }
+      if (pickedWith(BROWSE_COMPETENCY_VALUE)) {
+        setBrowsing({ kind: "competency", questionId: payload.questionId, optionIds: chosen });
+        return;
+      }
     }
     void send(payload.message, { questionId: payload.questionId, answer: payload.answer });
   };
-  const handleBrowsePick = (character: PickedLibraryCharacter) => {
+  const handleBrowsePick = (picked: { id: string; name: string }) => {
     if (!browsing) return;
-    const { questionId, optionId } = browsing;
+    const { kind, questionId, optionIds } = browsing;
     setBrowsing(null);
-    void send(strings.library.chose(character.name), {
-      questionId,
-      answer: { selectedOptionIds: [optionId], characterId: character.id },
-    });
+    void send(
+      kind === "character"
+        ? strings.library.chose(picked.name)
+        : strings.competencies.chose(picked.name),
+      {
+        questionId,
+        answer: {
+          selectedOptionIds: optionIds,
+          ...(kind === "character" ? { characterId: picked.id } : { competencyId: picked.id }),
+        },
+      },
+    );
   };
 
   /**
@@ -311,8 +334,11 @@ export const RoleplayInterviewPanel: React.FC<RoleplayInterviewPanelProps> = ({
             </span>
           </div>
         )}
-        {browsing && !approved && (
+        {browsing && !approved && browsing.kind === "character" && (
           <CharacterLibraryPicker onPick={handleBrowsePick} onClose={() => setBrowsing(null)} />
+        )}
+        {browsing && !approved && browsing.kind === "competency" && (
+          <CompetencyLibraryPicker onPick={handleBrowsePick} onClose={() => setBrowsing(null)} />
         )}
         <div ref={feedEndRef} />
       </div>

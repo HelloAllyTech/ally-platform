@@ -17,6 +17,13 @@ export const NEW_CHARACTER_VALUE = 'new';
  */
 export const BROWSE_CHARACTER_VALUE = 'browse';
 
+/**
+ * The competency question's fixed options: browse the whole competency library, or create a
+ * competency (for now the Competencies page; no competency agent exists yet).
+ */
+export const BROWSE_COMPETENCY_VALUE = 'browse';
+export const CREATE_COMPETENCY_VALUE = 'create';
+
 /** Bound on each of the runner's three retries (truncated, unreadable, empty). */
 export const ROLEPLAY_INTERVIEW_MAX_RETRIES = 2;
 

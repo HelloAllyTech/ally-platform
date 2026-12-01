@@ -42,6 +42,21 @@ vi.mock("@api", () => ({
     isFetching: false,
     isError: false,
   }),
+  useGetCompetenciesQuery: () => ({
+    data: {
+      data: [
+        { id: "comp-9", name: "Active listening", clusters: [{ id: "k1", name: "Core skills" }] },
+        { id: "comp-mine", name: "My framing", isCustom: true },
+      ],
+      count: 2,
+    },
+    isFetching: false,
+    isError: false,
+  }),
+  useGetCompetencyBehavioursQuery: () => ({
+    data: { helpful: [{ id: "h1", name: "Reflects feelings" }], unhelpful: [] },
+    isFetching: false,
+  }),
   useGetAvailableLanguageVoicesQuery: () => ({
     data: [
       {
@@ -293,5 +308,56 @@ describe("RoleplayInterviewPanel character card", () => {
       answer: { selectedOptionIds: ["ch-1"] },
     });
     expect(screen.queryByTestId("character-library-picker")).toBeNull();
+  });
+});
+
+describe("RoleplayInterviewPanel competency card", () => {
+  const card = {
+    id: "m2",
+    role: "assistant",
+    content: "",
+    question: {
+      id: "q-comp",
+      prompt: "Which competency?",
+      kind: "singleSelect",
+      field: "competencyIds",
+      options: [
+        { id: "c1", label: "Empathy", value: "comp-1", recommended: true },
+        { id: "browse", label: "Browse the competency library", value: "browse" },
+        { id: "create", label: "Create a new competency", value: "create" },
+      ],
+    },
+  };
+
+  it("browses the library by cluster, shows behaviours, and answers with the pick", async () => {
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Browse the competency library"));
+    expect(mocks.send).not.toHaveBeenCalled();
+    const strings = en.roleplayInterview.competencies;
+    expect(screen.getByText("Core skills")).toBeTruthy();
+    expect(screen.getByText(strings.noCluster)).toBeTruthy();
+    expect(screen.getByText(strings.yours)).toBeTruthy();
+    fireEvent.click(screen.getAllByText(strings.showBehaviours)[0]);
+    expect(screen.getByText("Reflects feelings")).toBeTruthy();
+    fireEvent.click(screen.getAllByText(strings.use)[0]);
+    expect(mocks.send).toHaveBeenCalledWith(strings.chose("Active listening"), {
+      questionId: "q-comp",
+      answer: { selectedOptionIds: ["browse"], competencyId: "comp-9" },
+    });
+  });
+
+  it("opens the Competencies page for a new competency, and sends nothing", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Create a new competency"));
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/\/competencies$/),
+      "_blank",
+      "noopener",
+    );
+    expect(mocks.send).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 });

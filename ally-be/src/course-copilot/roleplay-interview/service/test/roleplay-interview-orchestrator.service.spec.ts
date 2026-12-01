@@ -330,4 +330,55 @@ describe('RoleplayInterviewOrchestratorService.recordAnswer', () => {
     ).toBeNull();
     expect(updateBrief).not.toHaveBeenCalled();
   });
+
+  it('records the competencies picked on the card, with one found by browsing', async () => {
+    const card = [
+      {
+        role: 'assistant',
+        metadata: {
+          questions: [
+            {
+              id: 'q-comp',
+              prompt: 'Which competency?',
+              kind: 'multiSelect',
+              field: 'competencyIds',
+              options: [
+                { id: 'c1', label: 'Empathy', value: 'comp-1' },
+                { id: 'browse', label: 'Browse', value: 'browse' },
+                { id: 'create', label: 'Create', value: 'create' },
+              ],
+            },
+          ],
+        },
+      },
+    ] as any;
+    const updateBrief = jest
+      .fn()
+      .mockResolvedValue({ modelResult: { ok: true }, events: [] });
+    const service = build(updateBrief);
+    await service.recordAnswer(
+      {
+        questionId: 'q-comp',
+        answer: { optionIds: ['c1', 'browse'], competencyId: 'comp-9' },
+      } as any,
+      card,
+      context,
+    );
+    expect(updateBrief).toHaveBeenCalledWith(
+      { competencyIds: ['comp-1', 'comp-9'] },
+      context,
+    );
+    // "Create a new competency" alone is not an answer.
+    updateBrief.mockClear();
+    expect(
+      (
+        await service.recordAnswer(
+          { questionId: 'q-comp', answer: { optionIds: ['create'] } } as any,
+          card,
+          context,
+        )
+      ).note,
+    ).toBeNull();
+    expect(updateBrief).not.toHaveBeenCalled();
+  });
 });
