@@ -223,6 +223,8 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
   // A removed assistant, opened from the Archived list, is read-only.
   const archived = Boolean(bot.archivedAt);
+  // The side column holds only the checklist; without one, the page uses the full width.
+  const showChecklist = Boolean(checklist && !archived && !access.responderOnly);
   const canEdit = !readOnly && !archived && access.build && home.data.canEdit;
   const canManage = !readOnly && !archived && access.manage;
   const brand = (
@@ -504,67 +506,74 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                 )}
               </header>
 
-              <div className={`ally-home__body${panel ? " ally-home__body--panel" : ""}`}>
-                <div className="ally-home__left">
-                  {checklist && !archived && !access.responderOnly && (
+              {/* The sections as tabs across the top, so they're always in view; the checklist has the
+                  side column to itself. */}
+              <nav
+                className="ally-home__nav"
+                aria-label={bot.name}
+                hidden={shown.length < 2}
+                data-testid="home-nav"
+              >
+                <ul>
+                  {shown.map(id => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        className="ally-home__nav-item"
+                        aria-current={id === section ? "page" : undefined}
+                        onClick={() => go(id)}
+                      >
+                        {STRUCTURE.sections[id]}
+                        {id === "knowledge" && bot.stats.openUnanswered > 0 && (
+                          <span className="ally-home__count">{bot.stats.openUnanswered}</span>
+                        )}
+                        {id === "conversations" && (bot.waitingForPerson ?? 0) > 0 && (
+                          <span className="ally-home__count" data-testid="waiting-count">
+                            {bot.waitingForPerson}
+                          </span>
+                        )}
+                        {id === "conversations" &&
+                          !(bot.waitingForPerson ?? 0) &&
+                          (inboxCounts?.unread ?? 0) > 0 && (
+                            <span
+                              className="ally-home__count ally-home__count--quiet"
+                              data-testid="unread-count"
+                              aria-label={fill(STRUCTURE.inboxTab.unread, {
+                                n: inboxCounts?.unread ?? 0,
+                              })}
+                            >
+                              {inboxCounts?.unread}
+                            </span>
+                          )}
+                        {id === "conversations" && (inboxCounts?.people?.live ?? 0) > 0 && (
+                          <span
+                            className="ally-home__live"
+                            data-testid="live-dot"
+                            role="img"
+                            aria-label={fill(STRUCTURE.inboxTab.live, {
+                              n: inboxCounts?.people?.live ?? 0,
+                            })}
+                            title={fill(STRUCTURE.inboxTab.live, {
+                              n: inboxCounts?.people?.live ?? 0,
+                            })}
+                          />
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              <div
+                className={`ally-home__body${panel ? " ally-home__body--panel" : ""}${
+                  showChecklist ? "" : " ally-home__body--no-left"
+                }`}
+              >
+                {showChecklist && (
+                  <div className="ally-home__left">
                     <ChecklistRail checklist={checklist} onOpen={openItem} compact={phone} />
-                  )}
-                  <nav
-                    className="ally-home__nav"
-                    aria-label={bot.name}
-                    hidden={shown.length < 2}
-                    data-testid="home-nav"
-                  >
-                    <ul>
-                      {shown.map(id => (
-                        <li key={id}>
-                          <button
-                            type="button"
-                            className="ally-home__nav-item"
-                            aria-current={id === section ? "page" : undefined}
-                            onClick={() => go(id)}
-                          >
-                            {STRUCTURE.sections[id]}
-                            {id === "knowledge" && bot.stats.openUnanswered > 0 && (
-                              <span className="ally-home__count">{bot.stats.openUnanswered}</span>
-                            )}
-                            {id === "conversations" && (bot.waitingForPerson ?? 0) > 0 && (
-                              <span className="ally-home__count" data-testid="waiting-count">
-                                {bot.waitingForPerson}
-                              </span>
-                            )}
-                            {id === "conversations" &&
-                              !(bot.waitingForPerson ?? 0) &&
-                              (inboxCounts?.unread ?? 0) > 0 && (
-                                <span
-                                  className="ally-home__count ally-home__count--quiet"
-                                  data-testid="unread-count"
-                                  aria-label={fill(STRUCTURE.inboxTab.unread, {
-                                    n: inboxCounts?.unread ?? 0,
-                                  })}
-                                >
-                                  {inboxCounts?.unread}
-                                </span>
-                              )}
-                            {id === "conversations" && (inboxCounts?.people?.live ?? 0) > 0 && (
-                              <span
-                                className="ally-home__live"
-                                data-testid="live-dot"
-                                role="img"
-                                aria-label={fill(STRUCTURE.inboxTab.live, {
-                                  n: inboxCounts?.people?.live ?? 0,
-                                })}
-                                title={fill(STRUCTURE.inboxTab.live, {
-                                  n: inboxCounts?.people?.live ?? 0,
-                                })}
-                              />
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </nav>
-                </div>
+                  </div>
+                )}
 
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
                   {section === "overview" && checklist && canEdit && (
