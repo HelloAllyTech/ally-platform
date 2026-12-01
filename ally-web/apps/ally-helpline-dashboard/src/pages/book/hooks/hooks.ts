@@ -21,7 +21,6 @@ export const useMediaQuery = (query: string): boolean => {
 };
 
 export const usePrefersDark = () => useMediaQuery("(prefers-color-scheme: dark)");
-export const usePrefersReducedMotion = () => useMediaQuery("(prefers-reduced-motion: reduce)");
 /** Wide enough for the Contents pane beside the text (PLAN §9.3: ≥ 1100px). */
 export const useIsWide = () => useMediaQuery("(min-width: 1100px)");
 /** Phone layout: bottom bar, sheets (PLAN §9.3: ≤ 700px). */

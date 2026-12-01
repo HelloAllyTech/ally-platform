@@ -88,7 +88,7 @@ const index = () => {
 
 const ref = (l: Located): Ref => ({ id: l.chapter.id, title: l.chapter.title, path: l.path });
 
-let loadedAt = Date.now();
+const loadedAt = Date.now();
 
 const versionNow = (mode: FixtureMode) =>
   mode === "bump" && Date.now() - loadedAt > 8000 ? SAMPLE_BOOK.version + 1 : SAMPLE_BOOK.version;
@@ -295,9 +295,4 @@ export const fixtureBaseQuery = async (
     return found ? { data: found } : notFound("Chapter not found");
   }
   return notFound("Not found");
-};
-
-/** Tests: restart the "bump" clock. */
-export const resetFixtureClock = (at = Date.now()) => {
-  loadedAt = at;
 };
