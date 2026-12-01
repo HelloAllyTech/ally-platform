@@ -3,6 +3,20 @@ import { PresignHandbookSourceDto } from '../dto/handbook.dto';
 import { HandbookSource } from '../entity/handbook-source.entity';
 import { HandbookNote } from '../entity/handbook-note.entity';
 import { HandbookJob } from '../entity/handbook-job.entity';
+import { HandbookChapterVersion } from '../entity/handbook-chapter-version.entity';
+import { HandbookFeedback } from '../entity/handbook-feedback.entity';
+import { HandbookNodeNote } from '../entity/handbook-node-note.entity';
+import { HandbookNode } from '../entity/handbook-node.entity';
+import { HandbookRun } from '../entity/handbook-run.entity';
+import { HandbookSlugRedirect } from '../entity/handbook-slug-redirect.entity';
+import { HandbookVersionNode } from '../entity/handbook-version-node.entity';
+import { HandbookVersion } from '../entity/handbook-version.entity';
+import {
+  buildGradeUserPrompt,
+  buildWriterSystem,
+  HANDBOOK_NAME_SYSTEM,
+  HANDBOOK_ORDER_SYSTEM,
+} from '../constants/handbook-generation.prompt';
 import { HandbookErrorCode } from '../enum/handbook.enum';
 import {
   classifyExtractorError,
@@ -31,6 +45,47 @@ describe('handbook confidentiality', () => {
   ])('%s has no name, title, author or text column', (_name, entity) => {
     const bad = columnsOf(entity).filter((c) => FORBIDDEN.test(c));
     expect(bad).toEqual([]);
+  });
+
+  /**
+   * The generation tables hold the AI-written handbook (titles and text are its OWN words, public
+   * once published) plus ids. Nothing that could name or reproduce a source: no file name, author,
+   * publisher, raw or source text, chunk, source id, document label or alias, user id or IP.
+   */
+  const GENERATION_FORBIDDEN =
+    /file_?name|original|author|publisher|isbn|raw|source_?text|chunk|source_?id|label|alias|user_?id|\bip\b|ip_?addr/;
+  it.each([
+    ['handbook_nodes', HandbookNode],
+    ['handbook_node_notes', HandbookNodeNote],
+    ['handbook_chapter_versions', HandbookChapterVersion],
+    ['handbook_versions', HandbookVersion],
+    ['handbook_version_nodes', HandbookVersionNode],
+    ['handbook_runs', HandbookRun],
+    ['handbook_slug_redirects', HandbookSlugRedirect],
+    ['handbook_feedback', HandbookFeedback],
+  ])(
+    '%s cannot hold a source name, source text or a person',
+    (_name, entity) => {
+      expect(
+        columnsOf(entity).filter((c) => GENERATION_FORBIDDEN.test(c)),
+      ).toEqual([]);
+    },
+  );
+
+  it('generation prompts forbid naming sources (the code checks it too)', () => {
+    for (const p of [
+      buildWriterSystem('balanced'),
+      HANDBOOK_NAME_SYSTEM,
+      HANDBOOK_ORDER_SYSTEM,
+    ]) {
+      expect(p).toMatch(/[Nn]ever (mention|refer|name)|NEVER REFER TO SOURCES/);
+    }
+    expect(
+      buildGradeUserPrompt(
+        { inShort: 'a', takeaways: [], headings: [], words: 1 },
+        { inShort: 'b', takeaways: [], headings: [], words: 1 },
+      ),
+    ).not.toMatch(/key point/i); // the grader sees chapter summaries only
   });
 
   it('handbook_notes holds paraphrased key points only (text, never raw chunks)', () => {

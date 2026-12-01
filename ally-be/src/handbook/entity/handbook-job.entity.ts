@@ -28,6 +28,10 @@ export class HandbookJob {
   @Column({ name: 'source_id', type: 'uuid', nullable: true })
   sourceId?: string | null;
 
+  /** For a `generate` job: the run it executes (migration 1991121000000). */
+  @Column({ name: 'run_id', type: 'uuid', nullable: true })
+  runId?: string | null;
+
   @Column({ type: 'varchar', length: 10, default: HandbookJobStatus.QUEUED })
   status!: HandbookJobStatus;
 

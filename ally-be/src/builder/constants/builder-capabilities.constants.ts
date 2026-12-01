@@ -1219,8 +1219,9 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'uploaded PDF or EPUB into paraphrased points without keeping the file or its name, or to ' +
       'run a durable background job with leases that survives a deploy.',
     extendVia:
-      'HandbookQueueService (a lease-based job table, FOR UPDATE SKIP LOCKED) and ' +
-      'HandbookDistilService (chunk in, paraphrased points out, with the no-copy guard).',
+      'HandbookQueueService (a lease-based job table, FOR UPDATE SKIP LOCKED), ' +
+      'HandbookDistilService (chunk in, paraphrased points out, with the no-copy guard) and ' +
+      'HandbookRunService (a resumable generation run with a spending limit, versions and restore).',
     modules: ['ally-be:src/handbook'],
     adminRoute: '/book/ai',
     keywords: [

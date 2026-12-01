@@ -26,7 +26,10 @@ import {
   UpdateHandbookSourceDto,
 } from '../dto/handbook.dto';
 import {
-  HandbookOverview,
+  HandbookBookService,
+  OverviewView,
+} from '../service/handbook-book.service';
+import {
   HandbookSourceService,
   HandbookSourceView,
 } from '../service/handbook-source.service';
@@ -43,15 +46,18 @@ import {
 @ApiSecurity('access-token')
 @Controller({ path: 'handbooks/:slug', version: '1' })
 export class HandbookAdminController {
-  constructor(private readonly sources: HandbookSourceService) {}
+  constructor(
+    private readonly sources: HandbookSourceService,
+    private readonly book: HandbookBookService,
+  ) {}
 
   @RequireFeatureToggle(FeatureToggleKey.HANDBOOK)
   @Get('overview')
   @ApiOperation({
-    summary: 'Counts and the one next step for the Overview tab',
+    summary: 'State, counts and the one next step for the Overview tab',
   })
-  overview(@Param('slug') slug: string): Promise<HandbookOverview> {
-    return this.sources.overview(slug);
+  overview(@Param('slug') slug: string): Promise<OverviewView> {
+    return this.book.overview(slug);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.HANDBOOK)
