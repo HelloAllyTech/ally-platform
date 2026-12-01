@@ -244,7 +244,11 @@ const bug = (
 describe('BugHunterBoardService', () => {
   let fake: FakeBoardDb;
   let audit: { log: jest.Mock };
-  let github: { mergePullRequest: jest.Mock };
+  let github: {
+    mergePullRequest: jest.Mock;
+    getPullRequest: jest.Mock;
+    deleteBranch: jest.Mock;
+  };
   let releases: { dispatch: jest.Mock };
   let verdicts: { recordVerdict: jest.Mock };
   let service: BugHunterBoardService;
@@ -254,6 +258,14 @@ describe('BugHunterBoardService', () => {
     audit = { log: jest.fn() };
     github = {
       mergePullRequest: jest.fn(async () => ({ merged: true, message: null })),
+      getPullRequest: jest.fn(async () => ({
+        headRef: 'bughunter/ally-web/fix-it',
+        headIsFork: false,
+      })),
+      deleteBranch: jest.fn(async () => ({
+        outcome: 'deleted',
+        message: null,
+      })),
     };
     releases = { dispatch: jest.fn(async () => ({ tag: 'be-v1.300.1' })) };
     verdicts = { recordVerdict: jest.fn(async () => ({})) };
@@ -510,6 +522,62 @@ describe('BugHunterBoardService', () => {
         expect.objectContaining({ diagnosis: 'correct', fix: 'worked' }),
         7,
       );
+    });
+
+    it("Merge deletes Bug Hunter's branch once the PR has merged", async () => {
+      fake.bugs = [bug(1, 'pr_open', { pr_number: 42 })];
+      await service.merge(1, 7);
+      expect(github.getPullRequest).toHaveBeenCalledWith('ally-web', 42);
+      expect(github.deleteBranch).toHaveBeenCalledWith(
+        'ally-web',
+        'bughunter/ally-web/fix-it',
+      );
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: 'BUG_HUNTER_V2_PR_MERGED',
+          details: expect.objectContaining({
+            branch: { name: 'bughunter/ally-web/fix-it', outcome: 'deleted' },
+          }),
+        }),
+      );
+    });
+
+    it("Merge keeps a branch that is not Bug Hunter's, or comes from a fork", async () => {
+      fake.bugs = [
+        bug(1, 'pr_open', { pr_number: 42 }),
+        bug(2, 'pr_open', { pr_number: 43 }),
+      ];
+      github.getPullRequest.mockResolvedValueOnce({
+        headRef: 'feat/someone-else',
+        headIsFork: false,
+      });
+      await service.merge(1, 7);
+      github.getPullRequest.mockResolvedValueOnce({
+        headRef: 'bughunter/ally-web/x',
+        headIsFork: true,
+      });
+      await service.merge(2, 7);
+      expect(github.deleteBranch).not.toHaveBeenCalled();
+    });
+
+    it('a failed branch delete never fails the merge', async () => {
+      github.deleteBranch.mockRejectedValueOnce(new Error('GitHub down'));
+      fake.bugs = [bug(1, 'pr_open', { pr_number: 42 })];
+      await expect(service.merge(1, 7)).resolves.toEqual({
+        id: 1,
+        status: 'merged',
+      });
+      expect(fake.bugs[0].status).toBe('merged');
+    });
+
+    it('a refused merge deletes nothing', async () => {
+      github.mergePullRequest.mockResolvedValueOnce({
+        merged: false,
+        message: 'Pull Request is not mergeable',
+      });
+      fake.bugs = [bug(1, 'pr_open', { pr_number: 42 })];
+      await expect(service.merge(1, 7)).rejects.toThrow('not mergeable');
+      expect(github.deleteBranch).not.toHaveBeenCalled();
     });
 
     it("shows GitHub's refusal and leaves the bug as it was", async () => {
