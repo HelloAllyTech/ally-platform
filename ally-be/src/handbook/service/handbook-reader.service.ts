@@ -112,11 +112,10 @@ export class HandbookReaderService {
     handbookId: string,
     visible: string[],
   ): Promise<ReaderStateView> {
-    const [state, progress, bookmarks] = await Promise.all([
-      this.store.getState(db, userId, handbookId),
-      this.store.getProgress(db, userId, visible),
-      this.store.getBookmarks(db, userId, visible),
-    ]);
+    // One after the other: `db` may be a single transaction connection, which runs one query at a time.
+    const state = await this.store.getState(db, userId, handbookId);
+    const progress = await this.store.getProgress(db, userId, visible);
+    const bookmarks = await this.store.getBookmarks(db, userId, visible);
     const progressView: Record<string, ReaderProgressView> = {};
     for (const id of visible) {
       const p = progress.get(id);
