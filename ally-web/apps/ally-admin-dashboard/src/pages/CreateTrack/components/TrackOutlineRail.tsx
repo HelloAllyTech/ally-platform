@@ -29,6 +29,14 @@ import {
   isTranslationsSelection,
 } from "./types";
 
+/**
+ * The course landing page shows only on a course's public share link (/course/:id); no screen in
+ * the learner apps links to it, so the editor entry is hidden to keep trainers from thinking a
+ * course is incomplete without one. Saved pages and the share link keep working. Flip to bring
+ * the editor back.
+ */
+const SHOW_COURSE_LANDING_EDITOR = false;
+
 interface TrackOutlineRailProps {
   sections: TrackSectionFormValue[];
   selection: TrackSelection;
@@ -111,18 +119,20 @@ export const TrackOutlineRail: FC<TrackOutlineRailProps> = ({
         {settingsHasError && <WarningAlt className="w-3.5 h-3.5 text-destructive-500" />}
       </button>
 
-      <button
-        type="button"
-        onClick={onSelectLanding}
-        className={`w-full flex items-center gap-2 px-2 py-2 max-lg:min-h-10 rounded-md mb-2 ${
-          isLandingSelection(selection)
-            ? "bg-primary-50 text-primary-700"
-            : "hover:bg-secondary-50 text-typography-800"
-        }`}
-      >
-        <Document className="w-4 h-4" />
-        <span className="text-sm font-medium flex-1 text-left">{en.courseLanding.railLabel}</span>
-      </button>
+      {SHOW_COURSE_LANDING_EDITOR && (
+        <button
+          type="button"
+          onClick={onSelectLanding}
+          className={`w-full flex items-center gap-2 px-2 py-2 max-lg:min-h-10 rounded-md mb-2 ${
+            isLandingSelection(selection)
+              ? "bg-primary-50 text-primary-700"
+              : "hover:bg-secondary-50 text-typography-800"
+          }`}
+        >
+          <Document className="w-4 h-4" />
+          <span className="text-sm font-medium flex-1 text-left">{en.courseLanding.railLabel}</span>
+        </button>
+      )}
 
       <button
         type="button"
