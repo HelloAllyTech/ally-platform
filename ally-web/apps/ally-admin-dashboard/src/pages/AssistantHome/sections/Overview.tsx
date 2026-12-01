@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import {
   useGetAccessListQuery,
+  useGetAssistantChecklistQuery,
   useReadSourceAgainMutation,
   useSetChatbotStatusMutation,
 } from "@api";
@@ -19,10 +20,12 @@ import { Scorecard } from "./Scorecard";
 import { messageOf } from "../../Onboarding/create/logic";
 import { TemplateOriginLine } from "../../Templates/TemplateOriginLine";
 import { fill, HOME } from "../copy";
+import { CHECKLIST_COPY } from "../copy/checklist";
 import { LIVE_ACCESS_COPY as la, OVERVIEW_COPY as o } from "../copy/overview";
 import { TF1_COPY } from "../copy/tf1";
 import { UX3_COPY, awayMessage } from "../copy/ux3";
 import { Group, SectionHead } from "../fields";
+import { itemLine } from "../ui/ChecklistRail";
 
 import type { SectionProps } from "./props";
 
@@ -74,6 +77,12 @@ export const OverviewSection: React.FC<
   // The one access list decides who can chat, so the live line says so (nobody listed = nobody).
   const access = useGetAccessListQuery(bot.id, { skip: !live });
   const nobody = live && access.data !== undefined && access.data.length === 0;
+  // UX3 (U14): the same problem the checklist names, so the two never disagree.
+  const { data: checklist } = useGetAssistantChecklistQuery(bot.id);
+  const problem =
+    checklist?.items.find(i => i.state === "failed") ??
+    checklist?.items.find(i => i.id === "sources" && i.state === "noted") ??
+    null;
 
   return (
     <>
@@ -116,6 +125,13 @@ export const OverviewSection: React.FC<
             </Button>
           )}
         </div>
+        {problem && (
+          <p className="ally-small ally-home__problem" data-testid="overview-problem">
+            {fill(UX3_COPY.problem, {
+              problem: `${CHECKLIST_COPY.items[problem.id]}: ${itemLine(problem) ?? ""}`,
+            })}
+          </p>
+        )}
         {statusError && (
           <p className="ally-small" role="alert">
             {statusError}

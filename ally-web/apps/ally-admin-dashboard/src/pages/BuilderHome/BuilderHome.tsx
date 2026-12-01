@@ -7,8 +7,10 @@ import {
   useGetArchivedChatbotsQuery,
   useGetAssistantCopilotStatusQuery,
   useGetChatbotsQuery,
+  useGetChecklistSummariesQuery,
   useGetMyPlanQuery,
 } from "@api";
+import type { AssistantChecklistSummary } from "@api";
 import { Plus } from "@assets";
 import { EmptyState } from "@components";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
@@ -22,8 +24,10 @@ import { BUILDER_HOME, CREATE_MIN_WIDTH } from "./copy";
 import { EmptyChatbotsArt } from "./EmptyChatbotsArt";
 import { chatbotAccess } from "../AssistantHome/access";
 import { HOME } from "../AssistantHome/copy";
+import { CHECKLIST_COPY } from "../AssistantHome/copy/checklist";
 import { UX3_COPY } from "../AssistantHome/copy/ux3";
 import { day } from "../AssistantHome/dates";
+import { itemLine } from "../AssistantHome/ui/ChecklistRail";
 import { MoreMenu } from "../AssistantHome/ui/Menu";
 import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
@@ -371,6 +375,30 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
   );
 };
 
+/**
+ * UX3 (U12, U14): "3 of 13 done · Open", the home's own count, and the checklist's first problem
+ * in its words ("! A file couldn't be read"). Nothing until the summary arrives.
+ */
+const CardProgress: React.FC<{ summary: AssistantChecklistSummary | undefined }> = ({
+  summary,
+}) => {
+  if (!summary) return null;
+  const line = summary.problem ? itemLine(summary.problem) : null;
+  return (
+    <span className="ally-list-page__progress" data-testid="card-progress">
+      <span className="ally-small">
+        {fill(UX3_COPY.card.progress, { done: summary.done, total: summary.total })} ·{" "}
+        <span className="ally-link">{UX3_COPY.card.open}</span>
+      </span>
+      {summary.problem && line && (
+        <span className="ally-small ally-list-page__problem" data-testid="card-problem">
+          ! {CHECKLIST_COPY.items[summary.problem.id]}: {line}
+        </span>
+      )}
+    </span>
+  );
+};
+
 const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () => void }> = ({
   bots,
   canCreate,
@@ -379,6 +407,12 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
   const navigate = useNavigate();
   // Owners can remove a chatbot they no longer want, finished or not, without opening it.
   const [removing, setRemoving] = useState<Chatbot | null>(null);
+  // UX3 (U12, U14): each card's checklist count and first problem, in one call.
+  const { data: summaries } = useGetChecklistSummariesQuery(
+    bots.slice(0, 50).map(b => b.id),
+    { skip: !bots.length },
+  );
+  const summaryOf = (id: string) => summaries?.find(s => s.id === id);
   if (!bots.length) {
     return (
       <EmptyState
@@ -424,6 +458,7 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
               {bot.description && (
                 <span className="ally-small ally-list-page__desc">{bot.description}</span>
               )}
+              <CardProgress summary={summaryOf(bot.id)} />
               {waiting > 0 && (
                 <span
                   className="ally-badge ally-list-page__waiting"

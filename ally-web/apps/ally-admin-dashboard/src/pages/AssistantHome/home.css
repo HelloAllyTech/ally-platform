@@ -1719,3 +1719,8 @@ button.ally-home__part:focus-visible {
   height: auto;
   padding: 0;
 }
+/* UX3 (U14): the checklist's problem, on the Home card too. */
+.ally-home__problem {
+  color: var(--ally-warn);
+  margin: 6px 0 0;
+}

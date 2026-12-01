@@ -179,6 +179,16 @@ export const chatbotsApi = baseAPI.injectEndpoints({
       ],
     }),
 
+    /** UX3 (U12, U14): the list cards' "3 of 13 done" and first problem; at most 50 ids. */
+    getChecklistSummaries: builder.query<AssistantChecklistSummary[], string[]>({
+      query: ids => ({
+        url: ApiEndpoints.CHATBOTS.CHECKLIST_SUMMARIES,
+        method: HttpMethod.GET,
+        params: { ids: ids.slice(0, 50).join(",") },
+      }),
+      providesTags: [TAG_TYPES.CHECKLIST, TAG_TYPES.CHATBOTS],
+    }),
+
     /** UX2 (§3): Your answers. */
     getAssistantAnswers: builder.query<
       {
@@ -536,6 +546,7 @@ export const {
   usePreviewAnswerRowsMutation,
   useAddAnswerRowsMutation,
   useMarkChecklistMutation,
+  useGetChecklistSummariesQuery,
   useForgetFailedSiteMutation,
   useAnswerLaterMutation,
   useSaveHomeFieldMutation,
@@ -600,6 +611,15 @@ export interface AssistantChecklist {
   total: number;
   next: ChecklistItemId | null;
   ready: boolean;
+}
+
+/** UX3: ally-be `bot-draft/home/checklist.ts` `ChecklistSummary`. */
+export interface AssistantChecklistSummary {
+  id: string;
+  done: number;
+  total: number;
+  next: ChecklistItemId | null;
+  problem: AssistantChecklist["items"][number] | null;
 }
 
 /** UX2 (§3): ally-be `bot-draft/home/answers.ts`. */

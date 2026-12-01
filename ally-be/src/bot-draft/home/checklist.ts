@@ -255,3 +255,23 @@ export function buildChecklist(input: ChecklistInput): Checklist {
       !items.some((i) => i.state === 'failed' || i.state === 'needs'),
   };
 }
+
+/** UX3 (U12, U14): what the Assistants list card shows for one assistant. */
+export interface ChecklistSummary {
+  id: string;
+  done: number;
+  total: number;
+  next: ChecklistItemId | null;
+  /** The first thing that went wrong: a failure, or sources read with one that failed. */
+  problem: ChecklistItem | null;
+}
+
+export function checklistSummary(
+  list: Checklist,
+): Omit<ChecklistSummary, 'id'> {
+  const problem =
+    list.items.find((i) => i.state === 'failed') ??
+    list.items.find((i) => i.id === 'sources' && i.state === 'noted') ??
+    null;
+  return { done: list.done, total: list.total, next: list.next, problem };
+}

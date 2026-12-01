@@ -1,4 +1,8 @@
-import { buildChecklist, ChecklistInput } from '../home/checklist';
+import {
+  buildChecklist,
+  checklistSummary,
+  ChecklistInput,
+} from '../home/checklist';
 
 /** UX2 (§2): the home's checklist guides and never blocks; its states match what's stored. */
 const base: ChecklistInput = {
@@ -303,5 +307,23 @@ describe('buildChecklist', () => {
         answers: { answered: 2, total: 4 },
       }),
     ).toMatchObject({ ready: true, done: 13, total: 13, next: null });
+  });
+
+  it('U12, U14: the list card summary names the first problem, never a done item', () => {
+    const failed = checklistSummary(
+      buildChecklist({ ...base, crawlFailed: true }),
+    );
+    expect(failed.problem?.id).toBe('sources');
+    expect(failed.problem?.state).toBe('failed');
+    const noted = checklistSummary(
+      buildChecklist({
+        ...base,
+        pagesRead: 2,
+        documents: { ready: 0, reading: 0, failed: 1, held: 0 },
+      }),
+    );
+    expect(noted.problem?.state).toBe('noted');
+    const fine = checklistSummary(buildChecklist({ ...base, pagesRead: 2 }));
+    expect(fine).toMatchObject({ problem: null, total: 12 });
   });
 });

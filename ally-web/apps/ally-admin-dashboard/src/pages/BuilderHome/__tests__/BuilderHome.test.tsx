@@ -49,6 +49,7 @@ const bot = (over: Partial<Chatbot> = {}): Chatbot => ({
 });
 
 let mockList: { chatbots: Chatbot[]; canCreate: boolean };
+let mockSummaries: unknown = undefined;
 let mockArchived: { chatbots: Chatbot[] };
 const mockArchive = vi.fn((_id: string) => ({ unwrap: () => Promise.resolve() }));
 const mockRestore = vi.fn((_id: string) => ({ unwrap: () => Promise.resolve() }));
@@ -58,6 +59,8 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotsQuery: () => ({ data: mockList, isLoading: false, isError: false }),
   useGetMyPlanQuery: () => ({ data: undefined }),
+  // UX3 (U12, U14): each card's checklist count.
+  useGetChecklistSummariesQuery: () => ({ data: mockSummaries }),
   // Book plan P6: the saved copilot is off here, so the 1280px floor stays.
   useGetAssistantCopilotStatusQuery: () => ({ data: undefined, isLoading: false }),
   useArchiveChatbotMutation: () => [mockArchive, { isLoading: false }],
@@ -164,6 +167,30 @@ describe("BuilderHome", () => {
       expect(screen.queryByRole("tab", { name })).toBeNull();
     }
     expect(screen.getByText("Policy helper")).toBeTruthy();
+  });
+
+  // UX3 (U12, U14): the card's checklist count and its first problem, in the checklist's words.
+  it("shows each card's checklist count and first problem", () => {
+    mockSummaries = [
+      {
+        id: "bot-1",
+        done: 3,
+        total: 13,
+        next: "sources",
+        problem: {
+          id: "sources",
+          stage: "about",
+          state: "noted",
+          counts: { pages: 0, documents: 1, failed: 1, websiteFailed: 0, held: 0, reading: 0 },
+        },
+      },
+    ];
+    renderHome();
+    expect(screen.getByTestId("card-progress").textContent).toContain("3 of 13 done · Open");
+    expect(screen.getByTestId("card-problem").textContent).toBe(
+      "! What it reads from: 1 document · 1 couldn't be read",
+    );
+    mockSummaries = undefined;
   });
 
   it("lists the chatbots as cards with status and activity", () => {

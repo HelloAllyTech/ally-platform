@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  // UX3 (U14): the Home card reads the checklist for its problem line.
+  useGetAssistantChecklistQuery: () => ({ data: undefined }),
   useGetTemplateCatalogueQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetTemplateOriginQuery: () => ({ data: undefined }),
   useApplyDraftTemplateMutation: () => [vi.fn()],
