@@ -461,7 +461,7 @@ export class LearnController {
 
   @ApiOperation({
     summary:
-      'Switch simulations from Main Agent Prompt #3 to the Stage Director ' +
+      'Switch simulations from Main Agent Prompt #2 or #3 to the Stage Director ' +
       'prompt, mapping their memories the same way the editor does. ' +
       'dryRun (the default) reports and writes nothing.',
   })

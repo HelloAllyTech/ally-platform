@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import { CheckCircle, FailIcon } from "@icons";
 import { UseFormReturn, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 
 import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
@@ -10,14 +12,14 @@ import {
   RoleplayMode,
   useGetAgentTestCasesQuery,
   useGetAvailableLanguageVoicesQuery,
+  useGetPromptsByTypeQuery,
   useLazyGetCharacterByIdQuery,
   useLazyGetRoleplayDesignQuery,
   useLinkRoleplayInterviewMutation,
   useSaveRoleplayInterviewCharacterMutation,
   useSuggestAgentBuilderCharactersMutation,
 } from "@api";
-import { en } from "@constants";
-import { CheckCircle, FailIcon } from "@icons";
+import { en, FORM_FIELD_IDS, NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE } from "@constants";
 import { RoleplayInterviewGeneration } from "@types";
 import {
   ModeRecommendation,
@@ -30,6 +32,7 @@ import { layOutPlanStates } from "@utils/roleplayStates";
 
 import { Button } from "../button";
 import { Competency } from "../competency";
+import { PromptLike, promptUsesMemories, useMapMemories } from "../memories/useMemoriesAutoMap";
 import { RoleplayInterviewPanel } from "../roleplay-interview";
 import { ButtonVariant } from "../types";
 import {
@@ -387,8 +390,9 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   } = useAgentBuilderRevision(formMethods);
 
   // A new character the roleplay agent wrote goes into the Character Library once the roleplay is
-  // generated, and is updated there after a change to the character, so the next roleplay can
-  // reuse it. A roleplay played by a library character adds nothing.
+  // generated, so the next roleplay can reuse it. Later changes ("make her older") change only
+  // this roleplay, never the library entry, which other roleplays may use. A roleplay played by a
+  // library character adds nothing.
   const [saveInterviewCharacter] = useSaveRoleplayInterviewCharacterMutation();
   const librarySavedRef = useRef(false);
   const syncLibraryCharacter = async () => {
@@ -401,16 +405,13 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
         character: Object.fromEntries(fields.map(field => [field, v[field]])),
       }).unwrap();
       const saved = session?.brief?.savedCharacter;
-      if (!saved) return;
-      const first = !librarySavedRef.current;
+      if (!saved || librarySavedRef.current) return;
       librarySavedRef.current = true;
       setHistory(previous => [
         ...previous,
         {
           question: interviewStrings.libraryQuestion,
-          answer: first
-            ? interviewStrings.addedToLibrary(saved.name)
-            : interviewStrings.updatedInLibrary(saved.name),
+          answer: interviewStrings.addedToLibrary(saved.name),
         },
       ]);
     } catch {
@@ -422,27 +423,56 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     syncRef.current = syncLibraryCharacter;
   });
 
+  // Stage Director reads Memories, not Knowledge Sources: once the knowledge sources and states
+  // are written, map them the way the editor does on a manual prompt switch (a programmatic
+  // setValue does not trigger the editor's own mapping). If they cannot be mapped, the roleplay
+  // goes on Main Agent Prompt #3, which reads Knowledge Sources, rather than Stage Director with
+  // every fact unlocked from the first turn. The backend chain applies the same rule.
+  const { data: mainPrompts } = useGetPromptsByTypeQuery("main_agent");
+  const { runMapping } = useMapMemories(formMethods);
+  const mapStageDirectorMemories = async () => {
+    const code = formMethods.getValues(FORM_FIELD_IDS.SELECTED_MAIN_PROMPT_CODE) as
+      | string
+      | undefined;
+    if (!promptUsesMemories(mainPrompts as PromptLike[] | undefined, code)) return;
+    const sources = formMethods.getValues(FORM_FIELD_IDS.KNOWLEDGE_SOURCE);
+    if (!Array.isArray(sources) || sources.length === 0) return;
+    if (await runMapping({ replace: true })) return;
+    formMethods.setValue(
+      FORM_FIELD_IDS.SELECTED_MAIN_PROMPT_CODE,
+      NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE,
+      { shouldDirty: true },
+    );
+    formMethods.setValue(FORM_FIELD_IDS.MEMORIES, [], { shouldDirty: true });
+    toast.warning(en.memories.stageDirectorFallback);
+  };
+  const memoriesRef = useRef(mapStageDirectorMemories);
+  useEffect(() => {
+    memoriesRef.current = mapStageDirectorMemories;
+  });
+
   // Once the generation finishes.
   const libraryPhaseRef = useRef<string>("idle");
   useEffect(() => {
     if (phase === libraryPhaseRef.current) return;
     libraryPhaseRef.current = phase;
-    if (phase === "done") void syncRef.current();
+    if (phase === "done") {
+      void syncRef.current();
+      void memoriesRef.current();
+    }
   }, [phase]);
 
-  // And after a change that touched who the character is.
-  const librarySeenRevisionsRef = useRef(0);
+  // A change to the knowledge sources or states after the build: map the memories again.
+  const memoriesSeenRevisionsRef = useRef(0);
   useEffect(() => {
     const last = revisions[revisions.length - 1];
     if (!last || last.status !== "done") return;
-    if (librarySeenRevisionsRef.current >= revisions.length) return;
-    librarySeenRevisionsRef.current = revisions.length;
-    const touchedCharacter = last.rows.some(
-      row =>
-        row.status === "done" &&
-        ["characterDetails", "characterProfileText", "voices"].includes(row.id),
+    if (memoriesSeenRevisionsRef.current >= revisions.length) return;
+    memoriesSeenRevisionsRef.current = revisions.length;
+    const touched = last.rows.some(
+      row => row.status === "done" && ["knowledgeSources", "states"].includes(row.id),
     );
-    if (touchedCharacter && librarySavedRef.current) void syncRef.current();
+    if (touched) void memoriesRef.current();
   }, [revisions]);
 
   // Reopening a roleplay: the saved conversation arrives with the form's values (after the

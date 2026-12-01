@@ -27,6 +27,11 @@ import {
 } from '../util/roleplay-design.util';
 import { ScenarioService } from './scenario.service';
 import { ScenarioSharedService } from './scenario-shared.service';
+import {
+  STAGE_DIRECTOR_MAIN_PROMPT_CODE,
+  StageDirectorMemoriesService,
+  WORKING_MEMORY_MAIN_PROMPT_CODE,
+} from './stage-director-memories.service';
 
 /**
  * Most languages one generated roleplay is built in. Each language adds three
@@ -667,7 +672,50 @@ export class AgentBuilderChainService {
       // Without states there is no reason to move off the default main prompt.
       delete dto.selectedMainPromptCode;
     }
-    return [...repaired, ...reported.map((r) => `check: ${r}`)];
+    const memoryNote = await this.mapStageDirectorMemories(dto);
+    return [
+      ...repaired,
+      ...(memoryNote ? [memoryNote] : []),
+      ...reported.map((r) => `check: ${r}`),
+    ];
+  }
+
+  /**
+   * A roleplay on Main Agent Prompt — Stage Director reads Memories, not Knowledge Sources: map
+   * them as the editor does (each held back until the state the client is ready to share it in).
+   * If the mapping cannot run, the roleplay goes on Main Agent Prompt #3 instead, which reads
+   * Knowledge Sources — never Stage Director with every fact unlocked from the first turn.
+   */
+  private async mapStageDirectorMemories(
+    dto: CreateScenarioDto,
+  ): Promise<string | null> {
+    if (dto.selectedMainPromptCode !== STAGE_DIRECTOR_MAIN_PROMPT_CODE) {
+      return null;
+    }
+    const knowledgeSources = (dto.knowledgeSources ?? []).filter(
+      (k) => k?.id && isNonEmptyString(k?.title),
+    );
+    if (!knowledgeSources.length) return null;
+    try {
+      const { memories, mapped } = await this.memoriesService().mapMemories({
+        knowledgeSources,
+        states: (dto.states ?? []) as any,
+        characterProfileText: (dto as any).characterProfileText ?? null,
+        roleInstructions: dto.prompt ?? null,
+        title: dto.title ?? null,
+      });
+      if (!mapped || !memories.length) throw new Error('no memories mapped');
+      dto.memories = memories as any;
+      return null;
+    } catch (error) {
+      this.logger.warn(
+        `[AGENT_BUILDER_CHAIN] memory mapping failed; using Main Agent Prompt #3: ${
+          (error as Error)?.message ?? error
+        }`,
+      );
+      dto.selectedMainPromptCode = WORKING_MEMORY_MAIN_PROMPT_CODE;
+      return 'check: memories could not be mapped, so the roleplay runs on Main Agent Prompt #3';
+    }
   }
 
   private withCharacterProfile(
@@ -1310,6 +1358,10 @@ export class AgentBuilderChainService {
 
   private characterService(): ScenarioCharacterService {
     return this.moduleRef.get(ScenarioCharacterService, { strict: false });
+  }
+
+  private memoriesService(): StageDirectorMemoriesService {
+    return this.moduleRef.get(StageDirectorMemoriesService, { strict: false });
   }
 
   private personaFromCharacter(character: ScenarioCharacter): ChainPersona {

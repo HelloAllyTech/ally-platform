@@ -1207,6 +1207,34 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     keywords: ['github', 'workflow', 'pull request', 'release tag'],
   },
   {
+    id: 'handbook',
+    name: 'Handbook (public AI, product and technology guide built from uploaded documents)',
+    whatItIs:
+      'Staff add PDF or EPUB documents; each is read once into short paraphrased key points and the ' +
+      'file is deleted. A public, no-login handbook is then written from all the key points, and ' +
+      'adding documents later only rewrites the chapters they touch. No document name, embedded ' +
+      'title or original text is stored, logged or returned. Dark behind the `handbook` toggle.',
+    reuseWhen:
+      'A request wants to turn a set of documents into a living reader-facing guide, to read an ' +
+      'uploaded PDF or EPUB into paraphrased points without keeping the file or its name, or to ' +
+      'run a durable background job with leases that survives a deploy.',
+    extendVia:
+      'HandbookQueueService (a lease-based job table, FOR UPDATE SKIP LOCKED), ' +
+      'HandbookDistilService (chunk in, paraphrased points out, with the no-copy guard) and ' +
+      'HandbookRunService (a resumable generation run with a spending limit, versions and restore).',
+    modules: ['ally-be:src/handbook'],
+    adminRoute: '/book/ai',
+    keywords: [
+      'handbook',
+      'book',
+      'upload pdf',
+      'epub',
+      'wiki',
+      'guide built from documents',
+      'key points',
+    ],
+  },
+  {
     id: 'product-manual',
     name: 'Product Manual (staff guide to the whole product)',
     whatItIs:

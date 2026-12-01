@@ -731,6 +731,56 @@ describe('AgentBuilderChainService', () => {
     });
   });
 
+  describe('Stage Director memories', () => {
+    const SD = 'ally_ai_learn_system_main_agent_prompt_stage_director';
+    const states = [
+      { id: 's1', name: 'Guarded' },
+      { id: 's2', name: 'Opening up' },
+    ];
+    const dtoOn = (prompt: string): any => ({
+      title: 'T',
+      prompt: 'role',
+      selectedMainPromptCode: prompt,
+      states,
+      knowledgeSources: [{ id: 'k1', title: 'My father', content: 'He left.' }],
+    });
+    const withMemories = (mapMemories: jest.Mock) =>
+      moduleRef.get.mockImplementation(() => ({ mapMemories }));
+
+    it('maps memories for a roleplay on Stage Director', async () => {
+      const mapMemories = jest.fn().mockResolvedValue({
+        memories: [{ id: 'k1', title: 'My father', unlocksInStateIds: ['s2'] }],
+        mapped: true,
+      });
+      withMemories(mapMemories);
+      const dto = dtoOn(SD);
+      const note = await (service as any).mapStageDirectorMemories(dto);
+      expect(note).toBeNull();
+      expect(dto.selectedMainPromptCode).toBe(SD);
+      expect(dto.memories[0].unlocksInStateIds).toEqual(['s2']);
+      expect(mapMemories.mock.calls[0][0].states).toBe(states);
+    });
+
+    it('falls back to Main Agent Prompt #3 when mapping fails, never Stage Director unlocked', async () => {
+      withMemories(jest.fn().mockRejectedValue(new Error('model down')));
+      const dto = dtoOn(SD);
+      const note = await (service as any).mapStageDirectorMemories(dto);
+      expect(dto.selectedMainPromptCode).toBe(
+        'ally_ai_learn_system_main_agent_prompt_working_memory_split',
+      );
+      expect(dto.memories).toBeUndefined();
+      expect(note).toContain('Main Agent Prompt #3');
+    });
+
+    it('leaves other prompts alone', async () => {
+      const mapMemories = jest.fn();
+      withMemories(mapMemories);
+      const dto = dtoOn('ally_ai_learn_system_main_agent_prompt_full');
+      expect(await (service as any).mapStageDirectorMemories(dto)).toBeNull();
+      expect(mapMemories).not.toHaveBeenCalled();
+    });
+  });
+
   describe('estimateCalls', () => {
     it.each([
       [0, 12], // spoken_languages + one language

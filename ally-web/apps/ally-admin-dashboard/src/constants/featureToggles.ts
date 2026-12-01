@@ -85,6 +85,9 @@ export const FeatureToggleKey = {
   COMPONENT_LIBRARY: "component_library",
   // Roadmap → Product Manual: the guide to the whole product, its chat and drafts tray. Mirrors ally-be.
   PRODUCT_MANUAL: "product_manual",
+  // The Handbook: the staff screen for the public handbook (`/book/ai`). Ships off, granted per
+  // person, never backfilled. Mirrors ally-be FeatureToggleKey.HANDBOOK.
+  HANDBOOK: "handbook",
 } as const;
 
 export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
@@ -155,6 +158,9 @@ export const buildSidebarItemFeatureKeyMap = (
     [sidebarItems.ROLEPLAY_SESSION_LOGS, FeatureToggleKey.ROLEPLAY_SESSION_LOGS],
     [sidebarItems.SCENARIO_LANGUAGES, FeatureToggleKey.MANAGE_SCENARIO_LANGUAGES],
     [sidebarItems.COMPONENT_LIBRARY, FeatureToggleKey.COMPONENT_LIBRARY],
+    // The Handbook's toggle alone: this map is exclusive (a key here ends the permission path), and
+    // the screen needs nothing else.
+    [sidebarItems.HANDBOOK, FeatureToggleKey.HANDBOOK],
   ]);
 
 /**
@@ -239,6 +245,7 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.PRODUCT_ROADMAP]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.PRODUCT_ROADMAP_MANAGE]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.PRODUCT_MANUAL]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
+  [FeatureToggleKey.HANDBOOK]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
 
   [FeatureToggleKey.AGENT_TEST_CASES]: FEATURE_TOGGLE_SECTIONS.TESTING,
   [FeatureToggleKey.ROLEPLAY_SESSION_LOGS]: FEATURE_TOGGLE_SECTIONS.TESTING,

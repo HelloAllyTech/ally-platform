@@ -273,6 +273,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/helpline/` · `ally-be/src/queue/` · `ally-ai/app/core/helpline/` · `ally-web/apps/ally-helpline-dashboard/src/pages/helpline/` · `ally-web/apps/ally-helpline-dashboard/src/pages/helpline-talk/`
 **Deep doc:** [Text helpline build contract](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/text-helpline.md)
 
+### Handbook (public reader)
+<!-- concept: handbook-reader -->
+**Is:** The public, sign-in-free reading experience for an AI-written book (the first is `/book/ai`): a front door, Contents, chapters, search and reading settings.
+**Also called:** Handbook, `/book/:slug`, the reader · **Not to be confused with:** the assistant knowledge book (`chatbot/knowledge/knowledge-book.*`); the admin side that builds a handbook (`/admin/book/:slug`).
+**Composed of:** Frontend only, against the public handbook API (`/v1/public/books/:slug`, read-only plus anonymous feedback). Its own theme island (`data-reader-theme` light/sepia/dark, `--reader-*` tokens) independent of the app theme. Preferences and reading progress stay in the browser's localStorage (`ally.book.<slug>.v1`). Markdown chapters with "Going deeper" and "Where views differ" blocks and lazily drawn diagrams. A dev-only fixture mode (`?fixture`) serves a synthetic book and is not in production builds.
+**Status:** Dark — gate: the book's visibility (`hidden` until an admin makes it live; the API answers 404 and the page says it is being prepared)
+**Code:** `ally-web/apps/ally-helpline-dashboard/src/pages/book/`
+**Deep doc:** none yet
+
 ### SJT (situational judgement test)
 <!-- concept: sjt -->
 **Is:** A public, sign-in-free self-check on how a teacher should respond to a struggling student, plus a standalone readiness report for school leadership.
@@ -554,6 +563,15 @@ out which meaning is in play before you change anything.
 **Status:** Live — gate: `FeatureToggleKey.PRODUCT_MANUAL` (defaultEnabled; read, search, chat) plus a [Roadmap](#roadmap) role; admin routes `FeatureToggleKey.PRODUCT_ROADMAP_MANAGE`. The weekly agent is Dark: `manual_settings.enabled` defaults false. The manual is empty until an admin imports content.
 **Code:** `ally-be/src/product-manual/` · `ally-web/apps/ally-admin-dashboard/src/pages/Roadmap/manual/`
 **Deep doc:** [Product Manual contract](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/product-manual.md) · [DATA_SCHEMA §3.26](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
+
+### Handbook
+<!-- concept: handbook -->
+**Is:** A public, no-login guide to AI, product and technology, written by AI from documents (PDF or EPUB) that Ally staff add under admin → Book → AI. Adding documents later rewrites only the chapters they touch.
+**Also called:** the book, `handbook`, `/book/ai`, key points · **Not to be confused with:** the [Product Manual](#product-manual) (a staff guide to Ally itself, never public); the assistant knowledge book (`kb_chapters`, an assistant's own chapters); the developer wiki (this site).
+**Composed of:** `handbooks`, `handbook_sources` (a numbered label and non-identifying facts per document), `handbook_notes` (the paraphrased *key points*, with an embedding stored as bytea), and `handbook_jobs`, a durable lease-based queue (`FOR UPDATE SKIP LOCKED`, so a deploy never strands work). Each file is read once, cut into passages in memory, and distilled by a model into key points; a no-copy guard and a source-reference filter run in code, then the file is deleted. No document name, embedded title, file or original text is ever stored, logged or returned. The generation engine then clusters the key points into sections, subsections and chapters (the information-architecture limits are enforced in code), names and orders them, writes each chapter from its key points only, checks every chapter in code (word band, diagrams, links, no copying, no source references) and publishes a **version**; a failed check holds a draft instead. Runs are resumable (`handbook_runs`, on the same durable queue), stop cleanly at a spending limit, and skip any chapter whose inputs are unchanged, so an update with nothing new costs nothing. Updates are incremental: a changed chapter is revised from its current text plus only the changed key points (a full rewrite every few revisions), and a restructure step adds, splits, merges, moves, renames or deletes chapters within the outline limits, leaving slug redirects for old paths. A restore is a new version; chapter revisions only go up. The registry rows are `handbook-distil`, `handbook-embed`, `handbook-outline`, `handbook-order`, `handbook-chapter-write`, `handbook-revise`, `handbook-restructure` and `handbook-change-grade` in the [AI task registry](#ai-task-registry).
+**Status:** Dark — gate: `FeatureToggleKey.HANDBOOK`, held by nobody until switched on per user; a book's `visibility` stays `hidden` until staff make it live. Built: documents and key points, the generation engine with its admin API, and the public read API (published version only, 404 until the book is `live`) with reader feedback and the staff flags inbox. Incremental restructuring is a later phase.
+**Code:** `ally-be/src/handbook/` · `ally-be/src/database/migrations/1991100000000-CreateHandbook.ts` · `ally-be/src/database/migrations/1991110000000-CreateHandbookGeneration.ts` · `ally-be/src/database/migrations/1991121000000-AddHandbookJobRun.ts` · `ally-be/src/database/migrations/1991131000000-AddHandbookIncrementalUpdates.ts` · `ally-web/apps/ally-admin-dashboard/src/pages/Handbook/`
+**Deep doc:** [DATA_SCHEMA §3.28](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
 
 ### Bug Hunter
 <!-- concept: bug-hunter -->

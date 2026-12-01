@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+
 import { Route, Routes, BrowserRouter } from "react-router-dom";
 
 import { ROUTES } from "@constants";
@@ -35,6 +37,10 @@ import HybridRouteLayout from "./HybridRouteLayout";
 import PrivateRouteLayout from "./PrivateRouteLayout";
 import PublicLayout from "./PublicRouteLayout";
 
+// The Handbook reader is its own chunk: its Markdown renderer and (lazily) mermaid
+// never weigh on the rest of the app.
+const BookApp = lazy(() => import("../pages/book/BookApp"));
+
 const RouteLayout = () => {
   return (
     <BrowserRouter>
@@ -68,6 +74,15 @@ const RouteLayout = () => {
           {/* Conversational homepage, trialled beside /login — no nav, sign-in
               happens inside the conversation */}
           <Route path={ROUTES.HOME_V2} element={<HomeV2 />} />
+          {/* The public Handbook — no nav, no sign-in; its own theme island */}
+          <Route
+            path={ROUTES.BOOK}
+            element={
+              <Suspense fallback={null}>
+                <BookApp />
+              </Suspense>
+            }
+          />
           {/* An admin-designed landing page at /<tenant code>/<slug>. Not a landing page (an app
               address, or nothing published there)? Then it is the app's own route. */}
           <Route

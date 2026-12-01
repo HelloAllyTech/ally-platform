@@ -2776,6 +2776,157 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configuredBy: 'LLM_FAST_MODEL (tier default)',
   },
   {
+    id: 'handbook-distil',
+    task: LlmTask.HANDBOOK_DISTIL,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'Staff add a PDF or EPUB under admin → Book → AI (Handbook); the durable worker reads it into key points',
+    detail:
+      'One call per passage of the document (about 9,000 characters, cut at headings and paragraphs), ' +
+      'JSON out, asking for short paraphrased key points and nothing quoted. Every point then passes ' +
+      'the no-copy guard against its own passage and a filter that drops points referring to "the ' +
+      'author", "this book" and the like; code, not the model, enforces both. The passage is sent to ' +
+      'the model and never stored: not in a row, a log or the usage record (`llm_usage` keeps token ' +
+      'counts and the handbook id only). A reply that will not parse is retried once; a document ' +
+      'where over 30% of passages yield nothing fails as processing_failed. HandbookDistilService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+  },
+  {
+    id: 'handbook-embed',
+    task: LlmTask.HANDBOOK_EMBED,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'The worker stores a document’s key points; a Handbook update embeds each new chapter’s brief once (to match later key points to chapters)',
+    detail:
+      'Key points embedded in batches of 96 at 512 dimensions (text-embedding-3-small can return a ' +
+      'shorter vector) and kept as float32 bytea; cosine similarity is a dot product in Node because ' +
+      'pgvector is not installed. HandbookEmbeddingService.',
+    kind: AiTaskKind.EMBEDDING,
+    provider: 'openai',
+    defaultModel: 'text-embedding-3-small',
+    configuredBy: 'HANDBOOK_EMBEDDING_MODEL (code constant)',
+  },
+  {
+    id: 'handbook-outline',
+    task: LlmTask.HANDBOOK_OUTLINE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'Staff confirm the first Handbook update under admin → Book → AI, with a spending limit; the durable worker names the chapters',
+    detail:
+      'One call per subsection (4–9 chapters) during the first generation: up to 8 of each chapter’s most central ' +
+      'key points in, a title and a brief (scope + "Not covered here") per chapter out, JSON. Code then enforces ' +
+      'the ≤ 7-word title limit, unique slugs and the "Not covered here" line; a missing title falls back to the key ' +
+      'points’ topic. Skipped on resume for chapters already named, and skipped entirely when the same key points ' +
+      'were already outlined. Prompt and reply are never logged; usage carries the handbook and run ids only. ' +
+      'HandbookOutlineService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+  },
+  {
+    id: 'handbook-order',
+    task: LlmTask.HANDBOOK_ORDER,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The same first Handbook update, after chapters are named: one call per section, then one for the order of the sections',
+    detail:
+      'Sees chapter titles, levels and briefs only (no key points): names the section and its subsections, puts ' +
+      'subsections and chapters in learning order and lists prerequisites. Code keeps only orderings that are ' +
+      'permutations and prerequisites that point backwards (so no cycles), and clamps titles. An unusable reply for ' +
+      'the section order keeps the default order (beginner-heavy first). HandbookOutlineService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
+  {
+    id: 'handbook-chapter-write',
+    task: LlmTask.HANDBOOK_CHAPTER_WRITE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A Handbook update runs (admin → Book → AI → Update handbook): one call per chapter whose key points, brief or voice changed',
+    detail:
+      'The chapter’s key points (at most 40, the most central), brief, place in the book and the links it may use go ' +
+      'in; JSON with In short, the markdown body, takeaways and glossary comes out. Never sees document text. Code ' +
+      'checks the word band, template, diagrams, links, copying from key points and any reference to a source; ' +
+      'a draft with problems gets one more attempt with the problems listed. A chapter whose input hash is ' +
+      'unchanged is never sent (zero tokens). The spending limit is checked before each chapter, up to 3 in ' +
+      'parallel. Prompt and reply are never logged. HandbookWriterService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
+  {
+    id: 'handbook-change-grade',
+    task: LlmTask.HANDBOOK_CHANGE_GRADE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Handbook update rewrites a chapter that already had a version: grades how big the change was',
+    detail:
+      'Old and new In short, headings and takeaways in; small / meaningful / major and a one-line reader-facing ' +
+      '"what changed" out. Drives the reader’s Updated mark (small stays silent); staff can override it. An ' +
+      'unusable reply grades meaningful. Never on a first version (always "new") or a restore (graded in code). ' +
+      'Since P4 it runs only after a full rewrite (or a revision whose own grade is unusable), and never when ' +
+      'less than 5% of the body’s words changed (graded small in code). HandbookWriterService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+  },
+  {
+    id: 'handbook-revise',
+    task: LlmTask.HANDBOOK_REVISE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A Handbook update runs (admin → Book → AI → Update handbook): one call per existing chapter that gained or lost ' +
+      'key points (new documents matched to it, a merge or split moved key points)',
+    detail:
+      'The chapter’s current In short, body, takeaways and glossary, its brief and links, and ONLY the added and ' +
+      'removed key points go in (never its unchanged key points, never document text); the revised chapter plus a ' +
+      'small / meaningful / major grade and a one-line "what changed" come out. Code checks it with the same gates ' +
+      'as a full write; a revision that fails a gate, every 5th revision in a row (compaction), a chapter whose ' +
+      'key points came from a removed document, a brief or voice change, or a change touching over half its key ' +
+      'points is written in full instead (handbook-chapter-write). Prompt and reply are never logged. ' +
+      'HandbookWriterService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
+  {
+    id: 'handbook-restructure',
+    task: LlmTask.HANDBOOK_RESTRUCTURE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A Handbook update runs and there is something to restructure: a group of new key points that fits no chapter, ' +
+      'a chapter left with too few key points (often after a document was removed) or an oversized chapter. ' +
+      'At most one call per run; skipped when the same situation was already put to it in an earlier run',
+    detail:
+      'The outline (titles, types, order), each chapter’s brief (cut to 280 characters) and key-point count, and ' +
+      'per group of unplaced key points only a count, a level mix, topic labels and the chapters it sits nearest to ' +
+      'go in (a few thousand tokens; never key-point text). Operations add / split / merge / move / rename / delete ' +
+      'come out; each is checked in code against the outline limits (3 levels, 4–9 children, titles ≤ 7 words, no ' +
+      'prerequisite cycles), at most 10% of nodes per run, moves need a stated reason. Renames, moves and merges ' +
+      'write slug redirects at publish. An unusable reply changes nothing except the merges code must make for ' +
+      'chapters with too few key points. Prompt and reply are never logged. HandbookRestructureService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
+  {
     id: 'knowledge-book-chaptering',
     task: LlmTask.KNOWLEDGE_BOOK_CHAPTERING,
     runtime: LlmRuntime.ALLY_BE,

@@ -53,33 +53,20 @@ export class RoleplayInterviewCharacterService {
   constructor(private readonly characterService: ScenarioCharacterService) {}
 
   /**
-   * The library character, made or brought up to date from the form's values; null when none
-   * is owed (a library character plays the client) or the values lack a name, age or gender.
+   * The library character made from the form's values, once per session; null when none is owed
+   * (a library character plays the client) or the values lack a name, age or gender. Once saved
+   * it is never written again from this roleplay: a later change ("make her older") changes only
+   * the roleplay, which keeps its own copy, so other roleplays using the character are unaffected.
    */
   async saveCharacter(
     session: RoleplayInterviewSession,
     values: Record<string, unknown>,
   ): Promise<{ id: string; name: string } | null> {
     if (session.brief?.client?.characterId) return null;
+    const saved = session.brief?.savedCharacter;
+    if (saved?.id) return { id: saved.id, name: saved.name };
     const dto = libraryCharacterFrom(values);
     if (!dto) return null;
-    const saved = session.brief?.savedCharacter;
-    if (saved) {
-      try {
-        const updated = await this.characterService.updateScenarioCharacter(
-          saved.id,
-          dto,
-        );
-        return { id: updated.id, name: updated.name };
-      } catch (error) {
-        // Deleted from the library since, or no longer editable: a fresh one replaces it.
-        this.logger.warn(
-          `[ROLEPLAY_INTERVIEW] library character ${saved.id} of session ${session.id} could not be updated (${
-            error instanceof Error ? error.message : String(error)
-          }); adding it again`,
-        );
-      }
-    }
     const created = await this.characterService.createScenarioCharacter(dto);
     return { id: created.id, name: created.name };
   }

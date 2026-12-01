@@ -92,6 +92,8 @@ export const en = {
       contacts: "Contacts",
       aiChatbots: "Assistants",
       allyConsole: "Ally Console",
+      // COPY: needs approval
+      handbook: "Handbook",
       settings: "Settings",
       logs: "Logs",
     },
@@ -1435,6 +1437,8 @@ export const en = {
     remapConfirm:
       "Re-map memories from your knowledge sources? This replaces every memory below, including any edits you made to them.",
     remapFailed: "Couldn't re-map memories. Your memories were left as they were.",
+    stageDirectorFallback:
+      "Couldn't sort this roleplay's memories into states, so it runs on Main Agent Prompt #3 instead of Stage Director. Pick Stage Director again to retry.",
     tooLong: (chars: number, limit: number) =>
       `Backstory and memories come to ${chars.toLocaleString()} characters, past the ${limit.toLocaleString()} we suggest. The client still runs, but long characters cost more and can lose focus — consider trimming.`,
     unlockHereLabel: "Memories that unlock here",
@@ -16609,7 +16613,6 @@ export const en = {
     historyQuestion: "Roleplay interview",
     addedToLibrary: (name: string) =>
       `${name} is now in the Character Library, so other roleplays can use this character.`,
-    updatedInLibrary: (name: string) => `${name} is updated in the Character Library too.`,
     libraryQuestion: "Character Library",
     historyAnswer: (competency: string, mode: string) =>
       `Plan approved: ${mode} roleplay for ${competency}. Building it now.`,
@@ -17053,6 +17056,965 @@ export const en = {
       copyFailed: "Couldn't copy. Select the text and copy it yourself.",
       done: "I've copied it",
       loadFailed: "This didn't load.",
+    },
+  },
+  // The Handbook staff screen (`/book/ai`, plans/book-ai §10–§11). Part 1: Overview and Documents.
+  // Words follow plans/book-ai §11: Handbook, Key points, Add documents, Waiting / Reading / Ready /
+  // Couldn't read. Calm, specific, no blame, and always what to do next.
+  handbook: {
+    // COPY: needs approval
+    pageTitle: "Handbook",
+    // COPY: needs approval
+    pageIntro: "Add documents and we turn them into a handbook your readers can follow.",
+    // COPY: needs approval
+    tabsLabel: "Handbook sections",
+    tabs: {
+      // COPY: needs approval
+      overview: "Overview",
+      // COPY: needs approval
+      documents: "Documents",
+      // COPY: needs approval
+      handbook: "Handbook",
+      // COPY: needs approval
+      versions: "Versions",
+      // COPY: needs approval
+      settings: "Settings",
+    },
+    visibility: {
+      // COPY: needs approval
+      hidden: "Hidden from readers",
+      // COPY: needs approval
+      live: "Live",
+      // COPY: needs approval
+      hiddenTip: "Readers see “being prepared” until the handbook is made live.",
+      // COPY: needs approval
+      liveTip: "Readers can open the handbook.",
+    },
+    // COPY: needs approval
+    loading: "Loading the Handbook…",
+    loadFailed: {
+      // COPY: needs approval
+      title: "We couldn't load the Handbook.",
+      // COPY: needs approval
+      body: "Nothing was lost. Check your connection and try again.",
+      // COPY: needs approval
+      retry: "Try again",
+    },
+    steps: {
+      // COPY: needs approval
+      heading: "How this works",
+      // COPY: needs approval
+      one: "Add documents",
+      // COPY: needs approval
+      oneBody: "PDF or EPUB. They're never stored or shown.",
+      // COPY: needs approval
+      two: "We read them",
+      // COPY: needs approval
+      twoBody: "We keep short key points, never the document itself.",
+      // COPY: needs approval
+      three: "Update the handbook",
+      // COPY: needs approval
+      threeBody: "We write it for readers. Make it live when ready.",
+      // COPY: needs approval
+      youAreHere: "You are here",
+    },
+    drop: {
+      // COPY: needs approval
+      title: "Drop PDF or EPUB files here",
+      // COPY: needs approval
+      or: "or",
+      // COPY: needs approval
+      choose: "Choose files",
+      // COPY: needs approval
+      chooseMore: "Add documents",
+      // COPY: needs approval
+      overlay: "Drop to add these documents",
+      // COPY: needs approval
+      privacy:
+        "Documents are never stored or shown. We keep only short key points, and the file's name is never sent to us.",
+      // COPY: needs approval
+      limits: (maxMb: number) => `PDF or EPUB, up to ${maxMb} MB each.`,
+      // COPY: needs approval
+      zoneLabel: "Add documents",
+    },
+    overview: {
+      // COPY: needs approval
+      statusLine: (visibility: string, version: number | null, updated: string | null) =>
+        version === null
+          ? `Handbook: ${visibility} · No version yet`
+          : `Handbook: ${visibility} · Version ${version}${updated ? ` · Updated ${updated}` : ""}`,
+      // COPY: needs approval
+      emptyHeadline: "Add your first documents",
+      // COPY: needs approval
+      emptyBody: "Start with a few PDF or EPUB files. You can add more at any time.",
+      // COPY: needs approval
+      readingHeadline: (done: number, total: number) =>
+        `Reading ${done} of ${total} ${total === 1 ? "document" : "documents"}…`,
+      // COPY: needs approval
+      readingBody:
+        "You can leave this page. We keep reading, and the Documents tab shows each one.",
+      // COPY: needs approval
+      readyFirstHeadline: (n: number) =>
+        `${n} ${n === 1 ? "document is" : "documents are"} ready. Build the first version.`,
+      // COPY: needs approval
+      readyFirstBody:
+        "Preview it first. Previewing is free: it shows the planned sections and what writing them may cost, before anything is spent.",
+      // COPY: needs approval
+      pendingHeadline: (n: number) =>
+        `${n} new ${n === 1 ? "document is" : "documents are"} ready.`,
+      // COPY: needs approval
+      nudgeHeadline: (n: number) =>
+        `${n} new ${n === 1 ? "document is" : "documents are"} ready — worth updating.`,
+      // COPY: needs approval
+      pendingBody:
+        "Preview the changes first. It's free, and shows which chapters would change and what it may cost.",
+      // COPY: needs approval
+      previewFirst: "Preview the handbook",
+      // COPY: needs approval
+      previewChanges: "Preview changes",
+      // COPY: needs approval
+      makeLive: "Make live",
+      // COPY: needs approval
+      hiddenBannerTitle: "Not visible to readers",
+      // COPY: needs approval
+      hiddenBannerBody: "Readers see “being prepared” until you make the handbook live.",
+      // COPY: needs approval
+      upToDateHiddenHeadline: "The handbook is written, and hidden from readers.",
+      // COPY: needs approval
+      upToDateHiddenBody:
+        "Read it through on the Handbook tab. When you're happy, make it live. You can hide it again at any time.",
+      // COPY: needs approval
+      runningHeadlineFirst: "Writing the first version…",
+      // COPY: needs approval
+      runningHeadline: "Updating the handbook…",
+      // COPY: needs approval
+      runningBody:
+        "You can leave this page. The update keeps going, and this page shows where it is when you come back. Readers keep seeing the current version until it's done.",
+      // COPY: needs approval
+      pausedHeadline: (done: number, total: number, cap: string) =>
+        `Stopped at ${done} of ${total} chapters to stay under your ${cap} limit.`,
+      // COPY: needs approval
+      pausedHeadlineNoProgress: (cap: string) => `Stopped to stay under your ${cap} limit.`,
+      // COPY: needs approval
+      pausedBody:
+        "Nothing was published; finished work is kept. Raise the limit to continue from where it stopped. Kept chapters aren't paid for again.",
+      // COPY: needs approval
+      raiseAndContinue: "Raise limit and continue",
+      failed: {
+        // COPY: needs approval
+        processing_failed: "The update stopped because of a problem on our side.",
+        // COPY: needs approval
+        model_output_unusable:
+          "The update stopped: the writing model gave answers we couldn't use.",
+        // COPY: needs approval
+        no_material: "The update stopped: there were no key points to write from.",
+        // COPY: needs approval
+        fallback: "The update stopped before it finished.",
+      },
+      // COPY: needs approval
+      failedBodyKept: (kept: number) =>
+        `Nothing was published, and readers still see the current version. ${kept} ${kept === 1 ? "chapter" : "chapters"} already written ${kept === 1 ? "is" : "are"} kept and won't be paid for again. Try again to continue from where it stopped.`,
+      // COPY: needs approval
+      failedBodyNone:
+        "Nothing was published, and readers still see the current version. Nothing was lost. Try again to continue.",
+      // COPY: needs approval
+      failedBodyNoMaterial:
+        "Nothing was published. Add documents, wait until they're read, then preview again.",
+      // COPY: needs approval
+      tryAgain: "Try again",
+      // COPY: needs approval
+      heldHeadline: (n: number) =>
+        n === 0
+          ? "The new version needs attention before it can go live."
+          : `${n} ${n === 1 ? "chapter needs" : "chapters need"} attention before this can go live.`,
+      // COPY: needs approval
+      heldBody:
+        "The quality check held the new version back. Readers still see the current version, and nothing was lost.",
+      // COPY: needs approval
+      reviewIssues: "Review issues",
+      // COPY: needs approval
+      stopUpdate: "Stop this update",
+      // COPY: needs approval
+      cancelledNote:
+        "The last update was stopped. Nothing was published; chapters it had already written are kept and won't be paid for again.",
+      // COPY: needs approval
+      doneLive: (n: number) => `Version ${n} is live.`,
+      // COPY: needs approval
+      doneHidden: (n: number) => `Version ${n} is ready.`,
+      // COPY: needs approval
+      doneHiddenBody: "Readers can't see it yet. Make the handbook live when you're happy with it.",
+      // COPY: needs approval
+      doneNoChange:
+        "The update finished. Nothing readers see had changed, so no new version was made and nothing more was spent.",
+      // COPY: needs approval
+      reviewChanges: "Review changes",
+      // COPY: needs approval
+      restorePrevious: "Restore previous version",
+      // COPY: needs approval
+      flagsHeading: "Reader flags",
+      // COPY: needs approval
+      flagsNew: (n: number) => (n === 0 ? "No new flags" : `${n} new`),
+      // COPY: needs approval
+      seeFlags: "See reader flags",
+      // COPY: needs approval
+      issuesAttention: (n: number) =>
+        `The quality check found ${n} ${n === 1 ? "problem" : "problems"} in the new version.`,
+      // COPY: needs approval
+      seeIssues: "See what it found",
+      // COPY: needs approval
+      upToDateHeadline: "The handbook is up to date.",
+      // COPY: needs approval
+      upToDateBody: "Add more documents whenever you have them.",
+      // COPY: needs approval
+      noneReadableHeadline: "None of your documents could be read yet.",
+      // COPY: needs approval
+      noneReadableBody: "The Documents tab says why for each one, and what to do.",
+      // COPY: needs approval
+      addDocuments: "Add documents",
+      // COPY: needs approval
+      seeDocuments: "See documents",
+      counters: {
+        // COPY: needs approval
+        documents: "Documents",
+        // COPY: needs approval
+        keyPoints: "Key points",
+        // COPY: needs approval
+        chapters: "Chapters",
+        // COPY: needs approval
+        needAttention: "Need attention",
+      },
+      // COPY: needs approval
+      keyPointsTip:
+        "Short ideas we wrote in our own words from your documents. The handbook is written from these.",
+      // COPY: needs approval
+      attentionHeading: "Needs attention",
+      // COPY: needs approval
+      attentionBody: (n: number) =>
+        `${n} ${n === 1 ? "document" : "documents"} couldn't be read. See why on the Documents tab.`,
+    },
+    documents: {
+      // COPY: needs approval
+      heading: "Documents",
+      // COPY: needs approval
+      empty: "No documents yet. Drop PDF or EPUB files here to begin.",
+      // COPY: needs approval
+      tableLabel: "Documents",
+      columns: {
+        // COPY: needs approval
+        document: "Document",
+        // COPY: needs approval
+        type: "Type",
+        // COPY: needs approval
+        pages: "Pages",
+        // COPY: needs approval
+        added: "Added",
+        // COPY: needs approval
+        status: "Status",
+        // COPY: needs approval
+        keyPoints: "Key points",
+        // COPY: needs approval
+        inVersion: "In version",
+        // COPY: needs approval
+        actions: "Actions",
+      },
+      // COPY: needs approval
+      selectAll: "Select all documents",
+      // COPY: needs approval
+      selectRow: (label: string) => `Select ${label}`,
+      // COPY: needs approval
+      selected: (n: number) => `${n} selected`,
+      // COPY: needs approval
+      clearSelection: "Clear selection",
+      // COPY: needs approval
+      removeSelected: "Remove selected",
+      // COPY: needs approval
+      retrySelected: "Try again",
+      // COPY: needs approval
+      rowActions: (label: string) => `Actions for ${label}`,
+      pagesUnknown: "—",
+      // COPY: needs approval
+      waitingForUpdate: "Waiting for next update",
+      notInVersion: "—",
+      // COPY: needs approval
+      included: "Included",
+      // COPY: needs approval
+      inVersion: (n: number) => `In version ${n}`,
+      // COPY: needs approval
+      sessionName:
+        "Shown only on this screen. We never receive, save or log it, and it's gone when you reload.",
+      // COPY: needs approval
+      stuckUpload: "This upload didn't finish. Remove it and add the file again.",
+      // COPY: needs approval
+      keyPointsCount: (n: number) => n.toLocaleString("en-US"),
+    },
+    status: {
+      // COPY: needs approval
+      waiting: "Waiting",
+      // COPY: needs approval
+      reading: "Reading",
+      // COPY: needs approval
+      ready: "Ready",
+      // COPY: needs approval
+      failed: "Couldn't read",
+      // COPY: needs approval
+      duplicate: "Duplicate",
+      // COPY: needs approval
+      sending: (percent: number) => `Sending ${percent}%`,
+      // COPY: needs approval
+      preparing: "Getting ready…",
+      // COPY: needs approval
+      waitingTip: "In the queue. Reading starts on its own, usually within a minute.",
+      // COPY: needs approval
+      readingTip: "We're reading this and writing down its key points.",
+      // COPY: needs approval
+      readyTip: "We kept its key points. The file itself isn't kept.",
+      // COPY: needs approval
+      failedTip: "Something stopped us reading this document. The line under it says what to do.",
+      // COPY: needs approval
+      duplicateTip: "This is the same file as one you already added, so it was skipped.",
+    },
+    errors: {
+      // COPY: needs approval
+      scanned_pdf: "This PDF is a scan with no readable text. We can't read it yet.",
+      // COPY: needs approval
+      protected_file: "This file is protected. Remove the protection and add it again.",
+      // COPY: needs approval
+      unreadable: "We couldn't read this file. Check that it opens normally, then add it again.",
+      // COPY: needs approval
+      too_long: "This document is too long. Split it into parts and add them separately.",
+      // COPY: needs approval
+      no_key_points: "We couldn't find ideas worth keeping in this document.",
+      // COPY: needs approval
+      upload_incomplete: "The upload didn't finish. Add the file again.",
+      // COPY: needs approval
+      processing_failed: "Something went wrong while reading this. You can try again.",
+      // COPY: needs approval
+      fallback: "We couldn't read this document. You can remove it and add it again.",
+      // COPY: needs approval
+      duplicate: (label: string) => `Already added as ${label}.`,
+      // COPY: needs approval
+      duplicateUnknown: "Already added.",
+      // COPY: needs approval
+      wrongType: "Only PDF and EPUB files can be added.",
+      // COPY: needs approval
+      tooBig: (maxMb: number) =>
+        `This file is over ${maxMb} MB. Split it into parts and add them separately.`,
+      // COPY: needs approval
+      empty: "This file is empty.",
+      // COPY: needs approval
+      uploadFailed: "The upload didn't finish. Check your connection, then try again.",
+      // COPY: needs approval
+      serverRefused: "We couldn't add this file. Try again in a moment.",
+    },
+    actions: {
+      // COPY: needs approval
+      editAlias: "Edit alias",
+      // COPY: needs approval
+      addAlias: "Add alias",
+      // COPY: needs approval
+      retry: "Try again",
+      // COPY: needs approval
+      remove: "Remove from handbook",
+      // COPY: needs approval
+      dismiss: "Dismiss",
+      // COPY: needs approval
+      aliasTip:
+        "A private code only your team sees, to tell documents apart. Use a code, not the real title. It's never shown to readers or sent to a model.",
+      // COPY: needs approval
+      removeTip:
+        "Deletes this document's key points. We don't keep the file, so you'd need to add it again to bring it back.",
+      // COPY: needs approval
+      retryTip: "Reads this document again.",
+    },
+    alias: {
+      // COPY: needs approval
+      title: (label: string) => `Alias for ${label}`,
+      // COPY: needs approval
+      field: "Alias",
+      // COPY: needs approval
+      hint: "Optional. Use a private code, not the real title.",
+      // COPY: needs approval
+      save: "Save",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      failed: "We couldn't save the alias. Try again.",
+    },
+    removeDialog: {
+      // COPY: needs approval
+      title: (label: string) => `Remove ${label} from the handbook?`,
+      // COPY: needs approval
+      titleMany: (n: number) => `Remove ${n} documents from the handbook?`,
+      // COPY: needs approval
+      body: (keyPoints: number) =>
+        keyPoints > 0
+          ? `Its ${keyPoints.toLocaleString("en-US")} key points will be deleted.`
+          : "Its key points will be deleted.",
+      // COPY: needs approval
+      bodyMany: "Their key points will be deleted.",
+      // COPY: needs approval
+      cantUndo:
+        "This can't be undone. We don't keep the file, so you'd need to add it again to bring it back.",
+      // COPY: needs approval
+      cantUndoMany:
+        "This can't be undone. We don't keep the files, so you'd need to add them again to bring them back.",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      confirm: "Remove",
+      // COPY: needs approval
+      failed: "We couldn't remove that. Nothing was changed. Try again.",
+    },
+    toast: {
+      // COPY: needs approval
+      removed: (n: number) => (n === 1 ? "Document removed." : `${n} documents removed.`),
+      // COPY: needs approval
+      retried: (n: number) => (n === 1 ? "Reading it again." : `Reading ${n} documents again.`),
+      // COPY: needs approval
+      retryFailed: "We couldn't try that again. Add the file again instead.",
+    },
+    // The quality check's codes, one plain sentence each (CONTRACT "Engine behaviour").
+    gates: {
+      // COPY: needs approval
+      diagram_broken: "A diagram can't be drawn.",
+      // COPY: needs approval
+      diagram_alt_missing: "A diagram has no text description for people who can't see it.",
+      // COPY: needs approval
+      dead_link: "A link points to a chapter that doesn't exist.",
+      // COPY: needs approval
+      word_count: "The chapter is too short or too long to read well.",
+      // COPY: needs approval
+      missing_in_short: "The “In short” summary is missing.",
+      // COPY: needs approval
+      missing_takeaways: "The key takeaways are missing.",
+      // COPY: needs approval
+      copy_overlap: "Some wording is too close to the key points it was written from.",
+      // COPY: needs approval
+      source_reference: "The wording names or hints at where the material came from.",
+      // COPY: needs approval
+      views_format: "The “Where views differ” part isn't set out the way readers see it.",
+      // COPY: needs approval
+      raw_html: "The chapter contains code that readers' pages won't show.",
+      // COPY: needs approval
+      ia_limits:
+        "The outline breaks the handbook's shape: one heading has too many or too few items under it.",
+      // COPY: needs approval
+      cycle: "Two chapters each say the other should be read first.",
+      // COPY: needs approval
+      too_few_key_points: "A chapter has too few key points to stand on its own.",
+      // COPY: needs approval
+      missing_chapter: "A chapter in the outline wasn't written.",
+      // COPY: needs approval
+      fallback: "Something in this version needs a look.",
+    },
+    issues: {
+      // COPY: needs approval
+      heading: "What the quality check found",
+      // COPY: needs approval
+      wholeBook: "The whole handbook",
+      // COPY: needs approval
+      openChapter: "Open chapter",
+      // COPY: needs approval
+      hideChapter: "Hide chapter",
+      // COPY: needs approval
+      hidden: "Hidden",
+      // COPY: needs approval
+      rewriteExplain: (cap: string) =>
+        `Rewriting writes the chapters with problems once more, then checks again. It costs a little, and stays under your ${cap} limit.`,
+      // COPY: needs approval
+      hideExplain:
+        "Or hide a chapter: hidden chapters are left out of the check, so the rest can go live. You can show it again at any time.",
+      // COPY: needs approval
+      rewrite: "Rewrite and check again",
+      // COPY: needs approval
+      close: "Close",
+    },
+    preview: {
+      // COPY: needs approval
+      working: "Working out what would change…",
+      // COPY: needs approval
+      failed: "We couldn't work out the changes. Nothing was spent. Try again.",
+      // COPY: needs approval
+      noKeyPoints:
+        "There are no key points to write from yet. Wait until your documents are read, then try again.",
+      // COPY: needs approval
+      inProgress:
+        "An update is already running, perhaps started by someone else. Its progress is shown here.",
+      // COPY: needs approval
+      stale:
+        "This preview is out of date because something changed since. Preview again: it's free.",
+      // COPY: needs approval
+      previewAgain: "Preview again",
+      // COPY: needs approval
+      firstHeading: "The first version",
+      // COPY: needs approval
+      firstSummary: (sections: number, chapters: number) =>
+        `${sections} ${sections === 1 ? "section" : "sections"}, about ${chapters} ${chapters === 1 ? "chapter" : "chapters"}.`,
+      // COPY: needs approval
+      firstNote:
+        "Section names here are working labels. The real titles are written during the update.",
+      // COPY: needs approval
+      updateHeading: "What this update would change",
+      // COPY: needs approval
+      updateSummary: (changed: number, added: number, merged: number, removed: number) =>
+        `${changed} ${changed === 1 ? "chapter" : "chapters"} will change, ${added} new, ${merged} merged, ${removed} removed`,
+      // COPY: needs approval
+      changedHeading: "Will change",
+      // COPY: needs approval
+      addedHeading: "New material",
+      // COPY: needs approval
+      mergedHeading: "Will be merged",
+      // COPY: needs approval
+      mergedInto: (into: string) => `Into “${into}”`,
+      // COPY: needs approval
+      removedHeading: "No key points left",
+      // COPY: needs approval
+      notYetNote:
+        "New material and chapters with no key points left are listed so you know about them. This update rewrites the changed chapters only; adding, merging and removing chapters comes in a later release.",
+      // COPY: needs approval
+      nothing:
+        "Nothing would change. Every chapter already matches your key points, so there's nothing to pay for.",
+      // COPY: needs approval
+      free: "Nothing has been spent. Previewing is free.",
+      // COPY: needs approval
+      estimate: "Estimated cost",
+      // COPY: needs approval
+      estimateFor: (chapters: number) =>
+        `for writing ${chapters} ${chapters === 1 ? "chapter" : "chapters"}`,
+      // COPY: needs approval
+      belowEstimate:
+        "This is below the estimate, so the update will probably stop before it finishes. That's safe: nothing is published, and finished chapters are kept.",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      confirmFirst: "Write the first version",
+      // COPY: needs approval
+      confirm: "Update handbook",
+      // COPY: needs approval
+      startFailed: "The update didn't start. Nothing was spent. Try again.",
+      // COPY: needs approval
+      close: "Close",
+    },
+    limit: {
+      // COPY: needs approval
+      label: "Spending limit for this update (US$)",
+      // COPY: needs approval
+      tip: "The update stops cleanly between chapters if it reaches this amount. Nothing is published then, and finished chapters are kept, so you can raise the limit and continue. It can go a little over while the last chapters in progress finish.",
+      // COPY: needs approval
+      invalid: "Enter an amount from $0.50 to $1,000, in dollars and cents.",
+      // COPY: needs approval
+      notAboveSpent: (spent: string) => `Enter more than the ${spent} already spent.`,
+    },
+    raise: {
+      // COPY: needs approval
+      title: "Raise the spending limit",
+      // COPY: needs approval
+      body: (spent: string, done: number, total: number) =>
+        total > 0
+          ? `${spent} spent so far; ${done} of ${total} chapters are written and kept. The update continues from where it stopped.`
+          : `${spent} spent so far. The update continues from where it stopped.`,
+      // COPY: needs approval
+      label: "New spending limit (US$)",
+      // COPY: needs approval
+      confirm: "Continue update",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      failed: "The update didn't continue. Nothing was spent. Try again.",
+    },
+    progress: {
+      phases: {
+        // COPY: needs approval
+        sorting: "Sorting new material",
+        // COPY: needs approval
+        outlining: "Outlining",
+        // COPY: needs approval
+        writing: "Updating chapters",
+        // COPY: needs approval
+        writingFirst: "Writing chapters",
+        // COPY: needs approval
+        checking: "Checking quality",
+        // COPY: needs approval
+        publishing: "Publishing",
+      },
+      // COPY: needs approval
+      count: (done: number, total: number) => `${done} of ${total}`,
+      // COPY: needs approval
+      label: "Update progress",
+      // COPY: needs approval
+      done: "Done",
+      // COPY: needs approval
+      now: "Now",
+      // COPY: needs approval
+      spent: (spent: string, cap: string | null) =>
+        cap ? `${spent} spent of your ${cap} limit` : `${spent} spent`,
+      // COPY: needs approval
+      starting: "Starting…",
+    },
+    cancelDialog: {
+      // COPY: needs approval
+      title: "Stop this update?",
+      // COPY: needs approval
+      body: "Chapters already written are kept and won't be paid for again. Nothing is published, and readers keep seeing the current version. To carry on later, preview the changes again.",
+      // COPY: needs approval
+      keep: "Keep going",
+      // COPY: needs approval
+      confirm: "Stop update",
+      // COPY: needs approval
+      failed: "We couldn't stop it, so it's still going. Try again.",
+    },
+    visibilitySwitch: {
+      // COPY: needs approval
+      label: "Visible to readers",
+      // COPY: needs approval
+      hidden: "Hidden",
+      // COPY: needs approval
+      live: "Live",
+      // COPY: needs approval
+      explainHidden: "When Hidden, readers see “being prepared”.",
+      // COPY: needs approval
+      explainLive: "Readers can open the handbook.",
+      // COPY: needs approval
+      noVersion: "You can make it live once the first version is written.",
+      // COPY: needs approval
+      tip: "Live lets anyone with the link read the handbook. Hidden shows them “being prepared” instead. Switching is instant and changes no content.",
+      // COPY: needs approval
+      liveTitle: "Make the handbook live?",
+      // COPY: needs approval
+      liveBody: (n: number) =>
+        `Readers will be able to open version ${n} straight away. You can hide it again at any time.`,
+      // COPY: needs approval
+      hideTitle: "Hide the handbook from readers?",
+      // COPY: needs approval
+      hideBody:
+        "Readers will see “being prepared” instead, straight away. Nothing is deleted, and you can make it live again at any time.",
+      // COPY: needs approval
+      confirmLive: "Make live",
+      // COPY: needs approval
+      confirmHide: "Hide",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      failed: "That didn't change. Readers see the same as before. Try again.",
+    },
+    outline: {
+      // COPY: needs approval
+      outlineView: "Outline",
+      // COPY: needs approval
+      flagsView: (n: number) => (n > 0 ? `Reader flags (${n} new)` : "Reader flags"),
+      // COPY: needs approval
+      switcherLabel: "Show",
+      // COPY: needs approval
+      intro:
+        "The working outline, with each chapter's newest text. Changes the quality check held show here before readers see them.",
+      // COPY: needs approval
+      empty: "There's no handbook yet. Once the first version is written, its outline shows here.",
+      // COPY: needs approval
+      treeLabel: "Handbook outline",
+      levels: {
+        // COPY: needs approval
+        beginner: "Beginner",
+        // COPY: needs approval
+        intermediate: "Intermediate",
+        // COPY: needs approval
+        mixed: "Mixed",
+      } as Record<string, string>,
+      // COPY: needs approval
+      minutes: (n: number) => `${n} min`,
+      // COPY: needs approval
+      notWritten: "Not written yet",
+      // COPY: needs approval
+      hidden: "Hidden",
+      // COPY: needs approval
+      hiddenWithin: "Hidden, with everything under it",
+      // COPY: needs approval
+      openChapter: (title: string) => `Open ${title}`,
+    },
+    grades: {
+      // COPY: needs approval
+      new: "New",
+      // COPY: needs approval
+      small: "Small fix",
+      // COPY: needs approval
+      meaningful: "Meaningful",
+      // COPY: needs approval
+      major: "Major",
+    } as Record<string, string>,
+    chapter: {
+      // COPY: needs approval
+      loadFailed: "This chapter didn't load. Nothing was lost. Try again.",
+      // COPY: needs approval
+      retry: "Try again",
+      // COPY: needs approval
+      close: "Close",
+      // COPY: needs approval
+      previewHeading: "Preview",
+      // COPY: needs approval
+      previewNote: "How readers will see it, from the newest written text.",
+      // COPY: needs approval
+      light: "Light",
+      // COPY: needs approval
+      dark: "Dark",
+      // COPY: needs approval
+      themeLabel: "Preview colours",
+      // COPY: needs approval
+      inShort: "In short",
+      // COPY: needs approval
+      takeaways: "Key takeaways",
+      // COPY: needs approval
+      goingDeeper: "Going deeper",
+      // COPY: needs approval
+      viewsDiffer: "Where views differ",
+      // COPY: needs approval
+      viewLabels: ["One view", "Another view", "A third view", "Another view"],
+      // COPY: needs approval
+      diagram: "Diagram",
+      // COPY: needs approval
+      notWritten: "This chapter hasn't been written yet. It will be on the next update.",
+      // COPY: needs approval
+      meta: (level: string | null, minutes: number | null, revision: number | null) =>
+        [level, minutes ? `${minutes} min read` : null, revision ? `Revision ${revision}` : null]
+          .filter(Boolean)
+          .join(" · "),
+      // COPY: needs approval
+      historyHeading: "Versions of this chapter",
+      // COPY: needs approval
+      revision: (n: number) => `Revision ${n}`,
+      // COPY: needs approval
+      noWhatChanged: "No note of what changed.",
+      // COPY: needs approval
+      gradeHeading: "How big was this change?",
+      // COPY: needs approval
+      gradeLabel: (n: number) => `Size of the change in revision ${n}`,
+      // COPY: needs approval
+      gradeTip:
+        "Small fix: readers who already read the chapter see no mark. Meaningful or Major: they see it marked Updated, with the one-line note of what changed. This changes the label only; no new version is made.",
+      // COPY: needs approval
+      gradeFirst: "The first version of a chapter is always shown to readers as New.",
+      // COPY: needs approval
+      gradeFailed: "That didn't save. The size of the change is as it was. Try again.",
+      // COPY: needs approval
+      hide: "Hide chapter",
+      // COPY: needs approval
+      show: "Show again",
+      // COPY: needs approval
+      hideTip:
+        "Takes this chapter down for readers straight away. They see “temporarily unavailable” instead. Nothing is deleted, and you can show it again at any time.",
+      // COPY: needs approval
+      hiddenNote: "Hidden from readers. They see “temporarily unavailable” instead.",
+      // COPY: needs approval
+      hideFailed: "That didn't change. Readers see the same as before. Try again.",
+      // COPY: needs approval
+      hiddenToast: "Chapter hidden from readers.",
+      // COPY: needs approval
+      shownToast: "Chapter shown to readers again.",
+    },
+    flags: {
+      // COPY: needs approval
+      filterLabel: "Show flags",
+      filters: {
+        // COPY: needs approval
+        new: "New",
+        // COPY: needs approval
+        seen: "Seen",
+        // COPY: needs approval
+        resolved: "Resolved",
+      },
+      empty: {
+        // COPY: needs approval
+        new: "No new reader flags. When a reader says a chapter is unclear or wrong, it shows here.",
+        // COPY: needs approval
+        seen: "Nothing marked seen.",
+        // COPY: needs approval
+        resolved: "Nothing resolved yet.",
+      },
+      kinds: {
+        // COPY: needs approval
+        unclear: "Unclear",
+        // COPY: needs approval
+        wrong: "Something's wrong",
+        // COPY: needs approval
+        helpful: "Helpful",
+        // COPY: needs approval
+        other: "Other",
+      } as Record<string, string>,
+      // COPY: needs approval
+      meta: (revision: number, date: string) => `Revision ${revision} · ${date}`,
+      // COPY: needs approval
+      noText: "No comment left.",
+      // COPY: needs approval
+      privacy: "Readers write these in their own words. Don't copy personal details out of them.",
+      // COPY: needs approval
+      markSeen: "Mark seen",
+      // COPY: needs approval
+      resolve: "Resolve",
+      // COPY: needs approval
+      hideChapter: "Hide chapter",
+      // COPY: needs approval
+      chapterHidden: "Chapter hidden",
+      // COPY: needs approval
+      openChapter: "Open chapter",
+      // COPY: needs approval
+      failed: "That didn't save. Nothing changed. Try again.",
+      // COPY: needs approval
+      loadFailed: "The reader flags didn't load. Nothing was lost. Try again.",
+      // COPY: needs approval
+      listLabel: "Reader flags",
+    },
+    versions: {
+      // COPY: needs approval
+      heading: "Versions",
+      // COPY: needs approval
+      empty: "No versions yet. The first one is made when you write the handbook.",
+      // COPY: needs approval
+      listLabel: "Versions, newest first",
+      // COPY: needs approval
+      row: (n: number, date: string) => (date ? `Version ${n} · ${date}` : `Version ${n}`),
+      summary: {
+        // COPY: needs approval
+        added: (n: number) => `+${n} new`,
+        // COPY: needs approval
+        updated: (n: number) => `${n} updated`,
+        // COPY: needs approval
+        merged: (n: number) => `${n} merged`,
+        // COPY: needs approval
+        removed: (n: number) => `${n} removed`,
+        // COPY: needs approval
+        none: "No chapter changes",
+      },
+      // COPY: needs approval
+      live: "Live",
+      // COPY: needs approval
+      currentHidden: "Current, hidden from readers",
+      // COPY: needs approval
+      held: "Held, never published",
+      // COPY: needs approval
+      heldNote: "The quality check held this version. Readers never saw it.",
+      // COPY: needs approval
+      cost: (c: string) => `Cost ${c}`,
+      // COPY: needs approval
+      restoredFrom: (n: number) => `Restored from version ${n}`,
+      // COPY: needs approval
+      open: "Review changes",
+      // COPY: needs approval
+      reviewTitle: (n: number) => `Version ${n}: changes`,
+      kinds: {
+        // COPY: needs approval
+        added: "Added",
+        // COPY: needs approval
+        updated: "Updated",
+        // COPY: needs approval
+        merged: "Merged",
+        // COPY: needs approval
+        removed: "Removed",
+      },
+      // COPY: needs approval
+      noChanges: "No chapter changed in this version.",
+      // COPY: needs approval
+      reviewFailed: "The changes didn't load. Nothing was lost. Try again.",
+      // COPY: needs approval
+      restore: "Restore this version",
+      // COPY: needs approval
+      restoreTip:
+        "Shows readers this version's content again, as a new version. Nothing is deleted, so you can go forward again the same way.",
+      // COPY: needs approval
+      restoreUnavailableRunning: "You can restore once the update that's running has finished.",
+      // COPY: needs approval
+      restoreTitle: (n: number) => `Restore version ${n}?`,
+      // COPY: needs approval
+      restoreBody: (n: number, next: number) =>
+        `Readers will see the content from version ${n} again. Documents you removed since then stay removed. This creates version ${next}; nothing is deleted.`,
+      // COPY: needs approval
+      restoreHiddenNote: "The handbook is hidden, so readers won't see it until you make it live.",
+      // COPY: needs approval
+      cancel: "Cancel",
+      // COPY: needs approval
+      confirmRestore: "Restore",
+      // COPY: needs approval
+      restoreRunning: "An update is running. Restore when it has finished. Nothing changed.",
+      // COPY: needs approval
+      restoreFailed: "We couldn't restore that version. Nothing changed. Try again.",
+      // COPY: needs approval
+      restored: (n: number) => `Restored. Readers now see the content from version ${n}.`,
+      // COPY: needs approval
+      loadFailed: "The versions didn't load. Nothing was lost. Try again.",
+    },
+    settings: {
+      // COPY: needs approval
+      heading: "Settings",
+      // COPY: needs approval
+      voiceLabel: "Audience and voice",
+      // COPY: needs approval
+      voiceTip:
+        "Who the handbook is written for, and how much it assumes they know. Changing it rewrites every chapter on the next update, so the preview will show the cost first.",
+      voices: {
+        // COPY: needs approval
+        beginner_friendly: "Beginner-friendly",
+        // COPY: needs approval
+        balanced: "Balanced",
+        // COPY: needs approval
+        intermediate: "Intermediate",
+      } as Record<string, string>,
+      // COPY: needs approval
+      sampleHeading: "How it reads",
+      // Static samples written for this screen; not generated. COPY: needs approval
+      samples: {
+        // COPY: needs approval
+        beginner_friendly:
+          "Think of a language model as a very well-read guesser. You give it the start of a sentence, and it suggests the most likely next word, again and again, until the answer is done. It doesn't look anything up: it's all pattern.",
+        // COPY: needs approval
+        balanced:
+          "A language model predicts the next word from everything that came before it. Trained on a large body of text, it learns patterns of meaning as well as grammar, which is why its answers often read well even when they are wrong.",
+        // COPY: needs approval
+        intermediate:
+          "A language model estimates a probability distribution over the next token, conditioned on its context window. Fluency comes from those learned statistics; factual accuracy does not follow from them, which is why grounding and evaluation matter.",
+      } as Record<string, string>,
+      // COPY: needs approval
+      taglineLabel: "Tagline",
+      // COPY: needs approval
+      taglineHelp: "One line under the handbook's title on its front page.",
+      // COPY: needs approval
+      aboutLabel: "About this handbook",
+      // COPY: needs approval
+      aboutHelp: "Shown on the handbook's About page.",
+      // COPY: needs approval
+      newWindowLabel: "Days a new chapter shows as “New”",
+      // COPY: needs approval
+      newWindowTip:
+        "A chapter readers haven't opened carries a New mark for this many days after it first appears.",
+      // COPY: needs approval
+      nudgeLabel: "Suggest an update after this many new documents",
+      // COPY: needs approval
+      nudgeTip:
+        "When this many read documents are waiting, the Overview says an update is worth it. It never starts one on its own.",
+      // COPY: needs approval
+      capLabel: "Default spending limit for an update (US$)",
+      // COPY: needs approval
+      capTip:
+        "Filled in for you each time you update the handbook. You can change it on each update.",
+      // COPY: needs approval
+      save: "Save settings",
+      // COPY: needs approval
+      saving: "Saving…",
+      // COPY: needs approval
+      saved: "Settings saved.",
+      // COPY: needs approval
+      failed: "Your settings didn't save. Nothing changed. Try again.",
+      // COPY: needs approval
+      loadFailed: "The settings didn't load. Nothing was lost. Try again.",
+      // COPY: needs approval
+      invalidNumber: (min: number, max: number) => `Enter a whole number from ${min} to ${max}.`,
+      // COPY: needs approval
+      voiceDialogTitle: "Change the voice?",
+      // COPY: needs approval
+      voiceDialogBody: (chapters: number) =>
+        chapters > 0
+          ? `All ${chapters} chapters will be rewritten in the new voice on the next update. Nothing changes for readers now, and nothing is spent: the next preview shows the cost before you agree to it.`
+          : "Every chapter will be written in the new voice. Nothing changes for readers now, and nothing is spent: the next preview shows the cost before you agree to it.",
+      // COPY: needs approval
+      voiceConfirm: "Change voice and save",
+      // COPY: needs approval
+      cancel: "Cancel",
     },
   },
 };

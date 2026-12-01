@@ -469,6 +469,21 @@ export enum LlmTask {
   /** Assistant book (P2): name and describe a document's chapters. */
   KNOWLEDGE_BOOK_CHAPTERING = 'knowledge_book_chaptering',
 
+  // Handbook (plans/book-ai): reading an uploaded document into paraphrased key points, and
+  // embedding those key points. Their `llm_usage` rows carry token counts and ids only.
+  HANDBOOK_DISTIL = 'handbook_distil',
+  HANDBOOK_EMBED = 'handbook_embed',
+  // Handbook generation (P2): naming chapters, sections and reading order, writing chapters, and
+  // grading how big a rewrite was. Token counts and ids only, never the prompt or the reply.
+  HANDBOOK_OUTLINE = 'handbook_outline',
+  HANDBOOK_ORDER = 'handbook_order',
+  HANDBOOK_CHAPTER_WRITE = 'handbook_chapter_write',
+  HANDBOOK_CHANGE_GRADE = 'handbook_change_grade',
+  // Handbook incremental updates (P4): revising a chapter from only the changed key points, and
+  // proposing outline operations. Token counts and ids only, never the prompt or the reply.
+  HANDBOOK_REVISE = 'handbook_revise',
+  HANDBOOK_RESTRUCTURE = 'handbook_restructure',
+
   // Fallback for an un-mapped sender task (never drop a usage row).
   UNKNOWN = 'unknown',
 }

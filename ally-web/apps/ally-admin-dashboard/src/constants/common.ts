@@ -1539,6 +1539,45 @@ export const ApiEndpoints = {
     /** The proposal MCP a coding agent connects to (no admin session, its own key). */
     MCP: "/v1/product-manual/mcp",
   },
+  // The Handbook (ally-be `src/handbook`): `/v1/handbooks/:slug/*`, gated by the `handbook` toggle.
+  // No route accepts or returns a filename: a document is a numbered label.
+  HANDBOOK: {
+    OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
+    SOURCES: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/sources`,
+    PRESIGN: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/sources/presign`,
+    SOURCE: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}`,
+    CONFIRM: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}/confirm`,
+    RETRY: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}/retry`,
+    // Part 2: the update engine, versions, the outline, reader flags and settings.
+    PREVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/updates/preview`,
+    RUN_UPDATE: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/updates/run`,
+    RUN: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}`,
+    RESUME: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}/resume`,
+    CANCEL: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}/cancel`,
+    VERSIONS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/versions`,
+    VERSION: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/versions/${encodeURIComponent(id)}`,
+    RESTORE: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/versions/${encodeURIComponent(id)}/restore`,
+    VISIBILITY: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/visibility`,
+    OUTLINE: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/outline`,
+    CHAPTER: (slug: string, nodeId: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/chapters/${encodeURIComponent(nodeId)}`,
+    NODE_HIDDEN: (slug: string, nodeId: string, hidden: boolean) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/nodes/${encodeURIComponent(nodeId)}/${hidden ? "hide" : "unhide"}`,
+    GRADE: (slug: string, nodeId: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/nodes/${encodeURIComponent(nodeId)}/grade`,
+    FLAGS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/flags`,
+    FLAG: (slug: string, id: string) =>
+      `/v1/handbooks/${encodeURIComponent(slug)}/flags/${encodeURIComponent(id)}`,
+    SETTINGS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/settings`,
+  },
 };
 
 export const ROUTES = {
@@ -1693,6 +1732,9 @@ export const ROUTES = {
   // `?view=` (library · insights · settings), `?collection=`, `?chunk=` and `?document=` open
   // their sheets; `?sheet=new|bulk` the add flows.
   CONTEXT_LIBRARY: "/context-library",
+  // The Handbook (`handbook` toggle): the staff screen for the public handbook. `?tab=` picks the
+  // tab (overview · documents · handbook · versions · settings). The slug is the book's own, `ai` today.
+  HANDBOOK: "/book/ai",
   // Evaluator micro-app (public routes; evaluator email+password auth)
   EVALUATE: "/evaluate",
   EVALUATE_RECORDS: "/evaluate/records",
@@ -2014,6 +2056,14 @@ export const TAG_TYPES = {
   PRODUCT_MANUAL_STATE: "productManualState",
   PRODUCT_MANUAL_CONVERSATIONS: "productManualConversations",
   PRODUCT_MANUAL_ADMIN: "productManualAdmin",
+  // The Handbook (staff screen). Also registered in baseApi.ts's `tagTypes`.
+  HANDBOOK_OVERVIEW: "handbookOverview",
+  HANDBOOK_SOURCES: "handbookSources",
+  HANDBOOK_RUN: "handbookRun",
+  HANDBOOK_VERSIONS: "handbookVersions",
+  HANDBOOK_OUTLINE: "handbookOutline",
+  HANDBOOK_FLAGS: "handbookFlags",
+  HANDBOOK_SETTINGS: "handbookSettings",
 };
 
 /**
