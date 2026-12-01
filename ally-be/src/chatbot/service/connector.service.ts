@@ -142,8 +142,22 @@ export class ConnectorService {
     return this.get(row.id);
   }
 
-  async disconnect(id: string): Promise<void> {
-    const row = await this.getVisible(id, ChatbotMemberRole.OWNER);
+  /**
+   * `platformAdminMayAct`: a platform admin (every organisation in scope) may disconnect it even
+   * when they aren't on its assistant (Assistants admin → Channels & numbers). Anyone else still
+   * needs to own the assistant.
+   */
+  async disconnect(
+    id: string,
+    opts: { platformAdminMayAct?: boolean } = {},
+  ): Promise<void> {
+    const row =
+      opts.platformAdminMayAct && (await this.access.isPlatformAdmin())
+        ? await this.connectorRepository.findOne({
+            where: { id, deletedAt: IsNull() },
+          })
+        : await this.getVisible(id, ChatbotMemberRole.OWNER);
+    if (!row) throw new NotFoundException('Channel not found');
     await this.registry.get(row.type)?.disconnect(row.id);
     await this.connectorRepository.update(
       { id: row.id },
