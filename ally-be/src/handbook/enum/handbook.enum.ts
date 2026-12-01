@@ -123,6 +123,14 @@ export enum HandbookChangeGrade {
   MAJOR = 'major',
 }
 
+/** How a chapter version came to be (see `HandbookChapterVersion.writeKind`). */
+export enum HandbookWriteKind {
+  WRITE = 'write',
+  REVISE = 'revise',
+  RETITLE = 'retitle',
+  RESTORE = 'restore',
+}
+
 export enum HandbookVersionStatus {
   DRAFT = 'draft',
   PUBLISHED = 'published',

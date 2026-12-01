@@ -159,8 +159,18 @@ export const ROLEPLAY_DESIGN_MODES: readonly RoleplayDesignMode[] = [
 /**
  * The main prompts that read authored states (`{state_x_guidelines}`), preferred first. States
  * written for a roleplay only run on one of these; on the default prompt they are dead weight.
+ *
+ * Stage Director leads: it is the current engine (a director picks what the client may share
+ * each turn from Memories locked to states). A roleplay put on it needs its Memories mapped from
+ * its Knowledge Sources (StageDirectorMemoriesService.mapMemories) — both builders do that — or
+ * every fact is visible from the first turn. #2 and #3 stay as fallbacks for a deployment where
+ * the Stage Director row is missing or obsolete.
  */
+export const STAGE_DIRECTOR_PROMPT_CODE =
+  'ally_ai_learn_system_main_agent_prompt_stage_director';
+
 export const STATE_AWARE_MAIN_PROMPTS = [
+  STAGE_DIRECTOR_PROMPT_CODE,
   'ally_ai_learn_system_main_agent_prompt_full',
   'ally_ai_learn_system_main_agent_prompt_working_memory_split',
 ];

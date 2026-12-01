@@ -12,6 +12,10 @@ export const HANDBOOK_ORDER_TASK_ID = 'handbook-order';
 export const HANDBOOK_WRITE_TASK_ID = 'handbook-chapter-write';
 /** Cheap model: how big a rewrite was, in one line, for the reader's "Updated" mark. */
 export const HANDBOOK_GRADE_TASK_ID = 'handbook-change-grade';
+/** Strong model: revises one chapter from its current text plus only the added/removed key points. */
+export const HANDBOOK_REVISE_TASK_ID = 'handbook-revise';
+/** Strong model: proposes outline operations from the outline, briefs and orphan-group summaries. */
+export const HANDBOOK_RESTRUCTURE_TASK_ID = 'handbook-restructure';
 
 /**
  * Bumping this marks every chapter dirty on purpose (its `input_hash` changes). The book's voice
@@ -80,12 +84,67 @@ export const HANDBOOK_EST_WRITE_OUTPUT_TOKENS = 6_000;
 export const HANDBOOK_EST_NAME_TOKENS_PER_CHAPTER = { in: 900, out: 250 };
 export const HANDBOOK_EST_ORDER_TOKENS_PER_SECTION = { in: 6_000, out: 2_500 };
 export const HANDBOOK_EST_GRADE_TOKENS = { in: 1_500, out: 150 };
+/** A revision reads the current chapter (~2,500 tokens) instead of all its key points. */
+export const HANDBOOK_EST_REVISE_INPUT_TOKENS_BASE = 6_000;
+export const HANDBOOK_EST_RESTRUCTURE_TOKENS = { in: 5_000, out: 2_500 };
 export const HANDBOOK_EST_LOW_FACTOR = 0.7;
 export const HANDBOOK_EST_HIGH_FACTOR = 1.6;
 
-// ── Update preview (§7.1) ───────────────────────────────────────────────────────────────────────
-/** A new key point this similar to a chapter's brief (or centroid) makes that chapter change. */
+// ── Incremental updates (§7.1–§7.4) ────────────────────────────────────────────────────────────
+/*
+ * Assignment of a new key point to an existing chapter (§7.1). A key point's score against a
+ * chapter is the better of its cosine similarity to the chapter's brief embedding and to the
+ * centroid of the chapter's key points (both unit vectors, `dot()`).
+ *
+ * - STRONG: the top chapter must score at least this. 0.55 is the P2 engine's threshold, kept so
+ *   the preview does not change meaning. It has NOT yet been tuned on a real corpus (tune it here,
+ *   nowhere else).
+ * - MARGIN: the top chapter must also beat the runner-up by this much. Sibling chapters sit close
+ *   together in embedding space (that is why they are siblings), so a key point that scores
+ *   0.61 vs 0.60 genuinely belongs to neither more than the other: putting it in one of them is a
+ *   coin toss that later shows up as the same idea taught twice. Ambiguous key points go to the
+ *   orphan pool instead, where the restructure step sees them as a group, next to the chapters
+ *   they were torn between. 0.02 treats differences in the second decimal place as noise; like
+ *   STRONG it is a starting value, not a measured one.
+ *
+ * Both are free (embeddings only) and decide which chapters the preview says will change.
+ */
 export const HANDBOOK_ASSIGN_STRONG_SIMILARITY = 0.55;
+export const HANDBOOK_ASSIGN_MARGIN = 0.02;
+
+/**
+ * Revise, don't rewrite (§7.3): after this many revisions in a row a chapter is written again in
+ * full from all its key points (compaction), so many small patches never drift into a patchwork.
+ */
+export const HANDBOOK_COMPACT_EVERY_REVISIONS = 5;
+/**
+ * When the added + removed key points are more than this share of the chapter's key points, a
+ * revision would be a rewrite in disguise: write it in full instead (cleaner, about the same cost).
+ */
+export const HANDBOOK_REVISE_MAX_DELTA_SHARE = 0.5;
+/**
+ * Change-grading guard: when less than this share of the body's words changed (word-level diff),
+ * the change is `small` (silent to readers) and no model is asked.
+ */
+export const HANDBOOK_GRADE_SMALL_DIFF_SHARE = 0.05;
+
+/**
+ * Restructure (§7.4): at most this share of the book's nodes may be touched by outline operations
+ * in one run (at least one), so the book never churns under returning readers. Deleting a chapter
+ * that has no key points left is exempt: its material is gone and it cannot stay.
+ */
+export const HANDBOOK_RESTRUCTURE_MAX_OP_SHARE = 0.1;
+/** A chapter this many key points or more is offered to the restructure step as a split candidate. */
+export const HANDBOOK_SPLIT_CANDIDATE_NOTES =
+  HANDBOOK_TARGET_NOTES_PER_CHAPTER * 3;
+/** A split must leave each half with at least the minimum key points. */
+export const HANDBOOK_SPLIT_MIN_NOTES = HANDBOOK_MIN_NOTES_PER_CHAPTER * 2;
+/** Briefs are cut to this many characters in the restructure prompt (it stays a few thousand tokens). */
+export const HANDBOOK_RESTRUCTURE_BRIEF_CHARS = 280;
+/** Topic labels shown per orphan group (labels only, never key-point text). */
+export const HANDBOOK_RESTRUCTURE_TOPICS_PER_GROUP = 4;
+export const HANDBOOK_RESTRUCTURE_MAX_OUTPUT_TOKENS = 6_000;
+export const HANDBOOK_REVISE_MAX_OUTPUT_TOKENS = 16_000;
 
 /** A finished run stays on the Overview this long, so the admin sees "Version 8 is live". */
 export const HANDBOOK_RUN_RECENT_MS = 24 * 60 * 60 * 1000;

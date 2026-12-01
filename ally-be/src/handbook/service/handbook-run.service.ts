@@ -39,13 +39,19 @@ import {
   TERMINAL,
   usd,
 } from '../util/run.util';
+import { ChapterWork, planChapterWork } from '../util/update.util';
 import { dot } from '../util/vector.util';
 import {
   GenerationContext,
   HandbookOutlineService,
   mostCommon,
 } from './handbook-outline.service';
-import { HandbookTreeService, queryRows } from './handbook-tree.service';
+import { HandbookRestructureService } from './handbook-restructure.service';
+import {
+  HandbookTreeService,
+  queryRows,
+  TreeNode,
+} from './handbook-tree.service';
 import { HandbookVersionService } from './handbook-version.service';
 import { HandbookWriterService } from './handbook-writer.service';
 
@@ -120,6 +126,7 @@ export class HandbookRunService {
     private readonly outline: HandbookOutlineService,
     private readonly writer: HandbookWriterService,
     private readonly versions: HandbookVersionService,
+    private readonly restructure: HandbookRestructureService,
   ) {}
 
   async book(slug: string): Promise<Handbook> {
@@ -289,71 +296,10 @@ export class HandbookRunService {
         };
       }
     } else {
-      const assignment = await this.outline.assign(book.id, false);
-      const latest = await this.tree.latestVersions(chapters.map((c) => c.id));
-      const changed: PreviewView['changed'] = [];
-      const removed: PreviewView['removed'] = [];
-      let notesTotal = 0;
-      for (const c of chapters) {
-        const fresh = assignment.added.get(c.id) ?? [];
-        const ids = [...c.noteIds, ...fresh];
-        const prev = latest.get(c.id);
-        const dropped = prev
-          ? prev.noteIds.filter((id) => !c.noteIds.includes(id)).length
-          : 0;
-        if (!ids.length) {
-          removed.push({ title: c.title });
-          continue;
-        }
-        if (!prev || prev.inputHash !== inputHash(ids, c.brief, voice)) {
-          changed.push({
-            nodeId: c.id,
-            title: c.title,
-            reason: changeReason(fresh.length, dropped, true),
-          });
-          notesTotal += ids.length;
-        }
-      }
-      const added: PreviewView['added'] = [];
-      if (assignment.orphans.length) {
-        // Free grouping of key points that fit no chapter yet. Writing new chapters for them is the
-        // restructure step of incremental updates; until it lands they wait here, listed honestly.
-        const groups =
-          assignment.orphans.length >= HANDBOOK_MIN_NOTES_PER_CHAPTER
-            ? buildSkeleton(assignment.orphans.map((o) => o.vector)).flatMap(
-                (s) =>
-                  s.subsections.flatMap((u) =>
-                    u.chapters.map((ch) => ch.notes),
-                  ),
-              )
-            : [assignment.orphans.map((_, i) => i)];
-        for (const g of groups) {
-          const topic = mostCommon(
-            g.map((i) => assignment.orphans[i].topicHint).filter(Boolean),
-          );
-          added.push({
-            title: topic ? capitalise(topic) : 'New material',
-            // COPY: needs approval
-            reason: `${g.length} new key point${g.length === 1 ? '' : 's'} that fit no chapter yet`,
-          });
-        }
-      }
-      result = {
-        firstGeneration,
-        changed,
-        added,
-        merged: [],
-        removed,
-        estimate: estimateCost({
-          chaptersToWrite: changed.length,
-          notesPerChapter: changed.length ? notesTotal / changed.length : 0,
-          outlineChapters: 0,
-          outlineSections: 0,
-          rewrites: changed.filter((c) => latest.has(c.nodeId)).length,
-          writeModel,
-          cheapModel,
-        }),
-      };
+      result = await this.updatePreview(book, notes, chapters, {
+        writeModel,
+        cheapModel,
+      });
     }
 
     const suggestedCapUsd = suggestedCap(
@@ -386,6 +332,113 @@ export class HandbookRunService {
       );
     });
     return { runId: run.id, ...result, suggestedCapUsd };
+  }
+
+  /**
+   * The real plan of an update, free (embeddings and arithmetic): new key points assigned with the
+   * margin rule (in memory only), code's merges and removals for chapters left too thin, which
+   * chapters change and whether each is revised or written in full, and the groups of new
+   * material that may become chapters. The run's restructure step may also split, move or rename
+   * (the model decides there, within the per-run limit); everything listed here, it will do.
+   */
+  private async updatePreview(
+    book: Handbook,
+    notes: { id: string }[],
+    chapters: TreeNode[],
+    models: { writeModel: string; cheapModel: string },
+  ): Promise<Omit<PreviewView, 'runId' | 'suggestedCapUsd'>> {
+    const voice = book.voice as HandbookVoice;
+    const assignment = await this.outline.assign(book.id, false);
+    const plan = await this.restructure.preview(book.id, assignment.added);
+    const latest = await this.tree.latestVersions(chapters.map((c) => c.id));
+    const revs = await this.tree.revisionsSinceWrite(chapters.map((c) => c.id));
+    const exists = new Set(notes.map((n) => n.id));
+    const titleOf = new Map(chapters.map((c) => [c.id, c.title]));
+    const gone = new Set([...plan.mergedInto.keys(), ...plan.removedIds]);
+
+    const changed: PreviewView['changed'] = [];
+    let writes = 0;
+    let revisions = 0;
+    let regrades = 0;
+    let notesTotal = 0;
+    for (const c of chapters) {
+      if (gone.has(c.id)) continue;
+      const fresh = assignment.added.get(c.id) ?? [];
+      const takesIn = [...plan.mergedInto]
+        .filter(([, into]) => into === c.id)
+        .map(([from]) => from);
+      const ids = [
+        ...new Set([
+          ...c.noteIds,
+          ...fresh,
+          ...takesIn.flatMap(
+            (id) => chapters.find((x) => x.id === id)?.noteIds ?? [],
+          ),
+        ]),
+      ];
+      if (!ids.length) continue; // left as is; the quality gate holds it
+      const prev = latest.get(c.id);
+      const work = planChapterWork({
+        noteIds: ids,
+        brief: c.brief,
+        voice,
+        previous: prev
+          ? { noteIds: prev.noteIds, inputHash: prev.inputHash }
+          : null,
+        revisionsSinceWrite: revs.get(c.id) ?? 0,
+        exists: (id) => exists.has(id),
+      });
+      if (work.mode === 'skip') continue;
+      const dropped = prev
+        ? prev.noteIds.filter((id) => !ids.includes(id)).length
+        : 0;
+      changed.push({
+        nodeId: c.id,
+        title: c.title,
+        reason: workReason(
+          work,
+          fresh.length,
+          dropped,
+          takesIn.map((id) => titleOf.get(id) ?? ''),
+        ),
+      });
+      notesTotal += ids.length;
+      if (work.mode === 'revise') revisions += 1;
+      else {
+        writes += 1;
+        if (prev) regrades += 1;
+      }
+    }
+
+    const added: PreviewView['added'] = plan.groups.map((g) => ({
+      title:
+        HandbookRestructureService.groupTitle(g, plan.noteById) ??
+        'New material', // COPY: needs approval
+      // COPY: needs approval
+      reason: `${g.noteIds.length} new key points that fit no chapter yet: a new chapter is proposed`,
+    }));
+    const restructureCalls = plan.needsModel ? 1 : 0;
+    const toWrite = writes + added.length;
+    return {
+      firstGeneration: false,
+      changed,
+      added,
+      merged: plan.merged,
+      removed: plan.removed,
+      estimate: estimateCost({
+        chaptersToWrite: toWrite,
+        notesPerChapter: changed.length
+          ? notesTotal / changed.length
+          : HANDBOOK_MIN_NOTES_PER_CHAPTER,
+        outlineChapters: 0,
+        outlineSections: 0,
+        rewrites: regrades,
+        revisions,
+        restructureCalls,
+        writeModel: models.writeModel,
+        cheapModel: models.cheapModel,
+      }),
+    };
   }
 
   // ── Start / resume / cancel ─────────────────────────────────────────────────────────────────
@@ -432,19 +485,63 @@ export class HandbookRunService {
         `Set a spending limit above the $${usd(Number(run.spentUsd)).toFixed(2)} already spent.`,
       );
     }
-    const cursor = { ...(run.cursor ?? {}) };
+    const cursor: Record<string, unknown> = {
+      ...(run.cursor ?? {}),
+      recheckOnly: false,
+    };
     if (run.status === HandbookRunStatus.HELD) {
       // Rewrite the chapters a gate held, once more; tree-level issues are re-checked as they are.
+      // A chapter the admin has hidden since is exempt: hiding is the free way past it.
+      const hidden = await this.hiddenIds(book.id);
       cursor.rewrite = [
         ...new Set(
           (run.issues ?? [])
-            .filter((i) => i.nodeId && CHAPTER_GATES.has(i.code))
+            .filter(
+              (i) =>
+                i.nodeId && CHAPTER_GATES.has(i.code) && !hidden.has(i.nodeId),
+            )
             .map((i) => i.nodeId!),
         ),
       ];
     }
     await this.toRunning(run, { capUsd: cap, cursor });
     return this.view(await this.requireRun(book.id, runId));
+  }
+
+  /**
+   * A held update, checked again with NO model calls: the quality gates re-run over the chapter
+   * versions already written (an admin may have hidden the problem chapters meanwhile), then the
+   * version publishes or stays held. Runs on the durable queue like any run, so a deploy midway
+   * never strands it; `recheckOnly` makes the worker skip straight to checking.
+   */
+  async recheck(slug: string, runId: string): Promise<RunView> {
+    const book = await this.book(slug);
+    const run = await this.requireRun(book.id, runId);
+    if (run.status === HandbookRunStatus.RUNNING) return this.view(run);
+    if (run.status !== HandbookRunStatus.HELD) {
+      throw new ConflictException(
+        'Only an update held by a quality check can be checked again.', // COPY: needs approval
+      );
+    }
+    await this.toRunning(run, {
+      capUsd:
+        run.capUsd === null || run.capUsd === undefined
+          ? null
+          : Number(run.capUsd),
+      cursor: { ...(run.cursor ?? {}), rewrite: [], recheckOnly: true },
+    });
+    return this.view(await this.requireRun(book.id, runId));
+  }
+
+  private async hiddenIds(handbookId: string): Promise<Set<string>> {
+    return new Set(
+      queryRows<{ id: string }>(
+        await this.dataSource.query(
+          `SELECT "id" FROM "handbook_nodes" WHERE "handbook_id" = $1 AND "hidden"`,
+          [handbookId],
+        ),
+      ).map((r) => r.id),
+    );
   }
 
   async cancel(slug: string, runId: string): Promise<RunView> {
@@ -543,6 +640,11 @@ export class HandbookRunService {
     const ctx = this.context(run);
 
     try {
+      if (ctx.cursor.recheckOnly) {
+        // POST runs/:id/recheck: the gates again over what is written. No model, no money.
+        await this.checkAndPublish(run.id, book);
+        return;
+      }
       if (!ctx.cursor.sorted) {
         await this.setPhase(run.id, HandbookRunPhase.SORTING);
         if (run.kind === HandbookRunKind.FIRST)
@@ -557,46 +659,56 @@ export class HandbookRunService {
         ctx.cursor.outlined = true;
         await ctx.saveCursor();
       }
+      if (run.kind === HandbookRunKind.UPDATE && !ctx.cursor.restructured) {
+        // §7.4: add / split / merge / move / rename / delete, on small inputs, validated in code.
+        await this.setPhase(run.id, HandbookRunPhase.OUTLINING);
+        if ((await this.restructure.run(ctx)) === 'stop') return;
+      }
 
       await this.setPhase(run.id, HandbookRunPhase.WRITING);
       if ((await this.writeAll(ctx, book)) === 'stop') return;
 
-      await this.setPhase(run.id, HandbookRunPhase.CHECKING);
-      // Checking and publishing are free, so only a cancel stops them. (The spending limit stops
-      // new work; once every chapter is written, the run finishes.)
-      if ((await this.status(run.id)) !== HandbookRunStatus.RUNNING) return;
-      const { rows, issues } = await this.versions.check(book.id, book.slug);
-      const same = await this.versions.sameAsPublished(book.id, rows);
-      if (same) {
-        // Nothing readers would see has changed: no new version, nothing spent beyond this point.
-        await this.finish(run.id, HandbookRunStatus.DONE, {
-          resultVersionId: same.id,
-        });
-        return;
-      }
-      const draft = await this.versions.createDraft(book.id, run.id, rows);
-      if (issues.length) {
-        await this.finish(run.id, HandbookRunStatus.HELD, {
-          resultVersionId: draft.id,
-          issues,
-          errorCode: HandbookErrorCode.GATE_FAILED,
-        });
-        return;
-      }
-      await this.setPhase(run.id, HandbookRunPhase.PUBLISHING);
-      const spent = Number(
-        (await this.runs.findOneOrFail({ where: { id: run.id } })).spentUsd,
-      );
-      await this.versions.publish(book.id, draft.id, spent);
-      await this.finish(run.id, HandbookRunStatus.DONE, {
-        resultVersionId: draft.id,
-      });
+      await this.checkAndPublish(run.id, book);
     } catch (error) {
       const code = toErrorCode(error);
       // Ids and a fixed code only.
       this.logger.warn(`handbook run ${run.id} failed: ${code}`);
       await this.finish(run.id, HandbookRunStatus.FAILED, { errorCode: code });
     }
+  }
+
+  /** Checking and publishing: free, so only a cancel stops them. */
+  private async checkAndPublish(runId: string, book: Handbook): Promise<void> {
+    await this.setPhase(runId, HandbookRunPhase.CHECKING);
+    // Checking and publishing are free, so only a cancel stops them. (The spending limit stops
+    // new work; once every chapter is written, the run finishes.)
+    if ((await this.status(runId)) !== HandbookRunStatus.RUNNING) return;
+    const { rows, issues } = await this.versions.check(book.id, book.slug);
+    const same = await this.versions.sameAsPublished(book.id, rows);
+    if (same) {
+      // Nothing readers would see has changed: no new version, nothing spent beyond this point.
+      await this.finish(runId, HandbookRunStatus.DONE, {
+        resultVersionId: same.id,
+      });
+      return;
+    }
+    const draft = await this.versions.createDraft(book.id, runId, rows);
+    if (issues.length) {
+      await this.finish(runId, HandbookRunStatus.HELD, {
+        resultVersionId: draft.id,
+        issues,
+        errorCode: HandbookErrorCode.GATE_FAILED,
+      });
+      return;
+    }
+    await this.setPhase(runId, HandbookRunPhase.PUBLISHING);
+    const spent = Number(
+      (await this.runs.findOneOrFail({ where: { id: runId } })).spentUsd,
+    );
+    await this.versions.publish(book.id, draft.id, spent);
+    await this.finish(runId, HandbookRunStatus.DONE, {
+      resultVersionId: draft.id,
+    });
   }
 
   /**
@@ -621,12 +733,35 @@ export class HandbookRunService {
       (ctx.cursor.rewrite as string[] | undefined) ?? [],
     );
 
-    const todo = order.filter((c) => {
-      if (!c.noteIds.length) return false; // nothing to ground it on: the gate holds it instead
-      if (rewrite.has(c.id)) return true;
+    const revs = await this.tree.revisionsSinceWrite(order.map((c) => c.id));
+
+    // §7.3: per chapter, skip (unchanged hash, free), revise (only the changed key points) or
+    // write in full (new, gate retry, removed document, brief/voice change, big change, compaction).
+    const todo: { node: TreeNode; work: ChapterWork }[] = [];
+    const retitles: TreeNode[] = [];
+    for (const c of order) {
+      if (!c.noteIds.length) continue; // nothing to ground it on: the gate holds it instead
       const prev = latest.get(c.id);
-      return !prev || prev.inputHash !== inputHash(c.noteIds, c.brief, voice);
-    });
+      const work = planChapterWork({
+        noteIds: c.noteIds,
+        brief: c.brief,
+        voice,
+        previous: prev
+          ? { noteIds: prev.noteIds, inputHash: prev.inputHash }
+          : null,
+        revisionsSinceWrite: revs.get(c.id) ?? 0,
+        exists: (id) => noteById.has(id),
+        forceRewrite: rewrite.has(c.id) && !c.hidden,
+      });
+      if (work.mode !== 'skip') todo.push({ node: c, work });
+      else if (prev && prev.title !== c.title) retitles.push(c);
+    }
+    // A renamed chapter with unchanged content: same text, new title, graded small. Free.
+    for (const c of retitles) {
+      if ((await this.status(ctx.runId)) !== HandbookRunStatus.RUNNING)
+        return 'stop';
+      await this.writer.retitle(c, latest.get(c.id)!, ctx.runId);
+    }
 
     const [{ c: doneBefore }] = queryRows<{ c: number }>(
       await this.dataSource.query(
@@ -687,7 +822,7 @@ export class HandbookRunService {
           return;
         }
         if (next >= todo.length || stopped || failure) return;
-        const node = todo[next++];
+        const { node, work } = todo[next++];
         inFlight += 1;
         try {
           await this.writer.write(ctx, {
@@ -700,6 +835,9 @@ export class HandbookRunService {
             paths,
             relatedIds: related(node.id, node.prerequisiteIds),
             previous: latest.get(node.id) ?? null,
+            ...(work.mode === 'revise'
+              ? { revise: { added: work.added, removed: work.removed } }
+              : {}),
           });
           written += 1;
           progress.done += 1;
@@ -858,4 +996,34 @@ function countChapters(
     (a, k) => a + (k.type === 'chapter' ? 1 : countChapters(tree, k.id)),
     0,
   );
+}
+
+/** One plain reason line for a chapter in the update preview. `// COPY: needs approval` */
+export function workReason(
+  work: ChapterWork,
+  added: number,
+  dropped: number,
+  takesIn: string[],
+): string {
+  const parts: string[] = [];
+  if (takesIn.length) {
+    parts.push(`takes in ${takesIn.map((t) => `“${t}”`).join(', ')}`);
+  }
+  const base = changeReason(
+    added,
+    dropped,
+    work.mode === 'write' && work.reason === 'brief_or_voice',
+  );
+  if (added || dropped || !takesIn.length) parts.unshift(base);
+  let line = parts.join('; ');
+  if (work.mode === 'write') {
+    if (work.reason === 'new') return 'Not written yet';
+    if (work.reason === 'removed_document')
+      line = `${line}; written again without the removed document's key points`;
+    else if (work.reason === 'compaction')
+      line = `${line}; a full rewrite after several revisions`;
+    else if (work.reason === 'large_change')
+      line = `${line}; written again in full`;
+  }
+  return line[0].toUpperCase() + line.slice(1);
 }

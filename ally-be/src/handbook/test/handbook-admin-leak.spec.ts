@@ -176,7 +176,13 @@ describe('Overview state (CONTRACT order)', () => {
   };
   it.each([
     [{ documents: 0 }, 'empty'],
-    [{ reading: 1, runStatus: HandbookRunStatus.RUNNING }, 'reading'],
+    [{ reading: 1 }, 'reading'],
+    // A run in flight or waiting for the admin outranks a document being read.
+    [{ reading: 1, runStatus: HandbookRunStatus.RUNNING }, 'running'],
+    [{ reading: 1, runStatus: HandbookRunStatus.PAUSED_CAP }, 'paused_cap'],
+    [{ reading: 1, runStatus: HandbookRunStatus.FAILED }, 'failed'],
+    [{ reading: 1, runStatus: HandbookRunStatus.HELD }, 'held'],
+    [{ reading: 1, runStatus: HandbookRunStatus.DONE }, 'reading'],
     [{ runStatus: HandbookRunStatus.RUNNING }, 'running'],
     [{ runStatus: HandbookRunStatus.PAUSED_CAP }, 'paused_cap'],
     [{ runStatus: HandbookRunStatus.FAILED }, 'failed'],

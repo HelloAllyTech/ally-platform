@@ -37,6 +37,7 @@ import { HandbookSourceService } from './service/handbook-source.service';
 import { HandbookBookService } from './service/handbook-book.service';
 import { HandbookModelService } from './service/handbook-model.service';
 import { HandbookOutlineService } from './service/handbook-outline.service';
+import { HandbookRestructureService } from './service/handbook-restructure.service';
 import { HandbookRunService } from './service/handbook-run.service';
 import { HandbookTreeService } from './service/handbook-tree.service';
 import { HandbookVersionService } from './service/handbook-version.service';
@@ -99,6 +100,7 @@ import { HandbookWriterService } from './service/handbook-writer.service';
     HandbookTreeService,
     HandbookModelService,
     HandbookOutlineService,
+    HandbookRestructureService,
     HandbookWriterService,
     HandbookVersionService,
     HandbookRunService,

@@ -12,7 +12,7 @@ import { normaliseMemories } from "./memoryUtils";
 import { getAvailableVariableName } from "../../utils/availableVariables";
 import { ladderOrder } from "../knowledge-source/memoryLocks";
 
-interface PromptLike {
+export interface PromptLike {
   promptCode: string;
   availableVariables?: Parameters<typeof getAvailableVariableName>[0][];
 }
@@ -56,7 +56,8 @@ export const promptUsesMemories = (
 export const useMapMemories = (
   formMethods: UseFormReturn<any>,
 ): {
-  runMapping: (options?: { replace?: boolean }) => Promise<void>;
+  /** True when memories were mapped to states; false when skipped or the agent could not map. */
+  runMapping: (options?: { replace?: boolean }) => Promise<boolean>;
   isMapping: boolean;
 } => {
   const [mapMemories] = useMapScenarioMemoriesMutation();
@@ -72,7 +73,7 @@ export const useMapMemories = (
         return Array.isArray(current) && current.length > 0;
       };
       const mayWrite = () => replace || !hasMemories();
-      if ((!replace && hasMemories()) || inFlightRef.current) return;
+      if ((!replace && hasMemories()) || inFlightRef.current) return false;
 
       // Unnamed state cards are dropped on save (and any lock on them cleared),
       // so they are not offered as targets. Sent in ladder order: the server
@@ -91,7 +92,7 @@ export const useMapMemories = (
         getValues(FORM_FIELD_IDS.KNOWLEDGE_SOURCE),
         ladderIds,
       );
-      if (knowledgeSources.length === 0) return;
+      if (knowledgeSources.length === 0) return false;
       const asText = (value: unknown) =>
         typeof value === "string" && value.trim() ? value : undefined;
 
@@ -121,8 +122,12 @@ export const useMapMemories = (
         }
         // The server copies the sources as they are when its agent fails; the
         // memories are usable, but the author should know none were assigned.
-        if (response?.mapped === false) toast.warning(en.memories.mapFailed);
-        else toast.success(en.memories.mapped);
+        if (response?.mapped === false) {
+          toast.warning(en.memories.mapFailed);
+          return false;
+        }
+        toast.success(en.memories.mapped);
+        return true;
       } catch {
         // A failed re-map keeps what the author had; a failed first switch
         // starts them from their Knowledge Sources.
@@ -130,6 +135,7 @@ export const useMapMemories = (
           setValue(FORM_FIELD_IDS.MEMORIES, knowledgeSources, { shouldDirty: true });
         }
         toast.warning(replace ? en.memories.remapFailed : en.memories.mapFailed);
+        return false;
       } finally {
         inFlightRef.current = false;
         setMemoriesMapping(formKey, false);

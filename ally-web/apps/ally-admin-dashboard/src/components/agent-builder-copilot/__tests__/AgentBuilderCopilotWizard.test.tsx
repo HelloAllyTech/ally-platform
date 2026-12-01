@@ -11,6 +11,7 @@ import { en } from "@constants";
 const mocks = vi.hoisted(() => ({
   formValues: {} as Record<string, unknown>,
   setValue: vi.fn(),
+  runMapping: vi.fn(),
   start: vi.fn(),
   generation: { phase: "idle", tasks: [] as unknown[], checks: [] as string[] },
   fetchDesign: vi.fn(),
@@ -81,6 +82,13 @@ vi.mock("@api", () => ({
   useSaveRoleplayInterviewCharacterMutation: () => [mocks.saveCharacter],
   useRevisePlanMutation: () => [mocks.revisePlan],
   useEnhanceFieldMutation: () => [mocks.enhance],
+  useGetPromptsByTypeQuery: () => ({ data: [] }),
+}));
+
+vi.mock("../../memories/useMemoriesAutoMap", () => ({
+  promptUsesMemories: (_prompts: unknown, code?: string) =>
+    code === "ally_ai_learn_system_main_agent_prompt_stage_director",
+  useMapMemories: () => ({ runMapping: mocks.runMapping, isMapping: false }),
 }));
 
 vi.mock("../useAgentBuilderGeneration", () => ({
@@ -700,5 +708,52 @@ describe("AgentBuilderCopilotWizard interview", () => {
     });
     expect(character).not.toHaveProperty("prompt");
     expect(await screen.findByText(en.roleplayInterview.addedToLibrary("Arjun"))).toBeTruthy();
+  });
+});
+
+describe("AgentBuilderCopilotWizard Stage Director memories", () => {
+  const SD = "ally_ai_learn_system_main_agent_prompt_stage_director";
+  const onStageDirector = () => {
+    mocks.formValues = {
+      ...mocks.formValues,
+      selectedMainPromptCode: SD,
+      knowledgeSources: [{ id: "k1", title: "My father", content: "He left." }],
+    };
+    mocks.generation = { phase: "done", tasks: [{}], checks: [] };
+  };
+  const promptSet = () =>
+    mocks.setValue.mock.calls.find(([field]) => field === "selectedMainPromptCode");
+
+  it("maps memories once a roleplay on Stage Director is generated", async () => {
+    onStageDirector();
+    mocks.runMapping.mockResolvedValue(true);
+    await act(async () => {
+      render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
+    });
+    expect(mocks.runMapping).toHaveBeenCalledWith({ replace: true });
+    expect(promptSet()).toBeUndefined();
+  });
+
+  it("moves the roleplay to Main Agent Prompt #3 when memories cannot be mapped", async () => {
+    onStageDirector();
+    mocks.runMapping.mockResolvedValue(false);
+    await act(async () => {
+      render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
+    });
+    expect(promptSet()?.[1]).toBe("ally_ai_learn_system_main_agent_prompt_working_memory_split");
+    expect(mocks.setValue.mock.calls.find(([field]) => field === "memories")?.[1]).toEqual([]);
+  });
+
+  it("does nothing for a roleplay on another prompt", async () => {
+    mocks.formValues = {
+      ...mocks.formValues,
+      selectedMainPromptCode: "ally_ai_learn_system_main_agent_prompt_full",
+      knowledgeSources: [{ id: "k1", title: "x" }],
+    };
+    mocks.generation = { phase: "done", tasks: [{}], checks: [] };
+    await act(async () => {
+      render(<AgentBuilderCopilotWizard defaultFlow="steps" formMethods={form()} />);
+    });
+    expect(mocks.runMapping).not.toHaveBeenCalled();
   });
 });

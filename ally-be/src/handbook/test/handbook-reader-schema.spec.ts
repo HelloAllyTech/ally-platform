@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { getMetadataArgsStorage } from 'typeorm';
 import { QueryRunner } from 'typeorm';
-import { CreateHandbookReaderSync1991130000000 } from 'src/database/migrations/1991130000000-CreateHandbookReaderSync';
+import { CreateHandbookReaderSync1991132000000 } from 'src/database/migrations/1991132000000-CreateHandbookReaderSync';
 import { HandbookReaderBookmark } from '../entity/handbook-reader-bookmark.entity';
 import { HandbookReaderNote } from '../entity/handbook-reader-note.entity';
 import { HandbookReaderProgress } from '../entity/handbook-reader-progress.entity';
@@ -22,7 +22,7 @@ describe('handbook reader-sync schema', () => {
   } as unknown as QueryRunner;
 
   beforeAll(async () => {
-    await new CreateHandbookReaderSync1991130000000().up(runner);
+    await new CreateHandbookReaderSync1991132000000().up(runner);
   });
 
   const TABLES = [
@@ -81,7 +81,7 @@ describe('handbook reader-sync schema', () => {
 
   it('down() drops all four tables', async () => {
     const down: string[] = [];
-    await new CreateHandbookReaderSync1991130000000().down({
+    await new CreateHandbookReaderSync1991132000000().down({
       query: async (sql: string) => {
         down.push(sql);
       },
@@ -134,7 +134,7 @@ describe('handbook reader-sync schema', () => {
         .map(rel)
         .sort();
       expect(mentions).toEqual([
-        'database/migrations/1991130000000-CreateHandbookReaderSync.ts',
+        'database/migrations/1991132000000-CreateHandbookReaderSync.ts',
         'handbook/entity/handbook-reader-bookmark.entity.ts',
         'handbook/entity/handbook-reader-note.entity.ts',
         'handbook/entity/handbook-reader-progress.entity.ts',

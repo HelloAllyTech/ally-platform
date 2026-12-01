@@ -14,8 +14,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Additive and idempotent.
  */
-export class CreateHandbookReaderSync1991130000000 implements MigrationInterface {
-  name = 'CreateHandbookReaderSync1991130000000';
+export class CreateHandbookReaderSync1991132000000 implements MigrationInterface {
+  name = 'CreateHandbookReaderSync1991132000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

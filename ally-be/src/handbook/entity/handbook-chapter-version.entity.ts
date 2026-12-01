@@ -5,7 +5,7 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm';
-import { HandbookChangeGrade } from '../enum/handbook.enum';
+import { HandbookChangeGrade, HandbookWriteKind } from '../enum/handbook.enum';
 
 /**
  * One written state of a chapter. `revision` only ever goes up per node (a restore creates a NEW
@@ -68,6 +68,19 @@ export class HandbookChapterVersion {
     default: HandbookChangeGrade.NEW,
   })
   changeGrade!: HandbookChangeGrade;
+
+  /**
+   * How this version came to be: `write` (in full from all its key points), `revise` (the previous
+   * text plus only the added/removed key points), `retitle` (previous text, new title, no model) or
+   * `restore`. Revisions since the last `write` trigger a compaction (a clean full rewrite).
+   */
+  @Column({
+    name: 'write_kind',
+    type: 'varchar',
+    length: 8,
+    default: HandbookWriteKind.WRITE,
+  })
+  writeKind!: HandbookWriteKind;
 
   @Column({ name: 'what_changed', type: 'text', nullable: true })
   whatChanged?: string | null;

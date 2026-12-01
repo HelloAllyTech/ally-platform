@@ -74,33 +74,15 @@ describe('RoleplayInterviewCharacterService', () => {
     );
   });
 
-  it('updates the same library character after a change, never a duplicate', async () => {
+  it('never changes the library character again once saved: edits stay in the roleplay', async () => {
     const { service, characterService } = make();
     const result = await service.saveCharacter(
       session({ savedCharacter: { id: 'c-1', name: 'Arjun' } }),
       { ...form, name: 'Ananya', gender: 'female' },
     );
-    expect(result).toEqual({ id: 'c-1', name: 'Ananya' });
-    expect(characterService.updateScenarioCharacter).toHaveBeenCalledWith(
-      'c-1',
-      expect.objectContaining({
-        gender: 'female',
-        genderIdentity: 'Female/Woman',
-      }),
-    );
+    expect(result).toEqual({ id: 'c-1', name: 'Arjun' });
+    expect(characterService.updateScenarioCharacter).not.toHaveBeenCalled();
     expect(characterService.createScenarioCharacter).not.toHaveBeenCalled();
-  });
-
-  it('adds it again when the earlier one is gone', async () => {
-    const { service, characterService } = make();
-    characterService.updateScenarioCharacter.mockRejectedValue(
-      new Error('not found'),
-    );
-    await service.saveCharacter(
-      session({ savedCharacter: { id: 'gone', name: 'Arjun' } }),
-      form,
-    );
-    expect(characterService.createScenarioCharacter).toHaveBeenCalled();
   });
 
   it('never copies a library character', async () => {
