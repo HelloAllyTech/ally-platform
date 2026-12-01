@@ -666,6 +666,38 @@ describe("AgentBuilderCopilotWizard interview", () => {
     expect(onGenerationStart).toHaveBeenCalled();
   });
 
+  it("builds what the plan approved: its title, trigger warnings, opening line, persona and moments", async () => {
+    mocks.generation_ = {
+      actorDescription: "APPROVED PLAN. Meera, 41.",
+      competencyId: "c1",
+      competencyIds: ["c1"],
+      competencyName: "Empathy",
+      mode: "practice",
+      agentTestCases: "",
+      states: [],
+      triggerWarningIds: ["tw-1"],
+      title: "Meera's school mornings",
+      openingLine: "I don't know why I called.",
+      persona: { name: "Meera", age: 41, gender: "female" },
+      moments: ["Mentions skipping meals"],
+      temptations: ["Asks you to tell her what to do"],
+    };
+    render(<AgentBuilderCopilotWizard formMethods={form()} />);
+    await act(async () => {
+      fireEvent.click(screen.getByText("approve plan"));
+    });
+    expect(mocks.setValue).toHaveBeenCalledWith("triggerWarningIds", ["tw-1"], expect.anything());
+    expect(mocks.start.mock.calls[0][0]).toMatchObject({
+      title: "Meera's school mornings",
+      approvedPlan: {
+        openingLine: "I don't know why I called.",
+        persona: { name: "Meera", age: 41, gender: "female" },
+        moments: ["Mentions skipping meals"],
+        temptations: ["Asks you to tell her what to do"],
+      },
+    });
+  });
+
   it("adds the new character to the Character Library once the roleplay is generated", async () => {
     mocks.generation_ = {
       actorDescription: "Arjun, 22, low after a breakup.",

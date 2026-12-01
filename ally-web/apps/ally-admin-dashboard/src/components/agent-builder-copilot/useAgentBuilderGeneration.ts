@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UseFormReturn } from "react-hook-form";
 
 import {
+  AgentBuilderApprovedPlan,
   AgentBuilderEstablishedContext,
   AgentBuilderField,
   AgentBuilderSpokenLanguage,
@@ -121,6 +122,13 @@ export interface GenerationInputs {
    * again, so the roleplay keeps the states the trainer approved.
    */
   statesOnForm?: boolean;
+  /**
+   * The approved plan's title (roleplay agent): set on the form and not generated, so the
+   * roleplay carries the title the trainer approved.
+   */
+  title?: string;
+  /** The approved plan's fixed parts, applied by the server to the fields they belong to. */
+  approvedPlan?: AgentBuilderApprovedPlan;
 }
 
 /** The challenge description's other language tabs, translated once the batch is in. */
@@ -333,7 +341,11 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           : fieldPlan
       )
         .filter(t => !(inputs.libraryCharacter && CHARACTER_FIELDS.has(t.field)))
-        .filter(t => !(inputs.statesOnForm && t.field === STATES_FIELD.field));
+        .filter(t => !(inputs.statesOnForm && t.field === STATES_FIELD.field))
+        .filter(t => !(inputs.title?.trim() && t.field === "title"));
+      if (inputs.title?.trim()) {
+        applyAgentBuilderField("title", inputs.title, formMethods, { validate: false });
+      }
       const withCover = inputs.generateCover !== false;
       setTasks([
         ...plan.map(t => ({
@@ -377,6 +389,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           agentTestCases: inputs.agentTestCases,
           ...(task.languageId ? { languageId: task.languageId } : {}),
           ...(task.establishedContext ? { establishedContext: task.establishedContext } : {}),
+          ...(inputs.approvedPlan ? { approvedPlan: inputs.approvedPlan } : {}),
           ...(task.field === "knowledge_sources"
             ? { numKnowledgeSources: DEFAULT_KNOWLEDGE_SOURCES }
             : {}),

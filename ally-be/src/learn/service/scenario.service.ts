@@ -52,6 +52,10 @@ import {
   stateDesignForMode,
   STATE_AWARE_MAIN_PROMPTS,
 } from '../util/roleplay-design.util';
+import {
+  approvedOpeningLine,
+  withPlanMoments,
+} from '../util/approved-plan.util';
 import { acquireGlobalScenarioTenantLock } from '../util/global-scenario-tenant-lock.util';
 
 import { LlmModelService } from 'src/llm/service/llm-model.service';
@@ -4200,6 +4204,21 @@ export class ScenarioService {
       variables.languageCode = language.code;
     }
 
+    // An approved plan's opening line is the roleplay's opening, in every language. The live
+    // roleplay picks one opening dialogue at random, so the approved line is the only one, and
+    // nothing is generated for it: the line is translated into the language being written.
+    const approvedOpening = dto.approvedPlan?.openingLine?.trim();
+    if (field === AgentBuilderField.OPENING_STATEMENTS && approvedOpening) {
+      const language = this.resolveAgentBuilderLanguage(
+        catalog,
+        dto.languageId,
+      );
+      const line = await this.openaiTranslationsService
+        .translateText(approvedOpening, language.code)
+        .catch(() => approvedOpening);
+      return { field, value: approvedOpeningLine(line || approvedOpening) };
+    }
+
     // The prompt-file basename equals the enum value; toPromptCode maps it to
     // src/prompts/agent_builder/<field>.txt (editable in Prompt Management).
     const promptCode = toPromptCode('agent_builder', field);
@@ -4245,7 +4264,11 @@ export class ScenarioService {
     if (field === AgentBuilderField.LANGUAGE_VOICES) {
       return { field, value: this.parseLanguageVoices(raw, catalog) };
     }
-    const value = this.parseAgentBuilderField(field, raw);
+    const value = await this.keepApprovedPlan(
+      field,
+      this.parseAgentBuilderField(field, raw),
+      dto,
+    );
     // A mode picked in the wizard lays the states out the way the Course Design Manual asks: a
     // rupture state below 0, then bands sized for the mode (the same rules Course Copilot uses).
     if (field === AgentBuilderField.STATES && dto.roleplayMode) {
@@ -4256,6 +4279,39 @@ export class ScenarioService {
       if (laidOut.length) return { field, value: laidOut };
     }
     return { field, value };
+  }
+
+  /**
+   * An approved plan's fixed parts, applied in code rather than left to the field prompt: the
+   * persona keeps the plan's name, age and gender; the opening dialogues start with the approved
+   * opening line in the language being written; the role instruction always lists the plan's
+   * moments and temptations (the live roleplay reads the role instruction, never the brief).
+   */
+  private async keepApprovedPlan(
+    field: AgentBuilderField,
+    value: unknown,
+    dto: GenerateAgentBuilderFieldDto,
+  ): Promise<unknown> {
+    const plan = dto.approvedPlan;
+    if (!plan) return value;
+    if (field === AgentBuilderField.PERSONA && plan.persona) {
+      const fixed = Object.fromEntries(
+        Object.entries(plan.persona).filter(
+          ([, v]) => v !== undefined && v !== null && v !== '',
+        ),
+      );
+      return {
+        ...(value && typeof value === 'object' ? value : {}),
+        ...fixed,
+      };
+    }
+    if (
+      field === AgentBuilderField.ROLE_INSTRUCTION &&
+      typeof value === 'string'
+    ) {
+      return withPlanMoments(value, plan.moments, plan.temptations);
+    }
+    return value;
   }
 
   /**

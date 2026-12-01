@@ -7586,6 +7586,59 @@ describe('ScenarioService', () => {
       expect(result.value).toEqual(['मुझे नहीं पता.']);
     });
 
+    it('keeps an approved plan: persona, opening line and moments are applied in code', async () => {
+      const approvedPlan = {
+        openingLine: "I don't know why I called.",
+        persona: { name: 'Meera', age: 41, gender: 'female' },
+        moments: ['Mentions skipping meals'],
+        temptations: ['Asks you to tell her what to do'],
+      };
+      openaiTranslationsService.translateText.mockResolvedValueOnce(
+        'पता नहीं मैंने क्यों फ़ोन किया।',
+      );
+      const opening = await service.generateAgentBuilderField({
+        field: AgentBuilderField.OPENING_STATEMENTS,
+        actorDescription: brief,
+        languageId: '4',
+        approvedPlan,
+      });
+      expect(openaiTranslationsService.translateText).toHaveBeenLastCalledWith(
+        "I don't know why I called.",
+        'hi',
+      );
+      // The live roleplay picks an opening at random: the approved line is the only one, and
+      // nothing is generated for it.
+      expect(opening.value).toBe('पता नहीं मैंने क्यों फ़ोन किया।');
+      expect(autofillService.generateContentFromPrompt).not.toHaveBeenCalled();
+
+      autofillService.generateContentFromPrompt.mockResolvedValueOnce(
+        '{"name":"Priya","age":29,"gender":"male","profession":"Teacher"}',
+      );
+      const persona = await service.generateAgentBuilderField({
+        field: AgentBuilderField.PERSONA,
+        actorDescription: brief,
+        approvedPlan,
+      });
+      expect(persona.value).toMatchObject({
+        name: 'Meera',
+        age: 41,
+        gender: 'female',
+        profession: 'Teacher',
+      });
+
+      autofillService.generateContentFromPrompt.mockResolvedValueOnce(
+        'You are Meera.',
+      );
+      const role = await service.generateAgentBuilderField({
+        field: AgentBuilderField.ROLE_INSTRUCTION,
+        actorDescription: brief,
+        approvedPlan,
+      });
+      expect(role.value).toContain('You are Meera.');
+      expect(role.value).toContain('- Mentions skipping meals');
+      expect(role.value).toContain('- Asks you to tell her what to do');
+    });
+
     it('falls back to English when the languageId is unknown or absent', async () => {
       autofillService.generateContentFromPrompt.mockResolvedValue(
         '{"fillers":["um"]}',

@@ -34,6 +34,8 @@ export const ROLEPLAY_INTERVIEW_QUESTION_LIMITS = {
 export const ROLEPLAY_INTERVIEW_PLAN_LIMITS = {
   minMoments: 2,
   maxMoments: 5,
+  minTemptations: 1,
+  maxTemptations: 3,
   minStates: 3,
   maxStates: 5,
   maxBehaviours: 12,

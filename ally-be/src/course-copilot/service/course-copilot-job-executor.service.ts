@@ -506,6 +506,7 @@ export class CourseCopilotJobExecutorService {
           triggerWarningIds,
           coverImageUrl: imageryOn ? (track?.coverImageUrl ?? null) : null,
           titleHint: actor.title ?? item.title,
+          moments: actor.structured.opportunities,
           characterId: newCharacter ? undefined : casting.characterId,
           saveCharacter: newCharacter || spec.saveCharacter === true,
           category: COURSE_COPILOT_SCENARIO_CATEGORY,

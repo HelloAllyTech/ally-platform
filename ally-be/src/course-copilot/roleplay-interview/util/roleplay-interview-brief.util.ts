@@ -8,7 +8,9 @@ import {
 } from 'src/learn/util/roleplay-design.util';
 import {
   ROLEPLAY_INTERVIEW_DIFFICULTIES,
+  ROLEPLAY_INTERVIEW_GENDERS,
   RoleplayInterviewBrief,
+  RoleplayInterviewGender,
   RoleplayInterviewGeneration,
   RoleplayInterviewPlan,
   RoleplayInterviewQuestion,
@@ -329,6 +331,7 @@ export function validatePlan(
     hides: need(sheet.hides, 'characterSheet.hides'),
     opensUpWhen: need(sheet.opensUpWhen, 'characterSheet.opensUpWhen'),
     speaks: need(sheet.speaks, 'characterSheet.speaks'),
+    ...newCharacterIdentity(sheet, brief, errors),
   };
   const moments = textList(input?.moments, limits.maxMoments + 1, long);
   if (
@@ -337,6 +340,21 @@ export function validatePlan(
   ) {
     errors.push(
       `moments needs ${limits.minMoments}-${limits.maxMoments} entries`,
+    );
+  }
+  const temptations = textList(
+    input?.temptations,
+    limits.maxTemptations + 1,
+    long,
+  );
+  if (
+    temptations.length < limits.minTemptations ||
+    temptations.length > limits.maxTemptations
+  ) {
+    errors.push(
+      `temptations needs ${limits.minTemptations}-${limits.maxTemptations} entries: moments where ` +
+        'the character pulls the learner towards one of the unhelpful behaviours (advice, ' +
+        'reassurance, judging), so the learner practises resisting it',
     );
   }
   const states = (Array.isArray(input?.states) ? input.states : [])
@@ -394,6 +412,7 @@ export function validatePlan(
       title,
       characterSheet,
       moments,
+      temptations,
       states,
       passCriteria: { helpful, unhelpful, minScore: Math.round(minScore) },
       openingLine,
@@ -423,10 +442,23 @@ export function composeGeneration(
     `What they hide: ${sheet.hides}`,
     `Opens up when: ${sheet.opensUpWhen}`,
     `How they speak: ${sheet.speaks}`,
+  );
+  if (!brief.client?.characterId && (sheet.age || sheet.gender)) {
+    lines.push(
+      `Age and gender: ${[sheet.age, sheet.gender].filter(Boolean).join(', ')}`,
+    );
+  }
+  lines.push(
     'Moments the character must create:',
     ...plan.moments.map((moment) => `- ${moment}`),
-    `Opening line: "${plan.openingLine}"`,
   );
+  if (plan.temptations?.length) {
+    lines.push(
+      'Temptations (moments that pull the learner towards an unhelpful behaviour):',
+      ...plan.temptations.map((moment) => `- ${moment}`),
+    );
+  }
+  lines.push(`Opening line: "${plan.openingLine}"`);
   if (brief.notes?.length) {
     lines.push('Trainer notes:', ...brief.notes.map((note) => `- ${note}`));
   }
@@ -438,8 +470,15 @@ export function composeGeneration(
     ...plan.passCriteria.unhelpful.map((b) => `- ${b}`),
   ].join('\n');
   const competencyIds = brief.competencyIds ?? [];
+  const persona = brief.client?.characterId
+    ? undefined
+    : {
+        name: sheet.name,
+        ...(sheet.age ? { age: sheet.age } : {}),
+        ...(sheet.gender ? { gender: sheet.gender } : {}),
+      };
   return {
-    actorDescription: lines.join('\n'),
+    actorDescription: [APPROVED_PLAN_HEADER, ...lines].join('\n'),
     competencyId: competencyIds[0],
     competencyIds,
     competencyName: brief.competencyNames?.[0] ?? '',
@@ -456,7 +495,49 @@ export function composeGeneration(
       ? { triggerWarningIds: brief.triggerWarningIds }
       : {}),
     states: plan.states,
+    title: plan.title,
+    openingLine: plan.openingLine,
+    ...(persona ? { persona } : {}),
+    moments: plan.moments,
+    ...(plan.temptations?.length ? { temptations: plan.temptations } : {}),
   };
+}
+
+/**
+ * Heads the brief every field prompt reads (the actor description), so each one knows this is
+ * the plan the trainer approved and not a loose description to improve on.
+ */
+export const APPROVED_PLAN_HEADER =
+  'APPROVED PLAN. The trainer approved this plan: follow it exactly. Keep the character, ' +
+  'their name, age and gender, every moment and temptation, and the opening line as written; ' +
+  'do not add, drop or soften any of them.';
+
+/**
+ * A new character's age and gender, read from the plan: required, so the persona is not left to
+ * guess them. A library character brings its own, so nothing is asked of it.
+ */
+function newCharacterIdentity(
+  sheet: Record<string, any>,
+  brief: RoleplayInterviewBrief,
+  errors: string[],
+): { age?: number; gender?: RoleplayInterviewGender } {
+  if (brief.client?.characterId) return {};
+  const age = Number(sheet?.age);
+  const gender = String(sheet?.gender ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^nonbinary$/, 'non-binary');
+  const out: { age?: number; gender?: RoleplayInterviewGender } = {};
+  if (Number.isInteger(age) && age >= 5 && age <= 110) out.age = age;
+  else errors.push('characterSheet.age is required: a whole number of years');
+  if ((ROLEPLAY_INTERVIEW_GENDERS as readonly string[]).includes(gender)) {
+    out.gender = gender as RoleplayInterviewGender;
+  } else {
+    errors.push(
+      `characterSheet.gender is required: one of ${ROLEPLAY_INTERVIEW_GENDERS.join(', ')}`,
+    );
+  }
+  return out;
 }
 
 // ── Question cards (Course Copilot's normalisation) ─────────────────────────
