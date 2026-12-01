@@ -45,10 +45,10 @@ import {
 /** What every public route answers while the book is not live, has no published version, or is unknown. */
 export const HANDBOOK_UNAVAILABLE_MESSAGE = 'Handbook is not available'; // COPY: needs approval
 
-export const START_PATH_MAX = 10;
-export const WHATS_NEW_MAX = 5;
-export const SEARCH_LIMIT_DEFAULT = 20;
-export const SEARCH_LIMIT_MAX = 50;
+const START_PATH_MAX = 10;
+const WHATS_NEW_MAX = 5;
+const SEARCH_LIMIT_DEFAULT = 20;
+const SEARCH_LIMIT_MAX = 50;
 const RELATED_MAX = 20;
 const DAY_MS = 86_400_000;
 
