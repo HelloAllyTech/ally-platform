@@ -4,10 +4,23 @@ import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { AwsModule } from 'src/aws/aws.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { HandbookAdminController } from './controller/handbook-admin.controller';
+import { HandbookFlagsAdminController } from './controller/handbook-flags-admin.controller';
+import { HandbookPublicController } from './controller/handbook-public.controller';
 import { HandbookJob } from './entity/handbook-job.entity';
+import { HandbookChapterVersion } from './entity/handbook-chapter-version.entity';
+import { HandbookFeedback } from './entity/handbook-feedback.entity';
+import { HandbookNodeNote } from './entity/handbook-node-note.entity';
+import { HandbookNode } from './entity/handbook-node.entity';
+import { HandbookRun } from './entity/handbook-run.entity';
+import { HandbookSlugRedirect } from './entity/handbook-slug-redirect.entity';
+import { HandbookVersionNode } from './entity/handbook-version-node.entity';
+import { HandbookVersion } from './entity/handbook-version.entity';
 import { HandbookNote } from './entity/handbook-note.entity';
 import { HandbookSource } from './entity/handbook-source.entity';
 import { Handbook } from './entity/handbook.entity';
+import { HandbookFlagsService } from './service/handbook-flags.service';
+import { HandbookPublicStoreService } from './service/handbook-public-store.service';
+import { HandbookPublicService } from './service/handbook-public.service';
 import { HandbookDistilService } from './service/handbook-distil.service';
 import { HandbookEmbeddingService } from './service/handbook-embedding.service';
 import { HandbookIngestService } from './service/handbook-ingest.service';
@@ -29,6 +42,14 @@ import { HandbookSourceService } from './service/handbook-source.service';
       HandbookSource,
       HandbookNote,
       HandbookJob,
+      HandbookNode,
+      HandbookNodeNote,
+      HandbookChapterVersion,
+      HandbookVersion,
+      HandbookVersionNode,
+      HandbookRun,
+      HandbookSlugRedirect,
+      HandbookFeedback,
     ]),
     // LlmCompletionService, the provider-agnostic call that records token counts only.
     LlmAgentModule,
@@ -36,13 +57,20 @@ import { HandbookSourceService } from './service/handbook-source.service';
     // S3Service.
     AwsModule,
   ],
-  controllers: [HandbookAdminController],
+  controllers: [
+    HandbookAdminController,
+    HandbookFlagsAdminController,
+    HandbookPublicController,
+  ],
   providers: [
     HandbookEmbeddingService,
     HandbookDistilService,
     HandbookIngestService,
     HandbookQueueService,
     HandbookSourceService,
+    HandbookPublicStoreService,
+    HandbookPublicService,
+    HandbookFlagsService,
   ],
   exports: [TypeOrmModule],
 })
