@@ -16587,7 +16587,8 @@ export const en = {
       help: "Search by name, job or situation, and pick who plays the client.",
       search: "Search characters",
       loading: "Loading characters…",
-      failed: "The Character Library could not load. Try again, or pick another option on the card.",
+      failed:
+        "The Character Library could not load. Try again, or pick another option on the card.",
       empty: "No characters match. Try another word, or close this and create a new character.",
       use: "Use this character",
       close: "Close",
@@ -16600,7 +16601,8 @@ export const en = {
       help: "Every competency you can use, by cluster. Open one to see its behaviours.",
       search: "Search competencies",
       loading: "Loading competencies…",
-      failed: "The competency library could not load. Try again, or pick another option on the card.",
+      failed:
+        "The competency library could not load. Try again, or pick another option on the card.",
       empty: "No competencies match. Try another word.",
       use: "Use this competency",
       close: "Close",
