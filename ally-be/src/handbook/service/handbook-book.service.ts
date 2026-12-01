@@ -336,11 +336,13 @@ export function overviewState(s: {
   hasPublished: boolean;
 }): OverviewState {
   if (s.documents === 0) return 'empty';
-  if (s.reading > 0) return 'reading';
+  // An update in flight (or stopped and waiting for the admin) outranks a document being read:
+  // adding a document mid-update must never hide the run's progress or its Stop / Resume buttons.
   if (s.runStatus === HandbookRunStatus.RUNNING) return 'running';
   if (s.runStatus === HandbookRunStatus.PAUSED_CAP) return 'paused_cap';
   if (s.runStatus === HandbookRunStatus.FAILED) return 'failed';
   if (s.runStatus === HandbookRunStatus.HELD) return 'held';
+  if (s.reading > 0) return 'reading';
   if (!s.hasPublished && s.ready >= 1) return 'ready_first';
   if (s.pending > 0) return 'pending';
   return 'up_to_date';

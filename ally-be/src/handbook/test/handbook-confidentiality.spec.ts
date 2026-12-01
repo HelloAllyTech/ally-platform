@@ -13,6 +13,8 @@ import { HandbookVersionNode } from '../entity/handbook-version-node.entity';
 import { HandbookVersion } from '../entity/handbook-version.entity';
 import {
   buildGradeUserPrompt,
+  buildRestructureSystem,
+  buildReviserSystem,
   buildWriterSystem,
   HANDBOOK_NAME_SYSTEM,
   HANDBOOK_ORDER_SYSTEM,
@@ -75,6 +77,8 @@ describe('handbook confidentiality', () => {
   it('generation prompts forbid naming sources (the code checks it too)', () => {
     for (const p of [
       buildWriterSystem('balanced'),
+      buildReviserSystem('balanced'),
+      buildRestructureSystem(5),
       HANDBOOK_NAME_SYSTEM,
       HANDBOOK_ORDER_SYSTEM,
     ]) {
@@ -86,6 +90,20 @@ describe('handbook confidentiality', () => {
         { inShort: 'b', takeaways: [], headings: [], words: 1 },
       ),
     ).not.toMatch(/key point/i); // the grader sees chapter summaries only
+  });
+
+  it('the reviser keeps every writer rule word for word (sources, structure, length, links)', () => {
+    const w = buildWriterSystem('intermediate');
+    const r = buildReviserSystem('intermediate');
+    const rules = w.slice(
+      w.indexOf('NEVER REFER TO SOURCES'),
+      w.indexOf('Return ONLY a JSON object'),
+    );
+    expect(rules.length).toBeGreaterThan(1000);
+    expect(r).toContain(rules);
+    expect(r).toMatch(
+      /Every NEW factual claim must come from the ADDED KEY POINTS/,
+    );
   });
 
   it('handbook_notes holds paraphrased key points only (text, never raw chunks)', () => {

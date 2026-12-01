@@ -5,6 +5,8 @@ import {
   HANDBOOK_EST_LOW_FACTOR,
   HANDBOOK_EST_NAME_TOKENS_PER_CHAPTER,
   HANDBOOK_EST_ORDER_TOKENS_PER_SECTION,
+  HANDBOOK_EST_RESTRUCTURE_TOKENS,
+  HANDBOOK_EST_REVISE_INPUT_TOKENS_BASE,
   HANDBOOK_EST_TOKENS_PER_NOTE,
   HANDBOOK_EST_WRITE_INPUT_TOKENS_BASE,
   HANDBOOK_EST_WRITE_OUTPUT_TOKENS,
@@ -75,6 +77,10 @@ export interface EstimateInput {
   outlineSections: number;
   /** Rewrites of existing chapters (each graded by the cheap model). */
   rewrites: number;
+  /** Revisions (§7.3): read the current chapter instead of all key points; self-graded. */
+  revisions?: number;
+  /** Restructure calls (§7.4): 0 or 1 per run. */
+  restructureCalls?: number;
   writeModel: string;
   cheapModel: string;
 }
@@ -111,12 +117,28 @@ export function estimateCost(e: EstimateInput): {
     e.rewrites * HANDBOOK_EST_GRADE_TOKENS.in,
     e.rewrites * HANDBOOK_EST_GRADE_TOKENS.out,
   ).costUsd;
-  const mid = write + name + order + grade;
-  const nothing = e.chaptersToWrite === 0 && e.outlineChapters === 0;
+  const revisions = e.revisions ?? 0;
+  const revise = computeCostUsd(
+    e.writeModel,
+    revisions * HANDBOOK_EST_REVISE_INPUT_TOKENS_BASE,
+    revisions * HANDBOOK_EST_WRITE_OUTPUT_TOKENS,
+  ).costUsd;
+  const calls = e.restructureCalls ?? 0;
+  const restructure = computeCostUsd(
+    e.writeModel,
+    calls * HANDBOOK_EST_RESTRUCTURE_TOKENS.in,
+    calls * HANDBOOK_EST_RESTRUCTURE_TOKENS.out,
+  ).costUsd;
+  const mid = write + name + order + grade + revise + restructure;
+  const nothing =
+    e.chaptersToWrite === 0 &&
+    e.outlineChapters === 0 &&
+    revisions === 0 &&
+    calls === 0;
   return {
     lowUsd: nothing ? 0 : usd(mid * HANDBOOK_EST_LOW_FACTOR),
     highUsd: nothing ? 0 : Math.max(0.01, usd(mid * HANDBOOK_EST_HIGH_FACTOR)),
-    chapters: e.chaptersToWrite,
+    chapters: e.chaptersToWrite + revisions,
   };
 }
 

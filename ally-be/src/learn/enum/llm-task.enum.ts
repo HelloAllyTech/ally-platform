@@ -479,6 +479,10 @@ export enum LlmTask {
   HANDBOOK_ORDER = 'handbook_order',
   HANDBOOK_CHAPTER_WRITE = 'handbook_chapter_write',
   HANDBOOK_CHANGE_GRADE = 'handbook_change_grade',
+  // Handbook incremental updates (P4): revising a chapter from only the changed key points, and
+  // proposing outline operations. Token counts and ids only, never the prompt or the reply.
+  HANDBOOK_REVISE = 'handbook_revise',
+  HANDBOOK_RESTRUCTURE = 'handbook_restructure',
 
   // Fallback for an un-mapped sender task (never drop a usage row).
   UNKNOWN = 'unknown',

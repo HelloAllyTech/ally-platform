@@ -67,6 +67,10 @@ export class HandbookNode {
   @Column({ type: 'varchar', length: 12, default: HandbookNodeStatus.ACTIVE })
   status!: HandbookNodeStatus;
 
+  /** Set when a merge tombstoned this node: the node that took its key points (redirect target). */
+  @Column({ name: 'merged_into_id', type: 'uuid', nullable: true })
+  mergedIntoId?: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
