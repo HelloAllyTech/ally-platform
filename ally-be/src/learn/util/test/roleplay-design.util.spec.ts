@@ -4,6 +4,8 @@ import {
   layOutRoleplayStates,
   MIN_STATE_BAND,
   repairBuiltRoleplay,
+  STAGE_DIRECTOR_PROMPT_CODE,
+  STATE_AWARE_MAIN_PROMPTS,
 } from '../roleplay-design.util';
 
 const rupture = { name: 'Pulling away', guidelines: 'Withdraw.' };
@@ -132,5 +134,16 @@ describe('mode rules', () => {
     expect(util.stateDesignForMode('learning').rupture.name).toBe(
       'Pulling away',
     );
+  });
+});
+
+describe('STATE_AWARE_MAIN_PROMPTS', () => {
+  it('prefers Stage Director, keeping #2 and #3 as fallbacks', () => {
+    expect(STATE_AWARE_MAIN_PROMPTS[0]).toBe(STAGE_DIRECTOR_PROMPT_CODE);
+    expect(STATE_AWARE_MAIN_PROMPTS).toEqual([
+      'ally_ai_learn_system_main_agent_prompt_stage_director',
+      'ally_ai_learn_system_main_agent_prompt_full',
+      'ally_ai_learn_system_main_agent_prompt_working_memory_split',
+    ]);
   });
 });

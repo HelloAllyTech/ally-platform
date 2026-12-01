@@ -2,6 +2,7 @@ import {
   STAGE_DIRECTOR_MAIN_PROMPT_CODE,
   StageDirectorMemoriesService,
   WORKING_MEMORY_MAIN_PROMPT_CODE,
+  FULL_MAIN_PROMPT_CODE,
 } from '../stage-director-memories.service';
 
 const STATES = [
@@ -191,6 +192,33 @@ describe('StageDirectorMemoriesService.bulkSwitch', () => {
     expect(userId).toBe(9);
     expect(dto.selectedMainPromptCode).toBe(STAGE_DIRECTOR_MAIN_PROMPT_CODE);
     expect(dto.memories[1].unlocksInStateIds).toEqual(['s2']);
+  });
+
+  it('also moves roleplays off Main Agent Prompt #2, and says why it skips others', async () => {
+    const { service, scenariosRepository, scenarioService } = build(
+      JSON.stringify({ assignments: [] }),
+    );
+    scenariosRepository.find.mockResolvedValue([
+      scenario(1, {
+        selectedMainPromptCode: FULL_MAIN_PROMPT_CODE,
+        states: STATES,
+        knowledgeSources: SOURCES.slice(0, 1),
+      }),
+      scenario(2, { selectedMainPromptCode: 'other', states: STATES }),
+    ]);
+    const rows = await service.bulkSwitch({
+      userId: 9,
+      scenarioIds: [1, 2],
+      dryRun: false,
+    });
+    expect(rows.map((r) => [r.scenarioId, r.outcome])).toEqual([
+      [1, 'switched'],
+      [2, 'skipped'],
+    ]);
+    expect(rows[1].reason).toContain('not #2 or #3');
+    expect(
+      scenarioService.updateScenario.mock.calls[0][1].selectedMainPromptCode,
+    ).toBe(STAGE_DIRECTOR_MAIN_PROMPT_CODE);
   });
 
   it('keeps memories a scenario already has instead of mapping again', async () => {

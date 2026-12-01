@@ -11,13 +11,21 @@ import {
 import { LlmTask } from '../enum/llm-task.enum';
 import { ScenariosRepository } from '../repository/scenario.repository';
 import { ScenarioService } from './scenario.service';
+import { STAGE_DIRECTOR_PROMPT_CODE } from '../util/roleplay-design.util';
 
 /** The main-agent prompt whose body uses {thoughts} and {memories}. */
-export const STAGE_DIRECTOR_MAIN_PROMPT_CODE =
-  'ally_ai_learn_system_main_agent_prompt_stage_director';
-/** Main Agent Prompt #3, the prompt the bulk switch moves scenarios from. */
+export const STAGE_DIRECTOR_MAIN_PROMPT_CODE = STAGE_DIRECTOR_PROMPT_CODE;
+/** Main Agent Prompt #3, one of the prompts the bulk switch moves scenarios from. */
 export const WORKING_MEMORY_MAIN_PROMPT_CODE =
   'ally_ai_learn_system_main_agent_prompt_working_memory_split';
+/** Main Agent Prompt #2, the outdated prompt both roleplay builders picked until December 2026. */
+export const FULL_MAIN_PROMPT_CODE =
+  'ally_ai_learn_system_main_agent_prompt_full';
+/** What the bulk switch moves onto Stage Director: #2 and #3, the state-aware prompts before it. */
+export const BULK_SWITCH_FROM_PROMPT_CODES: readonly string[] = [
+  FULL_MAIN_PROMPT_CODE,
+  WORKING_MEMORY_MAIN_PROMPT_CODE,
+];
 
 /** AI-task-registry row id; the key for per-task model config. */
 const AI_TASK_ID = 'stage-director-memory-mapping';
@@ -222,7 +230,7 @@ export class StageDirectorMemoriesService {
   }
 
   /**
-   * Switch simulations from Main Agent Prompt #3 to the Stage Director prompt.
+   * Switch simulations from Main Agent Prompt #2 or #3 to the Stage Director prompt.
    * A simulation that already has memories keeps them (so one Ankita tested is
    * not mapped again); the rest are mapped exactly as in the editor. `dryRun`
    * reports what would happen and writes nothing.
@@ -241,12 +249,14 @@ export class StageDirectorMemoriesService {
     for (const scenario of scenarios) {
       const metadata = (scenario.metadata ?? {}) as Record<string, any>;
       const base = { scenarioId: scenario.id, title: scenario.title ?? '' };
-      if (metadata.selectedMainPromptCode !== WORKING_MEMORY_MAIN_PROMPT_CODE) {
+      if (
+        !BULK_SWITCH_FROM_PROMPT_CODES.includes(metadata.selectedMainPromptCode)
+      ) {
         if (params.scenarioIds?.length) {
           rows.push({
             ...base,
             outcome: 'skipped',
-            reason: `on ${metadata.selectedMainPromptCode ?? 'no prompt'}, not #3`,
+            reason: `on ${metadata.selectedMainPromptCode ?? 'no prompt'}, not #2 or #3`,
           });
         }
         continue;

@@ -1437,6 +1437,8 @@ export const en = {
     remapConfirm:
       "Re-map memories from your knowledge sources? This replaces every memory below, including any edits you made to them.",
     remapFailed: "Couldn't re-map memories. Your memories were left as they were.",
+    stageDirectorFallback:
+      "Couldn't sort this roleplay's memories into states, so it runs on Main Agent Prompt #3 instead of Stage Director. Pick Stage Director again to retry.",
     tooLong: (chars: number, limit: number) =>
       `Backstory and memories come to ${chars.toLocaleString()} characters, past the ${limit.toLocaleString()} we suggest. The client still runs, but long characters cost more and can lose focus — consider trimming.`,
     unlockHereLabel: "Memories that unlock here",
