@@ -24,6 +24,14 @@ import { StructuredRoleplayBrief } from '../../type/roleplay-brief.type';
 import { RoleplayInterviewSession } from '../../entity/roleplay-interview-session.entity';
 import { RoleplayInterviewSessionRepository } from '../repository/roleplay-interview.repository';
 import { NEW_CHARACTER_VALUE } from '../constants/roleplay-interview.constants';
+import { ROLEPLAY_TYPES } from '../constants/roleplay-types.data';
+import {
+  durationBand,
+  ladderAtWidth,
+  momentRange,
+  roleplayTypeById,
+  suggestedStateWidth,
+} from '../util/roleplay-plan-states.util';
 import {
   RoleplayInterviewBrief,
   RoleplayInterviewStatus,
@@ -231,31 +239,59 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         },
         required: ['name', 'summary', 'hides', 'opensUpWhen', 'speaks'],
       },
+      roleplayType: {
+        type: 'object',
+        description:
+          'The closest roleplay type (list_roleplay_types, then get_roleplay_type): its id, and ' +
+          'one line naming the cue in the competency or trainer notes you matched.',
+        properties: {
+          id: { type: 'string' },
+          reason: { type: 'string' },
+        },
+        required: ['id', 'reason'],
+      },
       moments: {
         type: 'array',
-        items: { type: 'string' },
         description:
-          '2-5 moments the character must create for the learner to practise: each one an ' +
-          'opening for a helpful behaviour.',
-      },
-      temptations: {
-        type: 'array',
-        items: { type: 'string' },
-        description:
-          '1-3 moments where the character pulls the learner towards one of the unhelpful ' +
-          'behaviours (asks for advice, wants reassurance, invites judging), so the learner ' +
-          'practises resisting it: "asks you to just tell her what to do".',
+          'Learning moments: brief and short roleplays 2-3, medium 3-4, extended 5-6. Each is ' +
+          'an opening the character creates, the target behaviour it calls for, the unhelpful ' +
+          "response it tempts (from the learners' usual habits), and the state where it becomes " +
+          'available (early states get surface openings, later states deeper ones). Every key ' +
+          'helpful behaviour gets at least one moment.',
+        items: {
+          type: 'object',
+          properties: {
+            opening: {
+              type: 'string',
+              description: 'What the character says or does.',
+            },
+            targetBehaviour: { type: 'string' },
+            temptation: { type: 'string' },
+            state: { type: 'string', description: 'One of the states below.' },
+          },
+          required: ['opening', 'targetBehaviour', 'temptation', 'state'],
+        },
       },
       states: {
         type: 'array',
-        description: '3-5 states, most guarded first.',
+        description:
+          "The state ladder, from the type's (get_roleplay_type gives it laid out for this " +
+          'roleplay), adjusted for difficulty and length: Rupture first (below 0, ending at 0), ' +
+          'the starting state next (from 0, starting: true), the middle states, Ready to end ' +
+          'last. Ranges meet and each is at least 50: narrower for easier, shorter or narrower ' +
+          'roleplays, wider for harder, longer or broader ones. Guidelines say what the ' +
+          'character is like in the state, which moments open and which memories unlock; for ' +
+          'Rupture what pulls them in, for Ready to end what closes the conversation.',
         items: {
           type: 'object',
           properties: {
             name: { type: 'string' },
             guidelines: { type: 'string' },
+            scoreLower: { type: 'number' },
+            scoreUpper: { type: 'number' },
+            starting: { type: 'boolean' },
           },
-          required: ['name', 'guidelines'],
+          required: ['name', 'guidelines', 'scoreLower', 'scoreUpper'],
         },
       },
       passCriteria: {
@@ -271,8 +307,8 @@ const PROPOSE_PLAN: AgentToolDefinition = {
     required: [
       'title',
       'characterSheet',
+      'roleplayType',
       'moments',
-      'temptations',
       'states',
       'passCriteria',
       'openingLine',
@@ -360,6 +396,25 @@ const LOOKUP_TOOLS: AgentToolDefinition[] = [
     name: 'list_trigger_warnings',
     description: 'Trigger warnings a roleplay can carry: [{id, name}].',
     input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'list_roleplay_types',
+    description:
+      'The roleplay types (conversation shapes) a plan picks from: [{id, name, identifyBy, ' +
+      'purpose}]. Match the competency and trainer notes against identifyBy and pick the closest.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_roleplay_type',
+    description:
+      'One roleplay type in full: what the character does, its state ladder laid out for this ' +
+      "roleplay (ranges from the brief's difficulty, length and competency breadth), how to " +
+      'adjust it for difficulty and length, and how many learning moments this length takes.',
+    input_schema: {
+      type: 'object',
+      properties: { id: { type: 'string' } },
+      required: ['id'],
+    },
   },
 ];
 
@@ -574,6 +629,51 @@ export class RoleplayInterviewToolsService {
         return {
           modelResult: { ok: true, languages },
           summary: `Listed ${languages.length} languages`,
+        };
+      }
+      case 'list_roleplay_types':
+        return {
+          modelResult: {
+            ok: true,
+            types: ROLEPLAY_TYPES.map((t) => ({
+              id: t.id,
+              name: t.name,
+              identifyBy: t.identifyBy,
+              purpose: t.purpose,
+            })),
+          },
+          summary: `Listed ${ROLEPLAY_TYPES.length} roleplay types`,
+        };
+      case 'get_roleplay_type': {
+        const type = roleplayTypeById(input?.id);
+        if (!type) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unknown_type',
+              message:
+                'No roleplay type has that id: ids come from list_roleplay_types.',
+            },
+            summary: 'Unknown roleplay type',
+          };
+        }
+        const brief = context.session.brief ?? {};
+        const width = suggestedStateWidth(brief);
+        const band = durationBand(brief.lengthMinutes);
+        return {
+          modelResult: {
+            ok: true,
+            type,
+            ladderForThisRoleplay: ladderAtWidth(type, width),
+            stateWidth: width,
+            duration: band ?? 'not set',
+            moments: momentRange(band),
+            note:
+              "Adjust the ladder with the type's difficulty and length notes for this brief " +
+              '(drop or add a middle state), keep Rupture first and Ready to end last, and ' +
+              'keep every range at least 50.',
+          },
+          summary: `Read the roleplay type "${type.name}"`,
         };
       }
       case 'list_trigger_warnings': {

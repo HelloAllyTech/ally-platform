@@ -16679,6 +16679,11 @@ export const en = {
       opensUpWhen: "Opens up when",
       speaks: "Speaks",
       moments: "Moments the client must create",
+      type: (name: string) => `Roleplay type: ${name}`,
+      range: (lower: number, upper: number) => `${lower} to ${upper}`,
+      starting: "Starts here",
+      momentDetail: (state: string, target: string, temptation: string) =>
+        `From "${state}" · practises: ${target} · tempts: ${temptation}`,
       temptations: "Temptations: moments that pull the learner towards an unhelpful response",
       identity: (age?: number, gender?: string) =>
         [age ? `${age} years old` : "", gender ?? ""].filter(Boolean).join(", "),

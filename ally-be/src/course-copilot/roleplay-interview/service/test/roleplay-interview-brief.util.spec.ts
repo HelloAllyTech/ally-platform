@@ -137,8 +137,8 @@ describe('roleplay interview brief', () => {
       if (result.ok) return;
       expect(result.errors).toEqual(
         expect.arrayContaining([
-          'moments needs 2-5 entries',
-          'states needs 3-5 entries',
+          'states needs at least Rupture, a starting state and Ready to end',
+          "moments needs 2-6 entries for this roleplay's length",
           'openingLine is required',
         ]),
       );
@@ -146,12 +146,16 @@ describe('roleplay interview brief', () => {
   });
 
   describe('the plan the build follows (IDEA-0963)', () => {
-    it('asks a new character for an age, a gender and at least one temptation', () => {
+    it('asks a new character for an age and a gender, and every moment for its temptation', () => {
       const { age, gender, ...sheet } = PLAN_INPUT.characterSheet as any;
       void age;
       void gender;
       const result = validatePlan(
-        { ...PLAN_INPUT, characterSheet: sheet, temptations: [] },
+        {
+          ...PLAN_INPUT,
+          characterSheet: sheet,
+          moments: PLAN_INPUT.moments.map((m) => ({ ...m, temptation: '' })),
+        },
         COMPLETE_BRIEF,
         1,
       );
@@ -161,7 +165,7 @@ describe('roleplay interview brief', () => {
         expect.arrayContaining([
           'characterSheet.age is required: a whole number of years',
           'characterSheet.gender is required: one of female, male, non-binary',
-          expect.stringContaining('temptations needs 1-3 entries'),
+          'moments[0].temptation is required',
         ]),
       );
     });
@@ -194,10 +198,12 @@ describe('roleplay interview brief', () => {
         age: 34,
         gender: 'female',
       });
-      expect(generation.moments).toEqual(PLAN_INPUT.moments);
-      expect(generation.temptations).toEqual([
-        'Asks you to just tell her what to do',
+      // Each learning moment carries its state, temptation and target behaviour.
+      expect(generation.moments).toEqual([
+        'Mentions not sleeping (bring it in once you are "Hinting"; it tempts the helper to give sleep tips, and calls for Reflects the feeling behind it)',
+        'Hints at not wanting to wake up (bring it in once you are "Partly disclosing"; it tempts the helper to change the subject, and calls for Asks directly about suicide)',
       ]);
+      expect(generation.temptations).toBeUndefined();
       expect(generation.actorDescription.startsWith(APPROVED_PLAN_HEADER)).toBe(
         true,
       );
@@ -205,7 +211,7 @@ describe('roleplay interview brief', () => {
         'Age and gender: 34, female',
       );
       expect(generation.actorDescription).toContain(
-        '- Asks you to just tell her what to do',
+        'Roleplay type: Risk disclosure (the competency is asking directly about suicide)',
       );
     });
 
@@ -231,7 +237,13 @@ describe('roleplay interview brief', () => {
       expect(generation.competencyName).toBe('Risk assessment');
       expect(generation.mode).toBe('practice');
       expect(generation.minScore).toBeUndefined();
-      expect(generation.states).toHaveLength(3);
+      // The plan's own ladder, Rupture to Ready to end, with its ranges.
+      expect(generation.states).toHaveLength(4);
+      expect(generation.states[1]).toMatchObject({
+        name: 'Hinting',
+        scoreLower: 0,
+        starting: true,
+      });
       expect(generation.languages).toEqual(COMPLETE_BRIEF.languages);
       expect(generation.actorDescription).toContain(
         'A student who hints at not wanting to wake up',

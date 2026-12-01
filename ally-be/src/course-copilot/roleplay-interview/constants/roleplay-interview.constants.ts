@@ -50,7 +50,8 @@ export const ROLEPLAY_INTERVIEW_PLAN_LIMITS = {
   minTemptations: 1,
   maxTemptations: 3,
   minStates: 3,
-  maxStates: 5,
+  // Rupture and Ready to end included.
+  maxStates: 8,
   maxBehaviours: 12,
 };
 

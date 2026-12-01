@@ -63,37 +63,72 @@ export const RoleplayPlanCard: React.FC<RoleplayPlanCardProps> = ({
           </dl>
         </div>
 
-        <div>
-          <h4 className="font-medium text-typography-900">{s.moments}</h4>
-          <ul className="list-disc pl-5 text-typography-800">
-            {plan.moments.map(moment => (
-              <li key={moment}>{moment}</li>
-            ))}
-          </ul>
-        </div>
-
-        {Boolean(plan.temptations?.length) && (
-          <div>
-            <h4 className="font-medium text-typography-900">{s.temptations}</h4>
-            <ul className="list-disc pl-5 text-typography-800">
-              {plan.temptations!.map(moment => (
-                <li key={moment}>{moment}</li>
-              ))}
-            </ul>
-          </div>
+        {plan.roleplayType && (
+          <p className="text-typography-800" data-testid="plan-type">
+            <span className="font-medium">{s.type(plan.roleplayType.name)}</span>
+            <span className="text-typography-600"> — {plan.roleplayType.reason}</span>
+          </p>
         )}
 
         <div>
           <h4 className="font-medium text-typography-900">{s.states}</h4>
-          <ol className="flex flex-col gap-0.5 text-typography-800">
+          <ol className="flex flex-col gap-0.5 text-typography-800" data-testid="plan-states">
             {plan.states.map((state, index) => (
               <li key={`${state.name}-${index}`}>
                 <span className="font-medium">{state.name}</span>
+                {state.scoreLower !== undefined && state.scoreUpper !== undefined && (
+                  <span className="text-typography-500">
+                    {" "}
+                    ({s.range(state.scoreLower, state.scoreUpper)})
+                  </span>
+                )}
+                {state.starting && (
+                  <span className="ml-1 rounded bg-primary-50 px-1.5 py-0.5 text-xs text-primary-700">
+                    {s.starting}
+                  </span>
+                )}
                 <span className="text-typography-600"> — {state.guidelines}</span>
               </li>
             ))}
           </ol>
         </div>
+
+        {plan.learningMoments?.length ? (
+          <div>
+            <h4 className="font-medium text-typography-900">{s.moments}</h4>
+            <ul className="flex flex-col gap-1.5 text-typography-800" data-testid="plan-moments">
+              {plan.learningMoments.map((m, index) => (
+                <li key={`${m.opening}-${index}`}>
+                  <p>{m.opening}</p>
+                  <p className="text-xs text-typography-600">
+                    {s.momentDetail(m.state, m.targetBehaviour, m.temptation)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <>
+            <div>
+              <h4 className="font-medium text-typography-900">{s.moments}</h4>
+              <ul className="list-disc pl-5 text-typography-800">
+                {plan.moments.map(moment => (
+                  <li key={moment}>{moment}</li>
+                ))}
+              </ul>
+            </div>
+            {Boolean(plan.temptations?.length) && (
+              <div>
+                <h4 className="font-medium text-typography-900">{s.temptations}</h4>
+                <ul className="list-disc pl-5 text-typography-800">
+                  {plan.temptations!.map(moment => (
+                    <li key={moment}>{moment}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
 
         <div>
           <h4 className="font-medium text-typography-900">{s.pass}</h4>

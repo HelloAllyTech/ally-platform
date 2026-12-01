@@ -40,6 +40,8 @@ export const ROLEPLAY_INTERVIEW_LOOKUP_TOOLS = new Set([
   'search_characters',
   'list_languages',
   'list_trigger_warnings',
+  'list_roleplay_types',
+  'get_roleplay_type',
   'design_guidance_search',
 ]);
 

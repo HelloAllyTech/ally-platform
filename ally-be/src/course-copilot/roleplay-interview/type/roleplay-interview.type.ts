@@ -97,13 +97,33 @@ export const ROLEPLAY_INTERVIEW_GENDERS: readonly RoleplayInterviewGender[] = [
 export interface RoleplayInterviewPlanState {
   name: string;
   guidelines: string;
+  /** The state's score range. Plans made before 2026-12-01 have none (laid out by mode). */
+  scoreLower?: number;
+  scoreUpper?: number;
+  /** The state the roleplay opens in (from 0). */
+  starting?: boolean;
+}
+
+/** A learning moment (Ankita's plan, step 4). */
+export interface RoleplayInterviewMoment {
+  /** What the character says or does that makes the target behaviour needed. */
+  opening: string;
+  targetBehaviour: string;
+  /** The unhelpful response it invites. */
+  temptation: string;
+  /** The state where it becomes available. */
+  state: string;
 }
 
 export interface RoleplayInterviewPlan {
   version: number;
   title: string;
   characterSheet: RoleplayInterviewCharacterSheet;
-  /** 2-5 moments the character must create so the learner can practise. */
+  /** The roleplay type from the library: the conversation shape and its default ladder. */
+  roleplayType?: { id: string; name: string; reason: string };
+  /** The learning moments. Absent on plans made before 2026-12-01. */
+  learningMoments?: RoleplayInterviewMoment[];
+  /** Each moment's opening (derived from learningMoments on new plans). */
   moments: string[];
   /**
    * 1-3 moments where the character tempts the learner towards an unhelpful behaviour (advice,

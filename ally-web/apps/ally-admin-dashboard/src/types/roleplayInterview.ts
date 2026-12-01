@@ -28,6 +28,23 @@ export interface RoleplayInterviewBrief {
   notes?: string[];
 }
 
+/** A plan state: the ladder runs Rupture (below 0), the starting state (from 0) ... Ready to end. */
+export interface RoleplayInterviewPlanState {
+  name: string;
+  guidelines: string;
+  /** Plans made before 2026-12-01 have no ranges: they are laid out by mode. */
+  scoreLower?: number;
+  scoreUpper?: number;
+  starting?: boolean;
+}
+
+export interface RoleplayInterviewMoment {
+  opening: string;
+  targetBehaviour: string;
+  temptation: string;
+  state: string;
+}
+
 export interface RoleplayInterviewPlan {
   version: number;
   title: string;
@@ -41,10 +58,14 @@ export interface RoleplayInterviewPlan {
     age?: number;
     gender?: string;
   };
+  /** The roleplay type from the library (Ankita's plan, step 1). Absent on older plans. */
+  roleplayType?: { id: string; name: string; reason: string };
+  /** Learning moments: opening, target behaviour, temptation, state. Absent on older plans. */
+  learningMoments?: RoleplayInterviewMoment[];
   moments: string[];
   /** Moments that pull the learner towards an unhelpful behaviour. Absent on older plans. */
   temptations?: string[];
-  states: { name: string; guidelines: string }[];
+  states: RoleplayInterviewPlanState[];
   /** No pass mark since 2026-12-01; older plans may still carry `minScore`, which is not shown. */
   passCriteria: { helpful: string[]; unhelpful: string[]; minScore?: number };
   openingLine: string;
@@ -84,7 +105,7 @@ export interface RoleplayInterviewGeneration {
   minScore?: number;
   lengthMinutes?: number;
   triggerWarningIds?: string[];
-  states: { name: string; guidelines: string }[];
+  states: RoleplayInterviewPlanState[];
   /** The plan's title: set on the roleplay, not generated again. */
   title?: string;
   /** The approved opening line: the first opening dialogue in every language. */

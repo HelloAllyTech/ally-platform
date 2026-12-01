@@ -26,12 +26,50 @@ export const PLAN_INPUT = {
     age: 34,
     gender: 'female',
   },
-  moments: ['Mentions not sleeping', 'Hints at not wanting to wake up'],
-  temptations: ['Asks you to just tell her what to do'],
+  roleplayType: {
+    id: 'risk_disclosure',
+    reason: 'the competency is asking directly about suicide',
+  },
+  moments: [
+    {
+      opening: 'Mentions not sleeping',
+      targetBehaviour: 'Reflects the feeling behind it',
+      temptation: 'give sleep tips',
+      state: 'Hinting',
+    },
+    {
+      opening: 'Hints at not wanting to wake up',
+      targetBehaviour: 'Asks directly about suicide',
+      temptation: 'change the subject',
+      state: 'Partly disclosing',
+    },
+  ],
   states: [
-    { name: 'Guarded', guidelines: 'Deflects.' },
-    { name: 'Testing', guidelines: 'Drops a hint.' },
-    { name: 'Open', guidelines: 'Says it plainly.' },
+    {
+      name: 'Rupture',
+      guidelines: 'Goes quiet.',
+      scoreLower: -70,
+      scoreUpper: 0,
+    },
+    {
+      name: 'Hinting',
+      guidelines: 'Deflects.',
+      scoreLower: 0,
+      scoreUpper: 70,
+      starting: true,
+    },
+    {
+      name: 'Partly disclosing',
+      guidelines: 'Drops a hint.',
+      scoreLower: 70,
+      scoreUpper: 140,
+    },
+    {
+      name: 'Ready to end',
+      guidelines: 'Says it plainly, then agrees a next step.',
+      scoreLower: 140,
+      scoreUpper: 210,
+    },
   ],
   passCriteria: {
     helpful: ['Asks directly about suicide'],

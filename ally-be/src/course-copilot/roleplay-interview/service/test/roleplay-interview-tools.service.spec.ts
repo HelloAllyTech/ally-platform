@@ -399,6 +399,39 @@ describe('RoleplayInterviewToolsService', () => {
       expect(question.options).toHaveLength(2);
     });
 
+    it('lists the roleplay types and lays one out for this brief (IDEA-0964)', async () => {
+      const list = await service.execute(
+        'list_roleplay_types',
+        {},
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      expect(list.modelResult.types).toHaveLength(17);
+      const one = await service.execute(
+        'get_roleplay_type',
+        { id: 'risk_disclosure' },
+        context({
+          brief: { ...COMPLETE_BRIEF, difficulty: 'EASY', lengthMinutes: 4 },
+        }),
+      );
+      expect(one.modelResult.stateWidth).toBe(50);
+      expect(one.modelResult.moments).toEqual({ min: 2, max: 3 });
+      expect(
+        one.modelResult.ladderForThisRoleplay.map((s: any) => s.name),
+      ).toEqual([
+        'Rupture',
+        'Hinting',
+        'Partly disclosing',
+        'Fully disclosing',
+        'Ready to end',
+      ]);
+      const unknown = await service.execute(
+        'get_roleplay_type',
+        { id: 'nope' },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      expect(unknown.modelResult.ok).toBe(false);
+    });
+
     it('refuses a pass mark question: roleplays have none (IDEA-0968)', async () => {
       for (const input of [
         { prompt: 'What pass mark?', field: 'minScore' },

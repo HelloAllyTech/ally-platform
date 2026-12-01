@@ -12,10 +12,20 @@ import {
   RoleplayInterviewBrief,
   RoleplayInterviewGender,
   RoleplayInterviewGeneration,
+  RoleplayInterviewMoment,
   RoleplayInterviewPlan,
+  RoleplayInterviewPlanState,
   RoleplayInterviewQuestion,
   RoleplayInterviewQuestionOption,
 } from '../type/roleplay-interview.type';
+import {
+  durationBand,
+  momentRange,
+  PlanStateBand,
+  planLadderProblems,
+  roleplayTypeById,
+  RUPTURE_STATE,
+} from './roleplay-plan-states.util';
 import {
   BROWSE_CHARACTER_VALUE,
   BROWSE_COMPETENCY_VALUE,
@@ -325,49 +335,102 @@ export function validatePlan(
     speaks: need(sheet.speaks, 'characterSheet.speaks'),
     ...newCharacterIdentity(sheet, brief, errors),
   };
-  const moments = textList(input?.moments, limits.maxMoments + 1, long);
-  if (
-    moments.length < limits.minMoments ||
-    moments.length > limits.maxMoments
-  ) {
+  // The roleplay type (Ankita's types library): the conversation shape and default ladder.
+  const type = roleplayTypeById(input?.roleplayType?.id);
+  if (!type) {
     errors.push(
-      `moments needs ${limits.minMoments}-${limits.maxMoments} entries`,
+      'roleplayType.id must be one of the roleplay types: call list_roleplay_types, then ' +
+        'get_roleplay_type for the closest one',
     );
   }
-  const temptations = textList(
-    input?.temptations,
-    limits.maxTemptations + 1,
-    long,
+  const typeReason = need(
+    input?.roleplayType?.reason,
+    'roleplayType.reason',
+    300,
   );
-  if (
-    temptations.length < limits.minTemptations ||
-    temptations.length > limits.maxTemptations
-  ) {
-    errors.push(
-      `temptations needs ${limits.minTemptations}-${limits.maxTemptations} entries: moments where ` +
-        'the character pulls the learner towards one of the unhelpful behaviours (advice, ' +
-        'reassurance, judging), so the learner practises resisting it',
-    );
-  }
-  const states = (Array.isArray(input?.states) ? input.states : [])
+  // The state ladder: Rupture, the starting state, the middle states, Ready to end, with ranges.
+  const states: RoleplayInterviewPlanState[] = (
+    Array.isArray(input?.states) ? input.states : []
+  )
     .map((state: any) => ({
       name: text(state?.name, 80) ?? '',
       guidelines: text(state?.guidelines, long) ?? '',
+      scoreLower: Number(state?.scoreLower),
+      scoreUpper: Number(state?.scoreUpper),
+      ...(state?.starting === true ? { starting: true } : {}),
     }))
     .filter(
-      (state: { name: string; guidelines: string }) =>
-        state.name || state.guidelines,
+      (state: RoleplayInterviewPlanState) => state.name || state.guidelines,
     );
-  if (states.length < limits.minStates || states.length > limits.maxStates) {
-    errors.push(`states needs ${limits.minStates}-${limits.maxStates} entries`);
+  if (states.length > limits.maxStates) {
+    errors.push(
+      `states has at most ${limits.maxStates} entries, Rupture and Ready to end included`,
+    );
   }
-  states.forEach(
-    (state: { name: string; guidelines: string }, index: number) => {
-      if (!state.name || !state.guidelines) {
-        errors.push(`states[${index}] needs a name and guidelines`);
-      }
-    },
-  );
+  states.forEach((state, index) => {
+    if (!state.name || !state.guidelines) {
+      errors.push(`states[${index}] needs a name and guidelines`);
+    }
+    if (
+      !Number.isFinite(state.scoreLower) ||
+      !Number.isFinite(state.scoreUpper)
+    ) {
+      errors.push(`states[${index}] needs scoreLower and scoreUpper`);
+    }
+  });
+  if (
+    states.every(
+      (s) => Number.isFinite(s.scoreLower) && Number.isFinite(s.scoreUpper),
+    )
+  ) {
+    errors.push(...planLadderProblems(states as PlanStateBand[]));
+  }
+  // Learning moments: an opening, the target behaviour it calls for, the temptation it invites,
+  // and the state where it becomes available. Their number follows the duration.
+  const range = momentRange(durationBand(brief.lengthMinutes));
+  const rawMoments = Array.isArray(input?.moments) ? input.moments : [];
+  const stateNames = new Set(states.map((s) => s.name.toLowerCase()));
+  const learningMoments: RoleplayInterviewMoment[] = [];
+  rawMoments.slice(0, range.max + 2).forEach((m: any, index: number) => {
+    if (typeof m === 'string' || !m || typeof m !== 'object') {
+      errors.push(
+        `moments[${index}] is an object: {opening, targetBehaviour, temptation, state}`,
+      );
+      return;
+    }
+    const moment = {
+      opening: need(m.opening, `moments[${index}].opening`),
+      targetBehaviour: need(
+        m.targetBehaviour,
+        `moments[${index}].targetBehaviour`,
+        300,
+      ),
+      temptation: need(m.temptation, `moments[${index}].temptation`),
+      state: need(m.state, `moments[${index}].state`, 80),
+    };
+    if (/^(practi[sc]es?|skills?|goal|learners?)\b\s*:/i.test(moment.opening)) {
+      errors.push(
+        `moments[${index}].opening is a summary, not a moment: it is something the client says or does in the conversation`,
+      );
+    }
+    if (
+      moment.state &&
+      (!stateNames.has(moment.state.toLowerCase()) ||
+        moment.state.toLowerCase() === RUPTURE_STATE.toLowerCase())
+    ) {
+      errors.push(
+        `moments[${index}].state "${moment.state}" must name one of the plan's states other than ${RUPTURE_STATE}`,
+      );
+    }
+    learningMoments.push(moment);
+  });
+  if (rawMoments.length < range.min || rawMoments.length > range.max) {
+    errors.push(
+      `moments needs ${range.min}-${range.max} entries for this roleplay's length`,
+    );
+  }
+  const moments = learningMoments.map((m) => m.opening);
+  const temptations = learningMoments.map((m) => m.temptation);
   const criteria = input?.passCriteria ?? {};
   const helpful = textList(criteria.helpful, limits.maxBehaviours, 300);
   const unhelpful = textList(criteria.unhelpful, limits.maxBehaviours, 300);
@@ -375,13 +438,6 @@ export function validatePlan(
     errors.push('passCriteria.helpful needs at least one behaviour');
   if (!unhelpful.length)
     errors.push('passCriteria.unhelpful needs at least one behaviour');
-  moments.forEach((moment, index) => {
-    if (/^(practi[sc]es?|skills?|goal|learners?)\b\s*:/i.test(moment)) {
-      errors.push(
-        `moments[${index}] is a summary, not a moment: a moment is something the client says or does in the conversation`,
-      );
-    }
-  });
   const openingLine = need(input?.openingLine, 'openingLine', 500);
   if (!brief.mode) errors.push('the brief has no mode');
   if (errors.length) return { ok: false, errors };
@@ -391,6 +447,10 @@ export function validatePlan(
       version,
       title,
       characterSheet,
+      ...(type
+        ? { roleplayType: { id: type.id, name: type.name, reason: typeReason } }
+        : {}),
+      learningMoments,
       moments,
       temptations,
       states,
@@ -430,14 +490,20 @@ export function composeGeneration(
       `Age and gender: ${[sheet.age, sheet.gender].filter(Boolean).join(', ')}`,
     );
   }
+  if (plan.roleplayType) {
+    lines.push(
+      `Roleplay type: ${plan.roleplayType.name} (${plan.roleplayType.reason})`,
+    );
+  }
+  const learning = momentLines(plan);
   lines.push(
     'Moments the character must create:',
-    ...plan.moments.map((moment) => `- ${moment}`),
+    ...learning.moments.map((m) => `- ${m}`),
   );
-  if (plan.temptations?.length) {
+  if (learning.temptations.length) {
     lines.push(
       'Temptations (moments that pull the learner towards an unhelpful behaviour):',
-      ...plan.temptations.map((moment) => `- ${moment}`),
+      ...learning.temptations.map((moment) => `- ${moment}`),
     );
   }
   lines.push(`Opening line: "${plan.openingLine}"`);
@@ -479,8 +545,10 @@ export function composeGeneration(
     title: plan.title,
     openingLine: plan.openingLine,
     ...(persona ? { persona } : {}),
-    moments: plan.moments,
-    ...(plan.temptations?.length ? { temptations: plan.temptations } : {}),
+    moments: learning.moments,
+    ...(learning.temptations.length
+      ? { temptations: learning.temptations }
+      : {}),
   };
 }
 
@@ -723,4 +791,25 @@ export function withCompetencyChoices(
     picks[0] = { ...picks[0], recommended: true };
   }
   return { ...question, options: [...picks, ...COMPETENCY_CARD_FIXED_OPTIONS] };
+}
+
+/**
+ * A plan's moments as the role instruction lists them. A learning moment carries its state and the
+ * unhelpful response it invites, so the character knows when to bring it in and what it tests;
+ * plans made before learning moments keep their two lists.
+ */
+export function momentLines(plan: RoleplayInterviewPlan): {
+  moments: string[];
+  temptations: string[];
+} {
+  if (plan.learningMoments?.length) {
+    return {
+      moments: plan.learningMoments.map(
+        (m) =>
+          `${m.opening} (bring it in once you are "${m.state}"; it tempts the helper to ${m.temptation.replace(/^to\s+/i, '')}, and calls for ${m.targetBehaviour})`,
+      ),
+      temptations: [],
+    };
+  }
+  return { moments: plan.moments, temptations: plan.temptations ?? [] };
 }
