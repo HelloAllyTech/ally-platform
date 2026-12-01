@@ -202,7 +202,12 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
           )}
 
           <div className="overflow-x-auto">
-            <Table aria-label={copy.tableLabel} size="lg" data-testid="handbook-table">
+            <Table
+              aria-label={copy.tableLabel}
+              size="lg"
+              className="min-w-[56rem]"
+              data-testid="handbook-table"
+            >
               <TableHead>
                 <TableRow>
                   <TableSelectAll
@@ -216,13 +221,13 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
                       setSelected(allSelected ? new Set() : new Set(selectable.map(s => s.id)))
                     }
                   />
-                  <TableHeader>{copy.columns.document}</TableHeader>
+                  <TableHeader className="min-w-[16rem]">{copy.columns.document}</TableHeader>
                   <TableHeader>{copy.columns.type}</TableHeader>
                   <TableHeader>{copy.columns.pages}</TableHeader>
                   <TableHeader>{copy.columns.added}</TableHeader>
                   <TableHeader>{copy.columns.status}</TableHeader>
                   <TableHeader>{copy.columns.keyPoints}</TableHeader>
-                  <TableHeader>{copy.columns.inVersion}</TableHeader>
+                  <TableHeader className="min-w-[11rem]">{copy.columns.inVersion}</TableHeader>
                   <TableHeader>
                     <span className="sr-only">{copy.columns.actions}</span>
                   </TableHeader>
@@ -414,6 +419,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
             align="bottom"
             autoAlign
             iconDescription={copy.rowActions(label)}
+            menuOptionsClass="handbook-row-menu"
           >
             <OverflowMenuItem
               itemText={source.alias ? en.handbook.actions.editAlias : en.handbook.actions.addAlias}

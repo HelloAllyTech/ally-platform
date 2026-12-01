@@ -124,7 +124,7 @@ const Counter: React.FC<{ label: string; value: number; tip?: string }> = ({
   tip,
 }) => (
   <div className="flex flex-col gap-1">
-    <dt className="flex items-center gap-1 text-xs text-typography-600">
+    <dt className="flex h-5 items-center gap-1 text-xs text-typography-600">
       {label}
       {tip && (
         <Tooltip label={tip} align="top">
