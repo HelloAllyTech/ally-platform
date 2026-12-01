@@ -1389,6 +1389,22 @@ exception message.
 | `handbook_slug_redirects` | `id`, `handbook_id`, `from_path` (UNIQUE per book), `node_id` (FK CASCADE), `reason` (CHECK `moved`/`merged`/`removed`) | Old URL to a node, with why, so the reader can be told. |
 | `handbook_feedback` | `id`, `handbook_id`, `node_id` (FK CASCADE), `revision`, `kind` (CHECK `helpful`/`unclear`/`wrong`/`other`), `text` (varchar 500), `status` (CHECK `new`/`seen`/`resolved`) | **No user id, no IP**: readers are anonymous. Written by the public `POST v1/public/books/:slug/feedback` (a `helpful` note is stored already `resolved`, so it never counts as an unread flag); read and triaged through `handbooks/:slug/flags`. |
 
+**Signed-in reader sync** (`HandbookReaderService`, P5, migration `1991130000000-CreateHandbookReaderSync`): a
+reader who is signed in to Ally keeps their reading state across devices. These four tables are the **only**
+`handbook_*` tables that carry a `user_id`, and every row is that one person's: each has `user_id` (integer, FK
+`users` **ON DELETE CASCADE**, so deleting a user erases their reader data with them; there is no separate erase
+service for it to join, the platform's way is the cascade) and every query filters on it. They hold no source
+text: the only text is a passage the reader chose to quote from the published handbook and what they wrote
+themselves, so it is personal data: never logged, never in analytics, and read by no admin or aggregate route.
+Written and read through `v1/books/:slug/me/...` (any signed-in account; 404 until the book is `live`).
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `handbook_reader_state` | PK `(user_id, handbook_id)`, `handbook_id` (FK CASCADE), `prefs` (jsonb object, CHECK; only the known reading settings), `prefs_updated_at`, `last` (jsonb `{chapterId, at}`) | Display settings and the last chapter opened. Settings merge key by key, newest write wins; `last` newest wins. |
+| `handbook_reader_progress` | PK `(user_id, node_id)`, `node_id` (FK `handbook_nodes` CASCADE), `read_revision` (CHECK >= 0; **0 = opened, not finished**), `read_at` | Last write wins per chapter by `read_at`; a first sync from a new device takes the highest revision. Rows for a chapter that is hidden or gone are kept, not returned. |
+| `handbook_reader_bookmarks` | PK `(user_id, node_id)`, `node_id` (FK CASCADE), `created_at` | A merge only adds; removing is an explicit `DELETE`. At most 1,000 per book. |
+| `handbook_reader_notes` | `id`, `user_id`, `handbook_id` (FK CASCADE), `node_id` (FK CASCADE), `revision` (>= 1; raised when the client re-anchors, never lowered), `kind` (CHECK `highlight`/`note`), `status` (CHECK `ok`/`orphaned`), `exact` (<= 300), `prefix`/`suffix` (<= 60), `body` (<= 2,000; CHECK: null for a highlight, set for a note), index `(user_id, handbook_id, node_id, created_at)` | A text-quote anchor, stored verbatim. The server never re-anchors; the client does and reports back with `PATCH`. **A note is never deleted because its chapter changed** (nodes are tombstoned, not deleted, so the cascade never fires from the reader's side). At most 100 per chapter and 1,000 per book. |
+
 **Generation** (`HandbookRunService`, P2): a run moves `previewed → running → done | held | paused_cap |
 failed | cancelled` through the phases sorting → outlining → writing → checking → publishing. Each
 written chapter is stored as a `handbook_chapter_versions` row the moment it is finished; a chapter whose

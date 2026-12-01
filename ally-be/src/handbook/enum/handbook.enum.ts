@@ -170,3 +170,15 @@ export enum HandbookFeedbackStatus {
   SEEN = 'seen',
   RESOLVED = 'resolved',
 }
+
+/** A reader's saved passage: a plain highlight, or one with the reader's own words attached. */
+export enum HandbookReaderNoteKind {
+  HIGHLIGHT = 'highlight',
+  NOTE = 'note',
+}
+
+/** `orphaned`: the passage changed beyond recognition. The note is kept and flagged, never deleted. */
+export enum HandbookReaderNoteStatus {
+  OK = 'ok',
+  ORPHANED = 'orphaned',
+}
