@@ -1,6 +1,7 @@
 import { FC, ReactNode, useEffect, useState } from "react";
 
 import { Launch, ThreeDot } from "@icons";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -23,7 +24,7 @@ import {
 } from "@api";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { AgentAvatar } from "@components/agent-avatar";
-import { en } from "@constants";
+import { en, ROUTES } from "@constants";
 import {
   BUG_FINDING_FIX_SESSION_START_STATUSES,
   BugFindingDecisionReason,
@@ -567,6 +568,21 @@ export const BugFindingDrawer: FC<BugFindingDrawerProps> = ({ id, onClose, canTr
                   {sentence}
                 </p>
               </div>
+            )}
+
+            {/* Bug Hunter v2's report: root cause, patch and the verdict form. Visible
+                rather than in the menu, since a verdict is what the bug is waiting for. */}
+            {finding.reportId != null && (
+              <p className="text-xs text-typography-700">
+                {en.bugHunter.drawerVerdictHint}{" "}
+                <Link
+                  to={ROUTES.BUG_HUNTER_V2_REPORT(finding.reportId)}
+                  data-testid="drawer-verdict-link"
+                  className="font-semibold text-primary-600 underline"
+                >
+                  {en.bugHunter.drawerVerdictLink}
+                </Link>
+              </p>
             )}
 
             {/* A decline's own note and how often the bug has come back since:

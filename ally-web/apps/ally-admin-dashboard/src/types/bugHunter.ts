@@ -405,6 +405,8 @@ export interface BugFixPostmortem {
 
 export interface BugFinding {
   id: string;
+  /** Bug Hunter v2's report for this bug (its page holds the verdict form); absent on v1 rows. */
+  reportId?: number | null;
   runId: string | null;
   repo: string | null;
   source: BugFindingSource;

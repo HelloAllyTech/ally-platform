@@ -227,7 +227,12 @@ export class BugHunterCompatService {
       createdAt: new Date(r.created_at),
       updatedAt: new Date(r.updated_at ?? r.created_at),
     };
-    return toFindingDto(entity);
+    // v2's own report, so the drawer can link to its page (root cause, patch and the
+    // verdict form); null until the bug has been run.
+    return {
+      ...toFindingDto(entity),
+      reportId: r.report_id != null ? Number(r.report_id) : null,
+    };
   }
 
   /** v2's bugs first, then the old Bug Hunter's history, both in the old page's shape. */

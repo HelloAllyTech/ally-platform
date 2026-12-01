@@ -4490,6 +4490,8 @@ export const en = {
     shortcutHelp: "Show this list",
     // ── Deep link ────────────────────────────────────────────
     drawerCopyLink: "Copy link",
+    drawerVerdictLink: "Report and verdict",
+    drawerVerdictHint: "Was Bug Hunter right? Say so on its report.",
     drawerCopyLinkDone: "Link copied.",
     drawerCopyLinkFailed: "Couldn't copy the link.",
   },
