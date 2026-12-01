@@ -9,7 +9,7 @@ test("the inbox: Safety and Needs a person first, with unread counts", async ({ 
   await mockInbox(page);
   await page.goto("/dev/inbox");
   await expect(page.getByTestId("inbox-list")).toBeVisible();
-  await expect(page.getByText("Needs a person · Asked for a person")).toBeVisible();
+  await expect(page.getByText("Waiting for you · Asked for a person")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("inbox-list.png", { fullPage: true });
   await expectNoSeriousA11yIssues(page);
@@ -21,7 +21,7 @@ test("a chat: take over, then who has it", async ({ page }) => {
   await mockInbox(page);
   await page.goto(`/dev/inbox?conversation=${CHAT}&bot=${BOT_ID}`);
   await expect(page.getByTestId("inbox-chat")).toBeVisible();
-  await page.getByRole("button", { name: "Take over" }).click();
+  await page.getByRole("button", { name: "Reply yourself" }).click();
   await expect(page.getByText("Asha Rao is replying in this chat.")).toBeVisible();
   // Taking over renders new text; load both Plex Serif weights before the shot, or the button and
   // heading can be measured in the fallback face on some runs.

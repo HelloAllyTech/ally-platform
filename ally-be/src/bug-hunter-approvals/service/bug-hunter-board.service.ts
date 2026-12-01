@@ -177,6 +177,9 @@ const iso = (v: unknown): string | null =>
  * hunter's worker does the runs. Every mode change and every Start fix / Retry is
  * audited.
  */
+/** The branches Bug Hunter v2 pushes its PRs from; the only ones a Merge click deletes. */
+const BUG_HUNTER_BRANCH_PREFIX = 'bughunter/';
+
 @Injectable()
 export class BugHunterBoardService {
   private readonly logger = new Logger(BugHunterBoardService.name);
@@ -656,12 +659,48 @@ export class BugHunterBoardService {
           ),
         );
     }
+    const branch = await this.deleteMergedBranch(
+      bug.app,
+      Number(bug.pr_number),
+    );
     await this.audit.log({
       eventType: 'BUG_HUNTER_V2_PR_MERGED',
       userId,
-      details: { bugId: id, pr: Number(bug.pr_number) },
+      details: { bugId: id, pr: Number(bug.pr_number), branch },
     });
     return { id, status: 'merged' };
+  }
+
+  /**
+   * After a Merge click, delete the PR's branch (user, 2026-12-01). Only Bug Hunter's own
+   * `bughunter/…` branches in this repository, never a fork's or anyone else's; GitHub's
+   * `deleteBranch` also refuses the default branches. Never throws: the fix has already landed,
+   * so a failed cleanup is logged and reported in the audit, not turned into an error.
+   */
+  private async deleteMergedBranch(
+    app: string,
+    prNumber: number,
+  ): Promise<{ name: string | null; outcome: string }> {
+    try {
+      const pr = await this.github!.getPullRequest(app, prNumber);
+      const name = pr?.headRef ?? null;
+      if (!pr || !name) return { name, outcome: 'unknown' };
+      if (pr.headIsFork || !name.startsWith(BUG_HUNTER_BRANCH_PREFIX)) {
+        return { name, outcome: 'kept' };
+      }
+      const result = await this.github!.deleteBranch(app, name);
+      if (result.outcome === 'failed' || result.outcome === 'refused') {
+        this.logger.warn(
+          `PR #${prNumber} merged but its branch ${name} was not deleted: ${result.message ?? result.outcome}`,
+        );
+      }
+      return { name, outcome: result.outcome };
+    } catch (error) {
+      this.logger.warn(
+        `PR #${prNumber} merged but its branch could not be deleted: ${(error as Error)?.message}`,
+      );
+      return { name: null, outcome: 'failed' };
+    }
   }
 
   /** Release a merged fix: the app's production-release workflow, as v1 does. */

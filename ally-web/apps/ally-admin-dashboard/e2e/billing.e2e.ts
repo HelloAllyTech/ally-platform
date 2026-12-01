@@ -192,7 +192,9 @@ test("Settings → People and seats: the seats, who holds each, and Give them a 
   await page.goto(`/dev/assistant-home/${BOT_ID}?section=settings`);
   const seats = page.getByTestId("share-seats");
   await expect(seats).toBeVisible();
-  await expect(seats.getByTestId("seat-summary")).toContainText("5 included · 2 extra Premium");
+  await expect(seats.getByTestId("seat-summary")).toContainText(
+    "Places for invited people: 5 of 7 used",
+  );
   await expect(seats.getByTestId("give-seat")).toBeVisible();
   await expect(seats).not.toContainText("$");
   await expectNoPageScrollX(page);

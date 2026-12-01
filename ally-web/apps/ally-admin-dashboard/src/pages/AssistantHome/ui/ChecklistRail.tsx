@@ -147,7 +147,7 @@ export const ChecklistRail: React.FC<{
 
   if (checklist.ready && !open) {
     return (
-      <div className="ally-check ally-check--ready" data-testid="checklist-ready">
+      <div className="ally-checklist ally-checklist--ready" data-testid="checklist-ready">
         <span className="ally-check__ready-mark" aria-hidden="true">
           ✓
         </span>
@@ -169,7 +169,7 @@ export const ChecklistRail: React.FC<{
 
   if (compact && !unfolded) {
     return (
-      <section className="ally-check" aria-label={C.label} data-testid="checklist">
+      <section className="ally-checklist" aria-label={C.label} data-testid="checklist">
         <div className="ally-check__head">
           <Ring done={checklist.done} total={checklist.total} />
           <div>
@@ -196,7 +196,7 @@ export const ChecklistRail: React.FC<{
   }
 
   return (
-    <section className="ally-check" aria-label={C.label} data-testid="checklist">
+    <section className="ally-checklist" aria-label={C.label} data-testid="checklist">
       <div className="ally-check__head">
         <Ring done={checklist.done} total={checklist.total} />
         <div>

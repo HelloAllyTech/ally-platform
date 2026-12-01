@@ -91,8 +91,8 @@ describe("YourAnswers", () => {
       ],
     };
     const rows = [
-      { values: { name: "Desk", starts_at: "2026-12-01T09:00:00+05:30" }, timeGuessed: true },
-      { values: { name: "Kitchen", starts_at: "2026-11-30T10:30:00+05:30" }, timeGuessed: false },
+      { values: { name: "Desk", starts_at: "2026-12-01T09:00:00" }, timeGuessed: true },
+      { values: { name: "Kitchen", starts_at: "2026-11-30T10:30:00" }, timeGuessed: false },
     ];
     h.preview.mockResolvedValue({
       list: "volunteer_shifts",
@@ -151,8 +151,9 @@ describe("YourAnswers", () => {
   });
 
   it("shows a detail that repeats another once", () => {
+    // No UTC offset: the time is read as local, so the expected text holds in any timezone.
     expect(
-      rowLine({ name: "Kitchen", starts_at: "2026-11-30T10:30:00+05:30", place: "Kitchen" }),
+      rowLine({ name: "Kitchen", starts_at: "2026-11-30T10:30:00", place: "Kitchen" }),
     ).toMatch(/^Kitchen · Mon, 30 Nov, 10:30 am$/);
   });
 });

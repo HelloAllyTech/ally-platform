@@ -3,12 +3,16 @@ the mode, runs it through the same run path as the daily job, files its report a
 moves the bug to its board status.
 
 - off: starts nothing (and the daily job collects nothing).
-- manual: starts only bugs an admin queued (Start fix / Retry in the dashboard).
-- autonomous: starts queued bugs first, then the backlog, oldest first.
+- manual: starts bugs an admin queued (Start fix / Retry in the dashboard) and staff
+  reports (source ``reported``).
+- autonomous: starts queued bugs first, then staff reports, then the backlog, oldest
+  first.
 
-Every mode keeps the caps: ``settings.daily_run_limit`` runs per day (default 10,
-user 2026-11-16) and the $15/day spend ledger. Past either, bugs stay where they are
-with the reason, and start the next day. The kill switch (`bug-hunter pause`) stops
+A staff report starts by itself as soon as it is filed (user, 2026-12-01). Every mode
+keeps the caps: ``settings.daily_run_limit`` runs per day (default 10, user
+2026-11-16) and the $15/day spend ledger. Past the run limit only staff reports still
+start; past the spend cap nothing does. Bugs that wait keep the reason and start the
+next day. The kill switch (`bug-hunter pause`) stops
 the worker too. Output follows ``pr.output_mode`` (suggested_fix until the holdout
 milestone, CONTEXT.md rule 8), whatever the mode.
 """
@@ -84,19 +88,26 @@ def work_once(
         return WorkResult("off")
     if state is not None and not is_enabled(state):
         return WorkResult("paused")
-    started = queue.started_since(day_start(now))
-    if started >= current.daily_run_limit:
-        reason = f"waiting: daily run limit ({current.daily_run_limit}) reached"
-        queue.note_waiting(reason, current.mode)
-        return WorkResult("waiting", reason=reason)
     day = spend.day_of(now.isoformat())
     projected = spend.total_for(day, path=ledger) + config.limits.run.max_cost_usd
     if projected > spend.DAILY_CAP_USD:
         reason = f"waiting: daily spend cap (${spend.DAILY_CAP_USD:.0f})"
         queue.note_waiting(reason, current.mode)
         return WorkResult("waiting", reason=reason)
-    bug = queue.claim(current.mode, now=now)
+    limit_reason = None
+    if queue.started_since(day_start(now)) >= current.daily_run_limit:
+        # past the run limit a staff report still starts; the rest wait for tomorrow
+        limit_reason = f"waiting: daily run limit ({current.daily_run_limit}) reached"
+        queue.note_waiting(limit_reason, current.mode)
+    bug = queue.claim(
+        current.mode,
+        now=now,
+        apps=config.limits.signals.apps,
+        reported_only=limit_reason is not None,
+    )
     if bug is None:
+        if limit_reason:
+            return WorkResult("waiting", reason=limit_reason)
         return WorkResult("idle")
     assert bug.id is not None
     if not bug.app or bug.app not in config.limits.signals.apps:
