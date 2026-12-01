@@ -23,9 +23,11 @@ import {
   useScrollProgress,
   useVisibleDwell,
 } from "../hooks/hooks";
+import { useJsonLd } from "../hooks/useJsonLd";
 import { ChapterBody } from "../markdown/ChapterBody";
 import { parseBody } from "../markdown/parseBody";
 import { bookHref, minutes, shortDate } from "../model/format";
+import { chapterJsonLd } from "../model/jsonLd";
 import { isNotAvailable, isTypingTarget, usesOwnArrows } from "../model/keys";
 import { readingMinutesForDepth } from "../model/prefs";
 import { shouldMarkRead } from "../model/readDetection";
@@ -158,7 +160,19 @@ const ChapterPage = ({
     description: chapter.inShort,
     url: `${window.location.origin}${bookHref(slug, chapter.path)}`,
     type: "article",
+    publishedTime: nav?.byId.get(chapter.id)?.firstPublishedAt,
   });
+  // Structured data for search engines (Article + breadcrumbs). Only chapters that
+  // are open to readers get here: a hidden book answers 404 and shows noindex.
+  useJsonLd(
+    chapterJsonLd({
+      origin: window.location.origin,
+      slug,
+      siteTitle: frontDoor?.title ?? COPY.product,
+      chapter,
+      publishedAt: nav?.byId.get(chapter.id)?.firstPublishedAt,
+    }),
+  );
 
   // Remember this as the chapter to resume.
   useEffect(() => {
