@@ -13,16 +13,19 @@ import {
   HANDBOOK_QUEUE_POLL_MS,
   HANDBOOK_UPLOAD_STALE_MS,
 } from '../constants/handbook.constants';
-import { HandbookErrorCode } from '../enum/handbook.enum';
+import { HandbookErrorCode, HandbookJobType } from '../enum/handbook.enum';
 import { isTerminal, toErrorCode } from '../util/handbook-error.util';
 import {
   HANDBOOK_FAILED_FILE_KEEP_MS,
   HandbookIngestService,
 } from './handbook-ingest.service';
+import { HandbookRunService } from './handbook-run.service';
 
 interface ClaimedJob {
   id: string;
+  type: string;
   sourceId: string | null;
+  runId: string | null;
   attempts: number;
 }
 
@@ -44,6 +47,7 @@ export class HandbookQueueService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly dataSource: DataSource,
     private readonly ingest: HandbookIngestService,
+    private readonly runs: HandbookRunService,
   ) {}
 
   onModuleInit(): void {
@@ -86,9 +90,8 @@ export class HandbookQueueService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async claim(limit: number): Promise<ClaimedJob[]> {
-    const rows: { id: string; sourceId: string | null; attempts: number }[] =
-      await this.dataSource.query(
-        `UPDATE "handbook_jobs" j
+    const rows: ClaimedJob[] = await this.dataSource.query(
+      `UPDATE "handbook_jobs" j
             SET "status" = 'running',
                 "attempts" = j."attempts" + 1,
                 "lease_until" = now() + make_interval(secs => $1::double precision),
@@ -101,9 +104,9 @@ export class HandbookQueueService implements OnModuleInit, OnModuleDestroy {
              ORDER BY "created_at"
              FOR UPDATE SKIP LOCKED
              LIMIT $2)
-        RETURNING j."id", j."source_id" AS "sourceId", j."attempts"`,
-        [HANDBOOK_JOB_LEASE_MS / 1000, limit, HANDBOOK_JOB_MAX_ATTEMPTS],
-      );
+        RETURNING j."id", j."type", j."source_id" AS "sourceId", j."run_id" AS "runId", j."attempts"`,
+      [HANDBOOK_JOB_LEASE_MS / 1000, limit, HANDBOOK_JOB_MAX_ATTEMPTS],
+    );
     // pg returns [rows, count] for UPDATE ... RETURNING through TypeORM in some versions.
     const list = Array.isArray(rows[0])
       ? (rows[0] as unknown as ClaimedJob[])
@@ -126,7 +129,13 @@ export class HandbookQueueService implements OnModuleInit, OnModuleDestroy {
     );
     lease.unref();
     try {
-      if (job.sourceId) await this.ingest.process(job.sourceId);
+      if (job.type === HandbookJobType.GENERATE && job.runId) {
+        // Runs to its next resting state; every finished step is already stored, so a crash or a
+        // deploy just means the next claim of this job picks up where it stopped.
+        await this.runs.execute(job.runId);
+      } else if (job.sourceId) {
+        await this.ingest.process(job.sourceId);
+      }
       await this.finish(job.id, 'done', null);
     } catch (error) {
       const code = toErrorCode(error);
@@ -140,6 +149,9 @@ export class HandbookQueueService implements OnModuleInit, OnModuleDestroy {
         await this.ingest
           .recordFailure(job.sourceId, code, final)
           .catch(() => undefined);
+      }
+      if (final && job.runId) {
+        await this.runs.failFromQueue(job.runId, code).catch(() => undefined);
       }
       if (final) {
         await this.finish(job.id, 'failed', code);
@@ -174,17 +186,24 @@ export class HandbookQueueService implements OnModuleInit, OnModuleDestroy {
   /** Cheap, idempotent clean-up that backs the "files are deleted" promise. */
   async housekeeping(): Promise<void> {
     // 1. Jobs that died with their lease expired on the last allowed attempt.
-    const dead: { sourceId: string | null }[] = await this.dataSource.query(
-      `UPDATE "handbook_jobs"
+    const dead: { sourceId: string | null; runId: string | null }[] =
+      await this.dataSource.query(
+        `UPDATE "handbook_jobs"
           SET "status" = 'failed', "last_error_code" = 'processing_failed', "updated_at" = now()
         WHERE "status" = 'running' AND "lease_until" < now() AND "attempts" >= $1
-      RETURNING "source_id" AS "sourceId"`,
-      [HANDBOOK_JOB_MAX_ATTEMPTS],
-    );
+      RETURNING "source_id" AS "sourceId", "run_id" AS "runId"`,
+        [HANDBOOK_JOB_MAX_ATTEMPTS],
+      );
     const deadRows = (Array.isArray(dead[0]) ? dead[0] : dead) as {
       sourceId: string | null;
+      runId: string | null;
     }[];
     for (const d of deadRows) {
+      if (d.runId) {
+        await this.runs
+          .failFromQueue(d.runId, HandbookErrorCode.PROCESSING_FAILED)
+          .catch(() => undefined);
+      }
       if (d.sourceId) {
         await this.ingest
           .recordFailure(d.sourceId, HandbookErrorCode.PROCESSING_FAILED, true)

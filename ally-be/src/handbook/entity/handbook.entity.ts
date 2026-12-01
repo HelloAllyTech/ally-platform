@@ -36,6 +36,30 @@ export class Handbook {
   @Column({ name: 'label_counter', type: 'int', default: 0 })
   labelCounter!: number;
 
+  /** The "Start here" path: chapter node ids in prerequisite order, rebuilt each version. */
+  @Column({
+    name: 'start_path_node_ids',
+    type: 'uuid',
+    array: true,
+    default: () => "'{}'",
+  })
+  startPathNodeIds!: string[];
+
+  @Column({ name: 'new_window_days', type: 'int', default: 30 })
+  newWindowDays!: number;
+
+  @Column({ name: 'nudge_after_documents', type: 'int', default: 5 })
+  nudgeAfterDocuments!: number;
+
+  @Column({
+    name: 'default_cap_usd',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    default: 10,
+  })
+  defaultCapUsd!: string;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
