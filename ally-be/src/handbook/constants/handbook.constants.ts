@@ -1,8 +1,10 @@
 import { HandbookFileType } from '../enum/handbook.enum';
 
-/** AI task registry row ids (`ai-task-registry.constants.ts`). */
+/**
+ * AI task registry row id (`ai-task-registry.constants.ts`). The embedding row, `handbook-embed`, is
+ * recorded by `HandbookEmbeddingService` directly (it does not go through `LlmCompletionService`).
+ */
 export const HANDBOOK_DISTIL_TASK_ID = 'handbook-distil';
-export const HANDBOOK_EMBED_TASK_ID = 'handbook-embed';
 
 /**
  * Where a confidential upload waits for the worker. A RANDOM key under this prefix: the original
