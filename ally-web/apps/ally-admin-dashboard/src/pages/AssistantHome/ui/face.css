@@ -21,26 +21,7 @@
   text-overflow: ellipsis;
   max-width: 640px;
 }
-/* The home's top band, tinted with the organisation's colour (`--ally-org`), full width
-   without widening the page. The band is a pseudo-element that bleeds sideways only, and the home
-   clips sideways overflow. A clip-path on the header itself would also clip the ··· menu and the
-   assistant switcher, which open below it, so neither could be seen or clicked. */
-.ally-home {
-  overflow-x: clip;
-}
-.ally-home .ally-home__top.ally-home__top--face {
-  --ally-org-tint: color-mix(in srgb, var(--ally-org, transparent) 7%, var(--ally-bg, #fff));
-  background: var(--ally-org-tint);
-}
-.ally-home .ally-home__top.ally-home__top--face::before {
-  content: "";
-  position: absolute;
-  inset: 0 -100vmax -3px;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--ally-org-tint);
-  border-bottom: 3px solid color-mix(in srgb, var(--ally-org, transparent) 55%, transparent);
-}
+/* The header stays plain: the organisation's colour shows in the avatar, not as a band. */
 .ally-home__identity {
   display: flex;
   align-items: center;
