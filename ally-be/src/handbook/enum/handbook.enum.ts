@@ -16,6 +16,8 @@ export enum HandbookSourceStatus {
 
 export enum HandbookJobType {
   DISTIL = 'distil',
+  /** Execute (or resume) one generation run. */
+  GENERATE = 'generate',
 }
 
 export enum HandbookJobStatus {
@@ -64,6 +66,35 @@ export enum HandbookErrorCode {
   GATE_FAILED = 'gate_failed',
   /** An update or run is already in flight for this book. */
   RUN_IN_PROGRESS = 'run_in_progress',
+  /** Generation: a model reply could not be used after a retry. */
+  MODEL_OUTPUT_UNUSABLE = 'model_output_unusable',
+  /** Generation: there are no ready key points to build from. */
+  NO_MATERIAL = 'no_material',
+}
+
+/**
+ * Quality-gate codes (plans/book-ai §7.7). A failing gate HOLDS the version as a draft; the run is
+ * not failed. Plain words for staff live in the admin app.
+ */
+export enum HandbookGateCode {
+  DIAGRAM_BROKEN = 'diagram_broken',
+  DIAGRAM_ALT_MISSING = 'diagram_alt_missing',
+  DEAD_LINK = 'dead_link',
+  WORD_COUNT = 'word_count',
+  MISSING_IN_SHORT = 'missing_in_short',
+  MISSING_TAKEAWAYS = 'missing_takeaways',
+  COPY_OVERLAP = 'copy_overlap',
+  /** Wording that names or points at a source document (owner's rule). */
+  SOURCE_REFERENCE = 'source_reference',
+  IA_LIMITS = 'ia_limits',
+  CYCLE = 'cycle',
+  TOO_FEW_KEY_POINTS = 'too_few_key_points',
+  /** A "Where views differ" block with fewer than two views, or with written "One view" labels. */
+  VIEWS_FORMAT = 'views_format',
+  /** Raw HTML in a chapter body (the reader never renders it). */
+  RAW_HTML = 'raw_html',
+  /** A chapter in the tree has no written version (should not happen; held, never published). */
+  MISSING_CHAPTER = 'missing_chapter',
 }
 
 export enum HandbookNodeType {

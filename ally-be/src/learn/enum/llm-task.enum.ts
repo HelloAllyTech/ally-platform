@@ -473,6 +473,12 @@ export enum LlmTask {
   // embedding those key points. Their `llm_usage` rows carry token counts and ids only.
   HANDBOOK_DISTIL = 'handbook_distil',
   HANDBOOK_EMBED = 'handbook_embed',
+  // Handbook generation (P2): naming chapters, sections and reading order, writing chapters, and
+  // grading how big a rewrite was. Token counts and ids only, never the prompt or the reply.
+  HANDBOOK_OUTLINE = 'handbook_outline',
+  HANDBOOK_ORDER = 'handbook_order',
+  HANDBOOK_CHAPTER_WRITE = 'handbook_chapter_write',
+  HANDBOOK_CHANGE_GRADE = 'handbook_change_grade',
 
   // Fallback for an un-mapped sender task (never drop a usage row).
   UNKNOWN = 'unknown',
