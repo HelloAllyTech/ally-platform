@@ -104,7 +104,11 @@ export const COURSE_PILOT_STAGES: readonly CoursePilotStage[] = [
     title: 'What the course is for',
     goal:
       "Settle what the course is for in the trainer's own words (/seed). If their first message " +
-      'already says it, record it and move on without asking.',
+      'already says it, record it and move on without asking. If the trainer asks how this works ' +
+      'or how long it takes, answer that first in two or three plain lines: about ten short ' +
+      'questions, a few minutes in all, then a plan to review before anything is built. Do not ' +
+      'record their question as a note, and never offer made-up ways of working or time estimates ' +
+      'in hours or days. Then ask what the course is for.',
     tools: [...BASE_TOOLS, 'search_library'],
     questions: 2,
     exit: (brief) =>

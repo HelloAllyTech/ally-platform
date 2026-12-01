@@ -97,6 +97,11 @@ import {
   claimsBriefReady,
   claimsBuildStarted,
   promisesQuestion,
+  asksAboutProcess,
+  answersProcess,
+  narratesNotes,
+  withoutNotesNarration,
+  PROCESS_ANSWER,
   briefFieldNamesIn,
   briefPathsIn,
   briefValueAt,
@@ -872,15 +877,29 @@ export class CourseCopilotOrchestratorService {
       claimsChange: claimsCourseChange,
       // "Done" while code's own confirm card waits: nothing changed, and the trainer must not be
       // told it did. Sent back once already; if the model says it again, code says it plainly.
-      rewriteReply: (_message, problemKeys) =>
-        problemKeys.includes('claims_change') &&
-        [...turn.held, ...turn.questions.map((data) => ({ data }))].some(
-          (frame: any) =>
-            Array.isArray(frame?.data?.options) &&
-            frame.data.options.some((option: any) => option?.id === 'confirm'),
-        )
-          ? 'Nothing has changed yet. Confirm on the card and I will make the change.'
-          : null,
+      // A process question still unanswered: code answers it. Notes bookkeeping still in the
+      // reply: code drops those sentences.
+      rewriteReply: (message, problemKeys) => {
+        if (
+          problemKeys.includes('claims_change') &&
+          [...turn.held, ...turn.questions.map((data) => ({ data }))].some(
+            (frame: any) =>
+              Array.isArray(frame?.data?.options) &&
+              frame.data.options.some(
+                (option: any) => option?.id === 'confirm',
+              ),
+          )
+        ) {
+          return 'Nothing has changed yet. Confirm on the card and I will make the change.';
+        }
+        if (problemKeys.includes('unanswered_process_question')) {
+          return PROCESS_ANSWER;
+        }
+        if (problemKeys.includes('narrates_notes')) {
+          return withoutNotesNarration(message) || null;
+        }
+        return null;
+      },
       extraProblems: async (ending) => {
         const { message } = ending;
         // Course Pilot: every question is a short choice.
@@ -913,6 +932,42 @@ export class CourseCopilotOrchestratorService {
                     : ''),
                 toUser: 'Course Copilot showed an internal field name.',
               },
+            ];
+          })(),
+          ...(() => {
+            const cardPrompt =
+              ending.name === COURSE_COPILOT_TURN_VOCABULARY.askingTool
+                ? String(ending.input?.prompt ?? '')
+                : '';
+            const seen = `${message ?? ''} ${cardPrompt}`;
+            return [
+              ...(context.session.status ===
+                CourseCopilotSessionStatus.INTERVIEWING &&
+              asksAboutProcess(userContent) &&
+              !answersProcess(seen)
+                ? [
+                    {
+                      key: 'unanswered_process_question',
+                      toModel:
+                        'The trainer asked how this works or how long it takes, and your reply ' +
+                        `does not answer. Answer first, in plain words: "${PROCESS_ANSWER}" ` +
+                        'Then ask your question. No other time estimates, and no ways of ' +
+                        'working the product does not have.',
+                      toUser: 'Course Copilot did not answer how this works.',
+                    },
+                  ]
+                : []),
+              ...(narratesNotes(seen)
+                ? [
+                    {
+                      key: 'narrates_notes',
+                      toModel:
+                        'Do not tell the trainer about notes you recorded or note fields: the ' +
+                        'brief panel shows them. Say only what they need to read.',
+                      toUser: 'Course Copilot described its own note-keeping.',
+                    },
+                  ]
+                : []),
             ];
           })(),
           ...(ending.name === COURSE_COPILOT_TURN_VOCABULARY.closingTool &&

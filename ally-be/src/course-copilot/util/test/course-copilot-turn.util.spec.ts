@@ -1,4 +1,12 @@
-import { courseCopilotQuestionProblems } from '../course-copilot-turn.util';
+import {
+  courseCopilotQuestionProblems,
+  promisesBuildTime,
+  asksAboutProcess,
+  answersProcess,
+  narratesNotes,
+  withoutNotesNarration,
+  PROCESS_ANSWER,
+} from '../course-copilot-turn.util';
 
 const option = (id: string) => ({ id, label: `Option ${id}` });
 const ask = (input: Record<string, any>, message = '') => ({
@@ -127,5 +135,91 @@ describe('describeCourseCopilotChanges: blueprint planning', () => {
     ).toEqual([
       'Blueprint drafted (v1) · planned with example course "Supportive Listening" and design principles LD-0078',
     ]);
+  });
+});
+
+describe('invented timings (a trainer asked "how long does this take?")', () => {
+  it('sends back a card that promises how long the work takes', () => {
+    const problems = courseCopilotQuestionProblems(
+      ask({
+        prompt: 'How would you like me to proceed?',
+        kind: 'singleSelect',
+        options: [
+          { id: 'quick', label: 'Quick: I build a draft in 1–2 hours' },
+          {
+            id: 'collab',
+            label: 'Collaborative',
+            description: 'I produce a complete blueprint in 1-2 days',
+          },
+          { id: 'hands_off', label: 'Hands-off' },
+        ],
+      }),
+    );
+    expect(keys(problems)).toContain('invented_timing');
+  });
+
+  it("leaves a course's own length and schedule alone", () => {
+    for (const text of [
+      '30 minutes, English',
+      'Spread over 3 days',
+      'Deliver across 2 weeks',
+      'A 2-day workshop',
+      'Build confidence in the first call',
+    ]) {
+      expect(promisesBuildTime(text)).toBe(false);
+    }
+    expect(promisesBuildTime('Draft ready in 2 hours')).toBe(true);
+    expect(promisesBuildTime('Interview takes 1 to 2 days')).toBe(true);
+  });
+});
+
+describe('process questions and notes bookkeeping', () => {
+  it('spots a trainer asking how this works', () => {
+    expect(
+      asksAboutProcess(
+        'Before we start, what will you need from me, and roughly how long does this take?',
+      ),
+    ).toBe(true);
+    expect(asksAboutProcess('How does this work?')).toBe(true);
+    expect(
+      asksAboutProcess('A course on active listening for volunteers'),
+    ).toBe(false);
+  });
+
+  it("counts code's own answer as an answer", () => {
+    expect(answersProcess(PROCESS_ANSWER)).toBe(true);
+    expect(answersProcess('Pick which workflow you prefer.')).toBe(false);
+  });
+
+  it('drops notes bookkeeping and keeps the rest', () => {
+    const reply =
+      'I recorded your opening question as a note. Now choose what the course is for.';
+    expect(narratesNotes(reply)).toBe(true);
+    expect(withoutNotesNarration(reply)).toBe(
+      'Now choose what the course is for.',
+    );
+    expect(narratesNotes('I added an empty notes field.')).toBe(true);
+    expect(narratesNotes('Here are the learner profiles that fit.')).toBe(
+      false,
+    );
+  });
+});
+
+describe('notes bookkeeping: what counts', () => {
+  it('flags notes about the chat itself, not about the trainer’s words', () => {
+    expect(
+      narratesNotes(
+        'Recorded a brief note that intake started and that you asked how long.',
+      ),
+    ).toBe(true);
+    expect(
+      narratesNotes('I recorded your opening question; ten questions.'),
+    ).toBe(true);
+    expect(narratesNotes("I've added that to the notes.")).toBe(false);
+    expect(
+      withoutNotesNarration(
+        'I recorded your opening question; about ten short questions. Pick one.',
+      ),
+    ).toBe('Pick one.');
   });
 });

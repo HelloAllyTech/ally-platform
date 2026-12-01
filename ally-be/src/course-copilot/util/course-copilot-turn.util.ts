@@ -331,6 +331,29 @@ export function promisesQuestion(text: string | null | undefined): boolean {
 const FREE_TEXT_ALLOWED =
   /\b(link|url|youtube|video|name|title|number|how many|email|phone|wording|paste|type)\b/i;
 
+const optionText = (option: unknown): string =>
+  option && typeof option === 'object'
+    ? [(option as any).label, (option as any).description]
+        .filter((part) => typeof part === 'string')
+        .join(' ')
+    : String(option ?? '');
+
+const WORK_WORD =
+  /\b(draft|build|built|blueprint|interview|produce|turnaround)/i;
+const HOURS_OR_DAYS =
+  /\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:hours?|hrs?|days?|weeks?)\b/i;
+
+/**
+ * A promise about how long Copilot's own work takes ("I build a draft in 1-2 hours", "a blueprint
+ * in 1-2 days"). The model invented these on a trainer's "how long does this take?"; the real
+ * answer is minutes. A course's own length or schedule ("spread over 3 days") is not a promise
+ * about the work, so a time alone is not enough: it must sit beside a word about the work.
+ */
+export function promisesBuildTime(text: string | null | undefined): boolean {
+  const value = String(text ?? '');
+  return HOURS_OR_DAYS.test(value) && WORK_WORD.test(value);
+}
+
 /**
  * Course Pilot's choice-only steps, checked on the question a turn ends with (ask_trainer)
  * before the trainer sees it. Each problem sends the question back once; a second attempt goes
@@ -379,6 +402,18 @@ export function courseCopilotQuestionProblems(ending: {
       toUser: 'Course Copilot asked a long question.',
     });
   }
+  const promised = [prompt, ...options.map(optionText)].find(promisesBuildTime);
+  if (promised) {
+    problems.push({
+      key: 'invented_timing',
+      toModel:
+        `"${promised.slice(0, 120)}" promises how long the work takes. Course Copilot has no such ` +
+        'timings: the interview is about ten short questions and a plan takes about a minute. ' +
+        'Remove every time estimate for drafting, building or the interview, and do not offer ' +
+        'ways of working the product does not have.',
+      toUser: 'Course Copilot offered time estimates it cannot keep.',
+    });
+  }
   const message = String(ending.message ?? '').trim();
   if (message && message !== prompt && message.length > limits.replyChars) {
     problems.push({
@@ -424,4 +459,46 @@ export function briefValueAt(brief: unknown, path: string): unknown {
     node = node[key];
   }
   return node;
+}
+
+/**
+ * A trainer asking about the process itself ("how long does this take?", "what will you need
+ * from me?"). The model answered with made-up workflows and timings, or not at all, so the answer
+ * is code's: PROCESS_ANSWER.
+ */
+const PROCESS_QUESTION =
+  /\bhow long\b|\bhow (?:does|do|will) (?:this|it|you) work\b|\bwhat (?:will|do|would) you need\b|\bhow many questions\b|\bwhat happens next\b|\bhow does this go\b/i;
+
+export function asksAboutProcess(text: string | null | undefined): boolean {
+  return PROCESS_QUESTION.test(String(text ?? ''));
+}
+
+export const PROCESS_ANSWER =
+  'About ten short questions, a few minutes in all. Then I show you a plan to review, and ' +
+  'nothing is built until you approve it.';
+
+/** The reply (or its card) told the trainer how long it takes, in minutes and questions. */
+export function answersProcess(text: string | null | undefined): boolean {
+  const value = String(text ?? '');
+  return /\bminutes?\b/i.test(value) && /\bquestions?\b/i.test(value);
+}
+
+/**
+ * Bookkeeping a trainer should not read: "I recorded your question as a note", "I added an empty
+ * notes field", "a note that intake started". Saving the trainer's own words to the notes ("I've
+ * added that to the notes") is fine to say; recording the chat itself is not.
+ */
+const NOTES_NARRATION =
+  /\b(?:your|the) (?:opening |original |first )?question\b[^.!?\n]{0,40}\bnotes?\b|\bnotes?\b[^.!?\n]{0,40}\byour (?:opening |original |first )?question\b|\bempty notes?\b|\bnotes? field\b|\bnote that (?:intake|we|you asked)\b|\b(?:recorded|saved|noted|logged) your (?:opening |original |first )?question\b/i;
+
+export function narratesNotes(text: string | null | undefined): boolean {
+  return NOTES_NARRATION.test(String(text ?? ''));
+}
+
+/** The reply without its notes bookkeeping sentences; '' when nothing else is left. */
+export function withoutNotesNarration(text: string | null | undefined): string {
+  return (String(text ?? '').match(/[^.!?\n]+[.!?]*\s*/g) ?? [])
+    .filter((sentence) => !NOTES_NARRATION.test(sentence))
+    .join('')
+    .trim();
 }
