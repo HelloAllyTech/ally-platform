@@ -120,10 +120,14 @@ export const usd = (amount: number): string => {
   })}`;
 };
 
-/** `$4–7`, or one figure when the range collapses. Rounded outwards so it never under-promises. */
+/**
+ * `$4–7` (PLAN §10.4): whole dollars, rounded outwards so it never under-promises; cents only when
+ * the whole update costs under $2. One figure when the range collapses.
+ */
 export const usdRange = (low: number, high: number): string => {
-  const lo = low >= 10 ? Math.floor(low) : Math.floor(low * 10) / 10;
-  const hi = high >= 10 ? Math.ceil(high) : Math.ceil(high * 10) / 10;
+  const whole = high >= 2;
+  const lo = whole ? Math.floor(low) : Math.floor(low * 100) / 100;
+  const hi = whole ? Math.ceil(high) : Math.ceil(high * 100) / 100;
   return lo === hi ? usd(hi) : `${usd(lo)}–${usd(hi).slice(1)}`;
 };
 

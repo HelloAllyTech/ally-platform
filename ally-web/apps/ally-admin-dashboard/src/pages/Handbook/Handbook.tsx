@@ -75,7 +75,12 @@ export const Handbook: React.FC = () => {
       pollingInterval: overviewRun?.status === "running" ? HANDBOOK_RUN_POLL_MS : 0,
     },
   );
-  const polled = runQuery.data?.id === overviewRun?.id ? runQuery.data : undefined;
+  // Only while the Overview says it runs: once the Overview has moved on (stopped, finished), its
+  // own answer is the newer one, and a skipped query's last answer must not hold the screen back.
+  const polled =
+    overviewRun?.status === "running" && runQuery.data?.id === overviewRun.id
+      ? runQuery.data
+      : undefined;
   const run: HandbookRun | null = polled ?? overviewRun;
   const lastStatus = useRef<string | null>(null);
   useEffect(() => {

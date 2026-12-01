@@ -121,112 +121,117 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
   };
 
   return (
-    <form
-      className="flex max-w-[44rem] flex-col gap-6"
-      data-testid="handbook-settings"
-      onSubmit={event => {
-        event.preventDefault();
-        if (!dirty || blocked) return;
-        if (patch.voice) setAskVoice(true);
-        else submit();
-      }}
-    >
-      <h2 className="text-lg text-typography-900">{copy.heading}</h2>
+    <>
+      <form
+        className="flex max-w-[44rem] flex-col gap-6"
+        data-testid="handbook-settings"
+        // Our own checks say what's wrong in words; the browser's would block a valid limit such as
+        // $10 because the field steps in dollars from a $0.50 minimum.
+        noValidate
+        onSubmit={event => {
+          event.preventDefault();
+          if (!dirty || blocked) return;
+          if (patch.voice) setAskVoice(true);
+          else submit();
+        }}
+      >
+        <h2 className="text-lg text-typography-900">{copy.heading}</h2>
 
-      <div className="flex flex-col gap-2">
-        <span className="flex items-center gap-1 text-xs text-typography-600">
-          {copy.voiceLabel}
-          <HelpTip text={copy.voiceTip} name={copy.voiceLabel} />
-        </span>
-        <CarbonDropdown
-          id="handbook-voice"
-          titleText={copy.voiceLabel}
-          hideLabel
-          label={copy.voiceLabel}
-          items={[...VOICES]}
-          itemToString={(item: string | null) => (item ? (copy.voices[item] ?? item) : "")}
-          selectedItem={draft.voice}
-          onChange={({ selectedItem }: { selectedItem: string | null }) =>
-            selectedItem && set("voice", selectedItem)
-          }
+        <div className="flex flex-col gap-2">
+          <span className="flex items-center gap-1 text-xs text-typography-600">
+            {copy.voiceLabel}
+            <HelpTip text={copy.voiceTip} name={copy.voiceLabel} />
+          </span>
+          <CarbonDropdown
+            id="handbook-voice"
+            titleText={copy.voiceLabel}
+            hideLabel
+            label={copy.voiceLabel}
+            items={[...VOICES]}
+            itemToString={(item: string | null) => (item ? (copy.voices[item] ?? item) : "")}
+            selectedItem={draft.voice}
+            onChange={({ selectedItem }: { selectedItem: string | null }) =>
+              selectedItem && set("voice", selectedItem)
+            }
+          />
+          <figure
+            className="flex flex-col gap-1 border-l-4 border-neutral-300 bg-neutral-50 px-4 py-3"
+            data-testid="handbook-voice-sample"
+          >
+            <figcaption className="text-xs text-typography-600">{copy.sampleHeading}</figcaption>
+            <p className="text-sm text-typography-900">{copy.samples[draft.voice] ?? ""}</p>
+          </figure>
+        </div>
+
+        <TextInput
+          id="handbook-tagline"
+          labelText={copy.taglineLabel}
+          helperText={copy.taglineHelp}
+          value={draft.tagline}
+          maxLength={SETTINGS_LIMITS.taglineMax}
+          onChange={event => set("tagline", event.target.value)}
         />
-        <figure
-          className="flex flex-col gap-1 border-l-4 border-neutral-300 bg-neutral-50 px-4 py-3"
-          data-testid="handbook-voice-sample"
-        >
-          <figcaption className="text-xs text-typography-600">{copy.sampleHeading}</figcaption>
-          <p className="text-sm text-typography-900">{copy.samples[draft.voice] ?? ""}</p>
-        </figure>
-      </div>
 
-      <TextInput
-        id="handbook-tagline"
-        labelText={copy.taglineLabel}
-        helperText={copy.taglineHelp}
-        value={draft.tagline}
-        maxLength={SETTINGS_LIMITS.taglineMax}
-        onChange={event => set("tagline", event.target.value)}
-      />
-
-      <TextArea
-        id="handbook-about"
-        labelText={copy.aboutLabel}
-        helperText={copy.aboutHelp}
-        value={draft.aboutText}
-        rows={6}
-        maxCount={SETTINGS_LIMITS.aboutMax}
-        enableCounter
-        onChange={event => set("aboutText", event.target.value)}
-      />
-
-      <div className="grid gap-6 sm:grid-cols-2">
-        <NumberField
-          id="handbook-new-window"
-          label={copy.newWindowLabel}
-          tip={copy.newWindowTip}
-          value={draft.newWindowDays}
-          problem={problems.newWindowDays}
-          range={SETTINGS_LIMITS.newWindowDays}
-          onChange={value => set("newWindowDays", number(value))}
+        <TextArea
+          id="handbook-about"
+          labelText={copy.aboutLabel}
+          helperText={copy.aboutHelp}
+          value={draft.aboutText}
+          rows={6}
+          maxCount={SETTINGS_LIMITS.aboutMax}
+          enableCounter
+          onChange={event => set("aboutText", event.target.value)}
         />
-        <NumberField
-          id="handbook-nudge"
-          label={copy.nudgeLabel}
-          tip={copy.nudgeTip}
-          value={draft.nudgeAfterDocuments}
-          problem={problems.nudgeAfterDocuments}
-          range={SETTINGS_LIMITS.nudgeAfterDocuments}
-          onChange={value => set("nudgeAfterDocuments", number(value))}
-        />
-      </div>
 
-      <div className="flex flex-col gap-1">
-        <SpendingLimitField
-          id="handbook-default-cap"
-          label={copy.capLabel}
-          value={draft.defaultCapUsd}
-          onChange={value => set("defaultCapUsd", value)}
-          problem={problems.defaultCapUsd}
-          helper={copy.capTip}
-        />
-      </div>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <NumberField
+            id="handbook-new-window"
+            label={copy.newWindowLabel}
+            tip={copy.newWindowTip}
+            value={draft.newWindowDays}
+            problem={problems.newWindowDays}
+            range={SETTINGS_LIMITS.newWindowDays}
+            onChange={value => set("newWindowDays", number(value))}
+          />
+          <NumberField
+            id="handbook-nudge"
+            label={copy.nudgeLabel}
+            tip={copy.nudgeTip}
+            value={draft.nudgeAfterDocuments}
+            problem={problems.nudgeAfterDocuments}
+            range={SETTINGS_LIMITS.nudgeAfterDocuments}
+            onChange={value => set("nudgeAfterDocuments", number(value))}
+          />
+        </div>
 
-      {failed && (
-        <p role="alert" className="text-sm text-typography-900">
-          {copy.failed}
-        </p>
-      )}
+        <div className="flex flex-col gap-1">
+          <SpendingLimitField
+            id="handbook-default-cap"
+            label={copy.capLabel}
+            value={draft.defaultCapUsd}
+            onChange={value => set("defaultCapUsd", value)}
+            problem={problems.defaultCapUsd}
+            helper={copy.capTip}
+          />
+        </div>
 
-      <div>
-        <Button
-          kind="primary"
-          type="submit"
-          disabled={!dirty || blocked || saveState.isLoading}
-          data-testid="handbook-settings-save"
-        >
-          {saveState.isLoading ? copy.saving : copy.save}
-        </Button>
-      </div>
+        {failed && !askVoice && (
+          <p role="alert" className="text-sm text-typography-900">
+            {copy.failed}
+          </p>
+        )}
+
+        <div>
+          <Button
+            kind="primary"
+            type="submit"
+            disabled={!dirty || blocked || saveState.isLoading}
+            data-testid="handbook-settings-save"
+          >
+            {saveState.isLoading ? copy.saving : copy.save}
+          </Button>
+        </div>
+      </form>
 
       <ConfirmDialog
         open={askVoice}
@@ -234,14 +239,14 @@ export const SettingsTab: React.FC<HandbookTabContext> = ({ slug, overview }) =>
         confirmLabel={copy.voiceConfirm}
         cancelLabel={copy.cancel}
         isWorking={saveState.isLoading}
-        failure={failed ? copy.failed : null}
+        failure={failed && askVoice ? copy.failed : null}
         onClose={() => setAskVoice(false)}
         onConfirm={submit}
         testId="handbook-voice-dialog"
       >
         <p>{copy.voiceDialogBody(overview.data?.chapters ?? 0)}</p>
       </ConfirmDialog>
-    </form>
+    </>
   );
 };
 
