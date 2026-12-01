@@ -1366,7 +1366,7 @@ safety pack), so nothing here duplicates configuration.
 ### 3.28 Handbook (`handbook`)
 
 Staff add PDF or EPUB documents; each is read once into short paraphrased **key points** and the file
-is deleted (a public handbook is written from the key points in later phases). Hand-written SQL,
+is deleted; a handbook is then written from the key points (generation engine, below) and versioned. Hand-written SQL,
 migration `1991100000000-CreateHandbook`, snake_case columns, `timestamptz`. **Not multi-tenant**: it
 is one platform-level product, gated by the `handbook` admin toggle (no `defaultEnabled`, so held by
 nobody until switched on per user, hence no backfill). **Confidentiality is part of the schema:** there
@@ -1379,7 +1379,7 @@ exception message.
 | `handbooks` | `id`, `slug` (UNIQUE; `ai` is seeded), `title`, `tagline`, `about_text`, `visibility` (CHECK `hidden`/`live`, default `hidden`), `voice`, `label_counter`, `start_path_node_ids` (uuid[]), `new_window_days`, `nudge_after_documents`, `default_cap_usd` | One row per book; `label_counter` is bumped under a row lock to give the next `Document N` label. |
 | `handbook_sources` | `id`, `handbook_id` (FK CASCADE), `label_no` (UNIQUE with `handbook_id`, never reused), `file_type` (CHECK `pdf`/`epub`), `size_bytes`, `pages`, `alias` (optional private code staff type), `sha256` (duplicate detection only), `status` (CHECK `uploading`/`queued`/`reading`/`ready`/`failed`/`duplicate`/`removed`), `error_code`, `duplicate_of_label`, `note_count`, `tokens_in`/`tokens_out`, `temp_key` (random object key while the file waits; null after deletion), `included_in_version`, `uploaded_by` | A document is a numbered label plus non-identifying facts. A removed row stays as an empty tombstone (its `sha256` is cleared so the same file can be added again). |
 | `handbook_notes` | `id`, `handbook_id` (FK CASCADE), `source_id` (FK CASCADE), `kind` (definition/claim/mechanism/example/stance/caveat), `text` (paraphrase, never raw text), `topic_hint`, `level` (beginner/intermediate), `embedding` (bytea, unit-length float32 x 512) | **Admin-only**; no public DTO may carry `text`, `source_id` or an id of this table. Cosine similarity is a dot product in Node (pgvector is not installed). |
-| `handbook_jobs` | `id`, `handbook_id` (FK CASCADE), `type` (`distil`), `source_id`, `status` (CHECK `queued`/`running`/`done`/`failed`), `attempts`, `run_after`, `lease_until`, `last_error_code` | Durable queue claimed with `FOR UPDATE SKIP LOCKED` and a lease, so a deploy or crash never strands work. Index `(status, run_after)`. |
+| `handbook_jobs` | `id`, `handbook_id` (FK CASCADE), `type` (CHECK `distil`/`generate`), `source_id` (distil), `run_id` (generate; FK `handbook_runs` CASCADE; at most one queued/running job per run, partial unique index), `status` (CHECK `queued`/`running`/`done`/`failed`), `attempts`, `run_after`, `lease_until`, `last_error_code` | Durable queue claimed with `FOR UPDATE SKIP LOCKED` and a lease, so a deploy or crash never strands work: a generation run resumes from its last stored chapter. Index `(status, run_after)`. `run_id` from migration `1991121000000`. |
 | `handbook_nodes` | `id` (stable for life), `handbook_id` (FK CASCADE), `parent_id` (self FK), `type` (CHECK `section`/`subsection`/`chapter`), `slug` (UNIQUE among ACTIVE siblings, partial index), `title`, `brief` (scope + "not covered here"), `brief_embedding` (bytea), `level` (CHECK beginner/intermediate/mixed), `prerequisite_ids` (uuid[]), `position` (learning order), `hidden` (admin takedown, filtered at read time), `status` (CHECK `active`/`tombstoned`) | The book's tree. Renames and moves keep the id and write a `handbook_slug_redirects` row. Migration `1991110000000`. |
 | `handbook_node_notes` | PK `(node_id, note_id)`, both FK CASCADE | Which key points feed a chapter. Admin-only. |
 | `handbook_chapter_versions` | `id`, `node_id` (FK CASCADE), `revision` (UNIQUE with `node_id`; **only ever increases**), `title`, `body_md` (markdown with `:::deeper` / `:::views` fences), `in_short`, `takeaways`/`glossary` (jsonb), `related_node_ids`, `note_ids` (uuid[]), `input_hash` (sha256; unchanged = zero tokens), `change_grade` (CHECK `new`/`small`/`meaningful`/`major`), `what_changed`, `word_count`, `reading_minutes`, `created_in_run`, **`search_vector`** (generated tsvector: title A, in_short B, body C; GIN; not mapped in the entity) | The AI-written text. Public once a version containing it is published. |
@@ -1388,6 +1388,16 @@ exception message.
 | `handbook_runs` | `id`, `handbook_id` (FK CASCADE), `kind` (CHECK `first`/`update`), `status` (CHECK `previewed`/`running`/`paused_cap`/`held`/`failed`/`done`/`cancelled`; **one `running` per book**, partial unique index), `phase`, `progress`, `estimate`, `preview`, `cap_usd`, `spent_usd`, `cursor`, `issues`, `result_version_id`, `error_code` (fixed code), `created_by`, `started_at`/`finished_at` | A resumable update. At the spending limit it stops at a chapter boundary and keeps finished chapter versions. |
 | `handbook_slug_redirects` | `id`, `handbook_id`, `from_path` (UNIQUE per book), `node_id` (FK CASCADE), `reason` (CHECK `moved`/`merged`/`removed`) | Old URL to a node, with why, so the reader can be told. |
 | `handbook_feedback` | `id`, `handbook_id`, `node_id` (FK CASCADE), `revision`, `kind` (CHECK `helpful`/`unclear`/`wrong`/`other`), `text` (varchar 500), `status` (CHECK `new`/`seen`/`resolved`) | **No user id, no IP**: readers are anonymous. Written by the public `POST v1/public/books/:slug/feedback` (a `helpful` note is stored already `resolved`, so it never counts as an unread flag); read and triaged through `handbooks/:slug/flags`. |
+
+**Generation** (`HandbookRunService`, P2): a run moves `previewed → running → done | held | paused_cap |
+failed | cancelled` through the phases sorting → outlining → writing → checking → publishing. Each
+written chapter is stored as a `handbook_chapter_versions` row the moment it is finished; a chapter whose
+`input_hash` (sorted key point ids + brief + style version + voice) matches its newest version is never
+sent to a model, so an update with nothing new costs nothing. `handbook_runs.spent_usd` is priced per call
+from the shared pricing table (the matching `llm_usage` rows carry `metadata.runId`); the spending limit is
+checked before each chapter. A run that passes the quality gates publishes a version (one `published` per
+book); one that does not leaves a `draft` and is `held`. A restore creates a new version and new, higher
+chapter revisions.
 
 The uploaded file waits under a random key (`handbook-temp/<slug>/<uuid>`) in the private bucket and is
 deleted when the outcome is final (a failure that was not about the file's content keeps it for a day so

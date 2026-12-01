@@ -2800,7 +2800,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     task: LlmTask.HANDBOOK_EMBED,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      'The worker stores a document’s key points (and, from the update phase, when a chapter is matched to new key points)',
+      'The worker stores a document’s key points; a Handbook update embeds each new chapter’s brief once (to match later key points to chapters)',
     detail:
       'Key points embedded in batches of 96 at 512 dimensions (text-embedding-3-small can return a ' +
       'shorter vector) and kept as float32 bytea; cosine similarity is a dot product in Node because ' +
@@ -2809,6 +2809,78 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'openai',
     defaultModel: 'text-embedding-3-small',
     configuredBy: 'HANDBOOK_EMBEDDING_MODEL (code constant)',
+  },
+  {
+    id: 'handbook-outline',
+    task: LlmTask.HANDBOOK_OUTLINE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'Staff confirm the first Handbook update under admin → Book → AI, with a spending limit; the durable worker names the chapters',
+    detail:
+      'One call per subsection (4–9 chapters) during the first generation: up to 8 of each chapter’s most central ' +
+      'key points in, a title and a brief (scope + "Not covered here") per chapter out, JSON. Code then enforces ' +
+      'the ≤ 7-word title limit, unique slugs and the "Not covered here" line; a missing title falls back to the key ' +
+      'points’ topic. Skipped on resume for chapters already named, and skipped entirely when the same key points ' +
+      'were already outlined. Prompt and reply are never logged; usage carries the handbook and run ids only. ' +
+      'HandbookOutlineService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+  },
+  {
+    id: 'handbook-order',
+    task: LlmTask.HANDBOOK_ORDER,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The same first Handbook update, after chapters are named: one call per section, then one for the order of the sections',
+    detail:
+      'Sees chapter titles, levels and briefs only (no key points): names the section and its subsections, puts ' +
+      'subsections and chapters in learning order and lists prerequisites. Code keeps only orderings that are ' +
+      'permutations and prerequisites that point backwards (so no cycles), and clamps titles. An unusable reply for ' +
+      'the section order keeps the default order (beginner-heavy first). HandbookOutlineService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
+  {
+    id: 'handbook-chapter-write',
+    task: LlmTask.HANDBOOK_CHAPTER_WRITE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A Handbook update runs (admin → Book → AI → Update handbook): one call per chapter whose key points, brief or voice changed',
+    detail:
+      'The chapter’s key points (at most 40, the most central), brief, place in the book and the links it may use go ' +
+      'in; JSON with In short, the markdown body, takeaways and glossary comes out. Never sees document text. Code ' +
+      'checks the word band, template, diagrams, links, copying from key points and any reference to a source; ' +
+      'a draft with problems gets one more attempt with the problems listed. A chapter whose input hash is ' +
+      'unchanged is never sent (zero tokens). The spending limit is checked before each chapter, up to 3 in ' +
+      'parallel. Prompt and reply are never logged. HandbookWriterService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+  },
+  {
+    id: 'handbook-change-grade',
+    task: LlmTask.HANDBOOK_CHANGE_GRADE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Handbook update rewrites a chapter that already had a version: grades how big the change was',
+    detail:
+      'Old and new In short, headings and takeaways in; small / meaningful / major and a one-line reader-facing ' +
+      '"what changed" out. Drives the reader’s Updated mark (small stays silent); staff can override it. An ' +
+      'unusable reply grades meaningful. Never on a first version (always "new") or a restore (graded in code). ' +
+      'HandbookWriterService.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
   },
   {
     id: 'knowledge-book-chaptering',

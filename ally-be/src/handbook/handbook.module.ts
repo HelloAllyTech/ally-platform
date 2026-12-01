@@ -6,6 +6,7 @@ import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { HandbookAdminController } from './controller/handbook-admin.controller';
 import { HandbookFlagsAdminController } from './controller/handbook-flags-admin.controller';
 import { HandbookPublicController } from './controller/handbook-public.controller';
+import { HandbookGenerationController } from './controller/handbook-generation.controller';
 import { HandbookJob } from './entity/handbook-job.entity';
 import { HandbookChapterVersion } from './entity/handbook-chapter-version.entity';
 import { HandbookFeedback } from './entity/handbook-feedback.entity';
@@ -26,6 +27,13 @@ import { HandbookEmbeddingService } from './service/handbook-embedding.service';
 import { HandbookIngestService } from './service/handbook-ingest.service';
 import { HandbookQueueService } from './service/handbook-queue.service';
 import { HandbookSourceService } from './service/handbook-source.service';
+import { HandbookBookService } from './service/handbook-book.service';
+import { HandbookModelService } from './service/handbook-model.service';
+import { HandbookOutlineService } from './service/handbook-outline.service';
+import { HandbookRunService } from './service/handbook-run.service';
+import { HandbookTreeService } from './service/handbook-tree.service';
+import { HandbookVersionService } from './service/handbook-version.service';
+import { HandbookWriterService } from './service/handbook-writer.service';
 
 /**
  * Handbook (plans/book-ai): staff add documents, the system keeps only paraphrased key points and a
@@ -59,6 +67,7 @@ import { HandbookSourceService } from './service/handbook-source.service';
   ],
   controllers: [
     HandbookAdminController,
+    HandbookGenerationController,
     HandbookFlagsAdminController,
     HandbookPublicController,
   ],
@@ -71,6 +80,14 @@ import { HandbookSourceService } from './service/handbook-source.service';
     HandbookPublicStoreService,
     HandbookPublicService,
     HandbookFlagsService,
+    // Generation engine (P2).
+    HandbookTreeService,
+    HandbookModelService,
+    HandbookOutlineService,
+    HandbookWriterService,
+    HandbookVersionService,
+    HandbookRunService,
+    HandbookBookService,
   ],
   exports: [TypeOrmModule],
 })
