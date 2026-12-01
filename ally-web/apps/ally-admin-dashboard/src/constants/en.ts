@@ -16670,7 +16670,6 @@ export const en = {
       client: "Client",
       setting: "Setting",
       languages: "Languages",
-      passMark: "Pass mark",
       notes: "Notes",
       libraryCharacter: (name: string) => `${name} (Character Library)`,
     },
@@ -16684,7 +16683,7 @@ export const en = {
       identity: (age?: number, gender?: string) =>
         [age ? `${age} years old` : "", gender ?? ""].filter(Boolean).join(", "),
       states: "How the client opens up",
-      pass: (minScore: number) => `What a pass looks like (pass mark ${minScore})`,
+      pass: "What good practice looks like",
       helpful: "Helpful:",
       unhelpful: "Unhelpful:",
       opening: "Opening line:",

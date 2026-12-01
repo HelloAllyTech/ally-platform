@@ -26,6 +26,15 @@ import {
 
 export class UpsertTrackItemCompletionCriteriaDto {
   @ApiPropertyOptional({
+    description:
+      "ROLEPLAY, set by the server: minScore is the roleplay's last state's start and follows " +
+      'its states. Recomputed on every save.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  passFromStates?: boolean;
+
+  @ApiPropertyOptional({
     enum: TrackItemCompletionLogic,
     description:
       'Which gates complete a ROLEPLAY item: SCORE, DURATION, SCORE_AND_DURATION (the default when absent) or PARTICIPATION (completes on launch)',

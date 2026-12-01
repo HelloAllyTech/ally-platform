@@ -155,10 +155,9 @@ function missingFor(
       break;
     case 'practice':
       // Defaults are fine, but they must be in the brief before a plan: a plan without them
-      // left difficulty and pass mark unset in half the eval runs.
+      // left the difficulty unset in half the eval runs. No pass mark: see validatePlan.
       if (!brief.difficulty) missing.push('the difficulty');
       if (!brief.languages?.length) missing.push('the language');
-      if (typeof brief.minScore !== 'number') missing.push('the pass mark');
       break;
     default:
       break;
@@ -174,7 +173,6 @@ export const ROLEPLAY_FIELD_STAGE: Record<string, RoleplayPilotStageId> = {
   characterId: 'client',
   difficulty: 'practice',
   languageIds: 'practice',
-  minScore: 'practice',
   lengthMinutes: 'practice',
 };
 

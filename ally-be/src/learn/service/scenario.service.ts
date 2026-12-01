@@ -1,3 +1,4 @@
+import { lastStatePassScore } from 'src/track/util/roleplay-pass-score.util';
 import { ImageAssetService } from 'src/image-studio/service/image-asset.service';
 import {
   BadRequestException,
@@ -1702,6 +1703,36 @@ export class ScenarioService {
     );
   }
 
+  /**
+   * A course roleplay is passed when the learner reaches the roleplay's last state. Items saved
+   * under that rule (`passFromStates`) take the new last state's start; items saved before keep
+   * the score their course set. Never fails the roleplay's own save.
+   */
+  private async syncCoursePassScores(
+    scenarioId: number,
+    states: unknown,
+    manager?: EntityManager,
+  ): Promise<void> {
+    try {
+      await (manager ?? this.dataSource).query(
+        `UPDATE "track_items"
+            SET "completionCriteria" = jsonb_set("completionCriteria", '{minScore}', to_jsonb($2::int))
+          WHERE "scenarioId" = $1
+            AND "type" = 'ROLEPLAY'
+            AND "completionCriteria"->>'passFromStates' = 'true'
+            AND COALESCE("completionCriteria"->>'assessmentMode', 'false') <> 'true'
+            AND ("completionCriteria"->>'minScore')::numeric IS DISTINCT FROM $2::numeric`,
+        [scenarioId, lastStatePassScore(states)],
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Course pass scores for roleplay ${scenarioId} not updated: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
   async updateScenario(
     id: number,
     updateScenarioDto: UpdateScenarioDto,
@@ -1912,6 +1943,12 @@ export class ScenarioService {
 
       if (success) {
         void this.descriptionAudioService?.onScenarioSaved(id, manager);
+      }
+
+      // Course roleplay items whose pass score follows this roleplay's states (the last state's
+      // start, set when their course was saved) move with them.
+      if (success && updateScenarioDto.states !== undefined) {
+        await this.syncCoursePassScores(id, updateScenarioDto.states, manager);
       }
 
       if (

@@ -246,8 +246,10 @@ export const EDIT_TOOL_DEFINITIONS: AgentToolDefinition[] = [
   {
     name: 'set_completion_rule',
     description:
-      'What a learner must achieve to complete an item: ROLEPLAY {completionLogic, minScore 0-100, ' +
-      'minDurationSeconds} where completionLogic is SCORE, DURATION, SCORE_AND_DURATION (the ' +
+      'What a learner must achieve to complete an item: ROLEPLAY {completionLogic, ' +
+      'minDurationSeconds}; its pass score is not set here: the learner passes by reaching the ' +
+      "roleplay's last state, set automatically when the course is saved (0 without states); " +
+      'completionLogic is SCORE, DURATION, SCORE_AND_DURATION (the ' +
       'default: both gates) or PARTICIPATION (completes on launch, no gate); minDurationSeconds 0 = ' +
       'no minimum, omitted = the platform default. CASE {minScore}, QUIZ / ANNOTATED_ARTIFACT ' +
       '{passScore 0-100}, BRANCHING_SCENARIO {passScore 0-100: 0 = explore, 75 = only a positive ending ' +

@@ -75,8 +75,9 @@ describe('roleplay interview brief', () => {
         { mode: 'expert', minScore: 140, colour: 'blue' },
         {},
       );
-      expect(shaped.errors).toHaveLength(2);
-      expect(shaped.ignoredKeys).toEqual(['colour']);
+      // No pass mark any more: minScore is an unknown key, like colour.
+      expect(shaped.errors).toHaveLength(1);
+      expect(shaped.ignoredKeys).toEqual(['minScore', 'colour']);
     });
 
     it('appends notes and clears a field set to null', () => {
@@ -229,7 +230,7 @@ describe('roleplay interview brief', () => {
       );
       expect(generation.competencyName).toBe('Risk assessment');
       expect(generation.mode).toBe('practice');
-      expect(generation.minScore).toBe(60);
+      expect(generation.minScore).toBeUndefined();
       expect(generation.states).toHaveLength(3);
       expect(generation.languages).toEqual(COMPLETE_BRIEF.languages);
       expect(generation.actorDescription).toContain(
@@ -322,12 +323,10 @@ describe('roleplay interview brief', () => {
 });
 
 describe('checks found in local test runs', () => {
-  it('refuses a pass mark out of 10', () => {
-    expect(shapeBriefPatch({ minScore: 4 }, {}).errors[0]).toMatch(
-      /percentage out of 100/,
-    );
-    expect(shapeBriefPatch({ minScore: 60 }, {}).fields.minScore).toBe(60);
-    expect(shapeBriefPatch({ minScore: 0 }, {}).fields.minScore).toBe(0);
+  it('records no pass mark: roleplays have none (IDEA-0968)', () => {
+    const shaped = shapeBriefPatch({ minScore: 60 }, {});
+    expect(shaped.fields.minScore).toBeUndefined();
+    expect(shaped.ignoredKeys).toEqual(['minScore']);
   });
 
   it('refuses a character who is more than one person', () => {
@@ -348,7 +347,7 @@ describe('checks found in local test runs', () => {
     }
   });
 
-  it('refuses a summary posing as a moment, and a plan pass mark out of 10', () => {
+  it('refuses a summary posing as a moment, and keeps no pass mark on a plan', () => {
     const summary = validatePlan(
       {
         ...PLAN_INPUT,
@@ -366,7 +365,9 @@ describe('checks found in local test runs', () => {
       COMPLETE_BRIEF,
       1,
     );
-    expect(outOfTen.ok).toBe(false);
+    expect(outOfTen.ok).toBe(true);
+    if (outOfTen.ok)
+      expect(outOfTen.plan.passCriteria.minScore).toBeUndefined();
   });
 });
 

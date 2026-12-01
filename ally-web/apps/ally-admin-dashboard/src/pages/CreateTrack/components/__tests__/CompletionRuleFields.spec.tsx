@@ -87,8 +87,8 @@ const minutes = () =>
   screen.queryByLabelText("Minimum duration minutes") as HTMLInputElement | null;
 const seconds = () =>
   screen.queryByLabelText("Minimum duration seconds") as HTMLInputElement | null;
-const score = () =>
-  screen.queryByLabelText("Minimum score (0 or above, optional)") as HTMLInputElement | null;
+// The practice pass is shown, not typed: reaching the roleplay's last state (IDEA-0968).
+const score = () => screen.queryByTestId("roleplay-pass-rule");
 const useAs = () => screen.getByLabelText("Use as") as HTMLSelectElement;
 const pairedWith = () => screen.getByLabelText("Paired with") as HTMLSelectElement;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -101,6 +101,22 @@ describe("CompletionRuleFields — roleplay completion requirement", () => {
       "Minimum duration",
       "Minimum score AND duration",
     ]);
+  });
+
+  it("shows the pass as reaching the roleplay's last state, set from its states (IDEA-0968)", () => {
+    const { unmount } = render(
+      <Harness criteria={{ completionLogic: "SCORE", minScore: 140, passFromStates: true }} />,
+    );
+    expect(score()?.textContent).toContain("Reach the roleplay's last state (score 140)");
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    unmount();
+    render(<Harness criteria={{ completionLogic: "SCORE", minScore: 0, passFromStates: true }} />);
+    expect(score()?.textContent).toContain("No pass score");
+  });
+
+  it("says the pass score is set on save for an item saved before the rule", () => {
+    render(<Harness criteria={{ completionLogic: "SCORE", minScore: 60 }} />);
+    expect(score()?.textContent).toContain("set when you save");
   });
 
   it("shows only the inputs the chosen option reads", () => {

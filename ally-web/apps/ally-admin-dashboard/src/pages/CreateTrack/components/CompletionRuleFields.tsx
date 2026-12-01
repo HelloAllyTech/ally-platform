@@ -357,30 +357,14 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
       )}
 
       {type === "PRACTICE" && showScore && (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${base}.minScore`} className={fieldLabel}>
-            Minimum score (0 or above, optional)
-          </label>
-          <Controller
-            control={control}
-            name={`${base}.minScore`}
-            render={({ field }) => (
-              <input
-                id={`${base}.minScore`}
-                type="number"
-                min={0}
-                disabled={disabled}
-                className={numberInput}
-                value={field.value ?? ""}
-                onChange={event => field.onChange(toNumber(event.target.value))}
-                onWheel={event => event.currentTarget.blur()}
-              />
-            )}
-          />
-          <span className="text-xs text-typography-500">
-            Learner must reach this score to complete this roleplay. Leave blank to let any attempt
-            unlock the next item, regardless of score.
+        // A course roleplay is passed by reaching the roleplay's last state: the score is set
+        // from the roleplay's states when the course is saved, not typed here.
+        <div className="flex flex-col gap-1" data-testid="roleplay-pass-rule">
+          <span className={fieldLabel}>{ROLEPLAY_PASS.label}</span>
+          <span className="text-sm text-typography-800">
+            {ROLEPLAY_PASS.value(criteria.passFromStates ? criteria.minScore : undefined)}
           </span>
+          <span className="text-xs text-typography-500">{ROLEPLAY_PASS.help}</span>
         </div>
       )}
 
@@ -624,6 +608,18 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
  * blocks (mirrored server-side) so they are intentionally absent here, and a
  * game has no completion rule at all — it completes the moment it is opened.
  */
+/** A practice roleplay's pass (IDEA-0968): reaching the roleplay's last state. */
+const ROLEPLAY_PASS = {
+  label: "Pass",
+  value: (score?: number) =>
+    score === undefined
+      ? "Reach the roleplay's last state (the score is set when you save)"
+      : score === 0
+        ? "No pass score: this roleplay has no states, so any attempt counts"
+        : `Reach the roleplay's last state (score ${score})`,
+  help: "Set from the roleplay's states, and updated when they change. Change the roleplay's states to change it.",
+};
+
 export const CompletionRuleFields: FC<CompletionRuleFieldsProps> = ({
   sectionIndex,
   itemIndex,

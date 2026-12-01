@@ -183,7 +183,6 @@ const UPDATE_BRIEF: AgentToolDefinition = {
         },
       },
       triggerWarningIds: { type: 'array', items: { type: 'string' } },
-      minScore: { type: 'number' },
       lengthMinutes: { type: 'number' },
       notes: { type: 'array', items: { type: 'string' } },
     },
@@ -264,7 +263,6 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         properties: {
           helpful: { type: 'array', items: { type: 'string' } },
           unhelpful: { type: 'array', items: { type: 'string' } },
-          minScore: { type: 'number' },
         },
         required: ['helpful', 'unhelpful'],
       },
@@ -415,6 +413,17 @@ export class RoleplayInterviewToolsService {
     switch (name) {
       case 'ask_trainer': {
         input = await this.withLibraryField(input, context);
+        const passMark = passMarkRefusal(input);
+        if (passMark) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'no_pass_mark',
+              message: passMark,
+            },
+            summary: 'Question refused: roleplays have no pass mark',
+          };
+        }
         const position = roleplayPilotPosition(context);
         const refusal = position ? roleplayQuestionRefusal(position) : null;
         if (refusal) {
@@ -1140,6 +1149,27 @@ export class RoleplayInterviewToolsService {
     } as any);
     context.session.brief = brief;
   }
+}
+
+/**
+ * No pass mark question (Ankita, 2026-12-01): a standalone roleplay has no pass mark, and in a
+ * course the pass is reaching the roleplay's last state, set in code when the course is saved.
+ */
+export function passMarkRefusal(input: Record<string, any>): string | null {
+  const text = `${input?.field ?? ''} ${input?.prompt ?? ''}`;
+  if (
+    input?.field === 'minScore' ||
+    /\b(pass(ing)?[ -]?(mark|score|threshold)|minimum score|min ?score)\b/i.test(
+      text,
+    )
+  ) {
+    return (
+      'Not asked: roleplays have no pass mark. A roleplay on its own has none, and in a course ' +
+      'the learner passes by reaching its last state, which is set automatically. Do not ask ' +
+      'about or mention a pass mark; carry on with what is still needed.'
+    );
+  }
+  return null;
 }
 
 /** What search_characters tells the agent once the character card is in front of the trainer. */

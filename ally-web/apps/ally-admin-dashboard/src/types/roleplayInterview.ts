@@ -45,7 +45,8 @@ export interface RoleplayInterviewPlan {
   /** Moments that pull the learner towards an unhelpful behaviour. Absent on older plans. */
   temptations?: string[];
   states: { name: string; guidelines: string }[];
-  passCriteria: { helpful: string[]; unhelpful: string[]; minScore: number };
+  /** No pass mark since 2026-12-01; older plans may still carry `minScore`, which is not shown. */
+  passCriteria: { helpful: string[]; unhelpful: string[]; minScore?: number };
   openingLine: string;
   supports?: {
     experienceMode?: string;

@@ -632,7 +632,7 @@ export class RoleplayInterviewOrchestratorService {
         ? { [field]: values }
         : field === 'characterId'
           ? { client: { characterId: values[0] } }
-          : field === 'minScore' || field === 'lengthMinutes'
+          : field === 'lengthMinutes'
             ? { [field]: Number(values[0]) }
             : { [field]: values[0] };
     try {

@@ -83,7 +83,6 @@ export const BRIEF_PATCH_KEYS = [
   'languages',
   'behaviours',
   'triggerWarningIds',
-  'minScore',
   'lengthMinutes',
   'notes',
 ] as const;
@@ -261,18 +260,6 @@ export function shapeBriefPatch(
     if (!ids.length) out.clear.add('triggerWarningIds');
     else out.triggerWarningIds = ids;
   }
-  if (has('minScore')) {
-    const score = Number(patch.minScore);
-    if (isNull('minScore')) out.clear.add('minScore');
-    else if (Number.isFinite(score) && score > 0 && score <= 10) {
-      // A 4 or a 7 is a mark out of 10: as a percentage it would pass almost anyone.
-      out.errors.push(
-        `minScore is a percentage out of 100 (e.g. 60), not out of 10: ${score} would pass almost every attempt`,
-      );
-    } else if (Number.isFinite(score) && score >= 0 && score <= 100) {
-      out.fields.minScore = Math.round(score);
-    } else out.errors.push('minScore must be a number from 0 to 100');
-  }
   if (has('lengthMinutes')) {
     const minutes = Number(patch.lengthMinutes);
     if (isNull('lengthMinutes')) out.clear.add('lengthMinutes');
@@ -388,18 +375,6 @@ export function validatePlan(
     errors.push('passCriteria.helpful needs at least one behaviour');
   if (!unhelpful.length)
     errors.push('passCriteria.unhelpful needs at least one behaviour');
-  const rawScore = criteria.minScore ?? brief.minScore;
-  const minScore =
-    rawScore === undefined || rawScore === null
-      ? limits.defaultMinScore
-      : Number(rawScore);
-  if (!Number.isFinite(minScore) || minScore < 0 || minScore > 100) {
-    errors.push('passCriteria.minScore must be 0 to 100');
-  } else if (minScore > 0 && minScore <= 10) {
-    errors.push(
-      'passCriteria.minScore is a percentage out of 100 (e.g. 60), not out of 10',
-    );
-  }
   moments.forEach((moment, index) => {
     if (/^(practi[sc]es?|skills?|goal|learners?)\b\s*:/i.test(moment)) {
       errors.push(
@@ -419,7 +394,9 @@ export function validatePlan(
       moments,
       temptations,
       states,
-      passCriteria: { helpful, unhelpful, minScore: Math.round(minScore) },
+      // No pass mark (Ankita, 2026-12-01): a standalone roleplay has none, and in a course the
+      // pass is reaching the roleplay's last state, set when the course is saved.
+      passCriteria: { helpful, unhelpful },
       openingLine,
       supports: roleplaySettingsForMode(brief.mode!, null),
     },
@@ -494,7 +471,6 @@ export function composeGeneration(
       : {}),
     ...(brief.languages?.length ? { languages: brief.languages } : {}),
     agentTestCases,
-    minScore: plan.passCriteria.minScore,
     ...(brief.lengthMinutes ? { lengthMinutes: brief.lengthMinutes } : {}),
     ...(brief.triggerWarningIds?.length
       ? { triggerWarningIds: brief.triggerWarningIds }

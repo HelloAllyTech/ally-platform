@@ -7432,6 +7432,28 @@ describe('ScenarioService', () => {
     });
   });
 
+  describe('course pass scores follow the roleplay (IDEA-0968)', () => {
+    it("moves only items saved under the last-state rule to the new last state's start", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      (dataSource as any).query = query;
+      await (service as any).syncCoursePassScores(42, [
+        { scoreLower: 0, scoreUpper: 70 },
+        { scoreLower: 70, scoreUpper: 140 },
+      ]);
+      expect(query).toHaveBeenCalledTimes(1);
+      const [sql, params] = query.mock.calls[0];
+      expect(sql).toContain(`"completionCriteria"->>'passFromStates' = 'true'`);
+      expect(params).toEqual([42, 70]);
+    });
+
+    it("never fails the roleplay's own save", async () => {
+      (dataSource as any).query = jest.fn().mockRejectedValue(new Error('db'));
+      await expect(
+        (service as any).syncCoursePassScores(42, []),
+      ).resolves.toBeUndefined();
+    });
+  });
+
   describe('generateAgentBuilderField — chained context', () => {
     const brief = 'A 34-year-old engineer struggling after a layoff.';
     const establishedContext = {

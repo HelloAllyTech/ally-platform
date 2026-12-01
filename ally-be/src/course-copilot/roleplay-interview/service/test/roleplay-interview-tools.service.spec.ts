@@ -399,6 +399,31 @@ describe('RoleplayInterviewToolsService', () => {
       expect(question.options).toHaveLength(2);
     });
 
+    it('refuses a pass mark question: roleplays have none (IDEA-0968)', async () => {
+      for (const input of [
+        { prompt: 'What pass mark?', field: 'minScore' },
+        { prompt: 'What should the passing score be?' },
+      ]) {
+        const outcome = await service.execute(
+          'ask_trainer',
+          {
+            kind: 'singleSelect',
+            options: [
+              { id: 'a', label: '60', recommended: true },
+              { id: 'b', label: '70' },
+            ],
+            ...input,
+          },
+          context({ brief: COMPLETE_BRIEF }),
+        );
+        expect(outcome.modelResult).toMatchObject({
+          ok: false,
+          error: 'no_pass_mark',
+        });
+        expect(outcome.events ?? []).toHaveLength(0);
+      }
+    });
+
     it('gives a competency question a recommended pick, browsing and creating', async () => {
       const outcome = await service.execute(
         'ask_trainer',

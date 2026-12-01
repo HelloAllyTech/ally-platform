@@ -52,7 +52,6 @@ export const ROLEPLAY_INTERVIEW_PLAN_LIMITS = {
   minStates: 3,
   maxStates: 5,
   maxBehaviours: 12,
-  defaultMinScore: 70,
 };
 
 /** Shape bounds on brief fields. */

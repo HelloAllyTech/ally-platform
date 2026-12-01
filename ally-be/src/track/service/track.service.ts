@@ -1,3 +1,4 @@
+import { lastStatePassScore } from '../util/roleplay-pass-score.util';
 import { BranchingScenarioContent } from '../type/branching.type';
 import {
   BadRequestException,
@@ -481,6 +482,7 @@ export class TrackService {
     validateTrackStructure(dto.sections);
     this.applyContentDefaults(dto.sections);
     await this.validateReferences(dto.sections);
+    await this.applyRoleplayPassScores(dto.sections);
 
     const existingSectionIds = new Set(existing.sections.map((s) => s.id));
     const existingItemIds = new Set(
@@ -802,6 +804,41 @@ export class TrackService {
       }
     }
     await this.validateReferences(this.toUpsertShape(structure));
+  }
+
+  /**
+   * A course roleplay is passed when the learner reaches the roleplay's last state: every
+   * practice roleplay item's pass score is set from its roleplay's states on each save (0 without
+   * states, so no score gate), and marked so it follows them when they change. Assessments keep
+   * their own optional pass mark.
+   */
+  private async applyRoleplayPassScores(
+    sections: UpsertTrackSectionDto[],
+  ): Promise<void> {
+    const items = sections
+      .flatMap((s) => s.items)
+      .filter((i) => i.type === TrackItemType.ROLEPLAY && i.scenarioId);
+    if (!items.length) return;
+    const scenarios = await this.scenarioSharedService.getScenarioByIds([
+      ...new Set(items.map((i) => i.scenarioId!)),
+    ]);
+    const statesById = new Map(
+      scenarios.map((s) => [s.id, (s.metadata as any)?.states]),
+    );
+    for (const item of items) {
+      // An assessment keeps its own optional pass mark (it pauses the learner for a trainer).
+      if (item.completionCriteria?.assessmentMode) {
+        if (item.completionCriteria.passFromStates !== undefined) {
+          delete item.completionCriteria.passFromStates;
+        }
+        continue;
+      }
+      item.completionCriteria = {
+        ...(item.completionCriteria ?? {}),
+        minScore: lastStatePassScore(statesById.get(item.scenarioId!)),
+        passFromStates: true,
+      };
+    }
   }
 
   /** Verify scenario/case references exist and are active. */

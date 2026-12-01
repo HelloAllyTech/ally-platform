@@ -96,7 +96,7 @@ export const RoleplayPlanCard: React.FC<RoleplayPlanCardProps> = ({
         </div>
 
         <div>
-          <h4 className="font-medium text-typography-900">{s.pass(plan.passCriteria.minScore)}</h4>
+          <h4 className="font-medium text-typography-900">{s.pass}</h4>
           <p className="text-typography-800">
             <span className="text-typography-500">{s.helpful} </span>
             {plan.passCriteria.helpful.join(", ")}

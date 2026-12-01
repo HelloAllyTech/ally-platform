@@ -182,6 +182,58 @@ describe('TrackService', () => {
     });
   });
 
+  describe('roleplay pass scores (IDEA-0968)', () => {
+    it("sets each roleplay item's pass score to its roleplay's last state, 0 without states", async () => {
+      mockScenarioSharedService.getScenarioByIds.mockResolvedValueOnce([
+        {
+          id: 7,
+          metadata: {
+            states: [
+              { scoreLower: -100, scoreUpper: 0 },
+              { scoreLower: 0, scoreUpper: 70 },
+              { scoreLower: 70, scoreUpper: 140 },
+            ],
+          },
+        },
+        { id: 8, metadata: {} },
+      ]);
+      const sections: any[] = [
+        {
+          title: 'S',
+          order: 1,
+          items: [
+            {
+              type: TrackItemType.ROLEPLAY,
+              scenarioId: 7,
+              completionCriteria: { minScore: 60, completionLogic: 'SCORE' },
+            },
+            { type: TrackItemType.ROLEPLAY, scenarioId: 8 },
+            {
+              type: TrackItemType.ROLEPLAY,
+              scenarioId: 7,
+              completionCriteria: { assessmentMode: true, minScore: 50 },
+            },
+          ],
+        },
+      ];
+      await (service as any).applyRoleplayPassScores(sections);
+      expect(sections[0].items[0].completionCriteria).toEqual({
+        minScore: 70,
+        completionLogic: 'SCORE',
+        passFromStates: true,
+      });
+      expect(sections[0].items[1].completionCriteria).toEqual({
+        minScore: 0,
+        passFromStates: true,
+      });
+      // An assessment keeps its own pass mark.
+      expect(sections[0].items[2].completionCriteria).toEqual({
+        assessmentMode: true,
+        minScore: 50,
+      });
+    });
+  });
+
   describe('upsertStructure', () => {
     it('should add missing ids to quiz options and not throw', async () => {
       const trackId = 'test-track-id';

@@ -1461,6 +1461,7 @@ const ROLEPLAY_LIVE_EDITABLE_CRITERIA = [
   'showResultsToLearner',
   'assessmentPhase',
   'assessmentPairKey',
+  'passFromStates',
 ] as const;
 
 function signatureCriteria(item: UpsertTrackItemDto) {

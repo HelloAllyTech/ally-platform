@@ -112,7 +112,8 @@ export interface RoleplayInterviewPlan {
   temptations?: string[];
   /** 3-5, most guarded first. Score bands are laid out later (stateDesignForMode). */
   states: RoleplayInterviewPlanState[];
-  passCriteria: { helpful: string[]; unhelpful: string[]; minScore: number };
+  /** No pass mark: plans made before 2026-12-01 may still carry a `minScore`, which nothing reads. */
+  passCriteria: { helpful: string[]; unhelpful: string[]; minScore?: number };
   openingLine: string;
   /** Derived server-side from the brief's mode (roleplaySettingsForMode). */
   supports: RoleplayModeSettings;
@@ -192,7 +193,6 @@ export const QUESTION_BRIEF_FIELDS = [
   'learnerProfileId',
   'characterId',
   'languageIds',
-  'minScore',
   'lengthMinutes',
 ] as const;
 export type QuestionBriefField = (typeof QUESTION_BRIEF_FIELDS)[number];
