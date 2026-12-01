@@ -435,6 +435,30 @@ describe("deriveNavigationItems", () => {
     expect(without.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.CRM_CONTACTS);
   });
 
+  it("shows Handbook to a holder of the handbook toggle alone, and to no one else", () => {
+    // The feature-key map is exclusive: the toggle is the whole rule, so no permission is needed.
+    const withToggle = deriveNavigationItems({
+      permissions: [],
+      features: [FeatureToggleKey.HANDBOOK],
+      savedOrder: undefined,
+    });
+    const item = withToggle.find(i => i.id === SIDEBAR_ITEMS.HANDBOOK);
+    expect(item?.path).toBe(ROUTES.HANDBOOK);
+    expect(item?.label).toBe("Handbook");
+    expect(item?.section).toBe("product");
+
+    // Every permission and every OTHER toggle still leaves it out: dark by default.
+    const everythingElse = deriveNavigationItems({
+      permissions: Object.values(Permissions),
+      features: Object.values(FeatureToggleKey).filter(k => k !== FeatureToggleKey.HANDBOOK),
+      savedOrder: undefined,
+      roadmapV2: true,
+    });
+    expect(everythingElse.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.HANDBOOK);
+    const none = deriveNavigationItems({ permissions: [], features: [], savedOrder: undefined });
+    expect(none.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.HANDBOOK);
+  });
+
   it("shows a Chatbots-only login (a custom login) just the Assistants item", () => {
     // It holds the platform-admin role's permissions, which would otherwise surface every
     // permission-gated tab.

@@ -152,6 +152,8 @@ export const SIDEBAR_ITEMS = {
   COURSE_COPILOT: "course-copilot",
   ALLY_GUIDE: "ally-guide",
   COMPONENT_LIBRARY: "component-library",
+  /** The Handbook (`handbook` toggle): staff add documents and manage the public handbook. */
+  HANDBOOK: "handbook",
 };
 
 /**

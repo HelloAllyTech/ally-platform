@@ -146,6 +146,11 @@ vi.mock("../../pages/Onboarding", () => ({
   OnboardingSession: () => <div>OnboardingSessionPage</div>,
 }));
 
+// The Handbook is lazy-loaded; its own suite covers the screen.
+vi.mock("../../pages/Handbook/Handbook", () => ({
+  Handbook: () => <div>HandbookPage</div>,
+}));
+
 // The assistant home (chunk 20d) stands in for its real page, which needs the store.
 vi.mock("../../pages/AssistantHome", () => ({
   AssistantHome: () => <div>AssistantHomePage</div>,
@@ -270,6 +275,16 @@ describe("RouteLayout", () => {
     render(<RouteLayout />);
     expect(screen.getByText("ContactsPage")).toBeInTheDocument();
     expect(privateLayoutCalls.props.at(-1)?.requiredFeature).toBe(FeatureToggleKey.CRM_CONTACTS);
+  });
+
+  it("renders the Handbook at /book/ai, gated on the handbook toggle alone", async () => {
+    privateLayoutCalls.props.length = 0;
+    window.history.pushState({}, "", ROUTES.HANDBOOK);
+    render(<RouteLayout />);
+    expect(await screen.findByText("HandbookPage")).toBeInTheDocument();
+    const gate = privateLayoutCalls.props.at(-1);
+    expect(gate?.requiredFeature).toBe(FeatureToggleKey.HANDBOOK);
+    expect(gate?.requiredPermissions).toBeUndefined();
   });
 
   it("renders the Builder tab (Now · Rules · History) at /builder", () => {
