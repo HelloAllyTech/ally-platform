@@ -21,7 +21,7 @@ from tests.test_dispatcher import NOW, cand, sources
 from tests.test_spend import MemoryLedger
 
 
-def bug(key, app="ally-be", source="reported", status="backlog", minutes=0):
+def bug(key, app="ally-be", source="error_log", status="backlog", minutes=0):
     b = Bug(
         source=source,
         signal_key=key,
@@ -198,7 +198,7 @@ def test_a_suggested_fix_lands_in_needs_you_with_its_report(config) -> None:
         "run-a",
     )
     assert row.report_id == reports.rows[0].id
-    assert reports.rows[0].source == "reported"
+    assert reports.rows[0].source == "error_log"
     # The run records its cost on the real clock, so check the ledger, not a fixed day.
     assert sum(e.usd for e in ledger.entries()) > 0
 
@@ -247,14 +247,14 @@ def test_no_bug_is_done(config) -> None:
 
 def test_a_reported_bug_without_an_app_goes_back_to_backlog_unrun(config) -> None:
     queue, runs = InMemoryQueue(), Runs()
-    queue.add(bug("a", app=None, status="queued"))
+    queue.add(bug("a", app=None, source="reported", status="queued"))
     work(config, InMemorySettings(Settings("autonomous")), queue, runs)
     assert runs.started == []
     assert (queue.rows[0].status, queue.rows[0].reason) == ("backlog", APP_UNKNOWN)
 
 
 def test_a_reported_bug_runs_in_issue_mode_as_reported_by_a_user(config) -> None:
-    c = bug("reported:42").candidate()
+    c = bug("reported:42", source="reported").candidate()
     assert (c.source, c.reported_by, c.summary) == (
         "issue",
         "user",
@@ -341,3 +341,76 @@ def test_work_loop_stops_between_bugs_when_the_code_changed() -> None:
     )
     assert len(calls) == 2  # never interrupted a run; stopped before the third
     assert logs[-1] == "new code in the checkout: stopping to restart on it"
+
+
+# --- staff reports start by themselves (user, 2026-12-01) -----------------------
+
+
+def staff(key, **kw):
+    return bug(key, source="reported", **kw)
+
+
+def test_a_staff_report_starts_by_itself_in_manual_mode(config) -> None:
+    queue, runs = InMemoryQueue(), Runs()
+    queue.add(bug("sweep-finding"))
+    queue.add(staff("reported:1", minutes=30))
+    settings = InMemorySettings(Settings("manual"))
+    assert work(config, settings, queue, runs).action == "ran"
+    assert work(config, settings, queue, runs).action == "idle"
+    assert [c.key for c in runs.started] == ["reported:1"]
+
+
+def test_a_staff_report_goes_before_the_older_backlog(config) -> None:
+    queue, runs = InMemoryQueue(), Runs()
+    queue.add(bug("old-1", minutes=0))
+    queue.add(bug("old-2", minutes=1))
+    queue.add(staff("reported:1", minutes=50))
+    queue.add(bug("pressed", status="queued", minutes=55))
+    settings = InMemorySettings(Settings("autonomous"))
+    for _ in range(4):
+        work(config, settings, queue, runs)
+    assert [c.key for c in runs.started] == ["pressed", "reported:1", "old-1", "old-2"]
+
+
+def test_past_the_run_limit_only_staff_reports_start(config) -> None:
+    queue, runs = InMemoryQueue(), Runs()
+    queue.add(bug("a", minutes=0))
+    queue.add(bug("b", minutes=1))
+    settings = InMemorySettings(Settings("autonomous", daily_run_limit=1))
+    assert work(config, settings, queue, runs).action == "ran"  # a: the limit is used
+    assert work(config, settings, queue, runs).action == "waiting"
+    queue.add(staff("reported:1", minutes=2))  # filed later the same day
+    assert work(config, settings, queue, runs).action == "ran"
+    assert work(config, settings, queue, runs).action == "waiting"
+    assert [c.key for c in runs.started] == ["a", "reported:1"]
+    left = next(b for b in queue.rows if b.signal_key == "b")
+    assert left.status == "backlog" and "daily run limit (1)" in (left.reason or "")
+
+
+def test_the_spend_cap_holds_staff_reports_too(config) -> None:
+    queue, runs = InMemoryQueue(), Runs()
+    queue.add(staff("reported:1"))
+    from bug_hunter import spend
+
+    ledger = MemoryLedger()
+    spend.record(14.9, "test", "near the cap", path=ledger, at=NOW)
+    result = work(config, InMemorySettings(Settings("autonomous")), queue, runs, ledger)
+    assert result.action == "waiting" and runs.started == []
+
+
+def test_off_starts_no_staff_report(config) -> None:
+    queue, runs = InMemoryQueue(), Runs()
+    queue.add(staff("reported:1"))
+    assert work(config, InMemorySettings(Settings("off")), queue, runs).action == "off"
+
+
+def test_a_backlog_bug_without_an_app_is_not_taken_every_tick(config) -> None:
+    """It used to be taken and put back on every tick, using up the daily run limit."""
+    queue, runs = InMemoryQueue(), Runs()
+    queue.add(staff("reported:1", app=None))
+    queue.add(bug("later", minutes=5))
+    settings = InMemorySettings(Settings("autonomous", daily_run_limit=1))
+    assert work(config, settings, queue, runs).action == "ran"
+    assert [c.key for c in runs.started] == ["later"]
+    nameless = queue.rows[0]
+    assert (nameless.status, nameless.attempts) == ("backlog", 0)
