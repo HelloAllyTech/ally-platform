@@ -110,7 +110,9 @@ export const Handbook: React.FC = () => {
           <h1 className="text-2xl text-typography-900">{copy.pageTitle}</h1>
           {visibility && (
             <Tooltip
-              label={visibility === "live" ? copy.visibility.liveTip : copy.visibility.hiddenTip}
+              description={
+                visibility === "live" ? copy.visibility.liveTip : copy.visibility.hiddenTip
+              }
               align="bottom"
             >
               <span className="inline-flex" tabIndex={0} data-testid="handbook-visibility">

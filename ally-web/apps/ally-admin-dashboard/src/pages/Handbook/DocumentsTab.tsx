@@ -183,7 +183,7 @@ export const DocumentsTab: React.FC<HandbookTabContext> = ({
                   {copy.retrySelected}
                 </Button>
               )}
-              <Tooltip label={en.handbook.actions.removeTip} align="bottom">
+              <Tooltip description={en.handbook.actions.removeTip} align="bottom">
                 <Button
                   kind="danger--tertiary"
                   size="sm"
@@ -384,7 +384,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
       <TableCell>{source?.pages ?? copy.pagesUnknown}</TableCell>
       <TableCell>{source ? formatAdded(source.createdAt) : ""}</TableCell>
       <TableCell>
-        <Tooltip label={statusTip(word)} align="top">
+        <Tooltip description={statusTip(word)} align="top">
           <span className="inline-flex" tabIndex={0} data-testid="handbook-status">
             <Tag type={TAG_TYPE[word]} size="md">
               {sending && entry?.phase === "sending"
