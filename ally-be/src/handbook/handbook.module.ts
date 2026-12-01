@@ -5,6 +5,14 @@ import { AwsModule } from 'src/aws/aws.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { HandbookAdminController } from './controller/handbook-admin.controller';
 import { HandbookJob } from './entity/handbook-job.entity';
+import { HandbookChapterVersion } from './entity/handbook-chapter-version.entity';
+import { HandbookFeedback } from './entity/handbook-feedback.entity';
+import { HandbookNodeNote } from './entity/handbook-node-note.entity';
+import { HandbookNode } from './entity/handbook-node.entity';
+import { HandbookRun } from './entity/handbook-run.entity';
+import { HandbookSlugRedirect } from './entity/handbook-slug-redirect.entity';
+import { HandbookVersionNode } from './entity/handbook-version-node.entity';
+import { HandbookVersion } from './entity/handbook-version.entity';
 import { HandbookNote } from './entity/handbook-note.entity';
 import { HandbookSource } from './entity/handbook-source.entity';
 import { Handbook } from './entity/handbook.entity';
@@ -29,6 +37,14 @@ import { HandbookSourceService } from './service/handbook-source.service';
       HandbookSource,
       HandbookNote,
       HandbookJob,
+      HandbookNode,
+      HandbookNodeNote,
+      HandbookChapterVersion,
+      HandbookVersion,
+      HandbookVersionNode,
+      HandbookRun,
+      HandbookSlugRedirect,
+      HandbookFeedback,
     ]),
     // LlmCompletionService, the provider-agnostic call that records token counts only.
     LlmAgentModule,
