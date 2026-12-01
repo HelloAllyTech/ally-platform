@@ -283,7 +283,7 @@ class KnowledgeChunkService:
                         "state": (
                             item.get("state")
                             or type(self)._doc_state_overrides.get(
-                                str(item.get("document_id"))
+                                f"{self.collection_name}:{str(item.get('document_id'))}"
                             )
                             or ChunkState.LIVE
                         ),
@@ -558,10 +558,11 @@ class KnowledgeChunkService:
             # Whole-document state change: default new upserts to this state
             # until told otherwise.
             if chunk_version is None and except_chunk_version is None:
+                key = f"{self.collection_name}:{document_id}"
                 if state == ChunkState.LIVE:
-                    type(self)._doc_state_overrides.pop(str(document_id), None)
+                    type(self)._doc_state_overrides.pop(key, None)
                 else:
-                    type(self)._doc_state_overrides[str(document_id)] = state
+                    type(self)._doc_state_overrides[key] = state
         logger.info(
             f"Set state={state} on {updated} chunk(s) of document {document_id}"
             + (f" version {chunk_version}" if chunk_version is not None else "")
