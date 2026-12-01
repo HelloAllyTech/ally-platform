@@ -337,3 +337,17 @@ Sections 1, 3 and 4 approved as written, and section 5's choices 2 and 3. Change
 
 Also approved: pacing at 60 sends a minute per assistant, and never retrying a send Meta didn't answer.
 
+
+## 7. Template details from list fields (added 1 Dec, **needs approval**)
+
+A template's `{{n}}` can now be filled from a field on the assistant's lists (a shift's place, an event's name), with what to use when a booking has no value. Labels in `copy/waB.ts`, `templateForm`:
+
+| Key | Text |
+|---|---|
+| `fieldOption` | {list} → {field} (e.g. "Volunteer shifts → Place") |
+| `fieldsHint` | A detail can also come from your lists, like a shift's place. Notes, reasons and contact details are never offered. |
+| `fallback` | If a booking has no value, use |
+| `noFallback` | Nothing: don't send it |
+| `problems.variable_field_unknown` | One of the fields can't go in a message any more. Choose another, or one of the other details. |
+
+Which fields are offered: short values only (text, choice, number, date, date and time); never a field marked never stored or masked, `status`, a person or link, long text, contact details, yes/no, money or files; never one whose name has a word like notes, reason, diagnosis, phone, email, age or birth. Health assistants are offered none.

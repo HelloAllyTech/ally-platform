@@ -72,5 +72,27 @@ export const HEALTH_SAFE_VARIABLE_SOURCES: readonly TemplateVariableSource[] = [
   'entry_place',
 ];
 
-/** `{{n}}` → the fact it's filled with. Keys are the variable numbers as strings. */
-export type TemplateVariableMap = Record<string, TemplateVariableSource>;
+/**
+ * A detail filled from a field on one of the assistant's lists: the booking's own field, or one on
+ * the entry it relates to (a shift's place, an event's name). `fallback` fills it when that booking
+ * has no value; without one, the message isn't sent (`variable_missing`). Never for a health
+ * assistant.
+ */
+export interface TemplateFieldMapping {
+  list: string;
+  field: string;
+  fallback?: TemplateVariableSource;
+}
+
+/** What fills one `{{n}}`: a fact Ally always holds, or a field on a list. */
+export type TemplateVariableMapping =
+  | TemplateVariableSource
+  | TemplateFieldMapping;
+
+export const isFieldMapping = (
+  mapping: unknown,
+): mapping is TemplateFieldMapping =>
+  typeof mapping === 'object' && mapping !== null;
+
+/** `{{n}}` → what fills it. Keys are the variable numbers as strings. */
+export type TemplateVariableMap = Record<string, TemplateVariableMapping>;

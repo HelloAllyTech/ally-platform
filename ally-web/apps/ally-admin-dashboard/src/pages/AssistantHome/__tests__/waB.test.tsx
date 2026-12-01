@@ -7,7 +7,7 @@ import { sectionFromUrl } from "../sections";
 import { AutomaticMessages } from "../sections/whatsapp/AutomaticMessages";
 import { ContactsPart } from "../sections/whatsapp/ContactsPart";
 import { guessPhoneColumn, ImportSheet } from "../sections/whatsapp/ImportSheet";
-import { detailsIn, TemplateForm } from "../sections/whatsapp/TemplateForm";
+import { choiceOf, detailsIn, mappingOf, TemplateForm } from "../sections/whatsapp/TemplateForm";
 import { TemplatesPart } from "../sections/whatsapp/TemplatesPart";
 
 const api = vi.hoisted(() => ({
@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   settings: { data: undefined as unknown },
   sends: { data: undefined as unknown },
   contacts: { data: undefined as unknown, isLoading: false, isError: false },
+  fields: { data: [] as unknown },
   sync: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock("@api", () => ({
     "entry_title",
   ],
   useGetMessageTemplatesQuery: vi.fn(() => api.templates),
+  useGetTemplateFieldsQuery: vi.fn(() => api.fields),
   useSyncMessageTemplatesMutation: vi.fn(() => [api.sync, { isLoading: false }]),
   useCreateMessageTemplateMutation: vi.fn(() => [api.create, { isLoading: false }]),
   useUpdateMessageTemplateMutation: vi.fn(() => [api.update, { isLoading: false }]),
@@ -165,6 +167,56 @@ describe("WA-B: WhatsApp templates", () => {
     expect(screen.getByTestId("wa-detail-2")).toBeTruthy();
     expect(screen.getByText(WA_B.templateForm.healthNote)).toBeTruthy();
     expect(screen.queryByText(WA_B.templateForm.sources.entry_title)).toBeNull();
+  });
+
+  it("reads and writes a detail filled from a list field, keeping its fallback", () => {
+    expect(choiceOf("entry_date")).toBe("entry_date");
+    expect(choiceOf({ list: "volunteer_shifts", field: "place" })).toBe(
+      "field:volunteer_shifts.place",
+    );
+    expect(choiceOf(undefined)).toBe("");
+    expect(mappingOf("field:volunteer_shifts.place")).toEqual({
+      list: "volunteer_shifts",
+      field: "place",
+    });
+    expect(
+      mappingOf("field:volunteer_shifts.name", {
+        list: "volunteer_shifts",
+        field: "place",
+        fallback: "entry_place",
+      }),
+    ).toEqual({ list: "volunteer_shifts", field: "name", fallback: "entry_place" });
+    expect(mappingOf("person_name")).toBe("person_name");
+    expect(mappingOf("")).toBeUndefined();
+  });
+
+  it("offers the assistant's list fields for a detail, with what to use when it's empty", async () => {
+    api.fields.data = [
+      {
+        list: "volunteer_shifts",
+        name: "Volunteer shifts",
+        fields: [{ key: "place", label: "Place", type: "text" }],
+      },
+    ];
+    api.create.mockReturnValue(ok({}));
+    render(<TemplateForm botId="b1" health={false} onDone={vi.fn()} />);
+    expect(screen.getByText(WA_B.templateForm.fieldsHint)).toBeTruthy();
+    fireEvent.change(screen.getByTestId("wa-template-body"), {
+      target: { value: "Hi {{1}}, see you at {{2}} tomorrow" },
+    });
+    const detail = screen.getByTestId("wa-detail-2");
+    fireEvent.click(within(detail).getByRole("button"));
+    fireEvent.click(screen.getByRole("option", { name: "Volunteer shifts → Place" }));
+    expect(within(detail).getByText(WA_B.templateForm.fallback)).toBeTruthy();
+    fireEvent.submit(screen.getByTestId("wa-template-form"));
+    await waitFor(() =>
+      expect(api.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variableMap: { "2": { list: "volunteer_shifts", field: "place" } },
+        }),
+      ),
+    );
+    api.fields.data = [];
   });
 });
 
