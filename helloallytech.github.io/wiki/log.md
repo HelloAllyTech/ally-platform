@@ -9,6 +9,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
 
+## [2026-12-01] update | Handbook signed-in reader sync: `platform/concepts.md` card and `repos/ally-be.md` entry (`v1/books/:slug/me/…`, four `handbook_reader_*` tables, erased with the user).
+
 ## [2026-11-23] create | `platform/assistants-build.md`, `assistants-credits-and-access.md`, `assistants-safety-and-data.md`: the Assistants build (stages 1 to 10); concepts card updated.
 
 ## [2026-11-21] update | Dead-code tracking now covers ally-be and ally-web (knip), and gates PRs.
