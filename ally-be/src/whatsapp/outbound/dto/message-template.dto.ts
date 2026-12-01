@@ -115,7 +115,7 @@ export class CreateMessageTemplateDto {
 
   @ApiPropertyOptional({
     description:
-      'Which fact fills each {{n}}: { "1": "person_name", "2": "entry_date" }',
+      'What fills each {{n}}: a fact ("person_name") or a list field ({ "list": "volunteer_shifts", "field": "place", "fallback": "entry_place" })',
   })
   @IsOptional()
   @IsObject()

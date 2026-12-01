@@ -23,6 +23,7 @@ import {
   toMetaComponents,
   toMetaCreate,
 } from './meta-template';
+import { TemplateFieldList, TemplateFieldsService } from './template-fields';
 import { templateProblems } from './template-limits';
 import {
   TemplateContent,
@@ -95,6 +96,18 @@ export class MessageTemplatesService {
     private readonly numbers: OutboundNumberService,
     @Inject(WHATSAPP_PROVIDER) private readonly provider: WhatsAppProvider,
   ) {}
+
+  /** List fields a template detail may be filled from; none for a health assistant. */
+  async fields(chatbotId: string): Promise<TemplateFieldList[]> {
+    const [bot]: { safety_pack: string | null }[] = await this.dataSource.query(
+      `SELECT safety_pack FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    );
+    return new TemplateFieldsService(this.dataSource).available(
+      chatbotId,
+      HEALTH_PACKS.has(String(bot?.safety_pack ?? '')),
+    );
+  }
 
   async list(chatbotId: string): Promise<MessageTemplateView[]> {
     const number = await this.numbers.forChatbot(chatbotId);
@@ -402,10 +415,18 @@ export class MessageTemplatesService {
       `SELECT safety_pack FROM chatbots WHERE id = $1`,
       [chatbotId],
     );
-    const problems = templateProblems(content, {
-      variableMap,
-      health: HEALTH_PACKS.has(String(bot?.safety_pack ?? '')),
-    });
+    const health = HEALTH_PACKS.has(String(bot?.safety_pack ?? ''));
+    const problems = templateProblems(content, { variableMap, health });
+    // A detail filled from a list field: that field must still exist and be one a message may say.
+    if (
+      !problems.length &&
+      !(await new TemplateFieldsService(this.dataSource).allOffered(
+        chatbotId,
+        variableMap,
+        health,
+      ))
+    )
+      problems.push('variable_field_unknown');
     if (problems.length) {
       throw new BadRequestException({
         errorCode: 'template_invalid',

@@ -65,7 +65,11 @@ function harness(
     ),
   };
   const access = { assert: jest.fn(async () => ({})) };
-  const documents = { manager: { query: jest.fn(async () => []) } };
+  const documents = {
+    manager: {
+      query: jest.fn<Promise<unknown[]>, [string, unknown[]?]>(async () => []),
+    },
+  };
   const preview = new BotDraftPreviewService(
     drafts as never,
     publisher as never,
@@ -84,14 +88,23 @@ function harness(
     ),
     getPromptOverrides: jest.fn(async () => ({})),
   };
-  // Nothing may be saved: these are never given to the service, and would throw if it tried.
+  // No checkup question or run may be saved: those services are never given to it. Only the run
+  // itself is kept on the working copy, as the last run (`documents.manager.query`).
   const service = new BotDraftLikelyService(
     preview,
     checkupQuestions as never,
     chatbots as never,
     ai as never,
   );
-  return { service, publisher, chatbots, checkupQuestions, ai, access };
+  return {
+    service,
+    publisher,
+    chatbots,
+    checkupQuestions,
+    ai,
+    access,
+    documents,
+  };
 }
 
 describe('BotDraftLikelyService', () => {
@@ -113,6 +126,26 @@ describe('BotDraftLikelyService', () => {
       expect.objectContaining({ question: 'Q2', verdict: 'ok' }),
       expect.objectContaining({ question: 'Q3', verdict: 'ok' }),
     ]);
+  });
+
+  it('keeps the run as the last run on the working copy', async () => {
+    const h = harness();
+    const out = await h.service.run('draft-1', 2);
+    const keep = h.documents.manager.query.mock.calls.find(([sql]) =>
+      sql.includes('likely_last'),
+    ) as [string, [string, string]];
+    expect(keep[1][0]).toBe('draft-1');
+    expect(JSON.parse(keep[1][1])).toMatchObject({
+      generated: 2,
+      results: out.results,
+    });
+  });
+
+  it('a run whose result could not be kept still returns its results', async () => {
+    const h = harness();
+    h.documents.manager.query.mockRejectedValue(new Error('database down'));
+    const out = await h.service.run('draft-1', 2);
+    expect(out.results).toHaveLength(2);
   });
 
   it('asks each question as its own single turn, with no history', async () => {

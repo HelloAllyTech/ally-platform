@@ -21,6 +21,7 @@ export const STRUCTURE = {
   },
   parts: {
     personality: "How it answers",
+    tune: "Fine-tune",
     checkup: "Test it",
     knows: "What it learned",
     lists: "Lists",

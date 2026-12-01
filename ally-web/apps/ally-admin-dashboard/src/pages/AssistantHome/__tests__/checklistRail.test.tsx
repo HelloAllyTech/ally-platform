@@ -82,4 +82,22 @@ describe("NextStepCard", () => {
       "A file couldn't be read",
     );
   });
+
+  it("names a file that couldn't be read after what was read", () => {
+    expect(itemLine(item("sources", "about", "done", { pages: 0, documents: 1, failed: 1 }))).toBe(
+      "1 document · 1 couldn't be read",
+    );
+    expect(itemLine(item("sources", "about", "done", { pages: 3, documents: 0, failed: 2 }))).toBe(
+      "3 web pages · 2 couldn't be read",
+    );
+  });
+
+  it("says which list still holds samples", () => {
+    expect(
+      itemLine(item("lists", "understood", "needs", { samples: 1, in: ["Volunteer shifts"] })),
+    ).toBe("1 sample left in Volunteer shifts");
+    expect(
+      itemLine(item("lists", "understood", "needs", { samples: 3, in: ["Slots", "Events"] })),
+    ).toBe("3 samples to replace");
+  });
 });

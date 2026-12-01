@@ -117,6 +117,52 @@ describe('WA-B templateProblems (Meta’s limits)', () => {
       }),
     ).toEqual([]);
   });
+
+  it('accepts a detail filled from a list field, with or without a fallback', () => {
+    expect(
+      templateProblems(ok(), {
+        variableMap: {
+          '1': 'person_name',
+          '2': { list: 'volunteer_shifts', field: 'place' },
+          '3': {
+            list: 'volunteer_shifts',
+            field: 'starts_at',
+            fallback: 'entry_time',
+          },
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('refuses a malformed field mapping or an unknown fallback', () => {
+    for (const bad of [
+      { list: 'Volunteer Shifts', field: 'place' },
+      { list: 'volunteer_shifts', field: '' },
+      { list: 'volunteer_shifts', field: 'place', fallback: 'nope' },
+    ]) {
+      expect(
+        templateProblems(ok(), {
+          variableMap: { '1': 'person_name', '2': bad as never },
+        }),
+      ).toContain('variable_source_unknown');
+    }
+  });
+
+  it('never lets a health assistant fill a detail from a list field', () => {
+    expect(
+      templateProblems(ok(), {
+        variableMap: {
+          '1': 'person_name',
+          '2': {
+            list: 'appointments',
+            field: 'clinic',
+            fallback: 'entry_place',
+          },
+        },
+        health: true,
+      }),
+    ).toEqual(['variable_not_for_health']);
+  });
 });
 
 describe('WA-B templateParam', () => {

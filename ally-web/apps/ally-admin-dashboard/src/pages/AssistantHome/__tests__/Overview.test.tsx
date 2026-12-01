@@ -252,7 +252,7 @@ describe("the one switch", () => {
     const go = vi.fn();
     view({}, { bot: { id: "bot-1", status: "draft" }, go });
     fireEvent.click(screen.getByRole("button", { name: TF1_COPY.overview.finishToGoLive }));
-    expect(go).toHaveBeenCalledWith("build", "personality");
+    expect(go).toHaveBeenCalledWith("build", "tune");
     expect(h.setStatus).not.toHaveBeenCalled();
   });
 

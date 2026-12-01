@@ -60,6 +60,8 @@ export interface ChecklistInput {
   documents: { ready: number; reading: number; failed: number; held: number };
   facts: number;
   samplesLeft: number;
+  /** The names of the lists that still hold samples. */
+  samplesIn?: string[];
   /** The go-live gate's settings items (audience, human contact, purpose, terms), done or not. */
   safetySettingsDone: boolean;
   /** Each enabled language's safety test. */
@@ -111,9 +113,11 @@ export function buildChecklist(input: ChecklistInput): Checklist {
   }
   const docs = input.documents;
   const read = input.pagesRead + docs.ready;
+  // Done once anything has been read: a file that couldn't be read is named in the line, not a
+  // red "didn't work" over sources that work. Red only when nothing could be read.
   add(
     'sources',
-    input.crawlFailed || docs.failed > 0
+    (input.crawlFailed || docs.failed > 0) && read === 0
       ? 'failed'
       : input.crawlRunning || docs.reading > 0
         ? 'busy'
@@ -133,8 +137,10 @@ export function buildChecklist(input: ChecklistInput): Checklist {
   add('learned', input.facts > 0 ? 'done' : read > 0 ? 'busy' : 'todo', {
     facts: input.facts,
   });
+  // Which lists still hold the template's samples, so the line can say where they are.
   add('lists', input.samplesLeft > 0 ? 'needs' : 'done', {
     samples: input.samplesLeft,
+    in: input.samplesIn ?? [],
   });
   add('safety', input.safetySettingsDone ? 'done' : 'todo');
   const langs = input.languages;

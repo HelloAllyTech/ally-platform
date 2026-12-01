@@ -31,6 +31,23 @@ export const TEMPLATE_VARIABLE_SOURCES: TemplateVariableSource[] = [
   "entry_title",
 ];
 
+/** A detail filled from a list field; `fallback` fills it when a booking has no value. */
+export interface TemplateFieldMapping {
+  list: string;
+  field: string;
+  fallback?: TemplateVariableSource;
+}
+
+/** What fills one `{{n}}`: a fact Ally always holds, or a list field. */
+export type TemplateVariableMapping = TemplateVariableSource | TemplateFieldMapping;
+
+/** One list's fields a template detail may be filled from (none for a health assistant). */
+export interface TemplateFieldList {
+  list: string;
+  name: string;
+  fields: { key: string; label: string; type: string }[];
+}
+
 export interface TemplateContent {
   name: string;
   language: string;
@@ -51,7 +68,7 @@ export interface MessageTemplate {
   status: TemplateStatus;
   rejectedReason: string | null;
   content: TemplateContent;
-  variableMap: Record<string, TemplateVariableSource>;
+  variableMap: Record<string, TemplateVariableMapping>;
   lastSyncedAt: string | null;
   statusChangedAt: string | null;
 }
@@ -165,6 +182,10 @@ export const whatsappOutboundApi = baseAPI.injectEndpoints({
       query: id => ({ url: ROUTES.templates(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => templatesTag(id),
     }),
+    getTemplateFields: builder.query<TemplateFieldList[], string>({
+      query: id => ({ url: `${ROUTES.templates(id)}/fields`, method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => templatesTag(id),
+    }),
     syncMessageTemplates: builder.mutation<{ synced: number }, string>({
       query: id => ({ url: `${ROUTES.templates(id)}/sync`, method: HttpMethod.POST }),
       invalidatesTags: (_r, _e, id) => templatesTag(id),
@@ -174,7 +195,7 @@ export const whatsappOutboundApi = baseAPI.injectEndpoints({
       {
         id: string;
         content: TemplateContent;
-        variableMap?: Record<string, TemplateVariableSource>;
+        variableMap?: Record<string, TemplateVariableMapping>;
         submit?: boolean;
       }
     >({
@@ -187,7 +208,7 @@ export const whatsappOutboundApi = baseAPI.injectEndpoints({
         id: string;
         templateId: string;
         content?: Partial<TemplateContent>;
-        variableMap?: Record<string, TemplateVariableSource>;
+        variableMap?: Record<string, TemplateVariableMapping>;
         submit?: boolean;
       }
     >({
@@ -307,6 +328,7 @@ export const whatsappOutboundApi = baseAPI.injectEndpoints({
 
 export const {
   useGetMessageTemplatesQuery,
+  useGetTemplateFieldsQuery,
   useSyncMessageTemplatesMutation,
   useCreateMessageTemplateMutation,
   useUpdateMessageTemplateMutation,

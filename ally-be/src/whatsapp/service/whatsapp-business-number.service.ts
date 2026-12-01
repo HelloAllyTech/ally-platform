@@ -440,10 +440,21 @@ export class WhatsAppBusinessNumberService {
    * Disconnect through the connector, so the generic record and the number go together. A number
    * from before connectors (no connector) is wiped directly.
    */
+  /**
+   * Platform admins may disconnect any number, including one on an assistant they aren't on
+   * (Assistants admin → Channels & numbers). Anyone else must own the number's assistant.
+   */
   async disconnect(id: string): Promise<void> {
-    const row = await this.getInScope(id, ChatbotMemberRole.OWNER);
+    const row = (await this.access.isPlatformAdmin())
+      ? await this.numberRepository.findOne({
+          where: { id, deletedAt: IsNull() },
+        })
+      : await this.getInScope(id, ChatbotMemberRole.OWNER);
+    if (!row) throw new NotFoundException('WhatsApp number not found');
     if (row.connectorId) {
-      await this.connectors.disconnect(row.connectorId);
+      await this.connectors.disconnect(row.connectorId, {
+        platformAdminMayAct: true,
+      });
     } else {
       await this.wipe(row);
     }

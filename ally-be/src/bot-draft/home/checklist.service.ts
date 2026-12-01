@@ -116,6 +116,7 @@ export class ChecklistService {
       },
       facts: Number(draft?.facts ?? 0),
       samplesLeft: samples.total,
+      samplesIn: samples.lists.map((l) => l.name),
       safetySettingsDone: gate.items
         .filter((i) => i.item !== 'crisis_check')
         .every((i) => i.done),

@@ -91,6 +91,30 @@ export class BotDraftPreviewService {
     @Optional() private readonly replies?: ChatbotReplyService,
   ) {}
 
+  /** A working copy its owner may read, without staging anything (the last likely run). */
+  async findReadable(draftId: string): Promise<BotDraftEntity> {
+    const draft = await this.drafts.get(draftId);
+    if (draft.chatbotId) {
+      await this.access.assert(draft.chatbotId, ChatbotMemberRole.VIEWER);
+    }
+    return draft;
+  }
+
+  /** Keeps the last run of the likely questions on the working copy (no version bump). */
+  async keepLikely(
+    draftId: string,
+    value: {
+      at: string;
+      generated: number;
+      results: Record<string, unknown>[];
+    },
+  ): Promise<void> {
+    await this.documents.manager.query(
+      `UPDATE bot_drafts SET likely_last = $2 WHERE id = $1`,
+      [draftId, JSON.stringify(value)],
+    );
+  }
+
   /**
    * Everything a draft test needs before it asks: the draft is ACTIVE and has its assistant, the
    * caller may edit it, the latest draft is projected onto the draft assistant, and the notes and

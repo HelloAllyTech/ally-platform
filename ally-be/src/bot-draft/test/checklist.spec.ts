@@ -70,6 +70,28 @@ describe('buildChecklist', () => {
     ).toBe('failed');
   });
 
+  it('sources are done once one was read; a file that failed is named, not shown as a failure', () => {
+    const list = buildChecklist({
+      ...base,
+      documents: { ready: 1, reading: 0, failed: 1, held: 0 },
+    });
+    const sources = list.items.find((i) => i.id === 'sources')!;
+    expect(sources.state).toBe('done');
+    expect(sources.counts).toMatchObject({ documents: 1, failed: 1 });
+    expect(state({ crawlFailed: true, pagesRead: 3 }, 'sources')).toBe('done');
+    expect(state({ crawlFailed: true }, 'sources')).toBe('failed');
+  });
+
+  it('says which lists still hold samples', () => {
+    const lists = buildChecklist({
+      ...base,
+      samplesLeft: 1,
+      samplesIn: ['Volunteer shifts'],
+    }).items.find((i) => i.id === 'lists')!;
+    expect(lists.state).toBe('needs');
+    expect(lists.counts).toEqual({ samples: 1, in: ['Volunteer shifts'] });
+  });
+
   it('reading shows as in progress, a held file needs you, every language must pass', () => {
     expect(state({ crawlRunning: true }, 'sources')).toBe('busy');
     expect(

@@ -287,6 +287,9 @@ export const BUILD_COPY = {
     crisisBad: "It didn't give the crisis reply. Look at the safety settings before turning it on.",
     crisisFailed: "The test didn't run. Try again.",
     likelyTitle: "Test with 10 common questions",
+    /** Over the results of an earlier run, shown when the tab opens. */
+    lastRun: "Last run {when}",
+    lastChecked: "Last checked {when}",
     likelyBody: "Asks 10 questions people often ask and shows which answers to check.",
     advanced: "My test questions",
     viewerNote: "Only editors can run tests.",

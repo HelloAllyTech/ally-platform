@@ -77,7 +77,7 @@ export const WA_B = {
     fillPrefix: "Fill",
     fillSuffix: "with",
     footer: "Footer (optional)",
-    buttons: "Quick-reply buttons (optional, one per line)",
+    buttons: "Quick-reply buttons (optional, one per line or separated by commas)",
     buttonsHint: "Up to 10, each up to 25 characters. For a reminder: Confirm, Change, Cancel.",
     healthNote:
       "Health assistants can fill in only names, the date, the time and the place: a reminder never says what the appointment is for.",
@@ -95,6 +95,12 @@ export const WA_B = {
       entry_title: "What the booking is for",
     },
     none: "Choose…",
+    /** A list field in the fill dropdown, e.g. "Volunteer shifts → Place". */
+    fieldOption: "{list} → {field}",
+    fieldsHint:
+      "A detail can also come from your lists, like a shift's place. Notes, reasons and contact details are never offered.",
+    fallback: "If a booking has no value, use",
+    noFallback: "Nothing: don't send it",
     problems: {
       name_invalid: "Use lowercase letters, numbers and underscores only.",
       name_too_long: "The name is too long.",
@@ -117,6 +123,8 @@ export const WA_B = {
       variable_source_unknown: "Choose what fills each detail from the list.",
       variable_not_for_health:
         "A health assistant's message can't say what the appointment is for.",
+      variable_field_unknown:
+        "One of the fields can't go in a message any more. Choose another, or one of the other details.",
     } as Record<string, string>,
   },
 

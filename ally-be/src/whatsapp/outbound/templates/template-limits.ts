@@ -9,10 +9,15 @@
  */
 import {
   HEALTH_SAFE_VARIABLE_SOURCES,
+  isFieldMapping,
   TEMPLATE_VARIABLE_SOURCES,
   TemplateContent,
   TemplateVariableMap,
+  TemplateVariableSource,
 } from './template.types';
+
+/** A list's or a field's key, as the lists store them. */
+const LIST_KEY = /^[a-z][a-z0-9_]{0,63}$/;
 
 export const TEMPLATE_LIMITS = {
   nameMax: 512,
@@ -49,7 +54,8 @@ export type TemplateProblem =
   | 'button_duplicate'
   | 'variable_unmapped'
   | 'variable_source_unknown'
-  | 'variable_not_for_health';
+  | 'variable_not_for_health'
+  | 'variable_field_unknown';
 
 const NAME = /^[a-z0-9_]+$/;
 const LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
@@ -145,12 +151,25 @@ export function templateProblems(
         break;
       }
     }
-    const sources = Object.values(map);
-    if (sources.some((s) => !TEMPLATE_VARIABLE_SOURCES.includes(s)))
+    const mappings = Object.values(map);
+    const known = (s: unknown) =>
+      TEMPLATE_VARIABLE_SOURCES.includes(s as TemplateVariableSource);
+    if (
+      mappings.some((m) =>
+        isFieldMapping(m)
+          ? !LIST_KEY.test(String(m.list)) ||
+            !LIST_KEY.test(String(m.field)) ||
+            (m.fallback !== undefined && !known(m.fallback))
+          : !known(m),
+      )
+    )
       problems.push('variable_source_unknown');
+    // A health assistant's details are names, date, time and place only: never a list's field.
     if (
       options.health &&
-      sources.some((s) => !HEALTH_SAFE_VARIABLE_SOURCES.includes(s))
+      mappings.some(
+        (m) => isFieldMapping(m) || !HEALTH_SAFE_VARIABLE_SOURCES.includes(m),
+      )
     )
       problems.push('variable_not_for_health');
   }
