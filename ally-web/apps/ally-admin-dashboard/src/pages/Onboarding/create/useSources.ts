@@ -10,6 +10,8 @@ import { FILE_SIZE_LIMITS } from "@constants";
 export const SOURCE_MAX_FILES = 10;
 // UX3 (U22): one limit everywhere, the one ally-be enforces (KB_MAX_FILE_SIZE_BYTES, 50 MB).
 export const SOURCE_MAX_BYTES = FILE_SIZE_LIMITS.DOCUMENT;
+/** The same limit in MB, for what the screens say (never typed into the wording). */
+export const SOURCE_MAX_MB = Math.round(SOURCE_MAX_BYTES / (1024 * 1024));
 export const FORMATS: Record<string, { sourceType: string; mime: string }> = {
   pdf: { sourceType: "pdf", mime: "application/pdf" },
   docx: {

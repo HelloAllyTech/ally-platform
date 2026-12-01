@@ -24,7 +24,7 @@ import { useFlow } from "./useFlow";
 import { useBrandEditor } from "../../../hooks/brand/useBrandEditor";
 import { fileProblem } from "../../AssistantHome/sections/ReadsFrom";
 import { codeOf, looksLikeAddress, messageOf } from "../create/logic";
-import { useSources, SOURCE_ACCEPT } from "../create/useSources";
+import { useSources, SOURCE_ACCEPT, SOURCE_MAX_MB } from "../create/useSources";
 import { useWorkingCopy } from "../create/useWorkingCopy";
 
 import type { GroupView } from "./groups";
@@ -403,24 +403,36 @@ const LearnScreen: React.FC<{
   const [problem, setProblem] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
 
+  // A failed read never blocks: it's said in its own words (a website, or a file by name), and
+  // the main action becomes "Carry on".
+  const [failed, setFailed] = useState(false);
   const read = async () => {
+    if (failed) return onDone();
     setProblem(null);
     if (address.trim() && !looksLikeAddress(address)) return setProblem(C.notAddress);
     setBusy(true);
-    try {
-      if (address.trim()) {
+    const problems: string[] = [];
+    if (address.trim()) {
+      try {
         const out = (await addAddress(address)) as { failure?: unknown } | undefined;
-        if (out?.failure) setProblem(C.siteFailed);
+        if (out?.failure) problems.push(C.siteFailed);
+      } catch {
+        problems.push(C.siteFailed);
       }
-      if (file) await addFiles([file]);
-      flow.refetch();
-      onDone();
-    } catch {
-      // A failed read never blocks: say so, and let them carry on.
-      setProblem(C.siteFailed);
-    } finally {
-      setBusy(false);
     }
+    if (file) {
+      try {
+        await addFiles([file]);
+      } catch {
+        problems.push(fill(C.fileFailed, { name: file.name }));
+      }
+    }
+    flow.refetch();
+    setBusy(false);
+    if (problems.length) {
+      setProblem(problems.join(" "));
+      setFailed(true);
+    } else onDone();
   };
 
   return (
@@ -452,7 +464,9 @@ const LearnScreen: React.FC<{
         >
           {C.document}
         </Button>
-        <p className="ally-small">{file ? fill(C.added, { name: file.name }) : C.documentHint}</p>
+        <p className="ally-small">
+          {file ? fill(C.added, { name: file.name }) : fill(C.documentHint, { mb: SOURCE_MAX_MB })}
+        </p>
         <Input
           ref={picker}
           type="file"
@@ -480,8 +494,8 @@ const LearnScreen: React.FC<{
         onBack={onBack}
         skip={C.none}
         onSkip={onDone}
-        primary={busy ? FLOW_COPY.missing.settingUp : C.read}
-        disabled={!address.trim() && !file}
+        primary={busy ? FLOW_COPY.missing.settingUp : failed ? C.carryOn : C.read}
+        disabled={!failed && !address.trim() && !file}
         busy={busy}
         onPrimary={() => void read()}
       />

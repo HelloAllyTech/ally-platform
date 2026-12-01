@@ -515,3 +515,27 @@
     transition: none;
   }
 }
+
+/* Screen 7: who can chat, on the same access list as the home. */
+.ally-flow__who {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.ally-flow__who .ally-small {
+  margin: 0;
+}
+.ally-flow__people {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ally-flow__people li {
+  border: 1px solid var(--ally-line-strong);
+  padding: 4px 10px;
+  font-size: 14px;
+}

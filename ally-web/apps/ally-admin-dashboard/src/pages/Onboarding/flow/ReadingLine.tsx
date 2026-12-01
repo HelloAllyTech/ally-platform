@@ -18,7 +18,7 @@ export const READING_LINE_COPY = {
   doneFactOne: "1 fact",
   doneLabel: "Done",
   /** Read, but its facts aren't in yet. */
-  learning: "Read {what}. Taking out the facts…",
+  learning: "Read {what}. Finding the facts…",
   failed: "Couldn't read {what}",
 } as const;
 

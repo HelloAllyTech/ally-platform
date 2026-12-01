@@ -247,3 +247,31 @@ the main action and Enter), `copy.ts`. `NewAssistantSession.tsx` keeps `?classic
 when a document was read but its facts hadn't come; "Read … · 0 facts · Done" now says it's taking
 out the facts; the reading line's tick was the "√" glyph; the cards' hover text was white on the
 pale selected fill (axe); "Saved" showed before anything existed.
+
+## Texts and decisions approved (2 Dec, Shehbaz)
+
+`TEXTS-UX3.md` approved with five changes, all built:
+1. Screen 7 asks **Who can chat?** under "Only people you add can chat.": an email box (one or
+   more, Enter adds) on the same access list as the home's Who can use it. Copy link, Share on
+   WhatsApp and the QR code show once at least one person is on it.
+2. Screen 6's safety line: "It always gives the crisis numbers to anyone who may be at risk, and
+   follows {pack}'s safety rules." (no pack: "…and follows its safety rules."). It no longer
+   promises "never gives medical or legal advice".
+3. Step 3 is "Only what's missing" in the frame too.
+4. Screen 2 (and What it reads from) say the upload limit from the one constant
+   (`SOURCE_MAX_MB`, from `FILE_SIZE_LIMITS.DOCUMENT`), which is what ally-be enforces for these
+   uploads (`KB_MAX_FILE_SIZE_BYTES`, 50 MB).
+5. The reading line: "Read {what}. Finding the facts…".
+
+Decisions approved: screen 3 asking at once; turning on invite only; `?classic` for now. **Phones
+create assistants** (New assistant at any width, the onboarding from 390 px): approved, and this
+**reverses the 27 Nov decision** (UX2) that creating stayed on a laptop, with "New assistant · on
+a computer" and no blank made below 1280 px.
+
+**Also from the 2 Dec run:** screen 2 said "We couldn't read that website" when a *file* failed to
+upload, and had no way on. It now names the file ("We couldn't add {name}. You can carry on…") and
+the main action becomes "Carry on" (a failed read never blocks). The local stack after a restart
+needed its `assets-s3-bucket` (the setup chain stops at the invalid `s3_bucket` name in
+`ally-be/docker-compose.yml`) and six SQS queues nothing in the repo creates (kb-ingest,
+whatsapp-inbound, lab-run and their DLQs); the AI service also lost its OpenAI key, so the crisis
+classifier, and with it the safety test, fails locally until that's restored.

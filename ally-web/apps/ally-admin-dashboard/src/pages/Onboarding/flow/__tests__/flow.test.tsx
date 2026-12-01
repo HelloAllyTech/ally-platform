@@ -42,7 +42,7 @@ describe("groups", () => {
 });
 
 describe("ReadingLine", () => {
-  it("reads, then says it's taking out the facts, never 'Done · 0 facts'", () => {
+  it("reads, then says it's finding the facts, never 'Done · 0 facts'", () => {
     const { rerender } = render(
       <ReadingLine
         what="sahara-shelter"
@@ -58,7 +58,7 @@ describe("ReadingLine", () => {
         facts={0}
       />,
     );
-    expect(screen.getByTestId("reading-line").textContent).toContain("Taking out the facts");
+    expect(screen.getByTestId("reading-line").textContent).toContain("Finding the facts");
     expect(screen.getByTestId("reading-line").getAttribute("data-state")).toBe("busy");
     rerender(
       <ReadingLine

@@ -17,6 +17,7 @@ import {
   FORMATS,
   SOURCE_ACCEPT,
   SOURCE_MAX_BYTES,
+  SOURCE_MAX_MB,
   useSources,
 } from "../../Onboarding/create/useSources";
 import { ReadingLine } from "../../Onboarding/flow/ReadingLine";
@@ -75,7 +76,8 @@ export const fileProblem = (file: File): string | null => {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (!FORMATS[ext]) return fill(C.add.wrongType, { name: file.name });
   if (file.size === 0) return fill(C.add.empty, { name: file.name });
-  if (file.size > SOURCE_MAX_BYTES) return fill(C.add.tooLarge, { name: file.name });
+  if (file.size > SOURCE_MAX_BYTES)
+    return fill(C.add.tooLarge, { name: file.name, mb: SOURCE_MAX_MB });
   return null;
 };
 
@@ -164,7 +166,7 @@ const AddSource: React.FC<{
           >
             {C.add.choose}
           </Button>
-          <span className="ally-small">{C.add.hint}</span>
+          <span className="ally-small">{fill(C.add.hint, { mb: SOURCE_MAX_MB })}</span>
         </div>
         <Input
           ref={file}

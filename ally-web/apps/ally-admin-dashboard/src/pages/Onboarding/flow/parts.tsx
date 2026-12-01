@@ -31,7 +31,8 @@ export const Actions: React.FC<{
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest("textarea, button, a, [role='button']")) return;
+      // A box that handles Enter itself (adding an email) keeps it.
+      if (target?.closest("textarea, button, a, [role='button'], [data-enter='own']")) return;
       if (blocked) return;
       event.preventDefault();
       press.current?.();

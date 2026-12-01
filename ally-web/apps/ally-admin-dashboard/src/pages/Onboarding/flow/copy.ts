@@ -9,7 +9,7 @@ export const FLOW_COPY = {
   steps: [
     "What it helps with",
     "Where it learns",
-    "A few things",
+    "Only what's missing",
     "Its name",
     "Try it",
     "Keep people safe",
@@ -35,12 +35,14 @@ export const FLOW_COPY = {
     websitePlaceholder: "yourwebsite.org",
     or: "or",
     document: "Add a document",
-    documentHint: "A leaflet, a handbook, a list of services. PDF or Word, up to 50 MB.",
+    documentHint: "A leaflet, a handbook, a list of services. PDF or Word, up to {mb} MB.",
     added: "Added: {name}",
     read: "Read it",
     none: "I don't have either",
     notAddress: "That doesn't look like a web address. Try something like yourwebsite.org.",
     siteFailed: "We couldn't read that website. You can carry on, and add it again later.",
+    fileFailed: "We couldn't add {name}. You can carry on, and add it again later.",
+    carryOn: "Carry on",
   },
 
   missing: {
@@ -87,9 +89,9 @@ export const FLOW_COPY = {
     eyebrow: "Step 6 of 7 · Before anyone can chat",
     title: "Keep people safe",
     lede: "A few things, then it can be turned on.",
-    pack: "{pack} is on: it always gives the crisis numbers to anyone who may be at risk, and follows its safety rules.",
+    pack: "It always gives the crisis numbers to anyone who may be at risk, and follows {pack}'s safety rules.",
     noPack:
-      "It always gives the crisis numbers to anyone who may be at risk, and never gives medical or legal advice.",
+      "It always gives the crisis numbers to anyone who may be at risk, and follows its safety rules.",
     purpose: "What it's for",
     test: "Safety test",
     testHint:
@@ -108,7 +110,13 @@ export const FLOW_COPY = {
     turnOn: "Turn it on",
     turningOn: "Turning it on…",
     keepTesting: "Keep testing",
-    onNote: "Only people you add can chat. Add them on its home, under Who can use it.",
+    onNote: "Only people you add can chat.",
+    /** Who can chat, on the same access list as the home's Who can use it. */
+    who: "Who can chat?",
+    whoPlaceholder: "name@example.com",
+    whoAdd: "Add",
+    whoHint: "Add one or more emails; press Enter to add. They sign in on the chat page with it.",
+    whoNone: "Nobody yet. Add someone to share the link with.",
     copy: "Copy link",
     copied: "Copied",
     whatsapp: "Share on WhatsApp",
