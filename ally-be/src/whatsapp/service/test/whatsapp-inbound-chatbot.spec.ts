@@ -1,4 +1,5 @@
 import { INDIA_GENERAL_CRISIS_TEXT } from '../../../bot-draft/safety-pack/safety-packs';
+import { CampaignContextService } from '../../campaigns/campaign-context.service';
 import { OutboundActionsService } from '../../outbound/uses/outbound-actions.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -123,6 +124,8 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
   let contact: Partial<WaContact>;
   /** WA-B: a reminder's taps and a typed "cancel" (no booking to come unless a test says so). */
   let outboundActions: { typedCancel: jest.Mock; tap: jest.Mock };
+  /** WA-C: the campaign a reply may be about (none unless a test says so). */
+  let campaignContext: { forReply: jest.Mock };
   let contactUpdate: jest.Mock;
   let savedMessages: Record<string, unknown>[];
   /** Keys the rate limiter has already notified (the blocked notice's once per 24 hours). */
@@ -160,6 +163,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       typedCancel: jest.fn().mockResolvedValue(null),
       tap: jest.fn().mockResolvedValue({ kind: 'words' }),
     };
+    campaignContext = { forReply: jest.fn().mockResolvedValue(null) };
     contactUpdate = jest.fn().mockResolvedValue(undefined);
     provider = {
       sendText: jest.fn().mockResolvedValue({ providerMessageId: 'wamid.out' }),
@@ -332,6 +336,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: ChatPrivacyService, useValue: privacy },
         { provide: OutboundActionsService, useValue: outboundActions },
+        { provide: CampaignContextService, useValue: campaignContext },
       ],
     }).compile();
 
@@ -529,6 +534,39 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       expect(sentBody()).toContain('You will not receive any more messages');
     },
   );
+
+  it('a reply after a campaign gives the run the campaign as context (WA-C)', async () => {
+    campaignContext.forReply.mockResolvedValue({
+      name: 'Saturday drive',
+      text: 'The drive starts at 9 am on Saturday.',
+    });
+    identityService.identify.mockResolvedValue({
+      ...contact,
+      tenantId: TENANT_A,
+    });
+    aiService.runAgent.mockResolvedValue(ANSWER);
+
+    await service.handle(inbound('How do I register?'));
+
+    expect(campaignContext.forReply).toHaveBeenCalledWith(
+      PLATFORM_BOT.id,
+      'contact-1',
+    );
+    expect(aiService.runAgent.mock.calls[0]?.[0]).toMatchObject({
+      recent_campaign: {
+        name: 'Saturday drive',
+        text: 'The drive starts at 9 am on Saturday.',
+      },
+    });
+  });
+
+  it('an opted-out number is never given a campaign as context (WA-C)', async () => {
+    contact.consentStatus = WaConsentStatus.OPTED_OUT;
+
+    await service.handle(inbound('How do I register?'));
+
+    expect(campaignContext.forReply).not.toHaveBeenCalled();
+  });
 
   it('a typed "cancel" from an opted-out number is not looked up', async () => {
     contact.consentStatus = WaConsentStatus.OPTED_OUT;

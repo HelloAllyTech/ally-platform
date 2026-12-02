@@ -64,6 +64,7 @@ import { CampaignsController } from './campaigns/campaigns.controller';
 import { CampaignsService } from './campaigns/campaigns.service';
 import { CampaignJobsService } from './campaigns/campaign-jobs.service';
 import { CampaignDraftService } from './campaigns/campaign-draft.service';
+import { CampaignContextService } from './campaigns/campaign-context.service';
 import { LlmAgentModule } from '../llm-agent/llm-agent.module';
 
 /**
@@ -139,6 +140,7 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     CampaignsService,
     CampaignJobsService,
     CampaignDraftService,
+    CampaignContextService,
     WhatsAppRateLimitService,
     WhatsAppIdentityService,
     WhatsAppPhoneMappingService,

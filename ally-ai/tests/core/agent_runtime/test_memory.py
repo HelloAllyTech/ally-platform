@@ -463,6 +463,49 @@ class TestBeforeChat:
         ]
 
 
+class TestRecentCampaign:
+    """WA-C: a reply to a campaign message is answered with that message in mind."""
+
+    BOT = make_bot(
+        person_name="Asha",
+        recent_campaign={
+            "name": "Saturday drive",
+            "text": "Hi Asha, the blood donation drive starts at 9 am on Saturday.",
+        },
+    )
+
+    def test_one_line_ahead_of_the_history(self):
+        assert memory.history_lead(self.BOT) == (
+            "The person's name: Asha\n"
+            'They may be replying to a message you sent them for "Saturday drive": '
+            "Hi Asha, the blood donation drive starts at 9 am on Saturday."
+        )
+
+    def test_the_check_knows_what_they_were_sent(self):
+        assert "starts at 9 am on Saturday" in memory.personal_context(self.BOT)
+
+    def test_none_without_a_campaign(self):
+        bot = make_bot(person_name="Asha")
+        assert memory.history_lead(bot) == "The person's name: Asha"
+        assert memory.recent_campaign_line(bot) == ""
+
+    def test_the_request_carries_it_only_when_sent(self):
+        assert "recent_campaign" not in AgentRunRequest(**BODY).to_bot()
+        bot = AgentRunRequest(
+            **BODY,
+            recent_campaign={"name": "Drive", "text": "  It starts at 9 am.  "},
+        ).to_bot()
+        assert bot["recent_campaign"] == {"name": "Drive", "text": "It starts at 9 am."}
+
+    def test_the_request_caps_its_length(self):
+        with pytest.raises(ValueError):
+            AgentRunRequest(**BODY, recent_campaign={"name": "x", "text": "a" * 601})
+
+    def test_the_prompt_shows_it(self):
+        prompt = prompt_for(self.BOT, history=[{"role": "user", "content": "hi"}])
+        assert 'a message you sent them for "Saturday drive"' in prompt
+
+
 @pytest.mark.parametrize(
     "text, expected",
     [

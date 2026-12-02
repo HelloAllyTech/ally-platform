@@ -75,6 +75,7 @@ import { MAX_HISTORY_MESSAGES } from 'src/chatbot/engine/knowledge-request';
 import { WaSharedStoreWriter } from '../shared-store/wa-shared-store.writer';
 import { ChatPrivacyService } from 'src/chatbot/privacy/chat-privacy.service';
 import { AnswerConflictService } from 'src/chatbot/knowledge/answer-conflict.service';
+import { CampaignContextService } from '../campaigns/campaign-context.service';
 
 /** Stage 6: the blocked states' fixed notification, at most once a day per number per chatbot. */
 const BLOCKED_NOTICE_TTL_SECONDS = 86_400;
@@ -224,6 +225,8 @@ export class WhatsAppInboundService {
     @Optional() private readonly consentLedger?: ConsentLedgerService,
     // WA-B §4: a reminder's Confirm, Change and Cancel.
     @Optional() private readonly outboundActions?: OutboundActionsService,
+    // WA-C §3: a reply within 7 days of a campaign message gets the campaign as context.
+    @Optional() private readonly campaignContext?: CampaignContextService,
   ) {}
 
   async handle(inbound: InboundWhatsAppMessage): Promise<void> {
@@ -586,10 +589,19 @@ export class WhatsAppInboundService {
       if (tap?.ok) {
         await this.messageRepository.update({ id: inboundId }, { body: said });
       }
+      // WA-C §3: never for someone opted out (a STOP that was also a crisis word reaches here).
+      const campaignContext =
+        contact.consentStatus !== WaConsentStatus.OPTED_OUT &&
+        this.campaignContext
+          ? await this.campaignContext
+              .forReply(chatbot.id, contact.id)
+              .catch(() => null)
+          : null;
       let decision = await this.engine.respond({
         chatbot,
         settings,
         text: said,
+        ...(campaignContext ? { campaignContext } : {}),
         ...(tap ? { tap } : {}),
         language: contact.locale,
         history: await this.recentHistory(

@@ -194,7 +194,12 @@ export class AgentRuntimeRunner {
      * Q3-fast Part 1: `mood` is the crisis check's "upset", told to the run; `signal` cancels the
      * run once a crisis or emergency reply has gone out instead.
      */
-    options: { mood?: 'upset'; signal?: AbortSignal } = {},
+    options: {
+      mood?: 'upset';
+      signal?: AbortSignal;
+      /** WA-C: the campaign a reply may be about (never with a mood or a crisis). */
+      campaign?: { name: string; text: string } | null;
+    } = {},
   ): Promise<Answered> {
     // Preview has no provider id: reuse the run id its usage context already named (CR1), so the
     // run's metered calls and the run itself share one id.
@@ -232,6 +237,11 @@ export class AgentRuntimeRunner {
         // Q4 G7: only the numbers the owner confirmed for crisis replies.
         const helplines = crisisHelplines(turn.settings);
         if (helplines) body.support_helplines = helplines.slice(0, 300);
+      } else if (options.campaign?.text) {
+        body.recent_campaign = {
+          name: options.campaign.name.slice(0, 120),
+          text: options.campaign.text.slice(0, 600),
+        };
       }
       const streamed = streamedRun;
       const signals = [live?.signal, options.signal].filter(

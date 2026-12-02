@@ -107,6 +107,11 @@ export interface ChatTurn {
    */
   isFirstMessage?: boolean;
   /**
+   * WA-C: the campaign message they got from this assistant in the last 7 days (WhatsApp only).
+   * Given to the run as one line of context; dropped for a crisis or an upset message.
+   */
+  campaignContext?: { name: string; text: string } | null;
+  /**
    * BT1: the message is a tap, already redeemed by the channel (`ActionTokenService.redeem`);
    * `text` is what the tap stands for. A Confirm, Keep it or a button that no longer works is
    * answered in code, after the same gates as a typed message; every other tap is answered like

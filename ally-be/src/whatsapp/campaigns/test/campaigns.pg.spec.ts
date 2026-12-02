@@ -17,6 +17,7 @@ import { OutboundNumberService } from '../../outbound/outbound-number.service';
 import { OutboundSenderService } from '../../outbound/send/outbound-sender.service';
 import { MessageTemplatesService } from '../../outbound/templates/message-templates.service';
 import { CampaignsService } from '../campaigns.service';
+import { CampaignContextService } from '../campaign-context.service';
 import { forgetInrRate } from '../inr-rate';
 
 const WABA = '102290129340398';
@@ -535,5 +536,54 @@ describePg('WA-C campaigns (Postgres)', () => {
     expect(consent.statement).toMatch(/^Send a test to my number/);
     // Still a draft: the test doesn't start the campaign.
     expect((await campaigns.get(chatbotId, campaign.id)).status).toBe('draft');
+  });
+  it('a reply within 7 days gets the campaign as context; not after, and not for someone else', async () => {
+    await person('919800000001', { name: 'Asha' });
+    await person('919800000002');
+    const campaign = await draft();
+    await campaigns.send(chatbotId, campaign.id, null);
+    await tick();
+    const context = new CampaignContextService(ds);
+    const waId = async (phone: string) =>
+      (
+        await ds.query(`SELECT id FROM wa_contacts WHERE phone_e164 = $1`, [
+          phone,
+        ])
+      )[0].id as string;
+    const later = new Date(Date.now() + 60_000);
+
+    expect(
+      await context.forReply(chatbotId, await waId('919800000001'), later),
+    ).toEqual({
+      name: 'Saturday drive',
+      text: 'Hi Asha, the drive is on Saturday at 9 am. Reply STOP to opt out',
+    });
+    expect(
+      await context.forReply(
+        chatbotId,
+        await waId('919800000001'),
+        new Date(Date.now() + 8 * 24 * 3600_000),
+      ),
+    ).toBeNull();
+    const other = await seedChatbot(ds, 'Another bot');
+    expect(
+      await context.forReply(other, await waId('919800000001'), later),
+    ).toBeNull();
+  });
+
+  it('STOP after a campaign opts them out of this one and every later one', async () => {
+    await person('919800000001');
+    await person('919800000002');
+    const first = await draft();
+    await campaigns.send(chatbotId, first.id, null);
+    await tick();
+    const [wa] = await ds.query(
+      `SELECT id FROM wa_contacts WHERE phone_e164 = '919800000001'`,
+    );
+    await ledger.recordKeyword(wa.id, 'opt_out');
+
+    const next = await draft('Next week');
+    const preview = await campaigns.preview(chatbotId, next.id);
+    expect(preview).toMatchObject({ willSend: 1, skipped: { opted_out: 1 } });
   });
 });
