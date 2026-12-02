@@ -8,6 +8,9 @@ import "@constants";
 /** UX2 (§3, P5): every answer kept, as typed, with what it became. */
 const h = vi.hoisted(() => ({
   data: undefined as unknown,
+  loading: false,
+  error: false,
+  refetch: vi.fn(),
   preview: vi.fn(),
   add: vi.fn(),
   later: vi.fn(),
@@ -19,7 +22,12 @@ vi.mock("@api", async importOriginal => ({
     (args: unknown) => ({ unwrap: () => h.later(args) }),
     { isLoading: false },
   ],
-  useGetAssistantAnswersQuery: () => ({ data: h.data }),
+  useGetAssistantAnswersQuery: () => ({
+    data: h.data,
+    isLoading: h.loading,
+    isError: h.error,
+    refetch: h.refetch,
+  }),
   usePreviewAnswerRowsMutation: () => [
     (args: unknown) => ({ unwrap: () => h.preview(args) }),
     { isLoading: false },
@@ -31,7 +39,8 @@ vi.mock("@api", async importOriginal => ({
 }));
 
 /* eslint-disable import/first */
-import { rowLine, YourAnswers } from "../sections/YourAnswers";
+import { ANSWERS_COPY as C } from "../copy/answers";
+import { becameLine, rowLine, YourAnswers } from "../sections/YourAnswers";
 /* eslint-enable import/first */
 
 describe("YourAnswers", () => {
@@ -74,10 +83,54 @@ describe("YourAnswers", () => {
     expect(items[2].textContent).toContain("Skipped");
   });
 
-  it("shows nothing when no example was used", () => {
+  // How it answers is an editor's first Edit tab: without setup answers it says why and opens
+  // Fine-tune, never a blank tab.
+  it("without a template, tells an editor why there are no answers and opens Fine-tune", () => {
     h.data = { template: null, answers: [] };
-    const { container } = render(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
+    const go = vi.fn();
+    render(<YourAnswers botId="b1" canEdit go={go} />);
+    const empty = screen.getByTestId("your-answers-empty");
+    expect(empty.textContent).toContain(C.empty.noTemplate);
+    expect(empty.textContent).toContain(C.empty.where);
+    expect(screen.queryByRole("button", { name: C.empty.retry })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: C.empty.openTune }));
+    expect(go).toHaveBeenCalledWith("build", "tune");
+  });
+
+  it("names the template when it asked no setup questions", () => {
+    h.data = { template: "Clinic or doctor", answers: [] };
+    render(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
+    expect(screen.getByTestId("your-answers-empty").textContent).toContain(
+      "Clinic or doctor didn't ask any setup questions",
+    );
+  });
+
+  it("shows a viewer nothing without answers (the read-only personality is below it)", () => {
+    h.data = { template: null, answers: [] };
+    const { container } = render(<YourAnswers botId="b1" canEdit={false} go={vi.fn()} />);
     expect(container.textContent).toBe("");
+  });
+
+  it("shows nothing while loading, and a retry when the answers didn't load", () => {
+    h.data = undefined;
+    h.loading = true;
+    const { container, rerender } = render(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
+    expect(container.textContent).toBe("");
+    h.loading = false;
+    h.error = true;
+    rerender(<YourAnswers botId="b1" canEdit go={vi.fn()} />);
+    expect(screen.getByTestId("your-answers-empty").textContent).toContain(C.empty.failed);
+    // A failed load never claims the assistant had no template.
+    expect(screen.getByTestId("your-answers-empty").textContent).not.toContain(C.empty.noTemplate);
+    fireEvent.click(screen.getByRole("button", { name: C.empty.retry }));
+    expect(h.refetch).toHaveBeenCalled();
+    h.error = false;
+  });
+
+  it("names every language the assistant can reply in, not its code", () => {
+    expect(becameLine({ kind: "languages", languages: ["en", "mr", "ta", "hi-Latn"] })).toBe(
+      "→ replies in English, Marathi, Tamil, Hinglish",
+    );
   });
 
   // UX2 (§3, P5): Meera's shifts, turned into entries and confirmed in one click.

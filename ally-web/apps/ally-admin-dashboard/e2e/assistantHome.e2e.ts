@@ -108,6 +108,28 @@ test("a field changed in another tab keeps your text and offers theirs", async (
   await expect(name).toHaveValue("Ravi");
 });
 
+// Edit opens on How it answers. Set up without a template, it has no setup answers to show: it
+// says so and opens Fine-tune, instead of a blank tab.
+test("without a template, How it answers says why and opens Fine-tune", async ({ page }) => {
+  await mockAssistantHome(page);
+  // Registered after the fixture, so it answers first.
+  await page.route("**/api/v1/chatbots/*/answers", route =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ template: null, answers: [] }),
+    }),
+  );
+  await open(page, "build");
+  await expect(page.getByTestId("your-answers-empty")).toContainText(
+    "wasn't set up from a template",
+  );
+  await page.getByRole("button", { name: "Open Fine-tune" }).click();
+  await expect(page).toHaveURL(/part=tune/);
+  await expect(page.getByTestId("part-tune")).toHaveAttribute("aria-selected", "true");
+  await expectNoSeriousA11yIssues(page);
+});
+
 test("a viewer sees everything and can change nothing", async ({ page }) => {
   await mockAssistantHome(page, { role: "viewer" });
   await open(page, "build");

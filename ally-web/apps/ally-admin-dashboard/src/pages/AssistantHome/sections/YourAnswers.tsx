@@ -10,6 +10,7 @@ import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
+import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { ANSWERS_COPY as C } from "../copy/answers";
 import { Group } from "../fields";
 
@@ -20,7 +21,11 @@ import "./yourAnswers.css";
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
-const LANGUAGE: Record<string, string> = { en: "English", hi: "Hindi", "hi-Latn": "Hinglish" };
+/** The assistant's language names (one map for the build screens), plus Hinglish. */
+const LANGUAGE: Record<string, string> = {
+  ...BUILD_COPY.form.languageNames,
+  "hi-Latn": "Hinglish",
+};
 
 /** What an answer became, in words. */
 export const becameLine = (b: AnswerBecame): string => {
@@ -268,8 +273,44 @@ export const YourAnswers: React.FC<{
   canEdit: boolean;
   go: (section: SectionId, part?: PartId) => void;
 }> = ({ botId, canEdit, go }) => {
-  const { data } = useGetAssistantAnswersQuery(botId);
-  if (!data?.template || !data.answers.length) return null;
+  const { data, isLoading, isError, refetch } = useGetAssistantAnswersQuery(botId);
+  if (isLoading) return null;
+  if (isError || !data?.template || !data.answers.length) {
+    // For an editor this is the whole of How it answers: say why it's empty and where the
+    // answering settings are, never a blank tab. A viewer has the read-only personality below.
+    if (!canEdit) return null;
+    const why = isError
+      ? C.empty.failed
+      : data?.template
+        ? fill(C.empty.noAnswers, { template: data.template })
+        : C.empty.noTemplate;
+    return (
+      <Group title={C.title} testId="your-answers-empty" block="your-answers">
+        <p className="ally-answers__empty">{why}</p>
+        <p className="ally-small">{C.empty.where}</p>
+        <div className="ally-answers__empty-actions">
+          <Button
+            variant={ButtonVariant.PRIMARY}
+            size="sm"
+            type="button"
+            onClick={() => go("build", "tune")}
+          >
+            {C.empty.openTune}
+          </Button>
+          {isError && (
+            <Button
+              variant={ButtonVariant.TEXT}
+              size="sm"
+              type="button"
+              onClick={() => void refetch()}
+            >
+              {C.empty.retry}
+            </Button>
+          )}
+        </div>
+      </Group>
+    );
+  }
   return (
     <Group
       title={C.title}
