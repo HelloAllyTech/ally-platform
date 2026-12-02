@@ -1,5 +1,6 @@
 import { INDIA_GENERAL_CRISIS_TEXT } from '../../../bot-draft/safety-pack/safety-packs';
 import { CampaignContextService } from '../../campaigns/campaign-context.service';
+import { WaSignInInboundService } from '../../sign-in/wa-sign-in-inbound.service';
 import { OutboundActionsService } from '../../outbound/uses/outbound-actions.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -126,6 +127,10 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
   let outboundActions: { typedCancel: jest.Mock; tap: jest.Mock };
   /** WA-C: the campaign a reply may be about (none unless a test says so). */
   let campaignContext: { forReply: jest.Mock };
+  /** WA-C §4: the chat-page sign-in, which handles a verify message before anything else. */
+  let waSignIn: { intercept: jest.Mock };
+  /** How many times the dedupe insert into wa_messages ran. */
+  let dedupeInserts: number;
   let contactUpdate: jest.Mock;
   let savedMessages: Record<string, unknown>[];
   /** Keys the rate limiter has already notified (the blocked notice's once per 24 hours). */
@@ -164,6 +169,8 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       tap: jest.fn().mockResolvedValue({ kind: 'words' }),
     };
     campaignContext = { forReply: jest.fn().mockResolvedValue(null) };
+    waSignIn = { intercept: jest.fn().mockResolvedValue(false) };
+    dedupeInserts = 0;
     contactUpdate = jest.fn().mockResolvedValue(undefined);
     provider = {
       sendText: jest.fn().mockResolvedValue({ providerMessageId: 'wamid.out' }),
@@ -233,7 +240,10 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
             values: () => ({
               orIgnore: () => ({
                 returning: () => ({
-                  execute: async () => ({ raw: [{ id: INBOUND_ID }] }),
+                  execute: async () => {
+                    dedupeInserts += 1;
+                    return { raw: [{ id: INBOUND_ID }] };
+                  },
                 }),
               }),
             }),
@@ -337,6 +347,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
         { provide: ChatPrivacyService, useValue: privacy },
         { provide: OutboundActionsService, useValue: outboundActions },
         { provide: CampaignContextService, useValue: campaignContext },
+        { provide: WaSignInInboundService, useValue: waSignIn },
       ],
     }).compile();
 
@@ -558,6 +569,34 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
         text: 'The drive starts at 9 am on Saturday.',
       },
     });
+  });
+
+  it('a chat-page verify message never reaches the engine, the Inbox or wa_messages (WA-C §4)', async () => {
+    waSignIn.intercept.mockResolvedValue(true);
+
+    await service.handle(inbound('Verify my number · K7F2QX'));
+
+    expect(waSignIn.intercept).toHaveBeenCalledTimes(1);
+    expect(dedupeInserts).toBe(0);
+    expect(savedMessages).toEqual([]);
+    expect(aiService.runAgent).not.toHaveBeenCalled();
+    expect(aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    expect(provider.sendText).not.toHaveBeenCalled();
+  });
+
+  it('an ordinary message on the verification number reaches its assistant exactly as today (WA-C §4)', async () => {
+    identityService.identify.mockResolvedValue({
+      ...contact,
+      tenantId: TENANT_A,
+    });
+    aiService.runAgent.mockResolvedValue(ANSWER);
+
+    await service.handle(inbound('What are your opening hours?'));
+
+    expect(waSignIn.intercept).toHaveBeenCalledTimes(1);
+    expect(dedupeInserts).toBe(1);
+    expect(aiService.runAgent).toHaveBeenCalled();
+    expect(sentBody()).toBeDefined();
   });
 
   it('an opted-out number is never given a campaign as context (WA-C)', async () => {

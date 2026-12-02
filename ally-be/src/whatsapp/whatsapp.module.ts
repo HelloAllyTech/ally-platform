@@ -65,6 +65,8 @@ import { CampaignsService } from './campaigns/campaigns.service';
 import { CampaignJobsService } from './campaigns/campaign-jobs.service';
 import { CampaignDraftService } from './campaigns/campaign-draft.service';
 import { CampaignContextService } from './campaigns/campaign-context.service';
+import { WaSignInService } from '../chatbot/bot-page/wa-sign-in.service';
+import { WaSignInInboundService } from './sign-in/wa-sign-in-inbound.service';
 import { LlmAgentModule } from '../llm-agent/llm-agent.module';
 
 /**
@@ -141,6 +143,8 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     CampaignJobsService,
     CampaignDraftService,
     CampaignContextService,
+    WaSignInService,
+    WaSignInInboundService,
     WhatsAppRateLimitService,
     WhatsAppIdentityService,
     WhatsAppPhoneMappingService,

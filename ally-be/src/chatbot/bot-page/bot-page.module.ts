@@ -24,6 +24,7 @@ import { BotPageAccessService } from './bot-page-access.service';
 import { BotPageAdminController } from './bot-page-admin.controller';
 import { BotPageGuardMiddleware } from './bot-page-guard.middleware';
 import { BotPageOtpService } from './bot-page-otp.service';
+import { WaSignInService } from './wa-sign-in.service';
 import { BotPagePublicController } from './bot-page-public.controller';
 import { WidgetPublicController } from './widget-public.controller';
 import { LeadAlertService } from './lead-alert.service';
@@ -72,6 +73,8 @@ import { TurnstileService } from './turnstile.service';
     BotPageRateLimitService,
     BotPageVisitorService,
     BotPageOtpService,
+    // WA-C §4: signing in by a WhatsApp message (also provided to the WhatsApp module).
+    WaSignInService,
     TurnstileService,
     BotPagePublicService,
     BotImageService,

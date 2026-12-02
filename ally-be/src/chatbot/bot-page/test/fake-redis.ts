@@ -29,6 +29,22 @@ export class FakeRedis {
     this.values.delete(key);
   }
 
+  /** WA-C: set only when absent (TTL ignored here; tests expire values themselves). */
+  async setIfAbsent(key: string, value: string) {
+    this.check();
+    if (this.values.has(key)) return false;
+    this.values.set(key, value);
+    return true;
+  }
+
+  /** WA-C: read and delete in one step. */
+  async take(key: string) {
+    this.check();
+    const value = this.values.get(key) ?? null;
+    this.values.delete(key);
+    return value;
+  }
+
   async acquireLock(key: string) {
     this.check();
     if (this.values.has(key)) return false;

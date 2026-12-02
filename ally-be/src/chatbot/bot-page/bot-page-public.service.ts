@@ -1,3 +1,4 @@
+import { WaSignInService } from './wa-sign-in.service';
 import { usageContext } from 'src/billing/context/usage-context';
 import { withFirstMessageParts } from '../engine/first-reply';
 import { startNotice } from '../safety/chat-notice';
@@ -154,6 +155,11 @@ export interface PublicBotPage {
    * (stage 7), but a pack's can't be removed.
    */
   disclaimer: string | null;
+  /**
+   * WA-C §4: "Continue with WhatsApp" (invite-only pages that list phones), and "Chat on WhatsApp
+   * instead" (a wa.me link to the assistant's own number, no sign-in). Absent when neither applies.
+   */
+  whatsapp?: { signIn: boolean; chatLink: string | null };
 }
 
 /** "Contact your local emergency number (or services)" becomes "call 112", for India. */
@@ -208,6 +214,8 @@ export interface PublicSession {
   intakeDone: boolean;
   /** The masked email the visitor verified, for "Signed in as a***@example.com". */
   signedInAs: string | null;
+  /** WA-C §4: their first name from the access list, after signing in by WhatsApp. */
+  signedInName?: string | null;
   /**
    * The website widget's visitor token, only when it asked because its browser drops even the
    * partitioned cookie (chunk 13). Held in the frame's memory, never stored.
@@ -362,6 +370,10 @@ interface ReadyVisitor {
   visitor: BotPageVisitor;
   email: string | null;
   eligibility: BotPageEligibility;
+  /** WA-C §4: the number they proved on WhatsApp, when they signed in that way. */
+  phone?: string | null;
+  /** WA-C §4: the name the owner gave their phone on the list, for "You're in, Rohan". */
+  name?: string | null;
 }
 
 /** Answers a visitor can rate (chunk Q2a): the assistant's own, never a crisis reply or template. */
@@ -414,6 +426,8 @@ export class BotPagePublicService {
     // BT1: taps and a reply's chips and cards. Optional for older test wiring.
     @Optional() private readonly actions?: ActionsService,
     @Optional() private readonly parts?: ActionPartsService,
+    // WA-C §4: signing in by a WhatsApp message on invite-only pages. Optional for older wiring.
+    @Optional() private readonly waSignIn?: WaSignInService,
   ) {}
 
   async page(slug: string): Promise<AvailableBotPage> {
@@ -547,6 +561,12 @@ export class BotPagePublicService {
         }),
       );
     }
+
+    // WA-C §4: a visitor who just proved their number on WhatsApp is signed in by this request.
+    const fromWhatsApp = visitor
+      ? await this.collectWhatsApp(available, visitor, res, req)
+      : null;
+    if (fromWhatsApp) return fromWhatsApp;
 
     // Organisation and invite pages: a visitor who proved an email recently, and still may, is in.
     if (visitor?.verifiedAt) {
@@ -1507,14 +1527,15 @@ export class BotPagePublicService {
       contact.id,
       ConversationChannel.EMAIL,
     );
-    if (!identity?.verified) return null;
+    if (!identity?.verified)
+      return this.recheckPhone(available, visitor, contact.id);
     const eligibility = await this.pageAccess.eligibility(
       available.page,
       identity.externalId,
     );
     return eligibility.eligible
       ? { visitor, email: identity.externalId, eligibility }
-      : null;
+      : this.recheckPhone(available, visitor, contact.id);
   }
 
   private async sessionFor(
@@ -1531,7 +1552,12 @@ export class BotPagePublicService {
     return {
       state: 'ready',
       intakeDone,
-      signedInAs: ready.email ? maskEmail(ready.email) : null,
+      signedInAs: ready.email
+        ? maskEmail(ready.email)
+        : ready.phone
+          ? `•••• ${ready.phone.slice(-4)}`
+          : null,
+      ...(ready.phone ? { signedInName: ready.name ?? null } : {}),
     };
   }
 
@@ -1627,6 +1653,136 @@ export class BotPagePublicService {
           error instanceof Error ? error.message : 'unknown error'
         }`,
       );
+    }
+  }
+
+  // ── WA-C §4: signing in by WhatsApp ───────────────────────────────────
+
+  /** What the page offers on WhatsApp: signing in (invite pages listing phones), and a chat link. */
+  async whatsappOptions(
+    available: AvailableBotPage,
+  ): Promise<PublicBotPage['whatsapp']> {
+    const signIn =
+      available.page.access === BotPageAccess.INVITE &&
+      !!this.waSignIn?.enabled() &&
+      (await this.waSignIn.hasPhones(available.chatbot.id));
+    const chatLink = await this.chatOnWhatsAppLink(available.chatbot.id);
+    return signIn || chatLink ? { signIn, chatLink } : undefined;
+  }
+
+  /**
+   * "Continue with WhatsApp": a code for this browser and the wa.me link to send it from. The same
+   * answer for any page that offers it; whether the number is listed is decided on WhatsApp.
+   */
+  async waStart(
+    slug: string,
+    req: Request,
+    res: Response,
+  ): Promise<{ link: string; code: string; expiresInSeconds: number }> {
+    const available = await this.page(slug);
+    await this.ipLimit(req, 'wa_start', BOT_PAGE_IP_LIMITS.waStart.perHour);
+    const options = await this.whatsappOptions(available);
+    if (!options?.signIn || !this.waSignIn) {
+      throw publicError(HttpStatus.FORBIDDEN, 'not_allowed');
+    }
+    let visitor = await this.visitors.read(req, available.chatbot.id);
+    if (!visitor) visitor = this.visitors.newVisitor(available.chatbot.id);
+    const issued = await this.visitors.issue(res, {
+      ...visitor,
+      verifiedAt: null,
+    });
+    const started = await this.waSignIn.start(available.chatbot.id, issued.id);
+    if (started === 'too_many') {
+      throw publicError(HttpStatus.TOO_MANY_REQUESTS, 'rate_limited', {
+        retryAfterSeconds: 900,
+      });
+    }
+    return started;
+  }
+
+  /** The page's poll while it waits for the WhatsApp message: signed in, or still waiting. */
+  async waStatus(
+    slug: string,
+    req: Request,
+    res: Response,
+  ): Promise<PublicSession | { state: 'waiting' }> {
+    const available = await this.page(slug);
+    await this.ipLimit(req, 'wa_poll', BOT_PAGE_IP_LIMITS.waPoll.perHour);
+    const visitor = await this.visitors.read(req, available.chatbot.id);
+    if (!visitor) throw publicError(HttpStatus.UNAUTHORIZED, 'start_again');
+    return (
+      (await this.collectWhatsApp(available, visitor, res, req)) ?? {
+        state: 'waiting',
+      }
+    );
+  }
+
+  /** Signs this browser in when WhatsApp has proven its number (rules 3, 4 and 9). */
+  private async collectWhatsApp(
+    available: AvailableBotPage,
+    visitor: BotPageVisitor,
+    res: Response,
+    req: Request,
+  ): Promise<PublicSession | null> {
+    if (available.page.access !== BotPageAccess.INVITE || !this.waSignIn)
+      return null;
+    const done = await this.waSignIn.collect(visitor.id, available.chatbot.id);
+    if (!done) return null;
+    const issued = await this.visitors.issue(res, {
+      ...visitor,
+      verifiedAt: new Date(),
+    });
+    const ready = await this.recheck(available, issued);
+    if (!ready) return null;
+    this.logger.info(
+      `Bot page ${available.page.slug}: visitor ${BotPageVisitorService.logTag(visitor.id)} signed in by WhatsApp (•••• ${done.phone.slice(-4)})`,
+    );
+    return withToken(req, issued, await this.sessionFor(available, ready));
+  }
+
+  /** A browser signed in by WhatsApp stays in while its number is on the list (rule 10). */
+  private async recheckPhone(
+    available: AvailableBotPage,
+    visitor: BotPageVisitor,
+    contactId: string,
+  ): Promise<ReadyVisitor | null> {
+    if (available.page.access !== BotPageAccess.INVITE || !this.waSignIn)
+      return null;
+    const identity = await this.conversations.identityOf(
+      contactId,
+      ConversationChannel.WHATSAPP,
+    );
+    if (!identity?.verified) return null;
+    const listed = await this.waSignIn.listed(
+      available.chatbot.id,
+      identity.externalId,
+    );
+    if (!listed) return null;
+    return {
+      visitor,
+      email: null,
+      eligibility: { eligible: true },
+      phone: identity.externalId,
+      name: listed.label?.split(/\s+/)[0] ?? null,
+    };
+  }
+
+  /** wa.me for the assistant's own WhatsApp number, when it has one. */
+  private async chatOnWhatsAppLink(chatbotId: string): Promise<string | null> {
+    try {
+      const rows: { display_phone_number: string | null }[] =
+        await this.unansweredRepository.manager.query(
+          `SELECT n.display_phone_number
+             FROM connectors c
+             JOIN wa_business_numbers n ON n.connector_id = c.id AND n."deletedAt" IS NULL
+            WHERE c.chatbot_id = $1 AND c.type = 'whatsapp' AND c."deletedAt" IS NULL
+            ORDER BY c."createdAt" LIMIT 1`,
+          [chatbotId],
+        );
+      const digits = (rows[0]?.display_phone_number ?? '').replace(/\D/g, '');
+      return digits.length >= 10 ? `https://wa.me/${digits}` : null;
+    } catch {
+      return null;
     }
   }
 
