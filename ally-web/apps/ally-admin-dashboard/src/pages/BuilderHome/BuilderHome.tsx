@@ -5,30 +5,31 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   useGetArchivedChatbotsQuery,
-  useGetAssistantCopilotStatusQuery,
   useGetChatbotsQuery,
+  useGetChecklistSummariesQuery,
   useGetMyPlanQuery,
 } from "@api";
+import type { AssistantChecklistSummary } from "@api";
 import { Plus } from "@assets";
 import { EmptyState } from "@components";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { en, ROUTES } from "@constants";
-import { Chatbot, ChatbotStatus } from "@types";
+import { Chatbot } from "@types";
 
 import { isBlankDraft } from "./blank";
-import { BUILDER_HOME, CREATE_MIN_WIDTH } from "./copy";
+import { BUILDER_HOME } from "./copy";
 import { EmptyChatbotsArt } from "./EmptyChatbotsArt";
 import { chatbotAccess } from "../AssistantHome/access";
 import { HOME } from "../AssistantHome/copy";
-import { TF1_COPY } from "../AssistantHome/copy/tf1";
+import { CHECKLIST_COPY } from "../AssistantHome/copy/checklist";
+import { UX3_COPY } from "../AssistantHome/copy/ux3";
 import { day } from "../AssistantHome/dates";
+import { itemLine } from "../AssistantHome/ui/ChecklistRail";
 import { MoreMenu } from "../AssistantHome/ui/Menu";
 import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
-import { useMedia } from "../AssistantHome/userLists/useMedia";
-import { COPY as ONBOARDING_COPY } from "../Onboarding/copy";
 import { PlanAlertsBanner } from "../Plan/ui";
 import { fill, LoadError } from "../WhatsAppBot/shared";
 
@@ -38,11 +39,22 @@ import "../WhatsAppBot/list-page.css";
 const t = en.whatsappBot.bots;
 const c = BUILDER_HOME;
 
-/** Where a card opens: an unfinished setup where it left off, else the chatbot's own page. */
-export const botTarget = (bot: Chatbot): string =>
-  bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
-    ? ROUTES.CHATBOT_NEW_SESSION(bot.setupDraftId)
-    : ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id);
+/**
+ * Where a card opens: always its home, with the checklist (UX3, U12). The setup's working copy
+ * stays "active" after setup, so "an unfinished setup" could never be told from a finished one,
+ * and the old one-page setup reopened for assistants that were long set up.
+ */
+export const botTarget = (bot: Chatbot): string => ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id);
+
+/** UX3 (U13, U26): the card's words, one set everywhere, with plurals. */
+const cardMessages = (n: number) =>
+  n === 1 ? UX3_COPY.card.messagesOne : fill(UX3_COPY.card.messages, { n });
+const canUse = (n: number) =>
+  n === 0
+    ? UX3_COPY.card.nobodyCanUse
+    : n === 1
+      ? UX3_COPY.card.canUseOne
+      : fill(UX3_COPY.card.canUse, { n });
 
 /**
  * The builder's home (stage 2; replaces the old tabbed page): the chatbots to open, in All /
@@ -62,12 +74,8 @@ export const BuilderHome: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const view = viewFromParams(params);
   const canCreate = Boolean(data?.canCreate);
-  // Book plan P6: with the saved copilot on, creating works at any width (the workspace becomes
-  // tabs); the 1280px floor stays only while it is off.
-  const copilotStatus = useGetAssistantCopilotStatusQuery();
-  const roomy =
-    useMedia(`(min-width: ${CREATE_MIN_WIDTH}px)`) || Boolean(copilotStatus.data?.enabled);
-  const [narrowNote, setNarrowNote] = useState(false);
+  // UX3 Part 2: the new onboarding works on a phone and makes nothing until the first answer,
+  // so New assistant opens it at any width (the old 1280px floor is gone).
   // CR1: a limit at 80% or more this month shows as a banner above the chatbots.
   const { data: myPlan } = useGetMyPlanQuery();
 
@@ -93,14 +101,7 @@ export const BuilderHome: React.FC = () => {
     setHeaderSlot(document.getElementById(ASSISTANT_HEADER_SLOT_ID));
   }, []);
 
-  const create = () => {
-    // Below the build screen's width nothing is created: no blank that can't be built.
-    if (!roomy) {
-      setNarrowNote(true);
-      return;
-    }
-    navigate(ROUTES.CHATBOT_NEW);
-  };
+  const create = () => navigate(ROUTES.CHATBOT_NEW);
 
   // The tabs are filtered views of one list: All (the default, so no param), Active, Archived.
   const setView = (next: BuilderView) =>
@@ -111,15 +112,14 @@ export const BuilderHome: React.FC = () => {
 
   const createButton = canCreate ? (
     <Button
-      // UX2 (§1): on a phone it says where it works before the tap, and isn't the main action.
-      variant={roomy ? ButtonVariant.PRIMARY : ButtonVariant.SECONDARY}
+      variant={ButtonVariant.PRIMARY}
       size="sm"
       className="shrink-0"
       type="button"
       onClick={create}
     >
-      {roomy && <Plus className="h-4 w-4" aria-hidden="true" />}
-      {roomy ? c.create.button : c.create.buttonNarrow}
+      <Plus className="h-4 w-4" aria-hidden="true" />
+      {c.create.button}
     </Button>
   ) : null;
 
@@ -147,17 +147,6 @@ export const BuilderHome: React.FC = () => {
             <PlanAlertsBanner alerts={myPlan.alerts} onOpen={() => navigate(ROUTES.MY_PLAN)} />
           </div>
         ) : null}
-
-        {canCreate && narrowNote && (
-          <p
-            className="ally-note ally-note--warn"
-            role="status"
-            data-testid="narrow-note"
-            style={{ marginBottom: 16 }}
-          >
-            <strong>{c.narrow.title}.</strong> {c.narrow.body}
-          </p>
-        )}
 
         <section data-testid="choice-open">
           <div className="ally-list-page__tabbar">
@@ -336,8 +325,7 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
                 )}
               </span>
               <span className="ally-list-page__stats ally-small">
-                <span>{fill(t.cardMessages, { count: bot.stats.messages })}</span>
-                <span>{fill(t.cardPeople, { count: bot.stats.people })}</span>
+                <span>{cardMessages(bot.stats.messages)}</span>
               </span>
             </button>
             {owner && (
@@ -362,6 +350,30 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
   );
 };
 
+/**
+ * UX3 (U12, U14): "3 of 13 done · Open", the home's own count, and the checklist's first problem
+ * in its words ("! A file couldn't be read"). Nothing until the summary arrives.
+ */
+const CardProgress: React.FC<{ summary: AssistantChecklistSummary | undefined }> = ({
+  summary,
+}) => {
+  if (!summary) return null;
+  const line = summary.problem ? itemLine(summary.problem) : null;
+  return (
+    <span className="ally-list-page__progress" data-testid="card-progress">
+      <span className="ally-small">
+        {fill(UX3_COPY.card.progress, { done: summary.done, total: summary.total })} ·{" "}
+        <span className="ally-link">{UX3_COPY.card.open}</span>
+      </span>
+      {summary.problem && line && (
+        <span className="ally-small ally-list-page__problem" data-testid="card-problem">
+          ! {CHECKLIST_COPY.items[summary.problem.id]}: {line}
+        </span>
+      )}
+    </span>
+  );
+};
+
 const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () => void }> = ({
   bots,
   canCreate,
@@ -370,6 +382,12 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
   const navigate = useNavigate();
   // Owners can remove a chatbot they no longer want, finished or not, without opening it.
   const [removing, setRemoving] = useState<Chatbot | null>(null);
+  // UX3 (U12, U14): each card's checklist count and first problem, in one call.
+  const { data: summaries } = useGetChecklistSummariesQuery(
+    bots.slice(0, 50).map(b => b.id),
+    { skip: !bots.length },
+  );
+  const summaryOf = (id: string) => summaries?.find(s => s.id === id);
   if (!bots.length) {
     return (
       <EmptyState
@@ -392,10 +410,6 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
             key={bot.id}
             className={`ally-list-page__card-wrap${
               access.manage ? " ally-list-page__card-wrap--menu" : ""
-            }${
-              bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
-                ? " ally-list-page__card-wrap--home-link"
-                : ""
             }`}
           >
             <button
@@ -413,14 +427,13 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                 <span
                   className={`ally-badge ally-list-page__status ally-list-page__status--${bot.status}`}
                 >
-                  {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId
-                    ? c.unfinished
-                    : t.status[bot.status]}
+                  {UX3_COPY.status[bot.status]}
                 </span>
               </span>
               {bot.description && (
                 <span className="ally-small ally-list-page__desc">{bot.description}</span>
               )}
+              <CardProgress summary={summaryOf(bot.id)} />
               {waiting > 0 && (
                 <span
                   className="ally-badge ally-list-page__waiting"
@@ -441,27 +454,14 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                 )}
               </span>
               <span className="ally-list-page__stats ally-small">
-                <span>{fill(t.cardMessages, { count: bot.stats.messages })}</span>
-                <span>{fill(t.cardPeople, { count: bot.stats.people })}</span>
-                {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId && (
-                  <span className="ally-list-page__continue">{ONBOARDING_COPY.continueSetup}</span>
-                )}
+                <span>{cardMessages(bot.stats.messages)}</span>
+                {/* UX3 (U14): who can use it, the checklist's count; not who chatted. */}
+                <span>{canUse(bot.audienceCount ?? 0)}</span>
                 <span className="ally-list-page__role">
                   {access.roles.map(role => t.role[role]).join(" · ")}
                 </span>
               </span>
             </button>
-            {/* TF1 F5: before go-live, the home (Knowledge, Lists, Settings) is one click away. */}
-            {bot.status === ChatbotStatus.DRAFT && bot.setupDraftId && (
-              <button
-                type="button"
-                className="ally-link ally-small ally-list-page__home-link"
-                data-testid={`open-home-${bot.id}`}
-                onClick={() => navigate(ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id))}
-              >
-                {TF1_COPY.list.openHome}
-              </button>
-            )}
             {access.manage && (
               <div className="ally-list-page__menu">
                 <MoreMenu

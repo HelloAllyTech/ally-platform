@@ -4,16 +4,23 @@ import {
   Allow,
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
+import {
+  ONBOARDING_EVENTS,
+  ONBOARDING_SCREENS,
+  type OnboardingEvent,
+} from '../onboarding/onboarding-state';
 
 /** One working-copy field (stage 3, per-field versions). */
 export class EditFieldDto {
@@ -137,4 +144,55 @@ export class BuildModeDto {
   @IsOptional()
   @IsIn(['template', 'scratch', 'website', 'documents', 'interview'])
   path?: string;
+}
+
+/** UX3 Part 2: one change to the new onboarding's place (`OnboardingPatch`). */
+export class OnboardingPatchDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: ONBOARDING_SCREENS })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(ONBOARDING_SCREENS)
+  screen?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  group?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  template?: string | null;
+
+  @ApiPropertyOptional({ type: Object })
+  @IsOptional()
+  @IsObject()
+  answers?: Record<string, unknown>;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(50)
+  question?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  installed?: boolean;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 5 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  ease?: number;
+
+  @ApiPropertyOptional({ enum: ONBOARDING_EVENTS })
+  @IsOptional()
+  @IsIn(ONBOARDING_EVENTS)
+  event?: OnboardingEvent;
 }

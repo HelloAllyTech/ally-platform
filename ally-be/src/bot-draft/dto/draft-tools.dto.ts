@@ -12,6 +12,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import { ProposedChangeDto } from './assistant-home.dto';
@@ -29,6 +30,34 @@ export class RunLikelyDto {
   @Min(1)
   @Max(10)
   count?: number;
+
+  @ApiPropertyOptional({
+    type: [Object],
+    description:
+      "UX3: the owner's reviewed list to ask instead of writing new ones (1–10; a written question keeps its facts).",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => LikelyQuestionDto)
+  questions?: LikelyQuestionDto[];
+}
+
+export class LikelyQuestionDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(300)
+  question!: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsString({ each: true })
+  @MaxLength(1000, { each: true })
+  facts?: string[];
 }
 
 /** SB1: edit by talking on the assistant being built (the draft, not the assistant row). */

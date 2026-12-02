@@ -159,6 +159,25 @@ export class SourcesService {
     return { eventId: event!.id };
   }
 
+  /**
+   * UX3 (U6): "Remove" on a website that couldn't be reached. Nothing was read from it, so there
+   * is nothing to take back: the failed reading is forgotten, and the checklist stops naming it.
+   * Pages already read from an earlier, working address stay.
+   */
+  async forgetFailedSite(chatbotId: string): Promise<{ forgotten: boolean }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const draft = await this.draftFor(chatbotId);
+    if (draft.crawl.status !== 'failed') return { forgotten: false };
+    const read = draft.crawl.pages.some((p) => p.status === 'read');
+    // The crawl has its own writer (a draft update never writes it).
+    await this.drafts.saveCrawl(draft.id, {
+      ...draft.crawl,
+      status: read ? 'done' : 'idle',
+      problem: undefined,
+    });
+    return { forgotten: true };
+  }
+
   /** Undo a removal (or a choice that removed pages): everything it took comes back. */
   async restore(chatbotId: string, eventId: string) {
     await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);

@@ -132,6 +132,21 @@ export function answersView(
           break;
       }
     }
+    // UX3 (U2): answered later from Your answers, only its notes were written. Say only that,
+    // and offer a list's entries as "not turned yet", never as made.
+    const later = (
+      answers as Record<string, unknown> & { _answered_later?: string[] }
+    )._answered_later;
+    if (Array.isArray(later) && later.includes(q.key)) {
+      const kept = became.flatMap((b): Became[] =>
+        b.kind === 'fact'
+          ? [b]
+          : b.kind === 'entries' || b.kind === 'not_turned'
+            ? [{ kind: 'not_turned', list: b.list, listName: b.listName }]
+            : [],
+      );
+      became.splice(0, became.length, ...kept);
+    }
     // Turned into entries under Your answers (UX2, P5): said, and not offered again.
     const added = (
       answers as Record<string, unknown> & {

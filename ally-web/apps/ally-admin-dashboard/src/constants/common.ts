@@ -1128,6 +1128,12 @@ export const ApiEndpoints = {
     HOME: (id: string) => `/v1/chatbots/${id}/home`,
     /** UX2: the home's checklist (five stages, each item's state, what's next). */
     CHECKLIST: (id: string) => `/v1/chatbots/${id}/checklist`,
+    /** UX3 (U12, U14): the list cards' checklist counts and first problems, in one call. */
+    CHECKLIST_SUMMARIES: "/v1/assistant-checklists",
+    /** UX3: the owner's own actions the checklist ticks from (shared, learned checked). */
+    CHECKLIST_MARK: (id: string) => `/v1/chatbots/${id}/checklist/mark`,
+    /** UX3 (U2): answer a setup question that was skipped. */
+    ANSWER: (id: string, key: string) => `/v1/chatbots/${id}/answers/${encodeURIComponent(key)}`,
     /** UX2: the example's questions, the answers as typed, and what each became. */
     ANSWERS: (id: string) => `/v1/chatbots/${id}/answers`,
     /** UX2 (P5): an answer turned into entries (preview), and adding them. */
@@ -1199,6 +1205,8 @@ export const ApiEndpoints = {
       `/v1/chatbots/${id}/scorecard/feedback/${feedbackId}/fine`,
     SOURCE_PREVIEW: (id: string) => `/v1/chatbots/${id}/sources/preview`,
     SOURCE_REMOVE: (id: string) => `/v1/chatbots/${id}/sources/remove`,
+    /** UX3 (U6): forget a website that couldn't be reached. */
+    SOURCE_FORGET_FAILED: (id: string) => `/v1/chatbots/${id}/sources/forget-failed`,
     SOURCE_RESTORE: (id: string, eventId: string) =>
       `/v1/chatbots/${id}/sources/${eventId}/restore`,
     CHECKUP_RUNS: (id: string) => `/v1/chatbots/${id}/checkup/runs`,
@@ -1344,6 +1352,11 @@ export const ApiEndpoints = {
     DOCUMENTS: (id: string) => `/v1/bot-drafts/${id}/documents`,
     DESCRIPTION: (id: string) => `/v1/bot-drafts/${id}/description`,
     PUBLISH: (id: string) => `/v1/bot-drafts/${id}/publish`,
+    /** UX3 Part 2: the new onboarding's place, and screen 5's first questions. */
+    ONBOARDING: (id: string) => `/v1/bot-drafts/${id}/onboarding`,
+    FIRST_QUESTIONS: (id: string) => `/v1/bot-drafts/${id}/first-questions`,
+    /** UX3 Part 2: how the new onboarding goes, for Ally staff. */
+    ONBOARDING_METRICS: "/v1/staff/onboarding-metrics",
     ABANDON: (id: string) => `/v1/bot-drafts/${id}/abandon`,
     CHECKUP: (id: string) => `/v1/bot-drafts/${id}/checkup`,
     /** Chat with the draft's real assistant while it is built (split build). */
@@ -1876,6 +1889,8 @@ export const TAG_TYPES = {
   CHATBOTS: "chatbots",
   CHATBOT_DETAIL: "chatbotDetail",
   BOT_DRAFT: "botDraft",
+  /** UX3 (U15): the checklist and go-live gate, refreshed after any change. */
+  CHECKLIST: "checklist",
   CHECKUP: "checkup",
   SOURCES: "sources",
   SCORECARD: "scorecard",

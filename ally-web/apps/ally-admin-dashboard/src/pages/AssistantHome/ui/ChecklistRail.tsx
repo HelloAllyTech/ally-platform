@@ -15,28 +15,59 @@ const STAGES: ChecklistStage[] = ["about", "understood", "safe", "practise", "on
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
-/** Where each item is done: a section (and part) of the home, or Try it. */
+const num = (v: unknown) => (typeof v === "number" ? v : 0);
+const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+
+/**
+ * Where each item is done: a section (and part) of the home, or Try it. UX3 (U8): and the block
+ * in it (`data-block`), which the home scrolls to and highlights.
+ */
 export const CHECKLIST_TARGET: Record<
   ChecklistItemId,
-  { section: SectionId; part?: PartId } | "try"
+  { section: SectionId; part?: PartId; block?: string } | "try"
 > = {
   name: { section: "build", part: "tune" },
-  answers: { section: "build", part: "personality" },
-  sources: { section: "knowledge", part: "knows" },
-  learned: { section: "knowledge", part: "knows" },
-  lists: { section: "knowledge", part: "lists" },
-  safety: { section: "settings" },
-  safety_test: { section: "build", part: "checkup" },
+  answers: { section: "build", part: "personality", block: "your-answers" },
+  sources: { section: "knowledge", part: "knows", block: "reads-from" },
+  learned: { section: "knowledge", part: "knows", block: "learned" },
+  lists: { section: "knowledge", part: "lists", block: "lists" },
+  safety: { section: "settings", block: "safety" },
+  safety_test: { section: "build", part: "checkup", block: "safety-test" },
   try_it: "try",
-  common_questions: { section: "build", part: "checkup" },
-  turn_on: { section: "build", part: "tune" },
-  who: { section: "channels" },
-  share: { section: "channels" },
+  common_questions: { section: "build", part: "checkup", block: "common-questions" },
+  turn_on: { section: "build", part: "tune", block: "before-you-turn-on" },
+  who: { section: "channels", block: "who-can-use-it" },
+  share: { section: "channels", block: "share-link" },
   first_chat: { section: "conversations" },
 };
 
-const num = (v: unknown) => (typeof v === "number" ? v : 0);
-const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+/**
+ * UX3 (U8): where an item opens as it stands. Once it's on (or paused), "Turn it on" opens the
+ * Home card's On / Pause switch: "Before you turn it on" has done its job and is hidden.
+ */
+export const targetOf = (
+  id: ChecklistItemId,
+  item: AssistantChecklist["items"][number] | undefined,
+): (typeof CHECKLIST_TARGET)[ChecklistItemId] => {
+  const target = CHECKLIST_TARGET[id];
+  if (target === "try") return target;
+  if (id === "turn_on" && (item?.state === "done" || item?.state === "needs")) {
+    return { section: "overview", block: "status" };
+  }
+  return { ...target, block: targetBlock(item, target.block) };
+};
+
+/** UX3 (U8): the block for an item as it stands, e.g. safety settings missing only the terms. */
+export const targetBlock = (
+  item: AssistantChecklist["items"][number] | undefined,
+  fallback?: string,
+): string | undefined => {
+  if (item?.id === "safety") {
+    const missing = list(item.counts.missing);
+    if (missing.length === 1 && missing[0] === "safety_terms") return "safety-terms";
+  }
+  return fallback;
+};
 
 const LANGUAGE: Record<string, string> = {
   en: "English",
@@ -54,10 +85,28 @@ export const itemLine = (item: AssistantChecklist["items"][number]): string | nu
   const c = item.counts;
   const L = C.lines;
   switch (item.id) {
-    case "answers":
-      return fill(L.answersOf, { answered: num(c.answered), total: num(c.total) });
+    case "answers": {
+      const answered = fill(L.answersOf, { answered: num(c.answered), total: num(c.total) });
+      // UX3 (U2): a skipped question is a choice: said, in amber, never a fault.
+      const skipped = num(c.skipped);
+      return skipped > 0
+        ? `${answered} · ${skipped === 1 ? L.skippedOne : fill(L.skipped, { n: skipped })}`
+        : answered;
+    }
     case "sources": {
-      if (item.state === "failed") return L.failed;
+      // UX3 (U6): a website is a website, not "a file".
+      const failed = num(c.failed);
+      const site = num(c.websiteFailed) > 0;
+      const unread = failed === 1 ? L.unreadOne : failed > 1 ? fill(L.unread, { n: failed }) : null;
+      if (item.state === "failed") {
+        return site && failed
+          ? L.nothingRead
+          : site
+            ? L.siteFailed
+            : failed > 1
+              ? fill(L.filesFailed, { n: failed })
+              : L.failed;
+      }
       if (item.state === "busy") return L.reading;
       if (item.state === "needs") return L.held;
       const pages = num(c.pages);
@@ -65,17 +114,24 @@ export const itemLine = (item: AssistantChecklist["items"][number]): string | nu
       const p = pages === 1 ? L.pagesOne : fill(L.pages, { pages });
       const d = docs === 1 ? L.documentsOne : fill(L.documents, { documents: docs });
       const read = pages && docs ? `${p} · ${d}` : pages ? p : docs ? d : null;
-      // Done with a file that couldn't be read: it's named after what was read.
-      const failed = num(c.failed);
-      const unread = failed === 1 ? L.unreadOne : failed > 1 ? fill(L.unread, { n: failed }) : null;
-      return [read, unread].filter(Boolean).join(" · ") || null;
+      // Done with a note: what was read, then what wasn't.
+      return [read, site ? L.siteUnread : null, unread].filter(Boolean).join(" · ") || null;
     }
-    case "learned":
-      return num(c.facts) === 1
-        ? L.factsOne
-        : num(c.facts) > 0
-          ? fill(L.facts, { n: num(c.facts) })
-          : null;
+    case "learned": {
+      const n = num(c.facts);
+      if (!n) return null;
+      // UX3 (U16): done once the owner says it looks right; until then, there to check.
+      if (item.state !== "done") return n === 1 ? L.factsToCheckOne : fill(L.factsToCheck, { n });
+      return n === 1 ? L.factsOne : fill(L.facts, { n });
+    }
+    case "safety": {
+      // UX3 (U9): "3 of 4 · Accept the safety terms".
+      const missing = list(c.missing);
+      if (item.state !== "needs" || !missing.length) return null;
+      const first = C.safetyMissing[missing[0] as keyof typeof C.safetyMissing];
+      const of = fill(L.safetyOf, { done: num(c.done), total: num(c.total) });
+      return first ? `${of} · ${first}` : of;
+    }
     case "lists": {
       const n = num(c.samples);
       // One list holds them: say which, so it reads as a leftover to remove.
@@ -109,12 +165,33 @@ export const itemLine = (item: AssistantChecklist["items"][number]): string | nu
   }
 };
 
-const ICON: Record<ChecklistState, string> = {
-  done: "✓",
-  needs: "!",
-  failed: "!",
-  todo: "",
-  busy: "",
+/** UX3 (U26): drawn marks, the same in every font. */
+const Tick: React.FC = () => (
+  <svg className="ally-check__mark" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+    <path
+      d="M2.5 6.4 5 8.8l4.6-5.3"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+const Bang: React.FC = () => (
+  <svg className="ally-check__mark" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+    <path d="M6 2.5v4.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <circle cx="6" cy="9.2" r="1" fill="currentColor" />
+  </svg>
+);
+
+const ICON: Record<ChecklistState, React.ReactNode> = {
+  done: <Tick />,
+  noted: <Tick />,
+  needs: <Bang />,
+  failed: <Bang />,
+  todo: null,
+  busy: null,
 };
 
 /** The progress ring: a share of a circle, with the count beside it. */
@@ -155,7 +232,7 @@ export const ChecklistRail: React.FC<{
     return (
       <div className="ally-checklist ally-checklist--ready" data-testid="checklist-ready">
         <span className="ally-check__ready-mark" aria-hidden="true">
-          ✓
+          <Tick />
         </span>
         <span className="ally-check__ready-text">
           {fill(C.ready, { done: checklist.done, total: checklist.total })}
@@ -229,7 +306,8 @@ export const ChecklistRail: React.FC<{
           gap in the count ("1, 2, 3, 5"). */}
       {STAGES.filter(stage => checklist.items.some(i => i.stage === stage)).map((stage, index) => {
         const items = checklist.items.filter(i => i.stage === stage);
-        const stageDone = items.filter(i => i.state === "done").length;
+        if (!items.length) return null;
+        const stageDone = items.filter(i => i.state === "done" || i.state === "noted").length;
         return (
           <div key={stage} className="ally-check__stage">
             <h3 className="ally-check__stage-title">
@@ -280,20 +358,35 @@ export const ChecklistRail: React.FC<{
 export const NextStepCard: React.FC<{
   checklist: AssistantChecklist;
   onOpen: (id: ChecklistItemId) => void;
-}> = ({ checklist, onOpen }) => {
+  /** 2 Dec: when the next step is turning it on (never on before), it's done here, in place. */
+  turnOn?: React.ReactNode;
+}> = ({ checklist, onOpen, turnOn }) => {
   const next = checklist.next;
   if (!next) return null;
   const item = checklist.items.find(i => i.id === next);
   const line = item ? itemLine(item) : null;
   return (
-    <section className="ally-check-next" data-testid="next-step" data-state={item?.state}>
+    <section
+      className="ally-check-next"
+      data-testid="next-step"
+      data-state={item?.state}
+      data-block="next-step"
+    >
       <p className="ally-check-next__eyebrow">{C.nextCard.eyebrow}</p>
       <h2 className="ally-check-next__title">{C.items[next]}</h2>
       {line && <p className="ally-check-next__line">{line}</p>}
-      <p className="ally-check-next__why">{C.nextCard.why[next]}</p>
-      <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => onOpen(next)}>
-        {C.nextCard.action[next]}
-      </Button>
+      <p className="ally-check-next__why">
+        {next === "turn_on" && item?.state === "needs"
+          ? C.nextCard.whyPaused
+          : C.nextCard.why[next]}
+      </p>
+      {next === "turn_on" && item?.state === "todo" && turnOn ? (
+        turnOn
+      ) : (
+        <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => onOpen(next)}>
+          {C.nextCard.action[next]}
+        </Button>
+      )}
     </section>
   );
 };

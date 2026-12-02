@@ -7,6 +7,7 @@ import type { Chatbot } from "@types";
 import { BrandEditor, useBrandEditor } from "../../hooks/brand/useBrandEditor";
 import { colourSwatches } from "../../utils/colourPicks";
 import { CHANNELS_COPY } from "../AssistantHome/copy/channels";
+import { UX3_COPY } from "../AssistantHome/copy/ux3";
 import { BrandPreview } from "../Onboarding/BrandPreview";
 import { COPY } from "../Onboarding/copy";
 
@@ -159,8 +160,9 @@ export const LookAndFeel: React.FC<{
       </div>
 
       <div className="ally-look__preview">
-        <span className="ally-label">{COPY.look.previewSwitch.bot}</span>
-        <PhonePreview label={COPY.look.previewSwitch.bot}>
+        {/* UX3 (U26): "Your chat page", not "Bot page". */}
+        <span className="ally-label">{UX3_COPY.plural.chatPage}</span>
+        <PhonePreview label={UX3_COPY.plural.chatPage}>
           <BrandPreview
             name={name}
             brand={brand}

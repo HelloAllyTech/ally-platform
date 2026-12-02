@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Query,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -58,6 +59,23 @@ export class DraftToolsController {
     return this.likely.last(id);
   }
 
+  @Get(':id/first-questions')
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX3: three questions written from what was read, each with its fact',
+    description:
+      "For the new onboarding's Try it: three likely questions and the fact each came from, written by the checkup's own writer. Nothing is asked, graded or kept. Empty when nothing has been read yet.",
+  })
+  firstQuestions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('count') count?: string,
+  ) {
+    // UX3: Try it writes 3; Test it writes up to 10 for the owner to review before running.
+    return this.likely.firstQuestions(id, count ? Number(count) || 3 : 3);
+  }
+
   @Post(':id/run-likely')
   @HttpCode(200)
   @AssistantScope('service')
@@ -69,7 +87,11 @@ export class DraftToolsController {
       'Writes up to `count` (1-10, default 10) questions from what was learned, asks each as a single turn on the draft as it is now, and grades each reply with the checkup grader. No checkup question or checkup run is saved; the run itself is kept as the last run (GET returns it). 409 `setup_finished` once the setup is published or abandoned. `generated` is 0 (and `results` empty) when nothing has been learned yet. One question that fails comes back as `check`; the batch gives up after 90 seconds.',
   })
   run(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RunLikelyDto) {
-    return this.likely.run(id, dto.count ?? LIKELY_LIMITS.defaultCount);
+    return this.likely.run(
+      id,
+      dto.count ?? LIKELY_LIMITS.defaultCount,
+      dto.questions,
+    );
   }
 
   @Post(':id/changes/propose')

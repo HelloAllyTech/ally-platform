@@ -1,0 +1,72 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import "@constants";
+
+/** UX3 (U10, U18): a live assistant's header says what's published; paused quotes what people see. */
+const h = vi.hoisted(() => ({
+  wc: { draftId: "d1", live: true } as unknown,
+  pending: { changes: [] as unknown[] } as unknown,
+  apply: vi.fn(),
+}));
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGetChatbotWorkingCopyQuery: () => ({ data: h.wc }),
+  useGetPendingChangesQuery: () => ({ data: h.pending }),
+  useApplyWorkingCopyMutation: () => [
+    (args: unknown) => ({ unwrap: () => h.apply(args) }),
+    { isLoading: false },
+  ],
+}));
+
+/* eslint-disable import/first */
+import { awayMessage } from "../copy/ux3";
+import { LiveState } from "../ui/LiveState";
+/* eslint-enable import/first */
+
+describe("LiveState", () => {
+  it("says everything's published when nothing waits", () => {
+    h.pending = { changes: [] };
+    render(<LiveState botId="b1" canEdit />);
+    expect(screen.getByTestId("live-state").textContent).toBe("Everything's published");
+  });
+
+  it("counts one change per field, publishes, then says so", async () => {
+    h.pending = { changes: [{ field: "introduction" }] };
+    h.apply.mockImplementation(async () => {
+      h.pending = { changes: [] };
+      return { applied: ["introduction"], notApplied: [] };
+    });
+    const { rerender } = render(<LiveState botId="b1" canEdit />);
+    expect(screen.getByTestId("live-state").textContent).toContain("1 change not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Publish changes" }));
+    await waitFor(() => expect(h.apply).toHaveBeenCalledWith({ id: "d1" }));
+    rerender(<LiveState botId="b1" canEdit />);
+    await waitFor(() =>
+      expect(screen.getByTestId("live-state").textContent).toBe(
+        "Published. People see your changes now.",
+      ),
+    );
+  });
+
+  it("says nothing for an assistant that isn't on, and offers no button to a viewer", () => {
+    h.wc = { draftId: "d1", live: false };
+    const { container } = render(<LiveState botId="b1" canEdit />);
+    expect(container.textContent).toBe("");
+    h.wc = { draftId: "d1", live: true };
+    h.pending = { changes: [{ field: "a" }, { field: "b" }] };
+    render(<LiveState botId="b1" canEdit={false} />);
+    expect(screen.getByText("2 changes not published yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Publish changes" })).toBeNull();
+  });
+});
+
+describe("awayMessage", () => {
+  it("is the owner's own words, or Ally's default line", () => {
+    expect(awayMessage("We're closed for Diwali.")).toBe("We're closed for Diwali.");
+    expect(awayMessage("  ")).toBe("This assistant isn't available right now.");
+    expect(awayMessage(undefined)).toBe("This assistant isn't available right now.");
+  });
+});

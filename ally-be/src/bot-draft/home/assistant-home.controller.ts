@@ -40,7 +40,10 @@ import {
   SourceUrlDto,
   CorrectFactDto,
   AddAnswerRowsDto,
+  AnswerLaterDto,
+  ChecklistMarkDto,
 } from '../dto/assistant-home.dto';
+import { TemplateService } from '../templates/template.service';
 import { AnswerRowsService } from './answer-rows.service';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotRole } from '../../chatbot/access/chatbot-role.decorator';
@@ -74,6 +77,7 @@ export class AssistantHomeController {
     private readonly lists: HomeListsService,
     private readonly checklist: ChecklistService,
     private readonly answerRows: AnswerRowsService,
+    private readonly templates: TemplateService,
     // Assistant book P6: the Author's cost lock on page limits (Optional for the specs).
     @Optional() private readonly access?: ChatbotAccessService,
     @Optional() private readonly costLock?: CostLockService,
@@ -172,6 +176,18 @@ export class AssistantHomeController {
     @Body() dto: SourceUrlDto,
   ) {
     return this.sources.remove(id, dto.url);
+  }
+
+  @Post(':id/sources/forget-failed')
+  @HttpCode(200)
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX3 (U6): forget a website that could not be reached (nothing was read from it)',
+  })
+  forgetFailedSite(@Param('id', ParseUUIDPipe) id: string) {
+    return this.sources.forgetFailedSite(id);
   }
 
   @Post(':id/sources/:eventId/restore')
@@ -288,6 +304,36 @@ export class AssistantHomeController {
   })
   getChecklist(@Param('id', ParseUUIDPipe) id: string) {
     return this.checklist.get(id);
+  }
+
+  @Post(':id/checklist/mark')
+  @HttpCode(200)
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX3: the owner copied or shared the link, or said what it learned looks right; returns the checklist',
+  })
+  markChecklist(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChecklistMarkDto,
+  ) {
+    return this.checklist.mark(id, dto.mark);
+  }
+
+  @Put(':id/answers/:key')
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      'UX3 (U2): answer a setup question that was skipped (written answers only)',
+  })
+  answerLater(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('key') key: string,
+    @Body() dto: AnswerLaterDto,
+  ) {
+    return this.templates.answerLater(id, key, dto.answer);
   }
 
   @Get(':id/answers')

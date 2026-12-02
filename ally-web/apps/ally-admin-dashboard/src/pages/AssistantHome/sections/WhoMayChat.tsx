@@ -21,6 +21,7 @@ import { copyToClipboard } from "../../WhatsAppBot/shared";
 import { TF1_COPY } from "../copy/tf1";
 import { Group } from "../fields";
 import { InlineConfirm } from "../ui/List";
+import { useChecklistMark } from "../useChecklistMark";
 import { useHomeField } from "../useHomeField";
 import { placesOn } from "./Seats";
 
@@ -76,6 +77,8 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const { data: page } = useGetBotPageQuery(bot.id);
   const link = page?.saved ? page.link : null;
   const [copied, setCopied] = useState(false);
+  // UX3 (U5): copying the link or sharing it on WhatsApp ticks "Share the link".
+  const markShared = useChecklistMark(bot.id, canEdit);
   const [add, { isLoading: adding }] = useAddAccessEntriesMutation();
   const [remove] = useRemoveAccessEntryMutation();
   const [update] = useUpdateChatbotMutation();
@@ -119,7 +122,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const hasPhone = (data ?? []).some(e => e.kind === "phone");
 
   return (
-    <Group title={C.title} hint={C.hint} testId="who-may-chat">
+    <Group title={C.title} hint={C.hint} testId="who-may-chat" block="who-can-use-it">
       {/* TF1 round 2: an organisation-only page (the onboarding template) switches the same way. */}
       {pageAccess !== "invite" && home?.fields?.pageAccess ? (
         <PublicPageSwitch
@@ -181,6 +184,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             onClick={() => {
               void copyToClipboard(link);
               setCopied(true);
+              markShared("shared");
             }}
           >
             {copied ? C.share.copied : C.share.copy}
@@ -191,6 +195,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             target="_blank"
             rel="noreferrer"
             data-testid="access-share-whatsapp"
+            onClick={() => markShared("shared")}
           >
             {C.share.whatsapp}
           </a>

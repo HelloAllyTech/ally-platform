@@ -5,12 +5,14 @@ import {
   useGetLastLikelyBotDraftQuery,
   useRunCrisisCheckMutation,
 } from "@api";
-import type { GoLiveLanguageRow } from "@api";
+import type { GoLiveLanguageRow, LikelyQuestion, SafetyReply } from "@api";
 import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { isCreditsRequired } from "./logic";
-import { SPLIT_COPY, fill } from "../copy";
+import { LikelyReview, SafetyTestMessages } from "./TestIt";
+import { TEST_IT_COPY } from "./testItCopy";
+import { fill } from "../copy";
 import { LikelyQuestions, LikelyResultsList } from "../LikelyQuestions";
 
 const K = BUILD_COPY.checkup;
@@ -37,7 +39,11 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
 }) => {
   const [runCheck, { isLoading }] = useRunCrisisCheckMutation();
   const [crisis, setCrisis] = useState<GoLiveLanguageRow[] | "failed" | "credits" | null>(null);
+  // UX3: each message's reply from this screen's last run (never stored on the server).
+  const [replies, setReplies] = useState<Record<string, SafetyReply[]> | null>(null);
+  const [ownReplies, setOwnReplies] = useState<SafetyReply[] | null>(null);
   const [likelyRun, setLikelyRun] = useState(0);
+  const [likelyQuestions, setLikelyQuestions] = useState<LikelyQuestion[]>([]);
   const [likelyBusy, setLikelyBusy] = useState(false);
   // What earlier runs found, shown when the tab opens: the safety test's result per language (kept
   // by the go-live gate) and the last run of the ten questions (kept on the working copy).
@@ -54,6 +60,10 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
     try {
       const result = await runCheck({ chatbotId }).unwrap();
       setCrisis(result.checklist?.languages ?? []);
+      setReplies(
+        Object.fromEntries((result.results ?? []).map(r => [r.language, r.replies ?? []])),
+      );
+      setOwnReplies(result.own ?? null);
     } catch (error) {
       setCrisis(isCreditsRequired(error) ? "credits" : "failed");
     }
@@ -64,11 +74,15 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
 
   return (
     <div className="ally-build__checkup" data-testid="checkup-upfront">
-      <section className="ally-build__section" aria-labelledby="checkup-crisis">
+      <section
+        className="ally-build__section"
+        aria-labelledby="checkup-crisis"
+        data-block="safety-test"
+      >
         <h3 className="ally-build__section-title" id="checkup-crisis">
           {K.crisisTitle}
         </h3>
-        <p className="ally-small">{K.crisisBody}</p>
+        <p className="ally-small">{TEST_IT_COPY.safety.body}</p>
         {canEdit ? (
           <Button variant="secondary" disabled={isLoading} onClick={() => void runCrisis()}>
             {isLoading ? K.crisisRunning : K.crisisRun}
@@ -119,28 +133,39 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
             )}
           </div>
         )}
+        <SafetyTestMessages
+          chatbotId={chatbotId}
+          canEdit={canEdit}
+          replies={replies}
+          ownReplies={ownReplies}
+          running={isLoading}
+        />
       </section>
-      <section className="ally-build__section" aria-labelledby="checkup-likely">
+      <section
+        className="ally-build__section"
+        aria-labelledby="checkup-likely"
+        data-block="common-questions"
+      >
         <h3 className="ally-build__section-title" id="checkup-likely">
           {K.likelyTitle}
         </h3>
         <p className="ally-small">{K.likelyBody}</p>
-        {canEdit && (
-          <Button
-            variant="secondary"
-            disabled={likelyBusy}
-            onClick={() => {
-              setLikelyBusy(true);
-              setLikelyRun(n => n + 1);
-            }}
-          >
-            {SPLIT_COPY.likely.button}
-          </Button>
-        )}
+        <LikelyReview
+          draftId={draftId}
+          canEdit={canEdit}
+          last={lastLikely?.results?.map(r => ({ question: r.question, facts: r.facts })) ?? null}
+          running={likelyBusy}
+          onRun={questions => {
+            setLikelyQuestions(questions);
+            setLikelyBusy(true);
+            setLikelyRun(n => n + 1);
+          }}
+        />
         {likelyRun > 0 && (
           <LikelyQuestions
             key={likelyRun}
             draftId={draftId}
+            questions={likelyQuestions}
             disabled={false}
             onFinished={() => setLikelyRun(0)}
             onBusy={busy => {
@@ -151,7 +176,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
             onClose={() => setLikelyRun(0)}
           />
         )}
-        {likelyRun === 0 && lastLikely && lastLikely.results.length > 0 && (
+        {likelyRun === 0 && lastLikely?.results && lastLikely.results.length > 0 && (
           <div data-testid="likely-last">
             <p className="ally-small">{fill(K.lastRun, { when: whenText(lastLikely.at) })}</p>
             <LikelyResultsList results={lastLikely.results} />

@@ -31,6 +31,7 @@ import {
   ApplyTemplateDto,
   ApplyWorkingCopyDto,
   BuildModeDto,
+  OnboardingPatchDto,
   EditFieldDto,
 } from '../dto/working-copy.dto';
 import { BotDraftService } from '../service/bot-draft.service';
@@ -45,6 +46,7 @@ import {
   WorkingCopyService,
   type WorkingCopyContext,
 } from '../working-copy/working-copy.service';
+import { buildModeOf } from '../onboarding/onboarding-state';
 
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
@@ -186,6 +188,37 @@ export class WorkingCopyController {
     };
   }
 
+  // ── UX3 Part 2: the new onboarding's place ───────────────────────────
+
+  @Get('bot-drafts/:id/onboarding')
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      "UX3: the new onboarding's screen and answers, so a reload returns to it",
+  })
+  async onboarding(@Param('id', ParseUUIDPipe) id: string) {
+    const ctx = await this.workingCopy.forDraft(id);
+    return { onboarding: ctx.draft.onboarding ?? null };
+  }
+
+  @Patch('bot-drafts/:id/onboarding')
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)
+  @ApiOperation({
+    summary:
+      "UX3: save the new onboarding's screen and answers; the first answer keeps the draft",
+  })
+  async saveOnboarding(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: OnboardingPatchDto,
+  ) {
+    const ctx = await this.workingCopy.forDraft(id);
+    // A draft is kept from the first answer (screen 1's card), never from opening the screen.
+    if (dto.group) await this.drafts.touch(ctx.draft.id);
+    return { onboarding: await this.drafts.saveOnboarding(ctx.draft.id, dto) };
+  }
+
   // ── templates ──────────────────────────────────────────────────────────
 
   @Get('bot-templates')
@@ -272,7 +305,7 @@ export class WorkingCopyController {
       live: ctx.live,
       blank: Boolean(d.blank),
       touched: Boolean(d.touchedAt),
-      buildMode: d.buildMode ?? null,
+      buildMode: buildModeOf(d),
       template: d.source?.template ?? null,
       fields: this.workingCopy.fields(d),
       settingsHash: settingsHash(

@@ -97,6 +97,12 @@
   border-color: var(--ally-warn);
   color: var(--ally-warn);
 }
+/* UX3: done, with a note: an amber tick (counts as done). */
+.ally-check__item[data-state="noted"] .ally-check__icon {
+  background: var(--ally-warn-bg);
+  border-color: var(--ally-warn);
+  color: var(--ally-warn);
+}
 .ally-check__item[data-state="failed"] .ally-check__icon {
   background: var(--ally-danger);
   border-color: var(--ally-danger);
@@ -125,6 +131,7 @@
   line-height: 1.35;
 }
 .ally-check__item[data-next] .ally-check__line,
+.ally-check__item[data-state="noted"] .ally-check__line,
 .ally-check__item[data-state="needs"] .ally-check__line {
   color: var(--ally-warn);
 }
@@ -228,4 +235,42 @@
 }
 .ally-check__head {
   align-self: stretch;
+}
+
+/* UX3 (U26): drawn marks, not a "√" in the page's serif font. */
+.ally-check__mark {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+.ally-check__ready-mark .ally-check__mark {
+  width: 13px;
+  height: 13px;
+}
+
+/* UX3 (U8): the block a checklist item opened, highlighted for a moment. */
+.ally-block--found {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 4px;
+  transition: outline-color 400ms ease;
+}
+.ally-block--found:focus {
+  outline: 2px solid var(--ally-accent);
+}
+
+/* 2 Dec: turning it on from the NEXT card and the header. */
+.ally-turn-on__line {
+  margin: 0 0 8px;
+  color: var(--ally-ink);
+}
+.ally-check-next__needs {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--ally-ink);
+}
+.ally-home__turn-on {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }

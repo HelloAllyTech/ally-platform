@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useState } from "react";
 
 import {
   useCorrectFactMutation,
+  useGetAssistantChecklistQuery,
   useCreatePrivateChatbotDocumentMutation,
   useGetChatbotDocumentQuery,
   useGetChatbotDocumentsQuery,
@@ -16,6 +17,7 @@ import type { HomeFact } from "@types";
 import { COPY } from "../../Onboarding/copy";
 import { HOME } from "../copy";
 import { Group, SectionHead } from "../fields";
+import { useChecklistMark } from "../useChecklistMark";
 import { DocumentsList } from "./DocumentsList";
 import { ReadsFrom } from "./ReadsFrom";
 import { UnansweredList } from "./Scorecard";
@@ -237,6 +239,36 @@ export const factsHeading = (facts: Pick<HomeFact, "sourceUrl" | "byOwner">[]): 
 };
 
 /**
+ * UX3 (U16): "What it learned" ticks when the owner says it looks right, not because facts exist.
+ */
+const LearnedCheck: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }) => {
+  const { data: checklist } = useGetAssistantChecklistQuery(botId);
+  const mark = useChecklistMark(botId, canEdit);
+  const learned = checklist?.items.find(i => i.id === "learned");
+  if (!learned) return null;
+  if (learned.state === "done") {
+    return (
+      <p className="ally-field__hint" data-testid="learned-checked">
+        {READS_FROM_COPY.check.done}
+      </p>
+    );
+  }
+  if (!canEdit) return null;
+  return (
+    <div className="ally-learned-check" data-testid="learned-check">
+      <p className="ally-field__hint">{READS_FROM_COPY.check.ask}</p>
+      <Button
+        variant={ButtonVariant.SECONDARY}
+        type="button"
+        onClick={() => mark("learned_checked")}
+      >
+        {READS_FROM_COPY.check.action}
+      </Button>
+    </div>
+  );
+};
+
+/**
  * What the assistant answers from (chunk 20d): the facts read from the website (each correctable),
  * the owner's notes, the documents, and the questions it couldn't answer.
  */
@@ -267,11 +299,11 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit, askCo
       />
 
       {/* UX2 (§4): what it read, each with its status and its facts, before the facts. */}
-      <Group title={READS_FROM_COPY.title} testId="knows-reads-from">
-        <ReadsFrom botId={bot.id} facts={home.facts} />
+      <Group title={READS_FROM_COPY.title} testId="knows-reads-from" block="reads-from">
+        <ReadsFrom botId={bot.id} facts={home.facts} canEdit={canEdit} />
       </Group>
 
-      <Group title={factsHeading(home.facts)} testId="knows-website">
+      <Group title={factsHeading(home.facts)} testId="knows-website" block="learned">
         {groups.length === 0 ? (
           <p className="ally-empty">{t.noFacts}</p>
         ) : (
@@ -286,6 +318,7 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit, askCo
             </section>
           ))
         )}
+        {groups.length > 0 && <LearnedCheck botId={bot.id} canEdit={canEdit} />}
       </Group>
 
       <Group title={HOME.sources.title} hint={HOME.sources.hint}>

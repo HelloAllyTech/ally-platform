@@ -4,11 +4,15 @@ import axios from "axios";
 
 import { useAddBotDraftSourcesMutation, useCreateChatbotDocumentUploadUrlMutation } from "@api";
 import type { AddSourcesResult, SourceDocumentInput } from "@api";
+import { FILE_SIZE_LIMITS } from "@constants";
 
-/** Copy §13: up to 10 files at a time, 20 MB each. PDF and Word go through the upload pathway. */
+/** Copy §13: up to 10 files at a time, 50 MB each (UX3). PDF and Word go through the upload pathway. */
 export const SOURCE_MAX_FILES = 10;
-export const SOURCE_MAX_BYTES = 20 * 1024 * 1024;
-const FORMATS: Record<string, { sourceType: string; mime: string }> = {
+// UX3 (U22): one limit everywhere, the one ally-be enforces (KB_MAX_FILE_SIZE_BYTES, 50 MB).
+export const SOURCE_MAX_BYTES = FILE_SIZE_LIMITS.DOCUMENT;
+/** The same limit in MB, for what the screens say (never typed into the wording). */
+export const SOURCE_MAX_MB = Math.round(SOURCE_MAX_BYTES / (1024 * 1024));
+export const FORMATS: Record<string, { sourceType: string; mime: string }> = {
   pdf: { sourceType: "pdf", mime: "application/pdf" },
   docx: {
     sourceType: "docx",

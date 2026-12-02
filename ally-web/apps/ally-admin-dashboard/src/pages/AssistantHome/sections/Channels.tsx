@@ -67,7 +67,7 @@ const Reach: React.FC<SectionProps> = props => {
           subtitle={STRUCTURE.subtitles.channels}
           help={HOME.help.share}
         />
-        <LinkQr page={page} />
+        <LinkQr page={page} botId={props.bot.id} canEdit={props.canEdit} />
       </div>
       {/* Stage 7: the page's own web address, and where the website widget has loaded. */}
       <CustomDomain botId={props.bot.id} canEdit={props.canEdit} />

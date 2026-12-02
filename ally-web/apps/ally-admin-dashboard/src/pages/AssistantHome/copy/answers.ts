@@ -22,6 +22,15 @@ export const ANSWERS_COPY = {
   },
   change: "Change it",
   answerNow: "Answer it",
+  /** UX3 (U2): answering a skipped question here. */
+  later: {
+    placeholder: "Write your answer",
+    save: "Save",
+    saving: "Saving…",
+    cancel: "Cancel",
+    empty: "Write an answer first.",
+    failed: "That didn't save. Try again.",
+  },
   /** UX2 (§3, P5): turning an answer into entries, confirmed first. */
   rows: {
     turn: "Turn into {list}",

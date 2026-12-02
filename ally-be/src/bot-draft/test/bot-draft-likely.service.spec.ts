@@ -117,6 +117,8 @@ describe('BotDraftLikelyService', () => {
     expect(out.results).toEqual([
       {
         question: 'Q1',
+        // UX3: the facts it was written from, kept so a re-run grades the same way.
+        facts: ['Sessions cost 2,000.'],
         verdict: 'ok',
         reason: null,
         reply: 'Answer to Q1',
@@ -126,6 +128,22 @@ describe('BotDraftLikelyService', () => {
       expect.objectContaining({ question: 'Q2', verdict: 'ok' }),
       expect.objectContaining({ question: 'Q3', verdict: 'ok' }),
     ]);
+  });
+
+  // UX3: Test it shows the questions first; the owner's reviewed list is what's asked.
+  it("asks the owner's reviewed list instead of writing new questions", async () => {
+    const h = harness();
+    const out = await h.service.run('draft-1', 10, [
+      { question: 'Q1', facts: ['Sessions cost 2,000.'] },
+      { question: 'Do you open on Sunday?' },
+    ]);
+    expect(h.checkupQuestions.likelyQuestions).not.toHaveBeenCalled();
+    expect(h.chatbots.test).toHaveBeenCalledTimes(2);
+    expect(out.results.map((r) => r.question)).toEqual([
+      'Q1',
+      'Do you open on Sunday?',
+    ]);
+    expect(out.results[1].facts).toEqual([]);
   });
 
   it('keeps the run as the last run on the working copy', async () => {

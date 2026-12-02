@@ -6,6 +6,12 @@
 // COPY: needs approval
 export const SAFETY_PRIVACY_COPY = {
   title: "Safety and privacy",
+  /** UX3 (U8): the safety terms, also on Settings. */
+  terms: {
+    title: "Safety terms",
+    hint: "Read and accept the safety terms. It can't be turned on until you do.",
+    agreed: "You've agreed to the safety terms.",
+  },
   hint: "Who uses this assistant, how long chats are kept, and how your team hears about someone who may be at risk.",
   saved: "Saved.",
   saveFailed: "That didn't save. Try again.",

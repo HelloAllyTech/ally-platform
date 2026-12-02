@@ -172,7 +172,21 @@ export const chatbotsApi = baseAPI.injectEndpoints({
     /** UX2: the assistant's checklist, the spine of its home. */
     getAssistantChecklist: builder.query<AssistantChecklist, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.CHECKLIST(id), method: HttpMethod.GET }),
-      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` }],
+      // UX3 (U15): also the checklist tag, which any change refreshes (store/checklistRefresh).
+      providesTags: (_r, _e, id) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` },
+        TAG_TYPES.CHECKLIST,
+      ],
+    }),
+
+    /** UX3 (U12, U14): the list cards' "3 of 13 done" and first problem; at most 50 ids. */
+    getChecklistSummaries: builder.query<AssistantChecklistSummary[], string[]>({
+      query: ids => ({
+        url: ApiEndpoints.CHATBOTS.CHECKLIST_SUMMARIES,
+        method: HttpMethod.GET,
+        params: { ids: ids.slice(0, 50).join(",") },
+      }),
+      providesTags: [TAG_TYPES.CHECKLIST, TAG_TYPES.CHATBOTS],
     }),
 
     /** UX2 (§3): Your answers. */
@@ -187,6 +201,56 @@ export const chatbotsApi = baseAPI.injectEndpoints({
     >({
       query: id => ({ url: ApiEndpoints.CHATBOTS.ANSWERS(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` }],
+    }),
+
+    /**
+     * UX3: the owner copied or shared the link, or said what it learned looks right. The answer is
+     * the checklist itself, written straight into its cache.
+     */
+    markChecklist: builder.mutation<
+      AssistantChecklist,
+      { id: string; mark: "shared" | "learned_checked" }
+    >({
+      query: ({ id, mark }) => ({
+        url: ApiEndpoints.CHATBOTS.CHECKLIST_MARK(id),
+        method: HttpMethod.POST,
+        body: { mark },
+      }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(chatbotsApi.util.upsertQueryData("getAssistantChecklist", id, data));
+        } catch {
+          // Nothing to tell: the owner's action (copying, sharing) already happened.
+        }
+      },
+    }),
+
+    /** UX3 (U6): forget a website that couldn't be reached (nothing was read from it). */
+    forgetFailedSite: builder.mutation<{ forgotten: boolean }, string>({
+      query: id => ({
+        url: ApiEndpoints.CHATBOTS.SOURCE_FORGET_FAILED(id),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, id) => [...botTags(id), TAG_TYPES.BOT_DRAFT],
+    }),
+
+    /** UX3 (U2): a written answer to a setup question that was skipped. */
+    answerLater: builder.mutation<{ key: string }, { id: string; key: string; answer: string }>({
+      query: ({ id, key, answer }) => ({
+        url: ApiEndpoints.CHATBOTS.ANSWER(id, key),
+        method: HttpMethod.PUT,
+        body: { answer },
+      }),
+      invalidatesTags: (r, _e, { id }) =>
+        r
+          ? [
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:answers` },
+              { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:checklist` },
+              // Its notes changed: what it knows.
+              { type: TAG_TYPES.CHATBOT_DETAIL, id },
+            ]
+          : [],
     }),
 
     previewAnswerRows: builder.mutation<AnswerRowsPreview, { id: string; key: string }>({
@@ -481,6 +545,10 @@ export const {
   useGetAssistantAnswersQuery,
   usePreviewAnswerRowsMutation,
   useAddAnswerRowsMutation,
+  useMarkChecklistMutation,
+  useGetChecklistSummariesQuery,
+  useForgetFailedSiteMutation,
+  useAnswerLaterMutation,
   useSaveHomeFieldMutation,
   useChangeOwnRuleMutation,
   useChangeSafetyPackMutation,
@@ -514,8 +582,8 @@ export const {
   useRestoreBotImageMutation,
 } = chatbotsApi;
 
-/** UX2: ally-be `bot-draft/home/checklist.ts`. */
-export type ChecklistState = "done" | "needs" | "todo" | "failed" | "busy";
+/** UX2: ally-be `bot-draft/home/checklist.ts`. UX3: `noted` is done, with a note (amber). */
+export type ChecklistState = "done" | "noted" | "needs" | "todo" | "failed" | "busy";
 export type ChecklistStage = "about" | "understood" | "safe" | "practise" | "on";
 export type ChecklistItemId =
   | "name"
@@ -543,6 +611,15 @@ export interface AssistantChecklist {
   total: number;
   next: ChecklistItemId | null;
   ready: boolean;
+}
+
+/** UX3: ally-be `bot-draft/home/checklist.ts` `ChecklistSummary`. */
+export interface AssistantChecklistSummary {
+  id: string;
+  done: number;
+  total: number;
+  next: ChecklistItemId | null;
+  problem: AssistantChecklist["items"][number] | null;
 }
 
 /** UX2 (§3): ally-be `bot-draft/home/answers.ts`. */

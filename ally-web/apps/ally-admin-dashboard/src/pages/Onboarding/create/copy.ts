@@ -34,7 +34,7 @@ export const BUILD_COPY = {
     chooseFiles: "Choose files",
     upload: "Add these files",
     removeFile: "Remove {name}",
-    fileLimits: "PDF or Word files, up to 10 at a time, 20 MB each.",
+    fileLimits: "PDF or Word files, up to 10 at a time, 50 MB each.",
   },
   /** The four steps across the top of the Create screen. */
   progress: {
@@ -310,7 +310,9 @@ export const BUILD_COPY = {
     /** Over the results of an earlier run, shown when the tab opens. */
     lastRun: "Last run {when}",
     lastChecked: "Last checked {when}",
-    likelyBody: "Asks 10 questions people often ask and shows which answers to check.",
+    // UX3: the questions are reviewed first. // COPY: needs approval
+    likelyBody:
+      "Up to 10 questions people often ask. Look them over, then see which answers to check.",
     advanced: "My test questions",
     viewerNote: "Only editors can run tests.",
   },
@@ -404,7 +406,7 @@ export const READ_FIRST_COPY = {
     readIt: "Read it",
     filesTitle: "Add a PDF or Word file",
     filesHint:
-      "A leaflet, a handbook or a list of services. Up to 20 MB each. Hindi and other languages are fine.",
+      "A leaflet, a handbook or a list of services. Up to 50 MB each. Hindi and other languages are fine.",
     chooseFile: "Choose a file",
     readingSite: "Reading {domain}… {n} pages so far",
     readSite: "Read {n} pages from {domain}",

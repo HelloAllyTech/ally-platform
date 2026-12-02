@@ -166,6 +166,11 @@ async function mockBuild(page: Page, state: { creates: number; edits: unknown[] 
       });
     }
     if (path === "/chatbots/b1/documents") return json(route, []);
+    // The safety fields under Before you turn it on load the chatbot's settings first.
+    if (path === "/chatbots/b1/settings") {
+      const defaults = { enabled: true, crisisClassifierEnabled: true, consentRequired: true };
+      return json(route, { chatbotId: "b1", defaults, overrides: {}, effective: defaults });
+    }
     return route.fallback();
   });
 }
@@ -180,11 +185,12 @@ for (const size of SIZES) {
       const state = { creates: 0, edits: [] as unknown[] };
       await mockBilling(page);
       await mockBuild(page, state);
-      await page.goto("/assistants/new");
+      // UX3: /assistants/new opens the new onboarding; the Build screen is `?classic` on a setup
+      // already in progress (approved 2 Dec).
+      await page.goto("/assistants/new/d1?classic");
       await logIn(page);
-      await page.goto("/assistants/new");
+      await page.goto("/assistants/new/d1?classic");
 
-      await expect(page).toHaveURL(/\/assistants\/new\/d1$/);
       await expect(page.getByTestId("start-panel")).toBeVisible();
       await expect(page.getByTestId("pane").or(page.getByTestId("draft-test-pane"))).toBeVisible();
       await expect(page.getByRole("separator")).toBeVisible();
@@ -198,6 +204,10 @@ for (const size of SIZES) {
       await expect(page.getByTestId("template-applied")).toContainText("2 sources");
       await expect(page.getByTestId("direct-form")).toBeVisible();
       await expect(page.getByTestId("mode-form")).toHaveAttribute("aria-pressed", "true");
+      // The safety fields finish loading late and fade from their disabled grey (150 ms): let
+      // them settle, or axe can sample a colour halfway through the fade.
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(400);
       await expectNoSeriousA11yIssues(page);
 
       // The form applies as the builder leaves a field: no Save button.
@@ -219,7 +229,9 @@ for (const size of SIZES) {
   });
 }
 
-test("below 1280px nothing is created and the laptop message shows", async ({ page }) => {
+// UX3 (approved 2 Dec, reversing 27 Nov): New assistant works at any width. It opens the new
+// onboarding's first question, and nothing is made until the first answer.
+test("at any width New assistant opens the onboarding and makes nothing yet", async ({ page }) => {
   const state = { creates: 0, edits: [] as unknown[] };
   await page.setViewportSize({ width: 1024, height: 768 });
   await mockBilling(page);
@@ -227,6 +239,7 @@ test("below 1280px nothing is created and the laptop message shows", async ({ pa
   await page.goto("/assistants/new");
   await logIn(page);
   await page.goto("/assistants/new");
-  await expect(page.getByTestId("create-narrow")).toBeVisible();
+  await expect(page.getByTestId("flow-help-with")).toBeVisible();
+  await expect(page.getByTestId("create-narrow")).toHaveCount(0);
   expect(state.creates).toBe(0);
 });

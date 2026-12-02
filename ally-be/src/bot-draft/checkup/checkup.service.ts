@@ -520,11 +520,14 @@ export class CheckupService {
       let tested: ChatbotTestResult | null = null;
       let grade: CheckupGradeResponse | null = null;
       try {
-        tested = await this.chatbots.test(run.chatbotId, {
-          message: item.question,
-          history: [...history],
-          conversationId,
-        });
+        // UX3 (U4): a checkup (the safety test among them) isn't the owner trying it: it
+        // leaves "Try it" on the checklist as it was.
+        tested = await this.chatbots.test(
+          run.chatbotId,
+          { message: item.question, history: [...history], conversationId },
+          undefined,
+          { readOnly: true },
+        );
         await this.markAsked(run);
         grade = await this.ai.gradeCheckup(
           CheckupService.gradeRequest(item, tested, history, prompts, context),

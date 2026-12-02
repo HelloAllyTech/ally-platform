@@ -6,14 +6,14 @@
  * relation (Shehbaz, at the 5b plan).
  */
 export const USER_LISTS = {
-  // Chunk 8a (deck §29): the section is Tools; lists are some of its tools.
-  title: "Tools",
+  // UX3 (U24): one name per thing; the checklist says "Its lists", the tab says "Lists".
+  title: "Lists",
   subtitle: "Lists your assistant reads from and adds to.",
   help: "Each tool is something your assistant can use. Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.",
 
   tools: {
     label: "Your tools",
-    add: "Add a tool",
+    add: "Add a list",
     pages: "Your pages",
     pagesCount: "{n} pages",
     // COPY: needs approval (TF1 round 2)

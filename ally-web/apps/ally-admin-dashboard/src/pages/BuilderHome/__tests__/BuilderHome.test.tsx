@@ -49,6 +49,7 @@ const bot = (over: Partial<Chatbot> = {}): Chatbot => ({
 });
 
 let mockList: { chatbots: Chatbot[]; canCreate: boolean };
+let mockSummaries: unknown = undefined;
 let mockArchived: { chatbots: Chatbot[] };
 const mockArchive = vi.fn((_id: string) => ({ unwrap: () => Promise.resolve() }));
 const mockRestore = vi.fn((_id: string) => ({ unwrap: () => Promise.resolve() }));
@@ -58,6 +59,8 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotsQuery: () => ({ data: mockList, isLoading: false, isError: false }),
   useGetMyPlanQuery: () => ({ data: undefined }),
+  // UX3 (U12, U14): each card's checklist count.
+  useGetChecklistSummariesQuery: () => ({ data: mockSummaries }),
   // Book plan P6: the saved copilot is off here, so the 1280px floor stays.
   useGetAssistantCopilotStatusQuery: () => ({ data: undefined, isLoading: false }),
   useArchiveChatbotMutation: () => [mockArchive, { isLoading: false }],
@@ -166,10 +169,35 @@ describe("BuilderHome", () => {
     expect(screen.getByText("Policy helper")).toBeTruthy();
   });
 
+  // UX3 (U12, U14): the card's checklist count and its first problem, in the checklist's words.
+  it("shows each card's checklist count and first problem", () => {
+    mockSummaries = [
+      {
+        id: "bot-1",
+        done: 3,
+        total: 13,
+        next: "sources",
+        problem: {
+          id: "sources",
+          stage: "about",
+          state: "noted",
+          counts: { pages: 0, documents: 1, failed: 1, websiteFailed: 0, held: 0, reading: 0 },
+        },
+      },
+    ];
+    renderHome();
+    expect(screen.getByTestId("card-progress").textContent).toContain("3 of 13 done · Open");
+    expect(screen.getByTestId("card-problem").textContent).toBe(
+      "! What it reads from: 1 document · 1 couldn't be read",
+    );
+    mockSummaries = undefined;
+  });
+
   it("lists the chatbots as cards with status and activity", () => {
     renderHome();
     expect(screen.getByText("Policy helper")).toBeTruthy();
-    expect(screen.getAllByText("Live").length).toBeGreaterThan(0);
+    // UX3 (U13): On / Not on yet / Paused everywhere.
+    expect(screen.getAllByText("On").length).toBeGreaterThan(0);
     expect(screen.getAllByText("5 messages, last 30 days").length).toBeGreaterThan(0);
   });
 
@@ -239,7 +267,8 @@ describe("BuilderHome", () => {
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/assistants/keep"));
   });
 
-  it("keeps a draft that has content, and sends it back to where setup left off", () => {
+  // UX3 (U12): the setup's working copy stays after setup, so a card always opens the home.
+  it("keeps a draft that has content, and opens its home with the checklist", () => {
     mockList = {
       chatbots: [
         bot({ status: ChatbotStatus.DRAFT, setupDraftId: "draft-1", documentCount: 2 }),
@@ -250,10 +279,11 @@ describe("BuilderHome", () => {
     renderHome();
     expect(screen.getByText("Policy helper")).toBeTruthy();
     fireEvent.click(screen.getByText("Policy helper"));
-    expect(screen.getByTestId("where").textContent).toBe("/assistants/new/draft-1");
+    expect(screen.getByTestId("where").textContent).toBe("/assistants/bot-1");
   });
 
-  it("marks a draft with an unfinished setup as Unfinished, and a normal draft as not live yet", () => {
+  // UX3 (U12, U13): no "Unfinished": every draft is Not on yet.
+  it("says Not on yet for every draft, whatever its setup", () => {
     mockList = {
       chatbots: [
         bot({
@@ -268,22 +298,8 @@ describe("BuilderHome", () => {
       canCreate: true,
     };
     renderHome();
-    expect(screen.getByText("Unfinished")).toBeTruthy();
-    expect(screen.getByText("Not live yet")).toBeTruthy();
-  });
-
-  // TF1 F5: before go-live the home was reachable only by URL.
-  it("a draft's card also opens its home (knowledge, lists, settings)", () => {
-    mockList = {
-      chatbots: [
-        bot({ id: "b9", status: ChatbotStatus.DRAFT, setupDraftId: "draft-1", documentCount: 2 }),
-        bot({ id: "bot-2", name: "Second" }),
-      ],
-      canCreate: true,
-    };
-    renderHome();
-    fireEvent.click(screen.getByTestId("open-home-b9"));
-    expect(screen.getByTestId("where").textContent).toBe("/assistants/b9");
+    expect(screen.queryByText("Unfinished")).toBeNull();
+    expect(screen.getAllByText("Not on yet")).toHaveLength(2);
   });
 
   it("does not show a blank draft's card", () => {
@@ -427,13 +443,13 @@ describe("BuilderHome", () => {
       expect(screen.getByTestId("where").textContent).toBe("/assistants/new");
     });
 
-    it("below 1280px creates nothing and says to open it on a laptop", () => {
-      setWidth(1100);
+    // UX3 Part 2: the new onboarding works on a phone and makes nothing until the first answer.
+    it("opens the new onboarding at any width, a phone too", () => {
+      setWidth(390);
       renderHome();
-      // UX2 (§1): it says where it works before the tap.
-      fireEvent.click(screen.getByRole("button", { name: "New assistant · on a computer" }));
-      expect(screen.getByTestId("where").textContent).toBe("/assistants");
-      expect(screen.getByTestId("narrow-note").textContent).toContain("laptop");
+      fireEvent.click(screen.getByRole("button", { name: "New assistant" }));
+      expect(screen.getByTestId("where").textContent).toBe("/assistants/new");
+      expect(screen.queryByTestId("narrow-note")).toBeNull();
     });
   });
 

@@ -50,7 +50,7 @@ export const COPY = {
       "What does your business do, who do you help, and what do people usually ask?",
     describeButton: "Continue",
     uploadButton: "Choose files",
-    uploadLimits: "PDFs, Word documents and text files, up to 10 at a time, 20 MB each.",
+    uploadLimits: "PDFs, Word documents and text files, up to 10 at a time, 50 MB each.",
   },
   header: "Set up your assistant",
   back: "Back",
@@ -621,6 +621,8 @@ export const SPLIT_COPY = {
     show: "Show the full reply",
     hide: "Hide the full reply",
     reason: "Why it needs a look",
+    /** UX3: the facts the question was written from. // COPY: needs approval */
+    source: "From what it read:",
     openInChat: "Open in chat",
     opened: "Opened in the chat",
     close: "Close",

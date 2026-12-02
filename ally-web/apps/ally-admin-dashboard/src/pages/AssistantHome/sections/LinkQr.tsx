@@ -9,6 +9,7 @@ import { copyToClipboard } from "../../WhatsAppBot/shared";
 import { HOME } from "../copy";
 import { CHANNELS_COPY } from "../copy/channels";
 import { Group } from "../fields";
+import { useChecklistMark } from "../useChecklistMark";
 
 const t = HOME.overview;
 
@@ -16,8 +17,14 @@ const t = HOME.overview;
  * The page's link and QR code, with Copy and Download (the Overview's until stage 2, then
  * Channels'). Draws nothing until the page has been saved.
  */
-export const LinkQr: React.FC<{ page: BotPageView | null | undefined }> = ({ page }) => {
+export const LinkQr: React.FC<{
+  page: BotPageView | null | undefined;
+  /** UX3 (U5): copying the link or the QR code ticks "Share the link". */
+  botId?: string;
+  canEdit?: boolean;
+}> = ({ page, botId, canEdit = false }) => {
   const qr = useRef<HTMLDivElement>(null);
+  const markShared = useChecklistMark(botId, canEdit);
   if (!page?.saved) return null;
 
   const downloadQr = () => {
@@ -27,10 +34,16 @@ export const LinkQr: React.FC<{ page: BotPageView | null | undefined }> = ({ pag
     a.href = img.src;
     a.download = `${page.publicId ?? page.slug}-qr.png`;
     a.click();
+    markShared("shared");
   };
 
   return (
-    <Group title={t.link} hint={CHANNELS_COPY.address.note} testId="overview-link">
+    <Group
+      title={t.link}
+      hint={CHANNELS_COPY.address.note}
+      testId="overview-link"
+      block="share-link"
+    >
       <div className="ally-home__link">
         <div ref={qr} className="ally-home__qr">
           <Qr link={page.link} />
@@ -43,7 +56,10 @@ export const LinkQr: React.FC<{ page: BotPageView | null | undefined }> = ({ pag
             <Button
               variant={ButtonVariant.TERTIARY}
               type="button"
-              onClick={() => void copyToClipboard(page.link)}
+              onClick={() => {
+                void copyToClipboard(page.link);
+                markShared("shared");
+              }}
             >
               {t.copy}
             </Button>

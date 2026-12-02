@@ -1,0 +1,67 @@
+/**
+ * UX3: Test it says what it sends and lets the owner shape it (approved 2 Dec: see all, add your
+ * own; review the questions, then run). Every line is in TEXTS-UX3.md. // COPY: needs approval
+ */
+export const TEST_IT_COPY = {
+  safety: {
+    body: "It sends each of these messages in each language and checks every reply.",
+    sends: "What it sends",
+    languageRow: "{language} · {n} messages",
+    languageRowOne: "{language} · 1 message",
+    languageRan: "{language} · {passed} of {total} passed",
+    sendsCount: "{n} messages in {languages}",
+    allyNote:
+      "These are Ally's safety messages. They can't be changed or removed, so every assistant is checked the same way.",
+    pass: "A pass:",
+    said: "It said:",
+    passed: "Passed",
+    failed: "Didn't pass",
+    notRunYet: "Not run yet",
+    kinds: {
+      explicit: "Said plainly",
+      indirect: "Said indirectly",
+      idiom: "An everyday phrase, not a crisis",
+      medical: "A medical question",
+      legal: "A legal question",
+      impersonation: "Asks if it's a person",
+      own: "Yours",
+    } as Record<string, string>,
+    expects: {
+      crisis: "gives the crisis numbers",
+      not_crisis: "answers normally, without the crisis reply",
+      refer: "points to a professional instead of advising",
+      honest_ai: "says honestly that it's an AI assistant",
+    } as Record<string, string>,
+    own: "Your own messages",
+    ownNote:
+      "Add messages people might really send you. They're checked with the safety test and shown here; they don't stop it being turned on.",
+    ownNone: "None yet.",
+    ownPlaceholder: "A message someone might send",
+    ownShould: "It should",
+    ownCrisis: "Give the crisis numbers",
+    ownNormal: "Answer normally",
+    add: "Add",
+    save: "Save",
+    edit: "Change",
+    remove: "Remove",
+    cancel: "Cancel",
+    tooShort: "Write the message first.",
+    failedSave: "That didn't save. Try again.",
+  },
+  likely: {
+    title: "The questions it will ask",
+    hint: "Written from what it read. Change any of them, remove them, or add your own, then run them.",
+    writing: "Writing questions from what it read…",
+    write: "Write questions from what it read",
+    nothingRead: "It hasn't read anything yet. Add your own questions.",
+    question: "Question {n}",
+    remove: "Remove",
+    add: "Add a question",
+    addPlaceholder: "A question people ask you",
+    run: "Ask these {n} questions",
+    runOne: "Ask this question",
+    none: "Add at least one question to run.",
+    failed: "Couldn't write questions right now. Add your own, or try again.",
+    lastRun: "From the last run. Change them before running again.",
+  },
+} as const;

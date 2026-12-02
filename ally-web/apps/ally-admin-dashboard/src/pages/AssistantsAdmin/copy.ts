@@ -106,6 +106,11 @@ export const ASSISTANTS_ADMIN_COPY = {
           label: "Launch checklist",
           hint: "The order to release and switch things on, with what to check at each step.",
         },
+        // UX3 Part 2. // COPY: needs approval
+        onboarding: {
+          label: "How setup goes",
+          hint: "The new onboarding: where people stop, time to a working answer and to on, and how easy it was.",
+        },
         data: {
           label: "Data clean-up",
           hint: "Retention, memory deletion and the unpublish backfill. Always dry-run first.",

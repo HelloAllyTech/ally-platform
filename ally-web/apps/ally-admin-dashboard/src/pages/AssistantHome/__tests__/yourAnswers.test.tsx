@@ -10,9 +10,15 @@ const h = vi.hoisted(() => ({
   data: undefined as unknown,
   preview: vi.fn(),
   add: vi.fn(),
+  later: vi.fn(),
 }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
+  // UX3: answering a skipped question in place.
+  useAnswerLaterMutation: () => [
+    (args: unknown) => ({ unwrap: () => h.later(args) }),
+    { isLoading: false },
+  ],
   useGetAssistantAnswersQuery: () => ({ data: h.data }),
   usePreviewAnswerRowsMutation: () => [
     (args: unknown) => ({ unwrap: () => h.preview(args) }),
@@ -155,5 +161,44 @@ describe("YourAnswers", () => {
     expect(
       rowLine({ name: "Kitchen", starts_at: "2026-11-30T10:30:00", place: "Kitchen" }),
     ).toMatch(/^Kitchen · Mon, 30 Nov, 10:30 am$/);
+  });
+
+  it("UX3 (U2): Answer it opens a box under a skipped written question and saves it", async () => {
+    h.later.mockResolvedValue({ key: "tax" });
+    h.data = {
+      template: "Donors and volunteers",
+      answers: [
+        {
+          key: "tax",
+          ask: "Are donations tax-exempt?",
+          kind: "long_text",
+          answer: null,
+          became: [],
+        },
+        { key: "helpline", ask: "Your helpline number", kind: "phone", answer: null, became: [] },
+      ],
+    };
+    const go = vi.fn();
+    render(<YourAnswers botId="b1" canEdit go={go} />);
+    const [tax, phone] = screen.getAllByTestId("your-answer");
+    fireEvent.click(tax.querySelector("button")!);
+    // Not sent off to another page: answered right here.
+    expect(go).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert").textContent).toBe("Write an answer first.");
+    fireEvent.change(screen.getByLabelText("Are donations tax-exempt?"), {
+      target: { value: "  Money gifts get 80G.  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(h.later).toHaveBeenCalledWith({
+        id: "b1",
+        key: "tax",
+        answer: "Money gifts get 80G.",
+      }),
+    );
+    // A phone number has its own setting: Answer it opens that.
+    fireEvent.click(phone.querySelector("button")!);
+    expect(go).toHaveBeenCalledWith("knowledge", "knows");
   });
 });

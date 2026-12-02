@@ -41,7 +41,7 @@ The first screen offers four ways to begin, as cards. Picking one shows that way
 - **Title:** Upload your documents
 - **Subtitle:** A brochure, price list or FAQ is a good place to start.
 - **Choose button:** Choose files
-- **Limits:** PDFs, Word documents and text files, up to 10 at a time, 20 MB each.
+- **Limits:** PDFs, Word documents and text files, up to 10 at a time, 50 MB each.
 - **Remove a chosen file (screen readers):** Remove {name}
 - **Primary button:** Start with these documents
 
@@ -253,7 +253,7 @@ The interview screen itself shows the builder's latest question as its heading.
 - **Blocked by the site:** {domain} asks automated readers not to visit, so we've respected that. Upload documents or describe your business instead.
 - **Script-heavy site:** Your site loads most of its content with scripts, so we could only read {n} pages. Add a few documents to fill the gaps.
 - **Very little found:** We found very little to work with. A short description or a document or two will make a big difference.
-- **Upload limits:** PDFs, Word documents and text files, up to 10 at a time, 20 MB each.
+- **Upload limits:** PDFs, Word documents and text files, up to 10 at a time, 50 MB each.
 - **Taking long:** Still reading. Large sites can take up to 2 minutes.
 - **Daily limit:** You've reached today's setup limit. Your progress is saved, so pick up tomorrow.
 - **Resume banner:** Welcome back. Pick up where you left off with {business}'s assistant.
@@ -707,7 +707,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - **On WhatsApp:** Who can message it · Anyone who messages it · Anyone with an Ally account · Only the people on this list · Everyone else gets your “not on the list” message. Crisis replies always go out. · Phone number · Email address · Phone · Email · Organisation · Add many at once · Paste phone numbers, one per line · Add these numbers · The list is empty, so no one can message it yet. Add their numbers.
 - **WhatsApp numbers:** Connected · Waiting for WhatsApp · Needs attention · Last message {when} · No messages yet · Connect a WhatsApp number · Connect your WhatsApp number · Finish setup · Check it · It's working. · Stop using it here · Stop using {number} for this assistant? People who message it get no reply until it's connected again. · Stop using it · Keep it · Only the assistant's author can connect a number. · No number yet.
 - **Team:** Their email address · What they can do · Can view and try it · Can change it · Author: also manages the team · You · Only an author can change the team.
-- **Documents:** Upload a file · PDF, Word or EPUB, up to 25 MB. · Add from your library · Documents in your library · There are no other documents in your library. · Your file · From your library · Uploading {name}… · We can only read PDF, Word or EPUB files. · That file is over 25 MB. Try a smaller one. · That upload didn't finish. Try again. · No documents yet. Upload a file, or add one from your library. · Close
+- **Documents:** Upload a file · PDF, Word or EPUB, up to 50 MB. · Add from your library · Documents in your library · There are no other documents in your library. · Your file · From your library · Uploading {name}… · We can only read PDF, Word or EPUB files. · That file is over 50 MB. Try a smaller one. · That upload didn't finish. Try again. · No documents yet. Upload a file, or add one from your library. · Close
 - **Quick replies:** Fixed answers it sends on WhatsApp when someone writes certain words, without searching. · Add a quick reply · Name · When someone writes · Words or phrases, separated by commas · It replies · Save reply · Cancel · Set by Ally · Reworded by you · Off · Reword · Turn off · Turn on · Safety reply: it can be reworded, never turned off. · Use Ally's wording · No quick replies of your own yet. · Yours
 - **Overview, numbers:** See all numbers
 

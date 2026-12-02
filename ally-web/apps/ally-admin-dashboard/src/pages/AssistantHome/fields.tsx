@@ -41,8 +41,10 @@ export const Group: React.FC<{
   hint?: string;
   children: React.ReactNode;
   testId?: string;
-}> = ({ title, hint, children, testId }) => (
-  <section className="ally-card ally-home__group" data-testid={testId}>
+  /** UX3 (U8): the block a checklist item or NEXT button scrolls to and highlights. */
+  block?: string;
+}> = ({ title, hint, children, testId, block }) => (
+  <section className="ally-card ally-home__group" data-testid={testId} data-block={block}>
     {title && <h3 className="ally-home__group-title">{title}</h3>}
     {hint && <p className="ally-field__hint ally-home__group-hint">{hint}</p>}
     {children}

@@ -55,6 +55,8 @@ export interface CreditAccountView {
   reserveUsd: number;
   budgets: CreditBudgetLine[];
   spendByTask: { task: string; costUsd: number }[];
+  /** By usage kind (try_it, checkup, setup, customer_reply…): what the work was for. */
+  spendByKind?: { kind: string; costUsd: number }[];
   spendByChatbot: { chatbotId: string | null; name: string | null; costUsd: number }[];
   spendByDay: { day: string; costUsd: number }[];
   grants: CreditGrantLine[];

@@ -75,6 +75,14 @@ export class Chatbot extends BaseWithoutTenantEntity {
   @Column({ type: 'timestamp', name: 'last_tested_at', nullable: true })
   lastTestedAt?: Date | null;
 
+  /** UX3: when the owner first copied its link, shared it on WhatsApp or opened its QR code. */
+  @Column({ type: 'timestamptz', name: 'shared_at', nullable: true })
+  sharedAt?: Date | null;
+
+  /** UX3: when the owner pressed "Looks right" on what it learned. */
+  @Column({ type: 'timestamptz', name: 'learned_checked_at', nullable: true })
+  learnedCheckedAt?: Date | null;
+
   /**
    * The safety pack it was built with (chunk 20a onboarding), or null. The engine adds the pack's
    * rules to every run, and a settings change that weakens it is refused.

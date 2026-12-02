@@ -71,6 +71,11 @@ import {
   pathsOverlap,
 } from './json-patch';
 import { canAdvance, previousStep } from './step-machine';
+import {
+  mergeOnboarding,
+  type OnboardingPatch,
+  type OnboardingState,
+} from '../onboarding/onboarding-state';
 
 /**
  * What each actor may change in the draft. The builder proposes text and structure; only the owner
@@ -930,6 +935,26 @@ export class BotDraftService {
   }
 
   /** The builder's last mode on this chatbot (Copilot or the form). */
+  /**
+   * UX3 Part 2: one change to the onboarding's place, merged on the row as it is now (a targeted
+   * update, like the build mode: it never makes the owner's edits stale).
+   */
+  async saveOnboarding(
+    draftId: string,
+    patch: OnboardingPatch,
+  ): Promise<OnboardingState> {
+    const [row] = (await this.dataSource.query(
+      `SELECT onboarding FROM bot_drafts WHERE id = $1`,
+      [draftId],
+    )) as { onboarding: OnboardingState | null }[];
+    const next = mergeOnboarding(row?.onboarding ?? null, patch);
+    await this.dataSource.query(
+      `UPDATE bot_drafts SET onboarding = $2::jsonb WHERE id = $1`,
+      [draftId, JSON.stringify(next)],
+    );
+    return next;
+  }
+
   async setBuildMode(draftId: string, mode: 'copilot' | 'form'): Promise<void> {
     await this.dataSource.query(
       `UPDATE bot_drafts SET build_mode = $2 WHERE id = $1`,

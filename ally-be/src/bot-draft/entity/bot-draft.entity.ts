@@ -13,6 +13,7 @@ import type {
   Learned,
   TranscriptEntry,
 } from '../type/bot-draft.type';
+import type { OnboardingState } from '../onboarding/onboarding-state';
 
 /**
  * One onboarding session (chunk 20a): everything the owner and the builder have put together so
@@ -146,4 +147,8 @@ export class BotDraftEntity extends BaseWithoutTenantEntity {
     generated: number;
     results: Record<string, unknown>[];
   } | null;
+
+  /** UX3 Part 2: the new onboarding's screen, answers and timings (`OnboardingState`). */
+  @Column({ type: 'jsonb', nullable: true })
+  onboarding?: OnboardingState | null;
 }

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { useGetGoLiveChecklistQuery } from "@api";
 import { ROUTES } from "@constants";
 
 import { HOME } from "../copy";
@@ -13,6 +14,7 @@ import { QuickReplies } from "./QuickReplies";
 import { HelplineConfirm, SafetySection } from "./Safety";
 import { TeamGroups } from "./Share";
 import { StaffAccess } from "./StaffAccess";
+import { SafetyTermsAgree } from "../../Onboarding/create/GoLive";
 import { STRUCTURE } from "../copy/structure";
 import { DuplicateChatbot } from "../safety/DuplicateChatbot";
 import { SafetyPrivacy } from "../safety/SafetyPrivacy";
@@ -52,6 +54,32 @@ export const ArchivedMessage: React.FC<Pick<SectionProps, "bot" | "home" | "canE
 };
 
 /**
+ * UX3 (U8): the safety settings item completes only once the terms are agreed, so they're here
+ * too, beside the other safety settings (before, only on Edit's go-live block).
+ */
+const SettingsTerms: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }) => {
+  const { data } = useGetGoLiveChecklistQuery(botId);
+  // Nothing until the go-live check answers in full (it can be missing or partial while it rolls out).
+  if (!data?.items) return null;
+  const agreed = data.items.some(i => i.item === "safety_terms" && i.done);
+  const T = SAFETY_PRIVACY_COPY.terms;
+  return (
+    <Group
+      title={T.title}
+      hint={agreed ? undefined : T.hint}
+      testId="settings-terms"
+      block="safety-terms"
+    >
+      {agreed ? (
+        <p className="ally-small">{T.agreed}</p>
+      ) : canEdit ? (
+        <SafetyTermsAgree chatbotId={botId} agreed={agreed} />
+      ) : null}
+    </Group>
+  );
+};
+
+/**
  * Settings (stage 2): everything about how the assistant behaves and who runs it, by pure
  * relocation — Safety, Quick replies (carved out of Personality), How it works, Hand over and
  * Memory (the old tools), people and seats (from Share), what an archived chatbot says, and
@@ -68,6 +96,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       {/* TF1 S4: the helpline number a template wrote, waiting for the owner's confirm. */}
       <HelplineConfirm botId={props.bot.id} canEdit={props.canEdit} />
       <SafetyPrivacy botId={bot.id} canEdit={canEdit} />
+      <SettingsTerms botId={bot.id} canEdit={canEdit} />
       {bot.connectors.length > 0 && (
         <Group title={s.repliesTitle} hint={s.repliesHint} testId="settings-quick-replies">
           <QuickReplies botId={bot.id} canEdit={canEdit} />

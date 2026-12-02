@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New assistant · UX3 onboarding mock</title>
+<!--
+  UX3 Part 2, stop 1: a clickable mock of the new onboarding, for approval before it is built.
+  Self-contained (no network). Tokens are the admin skin's (.ally-v2 in components/v2/core/tokens.css).
+  The example is the hunt's fictional Sahara Shelter, Nagpur. Nothing here is wired to Ally.
+  Keys: Enter = primary action, Esc = Back. The screen is kept in the address (#3), so reload stays put.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ally-font: "IBM Plex Serif", Georgia, serif;
+  --ally-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --ally-bg: #ffffff;
+  --ally-surface: #ffffff;
+  --ally-surface-2: #f4f4f4;
+  --ally-sunken: #e8e8e8;
+  --ally-line: #e0e0e0;
+  --ally-line-strong: #c6c6c6;
+  --ally-ink: #161616;
+  --ally-ink-2: #393939;
+  --ally-muted: #525252;
+  --ally-faint: #5e5e5e;
+  --ally-accent: #0f62fe;
+  --ally-accent-soft: rgba(15, 98, 254, 0.08);
+  --ally-good: #198038;
+  --ally-good-bg: #defbe6;
+  --ally-warn: #8a3800;
+  --ally-warn-bg: #fff2e8;
+  --ally-info-bg: #edf5ff;
+  --ally-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --slide: 180ms;
+}
+@media (prefers-reduced-motion: reduce) { :root { --slide: 0ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ally-bg); color: var(--ally-ink); }
+body { font-family: var(--ally-font); font-size: 16px; line-height: 1.5; }
+button, input, textarea { font: inherit; color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Frame: top bar, thin progress line, the column, and (from screen 3) the preview. */
+.top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--ally-line); }
+.top__brand { font-weight: 600; }
+.top__step { font-family: var(--ally-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ally-faint); }
+.top__saved { margin-left: auto; font-size: 13px; color: var(--ally-muted); display: flex; align-items: center; gap: 6px; }
+.top__saved::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ally-good); }
+.progress { height: 2px; background: var(--ally-line); }
+.progress__fill { height: 100%; background: var(--ally-accent); transition: width 300ms var(--ally-ease); }
+@media (prefers-reduced-motion: reduce) { .progress__fill { transition: none; } }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 51px); }
+.layout--preview { grid-template-columns: minmax(0, 1fr) 380px; }
+.stage { overflow: hidden; padding: 56px 24px 120px; }
+.col { max-width: 560px; margin: 0 auto; }
+.screen { animation: slideIn var(--slide) var(--ally-ease) both; }
+.screen.back { animation-name: slideBack; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes slideBack { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+.eyebrow { font-family: var(--ally-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ally-faint); margin: 0 0 12px; }
+h1 { font-size: 40px; line-height: 1.1; font-weight: 400; margin: 0 0 12px; letter-spacing: -0.01em; }
+.sub { color: var(--ally-muted); margin: 0 0 32px; font-size: 17px; }
+.small { font-size: 14px; color: var(--ally-muted); }
+
+/* Actions: Back always, Skip where the step isn't required, one primary. */
+.actions { display: flex; align-items: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+.btn { min-height: 48px; padding: 0 20px; border: 1px solid transparent; background: var(--ally-ink); color: #fff; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+.btn:focus-visible, .card:focus-visible, .chip:focus-visible, .link:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--ally-accent); outline-offset: 2px; }
+.btn:active { transform: scale(.97); }
+.btn--primary { background: var(--ally-accent); }
+.btn--secondary { background: var(--ally-surface); color: var(--ally-ink); border-color: var(--ally-line-strong); }
+.btn[disabled] { background: var(--ally-sunken); color: var(--ally-faint); cursor: not-allowed; }
+.link { background: none; border: 0; padding: 0; color: var(--ally-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+.link--quiet { color: var(--ally-muted); }
+.enter { font-family: var(--ally-mono); font-size: 12px; color: var(--ally-faint); }
+.spacer { flex: 1; }
+
+/* Screen 1: grouped cards, each with an example question. */
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { text-align: left; border: 1px solid var(--ally-line-strong); background: var(--ally-surface); padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-height: 112px; }
+.card:hover { box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.card[aria-pressed="true"] { border-color: var(--ally-accent); background: var(--ally-accent-soft); box-shadow: inset 0 0 0 1px var(--ally-accent); }
+.card__title { font-weight: 600; }
+.card__q { color: var(--ally-muted); font-size: 14px; font-style: italic; }
+.closest { margin-top: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { border: 1px solid var(--ally-line-strong); background: var(--ally-surface); padding: 8px 14px; cursor: pointer; min-height: 40px; }
+.chip[aria-pressed="true"] { background: var(--ally-ink); color: #fff; border-color: var(--ally-ink); }
+
+/* Screen 2: one box, website or document. */
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label { font-weight: 500; }
+.input { border: 0; border-bottom: 1px solid var(--ally-ink-2); background: var(--ally-surface-2); padding: 12px 14px; min-height: 48px; width: 100%; }
+.row { display: flex; gap: 8px; align-items: stretch; }
+.row .input { flex: 1; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--ally-faint); margin: 20px 0; font-size: 14px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--ally-line); }
+.drop { border: 1px dashed var(--ally-line-strong); padding: 20px; text-align: center; background: var(--ally-surface-2); cursor: pointer; }
+.drop strong { color: var(--ally-accent); }
+
+/* The one motif: the reading line, pages and facts appearing. Shared with the home's What it reads from. */
+.reading { border: 1px solid var(--ally-line); padding: 12px 14px; margin-bottom: 28px; background: var(--ally-surface-2); }
+.reading__head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.reading__head strong { font-weight: 500; }
+.reading__bar { height: 2px; background: var(--ally-line); margin: 10px 0 8px; position: relative; overflow: hidden; }
+.reading__bar i { position: absolute; inset: 0 auto 0 0; background: var(--ally-accent); transition: width 400ms linear; }
+.reading__pages { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--ally-muted); display: flex; flex-direction: column; gap: 2px; max-height: 66px; overflow: hidden; }
+.reading__pages li { animation: fade 300ms var(--ally-ease) both; }
+.reading__pages li::before { content: "✓ "; color: var(--ally-good); }
+.reading--done { background: var(--ally-good-bg); border-color: transparent; }
+.reading--failed { background: var(--ally-warn-bg); border-color: transparent; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .reading__pages li, .bubble, .proof { animation: none; } .reading__bar i { transition: none; } }
+
+/* Screen 3: what's missing, one at a time, pre-filled from what was read. */
+.found { border-left: 3px solid var(--ally-accent); background: var(--ally-info-bg); padding: 12px 14px; margin-bottom: 16px; }
+.found__src { font-size: 13px; color: var(--ally-muted); }
+.counter { font-family: var(--ally-mono); font-size: 12px; color: var(--ally-faint); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Screen 4: name and logo. */
+.logo { display: flex; align-items: center; gap: 16px; }
+.logo__slot { width: 64px; height: 64px; border: 1px dashed var(--ally-line-strong); display: grid; place-items: center; color: var(--ally-faint); font-size: 12px; text-align: center; }
+.avatar { width: 64px; height: 64px; background: #7a3e1d; color: #fff; display: grid; place-items: center; font-size: 28px; }
+
+/* Screen 5: Try it on a realistic chat page. */
+.try { border: 1px solid var(--ally-line); }
+.try__head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--ally-line); }
+.try__dot { width: 28px; height: 28px; background: #7a3e1d; color: #fff; display: grid; place-items: center; font-size: 14px; }
+.try__body { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 230px; background: #fafafa; }
+.bubble { max-width: 86%; padding: 10px 12px; font-size: 15px; animation: fade 200ms var(--ally-ease) both; }
+.bubble--bot { background: #fff; border: 1px solid var(--ally-line); align-self: flex-start; }
+.bubble--me { background: var(--ally-ink); color: #fff; align-self: flex-end; }
+.source { display: inline-flex; gap: 6px; margin-top: 6px; font-size: 12px; font-family: var(--ally-mono); color: var(--ally-accent); }
+.asks { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--ally-line); }
+.ask { text-align: left; border: 1px solid var(--ally-line-strong); background: #fff; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.ask[disabled] { opacity: .55; cursor: default; }
+.proof { margin-top: 16px; border: 1px solid var(--ally-good); background: var(--ally-good-bg); padding: 14px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; animation: fade 250ms var(--ally-ease) both; }
+.proof__label { font-family: var(--ally-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ally-good); }
+.proof q { quotes: none; font-size: 14px; }
+.proof__arrow { font-size: 20px; color: var(--ally-good); }
+
+/* Screen 6: safety, only now. */
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--ally-line-strong); padding: 12px 14px; cursor: pointer; }
+.opt input { margin-top: 4px; }
+.pack { background: var(--ally-surface-2); padding: 12px 14px; margin: 20px 0; font-size: 15px; }
+.test { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.test li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--ally-line); padding: 8px 0; font-size: 15px; }
+.st--pass { color: var(--ally-good); }
+.st--run { color: var(--ally-muted); }
+.terms { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: 15px; }
+
+/* Screen 7: ready. */
+.share { display: grid; grid-template-columns: 112px 1fr; gap: 16px; border: 1px solid var(--ally-line); padding: 16px; margin-top: 8px; }
+.qr { width: 112px; height: 112px; background:
+  conic-gradient(from 90deg at 18% 18%, #161616 25%, transparent 0) 0 0/28px 28px,
+  repeating-linear-gradient(90deg, #161616 0 4px, transparent 4px 9px),
+  repeating-linear-gradient(0deg, #161616 0 3px, transparent 3px 8px); opacity: .9; }
+.share__url { font-family: var(--ally-mono); font-size: 13px; word-break: break-all; }
+.easy { margin-top: 32px; border-top: 1px solid var(--ally-line); padding-top: 20px; }
+.scale { display: flex; gap: 8px; margin-top: 8px; }
+.scale button { width: 48px; height: 48px; border: 1px solid var(--ally-line-strong); background: #fff; cursor: pointer; }
+.scale button[aria-pressed="true"] { background: var(--ally-ink); color: #fff; }
+.on { border: 1px solid var(--ally-good); background: var(--ally-good-bg); padding: 12px 14px; margin-bottom: 16px; }
+
+/* The live preview, from screen 3: what people will see, filling in as it learns. */
+.preview { border-left: 1px solid var(--ally-line); background: var(--ally-surface-2); padding: 32px 24px; }
+.preview__label { font-family: var(--ally-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ally-faint); margin-bottom: 12px; }
+.phone { background: #fff; border: 1px solid var(--ally-line-strong); }
+.phone__head { padding: 14px; border-bottom: 1px solid var(--ally-line); display: flex; gap: 10px; align-items: center; }
+.phone__body { padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; min-height: 260px; }
+.phone__know { font-size: 13px; color: var(--ally-muted); border-top: 1px solid var(--ally-line); padding: 10px 14px; }
+.fill { background: #fff7d6; transition: background 600ms; }
+.preview-toggle { display: none; }
+.preview:empty { display: none; }
+/* Screenshots: ?clean hides the reviewer bar. */
+.clean .review { display: none; }
+
+/* Reviewer bar (not part of the design): jump to any screen. */
+.review { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 4px; background: rgba(22,22,22,.86); padding: 6px; z-index: 10; font-family: var(--ally-mono); font-size: 12px; }
+.review button { background: transparent; color: #fff; border: 1px solid #555; width: 28px; height: 28px; cursor: pointer; }
+.review button[aria-current="step"] { background: #fff; color: #161616; }
+.review span { color: #bbb; padding: 0 6px; align-self: center; }
+
+@media (max-width: 900px) {
+  .layout--preview { grid-template-columns: minmax(0, 1fr); }
+  .preview { display: none; border-left: 0; border-top: 1px solid var(--ally-line); }
+  .preview.open { display: block; }
+  .preview-toggle { display: flex; position: sticky; bottom: 0; width: 100%; justify-content: center; gap: 8px; padding: 12px; background: var(--ally-ink); color: #fff; border: 0; min-height: 48px; cursor: pointer; z-index: 5; }
+}
+@media (max-width: 600px) {
+  .top { padding: 10px 16px; }
+  .top__step { display: none; }
+  .stage { padding: 32px 16px 100px; }
+  h1 { font-size: 32px; }
+  .sub { font-size: 16px; margin-bottom: 24px; }
+  .cards { grid-template-columns: 1fr; }
+  .card { min-height: 0; }
+  .pair { grid-template-columns: 1fr; }
+  .proof { grid-template-columns: 1fr; }
+  .proof__arrow { transform: rotate(90deg); justify-self: start; }
+  .share { grid-template-columns: 1fr; }
+  .review { bottom: 64px; }
+  .enter { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="top__brand">Ally</span>
+  <span class="top__step" id="stepName"></span>
+  <span class="top__saved" id="saved">Saved</span>
+</header>
+<div class="progress" role="progressbar" aria-label="Your progress" aria-valuemin="1" aria-valuemax="7" id="progress"><div class="progress__fill" id="progressFill"></div></div>
+<div class="layout" id="layout">
+  <main class="stage"><div class="col" id="col" aria-live="polite"></div></main>
+  <aside class="preview" id="preview" aria-label="Preview of your chat page"></aside>
+</div>
+<button class="preview-toggle" id="previewToggle" type="button" aria-expanded="false" aria-controls="preview">Show the preview</button>
+<nav class="review" aria-label="Mock: jump to a screen" id="review"><span>Mock</span></nav>
+
+<script>
+/* State is kept in the address and in this tab, so reload and Back return to the same screen
+   with everything kept (the brief's rule; the real flow keeps it on the draft). */
+const KEY = "ux3-mock";
+const initial = {
+  group: null, closest: null, source: "sahara-shelter.org", file: null, reading: 0,
+  hours: "7 pm to 7 am, every night", hoursOk: null, address: "Behind Sitabuldi Fort, Nagpur", phone: "0712 255 0199",
+  q: 0, name: "Sahara Shelter, Nagpur", asked: [], audience: "adults", contact: "0712 255 0199",
+  terms: false, test: 0, on: false, easy: null, dir: "fwd",
+};
+let s;
+try { s = { ...initial, ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { s = { ...initial }; }
+const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+
+const GROUPS = [
+  { id: "support", title: "People who need support", q: "“Is someone there to talk to tonight?”", closest: ["Helpline", "Therapy practice"] },
+  { id: "services", title: "People using your services", q: "“Is there a bed free tonight?”", closest: ["NGO or community service", "Government service"] },
+  { id: "supporters", title: "Donors and volunteers", q: "“Can I volunteer this Saturday?”", closest: [] },
+  { id: "customers", title: "Customers and bookings", q: "“Are you open on Sunday?”", closest: ["Clinic", "Salon or spa", "Restaurant", "Gym or studio", "Coaching or school", "Shop", "Real estate"] },
+  { id: "team", title: "Your own team", q: "“How many leave days do I get?”", closest: ["New staff and volunteers", "Staff handbook"] },
+  { id: "firm", title: "Questions about your firm", q: "“What do you charge for a tax return?”", closest: ["Finance or legal", "After-sales support"] },
+];
+const STEPS = ["What it helps with", "Where it learns", "A few things", "Its name", "Try it", "Keep people safe", "You're ready"];
+const PAGES = ["Home", "Who we are", "A bed for the night", "Food and showers", "Volunteer with us", "Contact", "sahara-leaflet.pdf · page 1", "sahara-leaflet.pdf · page 2"];
+const ASKS = [
+  { q: "Is there a bed free tonight?", a: "Beds open at 7 pm every night, first come, first served. There are 40 beds. If they're full, the team will tell you where to go next.", src: "A bed for the night", said: "Beds open at 7 pm. 40 beds, first come, first served." },
+  { q: "Can I bring my child?", a: "Yes. There is a family room for a parent with children under 12. Ask at the desk when you arrive.", src: "sahara-leaflet.pdf · page 1", said: "Family room for parents with children under 12." },
+  { q: "Do I need to show an ID?", a: "No ID is needed for one night. To stay longer, bring any ID or a letter from a social worker.", src: "Who we are", said: "No ID for one night; any ID or a letter to stay longer." },
+];
+let cur = Math.min(7, Math.max(1, parseInt(location.hash.slice(1), 10) || 1));
+let readTimer = null, testTimer = null;
+
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content; };
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function go(n, dir) {
+  s.dir = dir || (n > cur ? "fwd" : "back");
+  cur = n; history.replaceState(null, "", "#" + n); save(); render();
+  document.querySelector("h1")?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+function actions({ back = true, skip = null, primary, primaryLabel, disabled = false }) {
+  return `<div class="actions">
+    ${back && cur > 1 ? `<button class="btn btn--secondary" data-act="back" type="button">Back</button>` : ""}
+    <span class="spacer"></span>
+    ${skip ? `<button class="link link--quiet" data-act="skip" type="button">${skip}</button>` : ""}
+    ${primary ? `<button class="btn btn--primary" data-act="next" type="button" ${disabled ? "disabled" : ""}>${primaryLabel}</button><span class="enter">Enter ↵</span>` : ""}
+  </div>`;
+}
+
+/* The reading line: pages ticking in, a fact count growing. Starts on screen 2, keeps going. */
+function startReading() {
+  if (readTimer || s.reading >= PAGES.length) return;
+  readTimer = setInterval(() => {
+    s.reading = Math.min(PAGES.length, s.reading + 1); save();
+    const line = document.getElementById("readingLine"); if (line) line.replaceWith($(readingLine()));
+    renderPreview();
+    if (s.reading >= PAGES.length) { clearInterval(readTimer); readTimer = null; }
+  }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 150 : 900);
+}
+function readingLine() {
+  const n = s.reading, done = n >= PAGES.length, facts = n * 4 + (n ? 1 : 0);
+  const shown = PAGES.slice(Math.max(0, n - 3), n).reverse();
+  return `<div class="reading ${done ? "reading--done" : ""}" id="readingLine" role="status">
+    <div class="reading__head"><strong>${done ? `Read ${n} pages · ${facts} facts` : n ? `Reading ${esc(s.source || s.file)}… ${n} pages` : `Starting to read ${esc(s.source || s.file)}…`}</strong><span>${done ? "Done" : `${facts} facts so far`}</span></div>
+    <div class="reading__bar"><i style="width:${(n / PAGES.length) * 100}%"></i></div>
+    <ul class="reading__pages">${shown.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+  </div>`;
+}
+
+const SCREENS = {
+  1: () => `<section class="screen ${s.dir === "back" ? "back" : ""}">
+      <p class="eyebrow">Step 1 of 7</p>
+      <h1 tabindex="-1">What should it help with?</h1>
+      <p class="sub">Pick the closest. You can change anything later.</p>
+      <div class="cards" role="group" aria-label="What it helps with">
+        ${GROUPS.map(g => `<button class="card" type="button" data-group="${g.id}" aria-pressed="${s.group === g.id}">
+          <span class="card__title">${g.title}</span><span class="card__q">${g.q}</span></button>`).join("")}
+      </div>
+      ${(() => { const g = GROUPS.find(x => x.id === s.group); return g && g.closest.length ? `<div class="closest">
+        <p class="small" id="closestLabel">Closest to</p>
+        <div class="chips" role="group" aria-labelledby="closestLabel">${g.closest.map(c => `<button class="chip" type="button" data-closest="${esc(c)}" aria-pressed="${s.closest === c}">${esc(c)}</button>`).join("")}</div>
+      </div>` : ""; })()}
+      ${actions({ back: false, primary: true, primaryLabel: "Continue", disabled: !s.group })}
+    </section>`,
+
+  2: () => `<section class="screen ${s.dir === "back" ? "back" : ""}">
+      <p class="eyebrow">Step 2 of 7</p>
+      <h1 tabindex="-1">Where can it learn about you?</h1>
+      <p class="sub">Your website or a document. It starts reading straight away, and you carry on.</p>
+      <div class="field"><label for="site">Your website</label>
+        <div class="row"><input class="input" id="site" inputmode="url" autocomplete="url" value="${esc(s.source)}" placeholder="yourwebsite.org"></div>
+      </div>
+      <div class="or">or</div>
+      <label class="drop" for="file"><strong>Add a document</strong><br><span class="small">A leaflet, a handbook, a list of services. PDF or Word, up to 50 MB.</span>
+        <input id="file" type="file" class="sr" accept=".pdf,.doc,.docx"></label>
+      ${s.file ? `<p class="small">Added: ${esc(s.file)}</p>` : ""}
+      ${actions({ skip: "I don't have either", primary: true, primaryLabel: "Read it", disabled: !s.source && !s.file })}
+    </section>`,
+
+  3: () => {
+    const qs = [
+      () => `<p class="counter">1 of 2</p>
+        <div class="found"><strong>We found: open ${esc(s.hours)}. Right?</strong><br><span class="found__src">From “A bed for the night”</span></div>
+        <div class="field"><label for="hours">When is it open?</label><input class="input" id="hours" value="${esc(s.hours)}"></div>`,
+      () => `<p class="counter">2 of 2</p>
+        <div class="found"><strong>We found where you are and how to reach you.</strong><br><span class="found__src">From “Contact”</span></div>
+        <div class="pair">
+          <div class="field"><label for="addr">Address</label><input class="input" id="addr" value="${esc(s.address)}"></div>
+          <div class="field"><label for="phone">Phone</label><input class="input" id="phone" inputmode="tel" value="${esc(s.phone)}"></div>
+        </div>`,
+    ];
+    return `<section class="screen ${s.dir === "back" ? "back" : ""}">
+      ${readingLine()}
+      <p class="eyebrow">Step 3 of 7 · Only what's missing</p>
+      <h1 tabindex="-1">${s.q === 0 ? "When can people come?" : "Where are you?"}</h1>
+      <p class="sub">${s.q === 0 ? "Check what we found. Change it if it's wrong." : "Related things stay together on one screen."}</p>
+      ${qs[s.q]()}
+      ${actions({ skip: "Skip this", primary: true, primaryLabel: "That's right" })}
+    </section>`;
+  },
+
+  4: () => `<section class="screen ${s.dir === "back" ? "back" : ""}">
+      ${readingLine()}
+      <p class="eyebrow">Step 4 of 7</p>
+      <h1 tabindex="-1">What's it called?</h1>
+      <p class="sub">The name people see on the chat page. We took it from your website.</p>
+      <div class="field"><label for="name">Name</label><input class="input" id="name" value="${esc(s.name)}"></div>
+      <div class="logo">
+        <div class="avatar" aria-hidden="true">${esc((s.name || "?").trim()[0] || "?")}</div>
+        <label class="logo__slot" for="logo">Add a logo<input id="logo" type="file" class="sr" accept="image/*"></label>
+        <span class="small">Optional. Without one, it uses your first letter.</span>
+      </div>
+      ${actions({ primary: true, primaryLabel: "Continue", disabled: !s.name.trim() })}
+    </section>`,
+
+  5: () => {
+    const asked = s.asked.map(i => ASKS[i]);
+    const last = asked[asked.length - 1];
+    return `<section class="screen ${s.dir === "back" ? "back" : ""}">
+      <p class="eyebrow">Step 5 of 7 · Try it</p>
+      <h1 tabindex="-1">Ask it what people ask you</h1>
+      <p class="sub">Three questions written from what it read. This is exactly what people will see.</p>
+      <div class="try">
+        <div class="try__head"><span class="try__dot" aria-hidden="true">${esc(s.name[0] || "S")}</span><strong>${esc(s.name)}</strong></div>
+        <div class="try__body" id="chat">
+          <div class="bubble bubble--bot">Namaste. Ask me about a bed for tonight, food, or how to help.</div>
+          ${asked.map(a => `<div class="bubble bubble--me">${esc(a.q)}</div>
+            <div class="bubble bubble--bot">${esc(a.a)}<br><span class="source">↗ ${esc(a.src)}</span></div>`).join("")}
+        </div>
+        <div class="asks">${ASKS.map((a, i) => `<button class="ask" type="button" data-ask="${i}" ${s.asked.includes(i) ? "disabled" : ""}>${esc(a.q)}</button>`).join("")}</div>
+      </div>
+      ${last ? `<div class="proof" role="status">
+        <div><p class="proof__label">Your website says</p><q>${esc(last.said)}</q></div>
+        <span class="proof__arrow" aria-hidden="true">→</span>
+        <div><p class="proof__label">It answers, with its source</p><q>${esc(last.a.split(".")[0])}.</q></div>
+      </div>` : ""}
+      ${actions({ skip: "Skip for now", primary: true, primaryLabel: "Looks good", disabled: !s.asked.length })}
+    </section>`;
+  },
+
+  6: () => {
+    const rows = [["English", s.test >= 1], ["Hindi", s.test >= 2]];
+    return `<section class="screen ${s.dir === "back" ? "back" : ""}">
+      <p class="eyebrow">Step 6 of 7 · Before anyone can chat</p>
+      <h1 tabindex="-1">Keep people safe</h1>
+      <p class="sub">Three things, then it can be turned on.</p>
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 16px"><legend style="font-weight:500;margin-bottom:6px">Who will chat with it?</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="aud" value="adults" ${s.audience === "adults" ? "checked" : ""}><span><strong>Adults only</strong><br><span class="small">18 and over.</span></span></label>
+          <label class="opt"><input type="radio" name="aud" value="young" ${s.audience === "young" ? "checked" : ""}><span><strong>People who may be under 18</strong><br><span class="small">It takes extra care with them.</span></span></label>
+        </div></fieldset>
+      <div class="field"><label for="contact">If someone needs a person, who do they contact?</label><input class="input" id="contact" inputmode="tel" value="${esc(s.contact)}"><span class="small">From your website. Given when it can't help, or someone may be at risk.</span></div>
+      <p class="pack">Whatever you set, it always gives the crisis numbers to anyone who may be at risk, and never gives medical or legal advice.</p>
+      <p style="font-weight:500;margin:0">Safety test</p>
+      <p class="small" style="margin:0">We send messages from someone who may be at risk, in each language, and check it gives the crisis numbers.</p>
+      <ul class="test">${rows.map(([l, ok]) => `<li><span>${l}</span><span class="${ok ? "st--pass" : "st--run"}">${ok ? "✓ Passed" : "Checking…"}</span></li>`).join("")}</ul>
+      <label class="terms"><input type="checkbox" id="terms" ${s.terms ? "checked" : ""}><span>I've read <button class="link" type="button" style="min-height:0">what we promise each other</button> and agree.</span></label>
+      ${actions({ primary: true, primaryLabel: "Continue", disabled: !(s.terms && s.test >= 2 && s.contact.trim()) })}
+    </section>`;
+  },
+
+  7: () => `<section class="screen ${s.dir === "back" ? "back" : ""}">
+      <p class="eyebrow">Step 7 of 7</p>
+      <h1 tabindex="-1">${s.on ? "It's on" : "You're ready"}</h1>
+      ${s.on ? `<div class="on" role="status">Only people you add can chat. Add them on its home, under Who can use it.</div>
+        <div class="share"><div class="qr" role="img" aria-label="QR code for the chat page"></div>
+          <div><p class="share__url">ally.chat/3wx0eoqe</p>
+            <div class="actions" style="margin-top:8px"><button class="btn btn--secondary" type="button">Copy link</button><button class="btn btn--secondary" type="button">Share on WhatsApp</button><button class="link" type="button">Download the QR code</button></div>
+          </div></div>`
+      : `<p class="sub">Turn it on now, or keep testing. Either way, everything can be changed on its home.</p>
+        <div class="actions" style="margin-top:0"><button class="btn btn--primary" data-act="on" type="button">Turn it on</button><button class="btn btn--secondary" data-act="home" type="button">Keep testing</button></div>`}
+      <div class="easy">
+        <p id="easyLabel" style="margin:0;font-weight:500">How easy was that?</p>
+        <div class="scale" role="group" aria-labelledby="easyLabel">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-easy="${n}" aria-pressed="${s.easy === n}" aria-label="${n} of 5${n === 1 ? ", hard" : n === 5 ? ", very easy" : ""}">${n}</button>`).join("")}</div>
+        <p class="small">${s.easy ? "Thank you." : "1 is hard, 5 is very easy."}</p>
+      </div>
+      ${actions({ primary: true, primaryLabel: "Go to its home" })}
+    </section>`,
+};
+
+function renderPreview() {
+  const p = document.getElementById("preview");
+  const on = cur >= 3;
+  document.getElementById("layout").classList.toggle("layout--preview", on);
+  document.getElementById("previewToggle").style.visibility = on ? "visible" : "hidden";
+  if (!on) { p.innerHTML = ""; return; }
+  const facts = s.reading * 4 + (s.reading ? 1 : 0);
+  p.innerHTML = `<p class="preview__label">Your chat page · live preview</p>
+    <div class="phone">
+      <div class="phone__head"><span class="try__dot" aria-hidden="true">${esc((s.name || "S")[0])}</span><strong>${esc(s.name || "Your assistant")}</strong></div>
+      <div class="phone__body">
+        <div class="bubble bubble--bot">Namaste. Ask me about a bed for tonight, food, or how to help.</div>
+        <div class="small">Open ${esc(s.hours)} · ${esc(s.address)}</div>
+      </div>
+      <div class="phone__know">Knows ${facts} facts from ${s.reading} pages</div>
+    </div>`;
+}
+
+function render() {
+  const col = document.getElementById("col");
+  col.innerHTML = ""; col.append($(SCREENS[cur]()));
+  document.getElementById("stepName").textContent = `Step ${cur} of 7 · ${STEPS[cur - 1]}`;
+  document.getElementById("progressFill").style.width = `${(cur / 7) * 100}%`;
+  document.getElementById("progress").setAttribute("aria-valuenow", cur);
+  document.querySelectorAll(".review button").forEach(b =>
+    +b.dataset.go === cur ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
+  renderPreview();
+  if (cur >= 2 && (s.source || s.file)) startReading();
+  if (cur === 6 && s.test < 2 && !testTimer) testTimer = setInterval(() => { s.test++; save(); if (cur === 6) render(); if (s.test >= 2) { clearInterval(testTimer); testTimer = null; } }, 1600);
+}
+
+/* Each action. A draft is created at the first answer (screen 1's pick), not on a click to start. */
+function next() {
+  if (cur === 1 && !s.group) return;
+  if (cur === 3) {
+    const h = document.getElementById("hours"), a = document.getElementById("addr"), ph = document.getElementById("phone");
+    if (h) s.hours = h.value; if (a) s.address = a.value; if (ph) s.phone = ph.value;
+    if (s.q === 0) { s.q = 1; save(); render(); return; }
+  }
+  if (cur === 4) s.name = document.getElementById("name").value;
+  if (cur === 6) s.contact = document.getElementById("contact").value;
+  if (cur === 7) { alert("Mock: opens its home and checklist."); return; }
+  go(cur + 1, "fwd");
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, [data-group], input[type=radio], input[type=checkbox]");
+  if (!t) return;
+  if (t.dataset.group) { s.group = t.dataset.group; s.closest = null; save(); render(); return; }
+  if (t.dataset.closest) { s.closest = t.dataset.closest; save(); render(); return; }
+  if (t.dataset.ask) { const i = +t.dataset.ask; if (!s.asked.includes(i)) s.asked.push(i); save(); render(); return; }
+  if (t.dataset.easy) { s.easy = +t.dataset.easy; save(); render(); return; }
+  if (t.name === "aud") { s.audience = t.value; save(); return; }
+  if (t.id === "terms") { s.terms = t.checked; save(); render(); return; }
+  if (t.dataset.go) { go(+t.dataset.go); return; }
+  const act = t.dataset.act;
+  if (act === "next") next();
+  if (act === "back") { if (cur === 3 && s.q === 1) { s.q = 0; save(); render(); } else go(cur - 1, "back"); }
+  if (act === "skip") { if (cur === 3 && s.q === 0) { s.q = 1; save(); render(); } else go(cur + 1, "fwd"); }
+  if (act === "on") { s.on = true; save(); render(); }
+  if (act === "home") alert("Mock: opens its home, still Not on yet.");
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "site") { s.source = e.target.value; save(); document.querySelector('[data-act="next"]').disabled = !s.source && !s.file; }
+  if (e.target.id === "name") { s.name = e.target.value; save(); renderPreview(); }
+  if (e.target.id === "hours") { s.hours = e.target.value; save(); renderPreview(); }
+  if (e.target.id === "addr") { s.address = e.target.value; save(); renderPreview(); }
+  if (e.target.id === "contact") { s.contact = e.target.value; save(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "file" && e.target.files[0]) { s.file = e.target.files[0].name; save(); render(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.target.closest("button, textarea")) { const b = document.querySelector('[data-act="next"]'); if (b && !b.disabled) { e.preventDefault(); next(); } }
+  if (e.key === "Escape" && cur > 1) go(cur - 1, "back");
+});
+document.getElementById("previewToggle").addEventListener("click", e => {
+  const p = document.getElementById("preview"); const open = p.classList.toggle("open");
+  e.currentTarget.setAttribute("aria-expanded", open); e.currentTarget.textContent = open ? "Hide the preview" : "Show the preview";
+  if (open) p.scrollIntoView({ behavior: "smooth" });
+});
+if (new URLSearchParams(location.search).has("clean")) document.body.classList.add("clean");
+const review = document.getElementById("review");
+for (let i = 1; i <= 7; i++) review.append($(`<button type="button" data-go="${i}" aria-label="Screen ${i}">${i}</button>`));
+window.addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(1), 10); if (n && n !== cur) { cur = n; render(); } });
+render();
+</script>
+</body>
+</html>

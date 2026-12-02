@@ -10,9 +10,10 @@ import {
 
 import { COPY } from "./copy";
 
-/** Copy §13: up to 10 files at a time, 20 MB each. */
+/** Copy §13: up to 10 files at a time, 50 MB each (UX3: the limit ally-be enforces). */
 const MAX_FILES = 10;
-const MAX_BYTES = 20 * 1024 * 1024;
+// The same as FILE_SIZE_LIMITS.DOCUMENT (written out: this file's tests mock @constants).
+const MAX_BYTES = 50 * 1024 * 1024;
 const FORMATS: Record<string, { sourceType: string; mime: string }> = {
   pdf: { sourceType: "pdf", mime: "application/pdf" },
   docx: {

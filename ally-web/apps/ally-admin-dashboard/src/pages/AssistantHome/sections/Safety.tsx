@@ -10,6 +10,7 @@ import type { HomeSafety, RuleChange, SafetyRule } from "@types";
 import { COPY, fill } from "../../Onboarding/copy";
 import { HOME } from "../copy";
 import { TF1_COPY } from "../copy/tf1";
+import { UX3_COPY } from "../copy/ux3";
 import { Group, LinesField, SectionHead, TextField } from "../fields";
 import { useSafetySettings } from "../safety/useSafetySettings";
 import { useHomeField } from "../useHomeField";
@@ -377,7 +378,7 @@ export const SafetySection: React.FC<SectionProps> = ({ bot, home, canEdit, canM
       <Group testId="safety-messages">
         <TextField
           label={t.disclaimer}
-          hint={t.disclaimerHint}
+          hint={UX3_COPY.labels.disclaimerHint}
           field={disclaimer}
           disabled={!canEdit}
           multiline

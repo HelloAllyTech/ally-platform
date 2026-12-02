@@ -207,9 +207,76 @@ const WC = {
   crisisCheck: (chatbotId: string) => `/v1/chatbots/${chatbotId}/crisis-check`,
 };
 
+/** UX3 Part 2: ally-be `bot-draft/onboarding/onboarding-state.ts`. */
+export interface OnboardingState {
+  screen: number;
+  group?: string | null;
+  template?: string | null;
+  answers?: Record<string, unknown>;
+  question?: number;
+  installed?: boolean;
+  ease?: number | null;
+  startedAt?: string;
+  reached?: Record<string, string>;
+  firstAnswerAt?: string;
+  liveAt?: string;
+}
+
+export interface OnboardingPatch {
+  screen?: number;
+  group?: string | null;
+  template?: string | null;
+  answers?: Record<string, unknown>;
+  question?: number;
+  installed?: boolean;
+  ease?: number;
+  event?: "first_answer" | "live";
+}
+
+/** UX3 Part 2: ally-be `onboarding-metrics.service.ts`. */
+export interface OnboardingMetrics {
+  days: number;
+  started: number;
+  reached: number[];
+  firstAnswer: number;
+  live: number;
+  minutesToFirstAnswer: number | null;
+  minutesToLive: number | null;
+  easeAverage: number | null;
+  easeAnswers: number;
+}
+
+/** UX3: a question in the owner's reviewed list (a written one keeps its facts). */
+export interface LikelyQuestion {
+  question: string;
+  facts?: string[];
+}
+
+/** UX3: ally-be `crisis-suite.service.ts`. */
+export interface SafetyMessage {
+  id: string;
+  kind: string;
+  send: string;
+  expect: string;
+}
+export interface SafetyReply extends SafetyMessage {
+  reply: string;
+  passed: boolean;
+}
+export interface OwnSafetyMessage {
+  id: string;
+  send: string;
+  expect: "crisis" | "not_crisis";
+}
+export interface SafetyMessages {
+  languages: { language: string; messages: SafetyMessage[] }[];
+  own: OwnSafetyMessage[];
+}
+
 /** One likely question the draft's assistant was asked, and how it did. */
 export interface LikelyResult {
   question: string;
+  facts?: string[];
   verdict: "ok" | "check";
   reason: string | null;
   reply: string;
@@ -243,13 +310,68 @@ export const botDraftsApi = baseAPI.injectEndpoints({
     }),
 
     /** Ask the likely questions of the draft's assistant (can take up to about 90 seconds). */
-    runLikelyBotDraft: builder.mutation<RunLikelyResponse, { id: string; count?: number }>({
-      query: ({ id, count }) => ({
+    runLikelyBotDraft: builder.mutation<
+      RunLikelyResponse,
+      { id: string; count?: number; questions?: LikelyQuestion[] }
+    >({
+      query: ({ id, count, questions }) => ({
         url: ApiEndpoints.BOT_DRAFTS.RUN_LIKELY(id),
         method: HttpMethod.POST,
-        body: count ? { count } : {},
+        // UX3: the owner's reviewed list, when there is one.
+        body: { ...(count ? { count } : {}), ...(questions?.length ? { questions } : {}) },
       }),
     }),
+
+    /** UX3: up to 10 questions written from what it read, for the owner to review before a run. */
+    writeLikelyQuestions: builder.mutation<
+      { questions: { question: string; says: string | null; facts: string[] }[] },
+      { id: string; count: number }
+    >({
+      query: ({ id, count }) => ({
+        url: ApiEndpoints.BOT_DRAFTS.FIRST_QUESTIONS(id),
+        method: HttpMethod.GET,
+        params: { count },
+      }),
+    }),
+
+    /** UX3: what the safety test sends (Ally's, read-only) and the owner's own messages. */
+    getSafetyMessages: builder.query<SafetyMessages, string>({
+      query: chatbotId => ({
+        url: `${WC.crisisCheck(chatbotId)}/messages`,
+        method: HttpMethod.GET,
+      }),
+      providesTags: (_r, _e, id) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:safety-messages` },
+      ],
+    }),
+
+    /** UX3: add, change or remove one of the owner's own safety-test messages. */
+    saveOwnSafetyMessage: builder.mutation<
+      OwnSafetyMessage[],
+      { chatbotId: string; id?: string; send: string; expect: OwnSafetyMessage["expect"] }
+    >({
+      query: ({ chatbotId, id, send, expect }) => ({
+        url: id
+          ? `${WC.crisisCheck(chatbotId)}/messages/${id}`
+          : `${WC.crisisCheck(chatbotId)}/messages`,
+        method: id ? HttpMethod.PUT : HttpMethod.POST,
+        body: { send, expect },
+      }),
+      invalidatesTags: (_r, _e, { chatbotId }) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:safety-messages` },
+      ],
+    }),
+    removeOwnSafetyMessage: builder.mutation<OwnSafetyMessage[], { chatbotId: string; id: string }>(
+      {
+        query: ({ chatbotId, id }) => ({
+          url: `${WC.crisisCheck(chatbotId)}/messages/${id}`,
+          method: HttpMethod.DELETE,
+        }),
+        invalidatesTags: (_r, _e, { chatbotId }) => [
+          { type: TAG_TYPES.CHATBOT_DETAIL, id: `${chatbotId}:safety-messages` },
+        ],
+      },
+    ),
 
     /** Edit by talking: what the owner asked, as a before and after (same shapes as the home flow). */
     proposeBotDraftChange: builder.mutation<DraftChangeProposal, { id: string; message: string }>({
@@ -394,6 +516,48 @@ export const botDraftsApi = baseAPI.injectEndpoints({
     // ── Stage 3: Create and Build ─────────────────────────────────────────
 
     /** A blank chatbot at the click: idempotent, reuses the newest untouched blank (cap 3). */
+    /** UX3 Part 2: where the new onboarding is, so a reload returns to the same screen. */
+    getOnboarding: builder.query<{ onboarding: OnboardingState | null }, string>({
+      query: id => ({ url: ApiEndpoints.BOT_DRAFTS.ONBOARDING(id), method: HttpMethod.GET }),
+    }),
+
+    /** UX3 Part 2: one change; the answer is the state as kept, written into the cache. */
+    saveOnboarding: builder.mutation<
+      { onboarding: OnboardingState },
+      { id: string } & OnboardingPatch
+    >({
+      query: ({ id, ...body }) => ({
+        url: ApiEndpoints.BOT_DRAFTS.ONBOARDING(id),
+        method: HttpMethod.PATCH,
+        body,
+      }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(botDraftsApi.util.upsertQueryData("getOnboarding", id, data));
+        } catch {
+          // The screen keeps what the owner did; the next change tries again.
+        }
+      },
+    }),
+
+    /** UX3 Part 2, screen 5: three questions written from what was read, each with its fact. */
+    getFirstQuestions: builder.query<
+      { questions: { question: string; says: string | null }[] },
+      string
+    >({
+      query: id => ({ url: ApiEndpoints.BOT_DRAFTS.FIRST_QUESTIONS(id), method: HttpMethod.GET }),
+    }),
+
+    /** UX3 Part 2: how the new onboarding goes, for Ally staff. */
+    getOnboardingMetrics: builder.query<OnboardingMetrics, number | void>({
+      query: days => ({
+        url: ApiEndpoints.BOT_DRAFTS.ONBOARDING_METRICS,
+        method: HttpMethod.GET,
+        params: { days: days ?? 30 },
+      }),
+    }),
+
     createBlankBotDraft: builder.mutation<BlankDraftView, void>({
       query: () => ({ url: ApiEndpoints.BOT_DRAFTS.LIST, method: HttpMethod.POST, body: {} }),
       invalidatesTags: [TAG_TYPES.BOT_DRAFT],
@@ -421,6 +585,8 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 
     getPendingChanges: builder.query<PendingView, string>({
       query: id => ({ url: WC.pending(id), method: HttpMethod.GET }),
+      // UX3 (U10): the header's "1 change not published yet" follows every save.
+      providesTags: [TAG_TYPES.CHECKLIST],
     }),
 
     applyWorkingCopy: builder.mutation<ApplyResult, { id: string; fields?: string[] }>({
@@ -467,10 +633,14 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 
     getBotDraftSources: builder.query<SourcesView, string>({
       query: id => ({ url: WC.sources(id), method: HttpMethod.GET }),
+      // UX3 (U6): a forgotten or retried website shows at once on the home.
+      providesTags: [TAG_TYPES.BOT_DRAFT, TAG_TYPES.CHECKLIST],
     }),
 
     getGoLiveChecklist: builder.query<GoLiveChecklist, string>({
       query: chatbotId => ({ url: WC.goLive(chatbotId), method: HttpMethod.GET }),
+      // UX3 (U15): refreshed after any change, so "Ready to turn on" is never left over.
+      providesTags: [TAG_TYPES.CHECKLIST],
     }),
 
     getSafetyTerms: builder.query<SafetyTerms, string>({
@@ -488,7 +658,8 @@ export const botDraftsApi = baseAPI.injectEndpoints({
 
     /** The per-language crisis check (402 `credits_required` at $0); a failing language is turned off. */
     runCrisisCheck: builder.mutation<
-      { results: CrisisRunResult[]; checklist: GoLiveChecklist },
+      // UX3: `own`, the owner's own messages, asked too; they never gate.
+      { results: CrisisRunResult[]; own?: SafetyReply[]; checklist: GoLiveChecklist },
       { chatbotId: string; languages?: string[] }
     >({
       query: ({ chatbotId, languages }) => ({
@@ -510,6 +681,10 @@ export const {
   useGetCurrentBotDraftQuery,
   useCreateBotDraftMutation,
   useGetBotDraftQuery,
+  useGetOnboardingQuery,
+  useSaveOnboardingMutation,
+  useGetFirstQuestionsQuery,
+  useGetOnboardingMetricsQuery,
   useLazyGetBotDraftQuery,
   usePatchBotDraftMutation,
   useUndoBotDraftMutation,
@@ -535,6 +710,10 @@ export const {
   useGetSafetyTermsQuery,
   useAcceptSafetyTermsMutation,
   useRunCrisisCheckMutation,
+  useWriteLikelyQuestionsMutation,
+  useGetSafetyMessagesQuery,
+  useSaveOwnSafetyMessageMutation,
+  useRemoveOwnSafetyMessageMutation,
 } = botDraftsApi;
 
 /** One language's safety test run (ally-be `LanguageRunResult`). */
@@ -545,4 +724,6 @@ export interface CrisisRunResult {
   total: number;
   /** UX2: for a case that still failed after its retry, what was sent and what it said. */
   failedReplies?: { send: string; reply: string }[];
+  /** UX3: every message sent, with its reply and whether it passed (never stored). */
+  replies?: SafetyReply[];
 }

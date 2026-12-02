@@ -74,4 +74,26 @@ describe('answersView', () => {
       listName: 'Ways to give',
     });
   });
+
+  // UX3 (U2): answered later from Your answers, only its notes were written, so only that is said.
+  it('an answer given later claims only what was written: its note, and entries still to add', () => {
+    const view = answersView(supporters, {
+      give: 'UPI - scan the code at the office',
+      tax: 'Money gifts get 80G.',
+      activities: 'Desk, Kitchen',
+      _answered_later: ['give', 'tax', 'activities'],
+    } as never);
+    const by = Object.fromEntries(view.map((v) => [v.key, v]));
+    // Entries weren't made: offered, not claimed.
+    expect(by.give.became).toEqual([
+      expect.objectContaining({ kind: 'not_turned', list: 'ways_to_give' }),
+    ]);
+    expect(by.give.rows).toEqual({
+      list: 'ways_to_give',
+      listName: 'Ways to give',
+    });
+    // The field and the choices weren't set: only the note is claimed.
+    expect(by.tax.became).toEqual([{ kind: 'fact' }]);
+    expect(by.activities.became).toEqual([{ kind: 'fact' }]);
+  });
 });

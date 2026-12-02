@@ -1,0 +1,95 @@
+/**
+ * UX3: the home says what's true, the same way everywhere. New wording for causes 4 to 6
+ * (TEXTS-UX3.md). Kept out of HOME on purpose: HOME's tests compare every string with the
+ * approved copy deck, and none of these is in it yet. // COPY: needs approval
+ */
+export const UX3_COPY = {
+  /** U13: one set of words for where an assistant stands, everywhere. */
+  status: { live: "On", draft: "Not on yet", paused: "Paused" },
+
+  /** U10: the header, once it's on: published, or changes waiting. */
+  header: {
+    published: "Everything's published",
+    pendingOne: "1 change not published yet",
+    pending: "{n} changes not published yet",
+    publish: "Publish changes",
+    publishing: "Publishing…",
+    done: "Published. People see your changes now.",
+    failed: "Not published. Open Edit to see why.",
+  },
+
+  /** U11: labels that say honestly where a text shows. */
+  labels: {
+    greetingHint:
+      "Shown in Try it and on WhatsApp. Your chat page shows your welcome line instead.",
+    disclaimerHint: "Not shown on your chat page. Ally's safety notice is shown instead.",
+  },
+
+  /** U18: what people see while it's paused, quoted exactly (ally-be `off-message.ts`). */
+  paused: {
+    page: "Your page is paused",
+    home: "Your assistant is paused. People see: “{message}”, then the crisis numbers.",
+    people: "People see: “{message}”, then the crisis numbers.",
+    /** ally-be DEFAULT_OFF_MESSAGE.en, used when the owner hasn't written their own. */
+    defaultMessage: "This assistant isn't available right now.",
+  },
+
+  /** U19: the small-number rule How it's doing uses, said the same way in This week. */
+  thisWeek: {
+    few: "Fewer than 5 conversations this week. Too few to say more yet.",
+  },
+
+  /** U20: before it's on, the empty state's one action is finishing setup, not sharing. */
+  notOnYet: {
+    empty: "Nobody has chatted yet. Turn it on and add people first.",
+    action: "Finish setup",
+  },
+
+  /** U23: a row the template added. */
+  sample: "Example from the template. Replace it with a real one, or delete it.",
+
+  /** U26: plurals and leftovers. */
+  plural: {
+    conversationsOne: "1 conversation.",
+    learnedPagesOne: "Learned 1 page",
+    readToday: "Your oldest source was read today.",
+    required: "(required)",
+    chatPage: "Your chat page",
+    staffAssistants: "{n} assistants",
+  },
+
+  /** U12, U14: the Assistants list card. */
+  card: {
+    messagesOne: "1 message, last 30 days",
+    messages: "{n} messages, last 30 days",
+    canUseOne: "1 person can use it",
+    canUse: "{n} people can use it",
+    nobodyCanUse: "Nobody can use it yet",
+    progress: "{done} of {total} done",
+    open: "Open",
+  },
+
+  /** U14: the Home card names the same problem as the checklist. */
+  problem: "Needs a look: {problem}",
+
+  /**
+   * 2 Dec (Shehbaz: "Turn it on is hidden inside Fine-tune"): turning on from the home's header
+   * and its NEXT card, through the same go-live check. // COPY: needs approval
+   */
+  turnOn: {
+    button: "Turn it on",
+    turning: "Turning it on…",
+    ready: "Ready to turn on. Only people you add can chat.",
+    needs: "Before it can be turned on:",
+    fix: "Finish these",
+    on: "It's on. Only people you add can chat.",
+    addPeople: "Add people",
+    failed: "It couldn't be turned on: {reason}",
+    failedPlain: "It couldn't be turned on. Try again.",
+    anyway: "Turn it on anyway",
+  },
+} as const;
+
+/** U18: the line people get while it's paused: the owner's own words, or Ally's default. */
+export const awayMessage = (own: unknown): string =>
+  typeof own === "string" && own.trim() ? own.trim() : UX3_COPY.paused.defaultMessage;

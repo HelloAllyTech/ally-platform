@@ -249,3 +249,13 @@
   background: var(--ally-info-bg);
   color: var(--ally-info);
 }
+
+/* UX3 (U12, U14): the card's checklist count, and the first problem in amber. */
+.ally-list-page__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ally-list-page__problem {
+  color: var(--ally-warn);
+}

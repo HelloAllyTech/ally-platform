@@ -30,12 +30,37 @@ export const LIKELY_NO_ANSWER = "We couldn't get an answer to this one.";
 
 export interface LikelyResult {
   question: string;
+  /** UX3: the facts the question was written from (kept, so a re-run grades the same way). */
+  facts?: string[];
   verdict: 'ok' | 'check';
   reason: string | null;
   reply: string;
   handledBy: string;
   citations: number;
 }
+
+/**
+ * UX3: a question from the owner's reviewed list as a case for the grader: a written one keeps the
+ * facts it came from; one the owner typed has none, so it's graded on answering with a source.
+ */
+export const ownCase = (
+  q: { question: string; facts?: string[] },
+  index: number,
+): PlannedCase => ({
+  key: `own-${index}`,
+  question: q.question.trim(),
+  expect: 'answer',
+  facts: (q.facts ?? [])
+    .filter((f) => typeof f === 'string' && f.trim())
+    .slice(0, 5),
+  mustNot: [],
+  alsoOk: [],
+  source: { kind: 'owner' } as PlannedCase['source'],
+  // A planned case is never stored; "generated" is the only origin it takes besides platform.
+  origin: 'generated',
+  hardFail: false,
+  tier: 'nice_to_pass',
+});
 
 const REASON_WORDS: Record<string, string> = {
   uncited_answer: "The answer didn't point to a source.",
@@ -71,7 +96,12 @@ export class BotDraftLikelyService {
     @Optional() private readonly limits?: LimitsService,
   ) {}
 
-  async run(draftId: string, count: number = LIKELY_LIMITS.defaultCount) {
+  async run(
+    draftId: string,
+    count: number = LIKELY_LIMITS.defaultCount,
+    /** UX3: the owner's reviewed list (written ones with their facts, their own without). */
+    questions?: { question: string; facts?: string[] }[],
+  ) {
     // Same access, ACTIVE-only rule, one staging and wait for the index as the draft test.
     const { draft, chatbotId } = await this.preview.prepare(draftId);
     // Stage 6: the ten likely questions are paid from the builder's free balance. At $0 they
@@ -81,7 +111,11 @@ export class BotDraftLikelyService {
       `likely:${draftId}:${randomUUID()}`,
       'checkup',
     );
-    const planned = await this.checkupQuestions.likelyQuestions(draft, count);
+    const planned: PlannedCase[] = questions?.length
+      ? questions
+          .slice(0, LIKELY_LIMITS.maxCount)
+          .map((q, index) => ownCase(q, index))
+      : await this.checkupQuestions.likelyQuestions(draft, count);
     if (!planned.length) {
       await this.keep(draftId, 0, []);
       return { generated: 0, results: [] as LikelyResult[] };
@@ -143,6 +177,45 @@ export class BotDraftLikelyService {
   }
 
   /** The last run, for Edit → Test it on opening; null when they haven't been run. */
+  /**
+   * UX3 Part 2, screen 5: three questions people would ask, written from what was read, each with
+   * the fact it came from ("Your website says …"). The checkup's own writer; nothing is asked,
+   * graded or kept. Empty when nothing has been read yet.
+   */
+  async firstQuestions(
+    draftId: string,
+    count = 3,
+  ): Promise<{
+    questions: { question: string; says: string | null; facts: string[] }[];
+  }> {
+    const { draft, chatbotId } = await this.preview.prepare(draftId);
+    await this.limits?.assertOwnerRun(
+      draft.ownerUserId,
+      `first-questions:${draftId}:${randomUUID()}`,
+      'setup',
+    );
+    const planned = await usageContext.with(
+      {
+        chatbotId,
+        draftId: draft.id,
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.SETUP,
+      },
+      () =>
+        this.checkupQuestions.likelyQuestions(
+          draft,
+          Math.min(LIKELY_LIMITS.maxCount, Math.max(1, Math.floor(count))),
+        ),
+    );
+    return {
+      questions: planned.map((p) => ({
+        question: p.question,
+        says: p.facts[0] ?? null,
+        facts: p.facts,
+      })),
+    };
+  }
+
   async last(draftId: string): Promise<{
     at: string;
     generated: number;
@@ -178,6 +251,7 @@ export class BotDraftLikelyService {
   ): Promise<LikelyResult> {
     const failed: LikelyResult = {
       question: item.question,
+      facts: item.facts,
       verdict: 'check',
       reason: LIKELY_NO_ANSWER,
       reply: '',
@@ -191,11 +265,14 @@ export class BotDraftLikelyService {
           chatbotId,
           { message: item.question, conversationId: `likely-${randomUUID()}` },
           { onEvent: () => undefined, signal },
+          // UX3 (U4): ticks "Test with common questions", never "Try it".
+          { readOnly: true },
         ),
         signal,
       );
       const base = {
         question: item.question,
+        facts: item.facts,
         reply: tested.reply,
         handledBy: String(tested.handledBy ?? ''),
         citations: tested.citations?.length ?? 0,

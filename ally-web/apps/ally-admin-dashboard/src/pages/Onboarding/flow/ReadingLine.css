@@ -1,0 +1,82 @@
+/* The one motif: the reading line (shared with the home's What it reads from). */
+.ally-reading {
+  border: 1px solid var(--ally-line);
+  background: var(--ally-surface-2);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.ally-reading[data-state="done"] {
+  background: var(--ally-good-bg);
+  border-color: transparent;
+}
+.ally-reading[data-state="failed"] {
+  background: var(--ally-warn-bg);
+  border-color: transparent;
+}
+.ally-reading__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.ally-reading__head strong {
+  font-weight: 500;
+}
+.ally-reading__bar {
+  height: 2px;
+  background: var(--ally-line);
+  margin: 10px 0 8px;
+  overflow: hidden;
+}
+.ally-reading__bar i {
+  display: block;
+  height: 100%;
+  background: var(--ally-accent);
+  transition: width 400ms linear;
+}
+.ally-reading__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--ally-muted);
+}
+.ally-reading__items li {
+  animation: ally-reading-in 300ms var(--ally-ease) both;
+}
+.ally-reading__items li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ally-reading__mark {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--ally-good);
+}
+.ally-reading__items li[data-state="busy"] .ally-reading__mark {
+  color: var(--ally-accent);
+}
+.ally-reading__items li[data-state="failed"] .ally-reading__mark {
+  color: var(--ally-warn);
+}
+@keyframes ally-reading-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ally-reading__items li {
+    animation: none;
+  }
+  .ally-reading__bar i {
+    transition: none;
+  }
+}

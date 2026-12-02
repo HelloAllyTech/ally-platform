@@ -18,6 +18,7 @@ import { PERSONA_SCRIPTS } from "./personaScripts";
 import { ConfirmationCard, ReplyPartsView, TestOnly } from "../../botPage/components/parts";
 import { pickCopy } from "../../botPage/copy";
 import { surfaceProps } from "../../botPage/theme";
+import { UX3_COPY } from "../AssistantHome/copy/ux3";
 
 import type { FixTools } from "./FixThis";
 import type { PersonaScript } from "./personaScripts";
@@ -200,7 +201,8 @@ const CrawlProgress: React.FC<{ view: BotDraftView }> = ({ view }) => {
   let line = "";
   if (running) line = fill(T.progress.running, { n, max: CRAWL_MAX_PAGES });
   else if (n > 0 && (crawl?.status === "done" || crawl?.status === "partial"))
-    line = fill(T.progress.done, { n });
+    // UX3 (U26): "Learned 1 page", not "1 pages".
+    line = n === 1 ? UX3_COPY.plural.learnedPagesOne : fill(T.progress.done, { n });
   return (
     <p
       className="ally-small ally-dt__progress"

@@ -44,9 +44,11 @@ import { SettingsSection } from "./sections/Settings";
 import { TryIt } from "./TryIt";
 import { AssistantAvatar, AssistantGreeting } from "./ui/AssistantFace";
 import { AssistantSwitcher } from "./ui/AssistantSwitcher";
-import { CHECKLIST_TARGET, ChecklistRail, NextStepCard } from "./ui/ChecklistRail";
+import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetOf } from "./ui/ChecklistRail";
+import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
+import { TurnOnButton, TurnOnNow } from "./ui/TurnOnNow";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
 
 import "./home.css";
@@ -155,16 +157,44 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   );
 
   const mainRef = useRef<HTMLDivElement>(null);
+  // UX3 (U8): the block a checklist item or NEXT button opens, scrolled to once it's drawn.
+  const [pendingBlock, setPendingBlock] = useState<string | null>(null);
   const go = useCallback(
-    (id: SectionId, next?: PartId) => {
+    (id: SectionId, next?: PartId, block?: string) => {
       setParams(id === "overview" ? {} : next ? { section: id, part: next } : { section: id });
+      setPendingBlock(block ?? null);
       // Focus moves to the new section's heading, for keyboard and screen reader users.
-      requestAnimationFrame(() =>
-        mainRef.current?.querySelector<HTMLElement>("[data-section-heading]")?.focus(),
-      );
+      if (!block) {
+        requestAnimationFrame(() =>
+          mainRef.current?.querySelector<HTMLElement>("[data-section-heading]")?.focus(),
+        );
+      }
     },
     [setParams],
   );
+  useEffect(() => {
+    if (!pendingBlock) return undefined;
+    // The block may wait for its data: look for it for a few seconds, then give up quietly.
+    let tries = 0;
+    let fade: number | undefined;
+    const timer = window.setInterval(() => {
+      const el = mainRef.current?.querySelector<HTMLElement>(`[data-block="${pendingBlock}"]`);
+      if (!el && ++tries < 25) return;
+      window.clearInterval(timer);
+      setPendingBlock(null);
+      if (!el) return;
+      const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "start" });
+      el.classList.add("ally-block--found");
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+      fade = window.setTimeout(() => el.classList.remove("ally-block--found"), 2400);
+    }, 120);
+    return () => {
+      window.clearInterval(timer);
+      if (fade) window.clearTimeout(fade);
+    };
+  }, [pendingBlock, section, part]);
   useEffect(() => {
     if (fromUrl.tryIt) setParams({});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -241,12 +271,25 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     setPanel("try");
   };
   const openItem = (id: keyof typeof CHECKLIST_TARGET) => {
-    const target = CHECKLIST_TARGET[id];
+    // 2 Dec: "Turn it on", when it's next, is done on the Home card, not deep in Fine-tune.
+    if (
+      id === "turn_on" &&
+      checklist?.next === "turn_on" &&
+      checklist.items.find(i => i.id === "turn_on")?.state === "todo" &&
+      canEdit
+    ) {
+      go("overview", undefined, "next-step");
+      return;
+    }
+    const target = targetOf(
+      id,
+      checklist?.items.find(i => i.id === id),
+    );
     if (target === "try") {
       if (!readOnly) tryIt();
       return;
     }
-    go(target.section, target.part);
+    go(target.section, target.part, target.block);
   };
   // The knowledge book's passage actions open the saved copilot with the passage attached.
   const askCopilot: AskCopilot | undefined =
@@ -413,10 +456,14 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                         ? HOME.saving.failed
                         : saveState === "saved"
                           ? HOME.saving.saved
-                          : canEdit
+                          : canEdit && bot.status !== "live"
                             ? HOME.saving.asYouGo
                             : ""}
                   </span>
+                  {/* UX3 (U10): once it's on, changes are drafts until Publish changes: say so. */}
+                  {!readOnly && !archived && bot.status === "live" && saveState !== "saving" && (
+                    <LiveState botId={bot.id} canEdit={canEdit} />
+                  )}
                   {!archived && !access.responderOnly && readOnly && page?.saved && (
                     <div className="ally-home__actions">
                       <a
@@ -450,6 +497,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                         >
                           {HOME.openPage}
                         </a>
+                      )}
+                      {/* 2 Dec: turning on in view, once the go-live check passes. */}
+                      {canEdit && bot.status !== "live" && bot.status !== "paused" && (
+                        <TurnOnButton botId={bot.id} />
                       )}
                       <Button
                         variant={ButtonVariant.PRIMARY}
@@ -579,7 +630,20 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
                 <main className="ally-home__main" ref={mainRef} data-testid={`section-${section}`}>
                   {section === "overview" && checklist && canEdit && (
-                    <NextStepCard checklist={checklist} onOpen={openItem} />
+                    <NextStepCard
+                      checklist={checklist}
+                      onOpen={openItem}
+                      turnOn={
+                        <TurnOnNow
+                          botId={bot.id}
+                          onFix={() => {
+                            const t = CHECKLIST_TARGET.turn_on;
+                            if (t !== "try") go(t.section, t.part, t.block);
+                          }}
+                          onAddPeople={() => openItem("who")}
+                        />
+                      }
+                    />
                   )}
                   {render(section)}
                 </main>

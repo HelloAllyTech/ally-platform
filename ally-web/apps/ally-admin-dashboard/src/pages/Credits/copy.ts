@@ -16,6 +16,12 @@ export const CREDITS_COPY = {
     freeHint: "Pays for building and testing. Never touches what is set aside for customers.",
     setAside: "Set aside for chatbots",
     setAsideHint: "Kept for people's conversations, assistant by assistant.",
+    /** UX3 (U21): money held for work still running, so the figures add up. */
+    held: "Held for work in progress",
+    heldHint: "Comes back to your free balance if the work doesn't need it.",
+    usedHint:
+      "{builder} building and testing · {customer} conversations, paid from what is set aside.",
+    sum: "{granted} granted − {setAside} set aside − {builder} building and testing − {held} held = {free} free balance.",
   },
   low: {
     title: "Your free balance is low",
@@ -45,6 +51,14 @@ export const CREDITS_COPY = {
   spend: {
     title: "Where credits went (last 90 days)",
     byTask: "By kind of work",
+    /** UX3 (U21): the chart's plain names, by what the work was for. */
+    kinds: {
+      testing: "Testing",
+      setup: "Setting up",
+      conversations: "Conversations",
+      safety: "Safety replies",
+      other: "Other",
+    },
     byChatbot: "By chatbot",
     byDay: "By day",
     empty: "Nothing used yet.",

@@ -12,6 +12,7 @@ import { CREDITS_COPY as C } from "./copy";
 import { money } from "./format";
 import { PALETTE, hBarOpts, timeBarOpts } from "../Analytics/chartKit";
 import { shortDay } from "../Plan/format";
+import { fill } from "../WhatsAppBot/shared";
 
 import "../AssistantHome/ui/scale.css";
 import "../Plan/plan.css";
@@ -52,18 +53,43 @@ const Figure: React.FC<{ label: string; value: string; hint?: string; testId: st
 export const taskLabel = (task: string): string =>
   C.spend.tasks[task] ?? task.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
 
+/** UX3 (U21): each usage kind under one of four plain names. */
+const KIND_GROUP: Record<string, keyof typeof C.spend.kinds> = {
+  try_it: "testing",
+  checkup: "testing",
+  judge: "testing",
+  setup: "setup",
+  site_reading: "setup",
+  indexing: "setup",
+  change_by_chat: "setup",
+  instructions: "setup",
+  customer_reply: "conversations",
+  memory_check: "conversations",
+  summary: "conversations",
+  whatsapp: "conversations",
+  crisis_check: "safety",
+};
+
 /** Spend by kind of work, by chatbot and by day. Dollars from the ledger; nothing per customer. */
 export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }> = ({
   view,
   testId = "credits-spend",
 }) => {
-  const byTask = useMemo(
-    () =>
-      view.spendByTask
-        .filter(r => r.costUsd > 0)
-        .map(r => ({ group: taskLabel(r.task), value: r.costUsd })),
-    [view.spendByTask],
-  );
+  const byTask = useMemo(() => {
+    // UX3 (U21): by what the work was for, in four plain names, when the server says it.
+    if (view.spendByKind?.length) {
+      const sums = new Map<string, number>();
+      for (const r of view.spendByKind) {
+        if (r.costUsd <= 0) continue;
+        const group = C.spend.kinds[KIND_GROUP[r.kind] ?? "other"];
+        sums.set(group, (sums.get(group) ?? 0) + r.costUsd);
+      }
+      return [...sums].map(([group, value]) => ({ group, value: Math.round(value * 100) / 100 }));
+    }
+    return view.spendByTask
+      .filter(r => r.costUsd > 0)
+      .map(r => ({ group: taskLabel(r.task), value: r.costUsd }));
+  }, [view.spendByKind, view.spendByTask]);
   const byChatbot = useMemo(
     () =>
       view.spendByChatbot
@@ -234,7 +260,15 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView; hidePlanLink?: bo
             value={money(credits.grantedUsd)}
             testId="credits-granted"
           />
-          <Figure label={C.totals.used} value={money(credits.usedUsd)} testId="credits-used" />
+          <Figure
+            label={C.totals.used}
+            value={money(credits.usedUsd)}
+            hint={fill(C.totals.usedHint, {
+              builder: money(credits.builderSpentUsd),
+              customer: money(credits.customerSpentUsd),
+            })}
+            testId="credits-used"
+          />
           <Figure
             label={C.totals.free}
             value={money(credits.freeBalanceUsd)}
@@ -247,7 +281,25 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView; hidePlanLink?: bo
             hint={C.totals.setAsideHint}
             testId="credits-set-aside"
           />
+          {credits.reservedUsd > 0 && (
+            <Figure
+              label={C.totals.held}
+              value={money(credits.reservedUsd)}
+              hint={C.totals.heldHint}
+              testId="credits-held"
+            />
+          )}
         </div>
+        {/* UX3 (U21): how the free balance is worked out, so the figures visibly add up. */}
+        <p className="ally-small" data-testid="credits-sum" style={{ margin: "12px 0 0" }}>
+          {fill(C.totals.sum, {
+            granted: money(credits.grantedUsd),
+            setAside: money(credits.setAsideUsd),
+            builder: money(credits.builderSpentUsd),
+            held: money(credits.reservedUsd),
+            free: money(credits.freeBalanceUsd),
+          })}
+        </p>
       </Card>
 
       {credits.pausedJobs.length > 0 && (

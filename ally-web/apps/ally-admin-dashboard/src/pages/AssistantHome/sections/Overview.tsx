@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import {
   useGetAccessListQuery,
+  useGetAssistantChecklistQuery,
   useReadSourceAgainMutation,
   useSetChatbotStatusMutation,
 } from "@api";
@@ -19,9 +20,12 @@ import { Scorecard } from "./Scorecard";
 import { messageOf } from "../../Onboarding/create/logic";
 import { TemplateOriginLine } from "../../Templates/TemplateOriginLine";
 import { fill, HOME } from "../copy";
+import { CHECKLIST_COPY } from "../copy/checklist";
 import { LIVE_ACCESS_COPY as la, OVERVIEW_COPY as o } from "../copy/overview";
 import { TF1_COPY } from "../copy/tf1";
+import { UX3_COPY, awayMessage } from "../copy/ux3";
 import { Group, SectionHead } from "../fields";
+import { itemLine } from "../ui/ChecklistRail";
 
 import type { SectionProps } from "./props";
 
@@ -51,7 +55,8 @@ export const OverviewSection: React.FC<
   const [statusError, setStatusError] = useState<string | null>(null);
   const toggle = async () => {
     if (neverLive) {
-      go("build", "tune");
+      // UX3 (U8): straight to "Before you turn it on", not the top of a long form.
+      go("build", "tune", "before-you-turn-on");
       return;
     }
     setStatusError(null);
@@ -72,6 +77,12 @@ export const OverviewSection: React.FC<
   // The one access list decides who can chat, so the live line says so (nobody listed = nobody).
   const access = useGetAccessListQuery(bot.id, { skip: !live });
   const nobody = live && access.data !== undefined && access.data.length === 0;
+  // UX3 (U14): the same problem the checklist names, so the two never disagree.
+  const { data: checklist } = useGetAssistantChecklistQuery(bot.id);
+  const problem =
+    checklist?.items.find(i => i.state === "failed") ??
+    checklist?.items.find(i => i.id === "sources" && i.state === "noted") ??
+    null;
 
   return (
     <>
@@ -81,7 +92,7 @@ export const OverviewSection: React.FC<
         help={HOME.help.overview}
       />
 
-      <Group testId="overview-status">
+      <Group testId="overview-status" block="status">
         <div className="ally-home__row">
           <p className="ally-body ally-home__strong">
             {live
@@ -89,11 +100,17 @@ export const OverviewSection: React.FC<
                 ? la.nobody
                 : la.live
               : bot.status === ChatbotStatus.PAUSED
-                ? t.paused
+                ? fill(UX3_COPY.paused.home, {
+                    message: awayMessage(home.fields?.archivedMessage?.value),
+                  })
                 : t.draft}
           </p>
           {live && (
-            <button type="button" className="ally-link ally-small" onClick={() => go("channels")}>
+            <button
+              type="button"
+              className="ally-link ally-small"
+              onClick={() => go("channels", undefined, nobody ? "who-can-use-it" : "share-link")}
+            >
               {la.link}
             </button>
           )}
@@ -108,6 +125,13 @@ export const OverviewSection: React.FC<
             </Button>
           )}
         </div>
+        {problem && (
+          <p className="ally-small ally-home__problem" data-testid="overview-problem">
+            {fill(UX3_COPY.problem, {
+              problem: `${CHECKLIST_COPY.items[problem.id]}: ${itemLine(problem) ?? ""}`,
+            })}
+          </p>
+        )}
         {statusError && (
           <p className="ally-small" role="alert">
             {statusError}
@@ -121,7 +145,13 @@ export const OverviewSection: React.FC<
         />
       </Group>
 
-      <HowItsDoing botId={bot.id} onShare={canEdit ? () => go("channels") : undefined} />
+      <HowItsDoing
+        botId={bot.id}
+        onShare={canEdit && live ? () => go("channels") : undefined}
+        onFinish={
+          canEdit && neverLive ? () => go("build", "tune", "before-you-turn-on") : undefined
+        }
+      />
 
       {canEdit && home.knowledgeStaleNudge && home.knowledgeStaleDocumentId && (
         <StaleNudge
