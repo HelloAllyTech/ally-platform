@@ -9,6 +9,7 @@ import { CallerScopedRoute } from '../../auth/decorators/caller-scoped-route.dec
 import { RequireFeatureToggle } from '../../auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from '../../authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from '../../authorization/constants/permissions.constants';
+import { AssistantScope } from '../../chatbot/access/chatbot-role.decorator';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
 import { ChecklistService } from './checklist.service';
@@ -36,6 +37,8 @@ export class ChecklistSummaryController {
   ) {}
 
   @Get()
+  // The bots come from the query; each is checked for the caller's role (VIEWER) below.
+  @AssistantScope('service')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
   @ApiOperation({
     summary:

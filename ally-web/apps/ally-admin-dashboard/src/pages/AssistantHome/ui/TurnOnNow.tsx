@@ -36,7 +36,7 @@ export const useTurnOn = (botId: string) => {
 
   const data = gate.data?.items ? gate.data : null;
   const ready = Boolean(notOn && data && (!data.enforced || data.ok));
-  const missing = data && data.enforced && !data.ok ? data.missing : [];
+  const missing = data && data.enforced && !data.ok ? (data.missing ?? []) : [];
 
   const go = async (confirmMustPass = false, publishAnyway = false) => {
     if (!draftId) return;

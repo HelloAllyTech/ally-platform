@@ -59,7 +59,8 @@ export const ArchivedMessage: React.FC<Pick<SectionProps, "bot" | "home" | "canE
  */
 const SettingsTerms: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }) => {
   const { data } = useGetGoLiveChecklistQuery(botId);
-  if (!data) return null;
+  // Nothing until the go-live check answers in full (it can be missing or partial while it rolls out).
+  if (!data?.items) return null;
   const agreed = data.items.some(i => i.item === "safety_terms" && i.done);
   const T = SAFETY_PRIVACY_COPY.terms;
   return (

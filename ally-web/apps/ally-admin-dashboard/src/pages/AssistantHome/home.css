@@ -1471,6 +1471,15 @@ button.ally-switcher__button:focus-visible + .ally-switcher__tip {
 button.ally-switcher__button[aria-expanded="true"] + .ally-switcher__tip {
   opacity: 0;
 }
+/* On a phone the hint is anchored to the button's right edge, so it never makes the page scroll
+   sideways (centred, it reached past 390 px). */
+@media (max-width: 600px) {
+  .ally-switcher__tip {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
 .ally-switcher__pop {
   position: absolute;
   z-index: 40;

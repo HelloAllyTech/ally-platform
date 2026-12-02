@@ -92,7 +92,8 @@ test("Try it draws the bot page chat in the page's brand", async ({ page }) => {
 // another tab saved first is not applied; the typed text stays, and "Use theirs" shows what it says now.
 test("a field changed in another tab keeps your text and offers theirs", async ({ page }) => {
   const { workingCopy } = await mockAssistantHome(page);
-  await open(page, "build");
+  // The form's fields are in Edit → Fine-tune (Edit opens on How it answers).
+  await open(page, "build-tune");
   const name = page.getByLabel("Name shown in the chat", { exact: true });
   // Wait until the form holds the working copy it will be compared against.
   await expect(name).toHaveValue("Asha");
@@ -136,7 +137,7 @@ test("a blank suggested question is never saved, and the rest saves on leaving",
   page,
 }) => {
   const { saves } = await mockAssistantHome(page);
-  await open(page, "build");
+  await open(page, "build-tune");
   const box = page.getByTestId("field-suggestedQuestions");
   await expect(box).toHaveValue("What are your fees?\nWho speaks Marathi?\nHow do I book?");
   await box.focus();

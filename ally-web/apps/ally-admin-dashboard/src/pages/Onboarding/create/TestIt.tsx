@@ -82,7 +82,7 @@ export const SafetyTestMessages: React.FC<{
   running: boolean;
 }> = ({ chatbotId, canEdit, replies, ownReplies, running }) => {
   const { data } = useGetSafetyMessagesQuery(chatbotId);
-  if (!data) return null;
+  if (!data?.languages) return null;
   return (
     <div className="ally-testit" data-testid="safety-messages">
       <p className="ally-small">
@@ -117,7 +117,7 @@ export const SafetyTestMessages: React.FC<{
       <OwnSafetyMessages
         chatbotId={chatbotId}
         canEdit={canEdit && !running}
-        own={data.own}
+        own={data.own ?? []}
         replies={ownReplies}
       />
     </div>

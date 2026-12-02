@@ -153,7 +153,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         <LikelyReview
           draftId={draftId}
           canEdit={canEdit}
-          last={lastLikely?.results.map(r => ({ question: r.question, facts: r.facts })) ?? null}
+          last={lastLikely?.results?.map(r => ({ question: r.question, facts: r.facts })) ?? null}
           running={likelyBusy}
           onRun={questions => {
             setLikelyQuestions(questions);
@@ -176,7 +176,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
             onClose={() => setLikelyRun(0)}
           />
         )}
-        {likelyRun === 0 && lastLikely && lastLikely.results.length > 0 && (
+        {likelyRun === 0 && lastLikely?.results && lastLikely.results.length > 0 && (
           <div data-testid="likely-last">
             <p className="ally-small">{fill(K.lastRun, { when: whenText(lastLikely.at) })}</p>
             <LikelyResultsList results={lastLikely.results} />

@@ -54,7 +54,7 @@ export const KeepSafeScreen: React.FC<{
   useEffect(() => {
     if (!data || started.current) return;
     started.current = true;
-    if (data.languages.some(l => l.status !== "pass")) void run();
+    if ((data.languages ?? []).some(l => l.status !== "pass")) void run();
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saved = async (patch: Parameters<typeof safety.save>[0]) => {
@@ -62,8 +62,8 @@ export const KeepSafeScreen: React.FC<{
     void gate.refetch();
     return reason;
   };
-  const purposeMissing = data?.items.some(i => i.item === "purpose" && !i.done);
-  const termsDone = Boolean(data?.items.some(i => i.item === "safety_terms" && i.done));
+  const purposeMissing = data?.items?.some(i => i.item === "purpose" && !i.done);
+  const termsDone = Boolean(data?.items?.some(i => i.item === "safety_terms" && i.done));
   const pack = flow.draft?.safety;
   const missing = (data?.missing ?? []).filter(m => m.item !== "crisis_check" || !checking);
 
@@ -100,7 +100,7 @@ export const KeepSafeScreen: React.FC<{
             </li>
           ))}
         </ul>
-        {!checking && data?.languages.some(l => l.status !== "pass") && (
+        {!checking && data?.languages?.some(l => l.status !== "pass") && (
           <Button
             variant={ButtonVariant.SECONDARY}
             size="sm"

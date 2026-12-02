@@ -321,3 +321,18 @@ safety test in Edit → Fine-tune, easy to miss). Now:
 - Tests: `turnOnNow.test.tsx` (5). Not tried on a real assistant: Umeed was already on, and the
   local safety test can't pass without the AI service's OpenAI key, so no other assistant here is
   ready; I didn't turn on any of Shehbaz's assistants to try it.
+
+**CI after the 2 Dec push (merged master in):**
+- *A real crash, found by the browser tests:* Settings' "I agree" block and Test it read the
+  go-live check and the last common-questions run without guarding a missing list, so a partial
+  answer blanked the whole section. Guarded (`Settings.tsx`, `CheckupUpFront.tsx`, `TestIt.tsx`,
+  `KeepSafe.tsx`, `TurnOnNow.tsx`).
+- ally-be access walks: the safety messages GET is in the staff matrix (setup); the list-card
+  summaries route declares `@AssistantScope('service')`; the custom-login count went 633 → 634
+  for the staff-only `GET v1/staff/onboarding-metrics` (permission-gated like every staff route).
+- Playwright: 30 of the failures were already failing on master (checked in the same image on
+  `origin/master`): the field tests opened Edit's default tab (now How it answers) instead of
+  Fine-tune; Lists at 390 scrolled sideways from the switcher's hidden hint (now anchored right on
+  phones); baselines were stale. createBuild follows the approved changes (`?classic`, any width).
+  All baselines regenerated in the Playwright image: 144 passed, 14 skipped.
+- Routing index regenerated; the PR's Manual line is on its own line, as the trailer check needs.
