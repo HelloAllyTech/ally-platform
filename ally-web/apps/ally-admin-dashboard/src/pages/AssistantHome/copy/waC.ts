@@ -14,10 +14,7 @@ export const WA_C = {
     describe: "Describe it",
     empty: "No campaigns yet. Start one, or describe what you want to say and who to.",
     loadFailed: "Couldn't load the campaigns.",
-    columns: { name: "Campaign", status: "Status", when: "When", reach: "Read" },
-    /** In the Read column: "12 of 40". */
-    readOf: "{read} of {sent}",
-    open: "Open",
+    columns: { name: "Campaign", status: "Status", when: "When" },
   },
 
   /** The one status set. */
@@ -85,7 +82,6 @@ export const WA_C = {
     } as Record<string, string>,
     save: "Save draft",
     saving: "Saving…",
-    saved: "Saved",
     saveFailed: "Couldn't save. Try again.",
     remove: "Delete draft",
     next: "Check who gets it",

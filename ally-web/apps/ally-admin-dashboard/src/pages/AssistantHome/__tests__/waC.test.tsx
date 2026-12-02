@@ -107,6 +107,15 @@ describe("WA-C: the Campaigns part", () => {
     });
   });
 
+  it("says to connect a number first when the assistant has none", () => {
+    api.campaigns = { data: [], isLoading: false, isError: false };
+    api.target = {
+      data: { last4: null, countryCode: null, hasNumber: false, timeZone: "Asia/Kolkata" },
+    };
+    render(<CampaignsPart botId="b1" canEdit />);
+    expect(screen.getByTestId("wa-campaign-no-number").textContent).toBe(WA_C.noNumber);
+  });
+
   it("lists campaigns with the one status set", () => {
     api.campaigns = {
       data: [

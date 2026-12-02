@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 
-import { useDescribeCampaignMutation, useGetCampaignsQuery, type Campaign } from "@api";
+import {
+  useDescribeCampaignMutation,
+  useGetCampaignTestTargetQuery,
+  useGetCampaignsQuery,
+  type Campaign,
+} from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { StatusPill } from "@components/v2";
@@ -34,6 +39,7 @@ export const CampaignsPart: React.FC<{ botId: string; canEdit: boolean }> = ({
   canEdit,
 }) => {
   const { data, isLoading, isError } = useGetCampaignsQuery(botId);
+  const { data: target } = useGetCampaignTestTargetQuery(botId);
   const [open, setOpen] = useState<Open | null>(null);
   const campaigns = data ?? [];
   // The sheet follows the list, so a status change (sent, paused) shows at once.
@@ -52,6 +58,11 @@ export const CampaignsPart: React.FC<{ botId: string; canEdit: boolean }> = ({
   return (
     <div className="ally-home__stack" data-testid="wa-campaigns">
       <Group title={t.title} hint={t.hint}>
+        {target && !target.hasNumber && (
+          <p className="ally-note" data-testid="wa-campaign-no-number">
+            {WA_C.noNumber}
+          </p>
+        )}
         {canEdit && (
           <div className="ally-home__row">
             <Button
