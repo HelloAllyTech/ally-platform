@@ -18,7 +18,7 @@ const AGENT_ANSWER = {
 };
 
 const CAMPAIGN = {
-  name: 'Saturday drive',
+  sentOn: 'Tue 1 Dec',
   text: 'Hi Asha, the blood donation drive starts at 9 am on Saturday.',
 };
 
@@ -72,7 +72,10 @@ describe('WA-C: a reply to a campaign, through the engine', () => {
     const { engine, turn, body } = setup(none);
     const decision = await engine.respond(turn('How do I register?'));
     expect(decision.handledBy).not.toBe(WaHandledBy.CRISIS);
-    expect(body()?.recent_campaign).toEqual(CAMPAIGN);
+    expect(body()?.recent_campaign).toEqual({
+      sent_on: 'Tue 1 Dec',
+      text: CAMPAIGN.text,
+    });
   });
 
   it('sends nothing about a campaign when there is none', async () => {

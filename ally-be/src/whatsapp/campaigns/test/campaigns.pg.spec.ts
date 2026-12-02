@@ -555,7 +555,7 @@ describePg('WA-C campaigns (Postgres)', () => {
     expect(
       await context.forReply(chatbotId, await waId('919800000001'), later),
     ).toEqual({
-      name: 'Saturday drive',
+      sentOn: expect.stringMatching(/^\w{3} \d{1,2} \w{3}$/),
       text: 'Hi Asha, the drive is on Saturday at 9 am. Reply STOP to opt out',
     });
     expect(

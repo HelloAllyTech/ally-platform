@@ -34,7 +34,7 @@ export const WA_SIGN_IN_ENV = {
   platformNumberId: 'WHATSAPP_PHONE_NUMBER_ID',
 } as const;
 
-// COPY: needs approval (TEXTS-WA-C.md). The ready message WhatsApp opens with; the code is added.
+// COPY: approved 2 Dec 2026 (TEXTS-WA-C.md). The ready message WhatsApp opens with; the code is added.
 export const WA_SIGN_IN_MESSAGE = 'Verify my number · ';
 
 /** The whole message, case and spacing aside: "Verify my number · K7F2QX". */

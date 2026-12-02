@@ -2,7 +2,7 @@
  * WA-C: every new label on Share → Campaigns, in one place for approval with
  * `docs/agents-v2/TEXTS-WA-C.md`. Kept out of `HOME` until it's added to ONBOARDING-COPY.md.
  *
- * COPY: needs approval (TEXTS-WA-C.md).
+ * COPY: approved 2 Dec 2026 (TEXTS-WA-C.md).
  */
 export const WA_C = {
   part: "Campaigns",
@@ -60,7 +60,7 @@ export const WA_C = {
     list: "With an entry in a list",
     anyList: "Any list",
     statuses: "With these statuses",
-    startsOn: "On this day",
+    startsOn: "With an entry on this date",
     lastChat: "Who wrote in the last",
     days: "days",
     everyone: "Everyone who agreed",
@@ -167,7 +167,8 @@ export const WA_C = {
     pause: "Pause",
     resume: "Resume",
     cancel: "Stop for good",
-    cancelConfirm: "Stop this campaign? People who haven't got it yet won't.",
+    cancelConfirm:
+      "Stop this campaign? Anyone who hasn't got it yet won't get it. You can't undo this.",
     loadFailed: "Couldn't load the results.",
     scheduledFor: "Goes out {when}.",
   },
@@ -189,6 +190,6 @@ export const WA_C = {
     copied: "Copied",
     /** The message the owner's own WhatsApp opens with, to that person. */
     message: (name: string | null, assistant: string, link: string) =>
-      `Hi${name ? ` ${name}` : ""}, you can now chat with ${assistant}: ${link}`,
+      `Hi${name ? ` ${name}` : ""}, you can now chat with ${assistant}: ${link} Open it and tap Continue with WhatsApp.`,
   },
 } as const;

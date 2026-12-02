@@ -321,7 +321,7 @@ describe("Who may chat", () => {
     );
     expect(screen.getByTestId("access-invite-whatsapp").getAttribute("href")).toBe(
       `https://wa.me/919811112222?text=${encodeURIComponent(
-        "Hi Rohan, you can now chat with Ghar Ki Roti: https://ally.example/chat/abc",
+        "Hi Rohan, you can now chat with Ghar Ki Roti: https://ally.example/chat/abc Open it and tap Continue with WhatsApp.",
       )}`,
     );
     const invite = screen.getByTestId("access-phone-invite");

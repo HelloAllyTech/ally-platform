@@ -548,7 +548,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
 
   it('a reply after a campaign gives the run the campaign as context (WA-C)', async () => {
     campaignContext.forReply.mockResolvedValue({
-      name: 'Saturday drive',
+      sentOn: 'Tue 1 Dec',
       text: 'The drive starts at 9 am on Saturday.',
     });
     identityService.identify.mockResolvedValue({
@@ -565,7 +565,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     );
     expect(aiService.runAgent.mock.calls[0]?.[0]).toMatchObject({
       recent_campaign: {
-        name: 'Saturday drive',
+        sent_on: 'Tue 1 Dec',
         text: 'The drive starts at 9 am on Saturday.',
       },
     });

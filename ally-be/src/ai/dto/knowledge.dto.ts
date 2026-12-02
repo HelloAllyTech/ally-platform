@@ -253,10 +253,10 @@ export interface AgentRunRequest extends KnowledgeAnswerRequest {
    */
   before_chat?: { label: string; value: string }[];
   /**
-   * WA-C: the campaign message this person got in the last 7 days, when they reply (its name and
-   * the text). Never with a crisis verdict or an upset mood.
+   * WA-C: the campaign message this person got in the last 7 days, when they reply: the day it was
+   * sent and the text they received (never the campaign's name). Never with a crisis or upset mood.
    */
-  recent_campaign?: { name: string; text: string };
+  recent_campaign?: { sent_on: string; text: string };
   /** Q4 G3: up to 10 facts always in the run's passages. */
   key_facts?: {
     facts: string[];

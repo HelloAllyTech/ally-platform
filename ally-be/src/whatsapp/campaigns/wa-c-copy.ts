@@ -1,4 +1,4 @@
-// COPY: needs approval (TEXTS-WA-C.md). Every new fixed text WA-C adds on the server.
+// COPY: approved 2 Dec 2026 (TEXTS-WA-C.md). Every new fixed text WA-C adds on the server.
 
 /**
  * The owner's own words when they press "Send a test to my number": recorded as their opt-in for
@@ -9,4 +9,4 @@ export const TEST_SEND_STATEMENT =
 
 /** The name a re-send to people who didn't read starts with. */
 export const resendName = (name: string): string =>
-  `${name} (not read)`.slice(0, 120);
+  `${name} · re-send to people who didn't read it`.slice(0, 120);

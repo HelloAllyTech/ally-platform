@@ -469,7 +469,7 @@ class TestRecentCampaign:
     BOT = make_bot(
         person_name="Asha",
         recent_campaign={
-            "name": "Saturday drive",
+            "sent_on": "Tue 1 Dec",
             "text": "Hi Asha, the blood donation drive starts at 9 am on Saturday.",
         },
     )
@@ -477,12 +477,19 @@ class TestRecentCampaign:
     def test_one_line_ahead_of_the_history(self):
         assert memory.history_lead(self.BOT) == (
             "The person's name: Asha\n"
-            'They may be replying to a message you sent them for "Saturday drive": '
-            "Hi Asha, the blood donation drive starts at 9 am on Saturday."
+            'On Tue 1 Dec the organisation sent them this message: "Hi Asha, the '
+            'blood donation drive starts at 9 am on Saturday.". They may be replying '
+            "to it. Answer with it in mind; don't mention campaigns."
         )
 
     def test_the_check_knows_what_they_were_sent(self):
         assert "starts at 9 am on Saturday" in memory.personal_context(self.BOT)
+
+    def test_never_the_campaign_name(self):
+        bot = make_bot(
+            recent_campaign={"sent_on": "Tue 1 Dec", "text": "Hi", "name": "Drive"}
+        )
+        assert "Drive" not in memory.history_lead(bot)
 
     def test_none_without_a_campaign(self):
         bot = make_bot(person_name="Asha")
@@ -493,17 +500,23 @@ class TestRecentCampaign:
         assert "recent_campaign" not in AgentRunRequest(**BODY).to_bot()
         bot = AgentRunRequest(
             **BODY,
-            recent_campaign={"name": "Drive", "text": "  It starts at 9 am.  "},
+            recent_campaign={"sent_on": "Tue 1 Dec", "text": "  It starts at 9 am.  "},
         ).to_bot()
-        assert bot["recent_campaign"] == {"name": "Drive", "text": "It starts at 9 am."}
+        assert bot["recent_campaign"] == {
+            "sent_on": "Tue 1 Dec",
+            "text": "It starts at 9 am.",
+        }
 
     def test_the_request_caps_its_length(self):
         with pytest.raises(ValueError):
-            AgentRunRequest(**BODY, recent_campaign={"name": "x", "text": "a" * 601})
+            AgentRunRequest(
+                **BODY, recent_campaign={"sent_on": "Tue 1 Dec", "text": "a" * 601}
+            )
 
     def test_the_prompt_shows_it(self):
         prompt = prompt_for(self.BOT, history=[{"role": "user", "content": "hi"}])
-        assert 'a message you sent them for "Saturday drive"' in prompt
+        assert "On Tue 1 Dec the organisation sent them this message" in prompt
+        assert "Saturday drive" not in prompt
 
 
 @pytest.mark.parametrize(

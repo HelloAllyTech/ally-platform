@@ -27,7 +27,7 @@ export const en = {
     noCode:
       "No code? Only people who've been given access to this chat get one. Try the email address you were given access with.",
     invalidEmail: "Enter a valid email address.",
-    // WA-C §4. COPY: needs approval (TEXTS-WA-C.md).
+    // WA-C §4. COPY: approved 2 Dec 2026 (TEXTS-WA-C.md).
     whatsappContinue: "Continue with WhatsApp",
     whatsappOr: "Or use your email",
     whatsappTitle: "Send the message in WhatsApp",

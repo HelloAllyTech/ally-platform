@@ -198,7 +198,7 @@ export class AgentRuntimeRunner {
       mood?: 'upset';
       signal?: AbortSignal;
       /** WA-C: the campaign a reply may be about (never with a mood or a crisis). */
-      campaign?: { name: string; text: string } | null;
+      campaign?: { sentOn: string; text: string } | null;
     } = {},
   ): Promise<Answered> {
     // Preview has no provider id: reuse the run id its usage context already named (CR1), so the
@@ -239,7 +239,7 @@ export class AgentRuntimeRunner {
         if (helplines) body.support_helplines = helplines.slice(0, 300);
       } else if (options.campaign?.text) {
         body.recent_campaign = {
-          name: options.campaign.name.slice(0, 120),
+          sent_on: options.campaign.sentOn.slice(0, 40),
           text: options.campaign.text.slice(0, 600),
         };
       }

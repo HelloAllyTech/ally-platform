@@ -78,9 +78,11 @@ def history_lead(bot: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
-# WA-C. COPY: needs approval (TEXTS-WA-C.md, mirrored from ally-be's wa-c-copy.ts).
+# WA-C. COPY: approved 2 Dec 2026 (TEXTS-WA-C.md).
+# Never the campaign's name: only the owner sees it.
 RECENT_CAMPAIGN_LINE = (
-    'They may be replying to a message you sent them for "{name}": {text}'
+    'On {date} the organisation sent them this message: "{text}". They may be '
+    "replying to it. Answer with it in mind; don't mention campaigns."
 )
 
 
@@ -91,8 +93,8 @@ def recent_campaign_line(bot: Mapping[str, Any]) -> str:
     text = " ".join(str(campaign.get("text") or "").split())
     if not text:
         return ""
-    name = " ".join(str(campaign.get("name") or "").split())
-    return RECENT_CAMPAIGN_LINE.format(name=name, text=text)
+    date = " ".join(str(campaign.get("sent_on") or "").split()) or "a recent day"
+    return RECENT_CAMPAIGN_LINE.format(date=date, text=text)
 
 
 def _before_chat(bot: Mapping[str, Any]) -> str:

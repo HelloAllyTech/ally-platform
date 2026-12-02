@@ -97,7 +97,7 @@ export class CampaignDraftService {
       throw new ServiceUnavailableException({
         errorCode: 'drafting_unavailable',
         message:
-          'Drafting isn’t available right now. Build the campaign yourself.',
+          "Drafting isn't available right now. Build the campaign yourself.",
       });
     }
 
