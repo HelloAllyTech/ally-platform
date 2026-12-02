@@ -1572,8 +1572,11 @@ button.ally-switcher__item {
 }
 
 /* ── Parts of a section (stage 2): Build and Knowledge hold two each ── */
+/* WA-C: Share has four, so on a phone they wrap onto a second row instead of widening the page. */
 .ally-home__parts {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   margin-bottom: 16px;
