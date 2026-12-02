@@ -1471,6 +1471,15 @@ button.ally-switcher__button:focus-visible + .ally-switcher__tip {
 button.ally-switcher__button[aria-expanded="true"] + .ally-switcher__tip {
   opacity: 0;
 }
+/* On a phone the switcher sits near the right edge: a centred tip (even hidden) runs past it and
+   gives the whole page a sideways scroll. Right-aligned to the button, it stays on screen. */
+@media (max-width: 959px) {
+  .ally-switcher__tip {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
 .ally-switcher__pop {
   position: absolute;
   z-index: 40;

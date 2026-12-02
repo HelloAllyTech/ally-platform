@@ -457,6 +457,41 @@ export async function mockAssistantHome(
     if (path === `${base}/working-copy` || path === `${drafts}/working-copy`) {
       return json(route, workingCopy);
     }
+    // Test it (the Build section's Check-up part) reads the last likely-questions run first:
+    // none yet, as ally-be answers before the first run (`null`, never the catch-all `[]`).
+    if (path === `${drafts}/run-likely` && method === "GET") return json(route, null);
+    // Build → How it answers (the Edit section's first part): what the owner said at setup, from
+    // a template, and what each answer became. Without a template it draws nothing.
+    if (path === `${base}/answers`) {
+      return json(route, {
+        template: "Clinic or therapy practice",
+        templateGroup: "businesses",
+        answers: [
+          {
+            key: "services",
+            ask: "What do you offer, and what does it cost?",
+            kind: "long_text",
+            answer:
+              "Counselling for adults and teenagers. ₹1,200 a session, sliding scale on request.",
+            became: [{ kind: "fact" }],
+          },
+          {
+            key: "languages",
+            ask: "Which languages do your counsellors speak?",
+            kind: "choices",
+            answer: ["English", "Hindi"],
+            became: [{ kind: "languages", languages: ["en", "hi"] }],
+          },
+          {
+            key: "slots",
+            ask: "When can people book a session?",
+            kind: "long_text",
+            answer: "Weekdays 10 to 6, Saturdays 10 to 1.",
+            became: [{ kind: "entries", list: "slots", listName: "Slots", n: 3 }],
+          },
+        ],
+      });
+    }
     if (path === drafts) {
       return json(route, {
         id: DRAFT_ID,
