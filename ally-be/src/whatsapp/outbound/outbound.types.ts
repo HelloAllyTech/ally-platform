@@ -103,7 +103,9 @@ export type SkipReason =
   | 'confirmed_in_chat'
   | 'entry_changed'
   /** The owner blocked this number. */
-  | 'blocked';
+  | 'blocked'
+  /** WA-C: the owner cancelled the campaign before this send went. */
+  | 'campaign_cancelled';
 
 export type SendResult =
   | {

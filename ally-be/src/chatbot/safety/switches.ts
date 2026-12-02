@@ -30,6 +30,10 @@ export const SWITCHES = {
   packReleases: 'ASSISTANT_PACK_RELEASES_ENABLED',
   /** WA-B: business-initiated WhatsApp sends (reminders, confirmations, follow-ups). Off: they wait queued. */
   outbound: 'ASSISTANT_OUTBOUND_ENABLED',
+  /** WA-C: campaigns start and feed their recipients. Off: they stay where they are; nothing new is queued. */
+  campaigns: 'ASSISTANT_CAMPAIGNS_ENABLED',
+  /** WA-C §4: signing in on the chat page by a WhatsApp message. Off: the button is hidden and verify messages are ignored. */
+  waSignIn: 'ASSISTANT_WA_SIGNIN_ENABLED',
 } as const;
 
 export function switchOn(

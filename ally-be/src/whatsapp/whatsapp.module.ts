@@ -60,6 +60,11 @@ import { OutboundSenderService } from './outbound/send/outbound-sender.service';
 import { OutboundActionsService } from './outbound/uses/outbound-actions.service';
 import { FirstUsesService } from './outbound/uses/first-uses.service';
 import { OutboundController } from './outbound/outbound.controller';
+import { CampaignsController } from './campaigns/campaigns.controller';
+import { CampaignsService } from './campaigns/campaigns.service';
+import { CampaignJobsService } from './campaigns/campaign-jobs.service';
+import { CampaignDraftService } from './campaigns/campaign-draft.service';
+import { LlmAgentModule } from '../llm-agent/llm-agent.module';
 
 /**
  * WhatsApp: the first connector type for chatbots.
@@ -98,6 +103,8 @@ import { OutboundController } from './outbound/outbound.controller';
     AiModule,
     RedisModule,
     PromptModule,
+    // WA-C: "Describe it" drafts a campaign with one model call.
+    LlmAgentModule,
     KnowledgeBaseModule,
     ChatbotModule,
   ],
@@ -111,6 +118,7 @@ import { OutboundController } from './outbound/outbound.controller';
     MessageTemplatesController,
     ContactsController,
     OutboundController,
+    CampaignsController,
   ],
   providers: [
     // WA-A §3: delivery status per outgoing message.
@@ -128,6 +136,9 @@ import { OutboundController } from './outbound/outbound.controller';
     OutboundSenderService,
     OutboundActionsService,
     FirstUsesService,
+    CampaignsService,
+    CampaignJobsService,
+    CampaignDraftService,
     WhatsAppRateLimitService,
     WhatsAppIdentityService,
     WhatsAppPhoneMappingService,
