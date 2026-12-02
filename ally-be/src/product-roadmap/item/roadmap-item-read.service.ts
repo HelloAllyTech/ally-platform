@@ -16,7 +16,10 @@ import {
 import { PlanCeilingService } from 'src/product-planning/service/plan-ceiling.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import {
+  applyStageOverride,
   deriveItemStage,
+  IdeaStage,
+  isManualIdeaStage,
   ItemStage,
   simpleStageOf,
 } from 'src/product-planning/util/plan-stage.util';
@@ -201,6 +204,10 @@ interface ItemCore extends ItemQueryFacts {
   goalName: string | null;
   session: SessionFacts | null;
   stage: ItemStage;
+  /** The stage set by hand from the card, already applied to `stage.ideaStage`; null is Auto. */
+  stageOverride: IdeaStage | null;
+  /** The stage worked out from the facts, before any hand-set stage. */
+  autoIdeaStage: IdeaStage;
   prs: PrFact[];
   releases: ReleaseFact[];
   decisions: BuilderDecision[];
@@ -1210,6 +1217,7 @@ export class RoadmapItemReadService {
     const facts: Record<string, unknown>[] = await this.dataSource.query(
       `SELECT o.id,
               o."reviewState", o."reviewedBy", o."reviewedAt", o."declineReason",
+              o."stageOverride",
               o."notAgentChecked", o."starredByUserId", o."planStageAt" AS "oppPlanStageAt",
               g.id AS "goalId", g.name AS "goalName",
               s.id AS "sessionId", s.kind AS "sessionKind", s.status AS "sessionStatus",
@@ -1463,7 +1471,11 @@ export class RoadmapItemReadService {
         detail && (session?.kind === 'plan' || session?.kind === 'build')
           ? await this.planFactsFor(session.id, detail)
           : null;
-      const stage = deriveItemStage(
+      // A stage set by hand from the card wins for the stage shown and filtered on.
+      const stageOverride = isManualIdeaStage(f.stageOverride)
+        ? f.stageOverride
+        : null;
+      const derived = deriveItemStage(
         itemStageFacts({
           opportunity: opp,
           session,
@@ -1475,6 +1487,7 @@ export class RoadmapItemReadService {
           outcomeVerdict: session?.outcomeVerdict ?? null,
         }),
       );
+      const stage = applyStageOverride(derived, stageOverride);
 
       // A PM Agent idea's author is the agent, not the admin who accepted its card (US-51):
       // authorId 0 matches no one, so the accepter gets no author powers, no default watch and
@@ -1539,6 +1552,8 @@ export class RoadmapItemReadService {
         acceptedById,
         shownStage: stage.shownStage,
         ideaStage: stage.ideaStage,
+        stageOverride,
+        autoIdeaStage: derived.ideaStage,
         reviewState: (opp.reviewState ?? 'accepted') as
           | 'pending'
           | 'accepted'
@@ -1795,6 +1810,8 @@ export class RoadmapItemReadService {
         shownStage: c.shownStage,
         stage: simpleStageOf(c.shownStage, c.leadId),
         ideaStage: c.stage.ideaStage,
+        stageOverride: c.stageOverride ?? null,
+        autoIdeaStage: c.autoIdeaStage ?? c.stage.ideaStage,
         statusParts: c.stage.statusParts,
         author: this.authorRef(c, person),
         source: c.source ?? RoadmapOpportunitySource.STAFF,

@@ -90,7 +90,7 @@ export const builderTarget = (
   const rest = pathname.replace(/\/+$/, "").split("/builder")[1] ?? "";
   const segment = rest.replace(/^\//, "").split("/")[0] ?? "";
   if (!segment || segment === "decisions") {
-    return { to: `${ROUTES.ROADMAP}?view=needs-you`, from: "builder", landed: "needsYou" };
+    return { to: `${ROUTES.ROADMAP}?view=all`, from: "builder", landed: "allIdeas" };
   }
   if (segment === "settings") {
     return canSeeSettings(role)

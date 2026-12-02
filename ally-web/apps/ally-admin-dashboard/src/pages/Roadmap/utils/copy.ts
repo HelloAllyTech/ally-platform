@@ -148,6 +148,8 @@ const num = (value: unknown): number =>
 export const statusLine = (
   item: Pick<RoadmapItemRow, "statusParts" | "lead" | "votes" | "shownStage"> &
     Partial<Pick<RoadmapItemDetail, "people" | "declineReason">>,
+  /** Leave out "X builds it" where the builder is already named beside it (the idea header). */
+  options: { omitLead?: boolean } = {},
 ): string => {
   const s = t().status;
   const parts = item.statusParts;
@@ -166,7 +168,7 @@ export const statusLine = (
     case "accepted": {
       if (parts.needsLead || parts.leadUserId == null) return s.needsLead;
       const lead = nameFor(parts.leadUserId, people, item.lead);
-      return join(lead ? s.leads(lead) : null, s.planningNotStarted);
+      return join(lead && !options.omitLead ? s.leads(lead) : null, s.planningNotStarted);
     }
     case "planning": {
       const mode = parts.buildMode ? s.buildMode[parts.buildMode] : null;
@@ -185,15 +187,16 @@ export const statusLine = (
         );
       }
       const lead = nameFor(parts.leadUserId, people, item.lead);
-      if (parts.step === "ready") return join(s.readyToBuild, lead ? s.leads(lead) : null, mode);
+      if (parts.step === "ready")
+        return join(s.readyToBuild, lead && !options.omitLead ? s.leads(lead) : null, mode);
       if (parts.step === "design" || parts.designAwaitingApproval) {
         return join(
           parts.designAwaitingApproval ? s.designWaiting : s.designDrafting,
-          lead ? s.leads(lead) : null,
+          lead && !options.omitLead ? s.leads(lead) : null,
         );
       }
       return join(
-        lead ? s.leads(lead) : null,
+        lead && !options.omitLead ? s.leads(lead) : null,
         mode,
         parts.prdPercent != null ? s.prd(Math.round(num(parts.prdPercent))) : null,
         num(parts.openQuestions) > 0 ? s.questions(num(parts.openQuestions)) : null,

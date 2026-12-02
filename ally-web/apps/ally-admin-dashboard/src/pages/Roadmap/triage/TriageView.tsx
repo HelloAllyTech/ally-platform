@@ -4,7 +4,7 @@ import { Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { Button, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, SkeletonText, Tag } from "@ally-ui-mono/ui-shared";
 import { rowsOfItemsResponse } from "@api";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapItemsResponse } from "@types";
@@ -17,6 +17,7 @@ import { triageExit, undoLastReview, useReviewActions } from "./useReviewActions
 import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
 import { IdeaView } from "../components/IdeaView";
+import { StageMenu } from "../components/StageMenu";
 import { RoadmapBreakpoint, hasReadingPane } from "../hooks/useRoadmapBreakpoint";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import { isTypingTarget } from "../utils/keyboard";
@@ -410,6 +411,19 @@ const TriageRow: React.FC<{
                   {stageLabel}
                 </span>
               )}
+              {/* PM Agent suggestions land here unreviewed: say who filed it, as the Queue row does. */}
+              {(row.source === "pm_agent" || row.source === "debrief") && (
+                <Tag
+                  type="cyan"
+                  size="sm"
+                  className="!m-0 shrink-0"
+                  title={en.roadmapV2.origin.sourceLabel}
+                >
+                  {row.source === "pm_agent"
+                    ? en.roadmapV2.origin.pmAgent
+                    : en.roadmapV2.origin.debrief}
+                </Tag>
+              )}
             </span>
             <span
               className="mt-1 line-clamp-2 break-words text-base leading-snug text-typography-primary"
@@ -436,6 +450,14 @@ const TriageRow: React.FC<{
           {age}
           {amber && <span className="sr-only"> · {copy.waitingLong(days)}</span>}
         </span>
+        {/* Triage is the Owner's view of To build, so every row here can have its stage set. */}
+        <div
+          className="shrink-0"
+          onKeyDown={event => event.stopPropagation()}
+          onPointerDownCapture={event => event.stopPropagation()}
+        >
+          <StageMenu row={row} />
+        </div>
       </div>
     </motion.li>
   );

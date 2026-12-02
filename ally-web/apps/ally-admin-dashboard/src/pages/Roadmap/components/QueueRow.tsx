@@ -8,6 +8,7 @@ import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { STAGE_TAG } from "./OpportunityHeader";
+import { StageMenu } from "./StageMenu";
 import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
@@ -24,6 +25,8 @@ export interface QueueRowActions {
   onLongPress?: (code: string) => void;
   /** Hovered or focused for 150 ms: prefetch the reading pane (§4.12). */
   onPrefetch?: (code: string) => void;
+  /** The viewer may set a card's stage by hand (Idea role and up): the card shows a stage menu. */
+  canEditStage?: boolean;
 }
 
 interface QueueRowProps extends QueueRowActions {
@@ -61,6 +64,7 @@ export const QueueRow: React.FC<QueueRowProps> = ({
   onMarkRead,
   onLongPress,
   onPrefetch,
+  canEditStage = false,
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
@@ -257,9 +261,12 @@ export const QueueRow: React.FC<QueueRowProps> = ({
             <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
               {displayCode(row.code)}
             </span>
-            <Tag type={STAGE_TAG[ideaStageOf(row)] ?? "gray"} size="sm" className="!m-0 shrink-0">
-              {stageWord(ideaStageOf(row))}
-            </Tag>
+            {/* With the stage menu on the right, the menu says the stage; the tag would repeat it. */}
+            {!canEditStage && (
+              <Tag type={STAGE_TAG[ideaStageOf(row)] ?? "gray"} size="sm" className="!m-0 shrink-0">
+                {stageWord(ideaStageOf(row))}
+              </Tag>
+            )}
             {(row.source === "pm_agent" || row.source === "debrief") && (
               <Tag
                 type="cyan"
@@ -303,6 +310,15 @@ export const QueueRow: React.FC<QueueRowProps> = ({
             </span>
           )}
         </button>
+        {/* A sibling of the open button, never inside it: a menu inside a button can't be used. */}
+        {canEditStage && (
+          <div
+            className="relative flex shrink-0 items-start pr-3 pt-2.5"
+            onPointerDownCapture={event => event.stopPropagation()}
+          >
+            <StageMenu row={row} />
+          </div>
+        )}
       </motion.div>
     </motion.li>
   );

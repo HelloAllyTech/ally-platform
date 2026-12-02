@@ -1,7 +1,10 @@
 import {
+  applyStageOverride,
   deriveItemStage,
+  isManualIdeaStage,
   ItemStageFacts,
   ITEM_TRACKER,
+  MANUAL_IDEA_STAGES,
   PlanStageFacts,
 } from '../plan-stage.util';
 
@@ -614,5 +617,41 @@ describe('ideaStage (US-01): one stage word per idea', () => {
     expect(derive({ opportunity: opp({ stage: 'archived' }) }).ideaStage).toBe(
       'not_pursuing',
     );
+  });
+});
+
+describe('applyStageOverride (a stage set by hand from the card)', () => {
+  const base = deriveItemStage({
+    opportunity: opp({ reviewState: 'accepted' }),
+    plan: null,
+    planning: null,
+    prs: [],
+    releases: [],
+  } as unknown as ItemStageFacts);
+
+  it('wins for ideaStage only; shownStage and the status line stay the facts', () => {
+    const moved = applyStageOverride(base, 'released');
+    expect(moved.ideaStage).toBe('released');
+    expect(moved.shownStage).toBe(base.shownStage);
+    expect(moved.statusParts).toBe(base.statusParts);
+  });
+
+  it('leaves the worked-out stage for Auto (null), rough_idea or junk', () => {
+    expect(applyStageOverride(base, null)).toBe(base);
+    expect(applyStageOverride(base, 'rough_idea')).toBe(base);
+    expect(applyStageOverride(base, 'shipped')).toBe(base);
+  });
+
+  it('every settable stage is one of the seven, minus Rough idea', () => {
+    expect(MANUAL_IDEA_STAGES).toEqual([
+      'drafted',
+      'planning',
+      'planned',
+      'building',
+      'released',
+      'not_pursuing',
+    ]);
+    expect(isManualIdeaStage('planned')).toBe(true);
+    expect(isManualIdeaStage('rough_idea')).toBe(false);
   });
 });

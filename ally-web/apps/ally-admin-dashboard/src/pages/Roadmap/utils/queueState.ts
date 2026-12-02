@@ -15,7 +15,7 @@ import { displayCode, storedCode } from "./ideaCode";
  * be removed) and the saved views a person makes. Every idea on the board is in All, and in exactly
  * one of the other four, read from its one stage (US-01):
  *
- * - Before building (id `todo`, kept for saved links): Drafted, Planning and Planned. The seven
+ * - To build (id `todo`, kept for saved links): Drafted, Planning and Planned. The seven
  *   stages fold into three tabs on purpose (2026-11-28 redesign): the three steps before any work
  *   starts are one queue the Owner works from the top, and the stepper and tag on each row say
  *   which of the three it is.
@@ -23,12 +23,11 @@ import { displayCode, storedCode } from "./ideaCode";
  *
  * Rough idea never reaches the board: drafts are private to their author (My drafts).
  *
- * Needs you (US-40) comes first and is where the Roadmap opens: your next actions, oldest wait
- * first, each with why. It is the one view not read from the stage.
+ * The Roadmap opens on All. There is no Needs you tab (removed 2026-12-02): what waits on you is
+ * the Needs you filter, and an old `view=needs-you` link opens All with that filter on.
  */
-export type DefaultViewId = "needs-you" | "all" | "todo" | "building" | "released" | "declined";
+export type DefaultViewId = "all" | "todo" | "building" | "released" | "declined";
 export const DEFAULT_VIEW_IDS: DefaultViewId[] = [
-  "needs-you",
   "all",
   "todo",
   "building",
@@ -111,7 +110,7 @@ export const PAGE_KEYS = { open: "open", savedView: "sv" } as const;
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-/** The stages the Before building tab holds (US-01). */
+/** The stages the To build tab holds (US-01). */
 export const BEFORE_BUILDING = ["drafted", "planning", "planned"] as const;
 
 /** What each default view is: the filters it implies, and the sort it opens on. */
@@ -119,10 +118,8 @@ export const DEFAULT_VIEWS: Record<
   DefaultViewId,
   { filters: QueueFilters; sort: RoadmapQueueSort }
 > = {
-  // US-40: the landing view. Oldest wait first, so the longest-waiting hand-off is on top.
-  "needs-you": { filters: { needsYou: true }, sort: "waiting" },
   all: { filters: {}, sort: "rank" },
-  // Before building: ranked, so the Owner picks from the top.
+  // To build: ranked, so the Owner picks from the top.
   todo: { filters: { stage: [...BEFORE_BUILDING] }, sort: "rank" },
   building: { filters: { stage: ["building"] }, sort: "activity" },
   released: { filters: { stage: ["released"] }, sort: "stageNewest" },
@@ -134,8 +131,7 @@ export const SAVED_VIEW_DEFAULT_SORT: RoadmapQueueSort = "rank";
 
 /**
  * Apply a person's saved tab order to the tabs there are (the default views and their saved views).
- * Ids that no longer exist are dropped; tabs the saved list doesn't mention follow, in order, except
- * Needs you, which leads for someone whose saved order predates it (US-40) until they move it.
+ * Ids that no longer exist are dropped; tabs the saved list doesn't mention follow, in order.
  */
 export const orderViews = <T extends string>(
   allowed: T[],
@@ -145,8 +141,7 @@ export const orderViews = <T extends string>(
     (id, i, all): id is T => allowed.includes(id as T) && all.indexOf(id) === i,
   );
   const rest = allowed.filter(view => !picked.includes(view));
-  const lead = rest.filter(view => view === "needs-you");
-  return [...lead, ...picked, ...rest.filter(view => view !== "needs-you")];
+  return [...picked, ...rest];
 };
 
 /** The sort a default view opens on. Legacy view ids fall back to Rank. */
@@ -170,8 +165,9 @@ export const readView = (
     return { view: raw as DefaultViewId, filters: {} };
   if (raw === "to-triage") return { view: "todo", filters: {} };
   if (raw === "leading") return { view: "all", filters: { ledByMe: true } };
-  // The old For you link (`/roadmap?view=for-you`) opens Needs you (US-40).
-  if (raw === "for-you") return { view: "needs-you", filters: {} };
+  // The retired Needs you tab (and For you before it): an old link or saved view keeps meaning
+  // "waits on me", as the Needs you filter on All.
+  if (raw === "needs-you" || raw === "for-you") return { view: "all", filters: { needsYou: true } };
   return null;
 };
 
@@ -249,12 +245,11 @@ export const paramsToFilters = (
 /**
  * Read the Queue's state from the URL. A view name from before the default views reads as the
  * view and filters it falls under now, so an old link or saved view still opens on the same ideas.
- * With no view in the URL the Roadmap opens on Needs you (US-40), whatever view was last open:
- * your next actions are the home, not a remembered tab.
+ * With no view in the URL the Roadmap opens on All, whatever view was last open.
  */
 export const decodeQueueState = (search: URLSearchParams): QueueState => {
   const fromUrl = readView(search.get("view"));
-  const chosen = fromUrl ?? { view: "needs-you" as DefaultViewId, filters: {} };
+  const chosen = fromUrl ?? { view: "all" as DefaultViewId, filters: {} };
   const view = chosen.view;
 
   const rawSort = search.get("sort") as RoadmapQueueSort | null;
@@ -364,7 +359,7 @@ export const stateFromSavedView = (
   payload: Record<string, string>,
   savedViewId: string,
 ): QueueState => {
-  // A payload that names no view is an All view (Needs you is only where the page opens).
+  // A payload that names no view is an All view.
   const decoded = decodeQueueState(new URLSearchParams({ view: "all", ...payload }));
   // A saved view is its own list: it starts from All, whatever view it was saved from. The
   // default view it was saved on (To do, say) is part of its filters, so nothing is lost.

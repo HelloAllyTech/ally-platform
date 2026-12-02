@@ -38,7 +38,9 @@ export const PersonChip: React.FC<{ person: RoadmapPersonRef; prefix?: string }>
 export const PeopleChips: React.FC<{
   item: Pick<RoadmapItemRow, "author" | "lead"> &
     Partial<Pick<RoadmapItemRow, "stage" | "ideaStage" | "shownStage" | "statusParts">>;
-}> = ({ item }) => {
+  /** The builder is already named beside it (the header's Builder control): say who submitted only. */
+  hideLead?: boolean;
+}> = ({ item, hideLead = false }) => {
   const p = en.roadmapV2Tools.people;
   const parts: React.ReactNode[] = [];
   if (item.author?.name) {
@@ -49,7 +51,8 @@ export const PeopleChips: React.FC<{
       </span>,
     );
   }
-  if (item.lead?.name) {
+  // With hideLead, the Builder control beside it names the builder (or "No builder yet").
+  if (!hideLead && item.lead?.name) {
     parts.push(
       <span key="lead" className="inline-flex items-center gap-1">
         <span className="text-xs text-typography-600">{p.builder}</span>
@@ -57,6 +60,7 @@ export const PeopleChips: React.FC<{
       </span>,
     );
   } else if (
+    !hideLead &&
     (item.ideaStage || item.shownStage) &&
     !["rough_idea", "released", "not_pursuing"].includes(ideaStageOf(item))
   ) {

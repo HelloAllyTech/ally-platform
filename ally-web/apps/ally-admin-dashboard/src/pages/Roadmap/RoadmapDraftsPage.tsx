@@ -15,6 +15,7 @@ import {
   useReducedMotionPreference,
 } from "../../motion";
 import { NewIdeaButton } from "./components/NewIdeaButton";
+import { DRAFTS_TAB_ID, QueueTabRow } from "./components/QueueLeadTabs";
 import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
 import { RoadmapTopNav } from "./components/RoadmapTopNav";
 import { agoText, dueSoon } from "./drafts/draftUtils";
@@ -51,8 +52,19 @@ export const RoadmapDraftsPage: React.FC = () => {
       <div className="flex h-full min-h-0 flex-col bg-white">
         {isPhone && <RoadmapTopNav phone />}
 
+        {/* Drafts is the first tab of the Queue's tab row; the other tabs go back to the Queue. */}
+        <QueueTabRow active={DRAFTS_TAB_ID} scroll={touch} />
+
+        {/* Drafts are private until submitted: say so above the list, every time. */}
+        <p
+          role="note"
+          className="m-0 border-b border-primary-200 bg-primary-50 px-4 py-2 text-sm text-typography-900"
+        >
+          {copy.drafts.intro}
+        </p>
+
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-light px-4 py-2">
-          <p className="m-0 text-sm text-typography-secondary">{copy.drafts.intro}</p>
+          <p className="m-0 text-sm text-typography-secondary">{copy.drafts.archiveNote}</p>
           <CarbonToggle
             id="roadmap-drafts-archived"
             size="sm"

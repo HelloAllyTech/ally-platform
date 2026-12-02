@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -14,6 +15,10 @@ import { PlanEventService } from 'src/product-planning/service/plan-event.servic
 import { RoadmapIdeaNoticeService } from 'src/product-planning/service/roadmap-idea-notice.service';
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
+import {
+  IdeaStage,
+  isManualIdeaStage,
+} from 'src/product-planning/util/plan-stage.util';
 import { roleAtLeast } from 'src/product-planning/util/roadmap-role.util';
 import { UpdateOpportunityDto } from '../dto/roadmap-opportunity.dto';
 import { ROADMAP_LIMITS } from '../constants/product-roadmap.constants';
@@ -248,6 +253,45 @@ export class RoadmapItemEditService {
     await this.inbox.markSeen(userId, ref.id);
     const after = await this.reader.detail(userId, code);
     return { starred: after.starred, starredBy: after.starredBy ?? null };
+  }
+
+  /**
+   * The stage menu on an idea's card: show the idea in `stage` whatever its facts say, or go back to
+   * Auto with null. Anyone who can work on the Roadmap (Idea role and up) may set it; a Viewer may
+   * not. It changes only the stage shown and filtered on (`applyStageOverride`): what each person
+   * can do next still follows the facts, so this never releases, declines or starts anything.
+   */
+  async setStage(
+    userId: number,
+    code: string,
+    stage: IdeaStage | null,
+  ): Promise<ItemDetail> {
+    if (!roleAtLeast(await this.roles.roleOf(userId), 'idea')) {
+      throw new ForbiddenException(
+        "You can view the Roadmap but can't change an idea's stage.",
+      );
+    }
+    if (stage !== null && !isManualIdeaStage(stage)) {
+      throw new BadRequestException(`"${String(stage)}" is not a stage.`);
+    }
+    const ref = await this.lookup.get(code);
+    await this.dataSource.query(
+      `UPDATE "roadmap_opportunities"
+          SET "stageOverride" = $2,
+              "stageOverrideBy" = $3,
+              "stageOverrideAt" = CASE WHEN $2::varchar IS NULL THEN NULL ELSE now() END,
+              "updatedBy" = $4,
+              "updatedAt" = now()
+        WHERE id = $1`,
+      [ref.id, stage, stage === null ? null : userId, userId],
+    );
+    this.notifications.emit({
+      kind: 'ITEM_CHANGED',
+      actorId: userId,
+      code: ref.code,
+      fields: ['stage'],
+    });
+    return this.reader.detail(userId, code);
   }
 
   /** The idea page or reading pane was opened (§4.3: opening marks it read). */

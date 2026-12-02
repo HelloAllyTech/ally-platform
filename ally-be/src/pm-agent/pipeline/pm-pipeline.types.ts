@@ -169,7 +169,11 @@ export type PmPersistResult =
  */
 export interface PmPipelineStore {
   getSettings(): Promise<PmAgentSettings>;
-  countOpen(): Promise<number>;
+  /**
+   * What the queue cap limits: open cards, recommendations on their way to the Roadmap, and the
+   * agent's ideas still awaiting an Owner's review there (PmAgentCardRepository.countQueueOccupancy).
+   */
+  countQueueOccupancy(): Promise<number>;
   findRunning(): Promise<PmAgentRun | null>;
   /** Insert a `running` row; null when another run holds the one-running index. */
   startRun(input: {

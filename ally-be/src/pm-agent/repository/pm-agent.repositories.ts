@@ -336,6 +336,23 @@ export class PmAgentOutcomeRepository extends Repository<PmAgentOutcome> {
   }
 
   /**
+   * Write the decision row only when the card has none yet (ON CONFLICT DO NOTHING on the
+   * UNIQUE (cardId, kind, day)). True when this call wrote it: the caller bumps the lane stats
+   * only then, so a decision is counted once however often it is seen.
+   */
+  async recordDecisionIfAbsent(
+    row: Partial<PmAgentOutcome> & { cardId: string },
+  ): Promise<boolean> {
+    const result = await this.createQueryBuilder()
+      .insert()
+      .into(PmAgentOutcome)
+      .values(row)
+      .orIgnore()
+      .execute();
+    return Array.isArray(result.raw) && result.raw.length > 0;
+  }
+
+  /**
    * Outcome flags only move forward (false → true); never cleared by a later tick, except
    * `roadmapArchived` when an Owner reopens or undoes the decline that set it (US-15).
    */

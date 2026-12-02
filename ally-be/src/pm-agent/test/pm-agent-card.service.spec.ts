@@ -351,7 +351,7 @@ describe('PmAgentCardService — the card state machine', () => {
   });
 
   describe('slots', () => {
-    it('every decision frees a slot: free = cap − open', async () => {
+    it('free = cap − occupancy: a card on its way to the Roadmap still holds its slot', async () => {
       const open = [1, 2, 3, 4, 5].map(() => cards.add(makeCard()));
       expect(await service.freeSlots()).toBe(0);
 
@@ -359,11 +359,21 @@ describe('PmAgentCardService — the card state machine', () => {
       await service.reject(ADMIN, open[1].id, {});
       await service.feedback(ADMIN, open[2].id, { text: 'x' });
 
-      expect(await service.freeSlots()).toBe(3);
+      // The accepted card waits out its undo window, then is filed: still a slot.
+      expect(await service.freeSlots()).toBe(2);
 
-      // Undo puts the card back in the queue and takes the slot again.
+      // Undo puts the card back in the feed: the same slot, now open.
       await service.undo(ADMIN, open[0].id);
       expect(await service.freeSlots()).toBe(2);
+    });
+
+    it("the agent's ideas awaiting review on the Roadmap hold slots too", async () => {
+      cards.add(makeCard({ kind: PmCardKind.QUESTION }));
+      cards.add(makeCard({ status: PmCardStatus.QUEUED }));
+      cards.add(makeCard({ status: PmCardStatus.FILED }));
+      cards.pendingIdeas = 2;
+      // cap 5 − (1 open question + 1 queued + 2 ideas pending review); filed holds none.
+      expect(await service.freeSlots()).toBe(1);
     });
   });
 

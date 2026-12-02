@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -18,7 +19,24 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { RoadmapWatchLevel } from 'src/product-planning/enum/product-planning.enum';
+import {
+  IdeaStage,
+  MANUAL_IDEA_STAGES,
+} from 'src/product-planning/util/plan-stage.util';
 import { RoadmapOpportunityEffort } from '../enum/roadmap-opportunity.enum';
+
+/** The stage menu on an idea's card: set the stage by hand, or null to go back to Auto. */
+export class SetRoadmapItemStageDto {
+  @ApiProperty({
+    nullable: true,
+    enum: MANUAL_IDEA_STAGES,
+    description:
+      'The stage to show this idea in, whatever its facts say; null goes back to Auto (the worked-out stage).',
+  })
+  @ValidateIf((dto: SetRoadmapItemStageDto) => dto.stage !== null)
+  @IsIn(MANUAL_IDEA_STAGES)
+  stage!: IdeaStage | null;
+}
 
 export class SetRoadmapCeilingDto {
   @ApiProperty({

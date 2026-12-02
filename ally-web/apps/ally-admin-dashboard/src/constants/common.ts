@@ -545,6 +545,8 @@ export const ApiEndpoints = {
       `/v1/product-roadmap/plans/${encodeURIComponent(sessionId)}/checks/run`,
     BUILD_MODE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/build-mode`,
     MARK_RELEASED: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/mark-released`,
+    /** The card's stage menu: set the stage by hand, or null for Auto. */
+    SET_STAGE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/stage`,
     LINKED_PRS: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/linked-prs`,
     UNLINK_PR: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/linked-prs/unlink`,
     OUTCOME: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/outcome`,

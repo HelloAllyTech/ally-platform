@@ -118,6 +118,16 @@ export interface ItemRow {
    * Released or Not pursuing. Rows, filters, tabs and the stepper read this.
    */
   ideaStage: IdeaStage;
+  /**
+   * The stage a person set by hand from the card, already applied to `ideaStage`; null is Auto
+   * (the stage worked out from the facts). The card's stage menu reads it to show which is which.
+   */
+  stageOverride: IdeaStage | null;
+  /**
+   * The stage worked out from the facts, before any hand-set stage. The card's menu compares a pick
+   * with it: picking the tab this stage already falls in clears the hand-set stage.
+   */
+  autoIdeaStage: IdeaStage;
   statusParts: ItemStatusParts;
   author: PersonRef;
   /** Where the idea came from (US-51): staff | consumer | pm_agent | debrief | migrated_builder_session. */

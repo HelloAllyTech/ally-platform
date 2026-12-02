@@ -18,6 +18,11 @@ interface RoadmapDropdownProps {
   size?: "sm" | "md" | "lg";
   disabled?: boolean;
   className?: string;
+  /**
+   * Position the open menu as fixed (flipping up near the bottom of the screen), so a parent with
+   * `overflow: hidden` — a Queue card — doesn't clip it.
+   */
+  autoAlign?: boolean;
 }
 
 /**
@@ -39,6 +44,7 @@ export const RoadmapDropdown: React.FC<RoadmapDropdownProps> = ({
   size,
   disabled,
   className,
+  autoAlign,
 }) => {
   const selected = options.find(option => option.value === value) ?? null;
   return (
@@ -54,6 +60,7 @@ export const RoadmapDropdown: React.FC<RoadmapDropdownProps> = ({
       size={size}
       disabled={disabled}
       className={className}
+      autoAlign={autoAlign}
       onChange={({ selectedItem }: { selectedItem: RoadmapDropdownOption | null }) => {
         if (selectedItem) onChange(selectedItem.value);
       }}

@@ -4501,8 +4501,12 @@ export const en = {
   },
 
   pmAgent: {
-    /** The PM Agent lives inside the Roadmap now, as this tab (US-41). */
-    tabLabel: "Suggested drafts",
+    /**
+     * The PM Agent's page inside the Roadmap (US-41), opened from the ⋯ More menu: its questions,
+     * stuck filings, tracking and settings. Its suggestions go straight into To build (2026-12-02),
+     * so it is no longer a tab and no longer called "Suggested drafts".
+     */
+    tabLabel: "PM Agent",
   },
   builder: {
     tabLabel: "Builder",
@@ -9544,7 +9548,6 @@ export const en = {
     },
     help: {
       shortcuts: "Keyboard shortcuts",
-      whatMoved: "What moved",
       digest: "Email me about my ideas each week",
       digestHelp:
         '"Your ideas this week", on Monday mornings. Only weeks where something happened to your ideas send.',
@@ -9804,17 +9807,6 @@ export const en = {
       } as Record<string, string>,
       banner: (from: string, landed: string) => `${from} is now Roadmap → ${landed}`,
       dismiss: "Dismiss",
-      whatMovedTitle: "What moved",
-      whatMovedLines: [
-        "Roadmap is the one place for ideas, plans and builds.",
-        "Your drafts are in the Drafts tab.",
-        "What needs you is the Needs you filter.",
-        "The Builder agent's pages are in the Builder agent tab.",
-        "The PM Agent's suggestions are in Suggested drafts.",
-        "User Interviews has its own entry.",
-      ],
-      whatMovedLater: "You can open this again from ? → What moved.",
-      gotIt: "Got it",
       shortcutsIntro: "Tip: press ? to see the keyboard shortcuts. J and K move between ideas.",
       shortcutsShow: "Show shortcuts",
     },
@@ -9850,17 +9842,14 @@ export const en = {
     views: {
       // The five default views; they can't be removed.
       // The view ids stay (saved links use them); the words are the stage words (US-01).
-      // Needs you (US-40) is where the Roadmap opens: your next actions.
-      "needs-you": "Needs you",
+      // All is where the Roadmap opens.
       all: "All",
-      todo: "Before building",
+      todo: "To build",
       building: "Building",
       released: "Released",
       declined: "Not pursuing",
     } as Record<string, string>,
     viewsHelp: {
-      "needs-you":
-        "What waits on you next, oldest first: ideas to review, plan, build or mark, and agent work to decide.",
       all: "Every idea, in every stage.",
       todo: "Drafted, Planning and Planned: ideas waiting for review, being planned, or planned with no work started yet.",
       building:
@@ -9870,12 +9859,19 @@ export const en = {
     } as Record<string, string>,
     viewsLabel: "Views",
     moreViews: "More",
+    /** The stage menu on each Queue card (Idea role and up). */
+    stageMenu: {
+      label: (title: string) => `Stage of ${title}`,
+      // The choices are the Queue's stage tabs (views.todo / building / released / declined).
+      saved: (tab: string) => `Moved to ${tab}.`,
+      failed: "Couldn't change the stage. Try again.",
+    },
     sections: {
       needsYou: "Needs you",
       yourIdeas: "Your ideas",
       watching: "Watching",
       recentlyShipped: "Recently released",
-      backlog: "Before building",
+      backlog: "To build",
     } as Record<string, string>,
     sectionCount: (label: string, count: number) => `${label} · ${count}`,
     /**
@@ -10393,7 +10389,12 @@ export const en = {
     },
     drafts: {
       title: "My drafts",
-      intro: "Only you can see these. Untouched drafts archive after 30 days.",
+      /** The first tab of the Queue's tab row (it opens this page). */
+      tab: "Drafts",
+      tabHelp: "Your drafts. Only you can see them until you submit one.",
+      intro:
+        "Only you can see these drafts right now. When you submit one, everyone on the Roadmap can see it.",
+      archiveNote: "Untouched drafts archive after 30 days.",
       empty: "No drafts. A new idea starts here.",
       loadError: "Couldn't load your drafts.",
       checks: (met: number, total: number) => `${met} of ${total}`,
@@ -10884,6 +10885,9 @@ export const en = {
         sizeNone: "Not sized",
         sizes: { s: "S", m: "M", l: "L", xl: "XL", xxl: "XXL" } as Record<string, string>,
         released: "Released",
+        /** Target month, Size and Remove builder sit behind this, out of the header's way. */
+        details: "Details",
+        detailsWith: (summary: string) => `Details · ${summary}`,
         problem: "Problem",
         problemPlaceholder: "What goes wrong today, and for whom?",
         saved: "Saved",

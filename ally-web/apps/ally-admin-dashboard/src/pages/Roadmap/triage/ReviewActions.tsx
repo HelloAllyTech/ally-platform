@@ -102,8 +102,9 @@ export const DeclineButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: bool
   if (!item.can?.decline) return null;
   return (
     <>
+      {/* Quiet beside the next step: one obvious action per header [FP-1022]. */}
       <Button
-        kind="secondary"
+        kind="ghost"
         size={fullWidth ? "lg" : "md"}
         className={fullWidth ? "flex-1 max-w-none" : ""}
         onClick={() => setOpen(true)}

@@ -27,7 +27,7 @@ interface RoadmapBottomBarProps {
  * while the keyboard is open (the caller passes `hidden`) and keeps clear of the home indicator.
  *
  * Drafts is Roadmap's own tab; the raised 56 px button is New idea, the same mic-bulb capture as everywhere else.
- * ⋯ opens Agent and Settings for the roles that have them, plus the weekly email and What moved.
+ * ⋯ opens Agent and Settings for the roles that have them, plus the weekly email.
  */
 export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
   hidden,

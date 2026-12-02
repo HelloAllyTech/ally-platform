@@ -39,8 +39,24 @@ export const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 /** Builder's userId for platform actions nobody clicked (auto-merge uses the same). */
 export const PM_PLATFORM_USER_ID = 0;
 
-/** The open review queue: what counts towards the cap. */
+/**
+ * Cards waiting for a person in the agent's own feed. Since recommendations are filed to the
+ * Roadmap on creation (2026-12-02), in practice these are open questions. Not the cap: see
+ * PM_OCCUPANCY_CARD_STATUSES.
+ */
 export const PM_QUEUE_STATUSES: PmCardStatus[] = [PmCardStatus.OPEN];
+
+/**
+ * Card statuses that hold a slot under the queue cap: open (questions), and recommendations
+ * on their way to the Roadmap. Together with the agent's ideas still awaiting an Owner's review
+ * on the Roadmap (`PmAgentCardRepository.countQueueOccupancy`), this is what the cap limits, so
+ * auto-filing keeps the board from filling with unreviewed agent ideas.
+ */
+export const PM_OCCUPANCY_CARD_STATUSES: PmCardStatus[] = [
+  PmCardStatus.OPEN,
+  PmCardStatus.ACCEPTED_PENDING,
+  PmCardStatus.QUEUED,
+];
 
 /** Accepted work still moving: waiting out the undo window, being filed, or on the roadmap. */
 export const PM_IN_PROGRESS_STATUSES: PmCardStatus[] = [

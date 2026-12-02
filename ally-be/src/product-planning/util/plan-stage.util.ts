@@ -179,6 +179,21 @@ export const IDEA_STAGES: IdeaStage[] = [
   'not_pursuing',
 ];
 
+/**
+ * The stages a person can set by hand from an idea's card. Rough idea is not one: it means the idea
+ * is still a private draft, off the board.
+ */
+export const MANUAL_IDEA_STAGES: IdeaStage[] = IDEA_STAGES.filter(
+  (stage) => stage !== 'rough_idea',
+);
+
+export function isManualIdeaStage(value: unknown): value is IdeaStage {
+  return (
+    typeof value === 'string' &&
+    (MANUAL_IDEA_STAGES as string[]).includes(value)
+  );
+}
+
 /** The words for each stage (the admin's copy map says the same; this one is for agents' tools). */
 export const IDEA_STAGE_LABELS: Record<IdeaStage, string> = {
   rough_idea: 'Rough idea',
@@ -429,6 +444,21 @@ export function deriveItemStage(facts: ItemStageFacts): ItemStage {
     ...stage,
     ideaStage: ideaStageOf(stage.shownStage, stage.statusParts),
   };
+}
+
+/**
+ * Pure. A stage someone set by hand (`roadmap_opportunities.stageOverride`) wins over the worked-out
+ * one for the stage shown and filtered on. Only `ideaStage` changes: `shownStage` and the status
+ * line stay the facts, so what each person can do next (`can.*`) is unchanged. Anything that is
+ * not a settable stage (NULL, a typo) leaves the worked-out stage.
+ */
+export function applyStageOverride(
+  stage: ItemStage,
+  override: unknown,
+): ItemStage {
+  return isManualIdeaStage(override)
+    ? { ...stage, ideaStage: override }
+    : stage;
 }
 
 function deriveShownStage(facts: ItemStageFacts): Omit<ItemStage, 'ideaStage'> {

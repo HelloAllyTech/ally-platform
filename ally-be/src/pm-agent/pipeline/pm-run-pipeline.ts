@@ -82,8 +82,12 @@ export interface PmPipelineDeps {
   context: PmContextSource;
   events: { cardUpdated(cardId: string): void; stateUpdated(): void };
   log?: (level: 'info' | 'warn' | 'error', message: string) => void;
-  /** Told how many cards a run added, for the Owners' notice (US-54). Never awaited for its result. */
-  onCardsCreated?: (count: number) => Promise<void> | void;
+  /**
+   * Told how many QUESTION cards a run added, for the Owners' notice (US-54). Recommendations
+   * are filed to the Roadmap, whose own SUBMITTED notice tells the Owners about each one, so they
+   * are not counted here. Never awaited for its result.
+   */
+  onQuestionsAsked?: (count: number) => Promise<void> | void;
   rng?: () => number;
   now?: () => Date;
 }
@@ -154,7 +158,7 @@ export class PmRunPipeline {
     if (await store.findRunning()) {
       return { runId: null, started: false, reason: 'already_running' };
     }
-    const open = await store.countOpen();
+    const open = await store.countQueueOccupancy();
     if (settings.queueCap - open <= 0) {
       return skip('queue_full', PmStopReason.QUEUE_FULL);
     }
@@ -234,7 +238,7 @@ export class PmRunPipeline {
       const candidates: PmCandidate[] = [];
       const freeAtStart = Math.max(
         0,
-        settings.queueCap - (await store.countOpen()),
+        settings.queueCap - (await store.countQueueOccupancy()),
       );
 
       // ── revisions first: the explicit user signal ─────────────────────────
@@ -418,7 +422,7 @@ export class PmRunPipeline {
       await store.updateRunSpend(run.id, ledger.spent).catch(() => undefined);
 
       // ── gate, critic, rank, persist ───────────────────────────────────────
-      const created = await this.gateAndPersist({
+      const { created, questions } = await this.gateAndPersist({
         run,
         settings,
         candidates,
@@ -468,7 +472,7 @@ export class PmRunPipeline {
           .catch(() => undefined);
       }
 
-      const slotsLeft = settings.queueCap - (await store.countOpen());
+      const slotsLeft = settings.queueCap - (await store.countQueueOccupancy());
       const stopReason =
         slotsLeft <= 0
           ? PmStopReason.QUEUE_FULL
@@ -479,8 +483,8 @@ export class PmRunPipeline {
               : created === 0
                 ? PmStopReason.NO_CANDIDATES
                 : null;
-      if (created > 0) {
-        void Promise.resolve(this.deps.onCardsCreated?.(created)).catch(
+      if (questions > 0) {
+        void Promise.resolve(this.deps.onQuestionsAsked?.(questions)).catch(
           () => undefined,
         );
       }
@@ -632,7 +636,7 @@ export class PmRunPipeline {
     log: Record<string, any>;
     stats: PmLearnedStats;
     onBudget: () => void;
-  }): Promise<number> {
+  }): Promise<{ created: number; questions: number }> {
     const { store } = this.deps;
     const { run, runEvidence } = input;
     const now = this.now();
@@ -783,7 +787,7 @@ export class PmRunPipeline {
     // Ranker over the approved set, for the slots free NOW (decisions may have freed more).
     const slots = Math.max(
       0,
-      input.settings.queueCap - (await store.countOpen()),
+      input.settings.queueCap - (await store.countQueueOccupancy()),
     );
     const maxQuestions =
       input.facts >= PM_QUESTIONS.SOLID_MEMORY_FACTS
@@ -800,6 +804,7 @@ export class PmRunPipeline {
 
     // Persister: the only writer of cards.
     let created = 0;
+    let questions = 0;
     for (const candidate of ranked) {
       const result = await store.persistCard({
         runId: run.id,
@@ -814,6 +819,7 @@ export class PmRunPipeline {
       if (result.status === 'queue_full') break;
       if (result.status !== 'created') continue;
       created += 1;
+      if (candidate.kind === PmCardKind.QUESTION) questions += 1;
       this.deps.events.cardUpdated(result.card.id);
       await store
         .bumpShown(candidate.category, candidate.lane)
@@ -832,7 +838,7 @@ export class PmRunPipeline {
       }
     }
     input.log.ranked = ranked.length;
-    return created;
+    return { created, questions };
   }
 
   private laneBrief(

@@ -34,6 +34,11 @@ export interface PmRoadmapOpportunityView {
   liveAt: Date | null;
   /** Soft-deleted on the roadmap. */
   deleted: boolean;
+  /** The Owner's review: pending | accepted | declined, or null (read as accepted). */
+  reviewState: string | null;
+  /** Who reviewed it and when, once an Owner has. */
+  reviewedBy: number | null;
+  reviewedAt: Date | null;
 }
 
 export interface PmRoadmapDuplicate {
@@ -137,15 +142,18 @@ export class PmAgentRoadmapPort {
 
   /**
    * File one opportunity as the Product Manager Agent. `userId` is the admin who accepted the
-   * card. It stays the row's `createdBy` for audit and is also stored as `acceptedBy`; the
-   * Roadmap shows the agent as author (`source = pm_agent`) and gives the accepter no author
-   * powers (US-51). The idea lands in review (`reviewState = 'pending'`, shown Drafted /
-   * Awaiting review) and the Owners are told, like a person's submit (US-11). Throws the
-   * roadmap's own BadRequestException when the readiness gate refuses.
+   * card, or PM_PLATFORM_USER_ID (0) for a card filed automatically on creation, which the
+   * Roadmap reads as "no accepter". It stays the row's `createdBy` for audit and is also stored
+   * as `acceptedBy`; the Roadmap shows the agent as author (`source = pm_agent`) and gives the
+   * accepter no author powers (US-51). The idea lands in review (`reviewState = 'pending'`, shown
+   * Drafted / Awaiting review) and the Owners are told, like a person's submit (US-11). The
+   * card's own title is the idea's title, so no title is generated. Throws the roadmap's own
+   * BadRequestException when the readiness gate refuses.
    */
   async file(input: {
     userId: number;
     cardId: string;
+    title?: string | null;
     description: string;
     productGoal: string;
     effort: RoadmapOpportunityEffort;
@@ -172,6 +180,8 @@ export class PmAgentRoadmapPort {
       input.userId,
       {
         description,
+        // Blank falls back to the roadmap's own title call (storedText).
+        ...(input.title?.trim() ? { title: input.title.trim() } : {}),
         type: RoadmapOpportunityType.IDEA,
         productGoal: input.productGoal,
         effort: input.effort,
@@ -238,6 +248,8 @@ export class PmAgentRoadmapPort {
       releasedAt: Date | null;
       deletedAt: Date | null;
       reviewState: string | null;
+      reviewedBy: number | null;
+      reviewedAt: Date | null;
       sessionPlanStage: string | null;
       planningStarted: boolean | null;
       planClosed: boolean | null;
@@ -245,6 +257,7 @@ export class PmAgentRoadmapPort {
       liveAt: Date | null;
     }[] = await this.dataSource.query(
       `SELECT o.id, o.code, o.stage, o."releasedAt", o."deletedAt", o."reviewState",
+              o."reviewedBy", o."reviewedAt",
               s."planStage" AS "sessionPlanStage",
               (s.plan->>'planningStarted' = 'true') AS "planningStarted",
               (jsonb_typeof(s.plan->'planClosed') = 'object') AS "planClosed",
@@ -284,6 +297,9 @@ export class PmAgentRoadmapPort {
           releasedAt: row.releasedAt ?? null,
           liveAt: row.liveAt ?? null,
           deleted: Boolean(row.deletedAt),
+          reviewState: row.reviewState ?? null,
+          reviewedBy: row.reviewedBy ?? null,
+          reviewedAt: row.reviewedAt ?? null,
         },
       ]),
     );

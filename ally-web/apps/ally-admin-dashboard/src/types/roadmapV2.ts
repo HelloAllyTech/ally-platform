@@ -235,6 +235,13 @@ export interface RoadmapItemRow {
   stage: RoadmapSimpleStage;
   /** The one stage shown (US-01). Older servers omit it; `ideaStageOf` derives it then. */
   ideaStage?: RoadmapIdeaStage;
+  /**
+   * The stage someone set by hand from the card, already applied to `ideaStage`; null (or absent,
+   * from an older server) is Auto — the stage worked out from what happened.
+   */
+  stageOverride?: RoadmapIdeaStage | null;
+  /** The stage worked out from what happened, before any hand-set stage (absent on older servers). */
+  autoIdeaStage?: RoadmapIdeaStage;
   statusParts: RoadmapStatusParts | Record<string, unknown>;
   author: RoadmapPersonRef;
   /** Where the idea came from: staff, consumer, pm_agent, debrief or migrated_builder_session. */

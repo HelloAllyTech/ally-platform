@@ -33,6 +33,11 @@ export interface QueueTab {
 }
 
 interface QueueTabsProps {
+  /**
+   * Fixed first tabs that never move or drag: My drafts, a page of its own
+   * (`useQueueLeadTabs`).
+   */
+  leads?: QueueTab[];
   tabs: QueueTab[];
   active: string;
   onSelect: (id: string) => void;
@@ -75,6 +80,7 @@ const SortableTab: React.FC<{ id: string; children: React.ReactNode }> = ({ id, 
  * Alt+arrows) to a new place; the order is saved for the person, on every device.
  */
 export const QueueTabs: React.FC<QueueTabsProps> = ({
+  leads = [],
   tabs,
   active,
   onSelect,
@@ -97,7 +103,7 @@ export const QueueTabs: React.FC<QueueTabsProps> = ({
     move(ids.indexOf(String(dragged.id)), ids.indexOf(String(over.id)));
   };
 
-  const tabButton = (tab: QueueTab, index: number) => {
+  const tabButton = (tab: QueueTab, index: number, fixed = false) => {
     const selected = tab.id === active;
     return (
       <button
@@ -106,7 +112,7 @@ export const QueueTabs: React.FC<QueueTabsProps> = ({
         title={tab.help}
         onClick={() => onSelect(tab.id)}
         onKeyDown={
-          onReorder
+          onReorder && !fixed
             ? event => {
                 if (!event.altKey) return;
                 if (event.key === "ArrowLeft") move(index, index - 1);
@@ -164,6 +170,11 @@ export const QueueTabs: React.FC<QueueTabsProps> = ({
             : "flex-wrap"
         }`}
       >
+        {leads.map(lead => (
+          <li key={lead.id} className="relative shrink-0">
+            {tabButton(lead, -1, true)}
+          </li>
+        ))}
         {onReorder ? (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
