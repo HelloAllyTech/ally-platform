@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import { ChatBot } from "@carbon/icons-react";
+
 import { Tooltip } from "@ally-ui-mono/ui-shared";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
@@ -766,6 +768,22 @@ export const DraftTestPane: React.FC<{
               {view.draft.assistantName ? ` · ${view.draft.assistantName}` : ""}
             </div>
           )}
+          {items.length === 0 &&
+            !pending &&
+            !aiOff &&
+            likelyRun === 0 &&
+            !view.draft.introduction &&
+            !suggestions.length && (
+              // Nothing to show yet (a blank chatbot): say what this pane is for, not a blank box.
+              <div
+                className="ally-v2 ally-dt__builder ally-dt__empty"
+                data-testid="draft-test-empty"
+              >
+                <ChatBot size={32} aria-hidden="true" className="ally-dt__empty-icon" />
+                <p className="ally-dt__empty-title">{BUILD_COPY.testEmpty.title}</p>
+                <p className="ally-small">{BUILD_COPY.testEmpty.body}</p>
+              </div>
+            )}
           {items.length === 0 && !pending && (
             <div className="ally-dt__intro">
               {view.draft.introduction && (

@@ -17,13 +17,6 @@
     transform: none;
   }
 }
-.ally-readfirst__step {
-  margin: 0;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ally-accent);
-}
 .ally-readfirst__title {
   margin: 0;
   font-size: 30px;
@@ -173,12 +166,4 @@
   .ally-readfirst__row {
     flex-direction: column;
   }
-}
-.ally-readfirst__back {
-  align-self: flex-start;
-  background: none;
-  border: 0;
-  padding: 4px 0;
-  font-size: 15px;
-  cursor: pointer;
 }

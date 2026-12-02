@@ -225,9 +225,10 @@ export const ChecklistRail: React.FC<{
           </Button>
         )}
       </div>
-      {STAGES.map((stage, index) => {
+      {/* Numbered among the stages shown: a stage with nothing in it (Practise, often) leaves no
+          gap in the count ("1, 2, 3, 5"). */}
+      {STAGES.filter(stage => checklist.items.some(i => i.stage === stage)).map((stage, index) => {
         const items = checklist.items.filter(i => i.stage === stage);
-        if (!items.length) return null;
         const stageDone = items.filter(i => i.state === "done").length;
         return (
           <div key={stage} className="ally-check__stage">

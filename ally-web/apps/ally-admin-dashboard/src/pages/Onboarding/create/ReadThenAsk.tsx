@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { ArrowLeft } from "@carbon/icons-react";
+
 import { useGetChatbotDocumentsQuery, useGetUseCaseAnswersMutation } from "@api";
 import type { FoundSetupAnswer } from "@api";
 import { Button } from "@components/button";
@@ -7,6 +9,7 @@ import { ButtonVariant } from "@components/types";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { READ_FIRST_COPY as C } from "./copy";
+import { useReportStage } from "./CreateProgress";
 import { SOURCE_ACCEPT, filesOk } from "./useSources";
 import { SetupQuestion } from "../../Templates/TemplateSetup";
 import { fill } from "../copy";
@@ -62,6 +65,7 @@ export const ReadThenAsk: React.FC<{
   const [name, setName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [getAnswers] = useGetUseCaseAnswersMutation();
+  useReportStage(step === "read" ? "info" : "yours");
 
   const chatbotId = draft?.chatbotId ?? null;
   const documents = useGetChatbotDocumentsQuery(chatbotId ?? "", {
@@ -109,7 +113,15 @@ export const ReadThenAsk: React.FC<{
   if (step === "read") {
     return (
       <div className="ally-readfirst" data-testid="read-first">
-        <p className="ally-readfirst__step">{C.read.step}</p>
+        <Button
+          variant={ButtonVariant.TEXT}
+          type="button"
+          className="ally-create__back"
+          onClick={onBack}
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          {C.read.back}
+        </Button>
         <h2 className="ally-readfirst__title">{C.read.title}</h2>
         <p className="ally-readfirst__lede">{C.read.lede}</p>
 
@@ -266,9 +278,6 @@ export const ReadThenAsk: React.FC<{
             {C.read.none}
           </Button>
         </div>
-        <button type="button" className="ally-link ally-readfirst__back" onClick={onBack}>
-          {C.read.back}
-        </button>
       </div>
     );
   }
@@ -276,7 +285,6 @@ export const ReadThenAsk: React.FC<{
   if (found === null) {
     return (
       <div className="ally-readfirst" data-testid="read-first-looking" aria-busy="true">
-        <p className="ally-readfirst__step">{C.found.step}</p>
         <p className="ally-readfirst__lede ally-readfirst__looking">{C.found.looking}</p>
       </div>
     );
@@ -334,7 +342,6 @@ export const ReadThenAsk: React.FC<{
         onSetUp(clean, askName && name.trim() ? name.trim() : null);
       }}
     >
-      <p className="ally-readfirst__step">{C.found.step}</p>
       <h2 className="ally-readfirst__title">{title}</h2>
       <p className="ally-readfirst__lede">{C.found.lede}</p>
 
