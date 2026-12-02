@@ -146,6 +146,14 @@ export const HANDBOOK_RESTRUCTURE_TOPICS_PER_GROUP = 4;
 export const HANDBOOK_RESTRUCTURE_MAX_OUTPUT_TOKENS = 6_000;
 export const HANDBOOK_REVISE_MAX_OUTPUT_TOKENS = 16_000;
 
+/**
+ * What the admin is told about key points that no chapter took in: they were read, and deliberately
+ * left waiting. Shown on the Overview and in the update preview, never as a pending update.
+ * COPY: needs approval
+ */
+export const HANDBOOK_WAITING_MESSAGE =
+  "They didn't fit any chapter yet; they'll be used when more material on the topic arrives.";
+
 /** A finished run stays on the Overview this long, so the admin sees "Version 8 is live". */
 export const HANDBOOK_RUN_RECENT_MS = 24 * 60 * 60 * 1000;
 

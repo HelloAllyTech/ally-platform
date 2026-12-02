@@ -172,6 +172,28 @@ describe("agent-chat QuestionCard", () => {
     expect(screen.getByText("New volunteers")).toBeInTheDocument();
   });
 
+  it("stays open, with no refused notice, when the host took the pick itself", async () => {
+    // The roleplay agent's "Browse the Character Library": a picker opens, nothing is sent yet.
+    const onAnswer = vi.fn().mockResolvedValue("open");
+    const { rerender } = render(<QuestionCard question={single()} onAnswer={onAnswer} />);
+
+    fireEvent.click(screen.getByText("New volunteers"));
+
+    await waitFor(() => expect(screen.queryByText(strings.answeredLabel)).not.toBeInTheDocument());
+    expect(screen.getByText("New volunteers")).toBeInTheDocument();
+    expect(screen.queryByText(strings.notSent)).not.toBeInTheDocument();
+
+    // The host delivers the answer later: the card locks on it.
+    rerender(
+      <QuestionCard
+        question={single()}
+        onAnswer={onAnswer}
+        answeredWith="Gowramma (from the Character Library)"
+      />,
+    );
+    expect(screen.getByText(strings.answeredLabel)).toBeInTheDocument();
+  });
+
   it("stays locked when the turn was accepted", async () => {
     const onAnswer = vi.fn().mockResolvedValue(true);
     render(<QuestionCard question={single()} onAnswer={onAnswer} />);

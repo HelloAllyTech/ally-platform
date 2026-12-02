@@ -16582,6 +16582,42 @@ export const en = {
       "e.g. A practice roleplay for teachers talking to a withdrawn 15-year-old student…",
     placeholder: "Answer, or tell me anything else…",
     useSteps: "Use the quick steps instead",
+    library: {
+      title: "Character Library",
+      help: "Search by name, job or situation, and pick who plays the client.",
+      search: "Search characters",
+      loading: "Loading characters…",
+      failed:
+        "The Character Library could not load. Try again, or pick another option on the card.",
+      empty: "No characters match. Try another word, or close this and create a new character.",
+      use: "Use this character",
+      close: "Close",
+      details: (age: number | string, gender: string, profession: string | null) =>
+        [age ? `${age}` : "", gender, profession ?? ""].filter(Boolean).join(" · "),
+      chose: (name: string) => `${name} (from the Character Library)`,
+    },
+    competencies: {
+      title: "Competency library",
+      help: "Every competency you can use, by cluster. Open one to see its behaviours.",
+      search: "Search competencies",
+      loading: "Loading competencies…",
+      failed:
+        "The competency library could not load. Try again, or pick another option on the card.",
+      empty: "No competencies match. Try another word.",
+      use: "Use this competency",
+      close: "Close",
+      noCluster: "Not in a cluster",
+      yours: "Yours",
+      showBehaviours: "Behaviours",
+      hideBehaviours: "Hide behaviours",
+      behavioursLoading: "Loading behaviours…",
+      helpful: "Helpful",
+      unhelpful: "Unhelpful",
+      noBehaviours: "No behaviours mapped yet.",
+      chose: (name: string) => `${name} (from the competency library)`,
+      createOpened:
+        "The Competencies page opened in a new tab. Create the competency there, then choose Browse the competency library to pick it.",
+    },
     voices: {
       title: "Languages and voices",
       help: "Tick each language the client speaks. Pick a voice and listen to it, or let the agent pick one that matches the client.",
@@ -16634,7 +16670,15 @@ export const en = {
       client: "Client",
       setting: "Setting",
       languages: "Languages",
-      passMark: "Pass mark",
+      duration: "Duration",
+      durationValue: (minutes: number) =>
+        minutes <= 5
+          ? "Brief (2-5 min)"
+          : minutes <= 10
+            ? "Short (5-10 min)"
+            : minutes <= 15
+              ? "Medium (10-15 min)"
+              : "Extended (15-25 min)",
       notes: "Notes",
       libraryCharacter: (name: string) => `${name} (Character Library)`,
     },
@@ -16644,11 +16688,16 @@ export const en = {
       opensUpWhen: "Opens up when",
       speaks: "Speaks",
       moments: "Moments the client must create",
+      type: (name: string) => `Roleplay type: ${name}`,
+      range: (lower: number, upper: number) => `${lower} to ${upper}`,
+      starting: "Starts here",
+      momentDetail: (state: string, target: string, temptation: string) =>
+        `From "${state}" · practises: ${target} · tempts: ${temptation}`,
       temptations: "Temptations: moments that pull the learner towards an unhelpful response",
       identity: (age?: number, gender?: string) =>
         [age ? `${age} years old` : "", gender ?? ""].filter(Boolean).join(", "),
       states: "How the client opens up",
-      pass: (minScore: number) => `What a pass looks like (pass mark ${minScore})`,
+      pass: "What good practice looks like",
       helpful: "Helpful:",
       unhelpful: "Unhelpful:",
       opening: "Opening line:",
@@ -16660,9 +16709,9 @@ export const en = {
     },
   },
   roleplayAgentDifficulty: {
-    EASY: "Easy: cooperative client, one concern",
-    MEDIUM: "Medium: ambivalent client, one concern",
-    HARD: "Hard: distressed client, several concerns",
+    EASY: "Beginner: clear openings, mild temptations",
+    MEDIUM: "Intermediate: subtler openings, stronger temptations",
+    HARD: "Advanced: ambiguous openings, strong temptations",
   } as Record<string, string>,
 
   // Agent Builder wizard: the frame around the questions.

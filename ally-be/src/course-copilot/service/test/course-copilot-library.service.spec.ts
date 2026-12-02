@@ -191,3 +191,55 @@ describe('CourseCopilotLibraryService — search_library on the Content Catalogu
     ).rejects.toThrow('Retrieval failed');
   });
 });
+
+describe('CourseCopilotLibraryService — competencies a trainer may use (IDEA-0966)', () => {
+  const rows = [
+    { id: 'shared', name: 'Empathy', isCustom: false, createdBy: 1 },
+    { id: 'mine', name: 'My custom', isCustom: true, createdBy: 42 },
+    { id: 'theirs', name: 'Their custom', isCustom: true, createdBy: 7 },
+  ];
+  let find: jest.Mock;
+  let service: CourseCopilotLibraryService;
+
+  beforeEach(() => {
+    find = jest.fn().mockResolvedValue(rows);
+    service = new CourseCopilotLibraryService(
+      {
+        getRepository: (entity: unknown) =>
+          entity === Competency ? { find } : { find: jest.fn() },
+      } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+  });
+
+  it('lists the shared competencies and the trainer’s own custom ones, marked', async () => {
+    find.mockResolvedValue([rows[0], rows[1]]);
+    const out = await service.listCompetencies('', 50, 42);
+    expect(find.mock.calls[0][0].where).toEqual([
+      { isCustom: false },
+      { isCustom: true, createdBy: 42 },
+    ]);
+    expect(out).toEqual([
+      { id: 'shared', name: 'Empathy' },
+      { id: 'mine', name: 'My custom', custom: true },
+    ]);
+  });
+
+  it('lists only shared competencies without a trainer', async () => {
+    find.mockResolvedValue([rows[0]]);
+    await service.listCompetencies('emp');
+    expect(find.mock.calls[0][0].where).toHaveLength(1);
+  });
+
+  it('never accepts someone else’s custom competency', async () => {
+    const names = await service.usableCompetencyNames(
+      ['shared', 'mine', 'theirs'],
+      42,
+    );
+    expect([...names.keys()]).toEqual(['shared', 'mine']);
+  });
+});

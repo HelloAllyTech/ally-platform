@@ -246,6 +246,8 @@ export const useRoleplayInterviewStream = ({ sessionId, onBrief, onPlan, onDone 
             ...(opts.answer.customValues?.length
               ? { text: opts.answer.customValues.join("; ") }
               : {}),
+            ...(opts.answer.characterId ? { characterId: opts.answer.characterId } : {}),
+            ...(opts.answer.competencyId ? { competencyId: opts.answer.competencyId } : {}),
           }
         : undefined;
       try {

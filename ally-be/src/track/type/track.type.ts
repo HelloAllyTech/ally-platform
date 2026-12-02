@@ -404,6 +404,11 @@ export interface TrackItemCompletionCriteria {
   showResultsToLearner?: boolean;
   assessmentPhase?: AssessmentPhase;
   assessmentPairKey?: string;
+  /**
+   * ROLEPLAY: minScore was set from the roleplay's states (the last state's start) when the
+   * course was saved, and follows them when they change. Absent on items saved before.
+   */
+  passFromStates?: boolean;
   passScore?: number;
   watchPct?: number;
   minReadSeconds?: number;

@@ -189,7 +189,7 @@ describe('RoleplayInterviewToolsService with stages', () => {
       ok: false,
       error: 'stage_not_ready',
     });
-    expect(out.modelResult.message).toMatch(/Competency and mode/);
+    expect(out.modelResult.message).toMatch(/at "Competency"/);
   });
 
   it('asks without limits when stages are off', async () => {
@@ -203,11 +203,12 @@ describe('RoleplayInterviewToolsService with stages', () => {
 describe('practice gate and stage-matched cards', () => {
   const practiceReady = { ...COMPLETE_BRIEF, minScore: 60 };
 
-  it('keeps the plan back until difficulty, language and pass mark are recorded', () => {
-    const position = at(COMPLETE_BRIEF);
+  it('keeps the plan back until difficulty and language are recorded (no pass mark)', () => {
+    const position = at({ ...COMPLETE_BRIEF, languages: undefined });
     expect(position.stage.id).toBe('practice');
-    expect(position.missing).toEqual(['the pass mark']);
-    expect(planRefusal(position)).toMatch(/record the pass mark first/);
+    expect(position.missing).toEqual(['the language']);
+    expect(planRefusal(position)).toMatch(/record the language first/);
+    expect(planRefusal(at(COMPLETE_BRIEF))).toBeNull();
     expect(planRefusal(at(practiceReady))).toBeNull();
     expect(planRefusal(at({}))).toMatch(/Learners and goal/);
   });
@@ -222,10 +223,11 @@ describe('practice gate and stage-matched cards', () => {
     });
     expect(atClient.stage.id).toBe('client');
     expect(fieldStageRefusal(atClient, 'languageIds')).toMatch(
-      /languageIds belongs to "Practice details"/,
+      /languageIds belongs to "Mode, difficulty and length"/,
     );
     expect(fieldStageRefusal(atClient, 'characterId')).toBeNull();
-    expect(fieldStageRefusal(atClient, 'mode')).toBeNull();
+    // Mode now comes after the character (Ankita's order).
+    expect(fieldStageRefusal(atClient, 'mode')).toMatch(/belongs to/);
     expect(fieldStageRefusal(atClient, undefined)).toBeNull();
   });
 
@@ -262,7 +264,7 @@ describe('practice gate and stage-matched cards', () => {
       ok: false,
       error: 'question_out_of_stage',
     });
-    ctx.session.brief = COMPLETE_BRIEF;
+    ctx.session.brief = { ...COMPLETE_BRIEF, languages: undefined };
     const plan = await service.execute('propose_plan', {}, ctx);
     expect(plan.modelResult).toMatchObject({
       ok: false,

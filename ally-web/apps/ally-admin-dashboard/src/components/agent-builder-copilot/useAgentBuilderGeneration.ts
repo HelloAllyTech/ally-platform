@@ -12,6 +12,12 @@ import {
   useLazyGetCoverImageJobQuery,
   useStartCoverImageJobMutation,
   useTranslateForAgentBuilderMutation,
+  useAcceptImageMutation,
+  useCreateImageJobsMutation,
+  useDescribeImageMutation,
+  useGetImageSlotsQuery,
+  useGetImageStudioConfigQuery,
+  useLazyGetImageJobsQuery,
   useGetAvailableLanguageVoicesQuery,
 } from "@api";
 import type { LanguageOption } from "@components/linguistic-style-samples/scenarioLanguageUtils";
@@ -27,6 +33,8 @@ import {
   pickVoicesForLanguages,
   toCastPicks,
 } from "@utils/agentBuilderVoicePick";
+
+import { coverUrlOf, generateRoleplayCover } from "./roleplayCover";
 
 /**
  * Drives Agent Builder Copilot's chained field generation.
@@ -129,6 +137,11 @@ export interface GenerationInputs {
   title?: string;
   /** The approved plan's fixed parts, applied by the server to the fields they belong to. */
   approvedPlan?: AgentBuilderApprovedPlan;
+  /**
+   * The Character Library character playing the client. Their stock cover is replaced by one of
+   * this roleplay (only a cover the trainer put on stays), and their cast sheet keeps the face.
+   */
+  libraryCover?: { characterId: string; coverImageUrl?: string | null };
 }
 
 /** The challenge description's other language tabs, translated once the batch is in. */
@@ -270,6 +283,18 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
   const [trigger] = useGenerateAgentBuilderFieldMutation();
   const [startCoverJob] = useStartCoverImageJobMutation();
   const [pollCoverJob] = useLazyGetCoverImageJobQuery();
+  // Image Studio's roleplay_cover slot, when Image Studio is on: the cover the wizard makes.
+  const { data: imageStudioConfig } = useGetImageStudioConfigQuery();
+  const { data: imageSlots } = useGetImageSlotsQuery(undefined, {
+    skip: !imageStudioConfig?.enabled,
+  });
+  const [describeImage] = useDescribeImageMutation();
+  const [createImageJobs] = useCreateImageJobsMutation();
+  const [pollImageJobs] = useLazyGetImageJobsQuery();
+  const [acceptImage] = useAcceptImageMutation();
+  const coverStyleId = imageStudioConfig?.enabled
+    ? imageSlots?.find(slot => slot.kind === "roleplay_cover")?.defaultStyleId
+    : undefined;
   const [translateField] = useTranslateForAgentBuilderMutation();
   const [phase, setPhase] = useState<GenerationPhase>("idle");
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
@@ -629,10 +654,17 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
       const makeCover = async (): Promise<void> => {
         await Promise.allSettled([foundation, runsByField.get("title")]);
         if (abortedRef.current) return;
-        if (String(formMethods.getValues("coverImageUrl") ?? "").trim()) {
+        // The upload field starts as an empty object, not "": only a URL is a cover. (Reading it as
+        // a string turned that object into "[object Object]", a "cover" every new roleplay had, so
+        // the wizard skipped every cover.)
+        const current = coverUrlOf(formMethods.getValues("coverImageUrl"));
+        // A library character's stock photo is not this roleplay's cover: it is replaced. Only a
+        // cover the trainer put on the form stays.
+        const stock = inputs.libraryCover?.coverImageUrl?.trim() || "";
+        if (current && current !== stock) {
           patchTask(COVER_TASK.key, {
             status: "empty",
-            label: `${COVER_TASK.label}: kept the existing one`,
+            label: `${COVER_TASK.label}: kept the one you added`,
           });
           return;
         }
@@ -646,15 +678,69 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         }
         patchTask(COVER_TASK.key, { status: "active" });
         const age = Number(formMethods.getValues("age"));
+        const persona = {
+          name: plainText(formMethods.getValues("name"), 200) || undefined,
+          ...(Number.isInteger(age) && age > 0 && age <= 120 ? { age } : {}),
+          gender: plainText(formMethods.getValues("gender"), 100) || undefined,
+          profession: plainText(formMethods.getValues("profession"), 200) || undefined,
+          currentLocation: plainText(formMethods.getValues("currentLocation"), 300) || undefined,
+          appearance: plainText(formMethods.getValues("appearance"), 500) || undefined,
+        };
+        const description = plainText(formMethods.getValues("description"), 2000) || undefined;
+        const keptStock = stock ? " (kept the library character's photo)" : "";
         try {
+          if (coverStyleId) {
+            const result = await generateRoleplayCover(
+              {
+                describe: describeImage,
+                generate: createImageJobs,
+                poll: ids => pollImageJobs(ids),
+                accept: acceptImage,
+                sleep,
+              },
+              {
+                styleId: coverStyleId,
+                context: { title, ...(description ? { text: description } : {}), persona },
+                ...(inputs.libraryCover?.characterId
+                  ? { characterId: inputs.libraryCover.characterId }
+                  : {}),
+                isAborted: () => abortedRef.current,
+                pollMs: COVER_POLL_MS,
+                maxWaitMs: COVER_MAX_WAIT_MS,
+              },
+            );
+            if (result.kind === "aborted") return;
+            if (result.kind === "done") {
+              formMethods.setValue("coverImageUrl", result.url, {
+                shouldDirty: true,
+                shouldValidate: false,
+              });
+              patchTask(COVER_TASK.key, {
+                status: "done",
+                label: result.flagged
+                  ? `${COVER_TASK.label}: made in Image Studio; its check flagged it, look before publishing`
+                  : `${COVER_TASK.label}: made in Image Studio`,
+              });
+            } else {
+              patchTask(COVER_TASK.key, {
+                status: "error",
+                error:
+                  (result.kind === "still-running"
+                    ? "still generating; pick it later from Image Studio's history"
+                    : result.error) + keptStock,
+              });
+            }
+            return;
+          }
+          // Image Studio off: the older cover job.
           const started = startCoverJob({
             title,
-            description: plainText(formMethods.getValues("description"), 2000) || undefined,
-            name: plainText(formMethods.getValues("name"), 200) || undefined,
-            ...(Number.isInteger(age) && age > 0 && age <= 120 ? { age } : {}),
-            gender: plainText(formMethods.getValues("gender"), 100) || undefined,
-            profession: plainText(formMethods.getValues("profession"), 200) || undefined,
-            currentLocation: plainText(formMethods.getValues("currentLocation"), 300) || undefined,
+            description,
+            name: persona.name,
+            ...(persona.age ? { age: persona.age } : {}),
+            gender: persona.gender,
+            profession: persona.profession,
+            currentLocation: persona.currentLocation,
           });
           handles.push(started);
           const job = await started.unwrap();
@@ -675,12 +761,12 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           } else if (status.status === "running") {
             patchTask(COVER_TASK.key, {
               status: "error",
-              error: "still generating; pick it later from the image library",
+              error: "still generating; pick it later from the image library" + keptStock,
             });
           } else {
             patchTask(COVER_TASK.key, {
               status: "error",
-              error: status.error || "generation failed",
+              error: (status.error || "generation failed") + keptStock,
             });
           }
         } catch (err) {
@@ -688,9 +774,10 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           const forbidden = (err as { status?: number })?.status === 403;
           patchTask(COVER_TASK.key, {
             status: "error",
-            error: forbidden
-              ? "you don't have permission to generate cover images"
-              : errorMessage(err),
+            error:
+              (forbidden
+                ? "you don't have permission to generate cover images"
+                : errorMessage(err)) + keptStock,
           });
         }
       };
@@ -804,7 +891,20 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         void formMethods.trigger();
       });
     },
-    [trigger, startCoverJob, pollCoverJob, translateField, formMethods, patchTask, fieldPlan],
+    [
+      trigger,
+      startCoverJob,
+      pollCoverJob,
+      translateField,
+      formMethods,
+      patchTask,
+      fieldPlan,
+      coverStyleId,
+      describeImage,
+      createImageJobs,
+      pollImageJobs,
+      acceptImage,
+    ],
   );
 
   const abort = useCallback(() => {

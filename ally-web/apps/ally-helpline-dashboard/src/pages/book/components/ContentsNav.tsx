@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
-import { ChevronRight, CornerDownRight, Info } from "lucide-react";
+import { Bookmark, ChevronRight, CornerDownRight, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { MarksLegend, ProgressRing, StatusMark } from "./Marks";
@@ -13,9 +13,11 @@ import {
   useBookSearch,
   useResultKeys,
 } from "./Search";
+import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { useBookData, useBookUi, useProgress } from "../BookContext";
 import { COPY } from "../copy";
 import { bookHref } from "../model/format";
+import { bookmarksOf } from "../state/bookLocalState";
 import { useBookState } from "../state/BookStateContext";
 
 import type { NavNode } from "../model/tree";
@@ -45,6 +47,9 @@ export const ContentsNav = ({
   const { state, dispatch } = useBookState();
   const { statusOf, readUnder } = useProgress();
   const [query, setQuery] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
+  const track = useBookTrack();
+  const saved = useMemo(() => new Set(bookmarksOf(state)), [state]);
   const search = useBookSearch(query);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -125,11 +130,25 @@ export const ContentsNav = ({
             data-search-item={filtering ? "" : undefined}
             data-status={status}
             aria-current={current ? "page" : undefined}
-            onClick={onNavigate}
+            onClick={() => {
+              if (filtering)
+                track(BOOK_EVENTS.BOOK_SEARCH_RESULT_CLICKED, {
+                  [BOOK_PROPS.BOOK_RESULT_KIND]: "title",
+                  [BOOK_PROPS.BOOK_POSITION]:
+                    search.titles.matches.findIndex(m => m.id === node.id) + 1,
+                });
+              onNavigate?.();
+            }}
           >
             <span className="book-nav__title">
               {filtering ? <Highlight text={node.title} query={query} /> : node.title}
             </span>
+            {saved.has(node.id) && (
+              <span className="book-nav__saved">
+                <Bookmark aria-hidden="true" size={14} fill="currentColor" />
+                <span className="book-visually-hidden">{COPY.save.savedMark}</span>
+              </span>
+            )}
             <StatusMark status={status} />
           </Link>
         </li>
@@ -191,7 +210,22 @@ export const ContentsNav = ({
         <SearchStatus search={search} />
       </div>
 
-      {!filtering && last && (
+      {!filtering && (
+        <div className="book-nav__chips">
+          <button
+            type="button"
+            className="book-chip"
+            aria-pressed={savedOnly}
+            title={COPY.save.chipHelp}
+            onClick={() => setSavedOnly(v => !v)}
+          >
+            <Bookmark aria-hidden="true" size={14} fill={savedOnly ? "currentColor" : "none"} />
+            <span>{saved.size > 0 ? COPY.save.chipCount(saved.size) : COPY.save.chip}</span>
+          </button>
+        </div>
+      )}
+
+      {!filtering && last && !savedOnly && (
         <Link className="book-nav__resume" to={bookHref(slug, last.path)} onClick={onNavigate}>
           <CornerDownRight aria-hidden="true" size={16} />
           <span>
@@ -201,7 +235,7 @@ export const ContentsNav = ({
         </Link>
       )}
 
-      {!filtering && (
+      {!filtering && !savedOnly && (
         <div className="book-nav__tools">
           <button
             type="button"
@@ -220,7 +254,46 @@ export const ContentsNav = ({
         </div>
       )}
 
-      <div id="book-nav-results" ref={listRef} onKeyDown={onTreeKeyDown}>
+      {!filtering && savedOnly && (
+        <div className="book-nav__saved-list">
+          {nav.chapters.filter(c => saved.has(c.id)).length === 0 ? (
+            <p className="book-nav__saved-empty">{COPY.save.chipEmpty}</p>
+          ) : (
+            <ul className="book-nav__list book-nav__list--root">
+              {nav.chapters
+                .filter(c => saved.has(c.id))
+                .map(c => (
+                  <li key={c.id} className="book-nav__item">
+                    <Link
+                      to={bookHref(slug, c.path)}
+                      className="book-nav__chapter"
+                      data-status={statusOf(c.id)}
+                      aria-current={c.id === currentId ? "page" : undefined}
+                      onClick={onNavigate}
+                    >
+                      <span className="book-nav__title">{c.title}</span>
+                      <StatusMark status={statusOf(c.id)} />
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          )}
+          <Link
+            className="book-textbtn book-textbtn--small"
+            to={bookHref(slug, "saved")}
+            onClick={onNavigate}
+          >
+            {COPY.save.chipSeeAll}
+          </Link>
+        </div>
+      )}
+
+      <div
+        id="book-nav-results"
+        ref={listRef}
+        onKeyDown={onTreeKeyDown}
+        hidden={!filtering && savedOnly}
+      >
         {filtering && search.titles.matches.length > 0 && (
           <h3 className="book-results__heading">{COPY.search.titles}</h3>
         )}
@@ -258,6 +331,13 @@ export const ContentsNav = ({
             </button>
           )
         )}
+        <Link
+          className="book-textbtn book-textbtn--small"
+          to={bookHref(slug, "notes")}
+          onClick={onNavigate}
+        >
+          {COPY.save.myNotesLink}
+        </Link>
         <Link
           className="book-textbtn book-textbtn--small"
           to={bookHref(slug, "about")}

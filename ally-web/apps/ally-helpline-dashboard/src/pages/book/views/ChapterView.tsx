@@ -12,9 +12,15 @@ import {
 
 import { ChapterSkeleton, LoadFailed, NotFound } from "./States";
 import { usePageMeta } from "../../blog/usePageMeta";
+import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { useBookData, useBookUi, useProgress } from "../BookContext";
+import { NoteEditor } from "../components/annotations/NoteEditor";
+import { NotesPanel } from "../components/annotations/NotesPanel";
+import { SelectionToolbar, type SelectionInfo } from "../components/annotations/SelectionToolbar";
+import { type NoteWithPlace, useAnnotations } from "../components/annotations/useAnnotations";
 import { Breadcrumb, Notice, StorageNote } from "../components/Chrome";
 import { Feedback } from "../components/Feedback";
+import { useSignInHref } from "../components/SyncLine";
 import { COPY } from "../copy";
 import {
   useInView,
@@ -23,14 +29,17 @@ import {
   useScrollProgress,
   useVisibleDwell,
 } from "../hooks/hooks";
+import { useJsonLd } from "../hooks/useJsonLd";
 import { ChapterBody } from "../markdown/ChapterBody";
 import { parseBody } from "../markdown/parseBody";
 import { bookHref, minutes, shortDate } from "../model/format";
+import { chapterJsonLd } from "../model/jsonLd";
 import { isNotAvailable, isTypingTarget, usesOwnArrows } from "../model/keys";
 import { readingMinutesForDepth } from "../model/prefs";
 import { shouldMarkRead } from "../model/readDetection";
 import { sectionOf } from "../model/tree";
-import { completedCount } from "../state/bookLocalState";
+import { useReaderAccount } from "../state/account";
+import { completedCount, MAX_NOTES, notesOf } from "../state/bookLocalState";
 import { useBookState } from "../state/BookStateContext";
 import { type Chapter, isChapter, type RedirectReason } from "../types";
 
@@ -38,15 +47,16 @@ import type { ChromeInfo } from "./ReaderShell";
 
 const C = COPY.chapter;
 
-/**
- * Sign-in only becomes useful when progress syncs across devices (PLAN P5). Until
- * then the nudge would promise something that doesn't happen, so it stays off in
- * production; the fixture build shows it so the design can be reviewed.
- */
-const SIGNIN_SYNC_AVAILABLE = false;
-
 type RedirectNoticeState = { reason: RedirectReason; title: string };
-type NavState = { redirect?: RedirectNoticeState; notice?: "unavailable" } | null;
+type NavState = {
+  redirect?: RedirectNoticeState;
+  notice?: "unavailable";
+  /** Arrived from My notes: bring this passage into view. */
+  noteId?: string;
+} | null;
+
+/** Notes a reader may keep on one chapter (the server's cap; CONTRACT "Reader sync API"). */
+const NOTES_PER_CHAPTER = 100;
 
 export const ChapterView = ({
   path,
@@ -158,7 +168,32 @@ const ChapterPage = ({
     description: chapter.inShort,
     url: `${window.location.origin}${bookHref(slug, chapter.path)}`,
     type: "article",
+    publishedTime: nav?.byId.get(chapter.id)?.firstPublishedAt,
   });
+  // Structured data for search engines (Article + breadcrumbs). Only chapters that
+  // are open to readers get here: a hidden book answers 404 and shows noindex.
+  useJsonLd(
+    chapterJsonLd({
+      origin: window.location.origin,
+      slug,
+      siteTitle: frontDoor?.title ?? COPY.product,
+      chapter,
+      publishedAt: nav?.byId.get(chapter.id)?.firstPublishedAt,
+    }),
+  );
+
+  // Analytics: this chapter was opened (once per chapter view). Ids and enums only.
+  const track = useBookTrack();
+  const openedStatus = useRef(statusOf(chapter.id));
+  useEffect(() => {
+    track(BOOK_EVENTS.BOOK_CHAPTER_OPENED, {
+      [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id,
+      [BOOK_PROPS.BOOK_CHAPTER_STATUS]: openedStatus.current,
+      level: chapter.level,
+    });
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter.id]);
 
   // Remember this as the chapter to resume.
   useEffect(() => {
@@ -238,8 +273,22 @@ const ChapterPage = ({
         revision: chapter.revision,
         at: new Date().toISOString(),
       });
+      track(BOOK_EVENTS.BOOK_CHAPTER_COMPLETED, {
+        [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id,
+        [BOOK_PROPS.BOOK_METHOD]: "auto",
+      });
     }
-  }, [reachedEnd, dwell, shownMinutes, read, status, chapter.id, chapter.revision, dispatch]);
+  }, [
+    reachedEnd,
+    dwell,
+    shownMinutes,
+    read,
+    status,
+    chapter.id,
+    chapter.revision,
+    dispatch,
+    track,
+  ]);
   const [bannerSeen, setBannerSeen] = useState(false);
   const showUpdated = status === "updated" && !bannerSeen;
 
@@ -300,12 +349,144 @@ const ChapterPage = ({
   const pathIndex = frontDoor?.startPath.findIndex(p => p.id === chapter.id) ?? -1;
   const pathNext = pathIndex >= 0 ? frontDoor?.startPath[pathIndex + 1] : undefined;
 
+  // Gentle, once, never a modal: after the third finished chapter, to someone who
+  // isn't signed in (PLAN §9.10). Sync works, so what it promises is true.
+  const account = useReaderAccount();
+  const signInHref = useSignInHref();
   const showNudge =
-    (SIGNIN_SYNC_AVAILABLE || import.meta.env.DEV) &&
     storageAvailable &&
+    !account &&
     read &&
     completedCount(state) >= 3 &&
     !state.signinNudgeDismissed;
+
+  // Analytics: the "Updated" banner was on screen; the sign-in note was on screen.
+  const bannerReported = useRef(false);
+  useEffect(() => {
+    if (!showUpdated || bannerReported.current) return;
+    bannerReported.current = true;
+    track(BOOK_EVENTS.BOOK_UPDATED_BANNER_SEEN, { [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id });
+  }, [showUpdated, chapter.id, track]);
+  const nudgeReported = useRef(false);
+  useEffect(() => {
+    if (!showNudge || nudgeReported.current) return;
+    nudgeReported.current = true;
+    track(BOOK_EVENTS.BOOK_SIGNIN_NUDGE_SHOWN);
+  }, [showNudge, track]);
+
+  // Highlights and notes (PLAN §9.11).
+  const proseRoot = useRef<HTMLDivElement>(null);
+  const [focusNoteId, setFocusNoteId] = useState<string | null>(null);
+  const { setNotesOpen, announce } = ui;
+  const openNote = useCallback(
+    (id: string) => {
+      setFocusNoteId(id);
+      setNotesOpen(true);
+    },
+    [setNotesOpen],
+  );
+  const annotations = useAnnotations({
+    rootRef: proseRoot,
+    chapterId: chapter.id,
+    revision: chapter.revision,
+    bodyKey: `${chapter.revision}|${chapter.bodyMd.length}|${chapter.inShort.length}`,
+    onOpenNote: openNote,
+  });
+  const [editor, setEditor] = useState<
+    { mode: "new"; selection: SelectionInfo } | { mode: "edit"; note: NoteWithPlace } | null
+  >(null);
+  const [toast, setToast] = useState("");
+  const say = useCallback(
+    (message: string) => {
+      setToast(message);
+      announce(message);
+    },
+    [announce],
+  );
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = window.setTimeout(() => setToast(""), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+  // Another chapter: nothing of this one's panel carries over.
+  useEffect(() => () => setNotesOpen(false), [chapter.id, setNotesOpen]);
+
+  const allNotes = notesOf(state);
+  const roomForAnother = (): boolean => {
+    if (allNotes.length >= MAX_NOTES) {
+      say(COPY.notes.limitTotal);
+      return false;
+    }
+    if (annotations.notes.length >= NOTES_PER_CHAPTER) {
+      say(COPY.notes.limitChapter);
+      return false;
+    }
+    return true;
+  };
+  const makeNote = (s: SelectionInfo, kind: "highlight" | "note", body: string | null): void => {
+    const at = new Date().toISOString();
+    dispatch({
+      type: "addNote",
+      note: {
+        id: `l-${newId()}`,
+        chapterId: chapter.id,
+        revision: chapter.revision,
+        kind,
+        status: "ok",
+        anchor: s.anchor,
+        body,
+        createdAt: at,
+        updatedAt: at,
+      },
+    });
+  };
+  const clearSelection = () => window.getSelection()?.removeAllRanges();
+  const onHighlight = (s: SelectionInfo) => {
+    if (!roomForAnother()) return;
+    makeNote(s, "highlight", null);
+    clearSelection();
+    say(
+      s.truncated ? `${COPY.notes.highlighted}. ${COPY.notes.truncated}` : COPY.notes.highlighted,
+    );
+  };
+  const onRemoveHighlight = (n: NoteWithPlace) => {
+    dispatch({ type: "deleteNote", id: n.id });
+    clearSelection();
+    say(COPY.notes.highlightRemoved);
+  };
+  const onAddNote = (s: SelectionInfo) => {
+    if (s.existing) setEditor({ mode: "edit", note: s.existing });
+    else if (roomForAnother()) setEditor({ mode: "new", selection: s });
+  };
+  const onCopyLink = async (s: SelectionInfo) => {
+    const ok = await copyText(passageUrl(slug, chapter.path, s.anchor.exact));
+    say(ok ? COPY.notes.linkCopied : COPY.notes.linkFailed);
+    if (ok) clearSelection();
+  };
+  const saveEditor = (body: string) => {
+    if (!editor) return;
+    if (editor.mode === "new") {
+      makeNote(editor.selection, "note", body);
+      say(COPY.notes.noteAdded);
+    } else {
+      dispatch({ type: "editNote", id: editor.note.id, body, at: new Date().toISOString() });
+      say(COPY.notes.noteSaved);
+    }
+    clearSelection();
+    setEditor(null);
+  };
+
+  // Arrived from My notes: show the passage.
+  const arrivedNote = navState?.noteId;
+  const [arrivedShown, setArrivedShown] = useState(false);
+  useEffect(() => {
+    if (!arrivedNote || arrivedShown) return;
+    const n = annotations.notes.find(x => x.id === arrivedNote);
+    if (n?.place) {
+      setArrivedShown(true);
+      annotations.scrollTo(n);
+    }
+  }, [arrivedNote, arrivedShown, annotations]);
 
   const minsLeft = Math.max(1, Math.ceil(shownMinutes * (1 - progress)));
   const scrollDir = useScrollDirection();
@@ -379,30 +560,32 @@ const ChapterPage = ({
           </p>
         </header>
 
-        <section className="book-inshort" aria-labelledby="book-inshort-h">
-          <h2 id="book-inshort-h" className="book-inshort__label">
-            {C.inShort}
-          </h2>
-          <p>{chapter.inShort}</p>
-        </section>
-
-        <ChapterBody
-          parsed={parsed}
-          depth={state.prefs.depth}
-          readingMinutes={chapter.readingMinutes}
-          related={glossaryLink}
-        />
-
-        {chapter.takeaways.length > 0 && (
-          <section className="book-takeaways" aria-labelledby="book-takeaways-h">
-            <h2 id="book-takeaways-h">{C.keyTakeaways}</h2>
-            <ul>
-              {chapter.takeaways.map(t => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
+        <div ref={proseRoot} className="book-anchor-root">
+          <section className="book-inshort" aria-labelledby="book-inshort-h">
+            <h2 id="book-inshort-h" className="book-inshort__label">
+              {C.inShort}
+            </h2>
+            <p>{chapter.inShort}</p>
           </section>
-        )}
+
+          <ChapterBody
+            parsed={parsed}
+            depth={state.prefs.depth}
+            readingMinutes={chapter.readingMinutes}
+            related={glossaryLink}
+          />
+
+          {chapter.takeaways.length > 0 && (
+            <section className="book-takeaways" aria-labelledby="book-takeaways-h">
+              <h2 id="book-takeaways-h">{C.keyTakeaways}</h2>
+              <ul>
+                {chapter.takeaways.map(t => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
 
         <div ref={end} className="book-end-sentinel" aria-hidden="true" />
 
@@ -425,13 +608,21 @@ const ChapterPage = ({
             className="book-textbtn"
             onClick={() =>
               read
-                ? dispatch({ type: "markUnread", chapterId: chapter.id })
-                : dispatch({
+                ? dispatch({
+                    type: "markUnread",
+                    chapterId: chapter.id,
+                    at: new Date().toISOString(),
+                  })
+                : (dispatch({
                     type: "markRead",
                     chapterId: chapter.id,
                     revision: chapter.revision,
                     at: new Date().toISOString(),
-                  })
+                  }),
+                  track(BOOK_EVENTS.BOOK_CHAPTER_COMPLETED, {
+                    [BOOK_PROPS.BOOK_CHAPTER_ID]: chapter.id,
+                    [BOOK_PROPS.BOOK_METHOD]: "manual",
+                  }))
             }
           >
             {read ? C.markUnread : C.markRead}
@@ -443,7 +634,11 @@ const ChapterPage = ({
             tone="quiet"
             onDismiss={() => dispatch({ type: "flag", flag: "signinNudgeDismissed" })}
           >
-            {COPY.signinNudge} <Link to="/login">{COPY.signinAction}</Link> {COPY.signinNudgeTail}
+            {COPY.signinNudge}{" "}
+            <Link to={signInHref} onClick={() => track(BOOK_EVENTS.BOOK_SIGNIN_NUDGE_CLICKED)}>
+              {COPY.signinAction}
+            </Link>{" "}
+            {COPY.signinNudgeTail}
           </Notice>
         )}
 
@@ -509,6 +704,47 @@ const ChapterPage = ({
         </footer>
       </article>
 
+      <SelectionToolbar
+        read={annotations.readSelection}
+        notes={annotations.notes}
+        suspended={!!editor || ui.notesOpen}
+        onHighlight={onHighlight}
+        onRemove={onRemoveHighlight}
+        onAddNote={onAddNote}
+        onCopyLink={s => void onCopyLink(s)}
+      />
+      <NotesPanel
+        open={ui.notesOpen}
+        notes={annotations.notes}
+        focusId={focusNoteId}
+        onClose={() => {
+          ui.setNotesOpen(false);
+          setFocusNoteId(null);
+        }}
+        onGoTo={n => {
+          ui.setNotesOpen(false);
+          window.setTimeout(() => annotations.scrollTo(n), 0);
+        }}
+        onEdit={n => setEditor({ mode: "edit", note: n })}
+        onDelete={n => {
+          dispatch({ type: "deleteNote", id: n.id });
+          say(COPY.notes.noteDeleted);
+        }}
+      />
+      {editor && (
+        <NoteEditor
+          quote={editor.mode === "new" ? editor.selection.anchor.exact : editor.note.anchor.exact}
+          initial={editor.mode === "edit" ? editor.note.body : null}
+          onSave={saveEditor}
+          onClose={() => setEditor(null)}
+        />
+      )}
+      {toast && (
+        <div className="book-toast" role="status">
+          {toast}
+        </div>
+      )}
+
       {!ui.isWide && (
         <nav
           className="book-bottombar"
@@ -548,4 +784,44 @@ const ChapterPage = ({
       )}
     </>
   );
+};
+
+const newId = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * A link that opens the chapter and highlights the passage, using a text fragment
+ * (supported by current Chrome, Safari and Firefox; older browsers just open the
+ * chapter). Only the first line of the passage is used — a fragment can't span
+ * paragraphs — and long passages are shortened to their first words.
+ */
+export const passageUrl = (slug: string, path: string, exact: string): string => {
+  const line = exact.split("\n")[0].trim();
+  const words = line.split(/\s+/).slice(0, 12).join(" ");
+  const enc = encodeURIComponent(words).replace(/-/g, "%2D");
+  return `${window.location.origin}${bookHref(slug, path)}#:~:text=${enc}`;
+};
+
+const copyText = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
 };

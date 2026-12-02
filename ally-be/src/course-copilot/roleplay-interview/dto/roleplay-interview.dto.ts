@@ -39,6 +39,26 @@ export class RoleplayInterviewAnswerDto {
   @IsString()
   @MaxLength(4000)
   text?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The character question answered with "Browse the Character Library": the library ' +
+      'character picked. Checked against the library like any character id.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  characterId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The competency question answered with "Browse the competency library": the competency ' +
+      'picked. Checked like any competency id.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  competencyId?: string;
 }
 
 export class RoleplayInterviewMessageDto {

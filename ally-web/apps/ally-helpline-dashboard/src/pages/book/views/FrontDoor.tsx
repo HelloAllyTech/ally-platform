@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ArrowRight, Check, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { LoadFailed } from "./States";
 import { usePageMeta } from "../../blog/usePageMeta";
+import { BOOK_EVENTS, BOOK_PROPS, useBookTrack } from "../analytics/bookAnalytics";
 import { useBookData, useBookUi, useProgress } from "../BookContext";
 import { AaControl, StorageNote, UpdateChip } from "../components/Chrome";
 import { ProgressRing } from "../components/Marks";
@@ -19,6 +20,7 @@ import {
 } from "../components/Search";
 import { COPY } from "../copy";
 import { bookHref, minutes, shortDate } from "../model/format";
+import { bookmarksOf, notesOf } from "../state/bookLocalState";
 import { useBookState } from "../state/BookStateContext";
 
 import type { FrontDoor } from "../types";
@@ -90,6 +92,16 @@ export const FrontDoorView = ({
   const pathMinutes = path.reduce((s, p) => s + p.readingMinutes, 0);
   const returning = !!resume || Object.keys(state.progress).length > 0;
 
+  // Once per visit, when there is a front door to see.
+  const track = useBookTrack();
+  const viewed = useRef(false);
+  const loaded = !!front;
+  useEffect(() => {
+    if (!loaded || viewed.current) return;
+    viewed.current = true;
+    track(BOOK_EVENTS.BOOK_FRONT_DOOR_VIEWED, { [BOOK_PROPS.BOOK_RETURNING]: returning });
+  }, [loaded, returning, track]);
+
   return (
     <div className="book-front">
       <header className="book-front__bar">
@@ -114,7 +126,18 @@ export const FrontDoorView = ({
                   <ul className="book-results__list">
                     {search.titles.matches.slice(0, 8).map(c => (
                       <li key={c.id}>
-                        <Link className="book-result" to={bookHref(slug, c.path)} data-search-item>
+                        <Link
+                          className="book-result"
+                          to={bookHref(slug, c.path)}
+                          data-search-item
+                          onClick={() =>
+                            track(BOOK_EVENTS.BOOK_SEARCH_RESULT_CLICKED, {
+                              [BOOK_PROPS.BOOK_RESULT_KIND]: "title",
+                              [BOOK_PROPS.BOOK_POSITION]:
+                                search.titles.matches.findIndex(m => m.id === c.id) + 1,
+                            })
+                          }
+                        >
                           <span className="book-result__title">
                             <Highlight text={c.title} query={query} />
                           </span>
@@ -141,6 +164,16 @@ export const FrontDoorView = ({
         </div>
         <div className="book-front__tools">
           <UpdateChip />
+          {bookmarksOf(state).length > 0 && (
+            <Link className="book-textbtn" to={bookHref(slug, "saved")}>
+              {COPY.save.savedLink}
+            </Link>
+          )}
+          {notesOf(state).length > 0 && (
+            <Link className="book-textbtn" to={bookHref(slug, "notes")}>
+              {COPY.save.myNotesLink}
+            </Link>
+          )}
           <AaControl />
         </div>
       </header>
@@ -163,7 +196,15 @@ export const FrontDoorView = ({
 
             <div className="book-doors" data-returning={resume ? "true" : "false"}>
               {resume && (
-                <Link to={bookHref(slug, resume.path)} className="book-door book-door--primary">
+                <Link
+                  to={bookHref(slug, resume.path)}
+                  className="book-door book-door--primary"
+                  onClick={() =>
+                    track(BOOK_EVENTS.BOOK_CONTINUE_CLICKED, {
+                      [BOOK_PROPS.BOOK_METHOD]: resume.next ? "next" : "resume",
+                    })
+                  }
+                >
                   <span className="book-door__eyebrow">
                     <Play aria-hidden="true" size={14} />
                     {resume.next ? COPY.chapter.upNext : F.continueEyebrow}
@@ -218,6 +259,11 @@ export const FrontDoorView = ({
                     <Link
                       to={bookHref(slug, pathNext.path)}
                       className={resume ? "book-button book-button--quiet" : "book-button"}
+                      onClick={() =>
+                        track(BOOK_EVENTS.BOOK_START_PATH_CLICKED, {
+                          [BOOK_PROPS.BOOK_POSITION]: pathRead + 1,
+                        })
+                      }
                     >
                       {pathRead > 0 ? F.startContinueAction : F.startAction}
                       <ArrowRight aria-hidden="true" size={18} />

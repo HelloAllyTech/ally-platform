@@ -3,6 +3,8 @@ import {
   applyBriefPatch,
   buildQuestion,
   composeGeneration,
+  withCharacterChoices,
+  withFixedChoices,
   shapeBriefPatch,
   stillNeeded,
   validatePlan,
@@ -74,8 +76,9 @@ describe('roleplay interview brief', () => {
         { mode: 'expert', minScore: 140, colour: 'blue' },
         {},
       );
-      expect(shaped.errors).toHaveLength(2);
-      expect(shaped.ignoredKeys).toEqual(['colour']);
+      // No pass mark any more: minScore is an unknown key, like colour.
+      expect(shaped.errors).toHaveLength(1);
+      expect(shaped.ignoredKeys).toEqual(['minScore', 'colour']);
     });
 
     it('appends notes and clears a field set to null', () => {
@@ -135,8 +138,8 @@ describe('roleplay interview brief', () => {
       if (result.ok) return;
       expect(result.errors).toEqual(
         expect.arrayContaining([
-          'moments needs 2-5 entries',
-          'states needs 3-5 entries',
+          'states needs at least Rupture, a starting state and Ready to end',
+          "moments needs 2-3 entries for this roleplay's length",
           'openingLine is required',
         ]),
       );
@@ -144,12 +147,16 @@ describe('roleplay interview brief', () => {
   });
 
   describe('the plan the build follows (IDEA-0963)', () => {
-    it('asks a new character for an age, a gender and at least one temptation', () => {
+    it('asks a new character for an age and a gender, and every moment for its temptation', () => {
       const { age, gender, ...sheet } = PLAN_INPUT.characterSheet as any;
       void age;
       void gender;
       const result = validatePlan(
-        { ...PLAN_INPUT, characterSheet: sheet, temptations: [] },
+        {
+          ...PLAN_INPUT,
+          characterSheet: sheet,
+          moments: PLAN_INPUT.moments.map((m) => ({ ...m, temptation: '' })),
+        },
         COMPLETE_BRIEF,
         1,
       );
@@ -159,7 +166,7 @@ describe('roleplay interview brief', () => {
         expect.arrayContaining([
           'characterSheet.age is required: a whole number of years',
           'characterSheet.gender is required: one of female, male, non-binary',
-          expect.stringContaining('temptations needs 1-3 entries'),
+          'moments[0].temptation is required',
         ]),
       );
     });
@@ -192,10 +199,12 @@ describe('roleplay interview brief', () => {
         age: 34,
         gender: 'female',
       });
-      expect(generation.moments).toEqual(PLAN_INPUT.moments);
-      expect(generation.temptations).toEqual([
-        'Asks you to just tell her what to do',
+      // Each learning moment carries its state, temptation and target behaviour.
+      expect(generation.moments).toEqual([
+        'Mentions not sleeping (bring it in once you are "Hinting"; it tempts the helper to give sleep tips, and calls for Reflects the feeling behind it)',
+        'Hints at not wanting to wake up (bring it in once you are "Partly disclosing"; it tempts the helper to change the subject, and calls for Asks directly about suicide)',
       ]);
+      expect(generation.temptations).toBeUndefined();
       expect(generation.actorDescription.startsWith(APPROVED_PLAN_HEADER)).toBe(
         true,
       );
@@ -203,7 +212,7 @@ describe('roleplay interview brief', () => {
         'Age and gender: 34, female',
       );
       expect(generation.actorDescription).toContain(
-        '- Asks you to just tell her what to do',
+        'Roleplay type: Risk disclosure (the competency is asking directly about suicide)',
       );
     });
 
@@ -228,8 +237,14 @@ describe('roleplay interview brief', () => {
       );
       expect(generation.competencyName).toBe('Risk assessment');
       expect(generation.mode).toBe('practice');
-      expect(generation.minScore).toBe(60);
-      expect(generation.states).toHaveLength(3);
+      expect(generation.minScore).toBeUndefined();
+      // The plan's own ladder, Rupture to Ready to end, with its ranges.
+      expect(generation.states).toHaveLength(4);
+      expect(generation.states[1]).toMatchObject({
+        name: 'Hinting',
+        scoreLower: 0,
+        starting: true,
+      });
       expect(generation.languages).toEqual(COMPLETE_BRIEF.languages);
       expect(generation.actorDescription).toContain(
         'A student who hints at not wanting to wake up',
@@ -321,12 +336,10 @@ describe('roleplay interview brief', () => {
 });
 
 describe('checks found in local test runs', () => {
-  it('refuses a pass mark out of 10', () => {
-    expect(shapeBriefPatch({ minScore: 4 }, {}).errors[0]).toMatch(
-      /percentage out of 100/,
-    );
-    expect(shapeBriefPatch({ minScore: 60 }, {}).fields.minScore).toBe(60);
-    expect(shapeBriefPatch({ minScore: 0 }, {}).fields.minScore).toBe(0);
+  it('records no pass mark: roleplays have none (IDEA-0968)', () => {
+    const shaped = shapeBriefPatch({ minScore: 60 }, {});
+    expect(shaped.fields.minScore).toBeUndefined();
+    expect(shaped.ignoredKeys).toEqual(['minScore']);
   });
 
   it('refuses a character who is more than one person', () => {
@@ -347,7 +360,7 @@ describe('checks found in local test runs', () => {
     }
   });
 
-  it('refuses a summary posing as a moment, and a plan pass mark out of 10', () => {
+  it('refuses a summary posing as a moment, and keeps no pass mark on a plan', () => {
     const summary = validatePlan(
       {
         ...PLAN_INPUT,
@@ -365,7 +378,9 @@ describe('checks found in local test runs', () => {
       COMPLETE_BRIEF,
       1,
     );
-    expect(outOfTen.ok).toBe(false);
+    expect(outOfTen.ok).toBe(true);
+    if (outOfTen.ok)
+      expect(outOfTen.plan.passCriteria.minScore).toBeUndefined();
   });
 });
 
@@ -398,5 +413,119 @@ describe('the language question', () => {
         message: 'Pick the languages.',
       }).map((p) => p.key),
     ).not.toContain('too_many_options');
+  });
+
+  it('leaves a character card with many matches to code: trimmed to four, Browse and Create added', () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({
+      id: `m${i}`,
+      label: `Meera ${i}`,
+      value: `ch-${i}`,
+    }));
+    const keys = roleplayInterviewQuestionProblems({
+      name: 'ask_trainer',
+      input: {
+        kind: 'singleSelect',
+        prompt: 'Which Meera?',
+        field: 'characterId',
+        options: many,
+      },
+      message: 'Which Meera?',
+    }).map((p) => p.key);
+    expect(keys).not.toContain('too_many_options');
+    expect(keys).not.toContain('no_recommendation');
+    const card = withCharacterChoices(
+      buildQuestion({
+        prompt: 'Which Meera?',
+        kind: 'singleSelect',
+        field: 'characterId',
+        options: many,
+      }),
+    );
+    expect(card.options!.map((o) => o.value)).toEqual([
+      'ch-0',
+      'ch-1',
+      'ch-2',
+      'ch-3',
+      'browse',
+      'new',
+    ]);
+  });
+});
+
+describe('round 2 of the plan (IDEA-0964, Ankita 2026-12-01)', () => {
+  it('records beginner / intermediate / advanced as the stored difficulty', () => {
+    expect(
+      shapeBriefPatch({ difficulty: 'beginner' }, {}).fields.difficulty,
+    ).toBe('EASY');
+    expect(
+      shapeBriefPatch({ difficulty: 'Advanced' }, {}).fields.difficulty,
+    ).toBe('HARD');
+  });
+
+  it("offers Ankita's options on the mode, difficulty and duration cards, keeping the recommendation", () => {
+    const difficulty = withFixedChoices(
+      buildQuestion({
+        prompt: 'How hard?',
+        kind: 'singleSelect',
+        field: 'difficulty',
+        options: [
+          { id: 'a', label: 'Easy', value: 'EASY' },
+          { id: 'b', label: 'Hard', value: 'HARD', recommended: true },
+        ],
+      }),
+    );
+    expect(
+      difficulty.options!.map((o) => [o.label, o.value, !!o.recommended]),
+    ).toEqual([
+      ['Beginner', 'EASY', false],
+      ['Intermediate', 'MEDIUM', false],
+      ['Advanced', 'HARD', true],
+    ]);
+    const length = withFixedChoices(
+      buildQuestion({
+        prompt: 'How long?',
+        kind: 'singleSelect',
+        field: 'lengthMinutes',
+        options: [
+          { id: 'a', label: '8 minutes', value: '8', recommended: true },
+          { id: 'b', label: '20 minutes', value: '20' },
+        ],
+      }),
+    );
+    expect(length.options!.map((o) => [o.label, !!o.recommended])).toEqual([
+      ['Brief (2-5 min)', false],
+      ['Short (5-10 min)', true],
+      ['Medium (10-15 min)', false],
+      ['Extended (15-25 min)', false],
+    ]);
+    const mode = withFixedChoices(
+      buildQuestion({
+        prompt: 'Which mode?',
+        kind: 'singleSelect',
+        field: 'mode',
+        options: [
+          { id: 'a', label: 'Practice', value: 'practice', recommended: true },
+          { id: 'b', label: 'Learning', value: 'learning' },
+        ],
+      }),
+    );
+    expect(mode.options!.map((o) => o.value)).toEqual([
+      'learning',
+      'practice',
+      'performance',
+    ]);
+  });
+
+  it('asks every plan for a scenario and puts it in the brief the build reads', () => {
+    const { scenario, ...rest } = PLAN_INPUT as any;
+    void scenario;
+    const missing = validatePlan(rest, COMPLETE_BRIEF, 1);
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.errors).toContain('scenario is required');
+    const result = validatePlan(PLAN_INPUT, COMPLETE_BRIEF, 1);
+    if (!result.ok) throw new Error(result.errors.join('; '));
+    expect(
+      composeGeneration(COMPLETE_BRIEF, result.plan).actorDescription,
+    ).toContain('Scenario: A late-night call to a student helpline.');
   });
 });

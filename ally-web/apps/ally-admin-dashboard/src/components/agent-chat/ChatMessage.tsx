@@ -15,7 +15,7 @@ export type AgentChatStrings = typeof en.agentChat.chat;
 
 export interface ChatMessageProps {
   message: AgentChatMessage;
-  onAnswerQuestion: (payload: AgentAnswerPayload) => void | Promise<boolean | void>;
+  onAnswerQuestion: (payload: AgentAnswerPayload) => void | Promise<boolean | void | "open">;
   /** A chip was clicked: send this text as the admin's next turn. */
   onSendSuggestion?: (text: string) => void;
   /** Re-send the last user turn (the error's Retry chip). */

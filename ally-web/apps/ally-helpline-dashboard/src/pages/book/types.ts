@@ -115,3 +115,58 @@ export const NOT_AVAILABLE_MESSAGE = "Handbook is not available";
 
 export const isChapter = (r: ChapterResponse | undefined): r is Chapter =>
   !!r && r.unavailable !== true;
+
+// --- Signed-in reader sync (CONTRACT "Reader sync API") ---------------------------------------
+
+/** The settings that follow a reader to another device. `navCollapsed` is a layout choice per device and is not synced. */
+export type ReaderPrefsWire = {
+  theme?: "system" | "light" | "sepia" | "dark";
+  size?: 16 | 18 | 20 | 22 | 24;
+  font?: "serif" | "sans" | "hyperlegible" | "dyslexic";
+  depth?: "essentials" | "full";
+  width?: "narrow" | "comfortable" | "wide";
+  spacing?: "compact" | "comfortable" | "airy";
+};
+
+export type ReaderStateWire = {
+  prefs: ReaderPrefsWire;
+  progress: Record<string, { readRevision: number; readAt: string }>;
+  bookmarks: string[];
+  last?: { chapterId: string; at: string };
+};
+
+export type ReaderNoteWire = {
+  id: string;
+  chapterId: string;
+  revision: number;
+  kind: "highlight" | "note";
+  status: "ok" | "orphaned";
+  anchor: { exact: string; prefix: string; suffix: string };
+  body: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SyncStateBody = {
+  firstSync?: boolean;
+  prefs?: ReaderPrefsWire;
+  prefsUpdatedAt?: string;
+  progress?: Record<string, { readRevision: number; readAt: string }>;
+  bookmarks?: string[];
+  last?: { chapterId: string; at: string };
+};
+
+export type CreateNoteBody = {
+  chapterId: string;
+  revision: number;
+  kind: "highlight" | "note";
+  anchor: { exact: string; prefix?: string; suffix?: string };
+  body?: string;
+};
+
+export type PatchNoteBody = {
+  body?: string | null;
+  status?: "ok" | "orphaned";
+  revision?: number;
+  anchor?: { exact: string; prefix?: string; suffix?: string };
+};

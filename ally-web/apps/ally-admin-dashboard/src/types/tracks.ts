@@ -487,6 +487,11 @@ export interface AssessmentPairCompat {
 export type AssessmentPhase = "PRE" | "POST";
 
 export interface CompletionCriteria {
+  /**
+   * ROLEPLAY (practice), set by the server: minScore is where the roleplay's last state starts,
+   * and follows the roleplay's states. Absent on items saved before 2026-12-01.
+   */
+  passFromStates?: boolean;
   /** Roleplay only: which of minScore / minDurationSeconds apply. */
   completionLogic?: RoleplayCompletionLogic;
   /** Roleplay, 0 or above (score depends on configured behaviours and can exceed 100). */

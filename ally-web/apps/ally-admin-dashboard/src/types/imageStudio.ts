@@ -84,6 +84,8 @@ export interface DescribeImageRequest {
   slotKind: ImageSlotKind;
   styleId?: string;
   context: ImageContext;
+  /** Library characters in the picture: the description draws on their cast sheets. */
+  castCharacterIds?: string[];
 }
 
 export interface DescribeImageResponse {

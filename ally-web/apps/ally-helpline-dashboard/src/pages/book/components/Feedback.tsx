@@ -5,6 +5,7 @@ import { Flag, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useSendBookFeedbackMutation } from "@api/handbookPublic";
 
 import { OptionGroup } from "./OptionGroup";
+import { BOOK_EVENTS, BOOK_PROPS, sendBookEvent } from "../analytics/bookAnalytics";
 import { COPY } from "../copy";
 
 import type { FeedbackKind } from "../types";
@@ -48,6 +49,11 @@ export const Feedback = ({
     try {
       await send({ slug, body: { chapterId, revision, ...body } }).unwrap();
       setPhase("sent");
+      // The kind only (helpful / unclear / wrong / other), never the words.
+      sendBookEvent(slug, BOOK_EVENTS.BOOK_CHAPTER_FEEDBACK, {
+        [BOOK_PROPS.BOOK_FEEDBACK_KIND]: body.kind,
+        [BOOK_PROPS.BOOK_CHAPTER_ID]: chapterId,
+      });
     } catch (e) {
       setPhase((e as { status?: number })?.status === 429 ? "limited" : "error");
     }

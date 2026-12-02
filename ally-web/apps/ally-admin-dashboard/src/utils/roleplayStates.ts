@@ -25,9 +25,29 @@ const uid = () =>
   globalThis.crypto?.randomUUID?.() ?? `st_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
 export const layOutPlanStates = (
-  states: { name: string; guidelines: string }[],
+  states: {
+    name: string;
+    guidelines: string;
+    scoreLower?: number;
+    scoreUpper?: number;
+  }[],
   mode: RoleplayMode,
 ) => {
+  // A plan that sets its own ladder (Rupture, the starting state from 0, ... Ready to end, with
+  // ranges) is built exactly as approved.
+  const ranged = states.filter(
+    s => s.name?.trim() && Number.isFinite(s.scoreLower) && Number.isFinite(s.scoreUpper),
+  );
+  if (ranged.length && ranged.length === states.length) {
+    return ranged.map(s => ({
+      id: uid(),
+      name: s.name.trim(),
+      guidelines: (s.guidelines ?? "").trim(),
+      scoreLower: s.scoreLower as number,
+      scoreUpper: s.scoreUpper as number,
+      ragEnabled: (s.scoreUpper as number) > 0,
+    }));
+  }
   const width = BAND_BY_MODE[mode] ?? 70;
   const usable = states.filter(s => s.name?.trim() && s.guidelines?.trim());
   if (!usable.length) return [];

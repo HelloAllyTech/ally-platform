@@ -113,20 +113,53 @@ export class CourseCopilotLibraryService {
   ) {}
 
   /** Shared (non-custom) competencies — the only ones a course may be tagged with. */
+  /**
+   * The shared competencies, matched by name. Given `ownerUserId`, that person's own custom
+   * competencies too (custom competencies are private to whoever made them), marked `custom`.
+   */
   async listCompetencies(
     query?: string,
     limit = 50,
-  ): Promise<{ id: string; name: string }[]> {
+    ownerUserId?: number,
+  ): Promise<{ id: string; name: string; custom?: true }[]> {
+    const name = query?.trim() ? { name: ILike(`%${query.trim()}%`) } : {};
     const rows = await this.dataSource.getRepository(Competency).find({
-      where: {
-        isCustom: false,
-        ...(query?.trim() ? { name: ILike(`%${query.trim()}%`) } : {}),
-      },
+      where: [
+        { isCustom: false, ...name },
+        ...(ownerUserId
+          ? [{ isCustom: true, createdBy: ownerUserId, ...name }]
+          : []),
+      ],
       order: { name: 'ASC' },
       take: Math.min(Math.max(limit, 1), 100),
-      select: { id: true, name: true },
+      select: { id: true, name: true, isCustom: true },
     });
-    return rows.map((row) => ({ id: row.id, name: row.name }));
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      ...(row.isCustom ? { custom: true as const } : {}),
+    }));
+  }
+
+  /**
+   * Names of the competencies this person may use: the shared ones and their own custom ones.
+   * Someone else's custom competency is left out, as an unknown id is.
+   */
+  async usableCompetencyNames(
+    ids: string[],
+    userId: number,
+  ): Promise<Map<string, string>> {
+    const unique = [...new Set(ids.filter(Boolean))];
+    if (!unique.length) return new Map();
+    const rows = await this.dataSource.getRepository(Competency).find({
+      where: { id: In(unique) },
+      select: { id: true, name: true, isCustom: true, createdBy: true },
+    });
+    return new Map(
+      rows
+        .filter((row) => !row.isCustom || row.createdBy === userId)
+        .map((row) => [row.id, row.name]),
+    );
   }
 
   /**

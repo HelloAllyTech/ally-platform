@@ -1,4 +1,7 @@
-import { RoleplayInterviewToolsService } from '../roleplay-interview-tools.service';
+import {
+  libraryIdentity,
+  RoleplayInterviewToolsService,
+} from '../roleplay-interview-tools.service';
 import { RoleplayInterviewStatus } from '../../type/roleplay-interview.type';
 import { COMPLETE_BRIEF, PLAN_INPUT } from './roleplay-interview-fixtures';
 
@@ -29,6 +32,16 @@ describe('RoleplayInterviewToolsService', () => {
     update = jest.fn().mockResolvedValue(undefined);
     library = {
       competencyNames: jest
+        .fn()
+        .mockImplementation(
+          async (ids: string[]) =>
+            new Map(
+              ids
+                .filter((id) => id === '11111111-1111-4111-8111-111111111111')
+                .map((id) => [id, 'Risk assessment']),
+            ),
+        ),
+      usableCompetencyNames: jest
         .fn()
         .mockImplementation(
           async (ids: string[]) =>
@@ -299,7 +312,7 @@ describe('RoleplayInterviewToolsService', () => {
       expect(ctx.session.brief.client.characterId).toBe('ch-1');
     });
 
-    it('a search records its matches and tells the agent to ask', async () => {
+    it('a search records its matches and shows the character card from code', async () => {
       fitCheck.suggest.mockResolvedValue({
         characters: [
           {
@@ -322,9 +335,186 @@ describe('RoleplayInterviewToolsService', () => {
         searched: true,
         matches: 1,
       });
+      const card = outcome.events?.[0];
+      expect(card?.event).toBe('question');
+      expect(card?.data.field).toBe('characterId');
+      expect(
+        card?.data.options.map((o: any) => [o.label, o.value, !!o.recommended]),
+      ).toEqual([
+        ['Asha', 'ch-1', true],
+        ['Browse the Character Library', 'browse', false],
+        ['Create a new character', 'new', false],
+      ]);
+      expect(outcome.endTurn).toBe(true);
       expect(String(outcome.modelResult.next)).toContain(
-        'Create a new character',
+        'Do not ask which character again',
       );
+    });
+
+    it('treats a question listing competencies as the competency card, field or not', async () => {
+      const a = '11111111-1111-4111-8111-111111111111';
+      const b = '22222222-2222-4222-8222-222222222222';
+      library.usableCompetencyNames = jest.fn().mockResolvedValue(
+        new Map([
+          [a, 'Empathy'],
+          [b, 'Verbal communication'],
+        ]),
+      );
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which competency?',
+          kind: 'singleSelect',
+          options: [
+            { id: 'o1', label: 'Empathy', value: a, recommended: true },
+            { id: 'o2', label: 'Verbal communication', value: b },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(question.field).toBe('competencyIds');
+      expect(question.options.map((o: any) => o.value)).toEqual([
+        a,
+        b,
+        'browse',
+        'create',
+      ]);
+    });
+
+    it('leaves a question of other choices alone', async () => {
+      library.usableCompetencyNames = jest.fn().mockResolvedValue(new Map());
+      library.characterProfiles = jest.fn().mockResolvedValue([]);
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which goal?',
+          kind: 'singleSelect',
+          options: [
+            { id: 'o1', label: 'Reflect feelings', recommended: true },
+            { id: 'o2', label: 'Assess risk' },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(question.field).toBeUndefined();
+      expect(question.options).toHaveLength(2);
+    });
+
+    it("reads a library character's age and gender from its summary", () => {
+      expect(libraryIdentity('34, female, ASHA worker, Mandya')).toEqual({
+        age: 34,
+        gender: 'female',
+      });
+      expect(libraryIdentity('Teacher in Pune')).toEqual({});
+    });
+
+    it('lists the roleplay types and lays one out for this brief (IDEA-0964)', async () => {
+      const list = await service.execute(
+        'list_roleplay_types',
+        {},
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      expect(list.modelResult.types).toHaveLength(17);
+      const one = await service.execute(
+        'get_roleplay_type',
+        { id: 'risk_disclosure' },
+        context({
+          brief: { ...COMPLETE_BRIEF, difficulty: 'EASY', lengthMinutes: 4 },
+        }),
+      );
+      expect(one.modelResult.stateWidth).toBe(50);
+      expect(one.modelResult.moments).toEqual({ min: 2, max: 3 });
+      expect(
+        one.modelResult.ladderForThisRoleplay.map((s: any) => s.name),
+      ).toEqual([
+        'Rupture',
+        'Hinting',
+        'Partly disclosing',
+        'Fully disclosing',
+        'Ready to end',
+      ]);
+      const unknown = await service.execute(
+        'get_roleplay_type',
+        { id: 'nope' },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      expect(unknown.modelResult.ok).toBe(false);
+    });
+
+    it('refuses a pass mark question: roleplays have none (IDEA-0968)', async () => {
+      for (const input of [
+        { prompt: 'What pass mark?', field: 'minScore' },
+        { prompt: 'What should the passing score be?' },
+      ]) {
+        const outcome = await service.execute(
+          'ask_trainer',
+          {
+            kind: 'singleSelect',
+            options: [
+              { id: 'a', label: '60', recommended: true },
+              { id: 'b', label: '70' },
+            ],
+            ...input,
+          },
+          context({ brief: COMPLETE_BRIEF }),
+        );
+        expect(outcome.modelResult).toMatchObject({
+          ok: false,
+          error: 'no_pass_mark',
+        });
+        expect(outcome.events ?? []).toHaveLength(0);
+      }
+    });
+
+    it('gives a competency question a recommended pick, browsing and creating', async () => {
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which competency?',
+          kind: 'singleSelect',
+          field: 'competencyIds',
+          options: [
+            { id: 'a', label: 'Empathy', value: 'comp-1' },
+            { id: 'b', label: 'Active listening', value: 'comp-2' },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(
+        question.options.map((o: any) => [o.value, !!o.recommended]),
+      ).toEqual([
+        ['comp-1', true],
+        ['comp-2', false],
+        ['browse', false],
+        ['create', false],
+      ]);
+    });
+
+    it('adds browsing and a new character to a character question the agent writes', async () => {
+      const outcome = await service.execute(
+        'ask_trainer',
+        {
+          prompt: 'Which Asha?',
+          kind: 'singleSelect',
+          field: 'characterId',
+          options: [
+            { id: 'a1', label: 'Asha (teacher)', value: 'ch-1' },
+            { id: 'a2', label: 'Asha (nurse)', value: 'ch-2' },
+            { id: 'n', label: 'Create a new character', value: 'new' },
+          ],
+        },
+        context({ brief: COMPLETE_BRIEF }),
+      );
+      const question = outcome.events?.[0]?.data as any;
+      expect(question.options.map((o: any) => o.value)).toEqual([
+        'ch-1',
+        'ch-2',
+        'browse',
+        'new',
+      ]);
     });
   });
 
@@ -360,7 +550,7 @@ describe('RoleplayInterviewToolsService', () => {
       });
     });
 
-    it('asks which one when several characters match the name', async () => {
+    it('shows a card from code when several characters match the name', async () => {
       library.characterProfilesByName = jest.fn().mockResolvedValue([
         { ...kamakshi, id: 'ch-9', name: 'Kamakshi R' },
         { ...kamakshi, id: 'ch-10', name: 'Kamakshi S' },
@@ -370,11 +560,35 @@ describe('RoleplayInterviewToolsService', () => {
         { name: 'Kamakshi' },
         context({ brief: COMPLETE_BRIEF }),
       );
-      expect(out.modelResult.recommendedId).toBeNull();
       expect(out.modelResult.characters).toHaveLength(2);
-      expect(out.modelResult.next).toContain(
-        'ask_trainer with field characterId',
+      const card = out.events?.[0]?.data as any;
+      expect(card.prompt).toBe('Which Kamakshi should play the client?');
+      expect(card.options.map((o: any) => o.value)).toEqual([
+        'ch-9',
+        'ch-10',
+        'browse',
+        'new',
+      ]);
+      expect(out.endTurn).toBe(true);
+    });
+
+    it('holds the card back until a staged interview reaches the client', async () => {
+      library.characterProfilesByName = jest.fn().mockResolvedValue([
+        { ...kamakshi, id: 'ch-9', name: 'Kamakshi R' },
+        { ...kamakshi, id: 'ch-10', name: 'Kamakshi S' },
+      ]);
+      const early = {
+        ...context({ brief: { learners: { who: 'Volunteers' } } }),
+        pilot: { asked: {} },
+      };
+      const out = await service.execute(
+        'search_characters',
+        { name: 'Kamakshi' },
+        early,
       );
+      expect(out.events ?? []).toHaveLength(0);
+      expect(out.endTurn).toBeFalsy();
+      expect(String(out.modelResult.next)).toContain('Do not ask which yet');
     });
 
     it('says plainly when no library character has that name', async () => {

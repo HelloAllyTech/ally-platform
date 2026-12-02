@@ -57,6 +57,9 @@ import {
 } from '../type/roleplay-interview.type';
 import { RoleplayInterviewMessageDto } from '../dto/roleplay-interview.dto';
 import {
+  BROWSE_CHARACTER_VALUE,
+  BROWSE_COMPETENCY_VALUE,
+  CREATE_COMPETENCY_VALUE,
   ROLEPLAY_INTERVIEW_DEFAULT_MAX_ITERATIONS,
   ROLEPLAY_INTERVIEW_MAX_RETRIES,
   ROLEPLAY_INTERVIEW_MAX_TOKENS,
@@ -590,9 +593,38 @@ export class RoleplayInterviewOrchestratorService {
       if (question) break;
     }
     if (!question?.field) return none;
-    const values = dto.answer.optionIds
+    const picked = dto.answer.optionIds
       .map((id) => question!.options?.find((o) => o.id === id)?.value)
       .filter((value): value is string => Boolean(value));
+    // "Browse the Character Library": the character the trainer picked in the picker.
+    const browsed =
+      question.field === 'characterId' &&
+      picked[0] === BROWSE_CHARACTER_VALUE &&
+      dto.answer.characterId?.trim();
+    if (
+      question.field === 'characterId' &&
+      picked[0] === BROWSE_CHARACTER_VALUE &&
+      !browsed
+    ) {
+      return none;
+    }
+    // The competency card: its competencies, plus one picked by browsing the library. "Create a
+    // new competency" opens the Competencies page and is not an answer.
+    const competencyPicks =
+      question.field === 'competencyIds'
+        ? [
+            ...picked.filter(
+              (v) =>
+                v !== BROWSE_COMPETENCY_VALUE && v !== CREATE_COMPETENCY_VALUE,
+            ),
+            ...(picked.includes(BROWSE_COMPETENCY_VALUE) &&
+            dto.answer.competencyId?.trim()
+              ? [dto.answer.competencyId.trim()]
+              : []),
+          ]
+        : null;
+    if (competencyPicks && !competencyPicks.length) return none;
+    const values = competencyPicks ?? (browsed ? [browsed] : picked);
     if (!values.length) return none;
     const field = question.field;
     const patch: Record<string, unknown> =
@@ -600,7 +632,7 @@ export class RoleplayInterviewOrchestratorService {
         ? { [field]: values }
         : field === 'characterId'
           ? { client: { characterId: values[0] } }
-          : field === 'minScore' || field === 'lengthMinutes'
+          : field === 'lengthMinutes'
             ? { [field]: Number(values[0]) }
             : { [field]: values[0] };
     try {

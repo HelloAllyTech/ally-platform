@@ -47,6 +47,7 @@ export const SectionOverview = ({
 
   usePageMeta({
     title: `${node.title} · ${frontDoor?.title ?? COPY.product}`,
+    description: COPY.section.metaDescription(node.title, nav?.chaptersUnder(node.id).length ?? 0),
     url: `${window.location.origin}${bookHref(slug, node.path)}`,
   });
 

@@ -12,13 +12,28 @@ import {
   RoleplayInterviewBrief,
   RoleplayInterviewGender,
   RoleplayInterviewGeneration,
+  RoleplayInterviewMoment,
   RoleplayInterviewPlan,
+  RoleplayInterviewPlanState,
   RoleplayInterviewQuestion,
   RoleplayInterviewQuestionOption,
 } from '../type/roleplay-interview.type';
 import {
+  durationBand,
+  momentRange,
+  PlanStateBand,
+  planLadderProblems,
+  roleplayTypeById,
+  RUPTURE_STATE,
+} from './roleplay-plan-states.util';
+import {
+  BROWSE_CHARACTER_VALUE,
+  BROWSE_COMPETENCY_VALUE,
+  CREATE_COMPETENCY_VALUE,
+  NEW_CHARACTER_VALUE,
   ROLEPLAY_INTERVIEW_BRIEF_LIMITS,
   ROLEPLAY_INTERVIEW_PLAN_LIMITS,
+  ROLEPLAY_INTERVIEW_QUESTION_LIMITS,
 } from '../constants/roleplay-interview.constants';
 
 /**
@@ -78,7 +93,6 @@ export const BRIEF_PATCH_KEYS = [
   'languages',
   'behaviours',
   'triggerWarningIds',
-  'minScore',
   'lengthMinutes',
   'notes',
 ] as const;
@@ -170,13 +184,25 @@ export function shapeBriefPatch(
     }
   }
   if (has('difficulty')) {
-    const value = String(patch.difficulty ?? '').toUpperCase();
+    // Trainers say beginner / intermediate / advanced (Ankita's levels); stored as before.
+    const value =
+      (
+        {
+          BEGINNER: 'EASY',
+          INTERMEDIATE: 'MEDIUM',
+          ADVANCED: 'HARD',
+        } as Record<string, string>
+      )[String(patch.difficulty ?? '').toUpperCase()] ??
+      String(patch.difficulty ?? '').toUpperCase();
     if (isNull('difficulty')) out.clear.add('difficulty');
     else if (
       (ROLEPLAY_INTERVIEW_DIFFICULTIES as readonly string[]).includes(value)
     ) {
       out.fields.difficulty = value as RoleplayInterviewBrief['difficulty'];
-    } else out.errors.push('difficulty must be EASY, MEDIUM or HARD');
+    } else
+      out.errors.push(
+        'difficulty must be beginner (EASY), intermediate (MEDIUM) or advanced (HARD)',
+      );
   }
   if (has('client')) {
     if (isNull('client')) out.clear.add('client');
@@ -256,18 +282,6 @@ export function shapeBriefPatch(
     if (!ids.length) out.clear.add('triggerWarningIds');
     else out.triggerWarningIds = ids;
   }
-  if (has('minScore')) {
-    const score = Number(patch.minScore);
-    if (isNull('minScore')) out.clear.add('minScore');
-    else if (Number.isFinite(score) && score > 0 && score <= 10) {
-      // A 4 or a 7 is a mark out of 10: as a percentage it would pass almost anyone.
-      out.errors.push(
-        `minScore is a percentage out of 100 (e.g. 60), not out of 10: ${score} would pass almost every attempt`,
-      );
-    } else if (Number.isFinite(score) && score >= 0 && score <= 100) {
-      out.fields.minScore = Math.round(score);
-    } else out.errors.push('minScore must be a number from 0 to 100');
-  }
   if (has('lengthMinutes')) {
     const minutes = Number(patch.lengthMinutes);
     if (isNull('lengthMinutes')) out.clear.add('lengthMinutes');
@@ -321,6 +335,8 @@ export function validatePlan(
     return value_ ?? '';
   };
   const title = need(input?.title, 'title', 120);
+  // The scenario (Ankita's plan, step 2): where, when and why, and the learner's role.
+  const scenario = need(input?.scenario, 'scenario', 700);
   const sheet = input?.characterSheet ?? {};
   const characterSheet = {
     // A library character keeps its library name.
@@ -333,49 +349,102 @@ export function validatePlan(
     speaks: need(sheet.speaks, 'characterSheet.speaks'),
     ...newCharacterIdentity(sheet, brief, errors),
   };
-  const moments = textList(input?.moments, limits.maxMoments + 1, long);
-  if (
-    moments.length < limits.minMoments ||
-    moments.length > limits.maxMoments
-  ) {
+  // The roleplay type (Ankita's types library): the conversation shape and default ladder.
+  const type = roleplayTypeById(input?.roleplayType?.id);
+  if (!type) {
     errors.push(
-      `moments needs ${limits.minMoments}-${limits.maxMoments} entries`,
+      'roleplayType.id must be one of the roleplay types: call list_roleplay_types, then ' +
+        'get_roleplay_type for the closest one',
     );
   }
-  const temptations = textList(
-    input?.temptations,
-    limits.maxTemptations + 1,
-    long,
+  const typeReason = need(
+    input?.roleplayType?.reason,
+    'roleplayType.reason',
+    300,
   );
-  if (
-    temptations.length < limits.minTemptations ||
-    temptations.length > limits.maxTemptations
-  ) {
-    errors.push(
-      `temptations needs ${limits.minTemptations}-${limits.maxTemptations} entries: moments where ` +
-        'the character pulls the learner towards one of the unhelpful behaviours (advice, ' +
-        'reassurance, judging), so the learner practises resisting it',
-    );
-  }
-  const states = (Array.isArray(input?.states) ? input.states : [])
+  // The state ladder: Rupture, the starting state, the middle states, Ready to end, with ranges.
+  const states: RoleplayInterviewPlanState[] = (
+    Array.isArray(input?.states) ? input.states : []
+  )
     .map((state: any) => ({
       name: text(state?.name, 80) ?? '',
       guidelines: text(state?.guidelines, long) ?? '',
+      scoreLower: Number(state?.scoreLower),
+      scoreUpper: Number(state?.scoreUpper),
+      ...(state?.starting === true ? { starting: true } : {}),
     }))
     .filter(
-      (state: { name: string; guidelines: string }) =>
-        state.name || state.guidelines,
+      (state: RoleplayInterviewPlanState) => state.name || state.guidelines,
     );
-  if (states.length < limits.minStates || states.length > limits.maxStates) {
-    errors.push(`states needs ${limits.minStates}-${limits.maxStates} entries`);
+  if (states.length > limits.maxStates) {
+    errors.push(
+      `states has at most ${limits.maxStates} entries, Rupture and Ready to end included`,
+    );
   }
-  states.forEach(
-    (state: { name: string; guidelines: string }, index: number) => {
-      if (!state.name || !state.guidelines) {
-        errors.push(`states[${index}] needs a name and guidelines`);
-      }
-    },
-  );
+  states.forEach((state, index) => {
+    if (!state.name || !state.guidelines) {
+      errors.push(`states[${index}] needs a name and guidelines`);
+    }
+    if (
+      !Number.isFinite(state.scoreLower) ||
+      !Number.isFinite(state.scoreUpper)
+    ) {
+      errors.push(`states[${index}] needs scoreLower and scoreUpper`);
+    }
+  });
+  if (
+    states.every(
+      (s) => Number.isFinite(s.scoreLower) && Number.isFinite(s.scoreUpper),
+    )
+  ) {
+    errors.push(...planLadderProblems(states as PlanStateBand[]));
+  }
+  // Learning moments: an opening, the target behaviour it calls for, the temptation it invites,
+  // and the state where it becomes available. Their number follows the duration.
+  const range = momentRange(durationBand(brief.lengthMinutes));
+  const rawMoments = Array.isArray(input?.moments) ? input.moments : [];
+  const stateNames = new Set(states.map((s) => s.name.toLowerCase()));
+  const learningMoments: RoleplayInterviewMoment[] = [];
+  rawMoments.slice(0, range.max + 2).forEach((m: any, index: number) => {
+    if (typeof m === 'string' || !m || typeof m !== 'object') {
+      errors.push(
+        `moments[${index}] is an object: {opening, targetBehaviour, temptation, state}`,
+      );
+      return;
+    }
+    const moment = {
+      opening: need(m.opening, `moments[${index}].opening`),
+      targetBehaviour: need(
+        m.targetBehaviour,
+        `moments[${index}].targetBehaviour`,
+        300,
+      ),
+      temptation: need(m.temptation, `moments[${index}].temptation`),
+      state: need(m.state, `moments[${index}].state`, 80),
+    };
+    if (/^(practi[sc]es?|skills?|goal|learners?)\b\s*:/i.test(moment.opening)) {
+      errors.push(
+        `moments[${index}].opening is a summary, not a moment: it is something the client says or does in the conversation`,
+      );
+    }
+    if (
+      moment.state &&
+      (!stateNames.has(moment.state.toLowerCase()) ||
+        moment.state.toLowerCase() === RUPTURE_STATE.toLowerCase())
+    ) {
+      errors.push(
+        `moments[${index}].state "${moment.state}" must name one of the plan's states other than ${RUPTURE_STATE}`,
+      );
+    }
+    learningMoments.push(moment);
+  });
+  if (rawMoments.length < range.min || rawMoments.length > range.max) {
+    errors.push(
+      `moments needs ${range.min}-${range.max} entries for this roleplay's length`,
+    );
+  }
+  const moments = learningMoments.map((m) => m.opening);
+  const temptations = learningMoments.map((m) => m.temptation);
   const criteria = input?.passCriteria ?? {};
   const helpful = textList(criteria.helpful, limits.maxBehaviours, 300);
   const unhelpful = textList(criteria.unhelpful, limits.maxBehaviours, 300);
@@ -383,25 +452,6 @@ export function validatePlan(
     errors.push('passCriteria.helpful needs at least one behaviour');
   if (!unhelpful.length)
     errors.push('passCriteria.unhelpful needs at least one behaviour');
-  const rawScore = criteria.minScore ?? brief.minScore;
-  const minScore =
-    rawScore === undefined || rawScore === null
-      ? limits.defaultMinScore
-      : Number(rawScore);
-  if (!Number.isFinite(minScore) || minScore < 0 || minScore > 100) {
-    errors.push('passCriteria.minScore must be 0 to 100');
-  } else if (minScore > 0 && minScore <= 10) {
-    errors.push(
-      'passCriteria.minScore is a percentage out of 100 (e.g. 60), not out of 10',
-    );
-  }
-  moments.forEach((moment, index) => {
-    if (/^(practi[sc]es?|skills?|goal|learners?)\b\s*:/i.test(moment)) {
-      errors.push(
-        `moments[${index}] is a summary, not a moment: a moment is something the client says or does in the conversation`,
-      );
-    }
-  });
   const openingLine = need(input?.openingLine, 'openingLine', 500);
   if (!brief.mode) errors.push('the brief has no mode');
   if (errors.length) return { ok: false, errors };
@@ -411,10 +461,17 @@ export function validatePlan(
       version,
       title,
       characterSheet,
+      ...(type
+        ? { roleplayType: { id: type.id, name: type.name, reason: typeReason } }
+        : {}),
+      scenario,
+      learningMoments,
       moments,
       temptations,
       states,
-      passCriteria: { helpful, unhelpful, minScore: Math.round(minScore) },
+      // No pass mark (Ankita, 2026-12-01): a standalone roleplay has none, and in a course the
+      // pass is reaching the roleplay's last state, set when the course is saved.
+      passCriteria: { helpful, unhelpful },
       openingLine,
       supports: roleplaySettingsForMode(brief.mode!, null),
     },
@@ -448,14 +505,21 @@ export function composeGeneration(
       `Age and gender: ${[sheet.age, sheet.gender].filter(Boolean).join(', ')}`,
     );
   }
+  if (plan.scenario) lines.push(`Scenario: ${plan.scenario}`);
+  if (plan.roleplayType) {
+    lines.push(
+      `Roleplay type: ${plan.roleplayType.name} (${plan.roleplayType.reason})`,
+    );
+  }
+  const learning = momentLines(plan);
   lines.push(
     'Moments the character must create:',
-    ...plan.moments.map((moment) => `- ${moment}`),
+    ...learning.moments.map((m) => `- ${m}`),
   );
-  if (plan.temptations?.length) {
+  if (learning.temptations.length) {
     lines.push(
       'Temptations (moments that pull the learner towards an unhelpful behaviour):',
-      ...plan.temptations.map((moment) => `- ${moment}`),
+      ...learning.temptations.map((moment) => `- ${moment}`),
     );
   }
   lines.push(`Opening line: "${plan.openingLine}"`);
@@ -489,7 +553,6 @@ export function composeGeneration(
       : {}),
     ...(brief.languages?.length ? { languages: brief.languages } : {}),
     agentTestCases,
-    minScore: plan.passCriteria.minScore,
     ...(brief.lengthMinutes ? { lengthMinutes: brief.lengthMinutes } : {}),
     ...(brief.triggerWarningIds?.length
       ? { triggerWarningIds: brief.triggerWarningIds }
@@ -498,8 +561,10 @@ export function composeGeneration(
     title: plan.title,
     openingLine: plan.openingLine,
     ...(persona ? { persona } : {}),
-    moments: plan.moments,
-    ...(plan.temptations?.length ? { temptations: plan.temptations } : {}),
+    moments: learning.moments,
+    ...(learning.temptations.length
+      ? { temptations: learning.temptations }
+      : {}),
   };
 }
 
@@ -599,4 +664,277 @@ function oneName(name: string, errors: string[]): string {
     );
   }
   return name;
+}
+
+// ── The character card ───────────────────────────────────────────────────────
+
+export const CHARACTER_CARD = {
+  prompt: 'Who should play the client?',
+  browse: 'Browse the Character Library',
+  browseDescription: 'Search every character in the library and pick one.',
+  create: 'Create a new character',
+  createDescription: 'Written for this roleplay, then saved to the library.',
+};
+
+/**
+ * The character question, fixed in code: the closest library match (recommended when the search
+ * recommended it), browsing the whole library, or a new character. Null without a match.
+ */
+export function characterChoiceQuestion(
+  characters: { id: string; name: string; summary?: string }[],
+  recommendedId: string | null,
+  reason: string | null,
+  options: { all?: boolean; prompt?: string } = {},
+): RoleplayInterviewQuestion | null {
+  const best =
+    characters.find((c) => c.id === recommendedId) ?? characters[0] ?? null;
+  if (!best) return null;
+  const recommended = best.id === recommendedId;
+  // A description search offers its closest match; a name several characters share offers each
+  // of them (at most four; Browse reaches the rest).
+  const shown = options.all
+    ? [best, ...characters.filter((c) => c.id !== best.id)].slice(
+        0,
+        ROLEPLAY_INTERVIEW_QUESTION_LIMITS.maxOptions,
+      )
+    : [best];
+  return buildQuestion({
+    prompt: options.prompt ?? CHARACTER_CARD.prompt,
+    kind: 'singleSelect',
+    field: 'characterId',
+    ...(recommended && reason ? { rationale: reason } : {}),
+    options: [
+      ...shown.map((c) => ({
+        id: c.id,
+        label: c.name,
+        value: c.id,
+        ...(c.summary ? { description: c.summary.slice(0, 200) } : {}),
+        ...(recommended && c.id === best.id ? { recommended: true } : {}),
+      })),
+      ...CHARACTER_CARD_FIXED_OPTIONS,
+    ],
+  });
+}
+
+const CHARACTER_CARD_FIXED_OPTIONS = [
+  {
+    id: BROWSE_CHARACTER_VALUE,
+    label: CHARACTER_CARD.browse,
+    value: BROWSE_CHARACTER_VALUE,
+    description: CHARACTER_CARD.browseDescription,
+  },
+  {
+    id: NEW_CHARACTER_VALUE,
+    label: CHARACTER_CARD.create,
+    value: NEW_CHARACTER_VALUE,
+    description: CHARACTER_CARD.createDescription,
+  },
+];
+
+/**
+ * A character question the agent wrote (several characters share a name, say) always offers
+ * browsing the library and a new character too, last and once.
+ */
+export function withCharacterChoices(
+  question: RoleplayInterviewQuestion,
+): RoleplayInterviewQuestion {
+  if (question.field !== 'characterId') return question;
+  const isFixed = (o: RoleplayInterviewQuestionOption) =>
+    o.value === BROWSE_CHARACTER_VALUE ||
+    o.value === NEW_CHARACTER_VALUE ||
+    o.id === BROWSE_CHARACTER_VALUE ||
+    o.id === NEW_CHARACTER_VALUE ||
+    /^create a new character$/i.test(o.label.trim());
+  // At most four characters: the rest are a Browse away.
+  const picks = (question.options ?? [])
+    .filter((o) => !isFixed(o))
+    .slice(0, ROLEPLAY_INTERVIEW_QUESTION_LIMITS.maxOptions);
+  return {
+    ...question,
+    kind: 'singleSelect',
+    options: [...picks, ...CHARACTER_CARD_FIXED_OPTIONS],
+  };
+}
+
+// ── The competency card ──────────────────────────────────────────────────────
+
+export const COMPETENCY_CARD = {
+  browse: 'Browse the competency library',
+  browseDescription:
+    'Every competency, by cluster, with its helpful and unhelpful behaviours.',
+  create: 'Create a new competency',
+  createDescription:
+    'Opens the Competencies page; come back and browse to pick it.',
+};
+
+const COMPETENCY_CARD_FIXED_OPTIONS = [
+  {
+    id: BROWSE_COMPETENCY_VALUE,
+    label: COMPETENCY_CARD.browse,
+    value: BROWSE_COMPETENCY_VALUE,
+    description: COMPETENCY_CARD.browseDescription,
+  },
+  {
+    id: CREATE_COMPETENCY_VALUE,
+    label: COMPETENCY_CARD.create,
+    value: CREATE_COMPETENCY_VALUE,
+    description: COMPETENCY_CARD.createDescription,
+  },
+];
+
+/**
+ * The competency question, whatever the agent wrote: its competencies (the closest one
+ * recommended: the agent's pick, or its first), then browsing the library and creating one, last
+ * and once.
+ */
+export function withCompetencyChoices(
+  question: RoleplayInterviewQuestion,
+): RoleplayInterviewQuestion {
+  if (question.field !== 'competencyIds') return question;
+  const fixed = new Set<string>([
+    BROWSE_COMPETENCY_VALUE,
+    CREATE_COMPETENCY_VALUE,
+  ]);
+  const picks = (question.options ?? [])
+    .filter(
+      (o) =>
+        !fixed.has(String(o.value)) &&
+        !fixed.has(o.id) &&
+        !/^(browse|create)\b.*competenc/i.test(o.label.trim()),
+    )
+    .slice(0, ROLEPLAY_INTERVIEW_QUESTION_LIMITS.maxOptions);
+  if (picks.length && !picks.some((o) => o.recommended)) {
+    picks[0] = { ...picks[0], recommended: true };
+  }
+  return { ...question, options: [...picks, ...COMPETENCY_CARD_FIXED_OPTIONS] };
+}
+
+/**
+ * A plan's moments as the role instruction lists them. A learning moment carries its state and the
+ * unhelpful response it invites, so the character knows when to bring it in and what it tests;
+ * plans made before learning moments keep their two lists.
+ */
+export function momentLines(plan: RoleplayInterviewPlan): {
+  moments: string[];
+  temptations: string[];
+} {
+  if (plan.learningMoments?.length) {
+    return {
+      moments: plan.learningMoments.map(
+        (m) =>
+          `${m.opening} (bring it in once you are "${m.state}"; it tempts the helper to ${m.temptation.replace(/^to\s+/i, '')}, and calls for ${m.targetBehaviour})`,
+      ),
+      temptations: [],
+    };
+  }
+  return { moments: plan.moments, temptations: plan.temptations ?? [] };
+}
+
+// ── Mode, difficulty and duration cards (Ankita, "Roleplay Brief and Plan") ──
+
+const FIXED_CARD_OPTIONS: Partial<
+  Record<string, { label: string; value: string; description: string }[]>
+> = {
+  mode: [
+    {
+      label: 'Learning',
+      value: 'learning',
+      description:
+        'A first try: reminders, the state shown, an AI guide and a debrief.',
+    },
+    {
+      label: 'Practice',
+      value: 'practice',
+      description:
+        'Repetition towards independence: fewer supports, a debrief.',
+    },
+    {
+      label: 'Assessment',
+      value: 'performance',
+      description: 'On their own: no supports, no debrief.',
+    },
+  ],
+  difficulty: [
+    {
+      label: 'Beginner',
+      value: 'EASY',
+      description:
+        'Clear openings and mild temptations; the client warms quickly.',
+    },
+    {
+      label: 'Intermediate',
+      value: 'MEDIUM',
+      description: 'Subtler openings and stronger temptations.',
+    },
+    {
+      label: 'Advanced',
+      value: 'HARD',
+      description: 'Ambiguous openings, strong temptations, competing demands.',
+    },
+  ],
+  lengthMinutes: [
+    {
+      label: 'Brief (2-5 min)',
+      value: '5',
+      description: 'One focused concern.',
+    },
+    {
+      label: 'Short (5-10 min)',
+      value: '10',
+      description: 'A concern with some depth.',
+    },
+    {
+      label: 'Medium (10-15 min)',
+      value: '15',
+      description: 'Room for several moments.',
+    },
+    {
+      label: 'Extended (15-25 min)',
+      value: '20',
+      description: "Can carry a second layer, such as a family member's view.",
+    },
+  ],
+};
+
+/**
+ * The mode, difficulty and duration questions always offer Ankita's options, whatever the agent
+ * wrote; the agent's recommendation is kept when it names one of them.
+ */
+export function withFixedChoices(
+  question: RoleplayInterviewQuestion,
+): RoleplayInterviewQuestion {
+  const fixed = question.field ? FIXED_CARD_OPTIONS[question.field] : undefined;
+  if (!fixed) return question;
+  const recommendedValue = (question.options ?? []).find(
+    (o) => o.recommended,
+  )?.value;
+  const recommended =
+    question.field === 'lengthMinutes' && recommendedValue
+      ? (() => {
+          const band = durationBand(Number(recommendedValue));
+          return band
+            ? fixed[['brief', 'short', 'medium', 'extended'].indexOf(band)]
+                ?.value
+            : undefined;
+        })()
+      : question.field === 'difficulty' && recommendedValue
+        ? ((
+            {
+              BEGINNER: 'EASY',
+              INTERMEDIATE: 'MEDIUM',
+              ADVANCED: 'HARD',
+            } as Record<string, string>
+          )[recommendedValue.toUpperCase()] ?? recommendedValue.toUpperCase())
+        : recommendedValue;
+  return {
+    ...question,
+    kind: 'singleSelect',
+    options: fixed.map((o) => ({
+      id: o.value,
+      label: o.label,
+      value: o.value,
+      description: o.description,
+      ...(o.value === recommended ? { recommended: true } : {}),
+    })),
+  };
 }

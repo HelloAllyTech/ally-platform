@@ -275,9 +275,9 @@ out which meaning is in play before you change anything.
 
 ### Handbook (public reader)
 <!-- concept: handbook-reader -->
-**Is:** The public, sign-in-free reading experience for an AI-written book (the first is `/book/ai`): a front door, Contents, chapters, search and reading settings.
+**Is:** The public, sign-in-free reading experience for an AI-written book (the first is `/book/ai`): a front door, Contents, chapters, search, reading settings, Saved and My notes.
 **Also called:** Handbook, `/book/:slug`, the reader · **Not to be confused with:** the assistant knowledge book (`chatbot/knowledge/knowledge-book.*`); the admin side that builds a handbook (`/admin/book/:slug`).
-**Composed of:** Frontend only, against the public handbook API (`/v1/public/books/:slug`, read-only plus anonymous feedback). Its own theme island (`data-reader-theme` light/sepia/dark, `--reader-*` tokens) independent of the app theme. Preferences and reading progress stay in the browser's localStorage (`ally.book.<slug>.v1`). Markdown chapters with "Going deeper" and "Where views differ" blocks and lazily drawn diagrams. A dev-only fixture mode (`?fixture`) serves a synthetic book and is not in production builds.
+**Composed of:** Frontend only, against the public handbook API (`/v1/public/books/:slug`, read-only plus anonymous feedback). Its own theme island (`data-reader-theme` light/sepia/dark, `--reader-*` tokens) independent of the app theme. Preferences, reading progress, saved chapters (Saved), highlights and notes (text-quote anchors, re-found after every revision; a passage that was rewritten is kept as "This passage has changed") live in the browser's localStorage (`ally.book.<slug>.v2`, v1 read once as a fallback). A reader who is signed in to Ally also syncs them to their account through a separate API slice (`handbookMe`, `v1/books/:slug/me/…`) that never logs anyone out; signing out removes the synced copy from the browser. Markdown chapters with "Going deeper" and "Where views differ" blocks and lazily drawn diagrams. A dev-only fixture mode (`?fixture`) serves a synthetic book and is not in production builds.
 **Status:** Dark — gate: the book's visibility (`hidden` until an admin makes it live; the API answers 404 and the page says it is being prepared)
 **Code:** `ally-web/apps/ally-helpline-dashboard/src/pages/book/`
 **Deep doc:** none yet

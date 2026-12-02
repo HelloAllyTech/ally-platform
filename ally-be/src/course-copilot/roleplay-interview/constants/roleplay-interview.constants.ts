@@ -11,6 +11,19 @@ export const ROLEPLAY_INTERVIEW_MAX_TOKENS = 8192;
 /** The character question's option for "write a new character" (its other options are ids). */
 export const NEW_CHARACTER_VALUE = 'new';
 
+/**
+ * The character question's option for "Browse the Character Library": the trainer picks any
+ * library character in a picker, and the answer carries that character's id.
+ */
+export const BROWSE_CHARACTER_VALUE = 'browse';
+
+/**
+ * The competency question's fixed options: browse the whole competency library, or create a
+ * competency (for now the Competencies page; no competency agent exists yet).
+ */
+export const BROWSE_COMPETENCY_VALUE = 'browse';
+export const CREATE_COMPETENCY_VALUE = 'create';
+
 /** Bound on each of the runner's three retries (truncated, unreadable, empty). */
 export const ROLEPLAY_INTERVIEW_MAX_RETRIES = 2;
 
@@ -37,9 +50,9 @@ export const ROLEPLAY_INTERVIEW_PLAN_LIMITS = {
   minTemptations: 1,
   maxTemptations: 3,
   minStates: 3,
-  maxStates: 5,
+  // Rupture and Ready to end included.
+  maxStates: 8,
   maxBehaviours: 12,
-  defaultMinScore: 70,
 };
 
 /** Shape bounds on brief fields. */

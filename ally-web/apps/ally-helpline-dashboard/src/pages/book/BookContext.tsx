@@ -29,6 +29,9 @@ export type BookUi = {
   setSettingsOpen: (open: boolean) => void;
   legendOpen: boolean;
   setLegendOpen: (open: boolean) => void;
+  /** The chapter's Notes panel (highlights and notes on the open chapter). */
+  notesOpen: boolean;
+  setNotesOpen: (open: boolean) => void;
   /** Opens Contents if needed and puts the cursor in its search box. */
   focusSearch: () => void;
   searchFocusRequest: number;

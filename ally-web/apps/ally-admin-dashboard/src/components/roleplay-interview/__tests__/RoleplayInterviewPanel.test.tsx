@@ -32,6 +32,31 @@ vi.mock("@api", () => ({
   useApproveRoleplayInterviewMutation: () => [mocks.approve, { isLoading: false }],
   useLinkRoleplayInterviewMutation: () => [vi.fn()],
   useAbandonRoleplayInterviewMutation: () => [vi.fn()],
+  useGetCharactersQuery: () => ({
+    data: {
+      characters: [
+        { id: "ch-77", name: "Gowramma", age: 52, gender: "female", profession: "Cook" },
+      ],
+      count: 1,
+    },
+    isFetching: false,
+    isError: false,
+  }),
+  useGetCompetenciesQuery: () => ({
+    data: {
+      data: [
+        { id: "comp-9", name: "Active listening", clusters: [{ id: "k1", name: "Core skills" }] },
+        { id: "comp-mine", name: "My framing", isCustom: true },
+      ],
+      count: 2,
+    },
+    isFetching: false,
+    isError: false,
+  }),
+  useGetCompetencyBehavioursQuery: () => ({
+    data: { helpful: [{ id: "h1", name: "Reflects feelings" }], unhelpful: [] },
+    isFetching: false,
+  }),
   useGetAvailableLanguageVoicesQuery: () => ({
     data: [
       {
@@ -68,7 +93,27 @@ vi.mock("../../../hooks/useRoleplayInterviewStream", () => ({
   }),
 }));
 vi.mock("../../agent-chat", () => ({
-  ChatMessage: () => null,
+  // A question card: its first option, or the option the test names, picked by one button each.
+  ChatMessage: ({ message, onAnswerQuestion }: any) =>
+    message.question ? (
+      <div>
+        {message.question.options.map((o: any) => (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() =>
+              onAnswerQuestion({
+                message: o.label,
+                questionId: message.question.id,
+                answer: { selectedOptionIds: [o.id] },
+              })
+            }
+          >
+            {`pick ${o.label}`}
+          </button>
+        ))}
+      </div>
+    ) : null,
   AgentReceipt: () => null,
   ChatComposer: () => <div>composer</div>,
 }));
@@ -219,5 +264,100 @@ describe("RoleplayInterviewPanel: the agent asks for languages and voices", () =
           .at(-1) as HTMLSelectElement
       ).value,
     ).toBe("v-hi");
+  });
+});
+
+describe("RoleplayInterviewPanel character card", () => {
+  const card = {
+    id: "m1",
+    role: "assistant",
+    content: "",
+    question: {
+      id: "q-char",
+      prompt: "Who should play the client?",
+      kind: "singleSelect",
+      field: "characterId",
+      options: [
+        { id: "ch-1", label: "Asha", value: "ch-1", recommended: true },
+        { id: "browse", label: "Browse the Character Library", value: "browse" },
+        { id: "new", label: "Create a new character", value: "new" },
+      ],
+    },
+  };
+
+  it("opens the library on Browse and answers the card with the character picked there", async () => {
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Browse the Character Library"));
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(screen.getByTestId("character-library-picker")).toBeTruthy();
+    fireEvent.click(screen.getByText(en.roleplayInterview.library.use));
+    expect(mocks.send).toHaveBeenCalledWith(en.roleplayInterview.library.chose("Gowramma"), {
+      questionId: "q-char",
+      answer: { selectedOptionIds: ["browse"], characterId: "ch-77" },
+    });
+    expect(screen.queryByTestId("character-library-picker")).toBeNull();
+  });
+
+  it("sends any other pick straight away", async () => {
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Asha"));
+    expect(mocks.send).toHaveBeenCalledWith("Asha", {
+      questionId: "q-char",
+      answer: { selectedOptionIds: ["ch-1"] },
+    });
+    expect(screen.queryByTestId("character-library-picker")).toBeNull();
+  });
+});
+
+describe("RoleplayInterviewPanel competency card", () => {
+  const card = {
+    id: "m2",
+    role: "assistant",
+    content: "",
+    question: {
+      id: "q-comp",
+      prompt: "Which competency?",
+      kind: "singleSelect",
+      field: "competencyIds",
+      options: [
+        { id: "c1", label: "Empathy", value: "comp-1", recommended: true },
+        { id: "browse", label: "Browse the competency library", value: "browse" },
+        { id: "create", label: "Create a new competency", value: "create" },
+      ],
+    },
+  };
+
+  it("browses the library by cluster, shows behaviours, and answers with the pick", async () => {
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Browse the competency library"));
+    expect(mocks.send).not.toHaveBeenCalled();
+    const strings = en.roleplayInterview.competencies;
+    expect(screen.getByText("Core skills")).toBeTruthy();
+    expect(screen.getByText(strings.noCluster)).toBeTruthy();
+    expect(screen.getByText(strings.yours)).toBeTruthy();
+    fireEvent.click(screen.getAllByText(strings.showBehaviours)[0]);
+    expect(screen.getByText("Reflects feelings")).toBeTruthy();
+    fireEvent.click(screen.getAllByText(strings.use)[0]);
+    expect(mocks.send).toHaveBeenCalledWith(strings.chose("Active listening"), {
+      questionId: "q-comp",
+      answer: { selectedOptionIds: ["browse"], competencyId: "comp-9" },
+    });
+  });
+
+  it("opens the Competencies page for a new competency, and sends nothing", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    mocks.messages = [card];
+    await renderPanel();
+    fireEvent.click(screen.getByText("pick Create a new competency"));
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/\/competencies$/),
+      "_blank",
+      "noopener",
+    );
+    expect(mocks.send).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 });

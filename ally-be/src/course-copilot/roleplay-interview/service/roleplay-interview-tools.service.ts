@@ -24,6 +24,14 @@ import { StructuredRoleplayBrief } from '../../type/roleplay-brief.type';
 import { RoleplayInterviewSession } from '../../entity/roleplay-interview-session.entity';
 import { RoleplayInterviewSessionRepository } from '../repository/roleplay-interview.repository';
 import { NEW_CHARACTER_VALUE } from '../constants/roleplay-interview.constants';
+import { ROLEPLAY_TYPES } from '../constants/roleplay-types.data';
+import {
+  durationBand,
+  ladderAtWidth,
+  momentRange,
+  roleplayTypeById,
+  suggestedStateWidth,
+} from '../util/roleplay-plan-states.util';
 import {
   RoleplayInterviewBrief,
   RoleplayInterviewStatus,
@@ -32,6 +40,10 @@ import {
 import {
   applyBriefPatch,
   buildQuestion,
+  characterChoiceQuestion,
+  withCharacterChoices,
+  withCompetencyChoices,
+  withFixedChoices,
   shapeBriefPatch,
   stillNeeded,
   validatePlan,
@@ -180,7 +192,6 @@ const UPDATE_BRIEF: AgentToolDefinition = {
         },
       },
       triggerWarningIds: { type: 'array', items: { type: 'string' } },
-      minScore: { type: 'number' },
       lengthMinutes: { type: 'number' },
       notes: { type: 'array', items: { type: 'string' } },
     },
@@ -229,31 +240,67 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         },
         required: ['name', 'summary', 'hides', 'opensUpWhen', 'speaks'],
       },
+      scenario: {
+        type: 'string',
+        description:
+          "2-3 lines: where, when and why the conversation happens, and the learner's role, in " +
+          "the learners' real setting and language (a home visit, a clinic, a helpline; never " +
+          'a generic therapy room). Give the character a reason to be here now that pulls ' +
+          'towards the learning moments. Keep it in scope for the competency.',
+      },
+      roleplayType: {
+        type: 'object',
+        description:
+          'The closest roleplay type (list_roleplay_types, then get_roleplay_type): its id, and ' +
+          'one line naming the cue in the competency or trainer notes you matched.',
+        properties: {
+          id: { type: 'string' },
+          reason: { type: 'string' },
+        },
+        required: ['id', 'reason'],
+      },
       moments: {
         type: 'array',
-        items: { type: 'string' },
         description:
-          '2-5 moments the character must create for the learner to practise: each one an ' +
-          'opening for a helpful behaviour.',
-      },
-      temptations: {
-        type: 'array',
-        items: { type: 'string' },
-        description:
-          '1-3 moments where the character pulls the learner towards one of the unhelpful ' +
-          'behaviours (asks for advice, wants reassurance, invites judging), so the learner ' +
-          'practises resisting it: "asks you to just tell her what to do".',
+          'Learning moments: brief and short roleplays 2-3, medium 3-4, extended 5-6. Each is ' +
+          'an opening the character creates, the target behaviour it calls for, the unhelpful ' +
+          "response it tempts (from the learners' usual habits), and the state where it becomes " +
+          'available (early states get surface openings, later states deeper ones). Every key ' +
+          'helpful behaviour gets at least one moment.',
+        items: {
+          type: 'object',
+          properties: {
+            opening: {
+              type: 'string',
+              description: 'What the character says or does.',
+            },
+            targetBehaviour: { type: 'string' },
+            temptation: { type: 'string' },
+            state: { type: 'string', description: 'One of the states below.' },
+          },
+          required: ['opening', 'targetBehaviour', 'temptation', 'state'],
+        },
       },
       states: {
         type: 'array',
-        description: '3-5 states, most guarded first.',
+        description:
+          "The state ladder, from the type's (get_roleplay_type gives it laid out for this " +
+          'roleplay), adjusted for difficulty and length: Rupture first (below 0, ending at 0), ' +
+          'the starting state next (from 0, starting: true), the middle states, Ready to end ' +
+          'last. Ranges meet and each is at least 50: narrower for easier, shorter or narrower ' +
+          'roleplays, wider for harder, longer or broader ones. Guidelines say what the ' +
+          'character is like in the state, which moments open and which memories unlock; for ' +
+          'Rupture what pulls them in, for Ready to end what closes the conversation.',
         items: {
           type: 'object',
           properties: {
             name: { type: 'string' },
             guidelines: { type: 'string' },
+            scoreLower: { type: 'number' },
+            scoreUpper: { type: 'number' },
+            starting: { type: 'boolean' },
           },
-          required: ['name', 'guidelines'],
+          required: ['name', 'guidelines', 'scoreLower', 'scoreUpper'],
         },
       },
       passCriteria: {
@@ -261,7 +308,6 @@ const PROPOSE_PLAN: AgentToolDefinition = {
         properties: {
           helpful: { type: 'array', items: { type: 'string' } },
           unhelpful: { type: 'array', items: { type: 'string' } },
-          minScore: { type: 'number' },
         },
         required: ['helpful', 'unhelpful'],
       },
@@ -270,8 +316,9 @@ const PROPOSE_PLAN: AgentToolDefinition = {
     required: [
       'title',
       'characterSheet',
+      'scenario',
+      'roleplayType',
       'moments',
-      'temptations',
       'states',
       'passCriteria',
       'openingLine',
@@ -360,6 +407,25 @@ const LOOKUP_TOOLS: AgentToolDefinition[] = [
     description: 'Trigger warnings a roleplay can carry: [{id, name}].',
     input_schema: { type: 'object', properties: {} },
   },
+  {
+    name: 'list_roleplay_types',
+    description:
+      'The roleplay types (conversation shapes) a plan picks from: [{id, name, identifyBy, ' +
+      'purpose}]. Match the competency and trainer notes against identifyBy and pick the closest.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_roleplay_type',
+    description:
+      'One roleplay type in full: what the character does, its state ladder laid out for this ' +
+      "roleplay (ranges from the brief's difficulty, length and competency breadth), how to " +
+      'adjust it for difficulty and length, and how many learning moments this length takes.',
+    input_schema: {
+      type: 'object',
+      properties: { id: { type: 'string' } },
+      required: ['id'],
+    },
+  },
 ];
 
 const DESIGN_GUIDANCE_SEARCH = (
@@ -411,6 +477,18 @@ export class RoleplayInterviewToolsService {
   ): Promise<RoleplayInterviewToolOutcome> {
     switch (name) {
       case 'ask_trainer': {
+        input = await this.withLibraryField(input, context);
+        const passMark = passMarkRefusal(input);
+        if (passMark) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'no_pass_mark',
+              message: passMark,
+            },
+            summary: 'Question refused: roleplays have no pass mark',
+          };
+        }
         const position = roleplayPilotPosition(context);
         const refusal = position ? roleplayQuestionRefusal(position) : null;
         if (refusal) {
@@ -436,7 +514,9 @@ export class RoleplayInterviewToolsService {
             summary: `Question refused: ${String(input?.field)} belongs to a later stage`,
           };
         }
-        const question = buildQuestion(input);
+        const question = withFixedChoices(
+          withCompetencyChoices(withCharacterChoices(buildQuestion(input))),
+        );
         if (position && context.pilot) {
           question.stage = position.stage.id;
           context.pilot.asked[position.stage.id] =
@@ -464,14 +544,14 @@ export class RoleplayInterviewToolsService {
       case 'list_competencies': {
         const query = input?.query ? String(input.query).trim() : '';
         const matches = query
-          ? await this.library.listCompetencies(query, 40)
+          ? await this.library.listCompetencies(query, 40, context.userId)
           : [];
         // The library is small and its names rarely match a trainer's words ("risk assessment" is
         // "Assessment of Harm & Response Planning"), so a search that matches nothing returns the
         // whole list rather than nothing: an empty answer read as "the library is down".
         const competencies = matches.length
           ? matches
-          : await this.library.listCompetencies(undefined, 100);
+          : await this.library.listCompetencies(undefined, 100, context.userId);
         return {
           modelResult: {
             ok: true,
@@ -561,6 +641,51 @@ export class RoleplayInterviewToolsService {
           summary: `Listed ${languages.length} languages`,
         };
       }
+      case 'list_roleplay_types':
+        return {
+          modelResult: {
+            ok: true,
+            types: ROLEPLAY_TYPES.map((t) => ({
+              id: t.id,
+              name: t.name,
+              identifyBy: t.identifyBy,
+              purpose: t.purpose,
+            })),
+          },
+          summary: `Listed ${ROLEPLAY_TYPES.length} roleplay types`,
+        };
+      case 'get_roleplay_type': {
+        const type = roleplayTypeById(input?.id);
+        if (!type) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unknown_type',
+              message:
+                'No roleplay type has that id: ids come from list_roleplay_types.',
+            },
+            summary: 'Unknown roleplay type',
+          };
+        }
+        const brief = context.session.brief ?? {};
+        const width = suggestedStateWidth(brief);
+        const band = durationBand(brief.lengthMinutes);
+        return {
+          modelResult: {
+            ok: true,
+            type,
+            ladderForThisRoleplay: ladderAtWidth(type, width),
+            stateWidth: width,
+            duration: band ?? 'not set',
+            moments: momentRange(band),
+            note:
+              "Adjust the ladder with the type's difficulty and length notes for this brief " +
+              '(drop or add a middle state), keep Rupture first and Ready to end last, and ' +
+              'keep every range at least 50.',
+          },
+          summary: `Read the roleplay type "${type.name}"`,
+        };
+      }
       case 'list_trigger_warnings': {
         const triggerWarnings = await this.library.listTriggerWarnings();
         return {
@@ -616,13 +741,19 @@ export class RoleplayInterviewToolsService {
     // Everything named below comes from the library, never from the model.
     if (shaped.competencyIds) {
       // Only ids can match; a name or a placeholder would reach the database as a bad uuid.
-      const names = await this.library.competencyNames(
+      // The shared competencies and the trainer's own custom ones; never someone else's.
+      const names = await this.library.usableCompetencyNames(
         shaped.competencyIds.filter((id) => isUUID(id)),
+        context.userId,
       );
       const unknown = shaped.competencyIds.filter((id) => !names.has(id));
       if (unknown.length) {
         // The fix is always one of these, so hand them over rather than another lookup.
-        const library = await this.library.listCompetencies(undefined, 100);
+        const library = await this.library.listCompetencies(
+          undefined,
+          100,
+          context.userId,
+        );
         errors.push(
           `unknown competencyIds ${unknown.join(', ')}. Only these competencies exist; record the ` +
             `closest one by its id and tell the trainer which you chose: ` +
@@ -837,6 +968,16 @@ export class RoleplayInterviewToolsService {
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
       };
     }
+    // A library character's sheet shows its library age and gender (Ankita's plan, step 3).
+    if (brief.client?.characterId) {
+      const [profile] = await this.library
+        .characterProfiles([brief.client.characterId])
+        .catch(() => []);
+      Object.assign(
+        result.plan.characterSheet,
+        libraryIdentity(profile?.summary ?? ''),
+      );
+    }
     const update = {
       plan: result.plan,
       planVersion: version,
@@ -910,6 +1051,33 @@ export class RoleplayInterviewToolsService {
         context,
         result.searchFailed ? 0 : characters.length,
       );
+      // Matches found: the trainer gets the character card from code (the closest match,
+      // browse the library, or a new character), not a list the model writes.
+      const card =
+        !result.searchFailed &&
+        characters.length &&
+        !this.characterCardTooEarly(context)
+          ? characterChoiceQuestion(
+              characters,
+              result.recommendedId ?? null,
+              result.reason ?? null,
+            )
+          : null;
+      if (card) {
+        return {
+          modelResult: {
+            ok: true,
+            characters,
+            recommendedId: result.recommendedId,
+            reason: result.reason,
+            next: CHARACTER_CARD_SHOWN,
+            note: DATA_NOTE,
+          },
+          summary: `Found ${characters.length} library characters`,
+          events: [{ event: 'question', data: card }],
+          endTurn: true,
+        };
+      }
       return {
         modelResult: {
           ok: true,
@@ -917,7 +1085,7 @@ export class RoleplayInterviewToolsService {
           recommendedId: result.recommendedId,
           reason: result.reason,
           ...(characters.length && !result.searchFailed
-            ? { next: CHOOSE_CHARACTER_NEXT }
+            ? { next: CHARACTER_CARD_LATER }
             : {}),
           ...(result.searchFailed
             ? {
@@ -990,6 +1158,28 @@ export class RoleplayInterviewToolsService {
     );
     const chosen =
       exact.length === 1 ? exact[0] : found.length === 1 ? found[0] : null;
+    // Several characters share the name: the trainer picks from a card built in code (each of
+    // them, browsing the library, or a new character), once the interview reaches the client.
+    const card =
+      !chosen && found.length > 1 && !this.characterCardTooEarly(context)
+        ? characterChoiceQuestion(characters, null, null, {
+            all: true,
+            prompt: `Which ${name} should play the client?`,
+          })
+        : null;
+    if (card) {
+      return {
+        modelResult: {
+          ok: true,
+          characters,
+          next: CHARACTER_CARD_SHOWN,
+          note: DATA_NOTE,
+        },
+        summary: `Found ${found.length} library characters named like "${name}"`,
+        events: [{ event: 'question', data: card }],
+        endTurn: true,
+      };
+    }
     return {
       modelResult: {
         ok: true,
@@ -1000,8 +1190,10 @@ export class RoleplayInterviewToolsService {
           ? `The trainer chose ${chosen.name} by name: record client.characterId = "${chosen.id}" ` +
             'with update_brief and carry on. Do not ask again which character to use.'
           : found.length
-            ? 'Several library characters match that name: ask_trainer with field characterId, one ' +
-              'option per character above (value = its id), and say which name each is.'
+            ? 'Several library characters match that name. Do not ask which yet, and do not tell ' +
+              'the trainer there is a choice to make: the interview is not at the client. When it ' +
+              `is, call search_characters with the name "${name}" again: the trainer then gets the ` +
+              'card.'
             : `No character named "${name}" is in this trainer's Character Library. Say so in one ` +
               'line, and offer the characters found before or a new character.',
         note: DATA_NOTE,
@@ -1010,6 +1202,52 @@ export class RoleplayInterviewToolsService {
         ? `Found ${found.length} library character${found.length === 1 ? '' : 's'} named like "${name}"`
         : `No library character named "${name}"`,
     };
+  }
+
+  /**
+   * A question whose options are all competencies (or all library characters) is that card,
+   * even when the agent left out its field: the field is what records the pick in the brief and
+   * adds Browse and Create to the card.
+   */
+  private async withLibraryField(
+    input: Record<string, any>,
+    context: RoleplayInterviewToolContext,
+  ): Promise<Record<string, any>> {
+    if (input?.field || !Array.isArray(input?.options)) return input;
+    const values = input.options
+      .map((o: any) => String(o?.value ?? '').trim())
+      .filter(Boolean);
+    if (
+      values.length < 2 ||
+      values.length !== input.options.length ||
+      !values.every((v: string) => isUUID(v))
+    ) {
+      return input;
+    }
+    const competencies = await this.library
+      .usableCompetencyNames(values, context.userId)
+      .catch(() => new Map<string, string>());
+    if (values.every((v: string) => competencies.has(v))) {
+      return { ...input, field: 'competencyIds' };
+    }
+    const characters = await this.library
+      .characterProfiles(values)
+      .catch(() => []);
+    if (values.every((v: string) => characters.some((c) => c.id === v))) {
+      return { ...input, field: 'characterId' };
+    }
+    return input;
+  }
+
+  /**
+   * Staged interviews ask about the client in their own stage: a character card shown earlier
+   * would be refused if the agent asked it, so code holds it back too.
+   */
+  private characterCardTooEarly(
+    context: RoleplayInterviewToolContext,
+  ): boolean {
+    const position = roleplayPilotPosition(context);
+    return Boolean(position && fieldStageRefusal(position, 'characterId'));
   }
 
   /** The search ran: the plan's character rule reads this (see characterChoiceProblem). */
@@ -1032,6 +1270,55 @@ export class RoleplayInterviewToolsService {
     context.session.brief = brief;
   }
 }
+
+/**
+ * No pass mark question (Ankita, 2026-12-01): a standalone roleplay has no pass mark, and in a
+ * course the pass is reaching the roleplay's last state, set in code when the course is saved.
+ */
+export function passMarkRefusal(input: Record<string, any>): string | null {
+  const text = `${input?.field ?? ''} ${input?.prompt ?? ''}`;
+  if (
+    input?.field === 'minScore' ||
+    /\b(pass(ing)?[ -]?(mark|score|threshold)|minimum score|min ?score)\b/i.test(
+      text,
+    )
+  ) {
+    return (
+      'Not asked: roleplays have no pass mark. A roleplay on its own has none, and in a course ' +
+      'the learner passes by reaching its last state, which is set automatically. Do not ask ' +
+      'about or mention a pass mark; carry on with what is still needed.'
+    );
+  }
+  return null;
+}
+
+/** A library character's age and gender, from its summary ("34, female, ASHA worker, Mandya"). */
+export function libraryIdentity(summary: string): {
+  age?: number;
+  gender?: 'female' | 'male' | 'non-binary';
+} {
+  const m = /^\s*(\d{1,3})\s*,\s*(female|male|non-?binary)\b/i.exec(summary);
+  if (!m) return {};
+  const gender = m[2].toLowerCase().replace('nonbinary', 'non-binary') as
+    | 'female'
+    | 'male'
+    | 'non-binary';
+  return { age: Number(m[1]), gender };
+}
+
+/** What search_characters tells the agent once the character card is in front of the trainer. */
+const CHARACTER_CARD_SHOWN =
+  'The trainer now sees the character card: the closest match above, browsing the whole ' +
+  'Character Library, or a new character. Do not ask which character again. End the turn with ' +
+  'one short line (who the closest match is, in a few words); their pick comes in their next ' +
+  'message and is recorded for you.';
+
+/** Matches found before the interview reached the client: the card waits for that stage. */
+const CHARACTER_CARD_LATER =
+  'Library characters could play this client, but the interview is not at the client yet. ' +
+  'Do not ask about the character now, and do not tell the trainer there is a choice to make. ' +
+  'When the interview reaches the client, call search_characters again: the trainer then gets ' +
+  'the character card.';
 
 /** What search_characters asks of the agent when the library holds possible matches. */
 const CHOOSE_CHARACTER_NEXT =

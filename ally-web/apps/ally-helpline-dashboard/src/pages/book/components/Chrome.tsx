@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useRef } from "react";
 
-import { Maximize2, PanelLeft, RefreshCw, X } from "lucide-react";
+import { Maximize2, NotebookPen, PanelLeft, RefreshCw, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { MarksLegend } from "./Marks";
 import { ReadingSettings } from "./ReadingSettings";
+import { SaveButton } from "./SaveButton";
 import { Sheet, useFocusTrap } from "./Sheet";
 import { useBookData, useBookUi } from "../BookContext";
 import { COPY } from "../copy";
 import { bookHref } from "../model/format";
+import { notesOf } from "../state/bookLocalState";
 import { useBookState } from "../state/BookStateContext";
 
 import type { Ref } from "../types";
@@ -154,13 +156,17 @@ export const TopBar = ({
   trail,
   chapterMinutes,
   showFocus,
+  chapterId,
 }: {
   trail: Ref[];
   chapterMinutes?: { essentials: number; full: number } | null;
   showFocus: boolean;
+  /** The open chapter, when there is one: Save and Notes belong to it. */
+  chapterId?: string;
 }) => {
   const ui = useBookUi();
   const { state, dispatch } = useBookState();
+  const noteCount = chapterId ? notesOf(state).filter(n => n.chapterId === chapterId).length : 0;
   const paneOpen = ui.isWide ? !state.prefs.navCollapsed : ui.contentsOpen;
   return (
     <header className="book-topbar">
@@ -197,7 +203,25 @@ export const TopBar = ({
             <span className="book-topbtn__label">{COPY.focus}</span>
           </button>
         )}
-        {/* Save / Saved arrives with signed-in sync (P5); hidden until then. */}
+        {showFocus && chapterId && (
+          <>
+            <button
+              type="button"
+              className="book-topbtn"
+              aria-haspopup="dialog"
+              aria-expanded={ui.notesOpen}
+              aria-label={noteCount > 0 ? COPY.notes.buttonCount(noteCount) : COPY.notes.button}
+              title={COPY.notes.panelTitle}
+              onClick={() => ui.setNotesOpen(true)}
+            >
+              <NotebookPen aria-hidden="true" size={18} />
+              <span className="book-topbtn__label">
+                {noteCount > 0 ? COPY.notes.buttonCount(noteCount) : COPY.notes.button}
+              </span>
+            </button>
+            <SaveButton chapterId={chapterId} />
+          </>
+        )}
       </div>
     </header>
   );
