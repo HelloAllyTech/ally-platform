@@ -95,3 +95,16 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* An editor's How it answers with no setup answers: why, and the way to Fine-tune. */
+.ally-answers__empty {
+  margin: 0 0 4px;
+  color: var(--ally-ink-2);
+}
+.ally-answers__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}

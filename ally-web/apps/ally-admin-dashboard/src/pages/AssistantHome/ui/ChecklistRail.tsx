@@ -4,6 +4,7 @@ import type { AssistantChecklist, ChecklistItemId, ChecklistStage, ChecklistStat
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
+import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { CHECKLIST_COPY as C } from "../copy/checklist";
 
 import type { PartId, SectionId } from "../sections";
@@ -69,15 +70,8 @@ export const targetBlock = (
   return fallback;
 };
 
-const LANGUAGE: Record<string, string> = {
-  en: "English",
-  hi: "Hindi",
-  mr: "Marathi",
-  ta: "Tamil",
-  kn: "Kannada",
-  te: "Telugu",
-  bn: "Bengali",
-};
+// The assistant's language names: the one map the build screens share.
+const LANGUAGE = BUILD_COPY.form.languageNames;
 const languages = (codes: string[]) => codes.map(c => LANGUAGE[c] ?? c).join(", ");
 
 /** The short line under an item: its count, or why it needs you. */
