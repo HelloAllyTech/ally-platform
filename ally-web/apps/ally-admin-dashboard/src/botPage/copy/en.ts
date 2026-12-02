@@ -27,6 +27,19 @@ export const en = {
     noCode:
       "No code? Only people who've been given access to this chat get one. Try the email address you were given access with.",
     invalidEmail: "Enter a valid email address.",
+    // WA-C §4. COPY: needs approval (TEXTS-WA-C.md).
+    whatsappContinue: "Continue with WhatsApp",
+    whatsappOr: "Or use your email",
+    whatsappTitle: "Send the message in WhatsApp",
+    whatsappHelp:
+      "WhatsApp opens with a message ready. Press send, then come back. This page moves on by itself.",
+    whatsappOpen: "Open WhatsApp",
+    whatsappWaiting: "Waiting for your message…",
+    whatsappExpired: "That took too long. Tap Continue with WhatsApp again.",
+    whatsappUseEmail: "Use email instead",
+    youreIn: "You're in, {name}",
+    youreInNoName: "You're in",
+    chatOnWhatsApp: "Chat on WhatsApp instead",
   },
   prechat: {
     progress: "Question {n} of {total}",

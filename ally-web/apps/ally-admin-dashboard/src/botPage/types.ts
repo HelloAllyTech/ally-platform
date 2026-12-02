@@ -68,6 +68,11 @@ export interface PrechatField {
 export interface PublicBotPage {
   /** The legacy link's key. */
   slug: string;
+  /**
+   * WA-C §4: "Continue with WhatsApp" (invite pages that list phones), and "Chat on WhatsApp
+   * instead" (the assistant's own number, no sign-in). Absent when neither applies.
+   */
+  whatsapp?: { signIn: boolean; chatLink: string | null };
   /** The page's address, `/chat/<publicId>` (stage 7). Absent from older servers. */
   publicId?: string;
   access: BotPageAccess;
@@ -101,6 +106,8 @@ export interface PublicSession {
   state: "ready" | "needs_email" | "needs_code";
   intakeDone: boolean;
   signedInAs: string | null;
+  /** WA-C §4: their first name, after signing in by WhatsApp ("You're in, Rohan"). */
+  signedInName?: string | null;
   /** In the website widget, only when its cookie check failed: held in memory (chunk 13). */
   visitorToken?: string;
 }

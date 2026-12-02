@@ -178,4 +178,21 @@ export const WA_C = {
 
   noNumber:
     "Connect a WhatsApp number first (Share → Link, QR and bubble). Campaigns go from the assistant's number.",
+
+  /** WA-C §4: inviting by phone, with sign-in by WhatsApp on the chat page. */
+  invite: {
+    label: "Add their email or phone",
+    placeholder: "name@example.com or Rohan 98111 12222, one per line or separated by commas",
+    hint: "People added by email get a code by email. People added by phone sign in with one WhatsApp message.",
+    invalid: (value: string) => `"${value}" doesn't look like an email or a phone number.`,
+    phoneKind: "Phone · signs in with WhatsApp",
+    whatsappNote:
+      "People added by phone tap Continue with WhatsApp on the chat page and send the ready message. Nothing is sent by Ally.",
+    shareInvite: "Share invite on WhatsApp",
+    copyLink: "Copy link",
+    copied: "Copied",
+    /** The message the owner's own WhatsApp opens with, to that person. */
+    message: (name: string | null, assistant: string, link: string) =>
+      `Hi${name ? ` ${name}` : ""}, you can now chat with ${assistant}: ${link}`,
+  },
 } as const;

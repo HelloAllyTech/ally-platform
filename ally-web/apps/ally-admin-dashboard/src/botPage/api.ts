@@ -126,6 +126,19 @@ export const botPageApi = {
       body: JSON.stringify({ ...body, ...embedBody() }),
     }).then(keepToken),
 
+  /** WA-C §4: a sign-in code for this browser, and the wa.me link that sends it. */
+  waStart: (slug: string) =>
+    call<{ link: string; code: string; expiresInSeconds: number }>(url(slug, "/wa/start"), {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+
+  /** WA-C §4: whether WhatsApp has signed this browser in yet. */
+  waStatus: (slug: string) =>
+    call<PublicSession | { state: "waiting" }>(url(slug, "/wa/status")).then(session =>
+      session.state === "waiting" ? session : keepToken(session),
+    ),
+
   verify: (slug: string, email: string, code: string) =>
     call<PublicSession>(url(slug, "/otp/verify"), {
       method: "POST",
