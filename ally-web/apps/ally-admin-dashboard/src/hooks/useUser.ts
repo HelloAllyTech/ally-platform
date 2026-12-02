@@ -145,16 +145,19 @@ export const useUser = () => {
 
   // Org-level Character Library switch — the second way the Characters tab can
   // appear, for a tenant's own admins who have no per-user feature toggles.
+  // Gated on the saved sign-in flag (`isAuthed`), like every route and the preferences read above,
+  // not on Redux `isAuthenticated`: only the login screen's checkAuth sets that, so a session that
+  // reaches the shell any other way has it false and would silently lose this tab.
   const { data: isCharacterLibraryOrgEnabled } = useGetCharacterLibraryEnabledQuery(undefined, {
-    skip: !isAuthenticated,
+    skip: !isAuthed,
   });
 
   // Roadmap access is the person's Roadmap role and nothing else: Idea, Builder or Owner shows
   // it in the nav, none does not. Asked only by people who can see the board at all (the role
   // read is guarded by that toggle and permission), so nobody else issues a request that could
-  // only fail.
+  // only fail. Signed in means the saved flag, for the reason given at the Character Library read.
   const canSeeRoadmap =
-    isAuthenticated &&
+    isAuthed &&
     hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
     hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
   const { data: roadmapRole } = useGetRoadmapMeRoleQuery(undefined, { skip: !canSeeRoadmap });

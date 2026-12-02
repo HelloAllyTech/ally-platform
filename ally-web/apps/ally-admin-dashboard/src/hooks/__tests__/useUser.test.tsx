@@ -29,6 +29,7 @@ const {
   mockUploadProfile,
   mockGetUserPreferences,
   mockUpdateQueryData,
+  mockGetRoadmapMeRole,
 } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockGetPermissions: vi.fn(),
@@ -45,6 +46,10 @@ const {
   // saved preferences (undefined) so existing tests assert the default nav order.
   mockGetUserPreferences: vi.fn(() => ({ data: undefined })),
   mockUpdateQueryData: vi.fn(() => ({ undo: vi.fn() })),
+  mockGetRoadmapMeRole: vi.fn((_arg?: unknown, _opts?: { skip?: boolean }) => ({
+    data: undefined as { role: string } | undefined,
+    isLoading: false,
+  })),
 }));
 
 // Mock the logger
@@ -83,7 +88,7 @@ vi.mock("@api", () => ({
   useLazyGetUserPreferencesQuery: () => [vi.fn(), { isLoading: false }],
   useUpdateUserPreferencesMutation: () => [vi.fn()],
   useGetCharacterLibraryEnabledQuery: () => ({ data: false, isLoading: false }),
-  useGetRoadmapMeRoleQuery: () => ({ data: undefined, isLoading: false }),
+  useGetRoadmapMeRoleQuery: mockGetRoadmapMeRole,
   baseAPI: {
     injectEndpoints: vi.fn(() => ({})),
     reducerPath: "api",
@@ -158,6 +163,7 @@ describe("useUser", () => {
     // preferences) so per-test overrides don't leak across tests.
     mockGetUserPreferences.mockReturnValue({ data: undefined });
     mockGetFeatureToggles.mockReturnValue({ unwrap: () => Promise.resolve([]) });
+    mockGetRoadmapMeRole.mockImplementation(() => ({ data: undefined, isLoading: false }));
   });
 
   afterEach(() => {
@@ -457,6 +463,51 @@ describe("useUser", () => {
         SIDEBAR_ITEMS.SCENARIO_VOICES,
         SIDEBAR_ITEMS.SIMULATION_STUDIO,
       ]);
+    });
+
+    describe("Roadmap entry", () => {
+      // An Owner with the board's toggle and permission whose role read answers.
+      const roadmapStore = (isAuthenticated: boolean) =>
+        createMockStore({ isAuthenticated, permissions: [Permissions.VIEW_PRODUCT_ROADMAP] });
+      const answerRole = (role: string) =>
+        mockGetRoadmapMeRole.mockImplementation((_arg, opts) => ({
+          data: opts?.skip ? undefined : { role },
+          isLoading: false,
+        }));
+      const navIds = (customStore: ReturnType<typeof createMockStore>) =>
+        renderHook(() => useUser(), {
+          wrapper: ({ children }: any) => <Provider store={customStore}>{children}</Provider>,
+        }).result.current.filteredNavigationItems.map(item => item.id);
+
+      // Production 2026-12-02: signed in (the saved flag every route reads) but Redux
+      // `isAuthenticated` false, because only the login screen's checkAuth sets it. The role was
+      // never asked for, so an Owner had no Roadmap or User Interviews in the sidebar.
+      it("shows Roadmap for a signed-in Owner even when Redux isAuthenticated is false", () => {
+        localStorage.setItem(LOCAL_STORAGE_KEYS.ADMIN_IS_AUTHENTICATED, "true");
+        answerRole("owner");
+
+        const ids = navIds(roadmapStore(false));
+
+        expect(mockGetRoadmapMeRole).toHaveBeenLastCalledWith(undefined, { skip: false });
+        expect(ids).toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+        expect(ids).toContain(SIDEBAR_ITEMS.USER_INTERVIEWS);
+      });
+
+      it("does not ask for the role, or show Roadmap, when not signed in", () => {
+        answerRole("owner");
+
+        const ids = navIds(roadmapStore(true));
+
+        expect(mockGetRoadmapMeRole).toHaveBeenLastCalledWith(undefined, { skip: true });
+        expect(ids).not.toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+      });
+
+      it("hides Roadmap when the role is none", () => {
+        localStorage.setItem(LOCAL_STORAGE_KEYS.ADMIN_IS_AUTHENTICATED, "true");
+        answerRole("none");
+
+        expect(navIds(roadmapStore(true))).not.toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+      });
     });
 
     it("should filter navigation items based on EDIT_EVENT permission", () => {
