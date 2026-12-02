@@ -10,6 +10,7 @@ import type {
   AgentRunRequest,
   KnowledgeAnswerRequest,
   KnowledgeAnswerResponse,
+  KnowledgeCitation,
   KnowledgeRetrievalMeta,
 } from '../../ai/dto/knowledge.dto';
 import { AiService } from '../../ai/service/ai.service';
@@ -42,6 +43,7 @@ import {
   type OfferQuestions,
 } from '../agent-tools/list-consent';
 import { businessFacts } from './business-facts';
+import { factSourceContext, withFactSources } from './fact-sources';
 import { AGENT_KEY_FACTS_ON, keyFactsFor } from './key-facts';
 import { buildAgentRunRequest, NO_DOCUMENTS } from './knowledge-request';
 import { contactFromSources } from './run-failed-reply';
@@ -285,8 +287,14 @@ export class AgentRuntimeRunner {
           intent: answer.intent,
         }),
       );
+      // FX1 N1: a "What we learned" passage is cited as its fact's own page or upload.
+      const citations = await this.withFactSources(turn, answer.citations);
       return {
-        response: { ...answer, retrieval: withoutDebugIds(answer.retrieval) },
+        response: {
+          ...answer,
+          citations,
+          retrieval: withoutDebugIds(answer.retrieval),
+        },
         latencyMs: Date.now() - startedAt,
         agent: {
           runtime: AgentRuntimeUsed.V2,
@@ -582,6 +590,26 @@ export class AgentRuntimeRunner {
    * The question a list write is waiting on, when this run asked one and wrote nothing after it
    * (chunk H1): both languages, from the gateway's stored answer.
    */
+  /**
+   * FX1 N1: the citations, with every "What we learned" or owner-notes passage named by where its
+   * fact came from (`fact-sources.ts`). Untouched when none is cited; never throws.
+   */
+  private async withFactSources(
+    turn: ChatTurn,
+    citations: KnowledgeCitation[] | undefined,
+  ): Promise<KnowledgeCitation[]> {
+    const list = citations ?? [];
+    // Only document passages can be setup passages (by title, or by the draft's document id).
+    if (!list.some((c) => !c.record_id && c.document_id)) return list;
+    const context = await factSourceContext(
+      this.documentRepository.manager,
+      turn.chatbot.id,
+      turn.chatbot.name ?? null,
+      list,
+    );
+    return withFactSources(list, context);
+  }
+
   private async askedIn(runId: string): Promise<OfferQuestions | null> {
     try {
       const rows = await this.toolRuns.find({
