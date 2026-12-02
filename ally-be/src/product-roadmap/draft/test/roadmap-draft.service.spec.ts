@@ -136,11 +136,92 @@ describe('RoadmapDraftService', () => {
     expect(draft.code).toBe('OPP-0900');
   });
 
-  it("someone else's draft is a 404, never a 403", async () => {
-    const { service } = build({ row: draftRow({}, { createdBy: 99 }) });
-    await expect(service.detail(ME, 'OPP-0900')).rejects.toBeInstanceOf(
-      NotFoundException,
+  it("opens someone else's draft read-only: drafts are shared, with their author", async () => {
+    const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
+    deps.dataSource.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM "users"') ? [{ id: 99, name: 'Ravi' }] : [],
     );
+    const detail = await service.detail(ME, 'OPP-0900');
+    expect(detail.author).toEqual({ id: 99, name: 'Ravi' });
+    expect(detail.mine).toBe(false);
+  });
+
+  it("refuses to change someone else's draft until you claim it (a 404, never a 403)", async () => {
+    const { service } = build({ row: draftRow({}, { createdBy: 99 }) });
+    await expect(
+      service.patch(ME, 'OPP-0900', { text: 'mine now?' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  // Claiming or handing over a draft is a request the other person accepts
+  // (RoadmapTransferService, its own spec); accepting lands here.
+  describe('changing authors on an accepted hand-over or claim', () => {
+    it('hands the draft over and keeps the change of hands', async () => {
+      const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
+      deps.dataSource.query.mockImplementation(async (sql: string) =>
+        sql.includes('SET "createdBy" = $2') ? [[{ id: 'x' }], 1] : [],
+      );
+      await expect(service.transferAuthor(SESSION, 99, ME)).resolves.toBe(true);
+      const update = deps.dataSource.query.mock.calls.find(([sql]: any[]) =>
+        String(sql).includes('SET "createdBy" = $2'),
+      );
+      // Compare-and-set on the previous author: two changes at once end with one author.
+      expect(update?.[1]).toEqual([SESSION, ME, 99]);
+      expect(deps.store.patchPlan).toHaveBeenCalledWith(
+        SESSION,
+        expect.objectContaining({
+          authorClaims: [
+            expect.objectContaining({ fromUserId: 99, toUserId: ME }),
+          ],
+        }),
+      );
+    });
+
+    it('changes nothing when the author is no longer the one asked about', async () => {
+      const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
+      deps.dataSource.query.mockResolvedValue([[], 0]);
+      await expect(service.transferAuthor(SESSION, 99, ME)).resolves.toBe(
+        false,
+      );
+      expect(deps.store.patchPlan).not.toHaveBeenCalled();
+    });
+  });
+
+  it('shows the pending hand-over or claim on the draft page', async () => {
+    const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
+    deps.dataSource.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('FROM "roadmap_transfers"')) {
+        return [
+          {
+            id: '11111111-1111-1111-1111-111111111111',
+            subject: 'draft',
+            opportunityId: null,
+            sessionId: SESSION,
+            code: 'OPP-0900',
+            kind: 'claim',
+            fromUserId: 99,
+            toUserId: ME,
+            requestedBy: ME,
+            recipientId: 99,
+            status: 'pending',
+            createdAt: new Date('2026-12-02T10:00:00Z'),
+            decidedAt: null,
+            decidedBy: null,
+          },
+        ];
+      }
+      if (sql.includes('FROM "users"')) return [{ id: 99, name: 'Ravi' }];
+      return [];
+    });
+    const detail = await service.detail(ME, 'OPP-0900');
+    expect(detail.pendingTransfer).toMatchObject({
+      subject: 'draft',
+      code: 'OPP-0900',
+      kind: 'claim',
+      status: 'pending',
+      recipient: { id: 99, name: 'Ravi' },
+      createdAt: '2026-12-02T10:00:00.000Z',
+    });
   });
 
   it('refuses a stale autosave with the current draft', async () => {
@@ -477,7 +558,7 @@ describe('RoadmapDraftService', () => {
         if (sql.includes("jsonb_build_object('filingAt'"))
           return [[{ id: SESSION }], 1];
         if (sql.includes('count(*)')) return [{ n: 1 }];
-        if (sql.includes('WHERE code = $1 AND "createdBy" = $2'))
+        if (sql.includes('WHERE code = $1 AND "deletedAt" IS NULL'))
           return orphan ? [{ id: orphan }] : [];
         return [];
       });

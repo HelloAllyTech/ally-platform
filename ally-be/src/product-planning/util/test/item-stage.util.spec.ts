@@ -642,7 +642,7 @@ describe('applyStageOverride (a stage set by hand from the card)', () => {
     expect(applyStageOverride(base, 'shipped')).toBe(base);
   });
 
-  it('every settable stage is one of the seven, minus Rough idea', () => {
+  it('every settable stage is a board stage (not Rough idea), Archived included', () => {
     expect(MANUAL_IDEA_STAGES).toEqual([
       'drafted',
       'planning',
@@ -650,7 +650,9 @@ describe('applyStageOverride (a stage set by hand from the card)', () => {
       'building',
       'released',
       'not_pursuing',
+      'archived',
     ]);
+    expect(isManualIdeaStage('archived')).toBe(true);
     expect(isManualIdeaStage('planned')).toBe(true);
     expect(isManualIdeaStage('rough_idea')).toBe(false);
   });

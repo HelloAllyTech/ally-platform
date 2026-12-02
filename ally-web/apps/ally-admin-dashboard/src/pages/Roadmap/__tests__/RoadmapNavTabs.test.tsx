@@ -92,7 +92,16 @@ describe("Roadmap's top tabs", () => {
     const row = within(screen.getByRole("list", { name: en.roadmapV2.viewsLabel }))
       .getAllByRole("button")
       .map(b => b.textContent?.replace(/\d+$/, "").trim());
-    expect(row.slice(0, 2)).toEqual([en.roadmapV2.drafts.tab, "All"]);
+    // Drafts, the stage tabs in order, then All last.
+    expect(row).toEqual([
+      en.roadmapV2.drafts.tab,
+      "To build",
+      "Building",
+      "Released",
+      "Not pursuing",
+      "Archived",
+      "All",
+    ]);
     expect(screen.getByRole("button", { name: en.roadmapV2.drafts.tab })).toHaveAttribute(
       "aria-pressed",
       "true",

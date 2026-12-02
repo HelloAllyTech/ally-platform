@@ -701,9 +701,10 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     key: FeatureToggleKey.PRODUCT_ROADMAP,
     label: 'Product Roadmap',
     description:
-      'The Product Roadmap tab: view and vote. Managing it also needs Product Roadmap — Manage.',
+      'Roadmap access, with Builder and Product Roadmap — Manage (the admin page sets all three as one switch). Everyone with access has full access.',
     legacyGrants: ALL_ADMIN_TIERS,
-    defaultEnabled: true,
+    // Not on by default any more (one role, 2026-12-02): access is given per person, and migration
+    // 1992600000000-RoadmapAccessOneRole kept it for everyone who had been given any of the three.
   },
   {
     key: FeatureToggleKey.PRODUCT_MANUAL,

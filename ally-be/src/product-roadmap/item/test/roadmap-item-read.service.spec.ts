@@ -896,6 +896,68 @@ describe('RoadmapItemReadService.list', () => {
       ideasShipped: 0,
     });
   });
+
+  it('gives every card its score, when it was created, and its pending hand-over or claim', async () => {
+    const created = ago(30);
+    const fixtures = [
+      item(1, { compositeScore: 41.6, createdAt: created }),
+      item(2, { compositeScore: null, queueRank: null }),
+    ];
+    const { service, dataSource } = build(fixtures);
+    const fallback = dataSource.query.getMockImplementation()!;
+    dataSource.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM "roadmap_transfers"')
+        ? [
+            {
+              id: '11111111-1111-1111-1111-111111111111',
+              subject: 'card',
+              opportunityId: fixtures[0].base.id,
+              sessionId: null,
+              code: 'OPP-0001',
+              kind: 'claim',
+              fromUserId: null,
+              toUserId: ME,
+              requestedBy: ME,
+              recipientId: 2,
+              status: 'pending',
+              createdAt: created,
+              decidedAt: null,
+              decidedBy: null,
+            },
+          ]
+        : fallback(sql),
+    );
+    const result = (await service.list(
+      ME,
+      parseItemQuery({ view: 'all' }),
+    )) as {
+      rows: {
+        code: string;
+        score: number | null;
+        createdAt: string;
+        pendingTransfer?: Record<string, unknown>;
+      }[];
+    };
+    const [one, two] = result.rows;
+    expect(one.code).toBe('OPP-0001');
+    expect(one.score).toBe(42);
+    expect(one.createdAt).toBe(created);
+    expect(one.pendingTransfer).toMatchObject({
+      code: 'OPP-0001',
+      kind: 'claim',
+      status: 'pending',
+      requestedBy: { id: ME },
+      recipient: { id: 2, name: 'Person 2' },
+    });
+    expect(two.score).toBeNull();
+    expect(two.pendingTransfer).toBeUndefined();
+    // One query loads the pending transfers of every row.
+    expect(
+      dataSource.query.mock.calls.filter(([sql]: [string]) =>
+        sql.includes('FROM "roadmap_transfers"'),
+      ),
+    ).toHaveLength(1);
+  });
 });
 
 describe('RoadmapItemReadService.detail', () => {

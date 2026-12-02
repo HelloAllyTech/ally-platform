@@ -36,6 +36,7 @@ import { RoadmapIconButton } from "./components/RoadmapIconButton";
 import { RoadmapTopNav } from "./components/RoadmapTopNav";
 import { SavedViewControls } from "./components/SavedViewControls";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
+import { TransferInbox } from "./components/TransferControls";
 import { SearchButton } from "./components/ViewBar";
 import { usePullToRefresh } from "./hooks/usePullToRefresh";
 import { useQueueSavedViews } from "./hooks/useQueueSavedViews";
@@ -423,6 +424,8 @@ export const RoadmapQueuePage: React.FC = () => {
           </motion.span>
         </div>
       )}
+      {/* Hand-overs and claims waiting for you to accept, above every view. */}
+      <TransferInbox subject="card" />
       {needsYouView && <NeedsYouAgents agents={needsYou.agents} />}
       <QueueList
         view="all"
@@ -440,6 +443,7 @@ export const RoadmapQueuePage: React.FC = () => {
         selected={state.open ?? selected}
         touch={touch}
         canEditStage={canEditStage}
+        currentUserId={user?.id}
         held={held}
         onRelease={() => setReleaseToken(t => t + 1)}
         releaseToken={releaseToken}
@@ -482,6 +486,7 @@ export const RoadmapQueuePage: React.FC = () => {
             onOpen={openIdea}
             onVisibleCodes={onVisibleCodes}
             onOverlay={setTriageOverlay}
+            currentUserId={user?.id}
             onLoadMore={
               data && "rows" in data && data.nextCursor
                 ? () => setCursor((data as { nextCursor?: string }).nextCursor)

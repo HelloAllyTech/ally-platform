@@ -12,6 +12,7 @@ describe("the card's stage menu", () => {
       "Building",
       "Released",
       "Not pursuing",
+      "Archived",
     ]);
   });
 
@@ -22,6 +23,7 @@ describe("the card's stage menu", () => {
     expect(bucketOf("building")).toBe("building");
     expect(bucketOf("released")).toBe("released");
     expect(bucketOf("not_pursuing")).toBe("declined");
+    expect(bucketOf("archived")).toBe("archived");
     expect(bucketOf("rough_idea")).toBeNull();
   });
 

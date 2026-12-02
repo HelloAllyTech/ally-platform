@@ -40,6 +40,7 @@ import {
   PlanSessionDetail,
   PlanStageService,
 } from '../plan/plan-stage.service';
+import { pendingTransfers } from '../transfer/roadmap-transfer.read';
 import { RoadmapItemLookupService } from './roadmap-item-lookup.service';
 import {
   ciState,
@@ -220,6 +221,8 @@ interface ItemCore extends ItemQueryFacts {
   plannerId: number | null;
   /** The admin who accepted a PM Agent card into this idea (US-51); null on every other idea. */
   acceptedById: number | null;
+  /** The composite score as loaded, rounded; null when the row had none (`compositeScore` reads 0 then). */
+  rankScore: number | null;
 }
 
 type CoreSections<T> = { [K in keyof T]: ItemCore[] };
@@ -1571,6 +1574,12 @@ export class RoadmapItemReadService {
         votes: opp.votes,
         queueRank: row.queueRank == null ? null : num(row.queueRank),
         compositeScore: num(row.compositeScore),
+        rankScore:
+          row.compositeScore === null ||
+          row.compositeScore === undefined ||
+          !Number.isFinite(Number(row.compositeScore))
+            ? null
+            : Math.round(Number(row.compositeScore)),
         createdAt: opp.createdAt,
         lastActivityAt,
         stageSince: stageSinceOf(stage, opp, session),
@@ -1771,6 +1780,8 @@ export class RoadmapItemReadService {
       if (c.authorId) ids.add(c.authorId);
       if (c.acceptedById) ids.add(c.acceptedById);
       if (c.leadId) ids.add(c.leadId);
+      const planningBy = planHolderOf(c.session, c.plannerId);
+      if (planningBy) ids.add(planningBy);
       if (c.starred && c.opp.starredById) ids.add(c.opp.starredById);
       if (c.whyHere?.kind === 'mention' && c.whyHere.by.id) {
         ids.add(c.whyHere.by.id);
@@ -1782,7 +1793,14 @@ export class RoadmapItemReadService {
         ids.add(c.whyHere.by.id);
       }
     }
-    const people = await this.resolvePeople([...ids]);
+    const [people, transfers] = await Promise.all([
+      this.resolvePeople([...ids]),
+      pendingTransfers(
+        this.dataSource,
+        'card',
+        cores.map((c) => c.code),
+      ),
+    ]);
     const person = (id: number, relation?: ItemRelation): PersonRef => ({
       ...(people.get(id) ?? {
         id,
@@ -1819,8 +1837,15 @@ export class RoadmapItemReadService {
           ? { acceptedBy: person(c.acceptedById, 'owner') }
           : {}),
         ...(c.leadId ? { lead: person(c.leadId, 'lead') } : {}),
+        // Who leads it before a builder is picked: whoever holds the plan interview now.
+        ...(() => {
+          const holder = planHolderOf(c.session, c.plannerId);
+          return holder ? { planningBy: person(holder) } : {};
+        })(),
         votes: c.votes,
         queueRank: c.queueRank,
+        score: c.queueRank === null ? null : (c.rankScore ?? null),
+        createdAt: c.createdAt,
         votedByMe: c.votedByMe,
         starred: c.starred,
         ...(c.starred && c.opp.starredById
@@ -1839,6 +1864,9 @@ export class RoadmapItemReadService {
             : null,
         updatedAt: c.lastActivityAt,
         stageSince: c.stageSince,
+        ...(transfers.has(c.code)
+          ? { pendingTransfer: transfers.get(c.code) }
+          : {}),
       };
     });
   }

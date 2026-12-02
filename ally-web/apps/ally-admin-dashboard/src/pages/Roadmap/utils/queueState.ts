@@ -21,19 +21,32 @@ import { displayCode, storedCode } from "./ideaCode";
  *   which of the three it is.
  * - Building, Released, and Not pursuing (id `declined`).
  *
- * Rough idea never reaches the board: drafts are private to their author (My drafts).
+ * Rough idea never reaches the board: drafts live in the Drafts tab, shared with everyone; one
+ * person (the author, by claim) works on each until it is submitted.
  *
  * The Roadmap opens on All. There is no Needs you tab (removed 2026-12-02): what waits on you is
  * the Needs you filter, and an old `view=needs-you` link opens All with that filter on.
  */
-export type DefaultViewId = "all" | "todo" | "building" | "released" | "declined";
+export type DefaultViewId = "all" | "todo" | "building" | "released" | "declined" | "archived";
+// The stage tabs in stage order, Archived, then All last (2026-12-02).
 export const DEFAULT_VIEW_IDS: DefaultViewId[] = [
-  "all",
   "todo",
   "building",
   "released",
   "declined",
+  "archived",
+  "all",
 ];
+
+/** Every stage on the board except Archived: what All shows (archived cards have their own tab). */
+export const LIVE_STAGES = [
+  "drafted",
+  "planning",
+  "planned",
+  "building",
+  "released",
+  "not_pursuing",
+] as const;
 
 export const QUEUE_VIEWS: RoadmapQueueView[] = ["for-you", "leading", "to-triage", "all"];
 
@@ -118,12 +131,14 @@ export const DEFAULT_VIEWS: Record<
   DefaultViewId,
   { filters: QueueFilters; sort: RoadmapQueueSort }
 > = {
+  // All has no filter of its own; effectiveFilters leaves archived cards out of it.
   all: { filters: {}, sort: "rank" },
   // To build: ranked, so the Owner picks from the top.
   todo: { filters: { stage: [...BEFORE_BUILDING] }, sort: "rank" },
   building: { filters: { stage: ["building"] }, sort: "activity" },
   released: { filters: { stage: ["released"] }, sort: "stageNewest" },
   declined: { filters: { stage: ["not_pursuing"] }, sort: "stageNewest" },
+  archived: { filters: { stage: ["archived"] }, sort: "stageNewest" },
 };
 
 /** A saved view that names no sort opens on Rank. */
@@ -131,7 +146,8 @@ export const SAVED_VIEW_DEFAULT_SORT: RoadmapQueueSort = "rank";
 
 /**
  * Apply a person's saved tab order to the tabs there are (the default views and their saved views).
- * Ids that no longer exist are dropped; tabs the saved list doesn't mention follow, in order.
+ * Ids that no longer exist are dropped; tabs the saved list doesn't mention follow, in order. All
+ * is always the last tab (2026-12-02), wherever an older saved order put it.
  */
 export const orderViews = <T extends string>(
   allowed: T[],
@@ -141,7 +157,8 @@ export const orderViews = <T extends string>(
     (id, i, all): id is T => allowed.includes(id as T) && all.indexOf(id) === i,
   );
   const rest = allowed.filter(view => !picked.includes(view));
-  return [...picked, ...rest];
+  const ordered = [...picked, ...rest];
+  return [...ordered.filter(view => view !== "all"), ...ordered.filter(view => view === "all")];
 };
 
 /** The sort a default view opens on. Legacy view ids fall back to Rank. */
@@ -172,10 +189,15 @@ export const readView = (
 };
 
 /** The filters a request or a count carries: the default view's own, then the person's on top. */
-export const effectiveFilters = (state: Pick<QueueState, "view" | "filters">): QueueFilters => ({
-  ...state.filters,
-  ...DEFAULT_VIEWS[state.view].filters,
-});
+export const effectiveFilters = (state: Pick<QueueState, "view" | "filters">): QueueFilters => {
+  const filters = { ...state.filters, ...DEFAULT_VIEWS[state.view].filters };
+  // All is every live card: archived ones show only under Archived, unless the person filters by
+  // stage themselves (then their stages are what they asked for).
+  if (state.view === "all" && !filters.stage?.length) {
+    return { ...filters, stage: [...LIVE_STAGES] };
+  }
+  return filters;
+};
 
 const splitList = (raw: string | null): string[] | undefined => {
   if (!raw) return undefined;

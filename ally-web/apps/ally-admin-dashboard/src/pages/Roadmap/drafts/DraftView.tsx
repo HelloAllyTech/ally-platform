@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button, OverflowMenu, OverflowMenuItem, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
 import { ROUTES, en } from "@constants";
+import { useUser } from "@hooks";
 
 import { AllowanceNotice } from "./AllowanceNotice";
 import { ChecksPanel } from "./ChecksPanel";
@@ -39,10 +40,12 @@ import {
 } from "../../../api/roadmapV2Flow";
 import { displayCode } from "../../../constants/ideaCode";
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { useRequestRoadmapTransferMutation } from "../../../api/roadmapTransfers";
 import { BottomSheet } from "../components/BottomSheet";
 import { DictationButton } from "../components/DictationButton";
 import { RoadmapDialog } from "../components/RoadmapDialog";
 import { RoadmapDropdown } from "../components/RoadmapDropdown";
+import { TransferMenu, TransferPending } from "../components/TransferControls";
 import { typeInText } from "../hooks/useDictation";
 import { DRAFT_TEXT_MAX, useDraftAutosave } from "../hooks/useDraftAutosave";
 import { useOutbox } from "../hooks/useOutbox";
@@ -140,7 +143,27 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
   const dispatch = useDispatch();
   const isPhone = breakpoint === "phone";
   const touch = isPhone || breakpoint === "tablet";
-  const readOnly = !!draft?.archivedAt;
+  // Drafts are shared, but only their author works on one: someone else's reads until claimed.
+  const notMine = draft?.mine === false;
+  const readOnly = !!draft?.archivedAt || notMine;
+  // Claiming is a request: the current author accepts it before the draft changes hands.
+  const [requestTransfer, { isLoading: claiming }] = useRequestRoadmapTransferMutation();
+  const { user: viewer } = useUser();
+  const pendingTransfer = draft?.pendingTransfer;
+  const doClaim = async () => {
+    if (!code) return;
+    try {
+      const result = await requestTransfer({ subject: "draft", code, kind: "claim" }).unwrap();
+      toast.success(
+        result.status === "accepted"
+          ? copy.claimed
+          : en.roadmapV2.transfer.claimSent(result.recipient?.name ?? draft?.author?.name ?? ""),
+      );
+    } catch (error) {
+      const message = (error as { data?: { message?: unknown } } | undefined)?.data?.message;
+      toast.error(typeof message === "string" ? message : copy.claimFailed);
+    }
+  };
 
   const textRef = useRef<HTMLTextAreaElement>(null);
   const caretFromNew = (location.state as { caret?: number } | null)?.caret;
@@ -661,32 +684,79 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
                   {copy.checksCount(met, total)}
                 </button>
               )}
-              <OverflowMenu
-                aria-label={copy.moreActions}
-                iconDescription={copy.moreActions}
-                flipped
-                size={touch ? "lg" : "sm"}
-              >
-                <OverflowMenuItem
-                  itemText={copy.discard}
-                  isDelete
-                  onClick={() => setDiscardOpen(true)}
+              {/* Hand it to someone in the team (they accept), or cancel a request you sent. */}
+              {code && draft && (
+                <TransferMenu
+                  subject="draft"
+                  code={code}
+                  title={draft.title}
+                  holderId={draft.author?.id ?? null}
+                  holderName={draft.author?.name}
+                  pending={pendingTransfer}
+                  currentUserId={viewer?.id}
                 />
-              </OverflowMenu>
+              )}
+              {/* Discarding is the author's alone: the server refuses anyone else. */}
+              {!notMine && (
+                <OverflowMenu
+                  aria-label={copy.moreActions}
+                  iconDescription={copy.moreActions}
+                  flipped
+                  size={touch ? "lg" : "sm"}
+                >
+                  <OverflowMenuItem
+                    itemText={copy.discard}
+                    isDelete
+                    onClick={() => setDiscardOpen(true)}
+                  />
+                </OverflowMenu>
+              )}
             </div>
           </motion.header>
         )}
       </AnimatePresence>
 
+      {notMine && !draft?.archivedAt && (
+        <div
+          className="flex flex-wrap items-center gap-3 border-b border-primary-200 bg-primary-50 px-4 py-2 text-sm text-typography-900"
+          role="status"
+        >
+          <span className="min-w-0 flex-1">
+            {copy.byAuthor(draft?.author?.name ?? "")} {copy.claimHelp}
+          </span>
+          {pendingTransfer ? (
+            <TransferPending pending={pendingTransfer} currentUserId={viewer?.id} />
+          ) : (
+            <Button kind="primary" size="sm" disabled={claiming} onClick={() => void doClaim()}>
+              {copy.claim}
+            </Button>
+          )}
+        </div>
+      )}
       {readOnly && draft?.archivedAt && (
         <div
           className="flex flex-wrap items-center gap-3 bg-neutral-50 px-4 py-2 text-sm"
           role="status"
         >
-          <span>{copy.archived(shortDate(draft.archivedAt))}</span>
-          <Button kind="tertiary" size="sm" onClick={() => void doRestore()}>
-            {copy.restore}
-          </Button>
+          <span>
+            {copy.archived(shortDate(draft.archivedAt))}
+            {notMine ? ` ${copy.byAuthor(draft.author?.name ?? "")}` : ""}
+          </span>
+          {/* Restoring is the author's: an archived draft is theirs to bring back. */}
+          {!notMine && (
+            <Button kind="tertiary" size="sm" onClick={() => void doRestore()}>
+              {copy.restore}
+            </Button>
+          )}
+        </div>
+      )}
+      {/* Your draft: a request someone sent you (to take it, or to hand it to you) waits here. */}
+      {!notMine && pendingTransfer && (
+        <div
+          className="flex flex-wrap items-center gap-3 border-b border-warning-200 bg-warning-50 px-4 py-2 text-sm"
+          role="status"
+        >
+          <TransferPending pending={pendingTransfer} currentUserId={viewer?.id} />
         </div>
       )}
       {!readOnly && draft?.archiveAt && dueSoon(draft.archiveAt) && (

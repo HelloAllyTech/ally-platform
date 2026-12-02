@@ -159,6 +159,8 @@ export function simpleStageOf(
  *   brief was sent.
  * - released: a person marked it released.
  * - not_pursuing: declined, closed or archived.
+ * - archived: put away by hand from its card (2026-12-02). Only ever a hand-set stage
+ *   (`stageOverride`): no fact derives it. It has its own tab and is left out of All.
  */
 export type IdeaStage =
   | 'rough_idea'
@@ -167,7 +169,8 @@ export type IdeaStage =
   | 'planned'
   | 'building'
   | 'released'
-  | 'not_pursuing';
+  | 'not_pursuing'
+  | 'archived';
 
 export const IDEA_STAGES: IdeaStage[] = [
   'rough_idea',
@@ -177,6 +180,7 @@ export const IDEA_STAGES: IdeaStage[] = [
   'building',
   'released',
   'not_pursuing',
+  'archived',
 ];
 
 /**
@@ -203,6 +207,7 @@ export const IDEA_STAGE_LABELS: Record<IdeaStage, string> = {
   building: 'Building',
   released: 'Released',
   not_pursuing: 'Not pursuing',
+  archived: 'Archived',
 };
 
 /**

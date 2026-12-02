@@ -163,6 +163,12 @@ export interface RoadmapDraftFiling {
 export interface RoadmapDraftDetail {
   code: string;
   sessionId: string;
+  /** Who is writing it; only they may change it (claim authorship to take over). */
+  author?: { id: number; name: string };
+  /** false: someone else's draft, read-only until you claim it. Older servers omit it. */
+  mine?: boolean;
+  /** A hand-over or claim of this draft's authorship waiting to be accepted. */
+  pendingTransfer?: import("./roadmapV2").RoadmapTransfer;
   shownStage: "draft";
   statusParts: { stage: "draft"; checksMet: number; checksTotal: number };
   /** The whole idea; the title is its first line. */
@@ -247,6 +253,11 @@ export interface RoadmapDraftRow {
   purgeAt: string | null;
   /** The same readiness as the draft page, compact. Older servers omit it. */
   readiness?: RoadmapReadinessSummary;
+  /** Drafts are shared: who is writing it, and whether that is you. Older servers omit both. */
+  author?: { id: number; name: string };
+  mine?: boolean;
+  /** A hand-over or claim of this draft's authorship waiting to be accepted. */
+  pendingTransfer?: import("./roadmapV2").RoadmapTransfer;
 }
 
 export interface RoadmapSimilarIdea {

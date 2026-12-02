@@ -17,7 +17,10 @@ import { triageExit, undoLastReview, useReviewActions } from "./useReviewActions
 import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
 import { IdeaView } from "../components/IdeaView";
+import { LeadChip } from "../components/LeadChip";
 import { StageMenu } from "../components/StageMenu";
+import { TransferMenu, TransferPending } from "../components/TransferControls";
+import { shortDate } from "../utils/copy";
 import { RoadmapBreakpoint, hasReadingPane } from "../hooks/useRoadmapBreakpoint";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import { isTypingTarget } from "../utils/keyboard";
@@ -43,6 +46,8 @@ interface TriageViewProps {
   onOverlay?: (open: boolean) => void;
   /** Present while the server has more of the Backlog than has been loaded. */
   onLoadMore?: () => void;
+  /** The viewer, to tell a hand-over or claim they must answer from one they sent. */
+  currentUserId?: number;
 }
 
 /**
@@ -66,6 +71,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
   onVisibleCodes,
   onOverlay,
   onLoadMore,
+  currentUserId,
 }) => {
   const copy = en.roadmapV2;
   const touch = !hasReadingPane(breakpoint);
@@ -261,6 +267,7 @@ export const TriageView: React.FC<TriageViewProps> = ({
               leaving={leaving.get(row.code) ?? null}
               touch={touch}
               onOpen={() => onOpen(row.code)}
+              currentUserId={currentUserId}
             />
           ))}
         </AnimatePresence>
@@ -347,7 +354,8 @@ const TriageRow: React.FC<{
   leaving: Decision | null;
   touch: boolean;
   onOpen: () => void;
-}> = ({ row, current, leaving, touch, onOpen }) => {
+  currentUserId?: number;
+}> = ({ row, current, leaving, touch, onOpen, currentUserId }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.triage;
   // Ideas waiting on the Owner: a review, a plan in progress, a closed plan awaiting a builder.
@@ -406,11 +414,16 @@ const TriageRow: React.FC<{
               <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
                 {displayCode(row.code)}
               </span>
-              {stageLabel && (
-                <span className="shrink-0 rounded-sm bg-neutral-100 px-1.5 text-xs text-typography-secondary">
-                  {stageLabel}
+              {/* The stage shows once, in the stage menu on the right. */}
+              {typeof row.score === "number" && (
+                <span
+                  className="shrink-0 rounded-sm bg-primary-50 px-1.5 text-xs font-semibold tabular-nums text-primary-700"
+                  title={en.roadmapV2.card.scoreHelp}
+                >
+                  {en.roadmapV2.card.score(row.score)}
                 </span>
               )}
+              <LeadChip row={row} />
               {/* PM Agent suggestions land here unreviewed: say who filed it, as the Queue row does. */}
               {(row.source === "pm_agent" || row.source === "debrief") && (
                 <Tag
@@ -436,6 +449,7 @@ const TriageRow: React.FC<{
                 {[
                   row.goal?.name,
                   row.author?.name ? en.roadmapV2.people.wrote(row.author.name) : null,
+                  row.createdAt ? en.roadmapV2.card.created(shortDate(row.createdAt)) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -452,11 +466,23 @@ const TriageRow: React.FC<{
         </span>
         {/* Triage is the Owner's view of To build, so every row here can have its stage set. */}
         <div
-          className="shrink-0"
+          className="flex shrink-0 flex-col items-end gap-1"
           onKeyDown={event => event.stopPropagation()}
           onPointerDownCapture={event => event.stopPropagation()}
         >
-          <StageMenu row={row} />
+          <div className="flex items-center gap-1">
+            <StageMenu row={row} />
+            <TransferMenu
+              subject="card"
+              code={row.code}
+              title={row.title}
+              holderId={row.lead?.id ?? null}
+              holderName={row.lead?.name}
+              pending={row.pendingTransfer}
+              currentUserId={currentUserId}
+            />
+          </div>
+          <TransferPending pending={row.pendingTransfer} currentUserId={currentUserId} />
         </div>
       </div>
     </motion.li>

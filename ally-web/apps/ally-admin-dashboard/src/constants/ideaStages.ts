@@ -11,4 +11,6 @@ export const IDEA_STAGE_WORDS: Record<string, string> = {
   building: "Building",
   released: "Released",
   not_pursuing: "Not pursuing",
+  // Put away by hand from its card (2026-12-02); its own tab, left out of All.
+  archived: "Archived",
 };

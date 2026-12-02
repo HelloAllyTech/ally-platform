@@ -151,12 +151,16 @@ describe('stage filter', () => {
     expect(stageOf({ shownStage: 'closed' }, 'declined')).toBe(true);
     expect(
       parseItemQuery({ stage: 'new,accepted,released,archived' }).filters.stage,
-    ).toEqual(['backlog', 'declined']);
-    // `released` is also a stage word now, and means the same ideas.
+    ).toEqual(['backlog']);
+    // `released` and `archived` are stage words now (Archived: a hand-set stage with its own tab,
+    // 2026-12-02), so they read as stages, not as the old values they once spelled.
     expect(
       parseItemQuery({ stage: 'new,accepted,released,archived' }).filters
         .ideaStage,
-    ).toEqual(['released']);
+    ).toEqual(['released', 'archived']);
+    expect(parseItemQuery({ stage: 'closed' }).filters.stage).toEqual([
+      'declined',
+    ]);
   });
 });
 

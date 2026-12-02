@@ -428,6 +428,68 @@ export class RoadmapReviewService {
   }
 
   /**
+   * Make `to` the idea's builder: an accepted hand-over or claim (`RoadmapTransferService`).
+   * Deliberately skips the builder rules `lead` enforces (the plan closed first, Owner-only, a
+   * Builder role): the product owner wants a card to change hands at any stage. Everything else is
+   * as an Owner's assignment: an idea without a plan session gets one (`ensurePlanSession`), the
+   * old builder's build state goes with them, and the stage mirror, events, notices and broadcast
+   * follow (`afterLeadAssigned`). Compare-and-set on the builder: false, and nothing written, when
+   * it is no longer `from`.
+   */
+  async transferBuilder(
+    actorUserId: number,
+    code: string,
+    from: number | null,
+    to: number,
+  ): Promise<boolean> {
+    const ref = await this.lookup.get(code);
+    let session: PlanSession;
+    try {
+      session = await this.ensurePlanSession(actorUserId, ref);
+    } catch (error) {
+      // A session id that no longer finds a plan (planSession's 409): say so in the transfer's terms.
+      if (error instanceof ConflictException) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.CONFLICT,
+            code: 'no_plan_session',
+            message:
+              "This idea's plan can't be found, so it can't take a builder.",
+          },
+          HttpStatus.CONFLICT,
+        );
+      }
+      throw error;
+    }
+    const result: unknown = await this.dataSource.query(
+      `UPDATE "builder_sessions"
+          SET "leadUserId" = $2, "updatedBy" = $3, "updatedAt" = now()
+        WHERE id = $1 AND "leadUserId" IS NOT DISTINCT FROM $4::int
+        RETURNING id`,
+      [session.id, to, actorUserId, from],
+    );
+    const rows = Array.isArray(result)
+      ? Array.isArray(result[0])
+        ? result[0]
+        : result
+      : [];
+    if (!rows.length) return false;
+    await this.store.patchPlan(session.id, { nudgedAt: null });
+    if (from !== null) {
+      await this.clearBuildState(actorUserId, ref, session.id, from, to);
+    }
+    await this.afterLeadAssigned(
+      actorUserId,
+      ref.id,
+      ref.code,
+      session.id,
+      from,
+      to,
+    );
+    return true;
+  }
+
+  /**
    * Start planning: an Owner — or the idea's author, with the Idea role —
    * expands the idea into a plan, in its one session (lifecycle 2026-11-18).
    * Whoever starts holds the interview: it has one holder at a time (`claimPlan`).

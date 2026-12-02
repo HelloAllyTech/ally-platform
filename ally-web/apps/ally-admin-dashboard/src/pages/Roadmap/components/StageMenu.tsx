@@ -12,10 +12,17 @@ import { BEFORE_BUILDING } from "../utils/queueState";
 
 /**
  * The menu's choices are the Queue's stage tabs, by the tab's own id and word: To build (`todo`),
- * Building, Released and Not pursuing (`declined`). Each says which stage a hand-set pick stores.
+ * Building, Released, Not pursuing (`declined`) and Archived — the card's archive option (picking
+ * any other stage brings it back). Each says which stage a hand-set pick stores.
  */
-export type StageBucket = "todo" | "building" | "released" | "declined";
-export const STAGE_BUCKETS: StageBucket[] = ["todo", "building", "released", "declined"];
+export type StageBucket = "todo" | "building" | "released" | "declined" | "archived";
+export const STAGE_BUCKETS: StageBucket[] = [
+  "todo",
+  "building",
+  "released",
+  "declined",
+  "archived",
+];
 
 /** The stage stored when someone picks a tab by hand. To build stores Planned: ready, not started. */
 const STAGE_FOR_BUCKET: Record<StageBucket, RoadmapIdeaStage> = {
@@ -23,6 +30,7 @@ const STAGE_FOR_BUCKET: Record<StageBucket, RoadmapIdeaStage> = {
   building: "building",
   released: "released",
   declined: "not_pursuing",
+  archived: "archived",
 };
 
 /** Which tab a stage sits under; null for Rough idea, which is never on the board. */
@@ -31,6 +39,7 @@ export const bucketOf = (stage: RoadmapIdeaStage): StageBucket | null => {
   if (stage === "building") return "building";
   if (stage === "released") return "released";
   if (stage === "not_pursuing") return "declined";
+  if (stage === "archived") return "archived";
   return null;
 };
 

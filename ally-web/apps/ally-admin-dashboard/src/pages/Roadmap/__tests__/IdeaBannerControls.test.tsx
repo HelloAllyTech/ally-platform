@@ -92,8 +92,8 @@ describe("the banner's controls follow can{}", () => {
     await waitFor(() =>
       expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { goalId: "g2" } }),
     );
-    // Target month sits behind Details, which says the month that is set.
-    fireEvent.click(screen.getByRole("button", { name: /^Details · Dec 2026/ }));
+    // Target month sits behind More, which says the month that is set.
+    fireEvent.click(screen.getByRole("button", { name: /^More · Dec 2026/ }));
     fireEvent.click(screen.getByRole("combobox", { name: "Target month" }));
     fireEvent.click(await screen.findByRole("option", { name: "Unscheduled" }));
     await waitFor(() =>
@@ -106,7 +106,7 @@ describe("the banner's controls follow can{}", () => {
 
   it("an Owner sizes the idea, and clears the size with Not sized", async () => {
     wrap(<IdeaBannerControls item={item({ editSize: true }, { size: "m" })} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Details/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^More/ }));
     fireEvent.click(screen.getByRole("combobox", { name: "Size" }));
     fireEvent.click(await screen.findByRole("option", { name: "XL" }));
     await waitFor(() =>
@@ -125,8 +125,8 @@ describe("the banner's controls follow can{}", () => {
     );
     expect(screen.getByText("Goal: Actor realism")).toBeInTheDocument();
     expect(screen.getByText("Released: 12 Mar 2026")).toBeInTheDocument();
-    // Month and size sit behind Details; the closed toggle still says what is set.
-    const details = screen.getByRole("button", { name: /^Details · Dec 2026 · L/ });
+    // Month and size sit behind More; the closed toggle still says what is set.
+    const details = screen.getByRole("button", { name: /^More · Dec 2026 · L/ });
     expect(details).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Target month: Dec 2026")).toBeNull();
     fireEvent.click(details);
@@ -186,6 +186,7 @@ describe("the banner's colour", () => {
         "building",
         "released",
         "not_pursuing",
+        "archived",
       ].sort(),
     );
     wrap(

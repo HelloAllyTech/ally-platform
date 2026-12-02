@@ -36,22 +36,14 @@ export interface RoadmapGrants {
 }
 
 /**
- * The day-one mapping (§3.3). The highest grant wins, because the roles nest:
- * a Builder without the Idea grant is not a state the new model has. An
- * org-restricted admin is a Viewer at most, whatever else they hold — the
- * Roadmap is platform-wide, and they see the board and vote but read no
- * transcripts, which is what they can do today.
+ * One role (product decision 2026-12-02): everyone given access to the Roadmap / Builder has full
+ * access, so any grant resolves to `owner` and no grant to `none`. The Idea, Builder and Viewer
+ * tiers are no longer handed out (the types stay so stored data and old callers still read).
+ * Org-restricted admins are no exception: they see nothing unless given access, and then get the
+ * same full access as everyone else (`grants.restricted` no longer narrows it).
  */
 export function roleFromGrants(grants: RoadmapGrants): RoadmapRole {
-  if (grants.restricted) {
-    return grants.roadmap || grants.builder || grants.manage
-      ? 'viewer'
-      : 'none';
-  }
-  if (grants.manage) return 'owner';
-  if (grants.builder) return 'builder';
-  if (grants.roadmap) return 'idea';
-  return 'none';
+  return grants.roadmap || grants.builder || grants.manage ? 'owner' : 'none';
 }
 
 /** The caller's relationship to one idea. */

@@ -106,7 +106,7 @@ export type TrackerModel =
   | { kind: "terminal"; stage: RoadmapIdeaStage; label: string };
 
 export const trackerModel = (stage: RoadmapIdeaStage): TrackerModel => {
-  if (stage === "not_pursuing" || stage === "rough_idea") {
+  if (stage === "not_pursuing" || stage === "rough_idea" || stage === "archived") {
     return { kind: "terminal", stage, label: stageWord(stage) };
   }
   const currentIndex = TRACKER_STEPS.indexOf(stage);

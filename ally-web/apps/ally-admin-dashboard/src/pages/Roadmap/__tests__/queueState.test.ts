@@ -23,8 +23,15 @@ import {
 } from "../utils/queueState";
 
 describe("the default views", () => {
-  it("are All, To build, Building, Released and Not pursuing, in that order — no Needs you tab", () => {
-    expect(DEFAULT_VIEW_IDS).toEqual(["all", "todo", "building", "released", "declined"]);
+  it("are To build, Building, Released, Not pursuing, Archived, then All last — no Needs you tab", () => {
+    expect(DEFAULT_VIEW_IDS).toEqual([
+      "todo",
+      "building",
+      "released",
+      "declined",
+      "archived",
+      "all",
+    ]);
     expect(en.roadmapV2.views.todo).toBe("To build");
     expect(DEFAULT_VIEW_IDS.map(id => en.roadmapV2.views[id])).not.toContain("Needs you");
   });
@@ -62,23 +69,28 @@ describe("the default views", () => {
 
 describe("tab order", () => {
   it("applies a saved order to default and saved tabs, drops gone ones and appends new ones", () => {
-    const tabs = ["all", "todo", "building", "released", "declined", "my-view"];
-    expect(orderViews(tabs, ["my-view", "declined", "all"])).toEqual([
+    const tabs = ["todo", "building", "released", "declined", "my-view", "all"];
+    expect(orderViews(tabs, ["my-view", "declined"])).toEqual([
       "my-view",
       "declined",
-      "all",
       "todo",
       "building",
       "released",
+      "all",
     ]);
     // A deleted view's id in the saved order is dropped; duplicates and junk are ignored.
-    expect(orderViews(["all", "todo"], ["gone", "todo", "todo", "nope"])).toEqual(["todo", "all"]);
+    expect(orderViews(["todo", "all"], ["gone", "todo", "todo", "nope"])).toEqual(["todo", "all"]);
     expect(orderViews(tabs, undefined)).toEqual(tabs);
   });
 
+  it("keeps All last, wherever an older saved order put it", () => {
+    const tabs = ["todo", "building", "all"];
+    expect(orderViews(tabs, ["all", "building", "todo"])).toEqual(["building", "todo", "all"]);
+  });
+
   it("drops a saved Needs you from an order made while that tab existed", () => {
-    const tabs = ["all", "todo", "my-view"];
-    expect(orderViews(tabs, ["needs-you", "my-view", "all"])).toEqual(["my-view", "all", "todo"]);
+    const tabs = ["todo", "my-view", "all"];
+    expect(orderViews(tabs, ["needs-you", "my-view", "all"])).toEqual(["my-view", "todo", "all"]);
   });
 });
 
@@ -202,9 +214,14 @@ describe("toItemsQuery", () => {
       view: "all",
       goal: "g1",
       needsYou: "1",
+      // All leaves archived cards out: every live stage, never Archived.
+      stage: "building,drafted,not_pursuing,planned,planning,released",
       sort: "rank",
       cursor: "c2",
     });
+    // A person's own stage filter on All is what they asked for, Archived included if picked.
+    expect(toItemsQuery({ view: "all", filters: { stage: ["archived"] } }).stage).toBe("archived");
+    expect(toItemsQuery({ view: "archived", filters: {} }).stage).toBe("archived");
     expect(toItemsQuery({ view: "building", filters: {}, sort: "votes" }).sort).toBe("votes");
   });
 });
