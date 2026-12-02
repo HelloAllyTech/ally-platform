@@ -9864,7 +9864,8 @@ export const en = {
     /** What every card says about itself besides its stage: its ranking score and when it began. */
     card: {
       score: (n: number) => `Score ${n}`,
-      scoreHelp: "The ranking score that orders the queue: votes, how widely backed, goals helped and stars.",
+      scoreHelp:
+        "The ranking score that orders the queue: votes, how widely backed, goals helped and stars.",
       created: (date: string) => `Created ${date}`,
     },
     /**

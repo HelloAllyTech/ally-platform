@@ -20,9 +20,9 @@ import { IdeaView } from "../components/IdeaView";
 import { LeadChip } from "../components/LeadChip";
 import { StageMenu } from "../components/StageMenu";
 import { TransferMenu, TransferPending } from "../components/TransferControls";
-import { shortDate } from "../utils/copy";
 import { RoadmapBreakpoint, hasReadingPane } from "../hooks/useRoadmapBreakpoint";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
+import { shortDate } from "../utils/copy";
 import { isTypingTarget } from "../utils/keyboard";
 
 /** Waiting more than this many working days turns the age amber (§4.6). */

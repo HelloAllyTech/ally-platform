@@ -10,6 +10,7 @@ import type { RoadmapItemRow } from "@types";
 import { LeadChip } from "./LeadChip";
 import { STAGE_TAG } from "./OpportunityHeader";
 import { StageMenu } from "./StageMenu";
+import { TransferMenu, TransferPending } from "./TransferControls";
 import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
@@ -17,7 +18,6 @@ import {
   springTransition,
   useReducedMotionPreference,
 } from "../../../motion";
-import { TransferMenu, TransferPending } from "./TransferControls";
 import { ideaStageOf, shortDate, stageWord, whyHereLine } from "../utils/copy";
 
 export interface QueueRowActions {

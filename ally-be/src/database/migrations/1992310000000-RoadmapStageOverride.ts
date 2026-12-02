@@ -7,8 +7,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * existing row. `stageOverrideBy` / `stageOverrideAt` say who set it and when. All nullable, so
  * nothing changes for an existing idea until someone picks a stage.
  */
-export class RoadmapStageOverride1992300000000 implements MigrationInterface {
-  name = 'RoadmapStageOverride1992300000000';
+export class RoadmapStageOverride1992310000000 implements MigrationInterface {
+  name = 'RoadmapStageOverride1992310000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
