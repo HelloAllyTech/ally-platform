@@ -46,6 +46,8 @@ import {
 } from './campaign.types';
 import { parseQualityWarnings } from './campaign-quality';
 import { inrPerUsd } from './inr-rate';
+import { atLocal } from '../outbound/zone-time';
+import { assistantZone } from 'src/chatbot/agent-tools/list-tools';
 import { resendName, TEST_SEND_STATEMENT } from './wa-c-copy';
 
 export interface CampaignInput {
@@ -323,6 +325,7 @@ export class CampaignsService {
     last4: string | null;
     countryCode: string | null;
     hasNumber: boolean;
+    timeZone: string;
   }> {
     const phone = await this.testNumber(userId);
     const number = await this.numbers.forChatbot(chatbotId);
@@ -331,7 +334,35 @@ export class CampaignsService {
       countryCode:
         phone && phone.length > 10 ? phone.slice(0, phone.length - 10) : null,
       hasNumber: !!number,
+      timeZone: await this.zoneOf(chatbotId),
     };
+  }
+
+  /** "2026-12-05T09:00" on the assistant's clock, as an instant. */
+  async atLocalTime(chatbotId: string, local: string): Promise<Date> {
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(local);
+    if (!m) {
+      throw new BadRequestException({
+        errorCode: 'bad_time',
+        message: 'Choose a date and time.',
+      });
+    }
+    return atLocal(
+      await this.zoneOf(chatbotId),
+      m[1],
+      Number(m[2]) * 60 + Number(m[3]),
+    );
+  }
+
+  private async zoneOf(chatbotId: string): Promise<string> {
+    const [bot]: { settings: Record<string, unknown> | null }[] =
+      await this.dataSource.query(
+        `SELECT settings FROM chatbots WHERE id = $1`,
+        [chatbotId],
+      );
+    return assistantZone(
+      (bot?.settings ?? {}) as Parameters<typeof assistantZone>[0],
+    );
   }
 
   /** The owner's own account phone, shown on the button as its last four digits. */

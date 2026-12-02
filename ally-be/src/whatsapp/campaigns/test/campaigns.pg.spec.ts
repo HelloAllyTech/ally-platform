@@ -246,7 +246,7 @@ describePg('WA-C campaigns (Postgres)', () => {
     await ds.query(`UPDATE chatbots SET settings = $2 WHERE id = $1`, [
       chatbotId,
       JSON.stringify({
-        timezone: 'Asia/Kolkata',
+        timeZone: 'Asia/Kolkata',
         outbound: { quietHours: { start: '00:00', end: '23:59' } },
       }),
     ]);
@@ -585,5 +585,16 @@ describePg('WA-C campaigns (Postgres)', () => {
     const next = await draft('Next week');
     const preview = await campaigns.preview(chatbotId, next.id);
     expect(preview).toMatchObject({ willSend: 1, skipped: { opted_out: 1 } });
+  });
+  it("schedules a wall time on the assistant's clock (Asia/Kolkata)", async () => {
+    await ds.query(`UPDATE chatbots SET settings = $2 WHERE id = $1`, [
+      chatbotId,
+      JSON.stringify({ ...NO_QUIET, timeZone: 'Asia/Kolkata' }),
+    ]);
+    const at = await campaigns.atLocalTime(chatbotId, '2030-12-05T09:00');
+    expect(at.toISOString()).toBe('2030-12-05T03:30:00.000Z');
+    await expect(
+      campaigns.atLocalTime(chatbotId, 'tomorrow 9'),
+    ).rejects.toMatchObject({ response: { errorCode: 'bad_time' } });
   });
 });

@@ -21,6 +21,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { CallerScopedRoute } from 'src/auth/decorators/caller-scoped-route.decorator';
@@ -66,6 +67,14 @@ export class CampaignSendDto {
   @IsOptional()
   @IsDateString()
   scheduledAt?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Send at this wall time on the assistant's clock, e.g. 2026-12-05T09:00",
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+  scheduledLocal?: string;
 }
 
 export class CampaignDescribeDto {
@@ -219,16 +228,17 @@ export class CampaignsController {
   @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
   @ApiOperation({ summary: 'Send now, or schedule' })
-  send(
+  async send(
     @Param('id', ParseUUIDPipe) chatbotId: string,
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Body() body: CampaignSendDto,
   ) {
-    return this.campaigns.send(
-      chatbotId,
-      campaignId,
-      body.scheduledAt ? new Date(body.scheduledAt) : null,
-    );
+    const at = body.scheduledLocal
+      ? await this.campaigns.atLocalTime(chatbotId, body.scheduledLocal)
+      : body.scheduledAt
+        ? new Date(body.scheduledAt)
+        : null;
+    return this.campaigns.send(chatbotId, campaignId, at);
   }
 
   @Post(':campaignId/pause')
