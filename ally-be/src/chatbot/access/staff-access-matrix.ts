@@ -44,6 +44,11 @@
  * | GET  v1/chatbots/:id/whatsapp/contacts/:contactId       | ContactsController.get                    | conversations | WA-B: one customer and their consent history |
  * | GET  v1/chatbots/:id/whatsapp/outbound/settings         | OutboundController.settings               | setup         | WA-B: the automatic messages' switches |
  * | GET  v1/chatbots/:id/whatsapp/outbound/sends            | OutboundController.sends                  | conversations | WA-B: messages sent to customers |
+ * | GET  v1/chatbots/:id/whatsapp/campaigns                 | CampaignsController.list                  | setup         | WA-C: campaigns |
+ * | GET  v1/chatbots/:id/whatsapp/campaigns/test-number     | CampaignsController.testNumber            | deny          | WA-C: the caller's own phone, for a test |
+ * | GET  v1/chatbots/:id/whatsapp/campaigns/:campaignId     | CampaignsController.get                   | setup         | WA-C: one campaign |
+ * | GET  v1/chatbots/:id/whatsapp/campaigns/:campaignId/results | CampaignsController.results           | conversations | WA-C: a campaign's results |
+ * | GET  v1/chatbots/:id/whatsapp/campaigns/:campaignId/recipients | CampaignsController.recipients     | conversations | WA-C: who a campaign reached |
  * | GET  v1/chatbots/:id/lists                              | ListController.listLists                  | setup         | List definitions |
  * | GET  v1/chatbots/:id/lists/ready-made                   | ListController.readyMadeCatalogue         | setup         | Catalogue |
  * | GET  v1/chatbots/:id/lists/:key                         | ListController.getList                    | setup         | One list's fields and rules |
@@ -139,6 +144,14 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'ContactsController.get': { policy: C, what: 'A contact' },
   'OutboundController.settings': { policy: S, what: 'Automatic messages' },
   'OutboundController.sends': { policy: C, what: 'Automatic messages sent' },
+  'CampaignsController.list': { policy: S, what: 'Campaigns' },
+  'CampaignsController.testNumber': { policy: D, what: 'Test number' },
+  'CampaignsController.get': { policy: S, what: 'A campaign' },
+  'CampaignsController.results': { policy: C, what: 'Campaign results' },
+  'CampaignsController.recipients': {
+    policy: C,
+    what: 'Campaign recipients',
+  },
   'ListController.listLists': { policy: S, what: 'Lists' },
   'ListController.readyMadeCatalogue': { policy: S, what: 'Lists' },
   'ListController.getList': { policy: S, what: 'A list' },

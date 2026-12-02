@@ -376,6 +376,49 @@ export class ContactsService {
     return result;
   }
 
+  /**
+   * WA-C: one phone as a contact on the assistant's WhatsApp number (created if new), for the
+   * owner's own test send. Records no consent: the caller does, with the owner's words.
+   */
+  async ensureContact(
+    chatbotId: string,
+    phoneE164: string,
+    name?: string | null,
+  ): Promise<{ contactId: string; optedOut: boolean } | null> {
+    const number = await this.numbers.forChatbot(chatbotId);
+    if (!number) return null;
+    const [found]: { id: string; consent_status: string }[] =
+      await this.dataSource.query(
+        `SELECT id, consent_status FROM wa_contacts
+          WHERE phone_e164 = $1 AND business_number_id IS NOT DISTINCT FROM $2`,
+        [phoneE164, number.businessNumberId],
+      );
+    let waId = found?.id;
+    if (!waId) {
+      const [inserted]: { id: string }[] = await this.dataSource.query(
+        `INSERT INTO wa_contacts (phone_e164, phone_last4, business_number_id)
+         VALUES ($1, $2, $3) RETURNING id`,
+        [phoneE164, lastFourOf(phoneE164), number.businessNumberId],
+      );
+      waId = inserted.id;
+    }
+    const existing = await this.identityContact(chatbotId, phoneE164);
+    const contactId =
+      existing ??
+      (
+        await this.conversations.resolveContact(
+          { chatbotId },
+          ConversationChannel.WHATSAPP,
+          phoneE164,
+          {
+            preferredIds: contactIdsFor(waId, chatbotId),
+            ...(name ? { displayName: name } : {}),
+          },
+        )
+      ).id;
+    return { contactId, optedOut: found?.consent_status === 'opted_out' };
+  }
+
   private read(input: {
     csv: string;
     mapping: ContactColumnMapping;

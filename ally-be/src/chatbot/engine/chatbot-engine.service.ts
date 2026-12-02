@@ -1180,7 +1180,13 @@ export class ChatbotEngineService {
               FINAL_ONLY_PACKS.has(String(turn.chatbot.safetyPack ?? '')) ||
               mood === 'upset',
           }),
-        { mood, signal: stop.signal },
+        {
+          mood,
+          signal: stop.signal,
+          // WA-C: a reply to a campaign gets it as context, except when the person is upset (a
+          // crisis never gets this far: it is answered with no run).
+          campaign: mood ? null : (turn.campaignContext ?? null),
+        },
       ),
     );
     if (!early) {

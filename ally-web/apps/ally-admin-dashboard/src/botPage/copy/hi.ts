@@ -29,6 +29,19 @@ export const hi: BotPageCopy = {
     noCode:
       "कोड नहीं मिला? यह कोड सिर्फ़ उन्हीं लोगों को मिलता है जिन्हें इस चैट का एक्सेस दिया गया है। वह ईमेल पता आज़माएँ जिससे आपको एक्सेस मिला है।",
     invalidEmail: "सही ईमेल पता डालें।",
+    // WA-C §4. COPY: approved 2 Dec 2026 (TEXTS-WA-C.md); needs a native speaker's check.
+    whatsappContinue: "WhatsApp से आगे बढ़ें",
+    whatsappOr: "या अपना ईमेल इस्तेमाल करें",
+    whatsappTitle: "WhatsApp में संदेश भेजें",
+    whatsappHelp:
+      "WhatsApp एक तैयार संदेश के साथ खुलेगा। भेजें दबाएँ, फिर यहाँ वापस आएँ। यह पेज अपने-आप आगे बढ़ जाएगा।",
+    whatsappOpen: "WhatsApp खोलें",
+    whatsappWaiting: "आपके संदेश का इंतज़ार है…",
+    whatsappExpired: 'समय खत्म हो गया। फिर से "WhatsApp से आगे बढ़ें" दबाएँ।',
+    whatsappUseEmail: "इसके बजाय ईमेल इस्तेमाल करें",
+    youreIn: "आप जुड़ गए हैं, {name}",
+    youreInNoName: "आप जुड़ गए हैं",
+    chatOnWhatsApp: "इसके बजाय WhatsApp पर चैट करें",
   },
   prechat: {
     progress: "प्रश्न {n} / {total}",

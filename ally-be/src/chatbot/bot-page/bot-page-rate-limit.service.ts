@@ -38,6 +38,10 @@ export const BOT_PAGE_IP_LIMITS = {
   feedback: { perHour: 120 },
   /** The website widget's settings, read on every page of the owner's site a visitor opens (13). */
   widget: { perHour: 600 },
+  /** WA-C §4: "Continue with WhatsApp" codes. */
+  waStart: { perHour: 20 },
+  /** WA-C §4: the page asking, every 2 seconds, whether WhatsApp has signed it in. */
+  waPoll: { perHour: 600 },
 } as const;
 
 /**

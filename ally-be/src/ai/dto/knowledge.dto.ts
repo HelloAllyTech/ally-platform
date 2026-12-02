@@ -252,6 +252,11 @@ export interface AgentRunRequest extends KnowledgeAnswerRequest {
    * than their name, never their phone or email. At most 6, each part 120 characters.
    */
   before_chat?: { label: string; value: string }[];
+  /**
+   * WA-C: the campaign message this person got in the last 7 days, when they reply: the day it was
+   * sent and the text they received (never the campaign's name). Never with a crisis or upset mood.
+   */
+  recent_campaign?: { sent_on: string; text: string };
   /** Q4 G3: up to 10 facts always in the run's passages. */
   key_facts?: {
     facts: string[];

@@ -19,6 +19,7 @@ import { PLAN } from "../../Plan/copy";
 import { placeCounts } from "../../Plan/ui";
 import { copyToClipboard } from "../../WhatsAppBot/shared";
 import { TF1_COPY } from "../copy/tf1";
+import { WA_C } from "../copy/waC";
 import { Group } from "../fields";
 import { InlineConfirm } from "../ui/List";
 import { useChecklistMark } from "../useChecklistMark";
@@ -31,10 +32,17 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** What a person typed to what the list stores: +E.164 for a phone, lower case for an email. */
 export const normalisePhone = (raw: string): string | null => {
-  const digits = raw.replace(/[^\d]/g, "");
+  let digits = raw.replace(/[^\d]/g, "");
   if (!/^[+\d(][\d\s()+.-]*$/.test(raw.trim())) return null;
+  // WA-C §4: a 10-digit number without a country code is Indian (as WA-B's import reads it).
+  if (!raw.trim().startsWith("+") && digits.length === 11 && digits.startsWith("0"))
+    digits = digits.slice(1);
+  if (!raw.trim().startsWith("+") && digits.length === 10) digits = `91${digits}`;
   return digits.length >= 7 && digits.length <= 15 ? `+${digits}` : null;
 };
+
+/** WA-C §4: "Rohan Mehta 98111 12222" is a name and a phone. */
+const NAMED_PHONE = /^(.*?[^\d\s+()-].*?)\s+([+\d(][\d\s()+.-]{6,})$/;
 
 /**
  * Splits pasted text (lines, commas, semicolons) into entries; the first bad one is returned.
@@ -55,10 +63,15 @@ export const parseEntries = (
       entries.push({ kind: "email", value: part.toLowerCase() });
       continue;
     }
-    const phone = normalisePhone(part);
+    const named = NAMED_PHONE.exec(part);
+    const phone = normalisePhone(named ? named[2] : part);
     if (!phone) return { entries, bad: part };
     if (options.emailsOnly) return { entries, bad: part, phone: true };
-    entries.push({ kind: "phone", value: phone });
+    entries.push({
+      kind: "phone",
+      value: phone,
+      ...(named ? { label: named[1].trim().slice(0, 80) } : {}),
+    });
   }
   return { entries, bad: null };
 };
@@ -96,9 +109,9 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const { entries, bad, phone } = parseEntries(text, { emailsOnly: true });
-    if (phone) return setMessage({ ok: false, text: C.add.phone });
-    if (bad) return setMessage({ ok: false, text: C.add.invalid(bad) });
+    // WA-C §4: phones again, now that the chat page signs them in by WhatsApp.
+    const { entries, bad } = parseEntries(text);
+    if (bad) return setMessage({ ok: false, text: WA_C.invite.invalid(bad) });
     if (entries.length === 0) return setMessage({ ok: false, text: C.add.nothing });
     try {
       const result = await add({ id: bot.id, entries }).unwrap();
@@ -144,7 +157,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         <form onSubmit={submit} noValidate>
           <div className="ally-access__add-head">
             <label className="ally-field__label" htmlFor={`access-add-${bot.id}`}>
-              {C.add.label}
+              {WA_C.invite.label}
             </label>
             {counts && (
               <span className="ally-small" data-testid="access-places">
@@ -157,10 +170,10 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             className="ally-input"
             rows={3}
             value={text}
-            placeholder={C.add.placeholder}
+            placeholder={WA_C.invite.placeholder}
             onChange={e => setText(e.target.value)}
           />
-          <p className="ally-field__hint">{C.add.hint}</p>
+          <p className="ally-field__hint">{WA_C.invite.hint}</p>
           {counts && counts.total - counts.used === 1 && (
             <p className="ally-field__hint" data-testid="access-last-place">
               {PLAN.seats.lastPlace}
@@ -212,7 +225,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       )}
       {hasPhone && (
         <p className="ally-field__hint" data-testid="access-whatsapp-note">
-          {C.whatsappNote}
+          {WA_C.invite.whatsappNote}
         </p>
       )}
 
@@ -240,7 +253,20 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             {data.map(entry => (
               <tr key={entry.id} data-testid="access-entry">
                 <td>{entry.label ? `${entry.label} (${entry.value})` : entry.value}</td>
-                <td>{C.list.kinds[entry.kind] ?? entry.kind}</td>
+                <td>
+                  {entry.kind === "phone"
+                    ? WA_C.invite.phoneKind
+                    : (C.list.kinds[entry.kind] ?? entry.kind)}
+                  {entry.kind === "phone" && link && (
+                    <PhoneInvite
+                      phone={entry.value}
+                      name={entry.label ?? null}
+                      assistant={bot.name}
+                      link={link}
+                      onShared={() => markShared("shared")}
+                    />
+                  )}
+                </td>
                 <td>
                   {/* Phone and email entries only: users and organisations have nothing to prove.
                       UX2: never silently seatless; an email without a place says so. */}
@@ -406,5 +432,47 @@ const PublicPageSwitch: React.FC<{
           : undefined
       }
     />
+  );
+};
+
+/**
+ * WA-C §4: one invited phone's own invite. "Share invite on WhatsApp" opens the owner's WhatsApp
+ * with a message to that person; "Copy link" copies the chat link. Ally sends nothing.
+ */
+const PhoneInvite: React.FC<{
+  phone: string;
+  name: string | null;
+  assistant: string;
+  link: string;
+  onShared: () => void;
+}> = ({ phone, name, assistant, link, onShared }) => {
+  const [copied, setCopied] = useState(false);
+  const first = name?.trim().split(/\s+/)[0] ?? null;
+  return (
+    <span className="ally-btn-row" data-testid="access-phone-invite">
+      <a
+        className="ally-link"
+        href={`https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+          WA_C.invite.message(first, assistant, link),
+        )}`}
+        target="_blank"
+        rel="noreferrer"
+        data-testid="access-invite-whatsapp"
+        onClick={onShared}
+      >
+        {WA_C.invite.shareInvite}
+      </a>
+      <Button
+        variant={ButtonVariant.TEXT}
+        type="button"
+        onClick={() => {
+          void copyToClipboard(link);
+          setCopied(true);
+          onShared();
+        }}
+      >
+        {copied ? WA_C.invite.copied : WA_C.invite.copyLink}
+      </Button>
+    </span>
   );
 };

@@ -2426,3 +2426,23 @@ export const ASSISTANT_COPILOT_INTERVIEW = definePrompt(
     runtimes: ['ally-be'],
   },
 );
+
+/** src/prompts/whatsapp/campaign_draft.txt */
+export const WHATSAPP_CAMPAIGN_DRAFT = definePrompt(
+  'whatsapp_campaign_draft',
+  {
+    description: 'required',
+    templates: 'optional',
+    tags: 'optional',
+    lists: 'optional',
+    today: 'optional',
+  },
+  {
+    name: 'WhatsApp campaign draft',
+    description:
+      "WA-C \"Describe it\": turns an owner's description of a WhatsApp campaign into a suggested name, one of the assistant's approved Marketing templates with its details, and an audience (tags, a list's entries, last chat). Code checks every part; nothing is sent.",
+    category: 'WhatsApp',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);

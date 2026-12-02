@@ -6,7 +6,7 @@ import { Turnstile } from "./components/Turnstile";
 import { fill, pickCopy, type BotPageCopy } from "./copy";
 import { bridge, type EmbedContext, type ToLoader } from "./embed";
 import { useLiveSteps } from "./liveSteps";
-import { AccessCode, AccessEmail } from "./screens/Access";
+import { AccessCode, AccessEmail, AccessWhatsApp } from "./screens/Access";
 import { Chat, type ChatItem, type PendingReply } from "./screens/Chat";
 import { Cover } from "./screens/Cover";
 import { ErrorState } from "./screens/ErrorState";
@@ -31,6 +31,8 @@ type Stage =
   | { kind: "cover" }
   | { kind: "email" }
   | { kind: "code"; email: string }
+  /** WA-C §4: waiting for "Verify my number · CODE" in WhatsApp. */
+  | { kind: "whatsapp"; link: string; expiresAt: number; signedIn?: string }
   | { kind: "prechat" }
   | { kind: "chat" };
 
@@ -278,6 +280,45 @@ export function BotPageApp({
     [fail],
   );
 
+  // ── WA-C §4: waiting for WhatsApp ─────────────────────────────────────
+  // Every 2 seconds until WhatsApp has signed this browser in, or the code runs out.
+  const waitingFor = stage.kind === "whatsapp" && !stage.signedIn ? stage.expiresAt : null;
+  useEffect(() => {
+    if (waitingFor === null || !page) return undefined;
+    let stopped = false;
+    const timer = setInterval(() => {
+      if (stopped) return;
+      if (Date.now() > waitingFor) {
+        clearInterval(timer);
+        setStage(s => (s.kind === "whatsapp" ? { ...s, expiresAt: 0 } : s));
+        return;
+      }
+      void api
+        .waStatus(slug)
+        .then(session => {
+          if (stopped || session.state === "waiting") return;
+          stopped = true;
+          clearInterval(timer);
+          const name = session.signedInName?.trim();
+          setStage(s =>
+            s.kind === "whatsapp"
+              ? {
+                  ...s,
+                  signedIn: name ? fill(copy.access.youreIn, { name }) : copy.access.youreInNoName,
+                }
+              : s,
+          );
+          // A moment to read "You're in, Rohan", then on to the questions or the chat.
+          setTimeout(() => void run(() => afterSession(session, page)), 1200);
+        })
+        .catch(() => undefined);
+    }, 2000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [waitingFor, page, api, slug, copy, run, afterSession]);
+
   // ── A person stepping in (chunk 11a) ──────────────────────────────────
   // The visitor stream: a team member's replies and changes of hands, live. Connects once there's a
   // chat (after the first message, or "Talk to a person"), and reconnects with backoff.
@@ -392,6 +433,19 @@ export function BotPageApp({
     run(async () => {
       await api.session(slug, { email });
       setStage({ kind: "code", email });
+    });
+
+  // WA-C §4: a code for this browser, then WhatsApp opens with the message ready.
+  const continueWithWhatsApp = () =>
+    run(async () => {
+      const started = await api.waStart(slug);
+      setStage({
+        kind: "whatsapp",
+        link: started.link,
+        expiresAt: Date.now() + started.expiresInSeconds * 1000,
+      });
+      // Opened after the answer, so some browsers block it: the screen's own button opens it then.
+      window.open(started.link, "_blank", "noopener");
     });
 
   const verify = (email: string, code: string) =>
@@ -660,6 +714,33 @@ export function BotPageApp({
           onSubmit={email => void sendCode(email)}
           busy={busy}
           error={error}
+          whatsapp={
+            page.whatsapp
+              ? {
+                  ...(page.whatsapp.signIn
+                    ? { onContinue: () => void continueWithWhatsApp() }
+                    : {}),
+                  chatLink: page.whatsapp.chatLink,
+                }
+              : undefined
+          }
+        />
+      );
+      break;
+    case "whatsapp":
+      screen = (
+        <AccessWhatsApp
+          branding={page.branding}
+          copy={copy}
+          crisis={page.crisis}
+          link={stage.link}
+          expired={stage.expiresAt === 0}
+          signedIn={stage.signedIn}
+          onRestart={() => void continueWithWhatsApp()}
+          onUseEmail={() => {
+            setError(null);
+            setStage({ kind: "email" });
+          }}
         />
       );
       break;

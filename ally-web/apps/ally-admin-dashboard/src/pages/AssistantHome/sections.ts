@@ -19,7 +19,8 @@ export const PARTS = {
   build: ["personality", "tune", "checkup"],
   knowledge: ["knows", "lists"],
   // WA-B: Channels' WhatsApp templates and contacts, beside where people find the assistant.
-  channels: ["reach", "templates", "contacts"],
+  // WA-C: campaigns, next to them.
+  channels: ["reach", "templates", "contacts", "campaigns"],
 } as const;
 
 export type BuildPart = (typeof PARTS.build)[number];

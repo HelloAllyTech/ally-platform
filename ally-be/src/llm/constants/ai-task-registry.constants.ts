@@ -4259,6 +4259,27 @@ const CONTEXT_LIBRARY_TASKS: AiTaskEntry[] = [
  * ally-be agent calls never reached the credits ledger. Dark behind
  * ASSISTANT_COPILOT_ENABLED and validated_agent_turns.assistantCopilot.
  * ──────────────────────────────────────────────────────────────────────────── */
+/* WA-C — WhatsApp campaigns (ally-be src/whatsapp/campaigns). */
+const WHATSAPP_CAMPAIGN_TASKS: AiTaskEntry[] = [
+  {
+    id: 'whatsapp-campaign-draft',
+    task: LlmTask.WHATSAPP_CAMPAIGN_DRAFT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'An editor describes a campaign in their own words (Share → Campaigns → Describe it)',
+    detail:
+      "One call: the description, the assistant's approved templates, tags and lists in, a " +
+      'suggested name, template, details and audience out (JSON), checked in code. It drafts ' +
+      'only; nothing is sent without the owner pressing Send.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'whatsapp_campaign_draft',
+  },
+];
+
 const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
   {
     id: 'assistant-copilot-turn',
@@ -4370,6 +4391,7 @@ export const AI_TASK_REGISTRY: AiTaskEntry[] = [
   ...BUG_HUNTER_TASKS,
   ...COURSE_COPILOT_TASKS,
   ...ASSISTANT_COPILOT_TASKS,
+  ...WHATSAPP_CAMPAIGN_TASKS,
   ...GUIDE_TASKS,
   ...CONTEXT_LIBRARY_TASKS,
 ];

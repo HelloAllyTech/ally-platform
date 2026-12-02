@@ -44,7 +44,12 @@ export class BotPagePublicController {
       'A bot page: branding, access mode, pre-chat and suggested questions',
   })
   async get(@Param('slug') slug: string) {
-    return this.service.view(await this.service.page(slug));
+    const available = await this.service.page(slug);
+    const whatsapp = await this.service.whatsappOptions(available);
+    return {
+      ...this.service.view(available),
+      ...(whatsapp ? { whatsapp } : {}),
+    };
   }
 
   @Public()
@@ -94,6 +99,36 @@ export class BotPagePublicController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.service.session(slug, dto, req, res);
+  }
+
+  @Public()
+  @Post(':slug/wa/start')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Continue with WhatsApp: a sign-in code for this browser (WA-C)',
+    description:
+      'Invite-only pages that list phones. Returns the wa.me link to send "Verify my number · CODE" to Ally\'s verification number. Valid 10 minutes, single use, tied to this browser.',
+  })
+  waStart(
+    @Param('slug') slug: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.service.waStart(slug, req, res);
+  }
+
+  @Public()
+  @Get(':slug/wa/status')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Whether WhatsApp has signed this browser in yet (WA-C)',
+  })
+  waStatus(
+    @Param('slug') slug: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.service.waStatus(slug, req, res);
   }
 
   @Public()

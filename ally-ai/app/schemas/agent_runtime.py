@@ -101,6 +101,13 @@ class BeforeChatAnswer(BaseModel):
     value: str = Field(..., max_length=120)
 
 
+class RecentCampaign(BaseModel):
+    """WA-C: a campaign message the person got in the last 7 days."""
+
+    sent_on: str = Field(..., max_length=40)
+    text: str = Field(..., max_length=600)
+
+
 class KeyFacts(BaseModel):
     """The assistant's key facts (Q4 G3), in every run's passages."""
 
@@ -222,6 +229,15 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "health and mental-health assistants. Absent: Tele-MANAS."
         ),
     )
+    recent_campaign: Optional[RecentCampaign] = Field(
+        None,
+        description=(
+            "WA-C: the campaign message this person received in the last 7 days "
+            "(the day it was sent and the text they got, never the campaign's "
+            "name), so a reply is answered with it in mind. Never sent with a "
+            "crisis verdict or an upset mood."
+        ),
+    )
     before_chat: List["BeforeChatAnswer"] = Field(
         default_factory=list,
         max_length=6,
@@ -298,6 +314,12 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             bot["person_name"] = self.person_name.strip()
         if self.before_chat:
             bot["before_chat"] = [a.model_dump() for a in self.before_chat]
+        # WA-C: only when they're replying to a recent campaign message.
+        if self.recent_campaign and self.recent_campaign.text.strip():
+            bot["recent_campaign"] = {
+                "sent_on": self.recent_campaign.sent_on.strip(),
+                "text": self.recent_campaign.text.strip(),
+            }
         if self.key_facts and self.key_facts.facts:
             bot["key_facts"] = self.key_facts.model_dump()
         return bot

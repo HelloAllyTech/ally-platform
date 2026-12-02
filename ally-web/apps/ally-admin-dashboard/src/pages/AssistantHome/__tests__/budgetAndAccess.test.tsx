@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
@@ -183,7 +183,7 @@ describe("Who may chat", () => {
     // UX2: Public is hidden until it exists.
     expect(screen.queryByTestId("access-public")).toBeNull();
     expect(screen.getByTestId("access-empty")).toHaveTextContent("nobody can chat");
-    fireEvent.change(screen.getByLabelText("Add their email"), {
+    fireEvent.change(screen.getByLabelText("Add their email or phone"), {
       target: { value: "ravi@example.com, Asha@example.com" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -199,25 +199,34 @@ describe("Who may chat", () => {
     expect(await screen.findByTestId("access-message")).toHaveTextContent("Added 2, 1 already");
   });
 
-  it("takes emails only for now: a phone number is turned away kindly (UX2)", () => {
+  it("takes phones again, with a name, signed in by WhatsApp on the chat page (WA-C §4)", async () => {
+    h.add.mockReturnValue(ok({ added: 3, skipped: 0 }));
     render(<WhoMayChat {...props()} />);
-    fireEvent.change(screen.getByLabelText("Add their email"), {
-      target: { value: "asha@example.com, +91 98123 45678" },
+    fireEvent.change(screen.getByLabelText("Add their email or phone"), {
+      target: { value: "asha@example.com, +91 98123 45678\nRohan Mehta 98111 12222" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    expect(screen.getByTestId("access-message")).toHaveTextContent(
-      "For now, add their email. Inviting by phone number is coming soon.",
+    await waitFor(() =>
+      expect(h.add).toHaveBeenCalledWith({
+        id: "b1",
+        entries: [
+          { kind: "email", value: "asha@example.com" },
+          { kind: "phone", value: "+919812345678" },
+          { kind: "phone", value: "+919811112222", label: "Rohan Mehta" },
+        ],
+      }),
     );
-    expect(h.add).not.toHaveBeenCalled();
   });
 
   it("rejects a bad entry before calling the server", () => {
     render(<WhoMayChat {...props()} />);
-    fireEvent.change(screen.getByLabelText("Add their email"), {
+    fireEvent.change(screen.getByLabelText("Add their email or phone"), {
       target: { value: "nonsense" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    expect(screen.getByTestId("access-message")).toHaveTextContent('"nonsense" doesn\'t look');
+    expect(screen.getByTestId("access-message")).toHaveTextContent(
+      '"nonsense" doesn\'t look like an email or a phone number',
+    );
     expect(h.add).not.toHaveBeenCalled();
   });
 
@@ -282,9 +291,9 @@ describe("Who may chat", () => {
     ];
     render(<WhoMayChat {...props()} />);
     expect(screen.getAllByTestId("access-entry")).toHaveLength(2);
-    expect(screen.getByTestId("access-whatsapp-note")).toHaveTextContent("own WhatsApp number");
-    // UX2: a phone already on the list keeps working on WhatsApp, and says so.
-    expect(screen.getByText("Phone · WhatsApp only")).toBeInTheDocument();
+    // WA-C §4: a phone signs in on the chat page with one WhatsApp message.
+    expect(screen.getByTestId("access-whatsapp-note")).toHaveTextContent("Continue with WhatsApp");
+    expect(screen.getByText("Phone · signs in with WhatsApp")).toBeInTheDocument();
     expect(screen.getByText("Can chat · send them the link")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove +919812345678" }));
     // Nobody goes on one click: a Remove / Cancel asks first.
@@ -294,6 +303,29 @@ describe("Who may chat", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove +919812345678" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(h.remove).toHaveBeenCalledWith({ id: "b1", entryId: "e1" }));
+  });
+
+  it("gives each invited phone its own Share invite on WhatsApp and Copy link (WA-C §4)", () => {
+    h.page = { saved: true, link: "https://ally.example/chat/abc" };
+    h.entries = [
+      {
+        id: "e1",
+        chatbotId: "b1",
+        kind: "phone",
+        value: "+919811112222",
+        label: "Rohan Mehta",
+      },
+    ];
+    render(
+      <WhoMayChat {...props({ bot: { id: "b1", name: "Ghar Ki Roti", accessMode: "listed" } })} />,
+    );
+    expect(screen.getByTestId("access-invite-whatsapp").getAttribute("href")).toBe(
+      `https://wa.me/919811112222?text=${encodeURIComponent(
+        "Hi Rohan, you can now chat with Ghar Ki Roti: https://ally.example/chat/abc Open it and tap Continue with WhatsApp.",
+      )}`,
+    );
+    const invite = screen.getByTestId("access-phone-invite");
+    expect(within(invite).getByRole("button", { name: "Copy link" })).toBeInTheDocument();
   });
 
   it("is read-only for a viewer", () => {

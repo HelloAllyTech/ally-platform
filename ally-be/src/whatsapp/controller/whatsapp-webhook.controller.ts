@@ -1,5 +1,6 @@
 import { WaStatusService } from '../service/wa-status.service';
 import { MessageTemplatesService } from '../outbound/templates/message-templates.service';
+import { CampaignsService } from '../campaigns/campaigns.service';
 import { WhatsAppPricingService } from 'src/billing/service/whatsapp-pricing.service';
 import {
   Controller,
@@ -60,6 +61,8 @@ export class WhatsAppWebhookController {
     @Optional() private readonly statuses?: WaStatusService,
     // WA-B §1: a template approved, rejected (with Meta's reason) or paused.
     @Optional() private readonly templates?: MessageTemplatesService,
+    // WA-C: a quality flag or account warning pauses that account's running campaigns.
+    @Optional() private readonly campaigns?: CampaignsService,
   ) {}
 
   /**
@@ -112,6 +115,7 @@ export class WhatsAppWebhookController {
     void this.pricing?.recordStatuses(req.body);
     void this.statuses?.record(req.body);
     void this.templates?.recordStatusUpdates(req.body).catch(() => undefined);
+    void this.campaigns?.recordQuality(req.body).catch(() => undefined);
 
     try {
       const messages = this.provider.parseInbound(req.body);
@@ -189,6 +193,7 @@ export class WhatsAppWebhookController {
     void this.pricing?.recordStatuses(req.body);
     void this.statuses?.record(req.body);
     void this.templates?.recordStatusUpdates(req.body).catch(() => undefined);
+    void this.campaigns?.recordQuality(req.body).catch(() => undefined);
 
     try {
       const messages: InboundWhatsAppMessage[] = this.provider

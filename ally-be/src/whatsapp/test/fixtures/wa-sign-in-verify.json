@@ -1,0 +1,32 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "102290129340398",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "919800000000",
+              "phone_number_id": "106540352242922"
+            },
+            "contacts": [
+              { "profile": { "name": "Rohan" }, "wa_id": "919811112222" }
+            ],
+            "messages": [
+              {
+                "from": "919811112222",
+                "id": "wamid.SIGNIN000000000000000000000001",
+                "timestamp": "1764700000",
+                "type": "text",
+                "text": { "body": "Verify my number · CODE00" }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

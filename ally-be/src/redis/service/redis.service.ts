@@ -77,6 +77,25 @@ export class RedisService {
     return result === 'OK';
   }
 
+  /** WA-C: set a value only when the key is absent. True when it was set. */
+  async setIfAbsent(
+    key: string,
+    value: string,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const fullKey = this.getFullKey(key);
+    const result = await this.redis.set(fullKey, value, 'EX', ttlSeconds, 'NX');
+    return result === 'OK';
+  }
+
+  /** WA-C: read a key and delete it in one step, so only one caller ever gets it (single use). */
+  async take(key: string): Promise<string | null> {
+    const fullKey = this.getFullKey(key);
+    const result = await this.redis.multi().get(fullKey).del(fullKey).exec();
+    const value = result?.[0]?.[1];
+    return typeof value === 'string' ? value : null;
+  }
+
   async releaseLock(key: string): Promise<void> {
     await this.del(key);
   }

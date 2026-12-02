@@ -12,8 +12,10 @@ import { ShareGroups } from "./Share";
 import { WhoMayChat } from "./WhoMayChat";
 import { WidgetSites } from "./WidgetSites";
 import { WA_B } from "../copy/waB";
+import { WA_C } from "../copy/waC";
 import { Parts } from "../ui/Parts";
 import { BuiltInPanel } from "../userLists/ListsSection";
+import { CampaignsPart } from "./whatsapp/CampaignsPart";
 import { ContactsPart } from "./whatsapp/ContactsPart";
 import { TemplatesPart } from "./whatsapp/TemplatesPart";
 
@@ -26,6 +28,7 @@ import type { ChannelsPart } from "../sections";
  * numbers, and the "pages" tool. Pure relocation of the old Page and Share sections.
  *
  * WA-B: two more parts, the WhatsApp templates (with the automatic messages) and contacts.
+ * WA-C: a fourth, the campaigns.
  */
 export const ChannelsSection: React.FC<
   SectionProps & { part?: ChannelsPart; onPart?: (part: ChannelsPart) => void }
@@ -33,10 +36,10 @@ export const ChannelsSection: React.FC<
   <>
     {onPart && (
       <Parts
-        parts={["reach", "templates", "contacts"] as const}
+        parts={["reach", "templates", "contacts", "campaigns"] as const}
         value={part}
         onChange={onPart}
-        labels={WA_B.parts}
+        labels={{ ...WA_B.parts, campaigns: WA_C.part }}
         testId="channels-parts"
       />
     )}
@@ -49,6 +52,8 @@ export const ChannelsSection: React.FC<
         />
       ) : part === "contacts" ? (
         <ContactsPart botId={props.bot.id} canEdit={props.canEdit} />
+      ) : part === "campaigns" ? (
+        <CampaignsPart botId={props.bot.id} canEdit={props.canEdit} />
       ) : (
         <Reach {...props} />
       )}

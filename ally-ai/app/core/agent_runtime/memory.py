@@ -72,7 +72,29 @@ def history_lead(bot: Mapping[str, Any]) -> str:
     summary = (bot.get("summary") or "").strip()
     if summary:
         lines.append(f"Earlier in this chat (a summary): {summary}")
+    campaign = recent_campaign_line(bot)
+    if campaign:
+        lines.append(campaign)
     return "\n".join(lines)
+
+
+# WA-C. COPY: approved 2 Dec 2026 (TEXTS-WA-C.md).
+# Never the campaign's name: only the owner sees it.
+RECENT_CAMPAIGN_LINE = (
+    'On {date} the organisation sent them this message: "{text}". They may be '
+    "replying to it. Answer with it in mind; don't mention campaigns."
+)
+
+
+def recent_campaign_line(bot: Mapping[str, Any]) -> str:
+    """WA-C: the campaign message they got in the last 7 days, as one line.
+    "" when none."""
+    campaign = bot.get("recent_campaign") or {}
+    text = " ".join(str(campaign.get("text") or "").split())
+    if not text:
+        return ""
+    date = " ".join(str(campaign.get("sent_on") or "").split()) or "a recent day"
+    return RECENT_CAMPAIGN_LINE.format(date=date, text=text)
 
 
 def _before_chat(bot: Mapping[str, Any]) -> str:
@@ -95,6 +117,7 @@ def personal_context(bot: Mapping[str, Any]) -> str:
         (bot.get("summary") or "").strip(),
         (bot.get("person_name") or "").strip(),
         _before_chat(bot),
+        recent_campaign_line(bot),
     ]
     return "\n".join(p for p in parts if p)
 

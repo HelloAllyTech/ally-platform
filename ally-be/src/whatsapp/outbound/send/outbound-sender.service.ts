@@ -88,6 +88,31 @@ interface Recipient {
   blocked: boolean;
 }
 
+/** What an attempt would do, decided by the checks. */
+type Decision =
+  | { kind: 'fail'; reason: string }
+  | { kind: 'skip'; reason: SkipReason }
+  | { kind: 'defer'; until: Date; why: 'quiet_hours' | 'daily_limit' }
+  | {
+      kind: 'send';
+      number: OutboundNumber;
+      recipient: Recipient;
+      template: MessageTemplateView | null;
+      windowOpen: boolean;
+    };
+
+/** WA-C: a dry run's answer (`check`): what a send would do now, with nothing sent or written. */
+export type SendCheck =
+  | { outcome: 'fail'; reason: string }
+  | { outcome: 'skip'; reason: SkipReason }
+  | { outcome: 'defer'; until: Date; why: 'quiet_hours' | 'daily_limit' }
+  | {
+      outcome: 'send';
+      address: string;
+      category: string | null;
+      windowOpen: boolean;
+    };
+
 /** A failure Meta's message can't explain to an owner. Plain words in `wa-b-copy.ts`. */
 export const ENGINE_FAILURES = {
   variable_missing: 'variable_missing',
@@ -179,6 +204,10 @@ export class OutboundSenderService implements OutboundSender {
                 row_number() OVER (PARTITION BY chatbot_id ORDER BY not_before, "createdAt") AS n
            FROM wa_outbound_sends
           WHERE status = 'queued' AND not_before <= $1
+            -- WA-C: a paused or cancelled campaign's sends wait (and take no place in the tick).
+           AND NOT EXISTS (SELECT 1 FROM wa_campaigns k
+                         WHERE k.id = wa_outbound_sends.campaign_id
+                           AND k.status IN ('paused', 'cancelled'))
        ) d WHERE n <= $2 ORDER BY not_before LIMIT 500`,
       [now, SENDS_PER_TICK_PER_NUMBER],
     );
@@ -203,6 +232,9 @@ export class OutboundSenderService implements OutboundSender {
       `UPDATE wa_outbound_sends
           SET status = 'sending', attempts = attempts + 1, lease_until = $2, "updatedAt" = now()
         WHERE id = $1 AND status = 'queued' AND not_before <= $3
+         AND NOT EXISTS (SELECT 1 FROM wa_campaigns k
+                         WHERE k.id = wa_outbound_sends.campaign_id
+                           AND k.status IN ('paused', 'cancelled'))
         RETURNING *`,
       [id, new Date(now.getTime() + SEND_LEASE_MS), now],
     );
@@ -224,6 +256,81 @@ export class OutboundSenderService implements OutboundSender {
   }
 
   private async checkAndSend(row: SendRow, now: Date): Promise<SendResult> {
+    const decision = await this.decide(row, now);
+    switch (decision.kind) {
+      case 'fail':
+        return this.fail(row, decision.reason, null);
+      case 'skip':
+        return this.skip(row, decision.reason);
+      case 'defer':
+        return this.defer(row, decision.until, decision.why);
+      default:
+        return this.sendTo(
+          row,
+          decision.number,
+          decision.recipient,
+          decision.template,
+          decision.windowOpen,
+          now,
+        );
+    }
+  }
+
+  /**
+   * WA-C: what an attempt would do with this request now, without sending or writing anything.
+   * The same checks, in the same order, as a real attempt; a campaign's preview counts these.
+   */
+  async check(request: SendRequest, now = new Date()): Promise<SendCheck> {
+    const row = {
+      id: '',
+      idempotency_key: request.idempotencyKey,
+      chatbot_id: request.chatbotId,
+      contact_id: request.contactId,
+      purpose: request.purpose,
+      entry_id: request.entryId ?? null,
+      campaign_id: request.campaignId ?? null,
+      template_name: request.template?.name ?? null,
+      template_language: request.template?.language ?? null,
+      template_id: request.template?.id ?? null,
+      text: request.text ?? null,
+      variables: request.variables ?? {},
+      buttons: request.buttons ?? null,
+      button_payloads: request.buttonPayloads ?? null,
+      not_before: request.notBefore ?? now,
+      status: 'queued',
+      skip_reason: null,
+      deferred_for: null,
+      failure_code: null,
+      failure_reason: null,
+      attempts: 0,
+      provider_message_id: null,
+      cost_estimate_micros: null,
+      wa_message_id: null,
+    } satisfies SendRow;
+    const decision = await this.decide(row, now, { skipDailyLimit: true });
+    switch (decision.kind) {
+      case 'fail':
+        return { outcome: 'fail', reason: decision.reason };
+      case 'skip':
+        return { outcome: 'skip', reason: decision.reason };
+      case 'defer':
+        return { outcome: 'defer', until: decision.until, why: decision.why };
+      default:
+        return {
+          outcome: 'send',
+          address: decision.recipient.address,
+          category: decision.template?.category ?? null,
+          windowOpen: decision.windowOpen,
+        };
+    }
+  }
+
+  /** Every check before a send, in order. Reads only. */
+  private async decide(
+    row: SendRow,
+    now: Date,
+    options: { skipDailyLimit?: boolean } = {},
+  ): Promise<Decision> {
     const [bot]: { settings: Record<string, unknown> | null }[] =
       await this.dataSource.query(
         `SELECT settings FROM chatbots WHERE id = $1`,
@@ -231,7 +338,7 @@ export class OutboundSenderService implements OutboundSender {
       );
     const number = await this.numbers.forChatbot(row.chatbot_id);
     if (!bot || !number) {
-      return this.fail(row, ENGINE_FAILURES.no_number, null);
+      return { kind: 'fail', reason: ENGINE_FAILURES.no_number };
     }
     // A message about an entry goes only while the entry stands (not cancelled, done or deleted).
     if (
@@ -239,13 +346,13 @@ export class OutboundSenderService implements OutboundSender {
       row.purpose !== 'campaign' &&
       !(await this.entryLive(row))
     ) {
-      return this.skip(row, 'entry_changed');
+      return { kind: 'skip', reason: 'entry_changed' };
     }
     const recipient = await this.recipient(row, number);
-    if (!recipient) return this.skip(row, 'no_whatsapp_address');
-    if (recipient.blocked) return this.skip(row, 'blocked');
+    if (!recipient) return { kind: 'skip', reason: 'no_whatsapp_address' };
+    if (recipient.blocked) return { kind: 'skip', reason: 'blocked' };
     if (recipient.consentStatus === 'opted_out')
-      return this.skip(row, 'opted_out');
+      return { kind: 'skip', reason: 'opted_out' };
 
     const consent = await this.ledger.stateFor(
       row.chatbot_id,
@@ -253,23 +360,23 @@ export class OutboundSenderService implements OutboundSender {
       row.purpose,
       row.entry_id,
     );
-    if (consent === 'opted_out') return this.skip(row, 'opted_out');
-    if (consent !== 'opted_in') return this.skip(row, 'no_opt_in');
+    if (consent === 'opted_out') return { kind: 'skip', reason: 'opted_out' };
+    if (consent !== 'opted_in') return { kind: 'skip', reason: 'no_opt_in' };
 
-    if (await this.atRisk(row, now)) return this.skip(row, 'at_risk');
+    if (await this.atRisk(row, now)) return { kind: 'skip', reason: 'at_risk' };
 
     const lastInbound = await this.lastInbound(row);
     const windowOpen = whatsappWindowOpen(lastInbound, now);
     let template: MessageTemplateView | null = null;
     if (!(windowOpen && row.text)) {
       if (!row.template_name)
-        return this.skip(row, 'window_closed_no_template');
+        return { kind: 'skip', reason: 'window_closed_no_template' };
       template = await this.templates.findApproved(number.wabaId, {
         name: row.template_name,
         language: row.template_language ?? 'en',
         ...(row.template_id ? { id: row.template_id } : {}),
       });
-      if (!template) return this.skip(row, 'template_not_approved');
+      if (!template) return { kind: 'skip', reason: 'template_not_approved' };
     }
 
     const settings = (bot.settings ?? {}) as {
@@ -285,7 +392,7 @@ export class OutboundSenderService implements OutboundSender {
         assistantZone(bot.settings as Parameters<typeof assistantZone>[0]),
         settings.outbound?.quietHours,
       );
-      if (until) return this.defer(row, until, 'quiet_hours');
+      if (until) return { kind: 'defer', until, why: 'quiet_hours' };
     }
 
     if (this.credits) {
@@ -293,15 +400,15 @@ export class OutboundSenderService implements OutboundSender {
         chatbotId: row.chatbot_id,
         for: 'customers',
       });
-      if (!state.available) return this.skip(row, 'no_credits');
+      if (!state.available) return { kind: 'skip', reason: 'no_credits' };
     }
 
-    if (template) {
+    if (template && !options.skipDailyLimit) {
       const until = await this.dailyLimitUntil(number, now);
-      if (until) return this.defer(row, until, 'daily_limit');
+      if (until) return { kind: 'defer', until, why: 'daily_limit' };
     }
 
-    return this.sendTo(row, number, recipient, template, windowOpen, now);
+    return { kind: 'send', number, recipient, template, windowOpen };
   }
 
   private async sendTo(

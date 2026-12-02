@@ -111,6 +111,7 @@ export function AccessEmail({
   busy = false,
   error,
   initialEmail = "",
+  whatsapp,
 }: {
   branding: BotPageBranding;
   copy: BotPageCopy;
@@ -119,6 +120,11 @@ export function AccessEmail({
   busy?: boolean;
   error?: string | null;
   initialEmail?: string;
+  /**
+   * WA-C §4: "Continue with WhatsApp" for people invited by phone, and "Chat on WhatsApp instead"
+   * when the assistant has its own number.
+   */
+  whatsapp?: { onContinue?: () => void; chatLink?: string | null };
 }) {
   const [email, setEmail] = useState(initialEmail);
   const [invalid, setInvalid] = useState(false);
@@ -137,6 +143,20 @@ export function AccessEmail({
       <PageHeader branding={branding} />
       <form onSubmit={submit} className="bp-pad bp-stack bp-grow ally-slide" noValidate>
         <CrisisInfo copy={copy} crisis={crisis} />
+        {whatsapp?.onContinue && (
+          <>
+            <PrimaryButton
+              onClick={whatsapp.onContinue}
+              disabled={busy}
+              data-testid="bp-wa-continue"
+            >
+              {copy.access.whatsappContinue}
+            </PrimaryButton>
+            <p className="bp-small bp-muted" style={{ margin: 0 }}>
+              {copy.access.whatsappOr}
+            </p>
+          </>
+        )}
         <ScreenHeading>{copy.access.emailTitle}</ScreenHeading>
         <p className="ally-body bp-muted" style={{ margin: 0 }}>
           {copy.access.emailHelp}
@@ -165,7 +185,91 @@ export function AccessEmail({
           {busy ? copy.loading : copy.access.sendCode}
         </PrimaryButton>
         <ErrorText>{error}</ErrorText>
+        {whatsapp?.chatLink && (
+          <a
+            className="ally-btn ally-btn--ghost"
+            href={whatsapp.chatLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="bp-wa-chat"
+          >
+            {copy.access.chatOnWhatsApp}
+          </a>
+        )}
       </form>
+    </div>
+  );
+}
+
+/**
+ * WA-C §4: while the person sends "Verify my number · CODE" in WhatsApp. The page asks every 2
+ * seconds and moves on by itself; "Open WhatsApp" opens it again if it didn't open.
+ */
+export function AccessWhatsApp({
+  branding,
+  copy,
+  crisis,
+  link,
+  expired,
+  signedIn,
+  onRestart,
+  onUseEmail,
+}: {
+  branding: BotPageBranding;
+  copy: BotPageCopy;
+  crisis?: PublicBotPage["crisis"];
+  link: string;
+  expired: boolean;
+  /** "You're in, Rohan", shown for a moment before the page moves on. */
+  signedIn?: string;
+  onRestart(): void;
+  onUseEmail(): void;
+}) {
+  return (
+    <div className="bp-screen">
+      <PageHeader branding={branding} />
+      <div className="bp-pad bp-stack bp-grow ally-slide" data-testid="bp-wa-waiting">
+        <ScreenHeading>{copy.access.whatsappTitle}</ScreenHeading>
+        <p className="ally-body bp-muted" style={{ margin: 0 }}>
+          {copy.access.whatsappHelp}
+        </p>
+        {signedIn ? (
+          <p
+            className="ally-body"
+            role="status"
+            style={{ margin: 0, fontWeight: 600 }}
+            data-testid="bp-wa-in"
+          >
+            {signedIn}
+          </p>
+        ) : expired ? (
+          <>
+            <p role="alert" className="bp-error">
+              {copy.access.whatsappExpired}
+            </p>
+            <PrimaryButton onClick={onRestart}>{copy.access.whatsappContinue}</PrimaryButton>
+          </>
+        ) : (
+          <>
+            <a
+              className="ally-btn ally-btn--primary ally-press"
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="bp-wa-open"
+            >
+              {copy.access.whatsappOpen}
+            </a>
+            <p className="bp-small bp-muted" role="status" style={{ margin: 0 }}>
+              {copy.access.whatsappWaiting}
+            </p>
+          </>
+        )}
+        <div className="bp-links">
+          <TextButton onClick={onUseEmail}>{copy.access.whatsappUseEmail}</TextButton>
+        </div>
+      </div>
+      <CrisisInfo copy={copy} crisis={crisis} />
     </div>
   );
 }
