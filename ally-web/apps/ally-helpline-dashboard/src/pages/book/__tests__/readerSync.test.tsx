@@ -85,6 +85,12 @@ const select = async (text: string) => {
 const openChapter = async () => {
   const view = renderAt(CHAPTER);
   await screen.findByRole("heading", { level: 1, name: "How AI models learn" });
+  // The top bar's chapter controls (Notes, Save) arrive one render after the heading: the page
+  // hands its chrome up to the shell in an effect. Wait for them too, or a slow runner looks
+  // before they exist (release run 46840366161 failed here on "Save this chapter").
+  await screen.findByRole("button", {
+    name: /^(Save this chapter|Remove this chapter from Saved)$/,
+  });
   return view;
 };
 

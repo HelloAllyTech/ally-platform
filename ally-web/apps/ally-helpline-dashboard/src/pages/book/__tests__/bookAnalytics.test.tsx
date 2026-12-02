@@ -179,7 +179,8 @@ describe("reading settings and focus mode", () => {
     renderAt(CHAPTER);
     await screen.findByRole("heading", { level: 1, name: "How AI models learn" });
     expect(events("book_focus_mode_toggled")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: /Focus/ }));
+    // Top-bar chapter controls arrive one render after the heading (see readerSync's openChapter).
+    fireEvent.click(await screen.findByRole("button", { name: /Focus/ }));
     await waitFor(() => expect(events("book_focus_mode_toggled")).toHaveLength(1));
     expect(events("book_focus_mode_toggled")[0]).toMatchObject({ enabled: true });
   });
@@ -230,7 +231,7 @@ describe("what is never sent", () => {
     );
     renderAt(CHAPTER);
     await screen.findByRole("heading", { level: 1, name: "How AI models learn" });
-    fireEvent.click(screen.getByRole("button", { name: "Notes (1)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Notes (1)" }));
     await screen.findByRole("dialog", { name: "Notes on this chapter" });
     expect(calls().length).toBeGreaterThan(0);
     expect(JSON.stringify(calls())).not.toMatch(/SENTINEL/);
