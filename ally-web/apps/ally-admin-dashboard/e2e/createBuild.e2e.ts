@@ -166,6 +166,11 @@ async function mockBuild(page: Page, state: { creates: number; edits: unknown[] 
       });
     }
     if (path === "/chatbots/b1/documents") return json(route, []);
+    // The safety fields under Before you turn it on load the chatbot's settings first.
+    if (path === "/chatbots/b1/settings") {
+      const defaults = { enabled: true, crisisClassifierEnabled: true, consentRequired: true };
+      return json(route, { chatbotId: "b1", defaults, overrides: {}, effective: defaults });
+    }
     return route.fallback();
   });
 }
@@ -199,6 +204,10 @@ for (const size of SIZES) {
       await expect(page.getByTestId("template-applied")).toContainText("2 sources");
       await expect(page.getByTestId("direct-form")).toBeVisible();
       await expect(page.getByTestId("mode-form")).toHaveAttribute("aria-pressed", "true");
+      // The safety fields finish loading late and fade from their disabled grey (150 ms): let
+      // them settle, or axe can sample a colour halfway through the fade.
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(400);
       await expectNoSeriousA11yIssues(page);
 
       // The form applies as the builder leaves a field: no Save button.

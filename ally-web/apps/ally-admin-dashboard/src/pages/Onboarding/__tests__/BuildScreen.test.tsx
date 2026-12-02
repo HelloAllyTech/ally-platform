@@ -134,6 +134,7 @@ vi.mock("../DraftTestPane", () => ({
 /* eslint-disable import/first */
 import { BuildScreen } from "../create/BuildScreen";
 import { BUILD_COPY } from "../create/copy";
+import { StartPanel } from "../create/StartPanel";
 import { TF1_COPY } from "../../AssistantHome/copy/tf1";
 /* eslint-enable import/first */
 
@@ -551,10 +552,101 @@ describe("Create and Build: a new, blank chatbot", () => {
     expect(screen.getByTestId("start-panel")).toBeTruthy();
     expect(screen.getByTestId("start-template")).toBeTruthy();
     expect(screen.getByTestId("pane")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("start-scratch"));
+    // One screen: the ways to start from your own information sit beside the example, no extra click.
     expect(screen.getByTestId("start-website")).toBeTruthy();
     expect(screen.getByTestId("start-documents")).toBeTruthy();
     expect(screen.getByTestId("start-interview")).toBeTruthy();
+  });
+
+  it("shows the four steps, and moves through them as the builder goes", async () => {
+    renderScreen();
+    const step = (id: string) => screen.getByTestId(`create-step-${id}`);
+    expect(screen.getByTestId("create-progress")).toBeTruthy();
+    expect(step("start").getAttribute("aria-current")).toBe("step");
+    expect(step("try").getAttribute("data-state")).toBe("upcoming");
+
+    // Reading a website is "Add your information".
+    fireEvent.click(screen.getByTestId("start-website"));
+    expect(step("info").getAttribute("aria-current")).toBe("step");
+    expect(step("start").getAttribute("data-state")).toBe("done");
+
+    // Back, then an example: reading first is "Add your information", the questions "Make it yours".
+    fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.start.back }));
+    expect(step("start").getAttribute("aria-current")).toBe("step");
+    h.useCase = vi.fn();
+    fireEvent.click(screen.getByTestId("start-template"));
+    fireEvent.click(screen.getByTestId("template-card-helpline"));
+    expect(step("info").getAttribute("aria-current")).toBe("step");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "I don't have a website or document" }));
+    });
+    expect(step("yours").getAttribute("aria-current")).toBe("step");
+  });
+
+  it("marks a step the path skipped as skipped, not done", async () => {
+    h.template.mockResolvedValue({
+      applied: true,
+      template: { id: "lib-helpline", version: 1, name: "Helpline front door" },
+      sourcesIndexing: 0,
+      documents: [],
+      workingCopy: workingCopy({
+        template: { id: "lib-helpline", version: 1, name: "Helpline front door" },
+      }),
+    });
+    renderScreen();
+    fireEvent.click(screen.getByTestId("start-template"));
+    fireEvent.click(screen.getByRole("button", { name: TF1_COPY.create.moreStartingPoints }));
+    fireEvent.click(screen.getByTestId("template-lib-helpline"));
+    expect(screen.getByTestId("create-step-yours").getAttribute("aria-current")).toBe("step");
+    fireEvent.change(screen.getByLabelText("Your organisation's name"), {
+      target: { value: "Sunrise" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: BUILD_COPY.templates.apply }));
+    });
+    await screen.findByTestId("direct-form");
+    expect(screen.getByTestId("create-step-try").getAttribute("aria-current")).toBe("step");
+    expect(screen.getByTestId("create-step-yours").getAttribute("data-state")).toBe("done");
+    // A library template has no reading step.
+    expect(screen.getByTestId("create-step-info").getAttribute("data-state")).toBe("skipped");
+  });
+
+  it("at $0 keeps the example open and the own-information ways closed, saying why", () => {
+    render(
+      <StartPanel
+        busy={false}
+        problem={null}
+        creditsOut
+        templatesOffered
+        onTemplate={vi.fn()}
+        onWebsite={vi.fn()}
+        onDocuments={vi.fn()}
+        onInterview={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("start-template")).not.toBeDisabled();
+    for (const id of ["website", "documents", "interview"]) {
+      expect(screen.getByTestId(`start-${id}`)).toBeDisabled();
+    }
+    expect(screen.getByText(BUILD_COPY.credits.body)).toBeTruthy();
+  });
+
+  it("without templates, opens straight on the ways to start from your own information", () => {
+    render(
+      <StartPanel
+        busy={false}
+        problem={null}
+        creditsOut={false}
+        templatesOffered={false}
+        onTemplate={vi.fn()}
+        onWebsite={vi.fn()}
+        onDocuments={vi.fn()}
+        onInterview={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("start-template")).toBeNull();
+    expect(screen.getByRole("heading", { name: BUILD_COPY.start.scratch })).toBeTruthy();
+    expect(screen.getByTestId("start-documents")).not.toBeDisabled();
   });
 
   it("applies a template from its setup fields, then opens the form with what is still indexing", async () => {
@@ -650,7 +742,6 @@ describe("Create and Build: a new, blank chatbot", () => {
       staged: false,
     });
     renderScreen();
-    fireEvent.click(screen.getByTestId("start-scratch"));
     fireEvent.click(screen.getByTestId("start-website"));
     fireEvent.change(screen.getByLabelText(BUILD_COPY.start.addressLabel), {
       target: { value: "sunrise.org" },
@@ -671,7 +762,6 @@ describe("Create and Build: a new, blank chatbot", () => {
       staged: false,
     });
     renderScreen();
-    fireEvent.click(screen.getByTestId("start-scratch"));
     fireEvent.click(screen.getByTestId("start-website"));
     fireEvent.change(screen.getByLabelText(BUILD_COPY.start.addressLabel), {
       target: { value: "nowhere.example" },
@@ -690,7 +780,6 @@ describe("Create and Build: a new, blank chatbot", () => {
       fields: { ...workingCopy().fields, name: field("") },
     });
     renderScreen();
-    fireEvent.click(screen.getByTestId("start-scratch"));
     await act(async () => {
       fireEvent.click(screen.getByTestId("start-interview"));
     });

@@ -451,3 +451,295 @@
   gap: 8px;
   list-style: none;
 }
+
+/* ── The Create journey (UX3): four steps, one start screen, one title scale. ── */
+
+/* The four steps across the top of the build half. */
+.ally-create-steps {
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--ally-line);
+}
+.ally-create-steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Two classes: the build screen's own list rule (`.ally-build li`) would otherwise win. */
+.ally-create-steps .ally-create-steps__step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 3px solid var(--ally-line);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--ally-muted);
+}
+.ally-create-steps__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ally-line-strong);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--ally-surface);
+}
+/* Labels wrap rather than cut off: the build half can be narrow. */
+.ally-create-steps__label {
+  min-width: 0;
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+}
+.ally-create-steps .ally-create-steps__step[data-state="current"] {
+  border-top-color: var(--ally-accent);
+  color: var(--ally-ink);
+  font-weight: 600;
+}
+.ally-create-steps .ally-create-steps__step[data-state="current"] .ally-create-steps__mark {
+  border-color: var(--ally-accent);
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+.ally-create-steps .ally-create-steps__step[data-state="done"] {
+  border-top-color: var(--ally-good);
+  color: var(--ally-ink-2);
+}
+.ally-create-steps .ally-create-steps__step[data-state="done"] .ally-create-steps__mark {
+  border-color: var(--ally-good);
+  background: var(--ally-good);
+  color: var(--ally-on-accent);
+}
+.ally-create-steps .ally-create-steps__step[data-state="skipped"] {
+  border-top-style: dashed;
+}
+
+/* One title scale for every step of the start, whichever component draws it. */
+.ally-create__title,
+.ally-build__left .ally-readfirst__title,
+.ally-build__start .ally-question > .ally-display {
+  margin: 4px 0 0;
+  font: 500 26px/1.25 var(--ally-font-ui);
+  letter-spacing: 0;
+  color: var(--ally-ink);
+}
+.ally-create__lede {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ally-ink-2);
+}
+/* Back to the previous choice: top left, the same arrow, whichever button component draws it. */
+.ally-create__back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -8px;
+  padding-left: 8px;
+  padding-right: 10px;
+  color: var(--ally-ink-2);
+}
+
+/* The quickest way, as one wide card above the ways to start from your own information. */
+.ally-create__hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 20px;
+  border: 2px solid var(--ally-accent);
+  background: var(--ally-accent-soft);
+  color: var(--ally-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+.ally-create__hero:hover:not(:disabled) {
+  background: var(--ally-info-bg);
+  box-shadow: var(--ally-shadow-hover);
+}
+.ally-create__hero:focus-visible,
+.ally-create__way:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+}
+.ally-create__hero:disabled,
+.ally-create__way:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.ally-create__hero-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+.ally-create__hero-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ally-create__hero-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ally-create__hero-arrow {
+  flex: none;
+  color: var(--ally-accent);
+}
+.ally-create__badge {
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--ally-good-bg);
+  color: var(--ally-good);
+}
+.ally-create__hint {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ally-muted);
+}
+.ally-create__or {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ally-muted);
+}
+.ally-create__ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ally-build .ally-create__ways > li {
+  display: flex;
+  align-items: stretch;
+}
+.ally-create__way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.ally-create__way:hover:not(:disabled) {
+  border-color: var(--ally-ink-2);
+  box-shadow: var(--ally-shadow-hover);
+}
+.ally-create__way-icon {
+  margin-bottom: 4px;
+  color: var(--ally-accent);
+}
+.ally-create__way-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Documents: a drop area with the same card as the read-first step. */
+.ally-create__drop {
+  align-items: center;
+  text-align: center;
+  padding: 28px 20px;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.ally-create__drop.is-over {
+  border-color: var(--ally-accent);
+  background: var(--ally-accent-soft);
+}
+.ally-create__drop-icon {
+  color: var(--ally-accent);
+}
+
+/* The step's own action stays in reach at the bottom of the build half, however long the form. */
+.ally-build__left .ally-create__actions,
+.ally-build__left .ally-readfirst__actions,
+.ally-build__left .ally-templates__actions {
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 0 24px;
+  border-top: 1px solid var(--ally-line);
+  background: var(--ally-bg);
+}
+
+/* Copilot's message box: attach, type, send, on one line. */
+.ally-build__composer {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface);
+}
+.ally-build__composer:focus-within {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: -1px;
+}
+.ally-build__composer .ally-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.ally-build__composer .ally-input:focus,
+.ally-build__composer .ally-input:focus-visible {
+  outline: none;
+}
+.ally-build__attach.ally-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  color: var(--ally-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ally-create__hero,
+  .ally-create__way,
+  .ally-create__drop {
+    transition: none;
+  }
+}

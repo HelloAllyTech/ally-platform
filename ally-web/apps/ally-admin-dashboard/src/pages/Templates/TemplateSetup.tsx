@@ -10,6 +10,7 @@ import type {
 
 import { TEMPLATE_COPY as C, fillIn } from "./copy";
 import { BUSINESS_TONES, Motif, TONES, hasMotif } from "../Login/Motifs";
+import { useReportStage } from "../Onboarding/create/CreateProgress";
 
 import "./templates.css";
 
@@ -53,6 +54,8 @@ export const TemplateSetup: React.FC<{
   const [chosen, setChosen] = useState<TemplateCard | null>(null);
   const [answers, setAnswers] = useState<TemplateAnswers>({});
   const [name, setName] = useState("");
+  // In Create, the questions are the "Make it yours" step; elsewhere nothing listens.
+  useReportStage(chosen ? "yours" : "start");
 
   if (chosen) {
     return (

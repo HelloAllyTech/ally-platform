@@ -27,6 +27,7 @@ import type { AssistantCopilotRequest, TemplateAnswers, TemplateCard } from "@ty
 import { BuildBreadcrumb } from "./BuildBreadcrumb";
 import { Copilot } from "./Copilot";
 import { BUILD_COPY } from "./copy";
+import { CREATE_STAGES, CreateProgress, CreateStageProvider } from "./CreateProgress";
 import { DirectForm } from "./DirectForm";
 import { GoLiveSection } from "./GoLive";
 import {
@@ -52,6 +53,7 @@ import { SPLIT_COPY, fill } from "../copy";
 import { DraftTestPane } from "../DraftTestPane";
 import { createSplitBridge } from "../splitBridge";
 
+import type { CreateStage } from "./CreateProgress";
 import type { Narration } from "./useDraftEvents";
 import type { FixTools } from "../FixThis";
 import type { BotDraftView, PatchOp } from "../types";
@@ -114,6 +116,14 @@ export const BuildScreen: React.FC<{
     readSnapshot(draftId),
   );
   const [bridge] = useState(createSplitBridge);
+  // The Create screen's four steps: the view on the left says which one it is (`useReportStage`),
+  // and every step it shows in this visit is remembered, so a step a path skips reads as skipped.
+  const [reportedStage, setReportedStage] = useState<CreateStage>("start");
+  const [visited, setVisited] = useState<ReadonlySet<CreateStage>>(() => new Set());
+  const reportStage = useCallback((next: CreateStage) => {
+    setReportedStage(next);
+    setVisited(seen => (seen.has(next) ? seen : new Set(seen).add(next)));
+  }, []);
   // Where the Create screen's breadcrumb is drawn: the shell's top bar, when it has a slot for it.
   const [crumbSlot, setCrumbSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -414,6 +424,12 @@ export const BuildScreen: React.FC<{
     />
   );
 
+  // Setting up (a start, reading, the questions) or, once started, trying it and turning it on.
+  // Opened on a chatbot already past its start (nothing reported in this visit), every earlier
+  // step reads as done.
+  const stage: CreateStage = start || example ? reportedStage : "try";
+  const seen = visited.size ? visited : new Set<CreateStage>(CREATE_STAGES);
+
   const left = (
     <div
       className={`ally-build__left${surface === "create" ? " ally-build__left--create" : ""}`}
@@ -448,6 +464,7 @@ export const BuildScreen: React.FC<{
           </div>
         )}
       </header>
+      {surface === "create" && <CreateProgress current={stage} visited={seen} />}
       {copy.creditsOut && (
         <div className="ally-build__credits" role="note" data-testid="build-credits">
           <strong>{B.credits.title}.</strong> {B.credits.body}
@@ -712,7 +729,11 @@ export const BuildScreen: React.FC<{
       data-live={copy.live ? "1" : "0"}
     >
       {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
-      <SplitBuild build={left} test={testPane} labels={SPLIT_COPY.layout} />
+      <SplitBuild
+        build={<CreateStageProvider value={reportStage}>{left}</CreateStageProvider>}
+        test={testPane}
+        labels={SPLIT_COPY.layout}
+      />
     </div>
   );
 };

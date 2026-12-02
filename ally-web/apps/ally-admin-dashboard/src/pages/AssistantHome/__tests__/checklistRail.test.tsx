@@ -49,6 +49,15 @@ describe("ChecklistRail", () => {
     expect(screen.getByTestId("checklist-lists").textContent).toContain("Needs you");
   });
 
+  it("numbers the stages it shows without a gap when one is empty", () => {
+    // LIST has nothing in Practise: the stages read 1 to 4, not 1, 2, 3, 5.
+    const { container } = render(<ChecklistRail checklist={LIST} onOpen={vi.fn()} />);
+    const numbers = Array.from(container.querySelectorAll(".ally-check__stage-title")).map(
+      title => title.textContent?.split(" · ")[0],
+    );
+    expect(numbers).toEqual(["1", "2", "3", "4"]);
+  });
+
   it("opens an item's place", () => {
     const onOpen = vi.fn();
     render(<ChecklistRail checklist={LIST} onOpen={onOpen} />);

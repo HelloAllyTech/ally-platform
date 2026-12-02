@@ -2,7 +2,7 @@
 title: Assistants — Builder Home, Create and Build, Channels
 tags: [platform, assistants, chatbot, admin, onboarding, channels]
 summary: How a builder creates and runs an Assistant after the Assistants build (stages 2, 3, 7): the two-option home, the six sections, the one-screen Create and Build with working copy versus live and Apply, the bot page address, widget, custom domain, and where the cutover runbook lives.
-last_reconciled: 2026-11-23
+last_reconciled: 2026-12-01
 ---
 
 # Assistants — Builder Home, Create and Build, Channels
@@ -36,7 +36,10 @@ One screen with a split view: the test chatbot on the right, the build on the le
   idempotent: it reuses the builder's newest untouched blank (cap three). "Untouched" is an explicit flag set by the
   first meaningful action. A cleanup deletes untouched blanks after 24 hours, skipping any with a source, edit, test
   message, other member, budget or running crawl.
-- **Start paths.** Pick a template, or start from scratch with a website, documents or an interview (Copilot).
+- **Start paths.** Pick a template, or start from scratch with a website, documents or an interview (Copilot),
+  all on one start screen. Four steps across the top of the build half (Choose a start, Add your information,
+  Make it yours, Try it and turn it on) show where the builder is; a step a path skips reads as skipped. A blank
+  chatbot's test pane says what it is for instead of showing an empty box.
   Templates are Ally-owned chatbots with real knowledge, copied for the builder, offered only while the chatbot is
   blank. Ally pays to index template knowledge (R4), so a template works at $0.
 - **Copilot or the form.** Copilot after a start path, the direct form after a template or for an existing chatbot;

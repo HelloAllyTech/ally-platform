@@ -528,3 +528,29 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* UX3: a blank chatbot's test pane says what it is for, instead of an empty box. */
+.ally-dt__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 340px;
+  margin: 18vh auto 0;
+  text-align: center;
+  color: var(--ally-muted);
+}
+.ally-dt__empty-icon {
+  margin-bottom: 4px;
+  color: var(--ally-accent);
+}
+.ally-dt__empty-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ally-ink);
+}
+.ally-dt__empty .ally-small {
+  margin: 0;
+  line-height: 1.5;
+}

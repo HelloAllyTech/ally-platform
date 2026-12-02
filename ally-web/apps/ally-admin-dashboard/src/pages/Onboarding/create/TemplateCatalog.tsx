@@ -1,10 +1,13 @@
 import React, { useState } from "react";
 
+import { ArrowLeft } from "@carbon/icons-react";
+
 import { useGetBotTemplatesQuery } from "@api";
 import type { BotTemplateCard, BotTemplateField } from "@api";
 import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
+import { useReportStage } from "./CreateProgress";
 import { fill } from "../copy";
 
 const T = BUILD_COPY.templates;
@@ -94,11 +97,12 @@ export const TemplateCatalog: React.FC<{
   const [chosen, setChosen] = useState<BotTemplateCard | null>(null);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [missing, setMissing] = useState(false);
+  useReportStage(chosen ? "yours" : "start");
 
   if (chosen) {
     return (
       <form
-        className="ally-build__template"
+        className="ally-build__template ally-create"
         data-testid="template-setup"
         onSubmit={event => {
           event.preventDefault();
@@ -110,11 +114,12 @@ export const TemplateCatalog: React.FC<{
           if (!lacking) onApply(chosen, answers);
         }}
       >
-        <Button variant="ghost" onClick={() => setChosen(null)}>
+        <Button variant="ghost" className="ally-create__back" onClick={() => setChosen(null)}>
+          <ArrowLeft size={16} aria-hidden="true" />
           {T.back}
         </Button>
-        <h3 className="ally-heading">{chosen.name}</h3>
-        <p className="ally-small">{chosen.oneLiner}</p>
+        <h2 className="ally-create__title">{chosen.name}</h2>
+        <p className="ally-create__lede">{chosen.oneLiner}</p>
         {chosen.fields.map(field => (
           <FieldInput
             key={field.key}
@@ -133,19 +138,22 @@ export const TemplateCatalog: React.FC<{
             {problem}
           </p>
         )}
-        <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? T.applying : T.apply}
-        </Button>
+        <div className="ally-create__actions">
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? T.applying : T.apply}
+          </Button>
+        </div>
       </form>
     );
   }
 
   return (
-    <div className="ally-build__templates" data-testid="template-catalog">
-      <Button variant="ghost" onClick={onBack}>
+    <div className="ally-build__templates ally-create" data-testid="template-catalog">
+      <Button variant="ghost" className="ally-create__back" onClick={onBack}>
+        <ArrowLeft size={16} aria-hidden="true" />
         {BUILD_COPY.start.back}
       </Button>
-      <h3 className="ally-heading">{T.heading}</h3>
+      <h2 className="ally-create__title">{T.heading}</h2>
       {catalogue.isLoading && <p className="ally-small">{T.loading}</p>}
       {catalogue.isError && (
         <p className="ally-error" role="alert">
