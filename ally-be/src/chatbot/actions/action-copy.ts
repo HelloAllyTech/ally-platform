@@ -99,7 +99,7 @@ export const CALLBACK_CANCELLED_LINE: Record<ReplyLanguage, string> = {
  * FX1 N9 (TF2: "Done: Kamla Devi Yadav is cancelled."): a cancel by tap says what was cancelled,
  * by what the list is for. `{what}` is the entry's day and time, else its title.
  */
-// COPY: needs approval (FX1 N9)
+// COPY: approved 3 Dec (FX1 N9)
 export const CANCELLED_LINE: Record<
   ReplyLanguage,
   Partial<Record<CardHeadline, string>>
@@ -246,7 +246,7 @@ export const TAP_REPLY: Record<
     refusedPlain:
       "That couldn't be saved. Please type what you would like to do.",
     kept: 'No change: it stays as it is.',
-    // COPY: needs approval (FX1 N7)
+    // COPY: approved 3 Dec (FX1 N7)
     full: 'Sorry, that one is now full. These still have places:',
     fullNone: 'Sorry, that one is now full.',
   },
@@ -260,7 +260,7 @@ export const TAP_REPLY: Record<
     refused: 'यह सेव नहीं हो सका: {reason}',
     refusedPlain: 'यह सेव नहीं हो सका। कृपया लिखें कि आप क्या करना चाहते हैं।',
     kept: 'कोई बदलाव नहीं: यह जैसा है वैसा ही रहेगा।',
-    // COPY: needs approval (FX1 N7)
+    // COPY: approved 3 Dec (FX1 N7)
     full: 'माफ़ कीजिए, यह अब भर गया है। इनमें अभी जगह है:',
     fullNone: 'माफ़ कीजिए, यह अब भर गया है।',
   },
@@ -275,7 +275,7 @@ export const TAP_REPLY: Record<
     refusedPlain:
       'Yeh save nahi ho saka. Kripya likhein ki aap kya karna chahte hain.',
     kept: 'Koi badlav nahi: yeh jaisa hai waisa hi rahega.',
-    // COPY: needs approval (FX1 N7)
+    // COPY: approved 3 Dec (FX1 N7)
     full: 'Maaf kijiye, yeh ab bhar gaya hai. Inmein abhi jagah hai:',
     fullNone: 'Maaf kijiye, yeh ab bhar gaya hai.',
   },

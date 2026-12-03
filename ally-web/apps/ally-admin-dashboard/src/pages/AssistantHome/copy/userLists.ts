@@ -9,11 +9,11 @@ export const USER_LISTS = {
   // UX3 (U24): one name per thing; the checklist says "Its lists", the tab says "Lists".
   title: "Lists",
   subtitle: "Lists your assistant reads from and adds to.",
-  // COPY: needs approval (FX1 U24): no "Tools" anywhere.
+  // COPY: approved 3 Dec (FX1 U24): no "Tools" anywhere.
   help: "Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.",
 
   tools: {
-    // COPY: needs approval (FX1 U24)
+    // COPY: approved 3 Dec (FX1 U24)
     label: "Your lists",
     add: "Add a list",
     pages: "Your pages",
@@ -85,7 +85,7 @@ export const USER_LISTS = {
   tabs: {
     label: "Your lists",
     add: "Add a list",
-    // COPY: needs approval (FX1 U24): one name for the thing, as the tab says.
+    // COPY: approved 3 Dec (FX1 U24): one name for the thing, as the tab says.
     addTitle: "Add a list",
   },
 
@@ -132,7 +132,7 @@ export const USER_LISTS = {
   form: {
     addTitle: "New entry in {list}",
     editTitle: "Edit entry",
-    // COPY: needs approval (FX1 U26): "Name · required", never "NEEDED".
+    // COPY: approved 3 Dec (FX1 U26): "Name · required", never "NEEDED".
     needed: "· required",
     save: "Save",
     add: "Add it",

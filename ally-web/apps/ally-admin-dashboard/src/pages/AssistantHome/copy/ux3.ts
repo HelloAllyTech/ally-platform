@@ -36,7 +36,7 @@ export const UX3_COPY = {
 
   /** U19: the small-number rule How it's doing uses, said the same way in This week. */
   thisWeek: {
-    // COPY: needs approval (FX1 U19): said under the counts, never above them.
+    // COPY: approved 3 Dec (FX1 U19): said under the counts, never above them.
     few: "Fewer than 5 conversations this week, so these counts are all we can say yet.",
   },
 
@@ -54,7 +54,7 @@ export const UX3_COPY = {
     conversationsOne: "1 conversation.",
     learnedPagesOne: "Learned 1 page",
     readToday: "Your oldest source was read today.",
-    // COPY: needs approval (FX1 U26)
+    // COPY: approved 3 Dec (FX1 U26)
     required: "· required",
     chatPage: "Your chat page",
     staffAssistants: "{n} assistants",

@@ -62,7 +62,7 @@ export function ownerHelplineFields(
 }
 
 /** FX1 N31: India's lines on every stop screen, before the builder's own. */
-// COPY: needs approval (FX1 N31)
+// COPY: approved 3 Dec (FX1 N31)
 export const INDIA_STOP_NUMBERS = ['112', 'Tele-MANAS 14416'];
 
 /**

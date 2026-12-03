@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * account, a paused assistant, a sender not on the list). Its usage is recorded as its own kind,
  * `crisis_check_blocked`, so Costs shows it separately. Only the CHECK constraint changes.
  */
-export class AddCrisisCheckBlockedUsageKind1992800000000 implements MigrationInterface {
-  name = 'AddCrisisCheckBlockedUsageKind1992800000000';
+export class AddCrisisCheckBlockedUsageKind1992900000000 implements MigrationInterface {
+  name = 'AddCrisisCheckBlockedUsageKind1992900000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

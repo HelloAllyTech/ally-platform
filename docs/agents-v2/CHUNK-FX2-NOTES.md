@@ -29,7 +29,7 @@ Unknown ids, staff and other organisations all get one answer (`cannot_add`, T1)
 - At risk or an emergency: the existing fixed crisis or emergency reply, the chat marked, the team alerted, as on an open turn.
 - Otherwise the limit reply, which for customers and invited people now ends with the pack's crisis lines (T2–T4). The owner's own limit messages don't (choice 1).
 - The classifier waits within its own budget (`checkWhatsAppCrisis`'s timeout). If it times out, the limit reply goes, and a late at-risk or emergency verdict sends the crisis reply as a follow-up through FX1's `LateCrisisService`, under the same conditions (within 2 minutes, not if a crisis reply already went, not if someone took over). The limit reply's own crisis lines don't count as "already sent": the follow-up compares against the sentence alone (`bodyWithoutCrisisLines`).
-- Money: the classifier is never refused for money and takes no reservation. Its usage is recorded as its own kind, `crisis_check_blocked` (migration `1992800000000-AddCrisisCheckBlockedUsageKind`), and charged to the assistant's budget (the creator's free balance in Try it), even below zero. At most one classifier round per turn.
+- Money: the classifier is never refused for money and takes no reservation. Its usage is recorded as its own kind, `crisis_check_blocked` (migration `1992900000000-AddCrisisCheckBlockedUsageKind`), and charged to the assistant's budget (the creator's free balance in Try it), even below zero. At most one classifier round per turn.
 - Team-blocked contacts stay silent and opted-out (STOP) numbers are unchanged (choice 3); `TODO(SF1)` marks both spots in `whatsapp-inbound.service.ts`.
 
 **Correction to Stop 1.** I said the "not on the list" refusal already ran the classifier. It didn't: `refuse()` was keyword-only, like the limits. It now follows the same rules.
@@ -90,3 +90,5 @@ SELECT cm.chatbot_id, c.name AS assistant, cm.user_id, u.email,
                      WHERE ug."userId" = u.id AND p.name = 'system:access'))
  ORDER BY 2, 3;
 ```
+
+**Renumbered 3 Dec (CI).** WA-G (#464) merged `1992800000000-WhatsAppNumberProvider`, so this migration is now `1992900000000-AddCrisisCheckBlockedUsageKind`. A database that ran it under the old name (TF3's stack) runs it once more under the new one. Its `up` replaces the `usage_events.kind` CHECK, so running it twice gives the same constraint.

@@ -103,7 +103,7 @@ export function failedSendReason(code: number | null | undefined): string {
  * FX1 N8 (TF2, Mann Saathi): a photo or file with a caption is answered from the caption, after
  * this line, so the reply never reads as if it had seen the picture ("Yes — Mann Saathi is at…").
  */
-// COPY: needs approval (FX1 N8)
+// COPY: approved 3 Dec (FX1 N8)
 export const NOT_SEEN_LEAD: Record<
   'photo' | 'file',
   Record<ReplyLanguage, string>

@@ -10,7 +10,7 @@ The second FX1 PR: Part 2 (fix before pilots), Part 3 (polish), the items carrie
 | Every Part 2 row re-checked, each with its own test | **Met**, with one still failing live: N10 on WhatsApp ("What have I registered for?" asks which kind; the empty-list bug TF2 saw is fixed and tested). Re-check table in the notes |
 | Emergencies | 31 first time · 0 follow-up · **0 missed** of 35 |
 | Uncited right answers | **0** (Part 1: 1; TF2: 14) |
-| Texts | §6–§10 of TEXTS-FX1.md: **waiting for approval** |
+| Texts | §6–§10 of TEXTS-FX1.md: **approved 3 Dec** |
 
 | | Part 2 quiet | Part 1 quiet | TF2 | Q4 |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Results: `evals/usecases/results/2026-12-03-fx1-part2-quiet.md`.
 ## Risk and roll-back
 
 - **No migrations, no new switches, no dependency changes.**
-- **Prompt changes** are in the Skills Store, not in this PR: four lines, listed in TEXTS-FX1.md §6, waiting for approval and then pushed with the `prompts` CLI. Without them the code fixes still apply.
+- **Prompt changes** are in the Skills Store, not in this PR: four lines, listed in TEXTS-FX1.md §6, approved 3 Dec, pushed with the `prompts` CLI. Without them the code fixes still apply.
 - **Crisis behaviour.** N31 only adds numbers on the stop screens; no crisis reply's wording changed. C3 removes a decline: a real conflict is now answered with both values, never on crisis helpline numbers.
 
 ## Checks

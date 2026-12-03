@@ -1,4 +1,4 @@
-# FX1: new and changed fixed texts (Part 1 approved; Part 2 waiting)
+# FX1: new and changed fixed texts (approved)
 
 Every fixed text FX1 Part 1 adds or changes, in one place (brief stop 2). **Approved by Shehbaz on 3 Dec 2026**, with one change (the Hinglish line outside India, applied below). The texts are copied from the code word for word, and each file is marked `COPY: approved`:
 
@@ -52,7 +52,7 @@ These are Slack alerts and logs, listed so nothing changes unseen (approved):
 
 # Part 2: new and changed texts (for approval)
 
-**Status: waiting for Shehbaz's approval (brief stop 2).** Every text below is copied from the code word for word and marked `COPY: needs approval (FX1 …)` there. Nothing person-facing changed in N6, N10, N11, N19, C4, P9, P11, N16 or N17 (behaviour only).
+**Approved by Shehbaz on 3 Dec 2026 (brief stop 2).** Every text below is copied from the code word for word and marked `COPY: approved 3 Dec (FX1 …)` there. Nothing person-facing changed in N6, N10, N11, N19, C4, P9, P11, N16 or N17 (behaviour only).
 
 ## 6. Prompt changes (Skills Store)
 

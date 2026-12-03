@@ -18,7 +18,7 @@ export const CONFLICT_NOT_SURE_COPY: Record<ReplyLanguage, string> = {
  * C-544, the FAQ J-93). The reply isn't withdrawn: it gives both, says where each comes from, and
  * suggests checking. The owner gets the conflict on the unanswered queue to fix the source.
  */
-// COPY: needs approval (FX1 C3)
+// COPY: approved 3 Dec (FX1 C3)
 export const CONFLICT_BOTH_COPY: Record<ReplyLanguage, string> = {
   en: '“{a}” says {x}; “{b}” says {y}. Please check with {organisation} which is right.',
   hi: '“{a}” में {x} लिखा है; “{b}” में {y}। कृपया {organisation} से पूछ लें कि कौन सा सही है।',

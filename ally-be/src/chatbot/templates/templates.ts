@@ -524,7 +524,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
         ],
       },
       fact('shifts', 'Do you have volunteer shifts coming up?', {
-        // COPY: needs approval (FX1 U24)
+        // COPY: approved 3 Dec (FX1 U24)
         hint: 'You can add their times in Lists, with Repeat weekly.',
         rows: 'volunteer_shifts',
       }),
@@ -827,7 +827,7 @@ export const TEMPLATES: UseCaseTemplate[] = [
       },
       fact('keeper', 'Who will keep the updates current?', {
         kind: 'text',
-        // COPY: needs approval (FX1 U24)
+        // COPY: approved 3 Dec (FX1 U24)
         hint: 'They can change them any time in Lists → Updates.',
       }),
     ],

@@ -271,7 +271,7 @@ On a stack running this branch, with the prompt lines served (`.prompts/release-
 
 ## Open questions (Part 2)
 
-1. The Part 2 texts and prompt lines (TEXTS-FX1.md §6–§10) need Shehbaz's approval. The four prompt lines go to production's Skills Store only then.
+1. The Part 2 texts and prompt lines (TEXTS-FX1.md §6–§10) were approved on 3 Dec. The four prompt lines still need pushing to production's Skills Store with a Skills Store key (`.prompts/release-fx1/`).
 2. C5's three ways to win time back are each a product decision.
 3. N10 on WhatsApp and o1-a01's repeated question, for a later chunk.
 4. "India" for the stop-screen block, as for the crisis replies, is the assistant's time zone, with no time zone counting as India. An international assistant must set its time zone.

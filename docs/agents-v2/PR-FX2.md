@@ -98,7 +98,7 @@ M1: staff, other-organisation and unknown ids refused with one message; a same-o
 `TEXTS-FX2.md` T1–T4.
 
 ## Migration
-`1992800000000-AddCrisisCheckBlockedUsageKind`: the `usage_events.kind` CHECK gains `crisis_check_blocked`. `down` folds those rows back into `crisis_check`.
+`1992900000000-AddCrisisCheckBlockedUsageKind`: the `usage_events.kind` CHECK gains `crisis_check_blocked`. `down` folds those rows back into `crisis_check`.
 
 ## How to test
 - ally-be: `npm test -- --forceExit --detectOpenHandles`, `npm run lint`, `npm run typecheck` (`NODE_OPTIONS=--max-old-space-size=8192` on a laptop).
