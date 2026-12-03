@@ -214,7 +214,7 @@ describe("To triage (§4.6)", () => {
     expect(screen.queryByText(/older than \d+ days/)).not.toBeInTheDocument();
   });
 
-  it("tags ideas waiting on the Owner with their stage, and leaves accepted ones plain", () => {
+  it("shows each row's stage in one place only: its stage menu, never a second stage tag", () => {
     renderTriage({
       data: {
         sections: {
@@ -226,8 +226,9 @@ describe("To triage (§4.6)", () => {
         },
       },
     });
-    expect(screen.getByText("Review")).toBeInTheDocument();
-    expect(screen.getAllByText("Planning").length).toBeGreaterThan(0);
+    // The old "Review" / "Planning" tags beside the code are gone; every row has its stage menu.
+    expect(screen.queryByText("Review")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("combobox", { name: /^Stage of / })).toHaveLength(3);
     expect(screen.queryByText("Later")).not.toBeInTheDocument();
   });
 

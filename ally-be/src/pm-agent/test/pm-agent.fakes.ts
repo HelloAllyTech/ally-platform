@@ -230,6 +230,21 @@ export class FakeCardRepository {
     ).length;
   }
 
+  /** The agent's ideas awaiting review on the Roadmap, for countQueueOccupancy. */
+  pendingIdeas = 0;
+
+  async countQueueOccupancy() {
+    const live = [
+      PmCardStatus.OPEN,
+      PmCardStatus.ACCEPTED_PENDING,
+      PmCardStatus.QUEUED,
+    ];
+    return (
+      [...this.cards.values()].filter((c) => live.includes(c.status)).length +
+      this.pendingIdeas
+    );
+  }
+
   async listByStatuses(statuses: PmCardStatus[]) {
     return [...this.cards.values()]
       .filter((c) => statuses.includes(c.status))

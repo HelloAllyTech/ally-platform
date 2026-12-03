@@ -75,13 +75,13 @@ describe('BuilderOrRoadmapRoleGuard (US-43: guards follow the Roadmap role)', ()
     ['a read the Builder agent tab makes', 'builder' as RoadmapRole],
     ['a change to the agent or Settings', 'owner' as RoadmapRole],
   ])('%s', (_label, floor) => {
+    // One role (2026-12-02): whoever holds any Roadmap/Builder grant has full access, so every
+    // grant set below opens both the Builder agent tab and Settings; only no grant is refused.
     it.each([
       ['none', false],
-      ['viewer', false],
-      ['idea', false],
-      // A Roadmap Builder holds the Builder toggle, so Builder's gate passes them first; with the
-      // toggle missing the role alone still opens only the routes that ask for `builder`.
-      ['builder', floor === 'builder'],
+      ['viewer', true],
+      ['idea', true],
+      ['builder', true],
       ['owner', true],
     ])(
       'role %s without the Builder toggle: allowed=%s',

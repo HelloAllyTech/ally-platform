@@ -4,6 +4,7 @@ import { PmAgentFilingService } from '../service/pm-agent-filing.service';
 import { PM_ROADMAP_READINESS_IDS } from '../gate/pm-critic';
 import {
   PmCardStatus,
+  PmDecision,
   PmOutboxStatus,
   PmOutboxStep,
 } from '../enum/pm-agent.enum';
@@ -27,6 +28,7 @@ describe('PmAgentFilingService', () => {
     flag: jest.Mock;
     manager: object;
     recordDecisionWith: jest.Mock;
+    recordDecisionIfAbsent: jest.Mock;
   };
   let laneStats: { bump: jest.Mock };
   let roadmap: Record<string, jest.Mock>;
@@ -52,6 +54,7 @@ describe('PmAgentFilingService', () => {
       flag: jest.fn(),
       manager: {},
       recordDecisionWith: jest.fn().mockResolvedValue(undefined),
+      recordDecisionIfAbsent: jest.fn().mockResolvedValue(true),
     };
     laneStats = { bump: jest.fn().mockResolvedValue(undefined) };
     roadmap = {
@@ -131,6 +134,7 @@ describe('PmAgentFilingService', () => {
       expect(roadmap.file).toHaveBeenCalledWith({
         userId: ADMIN,
         cardId: card.id,
+        title: card.title,
         description: opportunity.description,
         productGoal: opportunity.productGoal,
         effort: opportunity.effort,
@@ -334,6 +338,31 @@ describe('PmAgentFilingService', () => {
       );
     });
 
+    it('files an auto-filed card as the agent, with no accept credited to learning', async () => {
+      // As PmAgentPipelineStore.persistCard writes it: queued, outbox due now, nobody decided.
+      const card = cards.add(
+        makeCard({ status: PmCardStatus.QUEUED, roadmapFiling: graded }),
+      );
+      await outbox.insertWith(null, {
+        cardId: card.id,
+        dueAt: new Date(clock.now),
+        createdBy: 0,
+      });
+
+      expect(await service.drain()).toBe(1);
+
+      expect(roadmap.file).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 0, cardId: card.id }),
+      );
+      expect(cards.get(card.id)).toMatchObject({
+        status: PmCardStatus.FILED,
+        roadmapOpportunityId: 'opp-1',
+        decidedBy: null,
+      });
+      expect(outcomes.recordDecisionWith).not.toHaveBeenCalled();
+      expect(laneStats.bump).not.toHaveBeenCalled();
+    });
+
     it('stops when the product goal is no longer on the roadmap', async () => {
       const card = await accepted();
       roadmap.productGoalExists.mockResolvedValue(false);
@@ -387,11 +416,13 @@ describe('PmAgentFilingService', () => {
   });
 
   describe('reconcile', () => {
+    /** A card a person accepted, now filed. */
     const filed = (over: Record<string, any> = {}) =>
       cards.add(
         makeCard({
           status: PmCardStatus.FILED,
           roadmapOpportunityId: 'opp-1',
+          decidedBy: ADMIN,
           ...over,
         }),
       );
@@ -539,5 +570,135 @@ describe('PmAgentFilingService', () => {
         expect(impact.onReleased).not.toHaveBeenCalled();
       },
     );
+
+    describe("an auto-filed card learns from the Owner's review", () => {
+      const REVIEWER = 42;
+      const reviewedAt = new Date('2026-11-18T03:00:00.000Z');
+      const autoFiled = (over: Record<string, any> = {}) =>
+        filed({ decidedBy: null, ...over });
+
+      it('an accepted review is recorded once as ACCEPTED, by the reviewer', async () => {
+        const card = autoFiled();
+        roadmap.getOpportunities.mockResolvedValue(
+          view({
+            reviewState: 'accepted',
+            reviewedBy: REVIEWER,
+            reviewedAt,
+          }),
+        );
+
+        expect(await service.reconcile()).toBe(1);
+
+        expect(outcomes.recordDecisionIfAbsent).toHaveBeenCalledWith(
+          expect.objectContaining({
+            cardId: card.id,
+            decision: PmDecision.ACCEPTED,
+            decidedBy: REVIEWER,
+            decidedAt: reviewedAt,
+            // openedAt 2026-11-17T03:00Z → reviewed a day later.
+            decisionLatencyMs: 24 * 60 * 60 * 1000,
+            released: false,
+            roadmapArchived: false,
+          }),
+        );
+        expect(laneStats.bump).toHaveBeenCalledWith(
+          'category',
+          card.category,
+          'accepted',
+        );
+        expect(cards.get(card.id).status).toBe(PmCardStatus.FILED);
+
+        // The next tick sees the row already there: no second count.
+        outcomes.recordDecisionIfAbsent.mockResolvedValue(false);
+        laneStats.bump.mockClear();
+        expect(await service.reconcile()).toBe(0);
+        expect(laneStats.bump).not.toHaveBeenCalled();
+      });
+
+      it('an idea moved past review without one (planning) counts as ACCEPTED', async () => {
+        autoFiled();
+        roadmap.getOpportunities.mockResolvedValue(
+          view({ reviewState: null, shownStage: 'planning' }),
+        );
+
+        await service.reconcile();
+
+        expect(outcomes.recordDecisionIfAbsent).toHaveBeenCalledWith(
+          expect.objectContaining({ decision: PmDecision.ACCEPTED }),
+        );
+      });
+
+      it('a declined review is REJECTED, written with the archived flag before the card moves', async () => {
+        const card = autoFiled();
+        roadmap.getOpportunities.mockResolvedValue(
+          view({
+            reviewState: 'declined',
+            shownStage: 'declined',
+            reviewedBy: REVIEWER,
+            reviewedAt,
+          }),
+        );
+
+        expect(await service.reconcile()).toBe(1);
+
+        expect(outcomes.recordDecisionIfAbsent).toHaveBeenCalledWith(
+          expect.objectContaining({
+            decision: PmDecision.REJECTED,
+            decidedBy: REVIEWER,
+            roadmapArchived: true,
+          }),
+        );
+        expect(laneStats.bump).toHaveBeenCalledWith(
+          'category',
+          card.category,
+          'rejected',
+        );
+        expect(cards.get(card.id).status).toBe(PmCardStatus.ROADMAP_ARCHIVED);
+        expect(outcomes.flag).toHaveBeenCalledWith(card.id, {
+          roadmapArchived: true,
+        });
+      });
+
+      it.each([
+        [
+          'still awaiting review',
+          view({ reviewState: 'pending', shownStage: 'submitted' }),
+        ],
+        [
+          'removed before review',
+          view({ reviewState: 'pending', deleted: true }),
+        ],
+        ['gone', new Map()],
+      ])('records no decision while the idea is %s', async (_l, rows) => {
+        autoFiled();
+        roadmap.getOpportunities.mockResolvedValue(rows);
+
+        await service.reconcile();
+
+        expect(outcomes.recordDecisionIfAbsent).not.toHaveBeenCalled();
+        expect(laneStats.bump).not.toHaveBeenCalledWith(
+          'category',
+          expect.anything(),
+          'accepted',
+        );
+      });
+
+      it('a card a person accepted keeps that accept: the review is not recorded again', async () => {
+        filed();
+        roadmap.getOpportunities.mockResolvedValue(
+          view({ reviewState: 'accepted', reviewedBy: REVIEWER }),
+        );
+
+        expect(await service.reconcile()).toBe(0);
+        expect(outcomes.recordDecisionIfAbsent).not.toHaveBeenCalled();
+      });
+
+      it('wasAccepted tells an accepted card (decidedBy set) from an auto-filed one', () => {
+        expect(
+          PmAgentFilingService.wasAccepted(makeCard({ decidedBy: ADMIN })),
+        ).toBe(true);
+        expect(PmAgentFilingService.wasAccepted(makeCard())).toBe(false);
+      });
+    });
   });
 });

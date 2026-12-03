@@ -7,7 +7,10 @@ import { Tag } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
+import { LeadChip } from "./LeadChip";
 import { STAGE_TAG } from "./OpportunityHeader";
+import { StageMenu } from "./StageMenu";
+import { TransferMenu, TransferPending } from "./TransferControls";
 import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
@@ -15,7 +18,7 @@ import {
   springTransition,
   useReducedMotionPreference,
 } from "../../../motion";
-import { ideaStageOf, stageWord, whyHereLine } from "../utils/copy";
+import { ideaStageOf, shortDate, stageWord, whyHereLine } from "../utils/copy";
 
 export interface QueueRowActions {
   onOpen: (code: string) => void;
@@ -24,6 +27,10 @@ export interface QueueRowActions {
   onLongPress?: (code: string) => void;
   /** Hovered or focused for 150 ms: prefetch the reading pane (§4.12). */
   onPrefetch?: (code: string) => void;
+  /** The viewer may set a card's stage by hand (Idea role and up): the card shows a stage menu. */
+  canEditStage?: boolean;
+  /** The viewer, to tell a request they must answer from one they sent (hand-overs and claims). */
+  currentUserId?: number;
 }
 
 interface QueueRowProps extends QueueRowActions {
@@ -61,6 +68,8 @@ export const QueueRow: React.FC<QueueRowProps> = ({
   onMarkRead,
   onLongPress,
   onPrefetch,
+  canEditStage = false,
+  currentUserId,
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
@@ -86,14 +95,11 @@ export const QueueRow: React.FC<QueueRowProps> = ({
           : row.plannedMonth;
       })()
     : null;
+  // Who leads it is the LeadChip on the first line; the facts line doesn't repeat it.
   const facts = [
     row.goal?.name,
-    row.lead
-      ? en.roadmapV2.people.leads(row.lead.name)
-      : ideaStageOf(row) === "building"
-        ? en.roadmapV2Tools.people.noBuilder
-        : null,
     month ? `Planned ${month}` : null,
+    row.createdAt ? copy.card.created(shortDate(row.createdAt)) : null,
     row.author?.name ? en.roadmapV2.people.wrote(row.author.name) : null,
   ].filter((v): v is string => !!v);
 
@@ -257,9 +263,21 @@ export const QueueRow: React.FC<QueueRowProps> = ({
             <span className="shrink-0 text-xs tabular-nums text-typography-secondary">
               {displayCode(row.code)}
             </span>
-            <Tag type={STAGE_TAG[ideaStageOf(row)] ?? "gray"} size="sm" className="!m-0 shrink-0">
-              {stageWord(ideaStageOf(row))}
-            </Tag>
+            {typeof row.score === "number" && (
+              <span
+                className="shrink-0 rounded-sm bg-primary-50 px-1.5 text-xs font-semibold tabular-nums text-primary-700"
+                title={copy.card.scoreHelp}
+              >
+                {copy.card.score(row.score)}
+              </span>
+            )}
+            {/* The stage shows in one place: the stage menu on the right, or this tag without it. */}
+            {!canEditStage && (
+              <Tag type={STAGE_TAG[ideaStageOf(row)] ?? "gray"} size="sm" className="!m-0 shrink-0">
+                {stageWord(ideaStageOf(row))}
+              </Tag>
+            )}
+            <LeadChip row={row} />
             {(row.source === "pm_agent" || row.source === "debrief") && (
               <Tag
                 type="cyan"
@@ -303,6 +321,28 @@ export const QueueRow: React.FC<QueueRowProps> = ({
             </span>
           )}
         </button>
+        {/* A sibling of the open button, never inside it: a menu inside a button can't be used. */}
+        {canEditStage && (
+          <div
+            className="relative flex shrink-0 flex-col items-end gap-1 pr-3 pt-2.5"
+            onPointerDownCapture={event => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-1">
+              <StageMenu row={row} />
+              {/* Hand the card's builder over, or claim it: a request its recipient accepts. */}
+              <TransferMenu
+                subject="card"
+                code={row.code}
+                title={row.title}
+                holderId={row.lead?.id ?? null}
+                holderName={row.lead?.name}
+                pending={row.pendingTransfer}
+                currentUserId={currentUserId}
+              />
+            </div>
+            <TransferPending pending={row.pendingTransfer} currentUserId={currentUserId} />
+          </div>
+        )}
       </motion.div>
     </motion.li>
   );

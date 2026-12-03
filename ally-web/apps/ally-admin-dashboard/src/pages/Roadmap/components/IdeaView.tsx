@@ -296,6 +296,9 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
 
   const isPhone = breakpoint === "phone";
   const status = statusLine(item);
+  // The desktop header names the builder once: in the Builder control when it can be changed, else
+  // in the people line. The status line beside the stepper leaves the name out either way.
+  const headerStatus = statusLine(item, { omitLead: true });
   const people = peopleLine(item);
 
   const tabbedPanel = (
@@ -389,12 +392,12 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         </>
       }
     >
-      <HeaderTracker item={item} status={status} />
+      <HeaderTracker item={item} status={headerStatus} />
       <FirstSubmitNote code={item.code} />
       <IdeaOrigin item={item} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
-          {people && <PeopleChips item={item} />}
+          {people && <PeopleChips item={item} hideLead={!!item.can?.editLead} />}
           <Presence presence={presence} />
         </div>
         <div className="flex items-center gap-2">

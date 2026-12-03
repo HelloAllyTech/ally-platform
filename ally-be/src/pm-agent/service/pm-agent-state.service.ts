@@ -44,7 +44,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const STOP_REASON_TEXT: Record<string, string> = {
   [PmAgentState.DISABLED]: 'The PM Agent is switched off.',
   [PmAgentState.QUEUE_FULL]:
-    'The queue is full. The agent pauses until you decide on some cards.',
+    'The queue is full: its ideas awaiting review on the Roadmap and its open questions take every slot. The agent pauses until some are reviewed or answered.',
   [PmAgentState.BUDGET_EXHAUSTED]:
     "This month's budget is used up. It resets on the 1st (IST), or raise it in Settings.",
 };
@@ -82,7 +82,8 @@ export class PmAgentStateService {
   static deriveState(input: {
     settings: Pick<PmAgentSettings, 'enabled' | 'queueCap'>;
     running: boolean;
-    openCards: number;
+    /** Slots taken under the cap (PmAgentCardRepository.countQueueOccupancy). */
+    occupied: number;
     spentUsd: number;
     reservedUsd: number;
     monthlyBudgetUsd: number;
@@ -92,7 +93,7 @@ export class PmAgentStateService {
     if (input.spentUsd + input.reservedUsd >= input.monthlyBudgetUsd) {
       return PmAgentState.BUDGET_EXHAUSTED;
     }
-    if (input.openCards >= input.settings.queueCap) {
+    if (input.occupied >= input.settings.queueCap) {
       return PmAgentState.QUEUE_FULL;
     }
     // PAUSED (auto-build paused) went with Accept → Builder: nothing is built any more.
@@ -101,9 +102,10 @@ export class PmAgentStateService {
 
   async getState(now: Date = new Date()): Promise<PmStateResponse> {
     const settings = await this.settingsService.get();
-    const [open, needsYou, running, last, spend, reservedUsd] =
+    const [open, occupied, needsYou, running, last, spend, reservedUsd] =
       await Promise.all([
         this.cards.countOpen(),
+        this.cards.countQueueOccupancy(),
         this.cards.countNeedsYou(),
         this.runs.findRunning(),
         this.runs.findLast(),
@@ -114,7 +116,7 @@ export class PmAgentStateService {
     const agentState = PmAgentStateService.deriveState({
       settings,
       running: Boolean(running),
-      openCards: open,
+      occupied,
       spentUsd: spend.spentUsd,
       reservedUsd,
       monthlyBudgetUsd,
@@ -132,7 +134,7 @@ export class PmAgentStateService {
         spentUsd: round2(spend.spentUsd),
         reservedUsd: round2(reservedUsd),
       },
-      queue: { open, cap: settings.queueCap, needsYou },
+      queue: { open, occupied, cap: settings.queueCap, needsYou },
       ...(last ? { lastRun: PmAgentStateService.runResponse(last) } : {}),
       ...(settings.enabled
         ? { nextRunAt: nextRunAt(settings.runHourIst, now).toISOString() }

@@ -2,7 +2,7 @@ import "@constants";
 import React from "react";
 
 import { configureStore } from "@reduxjs/toolkit";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -16,8 +16,12 @@ vi.mock("@api", async importOriginal => ({
   useGetRoadmapNeedsYouQuery: () => ({ data: { count: 2, items: [], agents: [], unread: 0 } }),
   useSetRoadmapPreferencesMutation: () => [vi.fn(), { isLoading: false }],
   useGetPmAgentFeedStateQuery: () => ({ data: { queue: { open: 3, needsYou: 1 } } }),
+  // The Queue's tab order (QueueTabRow): no saved order, so the default one.
+  useGetUserPreferencesQuery: () => ({ data: undefined }),
+  useUpdateUserPreferencesMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
+import { QueueTabRow } from "../components/QueueLeadTabs";
 import { MoreSheetContent } from "../components/RoadmapAreaNav";
 import { RoadmapTopNav, tabFor } from "../components/RoadmapTopNav";
 
@@ -36,7 +40,9 @@ describe("which Roadmap tab a URL is on (US-41)", () => {
   it.each([
     [ROUTES.ROADMAP, "queue"],
     [ROUTES.ROADMAP_IDEA("IDEA-0012"), "queue"],
-    [ROUTES.ROADMAP_DRAFTS, "drafts"],
+    // My drafts is the Queue's first tab now, not a top tab: the Queue stays underlined.
+    [ROUTES.ROADMAP_DRAFTS, "queue"],
+    // The PM Agent's page, opened from the ⋯ menu, has a tab while you are on it.
     [ROUTES.ROADMAP_SUGGESTED, "suggested"],
     [ROUTES.ROADMAP_BUGS, "bugs"],
     [ROUTES.ROADMAP_AGENT, "agent"],
@@ -73,26 +79,87 @@ describe("Roadmap's top tabs", () => {
     expect(screen.getByLabelText(en.roadmapV2.mobile.forYouBadge(2))).toBeVisible();
   });
 
-  it("shows Suggested drafts to a holder of the pm_agent toggle, with its count, and marks it current", () => {
+  it("has no Suggested drafts tab anywhere: My drafts is the Queue row's only fixed tab", () => {
+    withStore(
+      [FeatureToggleKey.PM_AGENT],
+      <>
+        <RoadmapTopNav phone={false} />
+        <QueueTabRow active="drafts" scroll={false} />
+      </>,
+      ROUTES.ROADMAP_DRAFTS,
+    );
+    expect(screen.queryByRole("link", { name: /Suggested drafts|PM Agent/ })).toBeNull();
+    const row = within(screen.getByRole("list", { name: en.roadmapV2.viewsLabel }))
+      .getAllByRole("button")
+      .map(b => b.textContent?.replace(/\d+$/, "").trim());
+    // Drafts, the stage tabs in order, then All last.
+    expect(row).toEqual([
+      en.roadmapV2.drafts.tab,
+      "To build",
+      "Building",
+      "Released",
+      "Not pursuing",
+      "Archived",
+      "All",
+    ]);
+    expect(screen.getByRole("button", { name: en.roadmapV2.drafts.tab })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("shows a PM Agent tab only while on the PM Agent page", () => {
     withStore(
       [FeatureToggleKey.PM_AGENT],
       <RoadmapTopNav phone={false} />,
       ROUTES.ROADMAP_SUGGESTED,
     );
-    const tab = screen.getByRole("link", { name: /Suggested drafts/ });
-    expect(tab).toHaveAttribute("href", ROUTES.ROADMAP_SUGGESTED);
-    expect(tab).toHaveAttribute("aria-current", "page");
-    expect(tab).toHaveTextContent("4");
+    expect(screen.getByRole("link", { name: en.pmAgent.tabLabel })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
-  it("hides Suggested drafts without the pm_agent toggle", () => {
-    withStore([], <RoadmapTopNav phone={false} />);
-    expect(screen.queryByRole("link", { name: /Suggested drafts/ })).toBeNull();
+  it("keeps the tabs in their own sideways strip, with the ⋯ menu outside it and no Drafts tab", () => {
+    withStore([], <RoadmapTopNav phone={false} />, ROUTES.ROADMAP);
+    const strip = screen.getByTestId("roadmap-top-tabs");
+    expect(strip).toContainElement(
+      screen.getByRole("link", { name: new RegExp(`^${en.roadmapV2.mobile.queue}`) }),
+    );
+    expect(strip).toContainElement(screen.getByRole("link", { name: en.nav.items.userInterviews }));
+    // The menu stays reachable however far the strip is scrolled.
+    expect(strip).not.toContainElement(
+      screen.getByRole("button", { name: en.roadmapV2Tools.tabs.moreTitle }),
+    );
+    // My drafts is the Queue's first tab now, not a top tab.
+    expect(screen.queryByRole("link", { name: en.roadmapV2.mobile.drafts })).toBeNull();
   });
 
-  it("puts Suggested drafts and User Interviews in the phone's More sheet", () => {
+  it("turns a vertical mouse wheel into sideways scrolling, only while the tabs overflow", () => {
+    withStore([], <RoadmapTopNav phone={false} />, ROUTES.ROADMAP);
+    const strip = screen.getByTestId("roadmap-top-tabs");
+    const size = (scrollWidth: number, clientWidth: number) => {
+      Object.defineProperty(strip, "scrollWidth", { configurable: true, value: scrollWidth });
+      Object.defineProperty(strip, "clientWidth", { configurable: true, value: clientWidth });
+    };
+    size(500, 500);
+    strip.dispatchEvent(new WheelEvent("wheel", { deltaY: 80, bubbles: true, cancelable: true }));
+    expect(strip.scrollLeft).toBe(0);
+    size(800, 500);
+    const wheel = new WheelEvent("wheel", { deltaY: 80, bubbles: true, cancelable: true });
+    strip.dispatchEvent(wheel);
+    expect(strip.scrollLeft).toBe(80);
+    expect(wheel.defaultPrevented).toBe(true);
+  });
+
+  it("has no PM Agent tab on other pages", () => {
+    withStore([FeatureToggleKey.PM_AGENT], <RoadmapTopNav phone={false} />);
+    expect(screen.queryByRole("link", { name: en.pmAgent.tabLabel })).toBeNull();
+  });
+
+  it("puts the PM Agent page and User Interviews in the phone's More sheet", () => {
     withStore([FeatureToggleKey.PM_AGENT], <MoreSheetContent role="idea" onNavigate={vi.fn()} />);
-    expect(screen.getByRole("link", { name: "Suggested drafts" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "PM Agent" })).toHaveAttribute(
       "href",
       ROUTES.ROADMAP_SUGGESTED,
     );

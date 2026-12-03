@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button, CarbonToggle, SkeletonText } from "@ally-ui-mono/ui-shared";
 import { ROUTES, en } from "@constants";
+import { useUser } from "@hooks";
 
 import { useGetRoadmapDraftsQuery, useRestoreRoadmapDraftMutation } from "../../api/roadmapV2Flow";
 import {
@@ -15,8 +16,10 @@ import {
   useReducedMotionPreference,
 } from "../../motion";
 import { NewIdeaButton } from "./components/NewIdeaButton";
+import { DRAFTS_TAB_ID, QueueTabRow } from "./components/QueueLeadTabs";
 import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
 import { RoadmapTopNav } from "./components/RoadmapTopNav";
+import { TransferInbox, TransferMenu, TransferPending } from "./components/TransferControls";
 import { agoText, dueSoon } from "./drafts/draftUtils";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { useKeyboardInset } from "./hooks/useVisualViewport";
@@ -51,8 +54,21 @@ export const RoadmapDraftsPage: React.FC = () => {
       <div className="flex h-full min-h-0 flex-col bg-white">
         {isPhone && <RoadmapTopNav phone />}
 
+        {/* Drafts is the first tab of the Queue's tab row; the other tabs go back to the Queue. */}
+        <QueueTabRow active={DRAFTS_TAB_ID} scroll={touch} />
+
+        {/* Drafts are shared and claimed: say so above the list, every time. */}
+        <p
+          role="note"
+          className="m-0 border-b border-primary-200 bg-primary-50 px-4 py-2 text-sm text-typography-900"
+        >
+          {copy.drafts.intro}
+        </p>
+        {/* Hand-overs and claims of drafts waiting for you to accept. */}
+        <TransferInbox subject="draft" />
+
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-light px-4 py-2">
-          <p className="m-0 text-sm text-typography-secondary">{copy.drafts.intro}</p>
+          <p className="m-0 text-sm text-typography-secondary">{copy.drafts.archiveNote}</p>
           <CarbonToggle
             id="roadmap-drafts-archived"
             size="sm"
@@ -113,11 +129,14 @@ const DraftList: React.FC<{ rows: RoadmapDraftRow[]; touch: boolean }> = ({ rows
   const copy = en.roadmapV2.drafts;
   const navigate = useNavigate();
   const [restore] = useRestoreRoadmapDraftMutation();
+  const { user } = useUser();
   return (
     <ul className="m-0 list-none p-0">
       <AnimatePresence initial={false}>
         {rows.map((row, index) => {
           const title = row.title?.trim() || copy.untitled;
+          // Drafts are shared: an older server sends no `mine`, and then every row is yours.
+          const mine = row.mine !== false;
           const warnArchive = !row.archivedAt && dueSoon(row.archiveAt);
           const warnPurge = !!row.archivedAt && dueSoon(row.purgeAt);
           return (
@@ -140,6 +159,14 @@ const DraftList: React.FC<{ rows: RoadmapDraftRow[]; touch: boolean }> = ({ rows
                 <span className="text-xs text-typography-secondary">
                   {/* The same readiness the draft page reads (US-07): ready, or what is missing. */}
                   {displayCode(row.code)} ·{" "}
+                  {row.author && (
+                    <>
+                      <span className={mine ? "" : "font-semibold text-typography-primary"}>
+                        {mine ? copy.mineLabel : copy.by(row.author.name)}
+                      </span>{" "}
+                      ·{" "}
+                    </>
+                  )}
                   {row.readiness?.summary ?? copy.checks(row.checksMet, row.checksTotal)} ·{" "}
                   {copy.edited(agoText(new Date(row.updatedAt).getTime()))}
                   {warnArchive && row.archiveAt && (
@@ -157,7 +184,7 @@ const DraftList: React.FC<{ rows: RoadmapDraftRow[]; touch: boolean }> = ({ rows
                   )}
                 </span>
               </div>
-              {row.archivedAt ? (
+              {row.archivedAt && mine ? (
                 <Button
                   kind="tertiary"
                   size={touch ? "md" : "sm"}
@@ -176,12 +203,26 @@ const DraftList: React.FC<{ rows: RoadmapDraftRow[]; touch: boolean }> = ({ rows
                 <Button
                   kind="tertiary"
                   size={touch ? "md" : "sm"}
-                  aria-label={copy.continueLabel(title)}
+                  aria-label={mine ? copy.continueLabel(title) : copy.openLabel(title)}
                   onClick={() => navigate(ROUTES.ROADMAP_IDEA(row.code))}
                 >
-                  {copy.continue}
+                  {/* Someone else's draft opens read-only, with Claim authorship on its page. */}
+                  {mine ? copy.continue : copy.open}
                 </Button>
               )}
+              {/* Hand the draft to someone, or ask its author for it: the recipient accepts. */}
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <TransferMenu
+                  subject="draft"
+                  code={row.code}
+                  title={title}
+                  holderId={row.author?.id ?? null}
+                  holderName={row.author?.name}
+                  pending={row.pendingTransfer}
+                  currentUserId={user?.id}
+                />
+                <TransferPending pending={row.pendingTransfer} currentUserId={user?.id} />
+              </div>
             </motion.li>
           );
         })}

@@ -301,6 +301,20 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   declineReason?: string | null;
 
   /**
+   * The stage a person set by hand from the idea's card (an `IdeaStage`, never `rough_idea`). It
+   * wins over the stage worked out from the facts (`applyStageOverride`); NULL is "Auto". It only
+   * changes the stage shown and filtered on: what each person can do next still follows the facts.
+   */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  stageOverride?: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  stageOverrideBy?: number | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  stageOverrideAt?: Date | null;
+
+  /**
    * The Owner kept this idea when the old-and-quiet sweep pulled it up for review (To do, idea-to-
    * plan audit rec 9), so the sweep does not offer it again. Set only by an Owner's click; the
    * sweep itself never changes an idea.

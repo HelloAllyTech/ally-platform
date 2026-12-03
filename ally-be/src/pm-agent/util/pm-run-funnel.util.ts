@@ -153,7 +153,7 @@ export function buildRunFunnel(
   const parts: string[] = [];
   if (run.cardsCreated > 0) {
     parts.push(
-      `${run.cardsCreated} card${run.cardsCreated === 1 ? '' : 's'} added to the queue.`,
+      `${run.cardsCreated} card${run.cardsCreated === 1 ? '' : 's'} written: ideas go to the Roadmap for review, questions wait for you.`,
     );
   } else if (stop) {
     parts.push(stop);

@@ -71,12 +71,13 @@ const ReadField: React.FC<{ label: string; children: React.ReactNode }> = ({ lab
 );
 
 /**
- * What the idea is about, in its banner: Goal, Builder, Target month and Size, editable by
- * whoever the server says may change them (`can.editGoal` / `editLead` / `editMonth` /
- * `editSize`), plain text for everyone else, and the Released date once it is live. Saved the
- * moment a choice is made. A builder nobody may change is named in the people line below, not
- * here. Stage is not here: it is worked out from facts and moves
- * with the actions (Pick a lead, Decline, Merge, Release).
+ * What the idea is about, in its banner: Goal and Builder in view, and Target month, Size and
+ * Remove builder behind a "Details" toggle (closed by default; its label carries whatever month or
+ * size is set, so nothing is hidden without a hint). Each is editable by whoever the server says may
+ * change it (`can.editGoal` / `editLead` / `editMonth` / `editSize`), plain text for everyone else,
+ * and the Released date shows once it is live. Saved the moment a choice is made. A builder nobody
+ * may change is named in the people line below, not here. Stage is not here: it is worked out from
+ * facts and moves with the actions (Pick a lead, Decline, Merge, Release).
  */
 export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
   const copy = en.roadmapV2.actions;
@@ -88,6 +89,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
   const actions = useReviewActions();
   const breakpoint = useRoadmapBreakpoint();
   const [leadOpen, setLeadOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const save = async (change: RoadmapItemPatch) => {
     try {
@@ -122,6 +124,19 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
     [banner.sizeNone, banner.sizes],
   );
   const released = releaseDateLabel(item.releasedAt);
+  // What is set behind Details, so the closed toggle still says it: "Details · Jan 2027 · M".
+  const detailsSummary = [
+    item.plannedMonth ? monthLabel(item.plannedMonth) : null,
+    item.size ? (banner.sizes[item.size] ?? item.size) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const hasDetails =
+    !!item.can?.editMonth ||
+    !!item.can?.editSize ||
+    !!item.plannedMonth ||
+    !!item.size ||
+    !!item.lead;
 
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label={en.roadmapV2.idea.panel}>
@@ -157,33 +172,23 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
           />
         </>
       ) : null}
-      <RemoveBuilderButton item={item} />
 
-      {item.can?.editMonth ? (
-        <SelectField
-          id={`${item.code}-month`}
-          label={banner.month}
-          value={month}
-          options={monthChoices}
-          disabled={isLoading}
-          onChange={value => void save({ plannedMonth: value || null })}
-        />
-      ) : item.plannedMonth ? (
-        <ReadField label={banner.month}>{monthLabel(item.plannedMonth)}</ReadField>
-      ) : null}
+      {hasDetails && (
+        <Button
+          kind="ghost"
+          size="sm"
+          aria-expanded={detailsOpen}
+          aria-controls={`${item.code}-details`}
+          onClick={() => setDetailsOpen(open => !open)}
+        >
+          {detailsSummary ? banner.detailsWith(detailsSummary) : banner.details}
+          <span aria-hidden className="ml-1">
+            {detailsOpen ? "▴" : "▾"}
+          </span>
+        </Button>
+      )}
 
-      {item.can?.editSize ? (
-        <SelectField
-          id={`${item.code}-size`}
-          label={banner.size}
-          value={item.size ?? ""}
-          options={sizeChoices}
-          disabled={isLoading}
-          onChange={value => void save({ size: (value || null) as RoadmapItemSize | null })}
-        />
-      ) : item.size ? (
-        <ReadField label={banner.size}>{banner.sizes[item.size] ?? item.size}</ReadField>
-      ) : null}
+      {released && <ReadField label={banner.released}>{released}</ReadField>}
 
       {item.notAgentChecked && (
         <Tag
@@ -196,7 +201,37 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
         </Tag>
       )}
 
-      {released && <ReadField label={banner.released}>{released}</ReadField>}
+      {detailsOpen && (
+        <div id={`${item.code}-details`} className="flex w-full flex-wrap items-center gap-2">
+          {item.can?.editMonth ? (
+            <SelectField
+              id={`${item.code}-month`}
+              label={banner.month}
+              value={month}
+              options={monthChoices}
+              disabled={isLoading}
+              onChange={value => void save({ plannedMonth: value || null })}
+            />
+          ) : item.plannedMonth ? (
+            <ReadField label={banner.month}>{monthLabel(item.plannedMonth)}</ReadField>
+          ) : null}
+
+          {item.can?.editSize ? (
+            <SelectField
+              id={`${item.code}-size`}
+              label={banner.size}
+              value={item.size ?? ""}
+              options={sizeChoices}
+              disabled={isLoading}
+              onChange={value => void save({ size: (value || null) as RoadmapItemSize | null })}
+            />
+          ) : item.size ? (
+            <ReadField label={banner.size}>{banner.sizes[item.size] ?? item.size}</ReadField>
+          ) : null}
+
+          <RemoveBuilderButton item={item} />
+        </div>
+      )}
     </div>
   );
 };

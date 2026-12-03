@@ -278,7 +278,12 @@ export interface PmAgentStateResponse {
   stopReason?: string | null;
   settings: PmSettings;
   budget: { monthlyBudgetUsd: number; spentUsd: number; reservedUsd: number };
-  queue: { open: number; cap: number; needsYou: number };
+  /**
+   * `open`: cards waiting in the agent's feed (now only its questions). `occupied`: what counts
+   * toward the cap — open and queued cards plus its ideas still awaiting review in To build.
+   * Older servers send no `occupied`.
+   */
+  queue: { open: number; cap: number; needsYou: number; occupied?: number };
   lastRun?: PmRun | null;
   nextRunAt?: string | null;
   /** Legacy: always false since 2026-11-17 (nothing is built). */

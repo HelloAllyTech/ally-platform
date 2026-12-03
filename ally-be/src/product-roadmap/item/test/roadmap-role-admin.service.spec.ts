@@ -56,6 +56,22 @@ function build(
 }
 
 describe('RoadmapRoleAdminService', () => {
+  it('lists the team a card or draft can go to: Idea role and up, never a Viewer or none', async () => {
+    const { service } = build({
+      admins: [
+        { id: 1, name: 'Owner' },
+        { id: 2, name: 'Ravi' },
+        { id: 3, name: 'Asha' },
+        { id: 4, name: 'Kiran' },
+      ],
+      roles: { 2: 'builder', 3: 'viewer', 4: 'none' },
+    });
+    await expect(service.team()).resolves.toEqual([
+      { id: 1, name: 'Owner', role: 'owner' },
+      { id: 2, name: 'Ravi', role: 'builder' },
+    ]);
+  });
+
   it('keeps the three toggles nested for every radio value', () => {
     expect(ROLE_TOGGLES).toEqual({
       none: {

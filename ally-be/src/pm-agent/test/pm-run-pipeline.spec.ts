@@ -47,7 +47,12 @@ function harness(script: Script) {
   const llm = new FakeLlm(script);
   const toolbox = new FakeToolbox();
   const events = { updated: [] as string[], state: 0 };
+  /** What each run told the Owners' question notice. */
+  const asked: number[] = [];
   const pipeline = new PmRunPipeline({
+    onQuestionsAsked: (count) => {
+      asked.push(count);
+    },
     store,
     llm,
     toolbox,
@@ -75,7 +80,7 @@ function harness(script: Script) {
       background: false,
       ...over,
     });
-  return { store, llm, toolbox, events, run };
+  return { store, llm, toolbox, events, asked, run };
 }
 
 /** Each lane submits two distinct recommendations in its own categories. */
@@ -128,6 +133,14 @@ describe('RunGuard and stop reasons', () => {
     h.store.runs.push({ id: 'r', status: PmRunStatus.RUNNING } as never);
     expect((await h.run()).reason).toBe('already_running');
     expect(h.store.runs).toHaveLength(1);
+  });
+
+  it("queue full counts the agent's ideas awaiting review on the Roadmap", async () => {
+    const h = harness(twoPerLane);
+    h.store.settings = settingsRow({ queueCap: 2 });
+    h.store.pendingIdeas = 2;
+    expect((await h.run()).reason).toBe('queue_full');
+    expect(h.llm.calls).toHaveLength(0);
   });
 
   it('queue full: skipped with stopReason queue_full before any spend', async () => {
@@ -238,6 +251,10 @@ describe('end to end', () => {
     expect(h.store.cards).toHaveLength(1);
     expect(h.store.cards[0].kind).toBe(PmCardKind.QUESTION);
     expect(h.store.cards[0].questionKey).toBe('streak-audience');
+    // A question waits for a person, and the Owners are told about it.
+    expect(h.store.cards[0].status).toBe(PmCardStatus.OPEN);
+    expect(h.store.outbox).toHaveLength(0);
+    expect(h.asked).toEqual([1]);
   });
 
   it('respects the 14-day skip suppression for questions', async () => {
@@ -362,10 +379,12 @@ describe('revisions', () => {
     });
     await h.run({ onlyFeedbackId: 'fb1', trigger: PmRunTrigger.REVISION });
     expect(h.llm.calls[0].lane).toBe('revisions');
+    // A revised recommendation is a new recommendation: filed to the Roadmap on creation.
     const successor = h.store.cards.find(
-      (c) => c.status === PmCardStatus.OPEN,
+      (c) => c.status === PmCardStatus.QUEUED,
     )!;
     expect(successor.revisedFromCardId).toBe(original.id);
+    expect(h.store.outbox.map((row) => row.cardId)).toEqual([successor.id]);
     expect(successor.category).toBe(PmCardCategory.UI_UX); // the original's category
     expect(h.store.feedback[0]).toMatchObject({
       status: 'done',
@@ -419,8 +438,11 @@ describe('budget degradation', () => {
 });
 
 describe('Persister idempotency (PmAgentPipelineStore.persistCard)', () => {
-  function realStore(existing: number, open: number) {
-    const saved: unknown[] = [];
+  function realStore(existing: number, occupied: number) {
+    const saved: any[] = [];
+    const events: any[] = [];
+    const outboxRows: any[] = [];
+    const occupancyManagers: unknown[] = [];
     const manager = {
       query: jest.fn().mockResolvedValue([]),
       getRepository: () => ({
@@ -432,20 +454,34 @@ describe('Persister idempotency (PmAgentPipelineStore.persistCard)', () => {
           };
           return qb;
         },
-        count: async () => open,
         findOne: async () => null,
         create: (row: unknown) => row,
         save: async (row: any) => {
           saved.push(row);
           return { ...row, id: randomUUID() };
         },
-        insert: async () => undefined,
+        insert: async (row: unknown) => {
+          events.push(row);
+        },
       }),
     };
     const dataSource = { transaction: (fn: any) => fn(manager) };
+    const cards = {
+      countQueueOccupancy: async (m: unknown) => {
+        occupancyManagers.push(m);
+        return occupied;
+      },
+    };
+    const outbox = {
+      insertWith: async (m: unknown, row: unknown) => {
+        expect(m).toBe(manager); // same transaction as the card
+        outboxRows.push(row);
+      },
+    };
     const store = new PmAgentPipelineStore(
       dataSource as never,
       {} as never,
+      cards as never,
       {} as never,
       {} as never,
       {} as never,
@@ -456,9 +492,9 @@ describe('Persister idempotency (PmAgentPipelineStore.persistCard)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
+      outbox as never,
     );
-    return { store, saved };
+    return { store, saved, events, outboxRows, occupancyManagers, manager };
   }
   const input = {
     runId: randomUUID(),
@@ -473,30 +509,110 @@ describe('Persister idempotency (PmAgentPipelineStore.persistCard)', () => {
       evidenceFreshness: null,
     } as never,
   };
+  const withEntry = {
+    ...input,
+    candidate: {
+      ...(input.candidate as object),
+      payload: {
+        title: 'T',
+        evidenceIds: [],
+        opportunity: {
+          description: 'D',
+          productGoal: 'G',
+          effort: 'S',
+        },
+      },
+    } as never,
+  };
+  const question = {
+    ...input,
+    candidate: {
+      ...(input.candidate as object),
+      kind: PmCardKind.QUESTION,
+      payload: { title: 'Q?', evidenceIds: [] },
+    } as never,
+  };
 
-  it('the same version hash in this run (or open) is not written twice', async () => {
+  it('the same version hash in this run (or still live) is not written twice', async () => {
     const { store, saved } = realStore(1, 0);
     expect(await store.persistCard(input)).toEqual({ status: 'duplicate' });
     expect(saved).toHaveLength(0);
   });
 
-  it('never writes past the queue cap', async () => {
-    const { store, saved } = realStore(0, 5);
-    expect(await store.persistCard(input)).toEqual({ status: 'queue_full' });
+  it('never writes past the queue cap, counted as occupancy inside the transaction', async () => {
+    const { store, saved, occupancyManagers, manager } = realStore(0, 5);
+    expect(await store.persistCard(withEntry)).toEqual({
+      status: 'queue_full',
+    });
     expect(saved).toHaveLength(0);
+    expect(occupancyManagers).toEqual([manager]);
   });
 
-  it('writes an OPEN card with openedAt, hash and rank', async () => {
-    const { store, saved } = realStore(0, 0);
-    const result = await store.persistCard(input);
+  it('files a recommendation automatically: QUEUED, an outbox row due now, nobody as decider', async () => {
+    const { store, saved, events, outboxRows } = realStore(0, 0);
+    const before = Date.now();
+    const result = await store.persistCard(withEntry);
     expect(result.status).toBe('created');
     expect(saved[0]).toMatchObject({
-      status: 'open',
+      status: 'queued',
       versionHash: 'h',
       rank: 1,
       version: 1,
     });
-    expect((saved[0] as any).openedAt).toBeInstanceOf(Date);
+    expect(saved[0].decidedBy).toBeUndefined();
+    expect(saved[0].openedAt).toBeInstanceOf(Date);
+    expect(events[0]).toMatchObject({
+      type: 'created',
+      toStatus: 'queued',
+      detail: expect.objectContaining({ autoFiled: true }),
+    });
+    expect(outboxRows).toHaveLength(1);
+    expect(outboxRows[0]).toMatchObject({
+      step: 'file_roadmap',
+      createdBy: 0,
+    });
+    expect(outboxRows[0].dueAt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(outboxRows[0].dueAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('a question stays OPEN for a person, with no outbox row', async () => {
+    const { store, saved, events, outboxRows } = realStore(0, 0);
+    expect((await store.persistCard(question)).status).toBe('created');
+    expect(saved[0]).toMatchObject({ status: 'open', kind: 'question' });
+    expect(events[0].detail.autoFiled).toBeUndefined();
+    expect(outboxRows).toHaveLength(0);
+  });
+
+  it('a recommendation with no roadmap entry cannot be filed, so it stays OPEN', async () => {
+    const { store, saved, outboxRows } = realStore(0, 0);
+    expect((await store.persistCard(input)).status).toBe('created');
+    expect(saved[0]).toMatchObject({ status: 'open' });
+    expect(outboxRows).toHaveLength(0);
+  });
+});
+
+describe('recommendations are filed to the Roadmap on creation', () => {
+  it('every new recommendation is queued for filing; no question notice is sent for them', async () => {
+    const h = harness(twoPerLane);
+    await h.run();
+    const recs = h.store.cards.filter(
+      (c) => c.kind === PmCardKind.RECOMMENDATION,
+    );
+    expect(recs.length).toBeGreaterThan(0);
+    expect(recs.every((c) => c.status === PmCardStatus.QUEUED)).toBe(true);
+    expect(h.store.outbox.map((row) => row.cardId).sort()).toEqual(
+      recs.map((c) => c.id).sort(),
+    );
+    expect(h.store.outbox.every((row) => row.createdBy === 0)).toBe(true);
+    expect(h.asked).toEqual([]);
+  });
+
+  it('cards on their way to the Roadmap still fill the cap, so one run never floods the board', async () => {
+    const h = harness(twoPerLane);
+    h.store.settings = settingsRow({ queueCap: 3 });
+    await h.run();
+    expect(h.store.cards).toHaveLength(3);
+    expect(h.store.runs[0].stopReason).toBe('queue_full');
   });
 });
 

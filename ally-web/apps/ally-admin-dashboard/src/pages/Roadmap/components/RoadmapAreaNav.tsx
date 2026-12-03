@@ -10,7 +10,7 @@ import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
 import { hasFeature } from "@utils";
 
-import { requestShortcuts, useRoadmapFrame } from "../RoadmapFrame";
+import { requestShortcuts } from "../RoadmapFrame";
 import { CONCEPTS_WIKI_URL, ConceptsButton } from "./ConceptsLink";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
 import { canSeeAgent, canSeeMeasures, canSeeSettings } from "../utils/redirects";
@@ -80,18 +80,20 @@ export const DigestToggle: React.FC<{ id?: string }> = ({ id = "roadmap-weekly-d
 
 /**
  * The Roadmap's one "more" menu, the last item of the top tabs: Agent, Settings and Measures
- * (whichever the role has) as sub-options, then Keyboard shortcuts (on the Queue, where they apply),
- * What moved, and the weekly email (§4.15). One icon, so the tab row is the same on every page.
+ * (whichever the role has) as sub-options, the PM Agent's page (for its toggle's holders), then
+ * Keyboard shortcuts (on the Queue, where they apply) and the weekly email (§4.15). One icon, so
+ * the tab row is the same on every page.
  */
 export const RoadmapMoreMenu: React.FC<{
   role: RoadmapRole;
-  /** The role tab the page is on, if any, to tick it. */
-  active?: RoleTabKey;
+  /** The page from this menu that is open, if any, to tick it. */
+  active?: RoleTabKey | "suggested";
   showShortcuts?: boolean;
 }> = ({ role, active, showShortcuts = false }) => {
   const copy = en.roadmapV2Tools.help;
   const navigate = useNavigate();
-  const { openWhatMoved } = useRoadmapFrame();
+  const { features } = useRoadmapAccess();
+  const canSeePmAgent = hasFeature(features, FeatureToggleKey.PM_AGENT);
   const { data } = useGetRoadmapPreferencesQuery();
   const [save] = useSetRoadmapPreferencesMutation();
   const on = !!data?.weeklyDigest;
@@ -112,8 +114,13 @@ export const RoadmapMoreMenu: React.FC<{
           onClick={() => navigate(tab.to)}
         />
       ))}
+      {canSeePmAgent && (
+        <OverflowMenuItem
+          itemText={`${active === "suggested" ? "✓ " : ""}${en.pmAgent.tabLabel}`}
+          onClick={() => navigate(ROUTES.ROADMAP_SUGGESTED)}
+        />
+      )}
       {showShortcuts && <OverflowMenuItem itemText={copy.shortcuts} onClick={requestShortcuts} />}
-      <OverflowMenuItem itemText={copy.whatMoved} onClick={openWhatMoved} />
       {data && (
         <OverflowMenuItem
           itemText={`${on ? "✓ " : ""}${copy.digest}`}
@@ -138,7 +145,6 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
   onNavigate,
 }) => {
   const copy = en.roadmapV2Tools;
-  const { openWhatMoved } = useRoadmapFrame();
   const { features } = useRoadmapAccess();
   // The Product Manual has no room in the phone's bottom bar: it lives here, before the role tabs.
   const tabs = [
@@ -168,16 +174,6 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
         </nav>
       )}
       <DigestToggle id="roadmap-weekly-digest-sheet" />
-      <button
-        type="button"
-        onClick={() => {
-          onNavigate();
-          openWhatMoved();
-        }}
-        className="flex min-h-12 items-center text-left text-base text-primary-700"
-      >
-        {copy.help.whatMoved}
-      </button>
       <a
         href={CONCEPTS_WIKI_URL}
         target="_blank"

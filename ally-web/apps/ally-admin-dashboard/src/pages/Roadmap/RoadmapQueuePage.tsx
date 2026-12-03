@@ -26,6 +26,7 @@ import {
 } from "./components/FilterControls";
 import { IdeaView } from "./components/IdeaView";
 import { NeedsYouAgents } from "./components/NeedsYouAgents";
+import { leadTabRoute, useQueueLeadTabs } from "./components/QueueLeadTabs";
 import { QueueList } from "./components/QueueList";
 import { QueueSortSelect } from "./components/QueueSortSelect";
 import { QueueTab, QueueTabs } from "./components/QueueTabs";
@@ -35,6 +36,7 @@ import { RoadmapIconButton } from "./components/RoadmapIconButton";
 import { RoadmapTopNav } from "./components/RoadmapTopNav";
 import { SavedViewControls } from "./components/SavedViewControls";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
+import { TransferInbox } from "./components/TransferControls";
 import { SearchButton } from "./components/ViewBar";
 import { usePullToRefresh } from "./hooks/usePullToRefresh";
 import { useQueueSavedViews } from "./hooks/useQueueSavedViews";
@@ -73,7 +75,9 @@ import {
 export const RoadmapQueuePage: React.FC = () => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
-  const { can } = useRoadmapRole();
+  const { can, role } = useRoadmapRole();
+  // The card's stage menu: anyone who can work on the Roadmap (Idea role and up), not a Viewer.
+  const canEditStage = role === "idea" || role === "builder" || role === "owner";
   const { user } = useUser();
   const breakpoint = useRoadmapBreakpoint();
   const touch = breakpoint === "phone" || breakpoint === "tablet";
@@ -97,11 +101,11 @@ export const RoadmapQueuePage: React.FC = () => {
   const currentSort: RoadmapQueueSort =
     chosenSort ?? defaultSortFor(state.savedViewId ? "saved" : state.view);
   const queryState = useMemo(() => ({ ...state, sort: chosenSort }), [state, chosenSort]);
-  // Before building is where an Owner triages: its own list and tools, on a default view only.
+  // To build is where an Owner triages: its own list and tools, on a default view only.
   const triageMode = state.view === "todo" && !state.savedViewId && !!can.review;
 
   const [cursor, setCursor] = useState<string | undefined>();
-  // Before building shows every idea in it (the triage list has no pages), the rest a page at a time.
+  // To build shows every idea in it (the triage list has no pages), the rest a page at a time.
   const baseQuery = useMemo(
     () => ({ ...toItemsQuery(queryState), ...(triageMode ? { limit: "200" } : {}) }),
     [queryState, triageMode],
@@ -112,15 +116,16 @@ export const RoadmapQueuePage: React.FC = () => {
   const { data, currentData, isLoading, isFetching, isError, refetch } =
     useGetRoadmapItemsQuery(query);
 
-  // The count on the Before building tab: Drafted, Planning and Planned ideas (US-01).
+  // The count on the To build tab: Drafted, Planning and Planned ideas (US-01).
   const { data: backlog } = useGetRoadmapItemsQuery({
     view: "all",
     stage: BEFORE_BUILDING.join(","),
   });
   const todoCount = backlog && "total" in backlog ? backlog.total : undefined;
-  // US-40: what waits on you, from the one notice API: the Needs you tab's count and its agent lines.
+  // US-40: what waits on you, from the one notice API. There is no Needs you tab any more: its
+  // agent lines head the list while the Needs you filter is on.
   const needsYou = useRoadmapNeedsYou();
-  const needsYouView = state.view === "needs-you" && !state.savedViewId;
+  const needsYouView = !!state.filters.needsYou && !state.savedViewId;
 
   const rows = useMemo(() => rowsOfItemsResponse(data), [data]);
   const filterOptions = useFilterOptions(rows, state.view !== "all" && !state.savedViewId);
@@ -294,15 +299,22 @@ export const RoadmapQueuePage: React.FC = () => {
         id,
         label: copy.views[id],
         help: copy.viewsHelp[id],
-        badge: id === "todo" ? todoCount : id === "needs-you" ? needsYou.count : undefined,
+        badge: id === "todo" ? todoCount : undefined,
       }),
     );
     saved.views.forEach(view => map.set(view.id, { id: view.id, label: view.name }));
     return map;
-  }, [copy.views, copy.viewsHelp, saved.views, todoCount, needsYou.count]);
+  }, [copy.views, copy.viewsHelp, saved.views, todoCount]);
   const { views: tabIds, canReorder, reorder } = useQueueTabOrder([...tabLookup.keys()]);
   const tabs = tabIds.map(id => tabLookup.get(id)!).filter(Boolean);
+  // My drafts leads the row; it is its own page.
+  const leadTabs = useQueueLeadTabs();
   const onSelectTab = (id: string) => {
+    const leadRoute = leadTabRoute(id);
+    if (leadRoute) {
+      navigate(leadRoute);
+      return;
+    }
     const view = saved.views.find(v => v.id === id);
     if (view) selectSaved(view);
     else setView(id as DefaultViewId);
@@ -323,6 +335,7 @@ export const RoadmapQueuePage: React.FC = () => {
     <div className="flex flex-col gap-2 border-b border-border-light px-4 py-2">
       <div className="flex items-center gap-2">
         <QueueTabs
+          leads={leadTabs}
           tabs={tabs}
           active={state.savedViewId ?? state.view}
           onSelect={onSelectTab}
@@ -411,6 +424,8 @@ export const RoadmapQueuePage: React.FC = () => {
           </motion.span>
         </div>
       )}
+      {/* Hand-overs and claims waiting for you to accept, above every view. */}
+      <TransferInbox subject="card" />
       {needsYouView && <NeedsYouAgents agents={needsYou.agents} />}
       <QueueList
         view="all"
@@ -427,6 +442,8 @@ export const RoadmapQueuePage: React.FC = () => {
         onSeeAll={() => setView("all")}
         selected={state.open ?? selected}
         touch={touch}
+        canEditStage={canEditStage}
+        currentUserId={user?.id}
         held={held}
         onRelease={() => setReleaseToken(t => t + 1)}
         releaseToken={releaseToken}
@@ -469,6 +486,7 @@ export const RoadmapQueuePage: React.FC = () => {
             onOpen={openIdea}
             onVisibleCodes={onVisibleCodes}
             onOverlay={setTriageOverlay}
+            currentUserId={user?.id}
             onLoadMore={
               data && "rows" in data && data.nextCursor
                 ? () => setCursor((data as { nextCursor?: string }).nextCursor)

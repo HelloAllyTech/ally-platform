@@ -115,6 +115,12 @@ export interface PlanRecord {
    * released, so nobody holds it.
    */
   planClaim?: { userId: number; as: 'owner' | 'author'; at: string } | null;
+  /**
+   * Drafts are shared (2026-12-02) but one person works on a draft at a time: its author
+   * (`builder_sessions.createdBy`). An accepted hand-over or claim (`roadmap_transfers`) changes
+   * it; each change of hands is kept here.
+   */
+  authorClaims?: { fromUserId: number; toUserId: number; at: string }[];
   /** The author handed the interview to the Owners: their right to take it is gone. */
   authorPassed?: { at: string } | null;
   /** Questions whose answers conflict and wait for the settler (P3b), for the read model. */

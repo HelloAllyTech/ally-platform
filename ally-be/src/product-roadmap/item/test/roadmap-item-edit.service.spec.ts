@@ -288,3 +288,51 @@ describe('RoadmapItemEditService.setStar', () => {
     ).toBe(false);
   });
 });
+
+describe('RoadmapItemEditService.setStage', () => {
+  const stageUpdate = (calls: any[][]) =>
+    calls.find((c) => String(c[0]).includes('"stageOverride" = $2'));
+
+  it('sets a stage by hand for an Idea-role user and tells open queues', async () => {
+    const { service, dataSource, notifications } = build({
+      roles: { [ME]: 'idea' },
+    });
+    await service.setStage(ME, 'OPP-0388', 'released');
+    expect(stageUpdate(dataSource.query.mock.calls)?.[1]).toEqual([
+      ITEM_ID,
+      'released',
+      ME,
+      ME,
+    ]);
+    expect(notifications.emit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'ITEM_CHANGED', fields: ['stage'] }),
+    );
+  });
+
+  it('null goes back to Auto and clears who set it', async () => {
+    const { service, dataSource } = build({ roles: { [ME]: 'owner' } });
+    await service.setStage(ME, 'OPP-0388', null);
+    expect(stageUpdate(dataSource.query.mock.calls)?.[1]).toEqual([
+      ITEM_ID,
+      null,
+      null,
+      ME,
+    ]);
+  });
+
+  it('refuses a Viewer and writes nothing', async () => {
+    const { service, dataSource } = build({ roles: { [ME]: 'viewer' } });
+    await expect(
+      service.setStage(ME, 'OPP-0388', 'building'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(stageUpdate(dataSource.query.mock.calls)).toBeUndefined();
+  });
+
+  it('refuses Rough idea, which is off the board', async () => {
+    const { service, dataSource } = build({ roles: { [ME]: 'owner' } });
+    await expect(
+      service.setStage(ME, 'OPP-0388', 'rough_idea'),
+    ).rejects.toThrow('is not a stage');
+    expect(stageUpdate(dataSource.query.mock.calls)).toBeUndefined();
+  });
+});

@@ -2,7 +2,12 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
-import type { RoadmapBuildMode, RoadmapItemDetail, RoadmapItemRow } from "../types/roadmapV2";
+import type {
+  RoadmapBuildMode,
+  RoadmapIdeaStage,
+  RoadmapItemDetail,
+  RoadmapItemRow,
+} from "../types/roadmapV2";
 import type {
   RoadmapAddToResult,
   RoadmapAnswerRequest,
@@ -372,6 +377,22 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, code) => [itemTag(code), listTag],
     }),
 
+    /**
+     * The card's stage menu: show the idea in this stage whatever its facts say, or null for Auto.
+     * Idea role and up. It changes only the stage shown and filtered on, never what anyone can do.
+     */
+    setRoadmapItemStage: builder.mutation<
+      RoadmapItemDetail,
+      { code: string; stage: RoadmapIdeaStage | null }
+    >({
+      query: ({ code, stage }) => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.SET_STAGE(code),
+        method: HttpMethod.POST,
+        body: { stage },
+      }),
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+    }),
+
     /** US-35: link pull requests by hand (the builder or an Owner). Linking never releases it. */
     linkRoadmapPrs: builder.mutation<unknown, { code: string; prs: string[] }>({
       query: ({ code, prs }) => ({
@@ -539,6 +560,7 @@ export const {
   useOpenRoadmapConversationMutation,
   useSetRoadmapBuildModeMutation,
   useMarkRoadmapReleasedMutation,
+  useSetRoadmapItemStageMutation,
   useLinkRoadmapPrsMutation,
   useUnlinkRoadmapPrMutation,
   useRecordRoadmapOutcomeMutation,

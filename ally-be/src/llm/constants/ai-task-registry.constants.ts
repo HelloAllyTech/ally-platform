@@ -2253,8 +2253,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
         '12,000 output tokens (16,000 on the final submit pass), ending in one submit_candidates call of ' +
         'at most 2 candidates (one repair retry). ' +
         'Mandate, strategy page, product map, the roadmap filing checklist and a digest of what ' +
-        'the roadmap already holds ride in a cached system block. It proposes; an accepted card ' +
-        'is filed to the roadmap, never built.',
+        'the roadmap already holds ride in a cached system block. It proposes; each recommendation ' +
+        'is filed to the roadmap automatically for an Owner to review, never built.',
       kind: AiTaskKind.COMPLETION,
       provider: 'openai',
       defaultModel: 'gpt-5-mini',
@@ -2270,7 +2270,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger:
       'A PM Agent run has candidate cards that passed the deterministic and dedupe gates; also, ' +
       'at filing, one card whose stored readiness grading no longer matches the roadmap checklist ' +
-      '(Accept or Retry re-grades it)',
+      '(filing, including Retry, re-grades it)',
     detail:
       'One call per run reviews up to 12 candidates against a written rubric and grades each ' +
       "recommendation's roadmap entry against the roadmap's readiness checklist (submit_verdicts, " +
@@ -2514,7 +2514,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'The Roadmap de-duplicates or assesses an idea (including one the PM Agent files), or summarises an interview note',
     detail:
       "The duplicate check's confirmation pass, goal-impact assessment " +
-      '(the PM Agent runs the duplicate check once per accepted card before filing it, and its ' +
+      '(the PM Agent runs the duplicate check once per card before filing it, every new recommendation being filed automatically, and its ' +
       "filing is assessed like any other; that spend is the roadmap's, not the PM Agent budget), " +
       'and interview-note summaries (POST /v1/product-roadmap/ai/summarise). Filing itself moved to the ' +
       'opportunity copilot (its own row). Goal classification, Claude-prompt generation and the old ' +
@@ -2560,7 +2560,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'Someone files a Roadmap idea and asks for a suggested title, an agent (PM Agent, bug report) files one without a title, or the one-off script that gave every older idea a title',
+      'Someone files a Roadmap idea and asks for a suggested title, an agent (bug report) files one without a title (the PM Agent sends its card title, so its filings make no call), or the one-off script that gave every older idea a title',
     detail:
       "One short call per idea, capped at 120 output tokens: the idea's text in, one line of at most 200 characters out. " +
       "Never blocks filing: if the call fails, the title falls back to the text's first sentence cut at a word. The " +

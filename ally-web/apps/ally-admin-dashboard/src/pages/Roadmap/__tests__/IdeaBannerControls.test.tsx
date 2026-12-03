@@ -92,6 +92,8 @@ describe("the banner's controls follow can{}", () => {
     await waitFor(() =>
       expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { goalId: "g2" } }),
     );
+    // Target month sits behind More, which says the month that is set.
+    fireEvent.click(screen.getByRole("button", { name: /^More · Dec 2026/ }));
     fireEvent.click(screen.getByRole("combobox", { name: "Target month" }));
     fireEvent.click(await screen.findByRole("option", { name: "Unscheduled" }));
     await waitFor(() =>
@@ -104,6 +106,7 @@ describe("the banner's controls follow can{}", () => {
 
   it("an Owner sizes the idea, and clears the size with Not sized", async () => {
     wrap(<IdeaBannerControls item={item({ editSize: true }, { size: "m" })} />);
+    fireEvent.click(screen.getByRole("button", { name: /^More/ }));
     fireEvent.click(screen.getByRole("combobox", { name: "Size" }));
     fireEvent.click(await screen.findByRole("option", { name: "XL" }));
     await waitFor(() =>
@@ -121,17 +124,35 @@ describe("the banner's controls follow can{}", () => {
       <IdeaBannerControls item={item({}, { size: "l", releasedAt: "2026-03-12T10:00:00.000Z" })} />,
     );
     expect(screen.getByText("Goal: Actor realism")).toBeInTheDocument();
+    expect(screen.getByText("Released: 12 Mar 2026")).toBeInTheDocument();
+    // Month and size sit behind More; the closed toggle still says what is set.
+    const details = screen.getByRole("button", { name: /^More · Dec 2026 · L/ });
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Target month: Dec 2026")).toBeNull();
+    fireEvent.click(details);
     expect(screen.getByText("Target month: Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("Size: L")).toBeInTheDocument();
-    expect(screen.getByText("Released: 12 Mar 2026")).toBeInTheDocument();
     // The builder is named once, in the people line under the banner, not here too.
     expect(screen.queryByText(/Builder: Priya/)).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 
 describe("the people line", () => {
+  it("says who submitted it only, when the header's Builder control already names the builder", () => {
+    wrap(
+      <PeopleChips
+        item={item({}, {
+          author: { id: 3, name: "Ravi", role: "idea" },
+        } as Partial<RoadmapItemDetail>)}
+        hideLead
+      />,
+    );
+    expect(screen.getByText("Submitted by")).toBeInTheDocument();
+    expect(screen.queryByText("Builder:")).toBeNull();
+    expect(screen.queryByText("No builder yet")).toBeNull();
+  });
+
   it("names the submitter and the builder", () => {
     wrap(
       <PeopleChips
@@ -165,6 +186,7 @@ describe("the banner's colour", () => {
         "building",
         "released",
         "not_pursuing",
+        "archived",
       ].sort(),
     );
     wrap(

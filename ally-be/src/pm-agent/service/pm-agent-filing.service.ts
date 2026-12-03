@@ -53,11 +53,14 @@ class FilingStop extends Error {
 }
 
 /**
- * Accept → roadmap (docs/pm-agent.md "Filing to the roadmap"): the outbox worker that files an
- * accepted card as a Product Manager Agent opportunity, and the reconcile that follows the
+ * Card → roadmap (docs/pm-agent.md "Filing to the roadmap"): the outbox worker that files a
+ * recommendation card as a Product Manager Agent opportunity, and the reconcile that follows the
  * opportunity's roadmap stage afterwards. The agent proposes; it never builds.
  *
- * One outbox row per accepted card, due when the 10-second undo window closes:
+ * Since 2026-12-02 every new recommendation is filed automatically: the persister writes it
+ * `queued` with an outbox row due at once and `decidedBy` null. A card a person accepted (the
+ * Accept route still exists for an `open` card) has one outbox row due when the 10-second undo
+ * window closes:
  *   accepted_pending → queued (the claim; losing it means the card was undone)
  *   → checks: the drafted entry still meets the payload contract, it was graded against the
  *     roadmap checklist in force NOW, and its product goal still exists
@@ -74,6 +77,11 @@ class FilingStop extends Error {
  * (counts as shipped; starts the +14/+30 d impact checks from the live time); declined, closed,
  * archived or removed → `roadmap_archived` (a soft negative for learning). Anything else leaves
  * the card `filed`. Every filed card is read, page by page.
+ *
+ * Learning: an accepted card's accept is credited when it is filed. An auto-filed card was never
+ * accepted by anyone, so its decision is the Owner's review on the Roadmap instead, recorded once
+ * by the reconcile (`reviewDecision`): accepted, or moved past review → ACCEPTED; declined →
+ * REJECTED.
  */
 @Injectable()
 export class PmAgentFilingService {
@@ -192,10 +200,21 @@ export class PmAgentFilingService {
     });
     if (moved) {
       // The accept counts as a win for the agent's learning only now that it is really filed
-      // (US-46): a card that dead-ends or is withdrawn never inflated the accept rate.
-      await this.creditAccept(moved);
+      // (US-46): a card that dead-ends or is withdrawn never inflated the accept rate. An
+      // auto-filed card (no `decidedBy`) was accepted by nobody: its decision is the Owner's
+      // review, which the reconcile records.
+      if (PmAgentFilingService.wasAccepted(moved))
+        await this.creditAccept(moved);
       this.events.cardUpdated(card.id);
     }
+  }
+
+  /**
+   * A person accepted this card (Accept sets `decidedBy`); false for a card the persister filed
+   * automatically, which no one decided on in the agent's feed.
+   */
+  static wasAccepted(card: Pick<PmAgentCard, 'decidedBy'>): boolean {
+    return card.decidedBy !== null && card.decidedBy !== undefined;
   }
 
   /** Record the accept in the outcome table and the lane stats, once the card is filed. */
@@ -283,6 +302,7 @@ export class PmAgentFilingService {
     const created = await this.roadmap.file({
       userId: acceptedBy,
       cardId: card.id,
+      title: card.title,
       description: opportunity.description,
       productGoal: opportunity.productGoal,
       effort: opportunity.effort as RoadmapOpportunityEffort,
@@ -441,6 +461,78 @@ export class PmAgentFilingService {
     }
   }
 
+  /**
+   * The decision an Owner's review on the Roadmap implies for an auto-filed card, or null while
+   * it is still undecided. Accepted, or moved past review without one (planning, building,
+   * shipped) → ACCEPTED; declined → REJECTED. Closed, archived or removed while still awaiting
+   * review is no decision: nobody reviewed it, so it teaches nothing either way.
+   */
+  static reviewDecision(
+    view: Pick<
+      PmRoadmapOpportunityView,
+      'reviewState' | 'shownStage' | 'deleted'
+    > | null,
+  ): PmDecision.ACCEPTED | PmDecision.REJECTED | null {
+    if (!view || view.deleted) return null;
+    if (view.reviewState === 'declined') return PmDecision.REJECTED;
+    if (view.reviewState === 'accepted') return PmDecision.ACCEPTED;
+    if (['planning', 'building', 'shipped'].includes(view.shownStage)) {
+      return PmDecision.ACCEPTED;
+    }
+    return null;
+  }
+
+  /**
+   * An auto-filed card's learning signal: the Owner's review of its idea, recorded once (the
+   * insert is skipped when the card already has a decision row) with the reviewer as decider.
+   * The outcome flags the card already carries are written with it, since `flag` only updates
+   * an existing row. Lane stats are bumped only by the call that wrote the row.
+   */
+  private async recordReviewDecision(
+    card: PmAgentCard,
+    view: PmRoadmapOpportunityView | null,
+    status: PmCardStatus,
+  ): Promise<boolean> {
+    const decision = PmAgentFilingService.reviewDecision(view);
+    if (!decision || !view) return false;
+    const decidedAt = view.reviewedAt ? new Date(view.reviewedAt) : new Date();
+    const opened = card.openedAt ?? card.createdAt;
+    const written = await this.outcomes
+      .recordDecisionIfAbsent({
+        cardId: card.id,
+        decision,
+        decidedBy: view.reviewedBy ?? null,
+        decidedAt,
+        decisionLatencyMs: opened
+          ? Math.max(0, decidedAt.getTime() - new Date(opened).getTime())
+          : null,
+        undone: false,
+        released: status === PmCardStatus.RELEASED,
+        roadmapArchived: status === PmCardStatus.ROADMAP_ARCHIVED,
+        impactMetricName:
+          typeof card.payload?.impactMetric?.name === 'string'
+            ? card.payload.impactMetric.name.slice(0, 120)
+            : null,
+      })
+      .catch((error: unknown) => {
+        // Best effort: a failed learning write must not hold the card's status back.
+        this.logger.warn(
+          `[PM_AGENT] Could not record the review of card ${card.id}: ${message(error)}`,
+        );
+        return false;
+      });
+    if (written) {
+      await this.laneStats
+        .bump(
+          PmLaneStatDimension.CATEGORY,
+          card.category,
+          decision === PmDecision.ACCEPTED ? 'accepted' : 'rejected',
+        )
+        .catch(() => undefined);
+    }
+    return written;
+  }
+
   private async reconcileCard(
     card: PmAgentCard,
     view: PmRoadmapOpportunityView | null,
@@ -451,7 +543,16 @@ export class PmAgentFilingService {
     const restored =
       !derived && card.status === PmCardStatus.ROADMAP_ARCHIVED && !!view;
     const next = restored ? PmCardStatus.FILED : derived;
-    if (!next || next === card.status) return false;
+    const changes = !!next && next !== card.status;
+    // Before the move, so the decision row exists when the flags below are written.
+    const decided = PmAgentFilingService.wasAccepted(card)
+      ? false
+      : await this.recordReviewDecision(
+          card,
+          view,
+          changes && next ? next : card.status,
+        );
+    if (!changes || !next) return decided;
     const moved = await this.cards.transition({
       cardId: card.id,
       from: [card.status],
@@ -467,7 +568,7 @@ export class PmAgentFilingService {
         },
       },
     });
-    if (!moved) return false; // someone else moved it this tick
+    if (!moved) return decided; // someone else moved it this tick
     this.events.cardUpdated(card.id);
 
     if (next === PmCardStatus.RELEASED) {

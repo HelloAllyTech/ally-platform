@@ -5,9 +5,9 @@ import type { PmCardCategory, PmReasonChip, PmRiskLevel } from "@types";
  * "please" or exclamation marks. Local to the page (the sidebar label lives in `en.pmAgent`).
  */
 export const copy = {
-  title: "Suggested drafts",
+  title: "PM Agent",
   subtitle:
-    "Ideas from the PM Agent, an AI product manager that proposes a few a day. The ones you accept go on the Roadmap.",
+    "An AI product manager that proposes a few ideas a day. Each one goes straight into To build on the Roadmap, marked PM Agent; here are its questions, anything it couldn't file, and how it runs.",
   /** Shown instead of the decision buttons to someone whose Roadmap role can read but not decide. */
   readOnlyReview: "You can read these. Deciding on a suggestion needs the Idea role or above.",
   /** Shown instead of the agent's controls to someone who is not an Owner. */
@@ -34,7 +34,7 @@ export const copy = {
       case "already_running":
         return "A run is already going.";
       case "queue_full":
-        return "The queue is full. Decide on some cards first.";
+        return "Enough of its ideas are waiting for review in To build. Review some first.";
       case "budget_exhausted":
         return "This month's budget is used up.";
       case "disabled":
@@ -180,7 +180,8 @@ export const copy = {
     "Find the changes most likely to help learners and counsellors, using our analytics, code and roadmap. Prefer small, low-risk changes with clear evidence.",
 
   stateRunning: "The agent is looking at your data. Cards appear here as they pass its checks.",
-  stateQueueFull: (n: number) => `${n} cards waiting. The agent pauses until you decide on some.`,
+  stateQueueFull: (n: number) =>
+    `${n} of its ideas and questions are waiting for review. The agent pauses until some are reviewed in To build or answered here.`,
   stateCaughtUp: (next: string) => `All caught up. Next run ${next}.`,
   stateCaughtUpNoRun: "All caught up.",
   stateNothingBar: (when: string) => `Reviewed the data${when} and nothing met the bar.`,

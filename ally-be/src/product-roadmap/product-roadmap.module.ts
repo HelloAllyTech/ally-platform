@@ -115,6 +115,9 @@ import { AwsModule } from 'src/aws/aws.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { RoadmapDraftController } from './draft/roadmap-draft.controller';
 import { RoadmapDraftService } from './draft/roadmap-draft.service';
+import { RoadmapTransfer } from './entity/roadmap-transfer.entity';
+import { RoadmapTransferController } from './transfer/roadmap-transfer.controller';
+import { RoadmapTransferService } from './transfer/roadmap-transfer.service';
 import { RoadmapDictationService } from './draft/roadmap-dictation.service';
 import { RoadmapReviewController } from './review/roadmap-review.controller';
 import { RoadmapPlanGateController } from './plan/roadmap-plan-gate.controller';
@@ -172,6 +175,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
       RoadmapInterviewNote,
       RoadmapSavedView,
       RoadmapUserTabOrder,
+      // Hand-overs and claims of a card or draft (RoadmapTransferService, raw SQL).
+      RoadmapTransfer,
       // Read-only: resolving createdBy ints to an email/name for responses. createdBy has no
       // FK, so this is a join done in the mapper rather than by the ORM.
       User,
@@ -231,6 +236,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapItemController,
     // P3: New idea, drafts, dictation, review and the lead.
     RoadmapDraftController,
+    // Hand over or claim a card or draft (2026-12-02).
+    RoadmapTransferController,
     RoadmapReviewController,
     RoadmapPlanGateController,
     RoadmapSweepController,
@@ -259,6 +266,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapDraftService,
     RoadmapDictationService,
     RoadmapReviewService,
+    RoadmapTransferService,
     // S2-13: review notices held through the undo window, durably (swept every minute).
     RoadmapHeldNoticeService,
     // US-33: Builder asks the Roadmap before building an idea's session.

@@ -61,17 +61,20 @@ describe('RoadmapRoleService', () => {
       },
       {},
     );
-    expect(await service.roleOf(1)).toBe('idea');
-    expect(await service.roleOf(2)).toBe('builder');
+    // One role (2026-12-02): any grant, read as its gate reads it, is full access.
+    expect(await service.roleOf(1)).toBe('owner');
+    expect(await service.roleOf(2)).toBe('owner');
     expect(await service.roleOf(3)).toBe('owner');
-    expect(await service.roleOf(4)).toBe('idea');
-    expect(await service.roleOf(5)).toBe('idea');
+    expect(await service.roleOf(4)).toBe('owner');
+    expect(await service.roleOf(5)).toBe('owner');
+    // Still nothing without a grant the gate accepts.
     expect(await service.roleOf(6)).toBe('none');
-    expect(await service.roleOf(7)).toBe('viewer');
+    // An org-restricted admin who was given access gets the same full access.
+    expect(await service.roleOf(7)).toBe('owner');
     expect(await service.roleOf(null)).toBe('none');
   });
 
-  it('lists only confirmed Owners', async () => {
+  it('lists the Manage-toggle holders who have access (everyone with access is an Owner)', async () => {
     const { service } = build(
       {
         1: { keys: [R, M], perms: ALL_PERMS },
@@ -80,7 +83,7 @@ describe('RoadmapRoleService', () => {
       },
       {},
     );
-    expect(await service.owners()).toEqual([1]);
+    expect(await service.owners()).toEqual([1, 2, 3]);
   });
 
   it('previews the Builder and Owner list with names and ids, never emails', async () => {
@@ -96,8 +99,9 @@ describe('RoadmapRoleService', () => {
     );
     expect(await service.previewPromotions()).toEqual([
       { userId: 3, name: 'Asha', role: 'owner' },
-      { userId: 5, name: 'Bina', role: 'builder' },
-      { userId: 2, name: 'Ravi', role: 'builder' },
+      { userId: 5, name: 'Bina', role: 'owner' },
+      { userId: 4, name: 'Org Admin', role: 'owner' },
+      { userId: 2, name: 'Ravi', role: 'owner' },
     ]);
     expect(query.mock.calls[0][0]).not.toMatch(/email/i);
   });

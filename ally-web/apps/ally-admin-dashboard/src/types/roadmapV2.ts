@@ -32,7 +32,28 @@ export type RoadmapIdeaStage =
   | "planned"
   | "building"
   | "released"
-  | "not_pursuing";
+  | "not_pursuing"
+  | "archived";
+
+/**
+ * A request to move who holds a card (its builder) or a draft (its author) to someone else. A
+ * hand-over is accepted by the person it goes to; a claim by the current holder. A claim on a card
+ * with no builder applies at once (`recipient` null, status accepted).
+ */
+export interface RoadmapTransfer {
+  id: string;
+  subject: "card" | "draft";
+  code: string;
+  title: string;
+  kind: "handover" | "claim";
+  from: { id: number; name: string } | null;
+  to: { id: number; name: string };
+  requestedBy: { id: number; name: string };
+  recipient: { id: number; name: string } | null;
+  status: "pending" | "accepted" | "declined" | "cancelled" | "superseded";
+  createdAt: string;
+  decidedAt: string | null;
+}
 
 export type RoadmapWatchLevel = "all" | "milestones" | "none";
 
@@ -235,6 +256,21 @@ export interface RoadmapItemRow {
   stage: RoadmapSimpleStage;
   /** The one stage shown (US-01). Older servers omit it; `ideaStageOf` derives it then. */
   ideaStage?: RoadmapIdeaStage;
+  /**
+   * The stage someone set by hand from the card, already applied to `ideaStage`; null (or absent,
+   * from an older server) is Auto — the stage worked out from what happened.
+   */
+  stageOverride?: RoadmapIdeaStage | null;
+  /** The stage worked out from what happened, before any hand-set stage (absent on older servers). */
+  autoIdeaStage?: RoadmapIdeaStage;
+  /** Who holds the plan interview now; leads the idea until a builder (`lead`) is assigned. */
+  planningBy?: RoadmapPersonRef;
+  /** The composite ranking score that orders the queue, whole number; null when unranked. */
+  score?: number | null;
+  /** When the idea was first created (ISO). */
+  createdAt?: string;
+  /** A hand-over or claim of this card's builder waiting for its recipient to accept. */
+  pendingTransfer?: RoadmapTransfer;
   statusParts: RoadmapStatusParts | Record<string, unknown>;
   author: RoadmapPersonRef;
   /** Where the idea came from: staff, consumer, pm_agent, debrief or migrated_builder_session. */
