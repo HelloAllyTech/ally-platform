@@ -32,6 +32,13 @@ vi.mock("@api", async importOriginal => ({
   useUpdateChatbotMutation: () => [h.update],
   useGetAssistantSeatsQuery: () => ({ data: h.seats }),
   useGetBotPageQuery: () => ({ data: h.page }),
+  // FX1 N4: the organisation-only switch saves the page's access through the home field.
+  useSaveHomeFieldMutation: () => [() => ({ unwrap: () => Promise.resolve({}) })],
+  chatbotsApi: { util: { updateQueryData: vi.fn(() => ({ type: "patched" })) } },
+}));
+vi.mock("react-redux", async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useDispatch: () => vi.fn(),
 }));
 
 // eslint-disable-next-line import/first
@@ -216,6 +223,46 @@ describe("Who may chat", () => {
         ],
       }),
     );
+  });
+
+  it("FX1 N4: organisation only refuses an outside email with the server's reason", async () => {
+    const reason =
+      "Only people in your organisation can use it. Switch to 'Only people I add' to invite outside people.";
+    h.add.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 400, data: { message: reason } }),
+    });
+    render(
+      <WhoMayChat {...props({ home: { fields: { pageAccess: { value: "organisation" } } } })} />,
+    );
+    fireEvent.change(screen.getByLabelText("Add their email or phone"), {
+      target: { value: "outsider@gmail.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByTestId("access-message")).toHaveTextContent(reason);
+  });
+
+  it("FX1 N4: an outside email never says 'Can chat' while the page is organisation only", () => {
+    h.entries = [
+      {
+        id: "e1",
+        chatbotId: "b1",
+        kind: "email",
+        value: "outsider@gmail.com",
+        everMatched: false,
+        outsideOrganisation: true,
+      },
+    ];
+    const { unmount } = render(
+      <WhoMayChat {...props({ home: { fields: { pageAccess: { value: "organisation" } } } })} />,
+    );
+    expect(screen.getByTestId("access-outside")).toHaveTextContent(
+      "Can't chat · not in your organisation",
+    );
+    expect(screen.queryByText("Can chat · send them the link")).toBeNull();
+    unmount();
+    // Only the people on this list: the same entry can chat.
+    render(<WhoMayChat {...props()} />);
+    expect(screen.getByText("Can chat · send them the link")).toBeInTheDocument();
   });
 
   it("rejects a bad entry before calling the server", () => {

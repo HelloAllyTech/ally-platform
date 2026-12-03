@@ -288,6 +288,8 @@ export const ACCESS_COPY = {
     // Signed in: they proved this email or number to the assistant. Can chat: on the list, not seen yet.
     matched: "Signed in",
     never: "Can chat · send them the link",
+    // COPY: needs approval (FX1 N4, TEXTS-FX1 T3). Organisation only, and this email is outside it.
+    outside: "Can't chat · not in your organisation",
     removeConfirm: (who: string) => `Remove ${who}? They can't chat any more.`,
     removeYes: "Remove",
     removeCancel: "Cancel",

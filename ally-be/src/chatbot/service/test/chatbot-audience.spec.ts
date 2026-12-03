@@ -3,7 +3,10 @@ import {
   ChatbotAccessMode,
   ChatbotAudienceKind,
 } from '../../enum/chatbot.enum';
-import { ChatbotAudienceService } from '../chatbot-audience.service';
+import {
+  ChatbotAudienceService,
+  OUTSIDE_ORGANISATION_REFUSAL,
+} from '../chatbot-audience.service';
 import type { ChatSender } from '../../engine/chatbot-engine.types';
 
 /**
@@ -104,5 +107,79 @@ describe('ChatbotAudienceService', () => {
       expect.any(String),
       ['bot-1', 'email', ['email', 'whatsapp']],
     ]);
+  });
+
+  describe('FX1 N4: an organisation-only page', () => {
+    const harness = (pageAccess: 'organisation' | 'invite') => {
+      const execute = jest.fn().mockResolvedValue({ raw: [{ id: 'new' }] });
+      const builder = {
+        insert: () => builder,
+        into: () => builder,
+        values: () => builder,
+        orIgnore: () => builder,
+        returning: () => builder,
+        execute,
+      };
+      const query = jest.fn(async (sql: string) => {
+        if (sql.includes('FROM chatbot_pages'))
+          return pageAccess === 'organisation' ? [{ id: 'page-1' }] : [];
+        // Only asha is an active user of an organisation on the page's list.
+        if (sql.includes('FROM users u'))
+          return [{ email: 'asha@example.org' }];
+        return [];
+      });
+      const service = new ChatbotAudienceService({
+        find: async () => [
+          { kind: ChatbotAudienceKind.EMAIL, value: 'asha@example.org' },
+          { kind: ChatbotAudienceKind.EMAIL, value: 'outsider@gmail.com' },
+        ],
+        createQueryBuilder: () => builder,
+        manager: { query },
+      } as never);
+      return { service, execute };
+    };
+
+    it('refuses an outside email with the plain reason, and adds nothing', async () => {
+      const h = harness('organisation');
+      await expect(
+        h.service.add('bot-1', [
+          { kind: ChatbotAudienceKind.EMAIL, value: 'Outsider@gmail.com' },
+        ]),
+      ).rejects.toThrow(new BadRequestException(OUTSIDE_ORGANISATION_REFUSAL));
+      expect(h.execute).not.toHaveBeenCalled();
+    });
+
+    it('adds someone in the organisation', async () => {
+      const h = harness('organisation');
+      await expect(
+        h.service.add('bot-1', [
+          { kind: ChatbotAudienceKind.EMAIL, value: 'asha@example.org' },
+        ]),
+      ).resolves.toEqual({ added: 1, skipped: 0 });
+    });
+
+    it('on an invite-only page, any email is added', async () => {
+      const h = harness('invite');
+      await expect(
+        h.service.add('bot-1', [
+          { kind: ChatbotAudienceKind.EMAIL, value: 'outsider@gmail.com' },
+        ]),
+      ).resolves.toEqual({ added: 1, skipped: 0 });
+    });
+
+    it('the list marks an outside email already on it, never "can chat"', async () => {
+      const out = await harness('organisation').service.list('bot-1');
+      expect(
+        out.map(
+          (e) => (e as { outsideOrganisation?: boolean }).outsideOrganisation,
+        ),
+      ).toEqual([undefined, true]);
+      const invite = await harness('invite').service.list('bot-1');
+      expect(
+        invite.some(
+          (e) => (e as { outsideOrganisation?: boolean }).outsideOrganisation,
+        ),
+      ).toBe(false);
+    });
   });
 });

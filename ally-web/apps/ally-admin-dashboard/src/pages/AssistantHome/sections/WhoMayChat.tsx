@@ -117,8 +117,10 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       const result = await add({ id: bot.id, entries }).unwrap();
       setText("");
       setMessage({ ok: true, text: C.add.added(result.added, result.skipped) });
-    } catch {
-      setMessage({ ok: false, text: C.add.failed });
+    } catch (error) {
+      // FX1 N4: the server's own reason ("Only people in your organisation can use it…").
+      const reason = (error as { data?: { message?: unknown } })?.data?.message;
+      setMessage({ ok: false, text: typeof reason === "string" && reason ? reason : C.add.failed });
     }
   };
 
@@ -270,7 +272,9 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                 <td>
                   {/* Phone and email entries only: users and organisations have nothing to prove.
                       UX2: never silently seatless; an email without a place says so. */}
-                  {places && entry.kind === "email" && !seated.has(entry.value) ? (
+                  {entry.outsideOrganisation && pageAccess === "organisation" ? (
+                    <span data-testid="access-outside">{C.list.outside}</span>
+                  ) : places && entry.kind === "email" && !seated.has(entry.value) ? (
                     <span data-testid="access-no-seat">
                       {PLAN.seats.noSeatBadge} · {PLAN.seats.askForMore}
                     </span>

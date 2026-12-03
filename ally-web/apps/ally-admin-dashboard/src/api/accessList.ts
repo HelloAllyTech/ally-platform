@@ -21,6 +21,8 @@ export interface AccessEntry {
    * on the page, or a WhatsApp message from the number). Users and organisations have none.
    */
   everMatched?: boolean;
+  /** FX1 N4: an email outside the organisation on an organisation-only page; it can't chat. */
+  outsideOrganisation?: boolean;
 }
 
 export interface AccessEntryInput {
