@@ -55,9 +55,10 @@ export const AssistantsAdmin: React.FC = () => {
   const reachable = sections.filter(s => s.id !== "overview");
   if (!reachable.length) {
     return (
+      // FX2 §6: no section means none of the staff grants (costs, safety curator, system access),
+      // which in practice is an owner who followed a link here: one plain line, no grant names.
       <div className="aa" data-testid="assistants-admin-no-access">
-        <h1 className="aa__title">{COPY.noAccessTitle}</h1>
-        <p className="aa__lede">{COPY.noAccessBody}</p>
+        <h1 className="aa__title">{COPY.notForYou}</h1>
       </div>
     );
   }

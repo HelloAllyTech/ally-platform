@@ -81,7 +81,7 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
       a.email,
       `Your Ally credits: ${pct}% used`,
       `You have used or set aside ${pct}% of your Ally credits ($${microsToUsd(used).toFixed(2)} of $${microsToUsd(Number(a.granted_micros)).toFixed(2)}). ` +
-        `When your free balance runs out you can't build or test, and your chatbots keep answering from their own budgets. ` +
+        `When your free balance runs out you can't build or test, and your assistants keep answering from their own budgets. ` +
         `Contact Ally for more credits. See Credits in your Ally account.`,
     );
   }
@@ -103,7 +103,7 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
     );
     if (!pct || !(await this.mark('budget', budgetId, Number(b.epoch), pct)))
       return false;
-    const name = b.name ?? 'your chatbot';
+    const name = b.name ?? 'your assistant';
     // COPY: needs approval
     return this.send(
       b.email,

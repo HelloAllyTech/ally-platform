@@ -5,7 +5,7 @@
  */
 export const CREDITS_COPY = {
   title: "Plan and credits",
-  intro: "What you have been given, what has been used, and what is set aside for your chatbots.",
+  intro: "What you have been given, what has been used, and what is set aside for your assistants.",
   loading: "Loading…",
   loadFailed: "Couldn't load your credits. Refresh to try again.",
   // COPY: needs approval (FX2 D2, TEXTS-FX2 T5): someone who doesn't pay, opening this page.
@@ -16,7 +16,7 @@ export const CREDITS_COPY = {
     used: "Used",
     free: "Free balance",
     freeHint: "Pays for building and testing. Never touches what is set aside for customers.",
-    setAside: "Set aside for chatbots",
+    setAside: "Set aside for assistants",
     setAsideHint: "Kept for people's conversations, assistant by assistant.",
     /** UX3 (U21): money held for work still running, so the figures add up. */
     held: "Held for work in progress",
@@ -27,17 +27,17 @@ export const CREDITS_COPY = {
   },
   low: {
     title: "Your free balance is low",
-    body: "When it reaches zero you can't build or test until you have more credits. Chatbots that are live keep answering from what is set aside for them.",
+    body: "When it reaches zero you can't build or test until you have more credits. Assistants that are live keep answering from what is set aside for them.",
     empty:
-      "Your free balance is used up. You can't build or test right now. Chatbots that are live keep answering from what is set aside for them.",
+      "Your free balance is used up. You can't build or test right now. Assistants that are live keep answering from what is set aside for them.",
   },
   more: {
     title: "Need more credits?",
-    body: "Contact Ally for more credits. Tell us how many you need and which chatbot they are for.",
+    body: "Contact Ally for more credits. Tell us how many you need and which assistant they are for.",
     action: "Contact Ally for more credits",
     /** Shown when the button is pressed: we give no address, they have their own contact. */
     reply:
-      "Please reach out to your contact at Ally. Tell them how many credits you need and which chatbot they are for.",
+      "Please reach out to your contact at Ally. Tell them how many credits you need and which assistant they are for.",
   },
   paused: {
     title: "Some work is waiting for credits",
@@ -61,12 +61,12 @@ export const CREDITS_COPY = {
       safety: "Safety replies",
       other: "Other",
     },
-    byChatbot: "By chatbot",
+    byChatbot: "By assistant",
     byDay: "By day",
     empty: "Nothing used yet.",
     axis: "Credits used ($)",
     other: "Other",
-    deleted: "Removed chatbot",
+    deleted: "Removed assistant",
     tasks: {
       customer_reply: "Replies to customers",
       crisis_check: "Safety checks",
@@ -88,9 +88,9 @@ export const CREDITS_COPY = {
     } as Record<string, string>,
   },
   budgets: {
-    title: "Set aside for each chatbot",
-    columns: { chatbot: "Chatbot", setAside: "Set aside", used: "Used", left: "Left" },
-    none: "Nothing is set aside yet. Open a chatbot's Settings, then Budget and limits.",
+    title: "Set aside for each assistant",
+    columns: { chatbot: "Assistant", setAside: "Set aside", used: "Used", left: "Left" },
+    none: "Nothing is set aside yet. Open an assistant's Settings, then Budget and limits.",
     open: "Open",
     archived: "archived",
   },
@@ -144,7 +144,7 @@ export const BUDGET_COPY = {
   },
   out: {
     title: "Out of credits",
-    body: "This chatbot has used what was set aside, so people see the fixed notification with crisis information instead of an answer. Add credits to let it answer again.",
+    body: "This assistant has used what was set aside, so people see the fixed notification with crisis information instead of an answer. Add credits to let it answer again.",
   },
   topUp: {
     label: "Add from your free balance",
@@ -180,7 +180,7 @@ export const BUDGET_COPY = {
 export const STAFF_CREDITS_COPY = {
   title: "Credits",
   intro:
-    "Every builder's credits. Grant or adjust them, move a chatbot's budget, and run the cutover.",
+    "Every builder's credits. Grant or adjust them, move an assistant's budget, and run the cutover.",
   loadFailed: "Couldn't load credits.",
   accounts: {
     title: "Builder accounts",
@@ -223,7 +223,7 @@ export const STAFF_CREDITS_COPY = {
   newPerson: {
     title: "Grant credits to someone not listed",
     intro:
-      "People appear in Builder accounts once they build a chatbot or get credits. To give credits to someone before that, enter the email they sign in with.",
+      "People appear in Builder accounts once they build an assistant or get credits. To give credits to someone before that, enter the email they sign in with.",
     email: "Their sign-in email",
     amount: "Amount in dollars",
     note: "Note (required)",
@@ -234,8 +234,8 @@ export const STAFF_CREDITS_COPY = {
     failed: "Couldn't grant. Check the email and try again.",
   },
   transfer: {
-    title: "Move a chatbot's budget",
-    chatbot: "Chatbot",
+    title: "Move an assistant's budget",
+    chatbot: "Assistant",
     toUser: "To builder (user id)",
     action: "Move budget",
     done: "Moved.",
@@ -245,7 +245,7 @@ export const STAFF_CREDITS_COPY = {
   },
   cutover: {
     title: "Cutover grant",
-    body: "Gives every current builder the starting credits and every live chatbot its starting budget. Run the dry run first; it changes nothing.",
+    body: "Gives every current builder the starting credits and every live assistant its starting budget. Run the dry run first; it changes nothing.",
     dry: "Dry run",
     run: "Run the cutover",
     confirm: "Run it for real? This grants credits to every builder and can't be undone from here.",

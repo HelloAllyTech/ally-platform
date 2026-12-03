@@ -157,6 +157,14 @@ Also from the plan:
 - **Document reading.** A batch of an uploaded document's pages (`document:` sources) is recorded as `document_reading`, not `site_reading`; the endpoint is the same, so the kind comes from the context (as `template_index` does).
 - Migration `1993100000000-AddVoiceNoteAndDocumentReadingUsageKinds`; labels T46. Tests: `usage-context.spec.ts`, `whatsapp-inbound-media.spec.ts`, `bot-draft-session.service.spec.ts`, ally-ai `test_voice_notes.py`.
 
+### §6: one set of words
+
+- The rule list is in `TEXTS-FX2.md` §6 (assistant, credits / free balance / budget, seats / team, creator / owner).
+- "Plan and credits" and "Plan and usage" become **Credits** and **Plan and seats** (T47): with D1 the plan page shows no usage, and the two names no longer look alike.
+- `/assistants-admin` with no staff grant shows "This page is for the Ally team." and nothing else (T48).
+- "chatbot" → "assistant" in the Credits, Budget and staff credits copy and the two credit emails (T49), strings only.
+- Not swept: "chatbot" in other pages' copy (Inbox, WhatsApp, older admin pages); those are outside the credits and plan screens §6 names. Listed for a later copy pass.
+
 ## Appendix: M1 audit query
 
 ```sql
