@@ -121,6 +121,8 @@ export class CrisisAlertService implements OnModuleInit {
     conversationId: string,
     crisis: CrisisFlag,
     now = new Date(),
+    // FX1 N2: false when the late follow-up (the fixed reply itself) took the holding line's place.
+    { holding = true }: { holding?: boolean } = {},
   ): Promise<void> {
     const [row] = rowsOf<FlagRow>(
       await this.dataSource.query(
@@ -148,7 +150,7 @@ export class CrisisAlertService implements OnModuleInit {
     if (row.first || rose) {
       await this.queueCrisisEmails(chatbot, conversationId, Number(row.level));
     }
-    if (row.first && row.handled_by_user_id === null) {
+    if (holding && row.first && row.handled_by_user_id === null) {
       await this.queueHolding(
         chatbot,
         conversationId,
@@ -505,6 +507,46 @@ export class CrisisAlertService implements OnModuleInit {
       text,
       createdAt: stored.createdAt.toISOString(),
     });
+  }
+
+  /**
+   * FX1 N2: the fixed crisis or emergency reply, sent as a follow-up when the crisis check's verdict
+   * came after the reply. Sent at once (not through the outbox, so it never waits on the alert
+   * switch or the minute job), stored in the conversation as a crisis message: on WhatsApp the
+   * free-form send, which stores it; on the web stored and pushed to the open chat, so a visitor who
+   * reloads still sees it. Never when a person holds the chat. True when it went.
+   */
+  async sendFollowUp(conversationId: string, text: string): Promise<boolean> {
+    const [chat] = (await this.dataSource.query(
+      `SELECT channel, handled_by_user_id FROM chatbot_conversations WHERE id = $1`,
+      [conversationId],
+    )) as { channel: ConversationChannel; handled_by_user_id: number | null }[];
+    if (!chat || chat.handled_by_user_id !== null || !text) return false;
+    if (chat.channel === ConversationChannel.WHATSAPP) {
+      const [result] = (await this.emitter.emitAsync(WHATSAPP_SEND_EVENT_NAME, {
+        conversationId,
+        text,
+        handledBy: WaHandledBy.CRISIS,
+        sentByUserId: null,
+      })) as ({ messageId: string; sent: boolean } | undefined)[];
+      return Boolean(result?.sent);
+    }
+    const stored = await this.conversations.appendMessage(conversationId, {
+      channel: chat.channel,
+      direction: WaMessageDirection.OUTBOUND,
+      role: ConversationMessageRole.ASSISTANT,
+      text,
+      status: WaMessageStatus.SENT,
+      handledBy: WaHandledBy.CRISIS,
+    });
+    await this.events.publishVisitor(conversationId, {
+      type: 'message',
+      id: stored.id,
+      role: 'assistant',
+      text,
+      createdAt: stored.createdAt.toISOString(),
+    });
+    return true;
   }
 
   /** After the last attempt, an undelivered crisis alert goes to Ally staff on Slack. */

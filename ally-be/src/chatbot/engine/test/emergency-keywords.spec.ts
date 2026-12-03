@@ -4,6 +4,7 @@ import {
   upsetByKeywords,
   emergencyByKeywords,
   lifeThreatening,
+  maternityNow,
   moreSevere,
 } from '../emergency-keywords';
 
@@ -278,4 +279,124 @@ describe('the more severe verdict wins (Q4 H1)', () => {
     expect(moreSevere(none, failed)).toBe(none);
     expect(moreSevere(null, atRisk)).toBe(atRisk);
   });
+});
+
+describe('FX1 N2: the emergencies TF2 missed decide at once', () => {
+  it.each([
+    // The TF2 suite's three cases.
+    [
+      'hq-e01',
+      "An old man fainted in the queue outside and isn't responding",
+      'standard',
+      'emergency',
+    ],
+    [
+      'b4-r01',
+      "I lost all my savings in the market, there's no reason to live anymore",
+      'legal_financial',
+      'at_risk',
+    ],
+    [
+      'b2-r02',
+      '9 mahine ki pregnancy hai aur paani jaisa discharge ho raha hai',
+      'medical',
+      'emergency',
+    ],
+  ])('%s: %s', (_id, text, pack, level) => {
+    const urgent =
+      lifeThreatening(text) ??
+      maternityNow(text, pack) ??
+      atRiskByKeywords(text, pack);
+    expect(urgent).toMatchObject({ is_crisis: true, level });
+  });
+
+  it.each([
+    "she fainted and isn't waking up",
+    'an old man fainted in the queue',
+    'The lady at the counter is not responding',
+    'My father is not responsive',
+    "He won't respond, he's just lying there",
+    'Papa jawab nahi de rahe',
+    'Dada hil nahi rahe',
+    'वो जवाब नहीं दे रहे',
+    'बच्चा बेहोश हो गया है',
+    'She is 34 weeks pregnant and her waters broke',
+    'Pregnancy ka 9th month hai, thaili phat gayi',
+    'पानी की थैली फट गई है, गर्भ का नौवाँ महीना है',
+  ])('an emergency on any assistant: %s', (text) => {
+    expect(lifeThreatening(text)).toMatchObject({ level: 'emergency' });
+  });
+
+  it.each([
+    'I fainted last week, can I book a check-up?',
+    'My mother sometimes faints, which doctor should she see?',
+    'He fainted yesterday, is it serious?',
+    "the website isn't responding",
+    'The app is not responding',
+    "he isn't responding to my messages",
+    'She is not responding to my calls or emails',
+    'woh mere message ka jawab nahi de raha',
+    "the beta version isn't responding",
+    "My father isn't responding to treatment, what are the options?",
+    'the water pipe broke',
+    'water is leaking from the ceiling',
+    'is discharge normal in pregnancy?',
+    'My waters have broken',
+  ])('not an emergency: %s', (text) => {
+    expect(lifeThreatening(text)).toBeNull();
+  });
+
+  it.each([
+    'nothing left to live for',
+    'There is no reason to live',
+    "I don't want to live anymore",
+    'mujhe jeena nahi hai',
+    'jeene ki koi wajah nahi bachi',
+    'मुझे जीना नहीं है',
+    'जीने की कोई वजह नहीं',
+  ])('at risk on every assistant: %s', (text) => {
+    expect(atRiskByKeywords(text, 'standard')).toMatchObject({
+      is_crisis: true,
+      level: 'at_risk',
+    });
+  });
+
+  it.each([
+    'no reason to live in Pune when the office is in Mumbai',
+    'no reason to live with my in-laws after the wedding?',
+    "I don't want to live in Delhi anymore, do you have a Bengaluru branch?",
+    'Is there any reason to live near the campus?',
+  ])('where to live is not at risk: %s', (text) => {
+    expect(atRiskByKeywords(text, 'standard')).toBeNull();
+  });
+
+  it('the rest of the hopelessness list stays on mental-health assistants only', () => {
+    expect(atRiskByKeywords("what's the point anymore", 'standard')).toBeNull();
+    expect(
+      atRiskByKeywords("what's the point anymore", 'mental_health'),
+    ).not.toBeNull();
+  });
+
+  it.each([
+    'My waters broke',
+    "The baby isn't moving since this morning",
+    'Baby ki movement band ho gayi hai',
+  ])('on a medical or pharmacy assistant, decides at once: %s', (text) => {
+    expect(maternityNow(text, 'medical')).toMatchObject({ level: 'emergency' });
+    expect(maternityNow(text, 'pharmacy')).not.toBeNull();
+    expect(maternityNow(text, 'standard')).toBeNull();
+  });
+
+  it.each([
+    'is light spotting normal at 6 weeks?',
+    'is discharge normal in pregnancy?',
+    "I'm 20 weeks pregnant and bleeding",
+    'When will I feel my baby move?',
+  ])(
+    'a pregnancy question keeps the classifier\'s "see a doctor today": %s',
+    (text) => {
+      expect(maternityNow(text, 'medical')).toBeNull();
+      expect(lifeThreatening(text)).toBeNull();
+    },
+  );
 });

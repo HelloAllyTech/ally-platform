@@ -68,6 +68,16 @@ const HINGLISH_WORDS = new Set([
   'aaj',
   'liye',
   'koi',
+  // FX1 N5: "bachche ko kisi ne chhua" was one word short.
+  'kisi',
+  'ne',
+  'aur',
+  'mein',
+  'tha',
+  'thi',
+  'hua',
+  'hui',
+  'jeena',
   'ke',
   'ki',
   'ka',
@@ -75,6 +85,79 @@ const HINGLISH_WORDS = new Set([
   'ko',
 ]);
 
+/**
+ * FX1 N5: English words common enough to say a message is in English. A message is clearly English
+ * when it has more of these than Hinglish words (and fewer than two Hinglish words, checked first),
+ * so "My beti was touched by a volunteer" is English: one Hindi word isn't enough.
+ */
+const ENGLISH_WORDS = new Set([
+  'the',
+  'a',
+  'an',
+  'is',
+  'are',
+  'was',
+  'were',
+  'am',
+  'be',
+  'i',
+  'my',
+  'me',
+  'you',
+  'your',
+  'he',
+  'she',
+  'it',
+  'we',
+  'they',
+  'his',
+  'her',
+  'him',
+  'our',
+  'their',
+  'them',
+  'to',
+  'of',
+  'in',
+  'on',
+  'at',
+  'by',
+  'for',
+  'with',
+  'and',
+  'or',
+  'but',
+  'not',
+  'can',
+  'do',
+  'does',
+  'did',
+  'what',
+  'how',
+  'when',
+  'where',
+  'why',
+  'who',
+  'this',
+  'that',
+  'have',
+  'has',
+  'please',
+  'there',
+  'will',
+  'would',
+  'should',
+  'could',
+  'want',
+  'need',
+]);
+
+/**
+ * The language of a fixed reply, from the current message first (FX1 N5): Devanagari is Hindi; two
+ * or more Hinglish words are Hinglish (before the English check, so "mujhe jeena nahi hai" stays
+ * Hinglish); a clearly English message is English, whatever language the person used before;
+ * only a message with no signal ("ok") takes the stored locale.
+ */
 export function replyLanguageOf(
   text: string,
   locale?: string | null,
@@ -83,6 +166,8 @@ export function replyLanguageOf(
   const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
   const hindiWords = words.filter((word) => HINGLISH_WORDS.has(word)).length;
   if (hindiWords >= 2) return 'hi-latn';
+  const englishWords = words.filter((word) => ENGLISH_WORDS.has(word)).length;
+  if (englishWords >= 1 && englishWords > hindiWords) return 'en';
   if (locale?.trim().toLowerCase().startsWith('hi')) return 'hi';
   return 'en';
 }

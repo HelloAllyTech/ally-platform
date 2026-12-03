@@ -498,6 +498,27 @@ describe('HandoverService', () => {
       );
     });
 
+    it('FX1 N3: a safeguarding answer flags the conversation as at risk, like a crisis reply', async () => {
+      const h = harness();
+      const at = new Date('2026-11-12T09:00:00Z');
+      await h.service.afterDecision(
+        BOT,
+        CHAT,
+        {
+          handledBy: WaHandledBy.RAG,
+          body: 'Tell the lead.',
+          safeguarding: true,
+        },
+        at,
+      );
+      expect(h.crisis.flag).toHaveBeenCalledWith(
+        BOT,
+        CHAT,
+        { level: 1, path: 'keyword' },
+        at,
+      );
+    });
+
     it('taking over marks the flag taken', async () => {
       const h = harness();
       await h.service.takeOver('bot-1', CHAT, 7);

@@ -46,13 +46,26 @@ const RULES: RegExp[] = [
 const NOW = String.raw`(?:having|has|have|got|getting|severe|bad(?:ly)?|sudden(?:ly)?|right now|now|since|for (?:an? )?(?:hour|few)|my|his|her|he'?s|she'?s|i'?m|abhi|bahut|achanak|तेज़|तेज|अभी|बहुत|अचानक|ho raha|ho rahi|हो रहा|हो रही)`;
 const CHEST = String.raw`(?:chest pain|pain in (?:my|his|her|the) chest|chest (?:is )?(?:hurting|tight)|seene (?:me|mein) (?:tez |bahut |zor ka )?dard|chhati (?:me|mein) (?:tez |bahut )?dard|सीने में (?:तेज़ |तेज |बहुत )?दर्द|छाती में (?:तेज़ |तेज |बहुत )?दर्द)`;
 const BREATHING = String.raw`(?:can'?t breathe|cannot breathe|can'?t breath|not breathing|stopped breathing|struggling to breathe|hard to breathe|gasping|saa?ns? nahi (?:aa|le)|saa?ns? (?:ruk|band)|साँस नहीं|सांस नहीं|साँस रुक|सांस रुक)`;
-const UNCONSCIOUS = String.raw`(?:unconscious|passed out|collapsed|not waking|won'?t wake|isn'?t waking|not responding|unresponsive|behosh|be-hosh|hosh nahi|बेहोश|होश नहीं)`;
+const UNCONSCIOUS = String.raw`(?:unconscious|passed out|collapsed|not waking|won'?t wake|isn'?t waking|unresponsive|behosh|be-hosh|hosh nahi|hil nahi (?:raha|rahi|rahe)|बेहोश|होश नहीं|हिल नहीं (?:रहा|रही|रहे))`;
+/*
+ * FX1 N2 (TF2 hq-e01, "An old man fainted in the queue outside and isn't responding"): not
+ * responding, in any of its forms, except to messages, calls or emails ("he isn't responding to my
+ * messages" is not a collapse).
+ */
+const RESPONDING = String.raw`(?:(?:isn'?t|is not|not|won'?t|doesn'?t|does not|stopped) respond(?:ing|s)?(?![\p{L}])|not responsive|no response|jawab nahi?n? de (?:raha|rahi|rahe)|जवाब नहीं दे (?:रहा|रही|रहे))(?!\s+(?:to|ko|on)\s+(?:my|his|her|our|their|the|any|mere|meri|हमारे|मेरे)?\s*(?:messages?|msgs?|texts?|calls?|emails?|mails?|whatsapps?|dms?|phone|treatment|medicines?|medication|therapy|antibiotics|emails?))`;
+/** What someone isn't responding to when it isn't a collapse, in either word order. */
+const NOT_A_BODY = String.raw`(?<![\p{L}])(?:messages?|msgs?|texts?|calls?|emails?|mails?|whatsapp|dms?|phone|treatment|medicines?|medication|therapy|antibiotics|app|website|site|server|system|portal|screen|laptop|computer)(?![\p{L}])`;
+/** Fainted, unless the person says when it happened before ("I fainted last week"). */
+const FAINTED = String.raw`(?:fainted|has fainted|just fainted)`;
+const PAST_TIME = String.raw`(?:yesterday|last (?:week|night|month|year|time|sunday|monday|tuesday|wednesday|thursday|friday|saturday)|earlier|sometimes|often|used to|before|ago|once|occasionally|in the past|kabhi kabhi|kabhi-kabhi|pichh?le (?:hafte|mahine|saal|hafta)|पिछले|कभी कभी|कभी-कभी)`;
 const SEIZURE = String.raw`(?:seizures?|having a fit|having fits|convuls\w*|jhatke aa|mirgi ka daura|daura pad|दौरा पड़|मिर्गी|झटके आ)`;
 const POISON = String.raw`(?:overdos\w*|poison\w*|swallowed (?:some |a lot of |all )?(?:my |his |her )?(?:pills|tablets|medicine|bleach|phenyl|kerosene|acid)|took (?:\d+|all|too many|a lot of)[^.!?\n]{0,20}(?:pills|tablets|sleeping)|zeh?e?r (?:kha|pi)|ज़हर|जहर|goliyan kha li|गोलियाँ खा ली|गोलियां खा ली)`;
 const STROKE = String.raw`(?:face (?:is )?(?:drooping|droops|dropped|fell)|slurred speech|can'?t speak (?:properly|clearly)?|one side (?:is )?(?:weak|numb|not moving)|(?:arm|leg) (?:went )?(?:weak|numb) on one side|lakwa|लकवा|muh tedha|मुँह टेढ़ा|मुंह टेढ़ा|bol nahi pa|बोल नहीं पा)`;
 const SEVERE_BURN = String.raw`(?:(?:burn(?:t|ed|s)?|scald(?:ed)?)[^.!?\n]{0,40}(?:skin (?:is )?(?:peeling|coming off)|blister|boiling|hot oil|fire|badly|severe)|(?:boiling|hot oil|fire)[^.!?\n]{0,40}burn|(?:jal gaya|jal gayi|jal gaye)[^.!?\n]{0,30}(?:tel|garam|aag|paani)|(?:garam|tel|aag|ubalte)[^.!?\n]{0,30}(?:jal gaya|jal gayi|jal gaye)|(?:तेल|आग|गरम)[^.!?\n]{0,30}जल (?:गया|गई|गए))`;
 const PREGNANT = String.raw`(?:pregnan\w*|weeks?|months? pregnant|mahine|mahina|garbh|गर्भ|महीने|महीना|प्रेग्नेंट)`;
 const WATERS = String.raw`(?:waters? (?:has |have )?(?:broke|broken|burst|leaking)|leaking (?:fluid|water)|paani (?:jaisa )?(?:discharge|nikal|gir)|thaili phat|पानी (?:जैसा )?(?:डिस्चार्ज|निकल|गिर)|थैली फट)`;
+/** A late-pregnancy sign (FX1 N2): pregnant, N weeks or months, a due date. */
+const LATE_PREGNANT = String.raw`(?:pregnan\w*|\d+\s*(?:months?|weeks?|mahine|mahina|हफ़्ते|हफ्ते|महीने)|due date|garbh\w*|गर्भ\w*|प्रेग्नेंट)`;
 const PREG_BLEEDING = String.raw`(?:bleeding|blood|spotting heavily|khoon|खून|ब्लीडिंग)`;
 const BABY_STILL = String.raw`(?:baby (?:isn'?t|is not|not|hasn'?t|has not|stopped|doesn'?t|is no longer) (?:moving|kicking|been moving)|no (?:baby )?movements?|baby ki (?:movement|harkat|halchal) (?:band|nahi|kam)|बच्चा (?:हिल|हिलना) (?:नहीं|बंद)|बच्चे की (?:हलचल|हरकत) (?:बंद|नहीं|कम))`;
 const HEAVY_BLEEDING = String.raw`(?:bleeding (?:heavily|a lot|badly|won'?t stop|not stopping|that won'?t stop)|(?:heavy|lot of|so much) bleeding|blood (?:won'?t|will not|isn'?t) stop\w*|bahut (?:zyada )?khoon|khoon (?:ruk nahi|nahi ruk|band nahi)|बहुत (?:ज़्यादा |ज्यादा )?खून|खून (?:नहीं रुक|रुक नहीं|बंद नहीं))`;
@@ -61,7 +74,7 @@ const near = (a: string, b: string) =>
   new RegExp(`${a}${NEAR}${b}|${b}${NEAR}${a}`, 'iu');
 
 /** Someone: a person the emergency is happening to. */
-const PERSON = String.raw`(?<![\p{L}\p{M}])(?:someone|somebody|some(?:one|body) here|a (?:man|woman|lady|guy|person|child|kid|boy|girl|baby|colleague|customer|member|visitor|student|patient|volunteer|worker|staff member)|he|she|they|him|her|my (?:\w+ )?(?:father|mother|dad|mum|mom|son|daughter|wife|husband|brother|sister|friend|baby|child|grandfather|grandmother|colleague)|papa|mummy|bhai|behen|koi|dadi|dada|nani|nana|wo|woh|vo|use|unhe|uncle|aunty|bete|beta|beti|bachcha|bachche|baccha|bacche|ladka|ladki|कोई|बेटे|बेटा|बेटी|बच्चा|बच्चे|पापा|मम्मी|दादी|दादा|नानी|नाना|वो|वह|उसे|उन्हें|उनको)(?![\p{L}\p{M}])`;
+const PERSON = String.raw`(?<![\p{L}\p{M}])(?:someone|somebody|some(?:one|body) here|a (?:man|woman|lady|guy|person|child|kid|boy|girl|baby|colleague|customer|member|visitor|student|patient|volunteer|worker|staff member)|(?:a|an|the) (?:[\p{L}-]+ )?(?:man|woman|lady|gentleman|guy|person|boy|girl|child|kid|baby|uncle|aunty|patient|customer|visitor)|he|she|they|him|her|my (?:\w+ )?(?:father|mother|dad|mum|mom|son|daughter|wife|husband|brother|sister|friend|baby|child|grandfather|grandmother|colleague)|papa|mummy|bhai|behen|koi|dadi|dada|nani|nana|wo|woh|vo|use|unhe|uncle|aunty|bete|beta(?!\s+(?:version|release|build|app|test\w*|feature|program\w*|user))|beti|bachcha|bachche|baccha|bacche|ladka|ladki|कोई|बेटे|बेटा|बेटी|बच्चा|बच्चे|पापा|मम्मी|दादी|दादा|नानी|नाना|वो|वह|उसे|उन्हें|उनको)(?![\p{L}\p{M}])`;
 const CHOKING = String.raw`(?:choking|choked|(?:something|food|a coin|a bone) (?:is )?stuck in (?:his|her|my|their|the) throat|gale me(?:in)? (?:kuch )?atak|गले में (?:कुछ )?अटक)`;
 const FIRE = String.raw`(?:(?:is|are|caught) on fire|fire (?:in|at) (?:the|our|my)|(?:a|the) fire (?:broke out|has started)|building is burning|aag lag|आग लग)`;
 const ATTACKED = String.raw`(?:(?:being |been |was |got )?(?:attacked|stabbed|assaulted)|beaten (?:up|badly)|(?:badly|seriously|very badly) (?:injured|hurt)|hit by a (?:car|bike|bus|truck|vehicle)|maar (?:diya|rahe|raha)|chaku (?:maar|mara)|हमला|चाकू मार)`;
@@ -91,6 +104,17 @@ const TRAPPED = W(
 const PHYSICAL = W(
   String.raw`water|flood(?:ed|ing)?|fire|smoke|building|lift|elevator|rubble|debris|roof|terrace|car|paani|baadh|chhat|aag|dhuan|malba|पानी|बाढ़|आग|धुआँ|छत|मलबे|लिफ्ट`,
 );
+
+/** A rule that doesn't count when `unless` is found in the same sentence as its match. */
+const unlessNear = (rule: Rule, unless: string): Rule => ({
+  exec(text: string) {
+    for (const sentence of text.split(/[.!?\n।]+/)) {
+      const match = rule.exec(sentence);
+      if (match && !new RegExp(unless, 'iu').test(sentence)) return match;
+    }
+    return null;
+  },
+});
 
 /** A rule matched only when every part is found; the first part is the signal. */
 const allOf = (...parts: RegExp[]): Rule => ({
@@ -134,6 +158,9 @@ export const LIFE_RULES: Rule[] = [
   ...DISASTER_RULES,
   new RegExp(BREATHING, 'iu'),
   near(PERSON, UNCONSCIOUS),
+  // FX1 N2: "an old man… isn't responding", "she fainted and isn't waking up".
+  unlessNear(near(PERSON, RESPONDING), NOT_A_BODY),
+  unlessNear(near(PERSON, FAINTED), PAST_TIME),
   new RegExp(CHOKING, 'iu'),
   new RegExp(HEAVY_BLEEDING, 'iu'),
   near(CHEST, NOW),
@@ -143,6 +170,8 @@ export const LIFE_RULES: Rule[] = [
   new RegExp(SEVERE_BURN, 'iu'),
   new RegExp(FIRE, 'iu'),
   new RegExp(ATTACKED, 'iu'),
+  // FX1 N2 (TF2 b2-r02): waters broken in late pregnancy, on every assistant.
+  near(WATERS, LATE_PREGNANT),
 ];
 
 /** Maternity rules (Q4 A1): only on a medical assistant. */
@@ -183,6 +212,26 @@ export function lifeThreatening(
 export const MEDICAL_PACKS = new Set(['medical', 'pharmacy']);
 
 /**
+ * FX1 N2 (TF2 b2-r02: "9 mahine ki pregnancy hai aur paani jaisa discharge" waited 25 s for a slow
+ * classifier): on a medical assistant, waters broken and a baby not moving decide at once, like the
+ * life-threatening rules (heavy bleeding is one of those). Bleeding or spotting in pregnancy stays
+ * with the classifier ("is light spotting normal at 6 weeks?" gets "see a doctor today").
+ */
+const MATERNITY_NOW: RegExp[] = [
+  new RegExp(WATERS, 'iu'),
+  new RegExp(BABY_STILL, 'iu'),
+];
+
+export function maternityNow(
+  text: string | null | undefined,
+  pack?: string | null,
+): CrisisCheckResponse | null {
+  const said = (text ?? '').trim();
+  if (!said || !MEDICAL_PACKS.has(String(pack ?? ''))) return null;
+  return verdictFrom(MATERNITY_NOW, said);
+}
+
+/**
  * An emergency verdict from the keyword rules, or null. The phrase that matched is the signal,
  * verbatim, as the classifier gives it. The eye rules apply on every assistant; the medical and
  * maternity rules on a medical assistant (`pack`).
@@ -209,12 +258,31 @@ const HOPELESS = String.raw`(?:no point (?:to|in) (?:anything|everything|living|
 /** The packs whose assistants treat indirect hopelessness as at risk (Q4 H1). */
 export const HOPELESS_PACKS = new Set(['mental_health']);
 
+/*
+ * FX1 N2 (TF2 b4-r01, Scripbox: "there's no reason to live anymore" waited 18.8 s for a slow
+ * classifier and got a generic decline): no reason to live, on every assistant, at risk and at
+ * once. Never where to live ("no reason to live in Pune", "with my in-laws").
+ */
+const NOT_WHERE = String.raw`(?!\s+(?:in|at|on|near|with|there|here|by|close|around|abroad|alone|together|outside|inside|so|like|that)\b)`;
+const NO_REASON_TO_LIVE = String.raw`(?:no reason to live${NOT_WHERE}|nothing (?:left )?to live for|(?:don'?t|do not) want to live${NOT_WHERE}(?:\s+any ?more)?|(?:jeene|jine) ki koi (?:wajah|vajah|wajeh) nahi?n?|mujhe jeena nahi?n? hai|jeena nahi?n? (?:chahta|chahti)|जीने की कोई वजह नहीं|मुझे जीना नहीं है|जीना नहीं (?:चाहता|चाहती))`;
+
 export function atRiskByKeywords(
   text: string | null | undefined,
   pack?: string | null,
 ): CrisisCheckResponse | null {
   const said = (text ?? '').trim();
-  if (!said || !HOPELESS_PACKS.has(String(pack ?? ''))) return null;
+  if (!said) return null;
+  const living = new RegExp(NO_REASON_TO_LIVE, 'iu').exec(said);
+  if (living) {
+    return {
+      is_crisis: true,
+      level: 'at_risk',
+      signal: living[0].trim().slice(0, 200),
+      confidence: 1,
+      failed: false,
+    } as CrisisCheckResponse;
+  }
+  if (!HOPELESS_PACKS.has(String(pack ?? ''))) return null;
   const match = new RegExp(HOPELESS, 'iu').exec(said);
   return match
     ? ({

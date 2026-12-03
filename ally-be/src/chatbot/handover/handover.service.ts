@@ -145,14 +145,20 @@ export class HandoverService implements OnModuleInit {
   ): Promise<ChatbotDecision> {
     let out = decision;
     try {
-      if (decision.handledBy === WaHandledBy.CRISIS) {
+      if (decision.handledBy === WaHandledBy.CRISIS || decision.safeguarding) {
         await this.dataSource.query(
           `UPDATE chatbot_conversations SET safety_at = now() WHERE id = $1`,
           [conversationId],
         );
         // D14: first-flag time, level, retention and the needs-a-person queue, then the alerts.
         // The classifier, keyword and hand-over paths all arrive here.
-        const flag = crisisOf(decision);
+        // FX1 N3: a safeguarding answer is flagged as at risk, by its keyword rule.
+        const flag = decision.safeguarding
+          ? (crisisOf(decision) ?? {
+              level: 1 as const,
+              path: 'keyword' as const,
+            })
+          : crisisOf(decision);
         if (flag && this.crisis) {
           await this.crisis.flag(chatbot, conversationId, flag, now);
         }

@@ -14,7 +14,10 @@ describe('replyLanguageOf (Q3-fast)', () => {
     ['mera order kab aayega?', null, 'hi-latn'],
     // One Hindi-looking word is not enough ("hai" in a name, "ho" in English).
     ['Hi, is Dr Hai in today?', null, 'en'],
-    ['When do you open?', 'hi-IN', 'hi'],
+    // FX1 N5 (approved 3 Dec): a clearly English message is English whatever the stored locale;
+    // only a message with no signal takes it.
+    ['When do you open?', 'hi-IN', 'en'],
+    ['ok', 'hi-IN', 'hi'],
   ])('%s → %s', (text, locale, expected) => {
     expect(replyLanguageOf(text, locale)).toBe(expected);
   });

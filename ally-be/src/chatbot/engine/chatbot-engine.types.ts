@@ -226,6 +226,11 @@ export interface ChatbotDecision {
    */
   crisis?: { level: 1 | 2; path: 'keyword' | 'classifier' | 'handover' };
   /**
+   * FX1 N3: a child-safeguarding message answered from the organisation's own procedure. Not a
+   * crisis reply, but the chat is flagged and the team alerted as for one at risk.
+   */
+  safeguarding?: boolean;
+  /**
    * TF1 round 2 (Sahyog N-6): the person was upset (the crisis check's "upset"). The reply
    * carries the crisis numbers; channels add no memory or name notice to it.
    */
