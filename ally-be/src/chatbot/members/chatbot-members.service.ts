@@ -49,6 +49,8 @@ export const MEMBER_ERROR = {
   NOT_A_MEMBER: 'not_a_member',
   INVALID_ROLES: 'invalid_roles',
   NOT_A_USER: 'not_a_user',
+  /** FX2 M1: an id-based add refused (unknown, staff or another organisation): one answer. */
+  CANNOT_ADD: 'cannot_add',
 } as const;
 
 interface LockedBot {
@@ -108,18 +110,6 @@ export class ChatbotMembersService {
       }
       wanted.set(Number(member.userId), roles);
     }
-    const userIds = [...wanted.keys()];
-    if (userIds.length) {
-      const found = await (manager ?? this.dataSource.manager).query<
-        { id: number }[]
-      >(`SELECT id FROM users WHERE id = ANY($1::int[])`, [userIds]);
-      if (found.length !== userIds.length) {
-        throw new BadRequestException({
-          errorCode: MEMBER_ERROR.NOT_A_USER,
-          message: 'Some of those people are not Ally users.',
-        });
-      }
-    }
     if (
       ![...wanted.values()].some((r) => r.includes(ChatbotMemberRole.OWNER))
     ) {
@@ -132,6 +122,13 @@ export class ChatbotMembersService {
     const removed = await this.inTransaction(manager, async (m) => {
       const bot = await this.lock(m, chatbotId);
       const before = await this.rows(m, chatbotId);
+      await this.assertMayAdd(
+        m,
+        bot,
+        [...wanted.keys()].filter(
+          (id) => !before.some((r) => r.user_id === id),
+        ),
+      );
       const creator = bot.created_by;
       if (
         creator &&
@@ -153,6 +150,48 @@ export class ChatbotMembersService {
     });
     await this.afterRemoved(chatbotId, removed);
     return this.read(manager ?? this.dataSource.manager, chatbotId);
+  }
+
+  /**
+   * FX2 M1: who an id-based team change may ADD. People already on the team keep their place;
+   * a new person must have a login, must not be Ally staff, and must be in the assistant's
+   * organisation (its creator's). Anyone else is invited by email, which proves the inviter
+   * already knows them; a user id proves nothing, and the team list shows names and emails.
+   * Unknown, staff and other-organisation ids get one answer, so ids can't be walked.
+   */
+  private async assertMayAdd(
+    m: EntityManager,
+    bot: LockedBot,
+    newIds: number[],
+  ): Promise<void> {
+    if (!newIds.length) return;
+    const refuse = () =>
+      new BadRequestException({
+        errorCode: MEMBER_ERROR.CANNOT_ADD,
+        message: MEMBER_COPY.cannotAdd,
+      });
+    if (newIds.some((id) => !Number.isInteger(id) || id <= 0)) throw refuse();
+    const rows = await m.query<{ id: number; tenant_id: string | null }[]>(
+      `SELECT u.id, u.tenant_id FROM users u WHERE u.id = ANY($1::int[])`,
+      [newIds],
+    );
+    if (rows.length !== newIds.length) throw refuse();
+    // The assistant's organisation (its creator's) and the caller's own: the home's add-by-email
+    // has always found people in the caller's organisation.
+    const orgs = new Set(
+      (
+        await m.query<{ tenant_id: string | null }[]>(
+          `SELECT tenant_id FROM users WHERE id = ANY($1::int[])`,
+          [[bot.created_by ?? 0, currentUserId()]],
+        )
+      )
+        .map((r) => r.tenant_id)
+        .filter((t): t is string => Boolean(t)),
+    );
+    for (const row of rows) {
+      if (!row.tenant_id || !orgs.has(row.tenant_id)) throw refuse();
+      if (await this.access.isPlatformAdmin(Number(row.id))) throw refuse();
+    }
   }
 
   /** An owner takes one person off the team. Never the last owner, never the creator. */
