@@ -51,5 +51,3 @@ export const ReportBugButton: React.FC = () => {
     </>
   );
 };
-
-export default ReportBugButton;

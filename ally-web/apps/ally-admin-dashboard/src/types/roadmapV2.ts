@@ -458,7 +458,6 @@ export interface RoadmapSearchResponse {
 
 /** An idea's rough size, as the Owner sets it. */
 export type RoadmapItemSize = "s" | "m" | "l" | "xl" | "xxl";
-export const ROADMAP_ITEM_SIZES: RoadmapItemSize[] = ["s", "m", "l", "xl", "xxl"];
 
 export interface RoadmapItemPatch {
   title?: string;
