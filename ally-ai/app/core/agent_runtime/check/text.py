@@ -319,6 +319,13 @@ _EARLY = [
         + r"\s*\.?\s*\)",
         re.IGNORECASE,
     ),
+    # FX1 re-check (WhatsApp, Shiksha Setu): a one-word source label at a step's end,
+    # "…secret. (policy)", "…2211. (contact)".
+    re.compile(
+        r"\s*\((?:policy|policies|contact|handbook|guide|guides|faq|faqs)\)"
+        r"(?=[ \t]*(?:\n|$))",
+        re.IGNORECASE,
+    ),
     # "(source cited)", "(product eligibility cited)", "(citations below)".
     re.compile(r"\s*\([^()\n]{0,40}\bcited\s*\)", re.IGNORECASE),
     re.compile(

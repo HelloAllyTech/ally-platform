@@ -96,3 +96,19 @@ def test_a_hindi_aside_with_two_marker_words_goes():
     text = "हम दिल्ली में काम करते हैं। (संदर्भ: पासेज 10, 13, 15)"
     assert without_citation_marks(text) == "हम दिल्ली में काम करते हैं।"
     assert marker_numbers(text) == [10, 13, 15]
+
+
+def test_a_one_word_source_label_at_a_line_end_goes():
+    """FX1 re-check (WhatsApp, Shiksha Setu): "…secret. (policy)"."""
+    from app.core.agent_runtime.check.text import without_citation_marks
+
+    text = (
+        "1) Listen calmly and do not promise to keep it secret. (policy)\n"
+        "2) Call Ms. Rina Dutta at +91 33 4000 2211. (contact)\n"
+        "Read the leave policy (policy) section."
+    )
+    assert without_citation_marks(text) == (
+        "1) Listen calmly and do not promise to keep it secret.\n"
+        "2) Call Ms. Rina Dutta at +91 33 4000 2211.\n"
+        "Read the leave policy (policy) section."
+    )
