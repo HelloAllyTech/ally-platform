@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoadmapRankWeights } from "@types";
 
@@ -13,14 +13,16 @@ const weights: RoadmapRankWeights = {
   effortWeight: 1,
   goalImpactWeight: 3,
   starWeight: 3,
+  preferenceWeight: 3,
 };
+let currentWeights: RoadmapRankWeights = weights;
 
 vi.mock("@api", () => ({
   useGetRoadmapStrategyGoalsQuery: () => ({
     data: { goals: [], needingAssessment: 0 },
     isLoading: false,
   }),
-  useGetRoadmapRankWeightsQuery: () => ({ data: weights, isLoading: false }),
+  useGetRoadmapRankWeightsQuery: () => ({ data: currentWeights, isLoading: false }),
   useCreateRoadmapStrategyGoalMutation: () => [vi.fn(), { isLoading: false }],
   useRenameRoadmapStrategyGoalMutation: () => [vi.fn()],
   useDeleteRoadmapStrategyGoalMutation: () => [vi.fn()],
@@ -47,6 +49,34 @@ vi.mock("@components/types", () => ({
 }));
 
 describe("StrategyRankingManager", () => {
+  beforeEach(() => {
+    currentWeights = weights;
+    mockUpdateWeights.mockReset();
+    mockUpdateWeights.mockReturnValue({ unwrap: () => Promise.resolve(weights) });
+  });
+
+  it("weights the daily email's picks like any other factor, and counts them in each share", () => {
+    render(<StrategyRankingManager />);
+
+    const picks = screen.getByLabelText("Picks") as HTMLInputElement;
+    expect(picks).toHaveValue(3);
+    // 3 of 3+3+1+3+3+3 = 16.
+    expect(screen.getAllByText("19%")).toHaveLength(5);
+
+    fireEvent.change(picks, { target: { value: "6" } });
+    fireEvent.blur(picks);
+    expect(mockUpdateWeights).toHaveBeenCalledWith({ preferenceWeight: 6 });
+  });
+
+  it("leaves the Picks row out when the API sends no picks weight", () => {
+    const { preferenceWeight: _omitted, ...withoutPicks } = weights;
+    currentWeights = withoutPicks;
+    render(<StrategyRankingManager />);
+
+    expect(screen.queryByLabelText("Picks")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Vote count")).toBeInTheDocument();
+  });
+
   /**
    * The bug: commitWeight silently returned on an out-of-range value with no toast, no
    * `invalid` prop, and no reset of the displayed value — an admin typing 15 into a 0-10 box

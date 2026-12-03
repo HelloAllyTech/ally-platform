@@ -432,7 +432,7 @@ export interface RoadmapStrategyGoalsResponse {
   needingAssessment: number;
 }
 
-/** The five composite-rank factor weights. Normalised to sum 1 server-side. */
+/** The composite-rank factor weights. Normalised to sum 1 server-side. */
 export interface RoadmapRankWeights {
   votesWeight: number;
   votersWeight: number;
@@ -440,6 +440,12 @@ export interface RoadmapRankWeights {
   goalImpactWeight: number;
   /** The Prod Director's star as a factor: starred scores 100, unstarred 0. */
   starWeight: number;
+  /**
+   * Picks from the daily email's pairs: how often people chose this idea over the others it was
+   * paired with, 0-100 (50 until it has picks). Absent from an API that predates the pairs, and
+   * the editor then leaves its row out.
+   */
+  preferenceWeight?: number;
   /** The platform admin acting as Prod Director, or null. */
   prodDirectorUserId?: number | null;
 }
@@ -449,7 +455,8 @@ export type RoadmapRankFactorKey =
   | "votersWeight"
   | "effortWeight"
   | "goalImpactWeight"
-  | "starWeight";
+  | "starWeight"
+  | "preferenceWeight";
 
 export interface RoadmapProdDirector {
   userId: number | null;

@@ -101,6 +101,7 @@ vi.mock("@pages", () => ({
   RoadmapIdeaPage: () => <div>RoadmapIdeaPage</div>,
   RoadmapDraftsPage: () => <div>RoadmapDraftsPage</div>,
   RoadmapNewIdeaPage: () => <div>RoadmapNewIdeaPage</div>,
+  RoadmapPickPage: () => <div>RoadmapPickPage</div>,
   RoadmapFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   // Pass-through: the redirect's own mapping is covered in pages/Roadmap/__tests__.
   RoadmapLegacyRedirect: ({ children }: { children: React.ReactNode }) => {
@@ -550,6 +551,16 @@ describe("RouteLayout", () => {
     window.history.pushState({}, "", path);
     render(<RouteLayout />);
     expect(screen.getByText("LiveSimulationPreviewPage")).toBeInTheDocument();
+  });
+
+  it("opens a card from the daily email's pairs full screen, gated on the vote permission alone", () => {
+    privateLayoutCalls.props.length = 0;
+    window.history.pushState({}, "", ROUTES.ROADMAP_PICK("pick-1", "opp-2"));
+    render(<RouteLayout />);
+    expect(screen.getByText("RoadmapPickPage")).toBeInTheDocument();
+    const gate = privateLayoutCalls.props.at(-1);
+    expect(gate?.requiredPermissions).toEqual([Permissions.VOTE_PRODUCT_ROADMAP]);
+    expect(gate?.requiredFeature).toBeUndefined();
   });
 
   it("renders Edit Simulation route with id", () => {

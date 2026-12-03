@@ -60,6 +60,8 @@ export const silentForbiddenReads = (): string[] => [
   // UX2 (§9): the sign-in screen says why in its own words; two toasts for one error otherwise.
   ApiEndpoints.AUTH.GENERATE_OTP,
   ApiEndpoints.AUTH.VERIFY_OTP,
+  // The daily email's pick page: a pair sent to someone else is a 403 the page explains.
+  ApiEndpoints.ROADMAP_PAIRS.PICK_SUFFIX,
 ];
 
 /**

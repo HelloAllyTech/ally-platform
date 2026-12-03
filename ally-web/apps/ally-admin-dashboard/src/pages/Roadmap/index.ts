@@ -11,3 +11,4 @@ export { RoadmapSettingsPage } from "./RoadmapSettingsPage";
 export { RoadmapMeasuresPage } from "./RoadmapMeasuresPage";
 export { RoadmapBugsPage, UserInterviewsPage } from "./RoadmapAreaPages";
 export { RoadmapLegacyRedirect } from "./RoadmapLegacyRedirect";
+export { RoadmapPickPage } from "./RoadmapPickPage";

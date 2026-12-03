@@ -7,6 +7,10 @@ import dayjs, {
   toBusinessDateString,
 } from 'src/common/util/date.util';
 import { RoadmapVotingAnalyticsService } from 'src/analytics/service/roadmap-voting-analytics.service';
+import {
+  DailyPair,
+  RoadmapPairService,
+} from 'src/product-roadmap/service/roadmap-pair.service';
 import { AppConfigService } from 'src/config/config.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
@@ -25,6 +29,15 @@ import { ProductUpdateRecipientsService } from './product-update-recipients.serv
 
 /** Only updates this recent are reported; anything older (a backfill) is marked announced silently. */
 const REPORT_WINDOW_MS = 36 * 60 * 60 * 1000;
+/** The email skips Saturday and Sunday, so Monday's reaches back over the weekend. */
+const WEEKEND_MS = 48 * 60 * 60 * 1000;
+
+/** How far back a send reports: 36 hours, plus the weekend on a Monday (IST). */
+export function reportWindowMs(now: Date): number {
+  return dayjs(now).tz(BUSINESS_TIMEZONE).isoWeekday() === 1
+    ? REPORT_WINDOW_MS + WEEKEND_MS
+    : REPORT_WINDOW_MS;
+}
 const LAST_SENT_KEY = 'product-updates:digest:last-sent';
 
 /** Email-safe design tokens: inline styles only, serif throughout. */
@@ -55,6 +68,7 @@ const SURFACE_LABELS: Record<string, string> = {
 export type DigestOutcome =
   | 'disabled'
   | 'not-due'
+  | 'weekend'
   | 'already-sent'
   | 'not-production'
   | 'nothing-to-report'
@@ -80,12 +94,33 @@ const STAGE_WORDS: Record<WeeklyIdeaNews['stage'], string> = {
   closed: 'Closed',
 };
 
+/** One person the daily email goes to. Staff carry a userId and get their own pairs. */
+export interface DigestRecipient {
+  email: string;
+  userId: number | null;
+  name: string;
+}
+
+/** The part of the daily email that is the same for everyone. */
 export interface DigestContent {
+  /** "Ally product updates · Thu 3 Dec — 2 live, 1 waiting", before any picks. */
   subject: string;
-  html: string;
+  /** "Thu 3 Dec". */
+  date: string;
   live: ProductUpdate[];
   waiting: ProductUpdate[];
+  /** The update sections, in order. */
+  sectionsHtml: string;
+  footerHtml: string;
 }
+
+const SIZE_WORDS: Record<string, string> = {
+  s: 'Small',
+  m: 'Medium',
+  l: 'Large',
+  xl: 'Extra large',
+  xxl: 'Huge',
+};
 
 /**
  * The team's daily email: what reached users today, what merged but is still
@@ -112,6 +147,7 @@ export class ProductUpdateDigestService {
     private readonly roadmapVoting: RoadmapVotingAnalyticsService,
     private readonly roadmapFeed: RoadmapDigestFeedService,
     private readonly recipients: ProductUpdateRecipientsService,
+    private readonly pairs: RoadmapPairService,
   ) {}
 
   // ── Your ideas this week (Roadmap v2, §4.14, §5.7b) ────────────────────────
@@ -225,13 +261,18 @@ ${body}
     return { subject, html };
   }
 
-  /** The hourly tick: sends once, in the configured business hour, if there is anything to report. */
+  /**
+   * The hourly tick: sends once, in the configured business hour, Monday to Friday (IST), if
+   * there is anything to report or anyone has pairs to answer.
+   */
   async sendIfDue(now: Date = new Date()): Promise<DigestOutcome> {
     const { digestHour, digestAllowed } = this.configService.productUpdates;
-    const digestTo = await this.recipients.effective();
-    if (digestTo.length === 0) return 'disabled';
-    if (dayjs(now).tz(BUSINESS_TIMEZONE).hour() !== digestHour)
-      return 'not-due';
+    const local = dayjs(now).tz(BUSINESS_TIMEZONE);
+    if (local.hour() !== digestHour) return 'not-due';
+    // Weekdays only, by the business calendar. Monday's email covers the weekend (reportWindowMs).
+    if (local.isoWeekday() >= 6) return 'weekend';
+    const recipients = await this.digestRecipients();
+    if (recipients.length === 0) return 'disabled';
     if (!digestAllowed) {
       // After the hour check, so this is one line a day, not one an hour.
       this.logger.warn(
@@ -246,7 +287,7 @@ ${body}
     }
 
     try {
-      const outcome = await this.send(now, digestTo);
+      const outcome = await this.send(now, recipients);
       if (outcome === 'failed') await this.redisService.releaseLock(lockKey);
       return outcome;
     } catch (error) {
@@ -255,29 +296,108 @@ ${body}
     }
   }
 
-  /** Builds and sends a digest now, regardless of the hour. Used by the hourly tick and by tests. */
-  async send(now: Date, to: string[]): Promise<DigestOutcome> {
-    await this.silenceStale(now);
-    const content = await this.build(now);
-    if (!content) return 'nothing-to-report';
-
+  /**
+   * Who gets the email: everyone on the hand-kept list (Roadmap → Updates) and every staff
+   * member who can vote on the roadmap, once each. Staff get their own pairs; a listed address
+   * with no staff account gets the email without them.
+   */
+  async digestRecipients(): Promise<DigestRecipient[]> {
+    const listed = await this.recipients.effective();
+    let staff: Awaited<ReturnType<RoadmapPairService['eligibleStaff']>> = [];
     try {
-      await this.sesService.sendEmail({
-        from: this.configService.email.sourceEmail,
-        to,
-        subject: content.subject,
-        body: content.html,
-        isHtml: true,
-        purpose: 'product updates digest',
-      });
+      staff = await this.pairs.eligibleStaff();
     } catch (error) {
       this.logger.error(
-        `[PRODUCT-UPDATES] Digest failed to send: ${
+        `[PRODUCT-UPDATES] Staff for the daily pairs could not be read; sending to the list only: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
-      return 'failed';
     }
+    const staffByEmail = new Map(staff.map((person) => [person.email, person]));
+    const byEmail = new Map<string, DigestRecipient>();
+    for (const raw of listed) {
+      const email = raw.trim().toLowerCase();
+      const person = staffByEmail.get(email);
+      byEmail.set(email, {
+        email,
+        userId: person?.userId ?? null,
+        name: person?.name ?? '',
+      });
+    }
+    for (const person of staff) {
+      if (!byEmail.has(person.email)) {
+        byEmail.set(person.email, {
+          email: person.email,
+          userId: person.userId,
+          name: person.name,
+        });
+      }
+    }
+    return [...byEmail.values()];
+  }
+
+  /**
+   * Builds and sends the day's email now, regardless of the hour: one message per person, the
+   * same updates for everyone and each staff member's own pairs. Used by the hourly tick and by
+   * tests.
+   */
+  async send(now: Date, to: DigestRecipient[]): Promise<DigestOutcome> {
+    await this.silenceStale(now);
+    const content = await this.build(now);
+
+    // Pairs first, because on a day with no updates they are reason enough to send.
+    const pairsByEmail = new Map<string, DailyPair[]>();
+    for (const person of to) {
+      if (person.userId === null) continue;
+      try {
+        const pairs = await this.pairs.pairsFor(person.userId, now);
+        if (pairs.length) pairsByEmail.set(person.email, pairs);
+      } catch (error) {
+        this.logger.error(
+          `[PRODUCT-UPDATES] Pairs skipped for user ${person.userId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+    const hasUpdates = content.live.length + content.waiting.length > 0;
+    if (!hasUpdates && pairsByEmail.size === 0) return 'nothing-to-report';
+
+    const names = new Map(
+      to
+        .filter((person) => person.userId !== null && person.name)
+        .map((person) => [person.userId as number, person.name]),
+    );
+    const stats = await this.roadmapVotesSection(now, names);
+
+    let sent = 0;
+    for (const person of to) {
+      const email = this.render(
+        content,
+        stats,
+        pairsByEmail.get(person.email) ?? [],
+      );
+      try {
+        await this.sesService.sendEmail({
+          from: this.configService.email.sourceEmail,
+          to: [person.email],
+          subject: email.subject,
+          body: email.html,
+          isHtml: true,
+          purpose: 'product updates digest',
+        });
+        sent += 1;
+      } catch (error) {
+        this.logger.error(
+          `[PRODUCT-UPDATES] Digest failed to send${
+            person.userId !== null
+              ? ` to user ${person.userId}`
+              : ' to a listed address'
+          }: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    if (sent === 0) return 'failed';
 
     for (const update of content.live) {
       update.announcedAt = now;
@@ -289,12 +409,43 @@ ${body}
     return 'sent';
   }
 
+  /** One person's email: the stats, their pairs, then the updates everyone gets. */
+  render(
+    content: DigestContent,
+    stats: string,
+    pairs: DailyPair[],
+  ): { subject: string; html: string } {
+    const adminBase = this.configService.adminBaseUrl.replace(/\/$/, '');
+    const picks = pairs.length
+      ? ` · ${pairs.length} pick${pairs.length === 1 ? '' : 's'} for you`
+      : '';
+    const sections = [
+      stats,
+      pairs.length ? pairsSection(pairs, adminBase) : '',
+      content.sectionsHtml,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const html = `<div style="background:#FAF7F1;padding:24px 12px;font-family:${FONT}">
+<div style="font-family:${FONT};color:${INK};max-width:640px;margin:0 auto;background:#FFFFFF;border:1px solid ${RULE};border-radius:6px;padding:32px 36px;line-height:1.6">
+<p style="margin:0 0 6px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:${ACCENT}">Ally · Product updates</p>
+<h1 style="font-family:${FONT};font-size:26px;line-height:1.25;font-weight:normal;margin:0 0 6px">${escapeHtml(content.date)}</h1>
+<p style="margin:0;color:${MUTED};font-size:15px">${content.live.length} live · ${content.waiting.length} waiting on a release${picks}</p>
+<hr style="border:none;border-top:2px solid ${INK};margin:20px 0 0">
+${sections}
+<hr style="border:none;border-top:1px solid ${RULE};margin:32px 0 16px">
+${content.footerHtml}
+</div>
+</div>`;
+    return { subject: `${content.subject}${picks}`, html };
+  }
+
   /**
    * Marks as announced everything too old to report. Without this the first
    * digest after a backfill would list seven weeks of updates as "live today".
    */
   private async silenceStale(now: Date): Promise<void> {
-    const cutoff = new Date(now.getTime() - REPORT_WINDOW_MS);
+    const cutoff = new Date(now.getTime() - reportWindowMs(now));
     await this.updateRepository.update(
       { announcedLive: false, liveAt: And(Not(IsNull()), LessThan(cutoff)) },
       { announcedLive: true, announcedAt: now },
@@ -309,8 +460,9 @@ ${body}
     );
   }
 
-  async build(now: Date): Promise<DigestContent | null> {
-    const cutoff = new Date(now.getTime() - REPORT_WINDOW_MS);
+  /** The updates half of the email, the same for everyone. Empty sections say so. */
+  async build(now: Date): Promise<DigestContent> {
+    const cutoff = new Date(now.getTime() - reportWindowMs(now));
     const live = await this.updateRepository.find({
       where: { announcedLive: false, liveAt: MoreThanOrEqual(cutoff) },
       relations: { sources: true },
@@ -325,7 +477,6 @@ ${body}
       relations: { sources: true },
       order: { lastMergedAt: 'ASC' },
     });
-    if (live.length === 0 && waiting.length === 0) return null;
 
     const lastSent = await this.redisService.get(LAST_SENT_KEY);
     const since = lastSent
@@ -336,9 +487,11 @@ ${body}
     const backlog =
       counts[ProductUpdateSourceStatus.PENDING] +
       counts[ProductUpdateSourceStatus.ENRICHED];
-    const pending = await this.liveness.pendingDeployablesFor(
-      waiting.map((update) => update.id),
-    );
+    const pending = waiting.length
+      ? await this.liveness.pendingDeployablesFor(
+          waiting.map((update) => update.id),
+        )
+      : new Map<string, string[]>();
 
     const livePublic = live.filter(
       (update) => update.audience === 'public' && !update.hidden,
@@ -354,12 +507,7 @@ ${body}
     const editLink = (update: ProductUpdate) =>
       `${adminBase}/product-updates?update=${encodeURIComponent(update.id)}`;
 
-    // Votes lead the email: getting more of the team voting is the point of
-    // putting them here at all, and a section below the release cards is one
-    // most readers never scroll to.
     const sections: string[] = [];
-    const votes = await this.roadmapVotesSection(now);
-    if (votes) sections.push(votes);
     sections.push(
       section(
         'Live for customers',
@@ -403,7 +551,7 @@ ${body}
       ),
     );
 
-    const footer = [
+    const footerHtml = [
       noise
         ? `${noise} change(s) since the last digest were tests, docs, lint or version bumps.`
         : null,
@@ -411,6 +559,7 @@ ${body}
         ? `${backlog} merge(s) are still being read and grouped; they will appear in a later digest.`
         : null,
       `Public updates appear on the changelog as soon as they are live. Edit or hide any of them in <a href="${adminBase}/product-updates" style="${linkStyle}">Admin → Product updates</a>.`,
+      `This email goes out at ${hourWords(this.configService.productUpdates.digestHour)} IST, Monday to Friday.`,
     ]
       .filter(Boolean)
       .map(
@@ -419,71 +568,95 @@ ${body}
       )
       .join('');
 
-    const html = `<div style="background:#FAF7F1;padding:24px 12px;font-family:${FONT}">
-<div style="font-family:${FONT};color:${INK};max-width:640px;margin:0 auto;background:#FFFFFF;border:1px solid ${RULE};border-radius:6px;padding:32px 36px;line-height:1.6">
-<p style="margin:0 0 6px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:${ACCENT}">Ally · Product updates</p>
-<h1 style="font-family:${FONT};font-size:26px;line-height:1.25;font-weight:normal;margin:0 0 6px">${escapeHtml(date)}</h1>
-<p style="margin:0;color:${MUTED};font-size:15px">${live.length} live · ${waiting.length} waiting on a release</p>
-<hr style="border:none;border-top:2px solid ${INK};margin:20px 0 0">
-${sections.join('\n')}
-<hr style="border:none;border-top:1px solid ${RULE};margin:32px 0 16px">
-${footer}
-</div>
-</div>`;
-
-    return { subject, html, live, waiting };
+    return {
+      subject,
+      date,
+      live,
+      waiting,
+      sectionsHtml: sections.join('\n'),
+      footerHtml,
+    };
   }
 
   /**
    * "Roadmap votes this month", by name — so the team sees who is shaping the
-   * roadmap, the same figures as Analytics → Highlights → Priority (AAQ-254),
-   * which reads the same service.
+   * roadmap: each person's picks from the daily pairs ("12 of 15" answered) and
+   * the votes they cast, the same vote figures as Analytics → Highlights →
+   * Priority (AAQ-254), which reads the same service.
    *
-   * Voters lead, highest first, as recognition (*Social Presence and
-   * Recognition in Crowdsourced Work*). Admins who have not voted are left off,
-   * so nobody is ranked at the bottom of a table.
+   * People lead by picks, then votes, highest first, as recognition (*Social
+   * Presence and Recognition in Crowdsourced Work*). Anyone who has neither
+   * picked nor voted is left off, so nobody is ranked at the bottom of a table.
    *
-   * First section of the email, but a rider on one that is going out anyway: it never makes a digest send
-   * on its own, and a failure here drops the section rather than the email.
+   * First section of the email, but a rider on one that is going out anyway: it
+   * never makes a digest send on its own, and a failure here drops the section
+   * rather than the email.
    */
-  private async roadmapVotesSection(now: Date): Promise<string> {
+  private async roadmapVotesSection(
+    now: Date,
+    fallbackNames: Map<number, string> = new Map(),
+  ): Promise<string> {
     try {
       const data = await this.roadmapVoting.getRoadmapVoting(now);
+      let picks = new Map<number, { sent: number; picked: number }>();
+      try {
+        picks = await this.pairs.picksThisMonth(now);
+      } catch (error) {
+        this.logger.error(
+          `[PRODUCT-UPDATES] Picks left out of the votes section: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
       const month = data.months.find((m) => m.partial);
-      if (!month || month.users.length === 0) return '';
+      const anyPicks = [...picks.values()].some((p) => p.picked > 0);
+      if ((!month || month.users.length === 0) && !anyPicks) return '';
 
       const nameOf = new Map(data.users.map((u) => [u.userId, u.name]));
-      const name = (userId: number) => nameOf.get(userId) ?? `Admin #${userId}`;
-      const voters = month.users
-        .filter((u) => u.votes > 0)
-        .sort(
-          (a, b) =>
-            b.votes - a.votes || name(a.userId).localeCompare(name(b.userId)),
-        );
+      const name = (userId: number) =>
+        nameOf.get(userId) || fallbackNames.get(userId) || `Admin #${userId}`;
+      const votesOf = new Map((month?.users ?? []).map((u) => [u.userId, u]));
+      const people = new Set<number>();
+      for (const u of month?.users ?? []) if (u.votes > 0) people.add(u.userId);
+      for (const [userId, p] of picks) if (p.picked > 0) people.add(userId);
+      const picked = (userId: number) => picks.get(userId)?.picked ?? 0;
+      const votes = (userId: number) => votesOf.get(userId)?.votes ?? 0;
+      const ordered = [...people].sort(
+        (a, b) =>
+          picked(b) - picked(a) ||
+          votes(b) - votes(a) ||
+          name(a).localeCompare(name(b)),
+      );
 
       const monthName = dayjs(now).tz(BUSINESS_TIMEZONE).format('MMMM');
       const th = (label: string, align: 'left' | 'right') =>
         `<th style="padding:0 ${align === 'left' ? '16px' : '0'} 6px ${align === 'left' ? '0' : '16px'};border-bottom:1px solid ${RULE};text-align:${align};font-size:12px;font-weight:normal;color:${MUTED}">${label}</th>`;
       const cell = (content: string, last = false) =>
         `<td style="padding:7px ${last ? '0' : '16px'} 7px 0;border-bottom:1px solid ${RULE};text-align:right;font-size:15px;font-variant-numeric:tabular-nums">${content}</td>`;
-      const rows = voters
-        .map((u) => {
+      const rows = ordered
+        .map((userId) => {
+          const p = picks.get(userId);
+          const pickCell = p && p.sent > 0 ? `${p.picked} of ${p.sent}` : '—';
+          const v = votesOf.get(userId);
           // Where this person's votes went, as a label rather than a number:
           // under a third on colleagues' ideas = mostly their own, over two
           // thirds = mostly colleagues'.
-          const othersShare = (u.votesOnOthers ?? u.votes) / u.votes;
-          const balance =
-            othersShare < 1 / 3
-              ? 'Most votes to own ideas'
-              : othersShare > 2 / 3
-                ? "Most votes to other people's ideas"
-                : 'Balanced';
-          return `<tr><td style="padding:7px 16px 7px 0;border-bottom:1px solid ${RULE};font-size:15px">${escapeHtml(name(u.userId))}</td>${cell(u.votes.toLocaleString('en-IN'))}${cell(escapeHtml(balance), true)}</tr>`;
+          let balance = '—';
+          if (v && v.votes > 0) {
+            const othersShare = (v.votesOnOthers ?? v.votes) / v.votes;
+            balance =
+              othersShare < 1 / 3
+                ? 'Most votes to own ideas'
+                : othersShare > 2 / 3
+                  ? "Most votes to other people's ideas"
+                  : 'Balanced';
+          }
+          return `<tr><td style="padding:7px 16px 7px 0;border-bottom:1px solid ${RULE};font-size:15px">${escapeHtml(name(userId))}</td>${cell(escapeHtml(pickCell))}${cell(votes(userId).toLocaleString('en-IN'))}${cell(escapeHtml(balance), true)}</tr>`;
         })
         .join('');
       const table = rows
-        ? `<table style="border-collapse:collapse;width:100%;font-family:${FONT}"><tr>${th('Name', 'left')}${th('Votes cast', 'right')}${th('Balance', 'right')}</tr>${rows}</table>`
-        : `<p style="margin:0;color:${MUTED}">No votes cast yet this month.</p>`;
+        ? `<table style="border-collapse:collapse;width:100%;font-family:${FONT}"><tr>${th('Name', 'left')}${th('Pairs picked', 'right')}${th('Votes cast', 'right')}${th('Balance', 'right')}</tr>${rows}</table>`
+        : `<p style="margin:0;color:${MUTED}">No picks or votes yet this month.</p>`;
 
       return `${heading(`Roadmap votes in ${monthName} so far:`)}
 ${table}`;
@@ -496,6 +669,69 @@ ${table}`;
       return '';
     }
   }
+}
+
+/** 18 → "6pm", 9 → "9am", 0 → "12am". */
+function hourWords(hour: number): string {
+  if (hour === 0) return '12am';
+  if (hour < 12) return `${hour}am`;
+  if (hour === 12) return '12pm';
+  return `${hour - 12}pm`;
+}
+
+/**
+ * The daily pairs: "Which should we build first?", one row per pair, two idea cards each.
+ *
+ * Each whole card is one link to the admin app's pick page for that pair and idea, which
+ * records the pick once the person is signed in (and sends them through login first when they
+ * are not). Fluid without media queries — the email is inline styles only: two 314px cards
+ * plus a 12px gap fill the 640px column side by side, and stack on a phone.
+ */
+function pairsSection(pairs: DailyPair[], adminBase: string): string {
+  const pickLink = (pickId: string, ideaId: string) =>
+    `${adminBase}/roadmap/pick/${encodeURIComponent(pickId)}/${encodeURIComponent(ideaId)}`;
+  const ideaCard = (
+    pair: DailyPair,
+    idea: DailyPair['a'],
+    side: 'left' | 'right',
+  ) => {
+    const gap = side === 'left' ? 'margin:0 12px 12px 0' : 'margin:0 0 12px 0';
+    const summary = (idea.body ?? '').split('\n')[0].trim();
+    const short =
+      summary.length > 150 ? `${summary.slice(0, 147).trimEnd()}…` : summary;
+    const meta = [
+      idea.effort ? SIZE_WORDS[idea.effort] : null,
+      idea.productGoal,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return `<a href="${escapeHtml(pickLink(pair.pickId, idea.id))}" style="display:inline-block;vertical-align:top;width:100%;max-width:314px;${gap};font-size:16px;line-height:1.6;text-decoration:none;color:${INK}">
+<div style="border:1px solid ${RULE};border-radius:6px;padding:16px 18px 14px;background:#FFFFFF">
+<p style="margin:0 0 6px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${ACCENT}">${escapeHtml(idea.displayCode)}</p>
+<div style="min-height:142px">
+<p style="margin:0 0 6px;font-size:17px;line-height:1.3;font-weight:bold;color:${INK}">${escapeHtml(idea.title)}</p>
+${short ? `<p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#4A4538">${escapeHtml(short)}</p>` : ''}
+</div>
+<p style="margin:0 0 12px;font-size:12px;font-style:italic;color:${MUTED}">${escapeHtml(meta)}</p>
+<p style="margin:0;padding-top:10px;border-top:1px solid ${RULE};font-size:14px;color:${ACCENT}">This one first &rarr;</p>
+</div>
+</a>`;
+  };
+  const rows = pairs
+    .map(
+      (
+        pair,
+        i,
+      ) => `<div style="padding:16px 0 4px;${i < pairs.length - 1 ? `border-bottom:1px solid ${RULE}` : ''}">
+<p style="margin:0 0 10px;font-size:13px;color:${MUTED}">${i + 1} of ${pairs.length}</p>
+<div style="font-size:0;line-height:0">${ideaCard(pair, pair.a, 'left')}${ideaCard(pair, pair.b, 'right')}</div>
+</div>`,
+    )
+    .join('\n');
+  return `${heading('Which should we build first?')}
+<p style="margin:12px 0 4px;font-size:15px;line-height:1.6">Tap one idea in each pair. It opens in Ally and counts as your pick. You get one pick per pair, and you can change it by tapping the other card.</p>
+${rows}
+<p style="margin:12px 0 0;color:${MUTED};font-size:13px;line-height:1.6">Everyone gets different pairs, and the same ideas come back in new pairings on other days. Together, the picks rank the roadmap.</p>`;
 }
 
 function heading(text: string): string {

@@ -19,7 +19,7 @@ import { ButtonVariant } from "@components/types";
 import { RoadmapRankFactorKey, RoadmapStrategyGoal } from "@types";
 
 /**
- * The four factors, in the order they appear in the weights editor.
+ * The factors, in the order they appear in the weights editor.
  *
  * `hint` is written to say what RAISING the weight does, because that is the question somebody
  * dragging a number is actually asking. Effort's hint names the trade explicitly: it is the one
@@ -54,6 +54,11 @@ const FACTORS: {
     key: "starWeight",
     label: "Prod Director star",
     hint: "Critical-priority star set by the Prod Director. Raise to make a star lift an opportunity further up the queue.",
+  },
+  {
+    key: "preferenceWeight",
+    label: "Picks",
+    hint: "How often people picked this idea over the one it was paired with in the daily email. An idea with no picks yet sits in the middle. Raise to follow the team's picks.",
   },
 ];
 
@@ -223,8 +228,12 @@ export const StrategyRankingManager: React.FC = () => {
       weights.votersWeight +
       weights.effortWeight +
       weights.goalImpactWeight +
-      weights.starWeight
+      weights.starWeight +
+      (weights.preferenceWeight ?? 0)
     : 0;
+  // Picks arrived after the other factors: an API without them sends no weight, and the row is
+  // left out rather than shown as a 0 that can't be saved.
+  const factors = FACTORS.filter(factor => weights?.[factor.key] !== undefined);
 
   return (
     <div className="flex flex-col gap-6">
@@ -239,7 +248,7 @@ export const StrategyRankingManager: React.FC = () => {
           <h3 className="text-typography-primary text-base">Product strategy goals</h3>
           <p className="text-typography-secondary mt-1 text-sm">
             AI judges each opportunity against every goal. Its coverage — the share of goals it
-            advances — is one of the four ranking factors.
+            advances — is one of the ranking factors.
           </p>
         </div>
 
@@ -385,9 +394,9 @@ export const StrategyRankingManager: React.FC = () => {
         <div>
           <h3 className="text-typography-primary text-base">Ranking weights</h3>
           <p className="text-typography-secondary mt-1 text-sm">
-            Relative, not percentages — 3/3/1/3/3 means votes, admins backing, strategy and the
-            director's star each count three times as much as effort. Changing these re-sorts the
-            board immediately and never re-runs the AI.
+            Relative, not percentages — 3/3/1/3/3/3 means votes, admins backing, strategy, the
+            director's star and picks each count three times as much as effort. Changing these
+            re-sorts the board immediately and never re-runs the AI.
           </p>
         </div>
 
@@ -415,8 +424,8 @@ export const StrategyRankingManager: React.FC = () => {
           <SkeletonText paragraph lineCount={4} />
         ) : (
           <ul className="flex flex-col gap-3">
-            {FACTORS.map(factor => {
-              const value = weights[factor.key];
+            {factors.map(factor => {
+              const value = weights[factor.key] ?? 0;
               // The share each factor actually contributes, which is the number an admin is
               // really setting — "3" means nothing without the other three.
               const share = weightTotal > 0 ? Math.round((value / weightTotal) * 100) : 0;

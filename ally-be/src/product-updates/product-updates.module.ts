@@ -9,6 +9,7 @@ import { ChangelogModule } from 'src/changelog/changelog.module';
 import { GithubModule } from 'src/github/github.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
+import { RoadmapPairsModule } from 'src/product-roadmap/roadmap-pairs.module';
 
 import { ProductUpdatesController } from './controller/product-updates.controller';
 import { ProductUpdateDigestRecipient } from './entity/product-update-digest-recipient.entity';
@@ -51,6 +52,8 @@ import { ProductUpdatesService } from './service/product-updates.service';
     // RoadmapDigestFeedService. ProductPlanningModule depends on entities
     // only, so this closes no cycle.
     ProductPlanningModule,
+    // The daily pairs in the same email (RoadmapPairService). Entities only, no cycle.
+    RoadmapPairsModule,
   ],
   controllers: [ProductUpdatesController],
   providers: [

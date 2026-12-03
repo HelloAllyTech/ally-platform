@@ -63,6 +63,11 @@ describe('ProductUpdateDigestService', () => {
     ideasThisWeek: jest.Mock;
     markSent: jest.Mock;
   };
+  let pairs: {
+    eligibleStaff: jest.Mock;
+    pairsFor: jest.Mock;
+    picksThisMonth: jest.Mock;
+  };
   let service: ProductUpdateDigestService;
 
   beforeEach(() => {
@@ -137,6 +142,11 @@ describe('ProductUpdateDigestService', () => {
       ideasThisWeek: jest.fn().mockResolvedValue([]),
       markSent: jest.fn().mockResolvedValue(undefined),
     };
+    pairs = {
+      eligibleStaff: jest.fn().mockResolvedValue([]),
+      pairsFor: jest.fn().mockResolvedValue([]),
+      picksThisMonth: jest.fn().mockResolvedValue(new Map()),
+    };
     service = new ProductUpdateDigestService(
       updateRepository as unknown as ProductUpdateRepository,
       sourceRepository as unknown as ProductUpdateSourceRepository,
@@ -147,6 +157,7 @@ describe('ProductUpdateDigestService', () => {
       roadmapVoting as unknown as RoadmapVotingAnalyticsService,
       roadmapFeed as never,
       recipients as never,
+      pairs as never,
     );
   });
 
@@ -264,6 +275,236 @@ describe('ProductUpdateDigestService', () => {
 
     expect(await service.sendIfDue(IN_DIGEST_HOUR)).toBe('nothing-to-report');
     expect(roadmapVoting.getRoadmapVoting).not.toHaveBeenCalled();
+  });
+
+  describe('weekdays only (IST)', () => {
+    // Saturday 3 Oct 2026, 18:30 IST.
+    const SATURDAY = new Date('2026-10-03T13:00:00Z');
+    // Monday 5 Oct 2026, 18:30 IST.
+    const MONDAY = new Date('2026-10-05T13:00:00Z');
+    const HOUR = 60 * 60 * 1000;
+
+    it('sends nothing on Saturday or Sunday, and never takes the lock', async () => {
+      updateRepository.find.mockResolvedValue([update({})]);
+
+      expect(await service.sendIfDue(SATURDAY)).toBe('weekend');
+      expect(await service.sendIfDue(new Date('2026-10-04T13:00:00Z'))).toBe(
+        'weekend',
+      );
+      expect(redis.acquireLock).not.toHaveBeenCalled();
+      expect(sesService.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it("reaches back over the weekend on Monday, so Saturday's updates are not lost", async () => {
+      updateRepository.find.mockResolvedValue([]);
+
+      await service.sendIfDue(MONDAY);
+      const mondayCutoff = updateRepository.find.mock.calls[0][0].where.liveAt
+        .value as Date;
+      expect(MONDAY.getTime() - mondayCutoff.getTime()).toBe(84 * HOUR);
+
+      updateRepository.find.mockClear();
+      await service.sendIfDue(IN_DIGEST_HOUR);
+      const midweekCutoff = updateRepository.find.mock.calls[0][0].where.liveAt
+        .value as Date;
+      expect(IN_DIGEST_HOUR.getTime() - midweekCutoff.getTime()).toBe(
+        36 * HOUR,
+      );
+    });
+
+    it('says when it goes out', async () => {
+      updateRepository.find
+        .mockResolvedValueOnce([update({})])
+        .mockResolvedValueOnce([]);
+
+      await service.sendIfDue(IN_DIGEST_HOUR);
+      expect(sesService.sendEmail.mock.calls[0][0].body).toContain(
+        'This email goes out at 6pm IST, Monday to Friday.',
+      );
+    });
+  });
+
+  describe('daily pairs', () => {
+    const idea = (id: string, n: string, title: string) => ({
+      id,
+      code: `OPP-${n}`,
+      displayCode: `IDEA-${n}`,
+      title,
+      body: 'Why it matters, in one line.\nMore detail.',
+      effort: 'm',
+      productGoal: 'Learning',
+      stage: 'new',
+    });
+    const beasPairs = [
+      {
+        pickId: 'p1',
+        slot: 1,
+        a: idea('o1', '0001', 'Phone sign-up'),
+        b: idea('o2', '0002', '<Spend> cap'),
+      },
+      {
+        pickId: 'p2',
+        slot: 2,
+        a: idea('o3', '0003', 'Transcript download'),
+        b: idea('o4', '0004', 'Live nudges'),
+      },
+    ];
+
+    beforeEach(() => {
+      recipients.effective.mockResolvedValue(['team@example.com']);
+      pairs.eligibleStaff.mockResolvedValue([
+        { userId: 2, email: 'bea@example.com', name: 'Bea' },
+        { userId: 5, email: 'eve@example.com', name: 'Eve' },
+      ]);
+      pairs.pairsFor.mockImplementation(async (userId: number) =>
+        userId === 2 ? beasPairs : [],
+      );
+    });
+
+    const emailTo = (address: string) =>
+      sesService.sendEmail.mock.calls
+        .map((call) => call[0])
+        .find((email) => email.to[0] === address);
+
+    it('sends one email per person: the list and every staff member, once each', async () => {
+      recipients.effective.mockResolvedValue([
+        'team@example.com',
+        'BEA@example.com',
+      ]);
+      updateRepository.find
+        .mockResolvedValueOnce([update({})])
+        .mockResolvedValueOnce([]);
+
+      expect(await service.sendIfDue(IN_DIGEST_HOUR)).toBe('sent');
+
+      const to = sesService.sendEmail.mock.calls.map((call) => call[0].to);
+      expect(to).toEqual([
+        ['team@example.com'],
+        ['bea@example.com'],
+        ['eve@example.com'],
+      ]);
+      expect(pairs.pairsFor).toHaveBeenCalledTimes(2);
+      expect(pairs.pairsFor).toHaveBeenCalledWith(2, IN_DIGEST_HOUR);
+      expect(pairs.pairsFor).toHaveBeenCalledWith(5, IN_DIGEST_HOUR);
+    });
+
+    it('gives each staff member their own pairs, every card linking to its pick page', async () => {
+      updateRepository.find
+        .mockResolvedValueOnce([update({})])
+        .mockResolvedValueOnce([]);
+
+      await service.sendIfDue(IN_DIGEST_HOUR);
+
+      const bea = emailTo('bea@example.com');
+      expect(bea.subject).toContain('1 live, 0 waiting · 2 picks for you');
+      expect(bea.body).toContain('Which should we build first?');
+      expect(bea.body).toContain(
+        'href="https://admin.example.com/roadmap/pick/p1/o1"',
+      );
+      expect(bea.body).toContain(
+        'href="https://admin.example.com/roadmap/pick/p1/o2"',
+      );
+      expect(bea.body).toContain('IDEA-0003');
+      expect(bea.body).toContain('&lt;Spend&gt; cap');
+      expect(bea.body).toContain('Medium · Learning');
+      expect(bea.body).toContain('2 of 2');
+
+      // Pairs sit after the stats and before the updates.
+      const at = (text: string) => bea.body.indexOf(text);
+      expect(at('Roadmap votes in September')).toBeLessThan(
+        at('Which should we build first?'),
+      );
+      expect(at('Which should we build first?')).toBeLessThan(
+        at('Live for customers'),
+      );
+
+      for (const address of ['team@example.com', 'eve@example.com']) {
+        const email = emailTo(address);
+        expect(email.subject).not.toContain('picks for you');
+        expect(email.body).not.toContain('Which should we build first?');
+      }
+    });
+
+    it('goes out on a day with no updates when someone has pairs', async () => {
+      updateRepository.find.mockResolvedValue([]);
+
+      expect(await service.sendIfDue(IN_DIGEST_HOUR)).toBe('sent');
+      expect(emailTo('bea@example.com').body).toContain(
+        'Nothing new reached customers.',
+      );
+    });
+
+    it('stays quiet when there are no updates and nobody has pairs', async () => {
+      updateRepository.find.mockResolvedValue([]);
+      pairs.pairsFor.mockResolvedValue([]);
+
+      expect(await service.sendIfDue(IN_DIGEST_HOUR)).toBe('nothing-to-report');
+      expect(sesService.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('still emails someone whose pairs could not be made, just without them', async () => {
+      updateRepository.find
+        .mockResolvedValueOnce([update({})])
+        .mockResolvedValueOnce([]);
+      pairs.pairsFor.mockRejectedValue(new Error('db down'));
+
+      expect(await service.sendIfDue(IN_DIGEST_HOUR)).toBe('sent');
+      expect(emailTo('bea@example.com').body).not.toContain(
+        'Which should we build first?',
+      );
+    });
+
+    it('falls back to the list when staff cannot be read', async () => {
+      pairs.eligibleStaff.mockRejectedValue(new Error('db down'));
+      updateRepository.find
+        .mockResolvedValueOnce([update({})])
+        .mockResolvedValueOnce([]);
+
+      expect(await service.sendIfDue(IN_DIGEST_HOUR)).toBe('sent');
+      expect(sesService.sendEmail).toHaveBeenCalledTimes(1);
+      expect(sesService.sendEmail.mock.calls[0][0].to).toEqual([
+        'team@example.com',
+      ]);
+    });
+
+    it('one failed email does not stop the rest, and the day counts as sent', async () => {
+      updateRepository.find
+        .mockResolvedValueOnce([update({})])
+        .mockResolvedValueOnce([]);
+      sesService.sendEmail
+        .mockRejectedValueOnce(new Error('bounce'))
+        .mockResolvedValue(true);
+
+      expect(await service.sendIfDue(IN_DIGEST_HOUR)).toBe('sent');
+      expect(sesService.sendEmail).toHaveBeenCalledTimes(3);
+      expect(redis.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('leads the stats with picks this month: answered of sent, then votes', async () => {
+      updateRepository.find
+        .mockResolvedValueOnce([update({})])
+        .mockResolvedValueOnce([]);
+      // Cy picked 3 of 3 and cast no votes; Asha picked 2 of 3; Bea picked none.
+      pairs.picksThisMonth.mockResolvedValue(
+        new Map([
+          [3, { sent: 3, picked: 3 }],
+          [1, { sent: 3, picked: 2 }],
+          [2, { sent: 3, picked: 0 }],
+        ]),
+      );
+
+      await service.sendIfDue(IN_DIGEST_HOUR);
+
+      const body: string = emailTo('team@example.com').body;
+      expect(body).toContain('Pairs picked');
+      expect(body).toContain('3 of 3');
+      expect(body).toContain('2 of 3');
+      expect(body).toContain('0 of 3');
+      expect(body.indexOf('Cy')).toBeLessThan(body.indexOf('Asha'));
+      expect(body.indexOf('Asha')).toBeLessThan(body.indexOf('Bea'));
+      // Dev neither picked nor voted, so is left off.
+      expect(body).not.toContain('Dev');
+    });
   });
 
   it('escapes what it writes into the email', () => {

@@ -83,6 +83,7 @@ import { LandingPageModule } from './landing-page/landing-page.module';
 import { LabModule } from './lab/lab.module';
 import { SkillExperimentModule } from './skill-experiment/skill-experiment.module';
 import { ProductRoadmapModule } from './product-roadmap/product-roadmap.module';
+import { RoadmapPairsModule } from './product-roadmap/roadmap-pairs.module';
 import { ProductPlanningModule } from './product-planning/product-planning.module';
 import { LogsModule } from './logs/logs.module';
 import { PostHogModule } from './posthog/posthog.module';
@@ -180,6 +181,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     LabModule,
     SkillExperimentModule,
     ProductRoadmapModule,
+    RoadmapPairsModule,
     ProductManualModule,
     HandbookModule,
     ProductManualAgentModule,

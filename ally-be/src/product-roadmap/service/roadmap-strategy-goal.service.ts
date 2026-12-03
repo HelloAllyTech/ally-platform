@@ -165,6 +165,7 @@ export class RoadmapStrategyGoalService {
         | 'effortWeight'
         | 'goalImpactWeight'
         | 'starWeight'
+        | 'preferenceWeight'
       >
     >,
   ): Promise<RoadmapRankWeights> {
@@ -176,7 +177,8 @@ export class RoadmapStrategyGoalService {
       next.votersWeight +
       next.effortWeight +
       next.goalImpactWeight +
-      next.starWeight;
+      next.starWeight +
+      (next.preferenceWeight ?? 0);
     if (total <= 0) {
       throw new BadRequestException(
         'At least one factor must have a weight above zero, or there is nothing to rank by.',
@@ -250,6 +252,7 @@ export class RoadmapStrategyGoalService {
         effortWeight: weights.effortWeight,
         goalImpactWeight: weights.goalImpactWeight,
         starWeight: weights.starWeight,
+        preferenceWeight: weights.preferenceWeight,
       },
       bases,
     };

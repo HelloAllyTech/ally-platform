@@ -600,3 +600,17 @@ export const ROADMAP_OWNER_EMAILS: readonly string[] = [
   'gopikrishnan.sasikumar@helloally.ai',
   'shehbaz.sayed+admin@helloally.ai',
 ] as const;
+
+/**
+ * The daily pairs in the product-updates email (RoadmapPairService).
+ *
+ * PER_DAY — pairs in each person's email. Three is enough to be worth opening and few enough to
+ * answer in under a minute.
+ * PICK_WINDOW_DAYS — how long a pair's cards still count when tapped. Long enough for someone
+ * back from a week off to catch up; past it the card still opens but the tap is not counted, so
+ * a months-old email cannot quietly move today's ranking.
+ */
+export const ROADMAP_PAIRS = {
+  PER_DAY: 3,
+  PICK_WINDOW_DAYS: 14,
+} as const;
