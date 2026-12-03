@@ -9,39 +9,18 @@ import {
 } from "@api";
 import type { CreditAccountRow, CutoverReport } from "@api";
 
-import { STAFF_CREDITS_COPY as C } from "./copy";
+import { CREDIT_TOOLS_COPY as T, STAFF_CREDITS_COPY as C } from "./copy";
+import { AccountStatusCard, RenewalCard, ReverseGrantAction } from "./CreditTools";
 import { money, parseDollars } from "./format";
 import { GrantHistory, SpendCharts } from "./MyCredits";
-
-const Card: React.FC<{ title: string; testId?: string; children: React.ReactNode }> = ({
-  title,
-  testId,
-  children,
-}) => (
-  <section
-    className="rounded-md border border-border-light bg-white p-4 md:p-5 min-w-0 space-y-3"
-    data-testid={testId}
-  >
-    <h2 className="text-lg font-medium">{title}</h2>
-    {children}
-  </section>
-);
-
-const inputClass = "border border-border-light rounded-md px-3 py-2 text-sm w-full";
-const buttonClass =
-  "rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
-
-const errorText = (error: unknown, fallback: string): string => {
-  const message = (error as { data?: { message?: string | string[] } })?.data?.message;
-  if (Array.isArray(message)) return message.join(" ");
-  return message || fallback;
-};
+import { Card, buttonClass, errorText, inputClass } from "./staffUi";
 
 export const GrantForm: React.FC<{ accountId: string; ownerUserId?: number }> = ({ accountId }) => {
   const [grant, { isLoading }] = useGrantCreditsMutation();
   const [kind, setKind] = useState<"grant" | "adjustment">("grant");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [ownerNote, setOwnerNote] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const g = C.grant;
 
@@ -52,9 +31,16 @@ export const GrantForm: React.FC<{ accountId: string; ownerUserId?: number }> = 
     if (kind === "grant" && value <= 0) return setMessage({ ok: false, text: g.negativeGrant });
     if (!note.trim()) return setMessage({ ok: false, text: g.needNote });
     try {
-      await grant({ accountId, amountUsd: value, kind, note: note.trim() }).unwrap();
+      await grant({
+        accountId,
+        amountUsd: value,
+        kind,
+        note: note.trim(),
+        ownerNote: ownerNote.trim() || undefined,
+      }).unwrap();
       setAmount("");
       setNote("");
+      setOwnerNote("");
       setMessage({ ok: true, text: g.done });
     } catch (error) {
       setMessage({ ok: false, text: errorText(error, g.failed) });
@@ -88,6 +74,16 @@ export const GrantForm: React.FC<{ accountId: string; ownerUserId?: number }> = 
         <label className="block text-sm">
           {g.note}
           <input className={inputClass} value={note} onChange={e => setNote(e.target.value)} />
+        </label>
+        <label className="block text-sm">
+          {T.ownerNote}
+          <input
+            className={inputClass}
+            value={ownerNote}
+            onChange={e => setOwnerNote(e.target.value)}
+            data-testid="staff-grant-owner-note"
+          />
+          <span className="text-xs text-typography-600">{T.ownerNoteHint}</span>
         </label>
         <button type="submit" className={buttonClass} disabled={isLoading}>
           {g.action}
@@ -350,8 +346,16 @@ const Ledger: React.FC<{ accountId: string; onBack: () => void }> = ({ accountId
         </table>
       </Card>
       <SpendCharts view={data} testId="staff-ledger-spend" />
-      <GrantHistory grants={data.grants} title={C.ledger.grants} />
+      <AccountStatusCard accountId={accountId} status={data.status} />
+      <GrantHistory
+        grants={data.grants}
+        title={C.ledger.grants}
+        action={g =>
+          g.kind === "grant" || g.kind === "renewal" ? <ReverseGrantAction grantId={g.id} /> : null
+        }
+      />
       <GrantForm accountId={accountId} />
+      <RenewalCard accountId={accountId} renewal={data.renewal} />
       <TransferForm budgets={data.budgets.filter(b => !b.archived)} />
     </div>
   );

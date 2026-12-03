@@ -170,10 +170,12 @@ export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }>
   );
 };
 
-export const GrantHistory: React.FC<{ grants: CreditAccountView["grants"]; title?: string }> = ({
-  grants,
-  title = C.grants.title,
-}) => (
+export const GrantHistory: React.FC<{
+  grants: CreditAccountView["grants"];
+  title?: string;
+  /** FX2 D3, Ally admins only: an action per grant (Reverse). */
+  action?: (grant: CreditAccountView["grants"][number]) => React.ReactNode;
+}> = ({ grants, title = C.grants.title, action }) => (
   <Card title={title} testId="credits-grants">
     {grants.length === 0 ? (
       <p className="ally-small">{C.grants.none}</p>
@@ -186,6 +188,7 @@ export const GrantHistory: React.FC<{ grants: CreditAccountView["grants"]; title
             <th align="right">{C.grants.columns.amount}</th>
             <th align="left">{C.grants.columns.note}</th>
             <th align="left">{C.grants.columns.by}</th>
+            {action && <th aria-hidden="true" />}
           </tr>
         </thead>
         <tbody>
@@ -196,6 +199,7 @@ export const GrantHistory: React.FC<{ grants: CreditAccountView["grants"]; title
               <td align="right">{money(g.amountUsd)}</td>
               <td>{g.note}</td>
               <td>{g.grantedBy ?? C.grants.ally}</td>
+              {action && <td>{action(g)}</td>}
             </tr>
           ))}
         </tbody>
@@ -377,11 +381,18 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView; hidePlanLink?: bo
 /** The credits content with its loading and failed states, no page header: the page and the
  *  corner menu's drawer both draw it. */
 export const MyCreditsPanel: React.FC<{ hidePlanLink?: boolean }> = ({ hidePlanLink }) => {
-  const { data, isLoading, isError } = useGetMyCreditsQuery();
+  const { data, isLoading, isError, error } = useGetMyCreditsQuery();
+  // FX2 D2: only the person who pays sees this page; anyone else is told so, with no amounts.
+  const notPayer = (error as { status?: number } | undefined)?.status === 403;
   return (
     <>
       {isLoading && <p className="ally-small">{C.loading}</p>}
-      {isError && (
+      {notPayer && (
+        <p className="ally-small" data-testid="credits-not-payer">
+          {C.notAPayer}
+        </p>
+      )}
+      {isError && !notPayer && (
         <p className="ally-error" role="alert">
           {C.loadFailed}
         </p>

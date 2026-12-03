@@ -23,3 +23,55 @@ Hindi and Hinglish: the existing translated sentence (`limit-reply.ts`) followed
 Unchanged and already carrying the block: the empty-budget notice ("This assistant can't reply right now. …"; M10 changes its sentence in Part 2), the paused page, and the not-on-the-list refusal.
 
 When the classifier says at risk or an emergency on any of these turns, the person gets the existing fixed crisis or emergency reply instead: no new text.
+
+## Part 2
+
+### D2 and D4: who sees and moves money (decided 3 Dec)
+
+| Id | Where | Who sees it | Text |
+|---|---|---|---|
+| T5 | Plan and credits, for anyone who doesn't pay (API refusal and the page) | People an owner added | Plan and credits is for the person who pays for these assistants. |
+| T6 | An assistant's budget, asked for by an editor, responder or viewer (API; the screen shows nothing) | – | Only this assistant's owners can see its budget. |
+| T7 | A co-owner trying to set or top up a budget, or per-person limits | Co-owner | Only {creator} can change this assistant's budget. Ask {creator} to add more. |
+| T8 | Beside the budget status a co-owner sees | Co-owner | Ask {creator} to add more. |
+| T9 | When the creator's name is unknown, in T7 and T8 | Co-owner | the person who created this assistant |
+| T18 | Budget and limits, a co-owner's hint | Co-owner | What is set aside pays for people's conversations with this assistant. |
+| T19 | The status words (Running low = under 20% of what's set aside left) | Co-owner | Enough · Running low · Used up |
+| T20 | After the status word | Co-owner | There's enough set aside for people's conversations. / Less than a fifth of what was set aside is left. / Nothing is left. People who message it see a fixed notice with crisis information. |
+
+### D3: Ally admins' credit tools
+
+| Id | Where | Text |
+|---|---|---|
+| T10 | Reverse, on anything but a grant or a renewal | Only a grant or a monthly renewal can be reversed. |
+| T11 | Reverse, nothing left of the grant | This grant has already been reversed in full. |
+| T12 | Reverse, free balance $0 | Nothing of this grant is unused: the free balance is $0. Lower a budget first, or use an adjustment. |
+| T13 | Suspend, already suspended | This account is already suspended. |
+| T14 | Resume, not suspended | This account isn't suspended. |
+| T15 | Renewal, bad day | Choose a day from 1 to 31. In shorter months it renews on the last day. |
+| T16 | Stop renewal, none running | This account has no monthly renewal running. |
+| T17 | The builder's grant history, beside a renewal | Monthly top-up from Ally |
+| T21 | Note field on every tool | Note (why; Ally only) |
+| T22 | Grant and Reverse, optional field | Reason the builder sees (optional) |
+| T23 | Under T22 | Builders never see the note above. Without a reason here, their history says it was added by Ally. |
+| T24 | Account card, active | Active: this builder can build, test, and their assistants can answer. |
+| T25 | Account card, suspended | Suspended: nothing is spent. Their assistants show a notice with crisis information instead of answering. |
+| T26 | Buttons | Suspend account · Resume account |
+| T27 | Confirm, suspend | Suspend this account? Building, testing and every assistant's replies stop until you resume it. Crisis replies still go out. |
+| T28 | Confirm, resume | Resume this account? Its assistants answer again. |
+| T29 | Done | Suspended. · Resumed. |
+| T30 | Renewal card title, none | Monthly top-up · No monthly top-up. |
+| T31 | Renewal card, running | Tops the free balance back up to {amount} on day {day} each month. Next: {date}. |
+| T32 | Renewal fields | Top the free balance up to ($) — What is set aside for assistants is not touched. · Day of the month — 1 to 31. In shorter months it tops up on the last day. |
+| T33 | Renewal buttons | Start monthly top-up · Save changes · Stop monthly top-up |
+| T34 | Confirm, renewal | Top this builder's free balance back up to {amount} on day {day} each month? |
+| T35 | Confirm, stop | Stop the monthly top-up? Nothing more is added. |
+| T36 | Done | Saved. Next top-up: {date}. · Stopped. |
+| T37 | Reverse, the quote | Takes back {amount}: the unused part ({left} of this grant left, {free} free balance). |
+| T38 | Reverse, confirm | Take back {amount} from this builder? |
+| T39 | Reverse, done | Reversed {amount}. |
+| T40 | Grant history kinds | Reversed · Monthly top-up |
+
+### M8
+
+The builder's own grant history shows "Ally" in the By column and only the reason Ally chose to give them (T22), never Ally's own note or a staff name. No other new text.

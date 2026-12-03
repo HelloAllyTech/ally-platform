@@ -16,6 +16,7 @@ import { Subscription } from '../entity/subscription.entity';
 import { UsageCounter } from '../entity/usage-counter.entity';
 import { BillingAccount } from '../entity/billing-account.entity';
 import { CreditGrant } from '../entity/credit-grant.entity';
+import { CreditRenewal } from '../entity/credit-renewal.entity';
 import { ChatbotBudget } from '../entity/chatbot-budget.entity';
 import { CreditReservation } from '../entity/credit-reservation.entity';
 import { EndPersonSpend } from '../entity/end-person-spend.entity';
@@ -42,6 +43,7 @@ export const BILLING_ENTITIES = [
   UsageCounter,
   BillingAccount,
   CreditGrant,
+  CreditRenewal,
   ChatbotBudget,
   CreditReservation,
   EndPersonSpend,

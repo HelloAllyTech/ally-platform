@@ -68,6 +68,23 @@ WhatsApp sends fail at Meta (a fake token, as in TF2), so nothing reaches a phon
 
 **TF3 matrix re-run:** 344 checks, every status as in TF3 except two that are now "already exists" (TF3 created that model and that custom login). Access control unchanged.
 
+## Part 1 PR
+
+`fix/agents-v2-fx2-p1` (the five Part 1 commits on master `ac27c98b2`), PR #465, body from `PR-FX2.md` with the production M1 query. Not merged by me.
+
+## Stop 3 (migration plan for D1–D4), approved 3 Dec with these answers
+
+1. **D1, assistants over their seats at deploy:** grant extra seats automatically, note "FX2 deploy". The dry run lists every assistant that gets them: assistant, creator, seats before and after.
+2. **D2 and D4 together:** co-owners see the budget as "Enough / Running low / Used up" (Running low = under 20% of what's set aside left) and "Ask {creator} to add more.", with no amounts. Editors, responders and viewers don't see the budget. Only the creator sees dollars.
+3. **D3, monthly renewal:** tops up the free balance only. The creator is warned (email and banner) when an assistant's budget runs low, so customers aren't cut off while money sits in the free balance (added to Part 2).
+4. **PR shape:** Part 1 as its own PR first (above); Part 2 continues on `fix/agents-v2-fx2`.
+
+Also from the plan:
+- The credits-off kill switch keeps CR1's limits exactly as the rollback.
+- No column or table is dropped: the hidden limits' data stays, unread.
+- One schema migration for D3: grant kinds `reversal` and `renewal`, `reverses_grant_id`, the account's suspension fields, and `credit_renewals`.
+- One seat script with `--dry-run`. It backfills included seats on live assistants that have none, releases seats held by team members not on "Who can use it" and by people already removed (R2), and grants extra seats where people outnumber them.
+
 ## Appendix: M1 audit query
 
 ```sql

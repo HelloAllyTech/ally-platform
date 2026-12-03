@@ -73,6 +73,16 @@ export class BillingAccount {
   @Column({ type: 'int', name: 'grant_epoch', default: 0 })
   grantEpoch!: number;
 
+  /** FX2 D3: when an Ally admin suspended the account (every spend stops), who, and why. */
+  @Column({ type: 'timestamp', name: 'suspended_at', nullable: true })
+  suspendedAt!: Date | null;
+
+  @Column({ type: 'int', name: 'suspended_by', nullable: true })
+  suspendedBy!: number | null;
+
+  @Column({ type: 'text', name: 'suspend_note', nullable: true })
+  suspendNote!: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 

@@ -1290,6 +1290,14 @@ export const ApiEndpoints = {
     ADMIN_TRANSFER: (chatbotId: string) =>
       `/v1/admin/billing/credits/budgets/${chatbotId}/transfer`,
     ADMIN_CUTOVER: "/v1/admin/billing/credits/cutover",
+    // FX2 D3: reverse a grant, suspend and resume, monthly renewal.
+    ADMIN_REVERSE: (grantId: string) => `/v1/admin/billing/credits/grants/${grantId}/reverse`,
+    ADMIN_REVERSIBLE: (grantId: string) => `/v1/admin/billing/credits/grants/${grantId}/reversible`,
+    ADMIN_SUSPEND: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}/suspend`,
+    ADMIN_RESUME: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}/resume`,
+    ADMIN_RENEWAL: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}/renewal`,
+    ADMIN_RENEWAL_STOP: (accountId: string) =>
+      `/v1/admin/billing/credits/accounts/${accountId}/renewal/stop`,
   },
   /** A chatbot's "who may chat" list (stage 6): phone, email, user and organisation entries. */
   ACCESS_LIST: {

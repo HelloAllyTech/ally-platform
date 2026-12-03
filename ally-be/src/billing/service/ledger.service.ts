@@ -913,6 +913,8 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       amountUsd: number;
       kind: 'grant' | 'adjustment';
       note: string;
+      /** FX2 M8: the reason the builder sees; `note` stays Ally's own. */
+      ownerNote?: string | null;
       idempotencyKey?: string | null;
     },
     actor: number | null,
@@ -974,13 +976,14 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         );
       }
       const [grant] = await manager.query(
-        `INSERT INTO credit_grants (account_id, amount_micros, kind, note, granted_by, epoch, idempotency_key)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        `INSERT INTO credit_grants (account_id, amount_micros, kind, note, owner_note, granted_by, epoch, idempotency_key)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
         [
           accountId,
           amount,
           input.kind,
           note,
+          input.ownerNote?.trim() || null,
           actor,
           (updated[0] as { grant_epoch: number }).grant_epoch,
           input.idempotencyKey ?? null,
@@ -1319,10 +1322,14 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
   }
 
   /** The builder's Credits page (`GET v1/me/credits`). Dollars, never micros. */
-  async creditsFor(userId: number) {
+  /**
+   * `forOwner` (FX2 M8): the builder's own view. Grants show only the customer-facing reason, if
+   * Ally wrote one, and "Ally" as who gave them: never Ally's internal note or a staff name.
+   */
+  async creditsFor(userId: number, opts: { forOwner?: boolean } = {}) {
     const accountId = await this.findAccount(userId);
     if (!accountId) return this.emptyCredits();
-    return this.accountView(accountId);
+    return this.accountView(accountId, opts);
   }
 
   private emptyCredits() {
@@ -1347,7 +1354,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
   }
 
   /** One account, as the builder and Ally staff see it. */
-  async accountView(accountId: string) {
+  async accountView(accountId: string, { forOwner = false } = {}) {
     const [account] = await this.dataSource.query(
       `SELECT * FROM billing_accounts WHERE id = $1`,
       [accountId],
@@ -1394,7 +1401,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       ...named.map((c) => [c.id, c.name] as [string, string | null]),
     ]);
     const grants: Array<Record<string, any>> = await this.dataSource.query(
-      `SELECT g.id, g.amount_micros, g.kind, g.note, g.created_at, g.granted_by, u.name AS granted_by_name
+      `SELECT g.id, g.amount_micros, g.kind, g.note, g.owner_note, g.created_at, g.granted_by, u.name AS granted_by_name
          FROM credit_grants g LEFT JOIN users u ON u.id = g.granted_by
         WHERE g.account_id = $1 ORDER BY g.created_at DESC`,
       [accountId],
@@ -1452,11 +1459,26 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         id: g.id as string,
         kind: g.kind as string,
         amountUsd: usd(g.amount_micros),
-        note: g.note as string,
+        note: forOwner
+          ? ((g.owner_note as string | null) ?? null)
+          : (g.note as string),
+        ...(forOwner ? {} : { ownerNote: (g.owner_note as string) ?? null }),
         at: g.created_at as Date,
-        grantedBy: (g.granted_by_name as string) ?? null,
+        grantedBy: forOwner ? 'Ally' : ((g.granted_by_name as string) ?? null),
       })),
     };
+  }
+
+  /**
+   * FX2 D4 (decided 3 Dec): a chatbot's budget for its owners who aren't its creator, with no
+   * amounts. Running low: under 20% of what is set aside is left.
+   */
+  async budgetStatus(
+    chatbotId: string,
+  ): Promise<'enough' | 'running_low' | 'used_up'> {
+    const budget = await this.openBudget(chatbotId);
+    if (!budget) return 'used_up';
+    return budgetStatusOf(budget.setAside, budget.spent, budget.reserved);
   }
 
   /** A chatbot's budget panel. */
@@ -1624,4 +1646,17 @@ export function limitsInUsd(limits: UserLimits | null | undefined) {
     weeklyUsd: v(limits?.weeklyMicros),
     monthlyUsd: v(limits?.monthlyMicros),
   };
+}
+
+/** FX2 D4: Enough / Running low (under 20% of what is set aside left) / Used up. */
+export const BUDGET_LOW_FRACTION = 0.2;
+
+export function budgetStatusOf(
+  setAside: number,
+  spent: number,
+  reserved = 0,
+): 'enough' | 'running_low' | 'used_up' {
+  const left = setAside - spent - reserved;
+  if (setAside <= 0 || left <= 0) return 'used_up';
+  return left < setAside * BUDGET_LOW_FRACTION ? 'running_low' : 'enough';
 }

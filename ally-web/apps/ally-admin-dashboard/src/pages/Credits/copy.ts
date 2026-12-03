@@ -8,6 +8,8 @@ export const CREDITS_COPY = {
   intro: "What you have been given, what has been used, and what is set aside for your chatbots.",
   loading: "Loading…",
   loadFailed: "Couldn't load your credits. Refresh to try again.",
+  // COPY: needs approval (FX2 D2, TEXTS-FX2 T5): someone who doesn't pay, opening this page.
+  notAPayer: "Plan and credits is for the person who pays for these assistants.",
   noAccount: "You don't have any credits yet. Contact Ally to get started.",
   totals: {
     granted: "Granted",
@@ -94,10 +96,14 @@ export const CREDITS_COPY = {
     title: "Credits you were given",
     columns: { when: "When", kind: "Kind", amount: "Amount", note: "Note", by: "By" },
     none: "No credits granted yet.",
-    kinds: { grant: "Grant", adjustment: "Adjustment", cutover: "Starting credits" } as Record<
-      string,
-      string
-    >,
+    kinds: {
+      grant: "Grant",
+      adjustment: "Adjustment",
+      cutover: "Starting credits",
+      // COPY: needs approval (FX2 D3)
+      reversal: "Reversed",
+      renewal: "Monthly top-up",
+    } as Record<string, string>,
     ally: "Ally",
   },
   planLink: "Plan and usage",
@@ -106,6 +112,19 @@ export const CREDITS_COPY = {
 /** A chatbot's Settings -> Budget and limits. // COPY: needs approval */
 export const BUDGET_COPY = {
   title: "Budget and limits",
+  // COPY: needs approval (FX2 D4, TEXTS-FX2 T18-T20): an owner who isn't the creator. No amounts.
+  status: {
+    hint: "What is set aside pays for people's conversations with this assistant.",
+    enough: "Enough",
+    running_low: "Running low",
+    used_up: "Used up",
+    /** Read out after the status word. */
+    explain: {
+      enough: "There's enough set aside for people's conversations.",
+      running_low: "Less than a fifth of what was set aside is left.",
+      used_up: "Nothing is left. People who message it see a fixed notice with crisis information.",
+    },
+  },
   hint: "Credits you set aside pay for people's conversations with this assistant. Building and testing use your free balance instead.",
   loadFailed: "Couldn't load the budget. Refresh to try again.",
   current: {
@@ -297,5 +316,59 @@ export const ACCESS_COPY = {
     remove: (who: string) => `Remove ${who}`,
     removeFailed: "Couldn't remove them. Try again.",
     loadFailed: "Couldn't load the list. Refresh to try again.",
+  },
+} as const;
+
+// COPY: needs approval (FX2 D3, TEXTS-FX2 T21-T40): Ally admins' credit tools.
+export const CREDIT_TOOLS_COPY = {
+  note: "Note (why; Ally only)",
+  ownerNote: "Reason the builder sees (optional)",
+  ownerNoteHint:
+    "Builders never see the note above. Without a reason here, their history says it was added by Ally.",
+  needNote: "Add a note saying why.",
+  failed: "That didn't work. Try again.",
+  cancel: "Cancel",
+  status: {
+    title: "Account",
+    isActive: "Active: this builder can build, test, and their assistants can answer.",
+    isSuspended:
+      "Suspended: nothing is spent. Their assistants show a notice with crisis information instead of answering.",
+    suspend: "Suspend account",
+    resume: "Resume account",
+    confirmSuspend:
+      "Suspend this account? Building, testing and every assistant's replies stop until you resume it. Crisis replies still go out.",
+    confirmResume: "Resume this account? Its assistants answer again.",
+    suspended: "Suspended.",
+    resumed: "Resumed.",
+  },
+  renewal: {
+    title: "Monthly top-up",
+    none: "No monthly top-up.",
+    running: (amount: string, day: number, next: string) =>
+      `Tops the free balance back up to ${amount} on day ${day} each month. Next: ${next}.`,
+    amount: "Top the free balance up to ($)",
+    amountHint: "What is set aside for assistants is not touched.",
+    day: "Day of the month",
+    dayHint: "1 to 31. In shorter months it tops up on the last day.",
+    needAmount: "Enter an amount above $0.",
+    needDay: "Choose a day from 1 to 31.",
+    start: "Start monthly top-up",
+    update: "Save changes",
+    stop: "Stop monthly top-up",
+    confirm: (amount: string, day: number) =>
+      `Top this builder's free balance back up to ${amount} on day ${day} each month?`,
+    confirmStop: "Stop the monthly top-up? Nothing more is added.",
+    saved: (next: string) => `Saved. Next top-up: ${next}.`,
+    stopped: "Stopped.",
+  },
+  reverse: {
+    action: "Reverse",
+    checking: "Checking what is unused…",
+    quote: (reversible: string, left: string, free: string) =>
+      `Takes back ${reversible}: the unused part (${left} of this grant left, ${free} free balance).`,
+    nothing: "Nothing of this grant is unused.",
+    confirm: (amount: string) => `Take back ${amount} from this builder?`,
+    submit: "Reverse",
+    done: (amount: string) => `Reversed ${amount}.`,
   },
 } as const;
