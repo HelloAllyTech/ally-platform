@@ -1,3 +1,4 @@
+import { GUPSHUP_FAILED_SEND_REASONS } from './wa-g-copy';
 import type { ReplyLanguage } from '../chatbot/engine/reply-language';
 
 /**
@@ -86,9 +87,16 @@ export const FAILED_SEND_REASONS: Record<number, string> = {
 export const FAILED_SEND_FALLBACK =
   "WhatsApp couldn't send it. Try again, and contact Ally if it keeps failing.";
 
-/** The plain-words reason for a failed send: by Meta's code, else the fallback. */
+/**
+ * The plain-words reason for a failed send: by Meta's code, else (WA-G) by Gupshup's own code,
+ * else the fallback. Meta's lines always win, so no Meta number's reason changes.
+ */
 export function failedSendReason(code: number | null | undefined): string {
-  return (code != null && FAILED_SEND_REASONS[code]) || FAILED_SEND_FALLBACK;
+  return (
+    (code != null &&
+      (FAILED_SEND_REASONS[code] || GUPSHUP_FAILED_SEND_REASONS[code])) ||
+    FAILED_SEND_FALLBACK
+  );
 }
 
 /**

@@ -99,10 +99,15 @@ export class WaMediaService {
     let file: Buffer | null = null;
     try {
       if (!this.provider.downloadMedia) throw new Error('no media download');
-      const downloaded = await this.provider.downloadMedia(
-        media.id,
-        input.creds ?? undefined,
-      );
+      // WA-G: a Gupshup file also has its URL; a Meta file goes by id alone, as before.
+      const downloaded = media.url
+        ? await this.provider.downloadMedia(
+            media.id,
+            input.creds ?? undefined,
+            undefined,
+            media.url,
+          )
+        : await this.provider.downloadMedia(media.id, input.creds ?? undefined);
       file = downloaded.data;
       attachment.mimeType = downloaded.mimeType || media.mimeType;
       attachment.sizeBytes = downloaded.sizeBytes;

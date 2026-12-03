@@ -1,0 +1,21 @@
+{
+  "status": "success",
+  "wabaInfo": {
+    "accountStatus": "ACTIVE",
+    "dockerStatus": "CONNECTED",
+    "messagingLimit": "TIER_250",
+    "mmLiteStatus": "INELIGIBLE",
+    "ownershipType": "CLIENT_OWNED",
+    "phone": "917835039205",
+    "phoneQuality": "GREEN",
+    "throughput": "STANDARD",
+    "verifiedName": "Sukoon Clinic",
+    "wabaId": "116676371511027",
+    "canSendMessage": "AVAILABLE",
+    "servicePricingPolicy": "REGULAR",
+    "errors": [],
+    "additionalInfo": [
+      "Your display name has not been approved yet. Your message limit will increase after the display name is approved."
+    ]
+  }
+}

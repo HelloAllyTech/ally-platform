@@ -11462,19 +11462,20 @@ export const en = {
     recipients: {
       title: "Daily email recipients",
       description:
-        "Everyone here gets the daily product updates email, once a day, when something went live or is waiting on release.",
+        "The daily product updates email goes out Monday to Friday when there is something to report. Staff who can vote on the Roadmap get it without being listed here. Add anyone else who should get it.",
       emailLabel: "Email address",
       emailPlaceholder: "name@company.com",
       add: "Add",
       remove: (email: string) => `Remove ${email}`,
       added: (email: string) => `${email} will get the daily email.`,
-      removed: (email: string) => `${email} will no longer get the daily email.`,
+      removed: (email: string) =>
+        `${email} is off the list. If they can vote on the Roadmap, they still get the daily email.`,
       invalid: "Enter a valid email address.",
       addFailed: "Could not add this address. Try again.",
       removeFailed: "Could not remove this address. Try again.",
       loading: "Loading…",
       loadFailed: "Could not load the recipient list.",
-      empty: "No one is on the list, so the daily email is not being sent.",
+      empty: "No one is on the list. Staff who can vote on the Roadmap still get the daily email.",
     },
     toasts: {
       runStarted: "Run started",

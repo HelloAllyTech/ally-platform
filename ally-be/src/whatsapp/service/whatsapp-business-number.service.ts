@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
@@ -27,6 +28,7 @@ import {
   WhatsAppConnectionCheck,
   WhatsAppProvider,
 } from '../type/whatsapp-provider.interface';
+import { GupshupPartnerClient } from '../provider/gupshup-partner.client';
 import { WhatsAppCredentialCipherService } from './whatsapp-credential-cipher.service';
 
 const CREDS_CACHE_TTL_MS = 60_000;
@@ -59,6 +61,8 @@ export interface WaBusinessNumberView {
   displayPhoneNumber: string | null;
   verifiedName: string | null;
   source: WaBusinessNumberSource;
+  /** WA-G: which provider the number is on. */
+  provider: 'meta' | 'gupshup';
   status: WaBusinessNumberStatus;
   lastCheckedAt: Date | null;
   lastError: string | null;
@@ -111,6 +115,8 @@ export class WhatsAppBusinessNumberService {
     private readonly access: ChatbotAccessService,
     private readonly connectors: ConnectorService,
     private readonly config: AppConfigService,
+    // WA-G: removes a Gupshup number's webhook subscription when it is disconnected.
+    @Optional() private readonly gupshup?: GupshupPartnerClient,
   ) {}
 
   // ───────────────────────────────────────────────────────────── message path
@@ -237,8 +243,119 @@ export class WhatsAppBusinessNumberService {
           row.accessTokenEnc,
           'access token',
         ),
+        // WA-G: only a Gupshup number says so; a Meta number's credentials are exactly as before.
+        ...(row.provider === 'gupshup'
+          ? {
+              provider: 'gupshup' as const,
+              appId: row.gupshupAppId ?? undefined,
+            }
+          : {}),
       },
     };
+  }
+
+  /**
+   * WA-G (brief §3): the Gupshup wallet's balance, through one of its numbers, for Ally admins.
+   * Null for a Meta number, or when Gupshup doesn't answer.
+   */
+  async gupshupWallet(
+    id: string,
+  ): Promise<{ currency: string; balance: number } | null> {
+    await this.access.assertPlatformAdmin();
+    const row = await this.numberRepository.findOne({
+      where: { id, deletedAt: IsNull() },
+    });
+    if (
+      !row ||
+      row.provider !== 'gupshup' ||
+      !row.gupshupAppId ||
+      !this.gupshup
+    ) {
+      return null;
+    }
+    try {
+      const token = await this.cipher.decrypt(
+        row.accessTokenEnc,
+        'access token',
+      );
+      return await this.gupshup.walletBalance(row.gupshupAppId, token);
+    } catch (error) {
+      this.logger.warn(
+        `Gupshup wallet not read for WhatsApp number ${row.id}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return null;
+    }
+  }
+
+  /** WA-G: the secret a Gupshup number's callbacks must carry. Undefined fails the webhook closed. */
+  async webhookSecretFor(row: WaBusinessNumber): Promise<string | undefined> {
+    return row.webhookSecretEnc
+      ? this.cipher.decrypt(row.webhookSecretEnc, 'webhook secret')
+      : undefined;
+  }
+
+  /**
+   * WA-G: connect a number that went live through Gupshup's sign-up, as a new WhatsApp connector
+   * on the setup's assistant. Called by the guided setup when the number's first message arrives
+   * (the only place Meta's phone number id is given), never from a request: the setup already
+   * checked the owner when it started. The app token and webhook secret come encrypted from the
+   * setup and are stored as they are.
+   */
+  async connectGupshup(input: {
+    chatbotId: string;
+    phoneNumberId: string;
+    wabaId: string;
+    gupshupAppId: string;
+    appTokenEnc: string;
+    webhookKey: string;
+    webhookSecretEnc: string;
+    displayPhoneNumber: string | null;
+    verifiedName: string | null;
+    createdBy: number;
+  }): Promise<WaBusinessNumber> {
+    const claimed = await this.numberRepository.findOne({
+      where: { phoneNumberId: input.phoneNumberId, deletedAt: IsNull() },
+    });
+    if (claimed) {
+      throw new ConflictException('That WhatsApp number is already connected.');
+    }
+    const connector = await this.connectors.create({
+      type: 'whatsapp',
+      name: `WhatsApp ${input.displayPhoneNumber ?? input.phoneNumberId}`,
+      chatbotId: input.chatbotId,
+      status: WaBusinessNumberStatus.CONNECTED,
+    });
+    const row = await this.numberRepository.save(
+      this.numberRepository.create({
+        tenantId: null,
+        connectorId: connector.id,
+        phoneNumberId: input.phoneNumberId,
+        wabaId: input.wabaId,
+        displayPhoneNumber: input.displayPhoneNumber,
+        verifiedName: input.verifiedName,
+        accessTokenEnc: input.appTokenEnc,
+        appSecretEnc: null,
+        provider: 'gupshup',
+        gupshupAppId: input.gupshupAppId,
+        webhookSecretEnc: input.webhookSecretEnc,
+        webhookKey: input.webhookKey,
+        // Unused on Gupshup (no handshake), but the column is required.
+        verifyToken: randomBytes(24).toString('hex'),
+        source: WaBusinessNumberSource.GUPSHUP,
+        status: WaBusinessNumberStatus.CONNECTED,
+        lastCheckedAt: new Date(),
+        lastError: null,
+        createdBy: input.createdBy,
+        updatedBy: input.createdBy,
+      }),
+    );
+    this.logger.info(
+      `WhatsApp number ${row.id} connected through Gupshup as connector ${connector.id} ` +
+        `for chatbot ${input.chatbotId}`,
+    );
+    return row;
   }
 
   // ───────────────────────────────────────────────────────────── admin
@@ -470,17 +587,41 @@ export class WhatsAppBusinessNumberService {
 
   /** The row stays (soft-deleted) so the log can still say which number a thread came in on. */
   private async wipe(row: WaBusinessNumber): Promise<void> {
+    if (row.provider === 'gupshup') await this.unsubscribeGupshup(row);
     await this.numberRepository.update(
       { id: row.id },
       {
         accessTokenEnc: '',
         appSecretEnc: null,
+        // WA-G: without its secret, a Gupshup number's webhook refuses everything.
+        ...(row.provider === 'gupshup' ? { webhookSecretEnc: null } : {}),
         updatedBy: Number(ExecutionManager.getUserId() ?? 0),
       },
     );
     await this.numberRepository.softDelete({ id: row.id });
     this.credsCache.delete(row.id);
     this.logger.info(`WhatsApp number ${row.id} disconnected`);
+  }
+
+  /**
+   * WA-G: stop Gupshup calling us for a disconnected number. Best effort: the secret is wiped
+   * either way, so anything Gupshup still sends is refused.
+   */
+  private async unsubscribeGupshup(row: WaBusinessNumber): Promise<void> {
+    if (!this.gupshup || !row.gupshupAppId || !row.accessTokenEnc) return;
+    try {
+      const token = await this.cipher.decrypt(
+        row.accessTokenEnc,
+        'access token',
+      );
+      await this.gupshup.deleteSubscriptions(row.gupshupAppId, token);
+    } catch (error) {
+      this.logger.warn(
+        `Gupshup subscription not removed for WhatsApp number ${row.id}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+    }
   }
 
   private async checkWith(
@@ -589,6 +730,7 @@ export class WhatsAppBusinessNumberService {
       displayPhoneNumber: row.displayPhoneNumber ?? null,
       verifiedName: row.verifiedName ?? null,
       source: row.source,
+      provider: row.provider ?? 'meta',
       status: row.status,
       lastCheckedAt: row.lastCheckedAt ?? null,
       lastError: row.lastError ?? null,

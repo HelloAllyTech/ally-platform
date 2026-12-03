@@ -83,6 +83,9 @@ export class WaBusinessNumberResponseDto {
   @ApiPropertyOptional({ nullable: true }) verifiedName!: string | null;
   @ApiProperty({ enum: WaBusinessNumberSource })
   source!: WaBusinessNumberSource;
+  /** WA-G: which provider the number is on. */
+  @ApiProperty({ enum: ['meta', 'gupshup'] })
+  provider!: 'meta' | 'gupshup';
   @ApiProperty({ enum: WaBusinessNumberStatus })
   status!: WaBusinessNumberStatus;
   @ApiPropertyOptional({ nullable: true }) lastCheckedAt!: Date | null;
