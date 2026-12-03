@@ -111,6 +111,12 @@ Also from the plan:
 | Change by chat, checkups, likely questions, session, draft change | gated | unchanged (now reserving) |
 | Engine, memory, summary | customer turns, reserved by `checkTurn` | unchanged |
 
+### M5, M12, M6: pricing and the books
+
+- **M5:** `priceFor` lends a listed model's price only to its dated snapshots (`-2024-07-18`, `-20250514`; `isDatedSnapshotOf`). Any other unlisted id (`gpt-4o-mini` with only `gpt-4o` listed, `gpt-5-nano`, `gpt-4o-mini-tts`) is unpriced, charged the fallback and alerts. Test: `price-matching.spec.ts`.
+- **M12:** `reprice` corrects the ledger in the same transaction as the event: the difference between the real cost and the fallback goes back to the builder's spend or the assistant's budget at once. Per-person dollar limits still settle at the nightly rebuild. Test in `credits-ledger.pg.spec.ts`.
+- **M6:** `LedgerService.ledgerDrift()` lists every stored counter that differs from its rows (granted, set aside, builder spent, held; budget spent and held). The nightly `rebuild` finds them first, logs each, writes a `rebuild_correction` audit row (before and after), corrects them, and emits `billing.ledger.drift`. `CostAlertService` turns that into a `ledger_drift` cost alert (Costs banner, email, Slack; migration `1993000000000`). The 5-minute monitor uses the same check, so a spent figure changed by hand is reported within 5 minutes. The admin's rebuild route returns what it corrected. Tests: `credits-ledger.pg.spec.ts`, `assistants-monitoring.service.spec.ts`, `ledger-drift-alert.spec.ts`.
+
 ## Appendix: M1 audit query
 
 ```sql

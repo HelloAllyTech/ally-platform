@@ -95,6 +95,8 @@ export enum CostAlertKind {
   SEAT_RENEWAL = 'seat_renewal',
   /** A creator reached 80% or 100% of their monthly cost cap. */
   SPEND_CAP = 'spend_cap',
+  /** FX2 M6: the nightly rebuild found a stored balance that didn't match its records. */
+  LEDGER_DRIFT = 'ledger_drift',
 }
 
 export enum SubscriptionStatus {

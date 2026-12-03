@@ -177,7 +177,8 @@ export class CreditsAdminController {
   })
   @Post('rebuild')
   async rebuild() {
-    await this.ledger.rebuild();
-    return { rebuilt: true };
+    // FX2 M6: what it found and corrected, also in the billing history and alerted.
+    const corrected = await this.ledger.rebuild();
+    return { rebuilt: true, corrected };
   }
 }

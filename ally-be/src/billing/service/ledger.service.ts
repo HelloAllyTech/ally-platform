@@ -6,6 +6,7 @@ import {
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource, EntityManager } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
@@ -134,6 +135,8 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     private readonly dataSource: DataSource,
     @Optional() private readonly usage?: UsageEventService,
     @Optional() private readonly audit?: BillingAuditService,
+    // FX2 M6: the nightly rebuild tells Ally what it corrected.
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   onModuleInit(): void {
@@ -1571,46 +1574,148 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
    * the person-period spend of the last 40 days in each chatbot's zone. Usage priced after it was
    * recorded (a model added later) replaces its fallback charge here.
    */
-  async rebuild(): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
-      await manager.query(`
-        UPDATE billing_accounts a SET
-          granted_micros = coalesce((SELECT sum(amount_micros) FROM credit_grants g WHERE g.account_id = a.id), 0),
-          set_aside_micros = coalesce((SELECT sum(set_aside_micros) FROM chatbot_budgets b WHERE b.account_id = a.id), 0),
-          builder_spent_micros = coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
-                                            WHERE e."payerAccountId" = a.id AND e.funding = 'free'), 0),
-          reserved_micros = coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
-                                       WHERE r.account_id = a.id AND r.funding = 'free' AND r.state = 'reserved'), 0),
-          updated_at = now()`);
-      await manager.query(`
-        UPDATE chatbot_budgets b SET
-          spent_micros = coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
-                                    WHERE e."chatbotId" = b.chatbot_id AND e."payerAccountId" = b.account_id
-                                      AND e.funding = 'budget' AND e."recordedAt" >= b.created_at), 0),
-          reserved_micros = coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
-                                       WHERE r.chatbot_id = b.chatbot_id AND r.account_id = b.account_id
-                                         AND r.funding = 'budget' AND r.state = 'reserved'), 0),
-          updated_at = now()
-        WHERE b.archived_at IS NULL`);
-      for (const [kind, trunc] of [
-        ['day', 'day'],
-        ['week', 'week'],
-        ['month', 'month'],
+  /**
+   * FX2 M6 (TF3): every stored counter that differs from what its rows add up to, BEFORE the
+   * rebuild overwrites it. Exact (to the thousandth of a micro).
+   */
+  async ledgerDrift(
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<LedgerDrift[]> {
+    const accounts: Array<Record<string, unknown>> = await manager.query(`
+      WITH computed AS (
+        SELECT a.id, a.owner_user_id,
+          a.granted_micros AS granted, coalesce((SELECT sum(amount_micros) FROM credit_grants g WHERE g.account_id = a.id), 0) AS granted_c,
+          a.set_aside_micros AS set_aside, coalesce((SELECT sum(set_aside_micros) FROM chatbot_budgets b WHERE b.account_id = a.id), 0) AS set_aside_c,
+          a.builder_spent_micros AS spent, coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+                                                     WHERE e."payerAccountId" = a.id AND e.funding = 'free'), 0) AS spent_c,
+          a.reserved_micros AS reserved, coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
+                                                    WHERE r.account_id = a.id AND r.funding = 'free' AND r.state = 'reserved'), 0) AS reserved_c
+        FROM billing_accounts a)
+      SELECT * FROM computed
+       WHERE granted <> granted_c OR set_aside <> set_aside_c OR spent <> spent_c OR reserved <> reserved_c`);
+    const budgets: Array<Record<string, unknown>> = await manager.query(`
+      WITH computed AS (
+        SELECT b.id, b.chatbot_id, b.account_id,
+          b.spent_micros AS spent, coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+                                             WHERE e."chatbotId" = b.chatbot_id AND e."payerAccountId" = b.account_id
+                                               AND e.funding = 'budget' AND e."recordedAt" >= b.created_at), 0) AS spent_c,
+          b.reserved_micros AS reserved, coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
+                                                    WHERE r.chatbot_id = b.chatbot_id AND r.account_id = b.account_id
+                                                      AND r.funding = 'budget' AND r.state = 'reserved'), 0) AS reserved_c
+        FROM chatbot_budgets b WHERE b.archived_at IS NULL)
+      SELECT * FROM computed WHERE spent <> spent_c OR reserved <> reserved_c`);
+    const out: LedgerDrift[] = [];
+    for (const a of accounts) {
+      for (const [field, stored, rows] of [
+        ['granted', a.granted, a.granted_c],
+        ['set_aside', a.set_aside, a.set_aside_c],
+        ['builder_spent', a.spent, a.spent_c],
+        ['reserved', a.reserved, a.reserved_c],
       ] as const) {
-        await manager.query(
-          `INSERT INTO end_person_spend (end_person_id, period_kind, period_start, chatbot_id, spent_micros)
-           SELECT e."endPersonId", $1,
-                  date_trunc('${trunc}', (e."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE coalesce(c.settings->>'timeZone', 'Asia/Kolkata'))::date,
-                  e."chatbotId", sum(coalesce(e."costMicros", e."chargedMicros"))
-             FROM usage_events e JOIN chatbots c ON c.id = e."chatbotId"
-            WHERE e."endPersonId" IS NOT NULL AND e."createdAt" >= now() - interval '40 days'
-            GROUP BY 1, 3, 4
-           ON CONFLICT (end_person_id, period_kind, period_start)
-             DO UPDATE SET spent_micros = EXCLUDED.spent_micros, updated_at = now()`,
-          [kind],
+        if (n(stored) !== n(rows)) {
+          out.push({
+            subject: 'account',
+            id: String(a.id),
+            ownerUserId: Number(a.owner_user_id),
+            field,
+            storedMicros: n(stored),
+            fromRowsMicros: n(rows),
+          });
+        }
+      }
+    }
+    for (const b of budgets) {
+      for (const [field, stored, rows] of [
+        ['spent', b.spent, b.spent_c],
+        ['reserved', b.reserved, b.reserved_c],
+      ] as const) {
+        if (n(stored) !== n(rows)) {
+          out.push({
+            subject: 'budget',
+            id: String(b.id),
+            chatbotId: String(b.chatbot_id),
+            field,
+            storedMicros: n(stored),
+            fromRowsMicros: n(rows),
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The nightly rebuild. FX2 M6 (TF3): every difference is found FIRST, logged and written to the
+   * billing audit (before and after), and Ally is alerted (`LEDGER_DRIFT_EVENT` → a cost alert:
+   * the Costs banner, email and Slack). Before, a broken balance was overwritten silently.
+   */
+  async rebuild(): Promise<LedgerDrift[]> {
+    const drift = await this.dataSource.transaction(async (manager) => {
+      const found = await this.ledgerDrift(manager);
+      for (const d of found) {
+        this.logger.error(
+          `ledger_drift ${d.subject}=${d.id} field=${d.field} stored=${d.storedMicros} from_rows=${d.fromRowsMicros}`,
+        );
+        await this.audit?.record(
+          {
+            subjectType: 'credits',
+            subjectId: d.id,
+            action: 'rebuild_correction',
+            before: { [d.field]: d.storedMicros, subject: d.subject },
+            after: { [d.field]: d.fromRowsMicros, subject: d.subject },
+            note: 'Nightly rebuild: the stored balance differed from its records and was corrected.',
+            actorUserId: null,
+          },
+          manager,
         );
       }
+      await this.rebuildCounters(manager);
+      return found;
     });
+    if (drift.length) {
+      this.events?.emit(LEDGER_DRIFT_EVENT, { drift });
+    }
+    return drift;
+  }
+
+  private async rebuildCounters(manager: EntityManager): Promise<void> {
+    await manager.query(`
+      UPDATE billing_accounts a SET
+        granted_micros = coalesce((SELECT sum(amount_micros) FROM credit_grants g WHERE g.account_id = a.id), 0),
+        set_aside_micros = coalesce((SELECT sum(set_aside_micros) FROM chatbot_budgets b WHERE b.account_id = a.id), 0),
+        builder_spent_micros = coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+                                          WHERE e."payerAccountId" = a.id AND e.funding = 'free'), 0),
+        reserved_micros = coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
+                                     WHERE r.account_id = a.id AND r.funding = 'free' AND r.state = 'reserved'), 0),
+        updated_at = now()`);
+    await manager.query(`
+      UPDATE chatbot_budgets b SET
+        spent_micros = coalesce((SELECT sum(coalesce(e."costMicros", e."chargedMicros")) FROM usage_events e
+                                  WHERE e."chatbotId" = b.chatbot_id AND e."payerAccountId" = b.account_id
+                                    AND e.funding = 'budget' AND e."recordedAt" >= b.created_at), 0),
+        reserved_micros = coalesce((SELECT sum(greatest(0, r.reserved_micros - r.consumed_micros)) FROM credit_reservations r
+                                     WHERE r.chatbot_id = b.chatbot_id AND r.account_id = b.account_id
+                                       AND r.funding = 'budget' AND r.state = 'reserved'), 0),
+        updated_at = now()
+      WHERE b.archived_at IS NULL`);
+    for (const [kind, trunc] of [
+      ['day', 'day'],
+      ['week', 'week'],
+      ['month', 'month'],
+    ] as const) {
+      await manager.query(
+        `INSERT INTO end_person_spend (end_person_id, period_kind, period_start, chatbot_id, spent_micros)
+         SELECT e."endPersonId", $1,
+                date_trunc('${trunc}', (e."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE coalesce(c.settings->>'timeZone', 'Asia/Kolkata'))::date,
+                e."chatbotId", sum(coalesce(e."costMicros", e."chargedMicros"))
+           FROM usage_events e JOIN chatbots c ON c.id = e."chatbotId"
+          WHERE e."endPersonId" IS NOT NULL AND e."createdAt" >= now() - interval '40 days'
+          GROUP BY 1, 3, 4
+         ON CONFLICT (end_person_id, period_kind, period_start)
+           DO UPDATE SET spent_micros = EXCLUDED.spent_micros, updated_at = now()`,
+        [kind],
+      );
+    }
   }
 }
 
@@ -1660,3 +1765,17 @@ export function budgetStatusOf(
   if (setAside <= 0 || left <= 0) return 'used_up';
   return left < setAside * BUDGET_LOW_FRACTION ? 'running_low' : 'enough';
 }
+
+/** FX2 M6: a stored ledger counter that differs from what its rows add up to. */
+export interface LedgerDrift {
+  subject: 'account' | 'budget';
+  id: string;
+  ownerUserId?: number;
+  chatbotId?: string;
+  field: string;
+  storedMicros: number;
+  fromRowsMicros: number;
+}
+
+/** FX2 M6: emitted after a rebuild that corrected anything. */
+export const LEDGER_DRIFT_EVENT = 'billing.ledger.drift';
