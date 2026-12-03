@@ -8,7 +8,7 @@ import {
 import { DataSource, EntityManager } from 'typeorm';
 import { SESService } from 'src/aws/service/ses.service';
 import { LoggerService } from 'src/logger/logger.service';
-import { UsageContext } from '../context/usage-context';
+import { UsageContext, usageContext } from '../context/usage-context';
 import {
   CounterSubject,
   SeatKind,
@@ -447,8 +447,32 @@ export class LimitsService {
         : null;
       if (!accountId) reason = 'no_payer';
       else if (await ledger.feedBlocksSpend()) reason = 'feed_off';
-      else if (!((await ledger.freeBalanceOf(accountId)) > 0))
-        reason = 'free_balance_empty';
+      else {
+        // FX2 M4: an owner-side run RESERVES its estimate from the free balance, like Try it,
+        // on the request's own run id (so its usage settles against it), and is refused when the
+        // reservation is. Before, any balance above $0 let it start, and repeated runs dipped
+        // the balance as far below zero as they liked. Outside a request (a background job) the
+        // balance check stays as it was.
+        const context = usageContext.current();
+        if (context) {
+          context.runId = context.runId ?? randomUUID();
+          const held = await ledger.reserve({
+            runId: context.runId,
+            funding: 'free',
+            estimateMicros: runEstimateMicros(kind as UsageKind),
+            chatbotId: context.chatbotId ?? null,
+            draftId: context.draftId ?? null,
+            creatorUserId: creatorUserId ?? null,
+            endPersonId: null,
+            userLimits: null,
+            timeZone: null,
+          });
+          if (!held.ok) reason = held.reason as CreditBlockReason;
+          else context.payerAccountId = held.accountId;
+        } else if (!((await ledger.freeBalanceOf(accountId)) > 0)) {
+          reason = 'free_balance_empty';
+        }
+      }
       if (!reason) this.lastPassed.set(graceKey, Date.now());
     } catch {
       const passed = this.lastPassed.get(graceKey);

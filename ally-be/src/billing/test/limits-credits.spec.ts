@@ -138,6 +138,54 @@ describe('LimitsService: credits gate (stage 6)', () => {
     ).rejects.toBeInstanceOf(HttpException);
   });
 
+  // FX2 M4 (TF3): owner work started with any balance above $0 and could go on spending.
+  it('owner work inside a request reserves its estimate on the request’s run id, and is refused when the reservation is', async () => {
+    const ledger = okLedger();
+    ledger.freeBalanceOf.mockResolvedValue(10_000); // a cent: above $0, below a checkup's estimate
+    ledger.reserve.mockResolvedValue({
+      ok: false,
+      reason: 'free_balance_empty',
+      accountId: 'acct-1',
+    });
+    const limits = make(ledger);
+    const ctx = {
+      chatbotId: 'bot-1',
+      channel: UsageChannel.OWNER,
+      runKind: UsageKind.CHECKUP,
+    } as Record<string, unknown>;
+    await expect(
+      usageContext.run(ctx as never, () =>
+        limits.assertOwnerRun(1, 'checkup:x', 'checkup'),
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: 'credits_required' }),
+    });
+    expect(ledger.reserve).toHaveBeenCalledWith(
+      expect.objectContaining({
+        funding: 'free',
+        estimateMicros: 60_000,
+        chatbotId: 'bot-1',
+        creatorUserId: 1,
+        runId: ctx.runId,
+      }),
+    );
+    // The request's usage settles against the same reservation.
+    expect(typeof ctx.runId).toBe('string');
+  });
+
+  it('owner work that can reserve goes ahead, with the payer stamped on the request', async () => {
+    const ledger = okLedger();
+    const limits = make(ledger);
+    const ctx = { chatbotId: 'bot-1', channel: UsageChannel.OWNER } as Record<
+      string,
+      unknown
+    >;
+    await usageContext.run(ctx as never, () =>
+      limits.assertOwnerRun(1, 'setup:x', 'setup'),
+    );
+    expect(ctx.payerAccountId).toBe('acct-1');
+  });
+
   it('with enforcement switched off, the CR1 checks run instead', async () => {
     const ledger = okLedger();
     ledger.switches.mockResolvedValue({

@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { LimitsService } from '../../billing/service/limits.service';
 import { AiService } from '../../ai/service/ai.service';
 import { ChatbotAccessService } from '../../chatbot/service/chatbot-access.service';
 import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
@@ -41,6 +43,8 @@ export class SetupAnswersService {
     private readonly ai: AiService,
     private readonly access: ChatbotAccessService,
     private readonly registry: TemplateRegistryService,
+    // FX2 M4: finding the answers is an owner-side setup run.
+    @Optional() private readonly limits?: LimitsService,
   ) {}
 
   async answers(
@@ -48,7 +52,10 @@ export class SetupAnswersService {
     templateId: string,
   ): Promise<{ answers: FoundAnswer[]; read: number }> {
     if (!draft.chatbotId) throw new BadRequestException('Save it first.');
-    await this.access.assert(draft.chatbotId, ChatbotMemberRole.OWNER);
+    const { chatbot } = await this.access.assert(
+      draft.chatbotId,
+      ChatbotMemberRole.OWNER,
+    );
     const found = await this.registry.byId(templateId);
     if (!found) {
       throw new BadRequestException({
@@ -60,6 +67,12 @@ export class SetupAnswersService {
     if (!facts.length || !found.template.setup.length) {
       return { answers: [], read: facts.length };
     }
+    // FX2 M4: finding the answers calls the model: an owner-side setup run.
+    await this.limits?.assertOwnerRun(
+      chatbot.createdBy,
+      `setup-answers:${draft.chatbotId}:${randomUUID()}`,
+      'setup',
+    );
     const byId = new Map(facts.map((f) => [f.id, f]));
     try {
       const out = await usageContext.with(

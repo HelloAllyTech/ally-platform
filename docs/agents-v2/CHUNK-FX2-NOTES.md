@@ -85,6 +85,32 @@ Also from the plan:
 - One schema migration for D3: grant kinds `reversal` and `renewal`, `reverses_grant_id`, the account's suspension fields, and `credit_renewals`.
 - One seat script with `--dry-run`. It backfills included seats on live assistants that have none, releases seats held by team members not on "Who can use it" and by people already removed (R2), and grants extra seats where people outnumber them.
 
+## Part 2
+
+### D2, D3, D4, M7, M8, M11, M13 (commit cde309d8f)
+
+- **Who sees money:** `v1/me/credits` refuses anyone who isn't a creator and has no account (T5). The budget routes: the creator sees and moves dollars; other owners get `{readOnly, status, creatorName, askCreator}` (Enough / Running low under 20% / Used up); editors, responders and viewers get 403 (T6) and the web hides the panel. Moving money by anyone but the creator: 403 `only_creator` (T7). `my-credits.controller.ts`, `ledger.budgetStatus`.
+- **M8:** `creditsFor(user, { forOwner: true })` shows "Ally" and only `owner_note`; Ally admins still see the note and the staff name. The grant form takes an optional "Reason the builder sees".
+- **D3:** `credit-tools.service.ts`, routes under `v1/admin/billing/credits/…` (`grants/:id/reversible`, `grants/:id/reverse`, `accounts/:id/suspend`, `…/resume`, `PUT …/renewal`, `…/renewal/stop`). Reversal: the unused part, never more than the free balance, a `reversal` row pointing at the grant. Renewal: an hourly job, once per account per month (idempotency key `renewal:<account>:<YYYY-MM>`), the free balance only; month ends fall back to the last day (`util/renewal-dates.ts`). Every change: note, confirm (web), audit. Migration `1992900000000-CreditToolsReverseSuspendRenew`.
+- **Tests:** `my-credits.controller.spec.ts` (10), `credit-tools.pg.spec.ts` (6, passes in UTC, India and US Pacific), `renewal-dates.spec.ts` (9), web `credits.test.tsx` (+5) and `budgetLimits.fx2.test.tsx` (2).
+
+### M4: owner-side runs reserve, and the sweep
+
+- `LimitsService.assertOwnerCredits` now **reserves** the run's estimate from the free balance inside a request, on the request's own run id (so its usage settles against it), and refuses when the reservation is refused. Before, any balance above $0 let owner work start, and repeated work could dip as far below zero as it liked. Outside a request (background jobs) the old balance check stays.
+- **Sweep of owner-side AI calls** (every service in `bot-draft`, `chatbot`, `assistant-copilot` that calls the AI service):
+
+| Call | Before | Now |
+|---|---|---|
+| Suggest more questions (`draft-checkup.suggest`) | no check | `assertOwnerRun('checkup')` |
+| Onboarding's checkup questions (`draft-checkup.runForDraft` → `writeCheckupQuestions`) | checked only after the questions were written | checked first |
+| List rows from an answer (`answer-rows.preview` → `builderRows`) | no check | `assertOwnerRun('setup')` |
+| How it works (`assistant-home.howItWorks` → `agentInstructions`) | no check | `assertOwnerRun('setup')` |
+| Setup answers (`setup-answers.answers` → `setupAnswers`) | no check | `assertOwnerRun('setup')` |
+| Owner instructions safety check (`assistant-home.checkInstructions` → `checkOwnerText`) | no check | **left unchecked on purpose**: a safety check on what an owner saves, like the crisis classifier; never skipped for money |
+| Copilot first win (`assistant-copilot-first-win.questions`) | gated (`metering.assertCanRun`) | unchanged |
+| Change by chat, checkups, likely questions, session, draft change | gated | unchanged (now reserving) |
+| Engine, memory, summary | customer turns, reserved by `checkTurn` | unchanged |
+
 ## Appendix: M1 audit query
 
 ```sql
