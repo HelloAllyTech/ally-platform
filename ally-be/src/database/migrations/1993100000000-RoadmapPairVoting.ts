@@ -15,8 +15,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *    ones the email lists and counts); `voting` pairs are made when the tab asks for one past
  *    those. Existing rows are all `email`.
  */
-export class RoadmapPairVoting1992900000000 implements MigrationInterface {
-  name = 'RoadmapPairVoting1992900000000';
+export class RoadmapPairVoting1993100000000 implements MigrationInterface {
+  name = 'RoadmapPairVoting1993100000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
