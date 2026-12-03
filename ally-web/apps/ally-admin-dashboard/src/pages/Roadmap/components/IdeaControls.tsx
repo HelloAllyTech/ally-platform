@@ -1,27 +1,22 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { Copy, StarOutline, StarSolid, Tick } from "@icons";
+import { Copy, Tick } from "@icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 
 import { Button } from "@ally-ui-mono/ui-shared";
-import { usePatchRoadmapItemMutation, useSetRoadmapStarMutation } from "@api";
+import { usePatchRoadmapItemMutation } from "@api";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
 import { BuildMenu } from "./BuildMenu";
 import { BuildModeControl, buildModeOf } from "./BuildModeControl";
 import { ShipActions } from "./ReleaseDialog";
-import { VoteControl } from "./VoteControl";
-import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
-import {
-  DeclineButton,
-  IdeaFlowAction,
-  MarkReleasedButton,
-  hasIdeaFlowAction,
-} from "../triage/ReviewActions";
+import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { IdeaFlowAction, hasIdeaFlowAction } from "../triage/ReviewActions";
 import { quietLine } from "../utils/copy";
 import { PRIMARY_ACTIONS_BUILT, primaryActionFor } from "../utils/primaryAction";
+import { showsRank } from "../utils/stageStrip";
 
 /** An absolute link to an idea, for Copy link. Built from the app's own base, so /admin works. */
 export const ideaUrl = (code: string): string => {
@@ -78,89 +73,36 @@ export const CopyLinkButton: React.FC<{ code: string; compact?: boolean }> = ({
   );
 };
 
-/** The idea's votes: the real VoteButton straight away (one record to load, not one per row). */
-export const IdeaVotes: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
-  // The server's capability alone decides (US-16): add and take away while `vote` holds; on an idea
-  // nobody will build (`withdrawVote`), only take back votes you hold. Otherwise the count stays.
-  const canAdd = !!item.can?.vote;
-  const canRemove = canAdd || (!!item.can?.withdrawVote && item.votedByMe);
-  const copy = en.roadmapV2.row;
-  return (
-    <span title={canAdd || canRemove ? undefined : copy.votesClosed}>
-      <VoteControl
-        id={item.id}
-        code={item.code}
-        votes={item.votes}
-        votedByMe={item.votedByMe}
-        canVote={canAdd || canRemove}
-        canAdd={canAdd}
-        canRemove={canRemove}
-        lockedReason={copy.votesClosed}
-        withdrawOnlyHint={copy.votesWithdrawOnly}
-      />
-    </span>
-  );
-};
-
-/** Star (Owner only, D16): fills and scales 1 → 1.2 → 1. Others see who starred it, read-only. */
-export const IdeaStar: React.FC<{ item: RoadmapItemDetail; compact?: boolean }> = ({
-  item,
-  compact,
-}) => {
-  const reduced = useReducedMotionPreference();
-  const [setStar] = useSetRoadmapStarMutation();
+/**
+ * The only numbers the card header carries: the idea's total score, and its rank while it is To
+ * build. There is no voting on a card any more (picks come from the Prioritize pairs), so these are
+ * read-only; each says in a tooltip what it is made of.
+ */
+export const IdeaScore: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
   const copy = en.roadmapV2;
-  // Local state wins over the cache, so the star moves even if the cache entry can't be patched.
-  const [starred, setStarred] = useState(item.starred);
-  useEffect(() => setStarred(item.starred), [item.starred]);
-
-  if (!item.can?.star) {
-    if (!item.starred) return null;
-    const who = item.starredBy?.name;
-    return (
-      <span className="inline-flex items-center gap-1 text-xs text-typography-secondary">
-        <StarSolid size={16} className="text-warning-500" aria-hidden />
-        {who ? copy.people.starredBy(who) : copy.row.starred}
-      </span>
-    );
-  }
-
-  const toggle = async () => {
-    const next = !starred;
-    setStarred(next);
-    haptic(10);
-    try {
-      await setStar({ code: item.code, starred: next }).unwrap();
-    } catch {
-      setStarred(!next);
-      toast.error(copy.actions.starFailed);
-    }
-  };
-
+  const rank = typeof item.queueRank === "number" && showsRank(item) ? item.queueRank : null;
+  const score = typeof item.score === "number" ? item.score : null;
+  if (rank === null && score === null) return null;
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-pressed={starred}
-      aria-label={starred ? copy.actions.unstar : copy.actions.star}
-      className={`inline-flex items-center justify-center rounded hover:bg-neutral-100 ${
-        compact ? "h-11 w-11" : "h-8 w-8"
-      }`}
-    >
-      <motion.span
-        key={starred ? "on" : "off"}
-        className="inline-flex"
-        initial={false}
-        animate={reduced || !starred ? { scale: 1 } : { scale: [1, 1.2, 1] }}
-        transition={motionTransition("moderate", "expressive", reduced)}
-      >
-        {starred ? (
-          <StarSolid size={18} className="text-warning-500" aria-hidden />
-        ) : (
-          <StarOutline size={18} aria-hidden />
-        )}
-      </motion.span>
-    </button>
+    <span className="inline-flex items-center gap-2" data-testid="idea-score">
+      {rank !== null && (
+        <span
+          className="text-sm font-semibold tabular-nums text-primary-700"
+          title={copy.row.rankHelp(rank)}
+        >
+          <span aria-hidden>#{rank}</span>
+          <span className="sr-only">{copy.row.rankLabel(rank)}</span>
+        </span>
+      )}
+      {score !== null && (
+        <span
+          className="rounded-sm bg-primary-50 px-1.5 text-sm font-semibold tabular-nums text-primary-700"
+          title={copy.card.scoreHelp}
+        >
+          {copy.card.score(score)}
+        </span>
+      )}
+    </span>
   );
 };
 
@@ -277,27 +219,9 @@ export const PrimaryAction: React.FC<{
   /** Phone: Build ▾ shows the Claude Code hint; Release slides to confirm. */
   phone?: boolean;
 }> = props => {
-  const action = primaryActionFor(props.item);
-  // The Owner's own steps carry Decline already; beside the builder's, an Owner gets it too, up to
-  // Released (lifecycle 2026-11-18).
-  const ownerStep =
-    action === "startPlanning" ||
-    action === "continuePlanning" ||
-    action === "closePlan" ||
-    action === "pickLead";
-  const decline =
-    !ownerStep && !!props.item.can?.decline && !!props.item.lead ? (
-      <DeclineButton item={props.item} fullWidth={props.fullWidth} />
-    ) : null;
-  const slot = <PrimaryActionSlot {...props} />;
-  const inner = decline ? (
-    <div className={`flex items-center gap-2 ${props.fullWidth ? "w-full" : ""}`}>
-      {decline}
-      {slot}
-    </div>
-  ) : (
-    slot
-  );
+  // Decline and Mark released are not here: the stage strip under the banner sets Not pursuing and
+  // Released by hand (2026-12-03), so the header carries the next step only.
+  const inner = <PrimaryActionSlot {...props} />;
   // Once a builder is assigned, how it's built sits beside the action (lifecycle 2026-11-18).
   const showMode =
     !!props.item.lead && (!!props.item.can?.setBuildMode || buildModeOf(props.item) !== null);
@@ -309,24 +233,6 @@ export const PrimaryAction: React.FC<{
     </div>
   );
 };
-
-/**
- * US-32: Mark released stays reachable wherever the server allows it, so beside Build, Merge or
- * Release it sits as a secondary button rather than waiting for its own turn.
- */
-const withMarkReleased = (
-  item: RoadmapItemDetail,
-  fullWidth: boolean | undefined,
-  action: React.ReactNode,
-): React.ReactNode =>
-  item.can?.markReleased ? (
-    <div className={`flex flex-wrap items-center gap-2 ${fullWidth ? "w-full" : ""}`}>
-      <MarkReleasedButton item={item} secondary />
-      {action}
-    </div>
-  ) : (
-    action
-  );
 
 const PrimaryActionSlot: React.FC<{
   item: RoadmapItemDetail;
@@ -351,23 +257,17 @@ const PrimaryActionSlot: React.FC<{
         // Rendered by IdeaFlowAction above.
         return null;
       case "build":
-        return withMarkReleased(
-          item,
-          fullWidth,
-          <BuildMenu item={item} phone={phone} fullWidth={fullWidth} />,
-        );
+        return <BuildMenu item={item} phone={phone} fullWidth={fullWidth} />;
       case "merge":
       case "release":
-        return withMarkReleased(
-          item,
-          fullWidth,
+        return (
           <ShipActions
             item={item}
             kind={action}
             phone={phone}
             fullWidth={fullWidth}
             onOpenBuild={onOpenDetails ? () => onOpenDetails("build") : undefined}
-          />,
+          />
         );
       default:
         return null;

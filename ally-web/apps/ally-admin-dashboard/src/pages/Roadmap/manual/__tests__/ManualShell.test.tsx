@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "@constants";
 import type { ManualPageDetail, ManualPageRow, ManualState } from "@types";
 
+import { CONCEPTS_WIKI_URL } from "../../components/ConceptsLink";
+
 const rows: ManualPageRow[] = [
   {
     slug: "practice",
@@ -184,6 +186,14 @@ describe("ManualShell", () => {
     expect(
       screen.getByRole("dialog", { name: en.productManual.palette.label }),
     ).toBeInTheDocument();
+  });
+
+  it("carries Core concepts in its toolbar, opening the Developer Wiki in a new tab", () => {
+    renderShell(null);
+    const link = screen.getByRole("link", { name: en.roadmapV2Tools.concepts.button });
+    expect(link).toHaveAttribute("href", CONCEPTS_WIKI_URL);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });
 
   it("says so calmly when a page isn't in the manual", () => {

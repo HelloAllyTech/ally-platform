@@ -17,14 +17,7 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
-import {
-  RoadmapPreferenceService,
-  RoadmapPreferences,
-} from 'src/product-planning/service/roadmap-preference.service';
-import {
-  SetRoadmapPreferencesDto,
-  SetRoadmapRoleDto,
-} from './roadmap-build.dto';
+import { SetRoadmapRoleDto } from './roadmap-build.dto';
 import {
   RoadmapRoleAdminService,
   RoadmapRoleEntry,
@@ -33,18 +26,15 @@ import {
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
 /**
- * People on the Roadmap (§3.2, §5.7b): the Owner's role radio and each
- * person's own preferences.
+ * People on the Roadmap (§3.2): the Owner's role radio. (Each person's own preferences, which
+ * held only the weekly "Your ideas this week" email, were retired on 2026-12-03.)
  */
 @ApiTags('Roadmap v2')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapPeopleController {
-  constructor(
-    private readonly roleAdmin: RoadmapRoleAdminService,
-    private readonly preferences: RoadmapPreferenceService,
-  ) {}
+  constructor(private readonly roleAdmin: RoadmapRoleAdminService) {}
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Get('roles')
@@ -80,26 +70,5 @@ export class RoadmapPeopleController {
     @CurrentUser() user: TokenUser,
   ): Promise<RoadmapRoleEntry> {
     return this.roleAdmin.set(user.id, userId, dto.role);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
-  @Get('me/preferences')
-  @ApiOperation({ summary: "The caller's Roadmap preferences (weekly digest)" })
-  async myPreferences(
-    @CurrentUser() user: TokenUser,
-  ): Promise<RoadmapPreferences> {
-    return this.preferences.get(user.id);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
-  @Put('me/preferences')
-  @ApiOperation({
-    summary: 'Turn the weekly "Your ideas this week" email on or off',
-  })
-  async setMyPreferences(
-    @Body() dto: SetRoadmapPreferencesDto,
-    @CurrentUser() user: TokenUser,
-  ): Promise<RoadmapPreferences> {
-    return this.preferences.set(user.id, dto);
   }
 }

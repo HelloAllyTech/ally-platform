@@ -11,8 +11,10 @@ import { PlanOutcomeService } from './plan-outcome.service';
  *
  * - 15 min: stage reconcile, so a build finishing or a release landing moves the plan without
  *   anyone opening it. It reads live plans only.
- * - daily: draft expiry (archive 30 / purge 90) and builder nudges. A builder idle for a week gets
- *   a nudge and nobody is ever handed back automatically: the Owner reassigns.
+ * - daily: builder nudges. A builder idle for a week gets a nudge and nobody is ever handed back
+ *   automatically: the Owner reassigns. Drafts are never archived or deleted by a clock: the
+ *   author archives their own (RoadmapDraftService.archive) and the sweep that did it for them
+ *   was retired on 2026-12-03.
  * - daily: idle plan-interview claims freed after PLAN_CLAIM_IDLE_DAYS (US-27).
  *
  * - daily: the outcome-review sweep (US-39): review dates fixed once an idea is
@@ -40,7 +42,6 @@ export class PlanSchedulerRegistrationService implements OnModuleInit {
       },
     );
     scheduledTaskRegistry.register('daily', 'plan-daily', async () => {
-      await this.ideas.sweepExpiry();
       await this.leads.sweepLeads();
     });
     // US-27: free plan interviews whose holder went quiet. Its own job: a failure above must not

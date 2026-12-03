@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { Button, Tag } from "@ally-ui-mono/ui-shared";
 import { useGetRoadmapProductGoalsQuery, usePatchRoadmapItemMutation } from "@api";
 import { en } from "@constants";
-import { ROADMAP_ITEM_SIZES } from "@types";
-import type { RoadmapItemDetail, RoadmapItemPatch, RoadmapItemSize } from "@types";
+import type { RoadmapItemDetail, RoadmapItemPatch } from "@types";
 
 import { RemoveBuilderButton } from "./HandoverControls";
 import { RoadmapDropdown } from "./RoadmapDropdown";
@@ -14,28 +13,12 @@ import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { LeadPicker } from "../triage/LeadPicker";
 import { useReviewActions } from "../triage/useReviewActions";
 
-/** 'YYYY-MM' → "Dec 2026". */
-export const monthLabel = (value: string): string => {
-  const [y, m] = value.split("-").map(Number);
-  if (!y || !m) return value;
-  return new Date(y, m - 1, 1).toLocaleString("en", { month: "short", year: "numeric" });
-};
-
 /** ISO → "12 Mar 2026"; empty for a missing or unparseable date, so the field is left out. */
 export const releaseDateLabel = (iso: string | null | undefined): string => {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-};
-
-/** Unscheduled, then this month and the next twelve; a month outside that stays selectable. */
-export const monthOptions = (current: string | null | undefined, now = new Date()): string[] => {
-  const months = Array.from({ length: 13 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  });
-  return current && !months.includes(current) ? [current, ...months] : months;
 };
 
 /** A Carbon Dropdown with its label beside it, at the small size the banner uses. */
@@ -71,13 +54,12 @@ const ReadField: React.FC<{ label: string; children: React.ReactNode }> = ({ lab
 );
 
 /**
- * What the idea is about, in its banner: Goal and Builder in view, and Target month, Size and
- * Remove builder behind a "Details" toggle (closed by default; its label carries whatever month or
- * size is set, so nothing is hidden without a hint). Each is editable by whoever the server says may
- * change it (`can.editGoal` / `editLead` / `editMonth` / `editSize`), plain text for everyone else,
- * and the Released date shows once it is live. Saved the moment a choice is made. A builder nobody
- * may change is named in the people line below, not here. Stage is not here: it is worked out from
- * facts and moves with the actions (Pick a lead, Decline, Merge, Release).
+ * What the idea is about, in its banner: Goal and Builder in view, and Remove builder behind a
+ * "More" toggle (closed by default, and there only when the builder can be taken off). Each is
+ * editable by whoever the server says may change it (`can.editGoal` / `editLead`), plain text for
+ * everyone else, and the Released date shows once it is live. Saved the moment a choice is made. A
+ * builder nobody may change is named in the people line below, not here. Target month and Size were
+ * dropped from the banner on 2026-12-03. Stage is not here: it is the stage strip under the banner.
  */
 export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
   const copy = en.roadmapV2.actions;
@@ -107,36 +89,9 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
     return item.goal ? list : [{ value: "", label: banner.goalNone }, ...list];
   }, [goals, item.goal, banner.goalNone]);
 
-  const month = item.plannedMonth ?? "";
-  const monthChoices = useMemo(
-    () => [
-      { value: "", label: banner.monthNone },
-      ...monthOptions(item.plannedMonth).map(v => ({ value: v, label: monthLabel(v) })),
-    ],
-    [item.plannedMonth, banner.monthNone],
-  );
-
-  const sizeChoices = useMemo(
-    () => [
-      { value: "", label: banner.sizeNone },
-      ...ROADMAP_ITEM_SIZES.map(v => ({ value: v, label: banner.sizes[v] ?? v.toUpperCase() })),
-    ],
-    [banner.sizeNone, banner.sizes],
-  );
   const released = releaseDateLabel(item.releasedAt);
-  // What is set behind Details, so the closed toggle still says it: "Details · Jan 2027 · M".
-  const detailsSummary = [
-    item.plannedMonth ? monthLabel(item.plannedMonth) : null,
-    item.size ? (banner.sizes[item.size] ?? item.size) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const hasDetails =
-    !!item.can?.editMonth ||
-    !!item.can?.editSize ||
-    !!item.plannedMonth ||
-    !!item.size ||
-    !!item.lead;
+  // Behind More: taking the builder off. Nothing else is there, so no toggle without it.
+  const hasDetails = !!item.can?.unassignLead && !!item.lead;
 
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label={en.roadmapV2.idea.panel}>
@@ -181,7 +136,7 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
           aria-controls={`${item.code}-details`}
           onClick={() => setDetailsOpen(open => !open)}
         >
-          {detailsSummary ? banner.detailsWith(detailsSummary) : banner.details}
+          {banner.details}
           <span aria-hidden className="ml-1">
             {detailsOpen ? "▴" : "▾"}
           </span>
@@ -203,32 +158,6 @@ export const IdeaBannerControls: React.FC<{ item: RoadmapItemDetail }> = ({ item
 
       {detailsOpen && (
         <div id={`${item.code}-details`} className="flex w-full flex-wrap items-center gap-2">
-          {item.can?.editMonth ? (
-            <SelectField
-              id={`${item.code}-month`}
-              label={banner.month}
-              value={month}
-              options={monthChoices}
-              disabled={isLoading}
-              onChange={value => void save({ plannedMonth: value || null })}
-            />
-          ) : item.plannedMonth ? (
-            <ReadField label={banner.month}>{monthLabel(item.plannedMonth)}</ReadField>
-          ) : null}
-
-          {item.can?.editSize ? (
-            <SelectField
-              id={`${item.code}-size`}
-              label={banner.size}
-              value={item.size ?? ""}
-              options={sizeChoices}
-              disabled={isLoading}
-              onChange={value => void save({ size: (value || null) as RoadmapItemSize | null })}
-            />
-          ) : item.size ? (
-            <ReadField label={banner.size}>{banner.sizes[item.size] ?? item.size}</ReadField>
-          ) : null}
-
           <RemoveBuilderButton item={item} />
         </div>
       )}

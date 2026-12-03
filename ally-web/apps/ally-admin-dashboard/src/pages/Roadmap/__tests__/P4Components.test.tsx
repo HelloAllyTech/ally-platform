@@ -66,7 +66,6 @@ const item = (overrides: Partial<RoadmapItemDetail> = {}): RoadmapItemDetail => 
   lead: { id: 2, name: "Priya", role: "builder" },
   votes: 23,
   votedByMe: false,
-  starred: false,
   unread: false,
   updatedAt: "2026-11-10T00:00:00Z",
   stageSince: "2026-11-10T00:00:00Z",

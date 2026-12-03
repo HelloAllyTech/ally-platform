@@ -26,9 +26,20 @@ import { displayCode, storedCode } from "./ideaCode";
  *
  * The Roadmap opens on All. There is no Needs you tab (removed 2026-12-02): what waits on you is
  * the Needs you filter, and an old `view=needs-you` link opens All with that filter on.
+ *
+ * My To Do (id `my-todo`, added 2026-12-03) is the one view that cuts across the stages: the ideas
+ * you lead that are still in play (Drafted, Planning, Planned and Building). An idea in it is also
+ * in its own stage tab; Released, Not pursuing and Archived ideas are never in it.
  */
-export type DefaultViewId = "all" | "todo" | "building" | "released" | "declined" | "archived";
-// The stage tabs in stage order, Archived, then All last (2026-12-02).
+export type DefaultViewId =
+  | "all"
+  | "my-todo"
+  | "todo"
+  | "building"
+  | "released"
+  | "declined"
+  | "archived";
+// The stage tabs in stage order, Archived, then All and My To Do at the end.
 export const DEFAULT_VIEW_IDS: DefaultViewId[] = [
   "todo",
   "building",
@@ -36,7 +47,10 @@ export const DEFAULT_VIEW_IDS: DefaultViewId[] = [
   "declined",
   "archived",
   "all",
+  "my-todo",
 ];
+/** The tabs that always close the row, in this order, wherever a saved order put them. */
+const CLOSING_VIEWS: string[] = ["all", "my-todo"];
 
 /** Every stage on the board except Archived: what All shows (archived cards have their own tab). */
 export const LIVE_STAGES = [
@@ -74,7 +88,6 @@ export type ListFilterKey = (typeof LIST_FILTER_KEYS)[number];
 
 /** On/off filters (`1` on the wire, absent when off). */
 export const FLAG_FILTER_KEYS = [
-  "starred",
   "openQuestion",
   "votedByMe",
   "ledByMe",
@@ -93,7 +106,6 @@ export interface QueueFilters {
   service?: string[];
   /** Where the idea came from: staff, pm_agent, debrief… */
   source?: string[];
-  starred?: boolean;
   openQuestion?: boolean;
   votedByMe?: boolean;
   /** Ideas I build. */
@@ -139,6 +151,8 @@ export const DEFAULT_VIEWS: Record<
   released: { filters: { stage: ["released"] }, sort: "stageNewest" },
   declined: { filters: { stage: ["not_pursuing"] }, sort: "stageNewest" },
   archived: { filters: { stage: ["archived"] }, sort: "stageNewest" },
+  // My To Do: ideas I lead that are still in play. Ranked, like To build, so the top is next.
+  "my-todo": { filters: { ledByMe: true, stage: [...BEFORE_BUILDING, "building"] }, sort: "rank" },
 };
 
 /** A saved view that names no sort opens on Rank. */
@@ -147,7 +161,7 @@ export const SAVED_VIEW_DEFAULT_SORT: RoadmapQueueSort = "rank";
 /**
  * Apply a person's saved tab order to the tabs there are (the default views and their saved views).
  * Ids that no longer exist are dropped; tabs the saved list doesn't mention follow, in order. All
- * is always the last tab (2026-12-02), wherever an older saved order put it.
+ * and then My To Do always close the row (2026-12-02, 2026-12-03), wherever a saved order put them.
  */
 export const orderViews = <T extends string>(
   allowed: T[],
@@ -158,7 +172,10 @@ export const orderViews = <T extends string>(
   );
   const rest = allowed.filter(view => !picked.includes(view));
   const ordered = [...picked, ...rest];
-  return [...ordered.filter(view => view !== "all"), ...ordered.filter(view => view === "all")];
+  return [
+    ...ordered.filter(view => !CLOSING_VIEWS.includes(view)),
+    ...CLOSING_VIEWS.flatMap(closing => ordered.filter(view => view === closing)),
+  ];
 };
 
 /** The sort a default view opens on. Legacy view ids fall back to Rank. */

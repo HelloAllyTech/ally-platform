@@ -7,7 +7,6 @@ interface WhyRanksFacts {
   voters?: number;
   goalsHelped?: number;
   goalsAssessed?: number;
-  starred?: boolean;
 }
 
 const finite = (value: unknown): value is number =>
@@ -33,6 +32,5 @@ export const whyRanksLine = (value: unknown): string => {
   if (finite(f.goalsAssessed) && f.goalsAssessed > 0) {
     parts.push(copy.goals(finite(f.goalsHelped) ? f.goalsHelped : 0, f.goalsAssessed));
   }
-  if (f.starred === true) parts.push(copy.starred);
   return parts.join(" · ");
 };

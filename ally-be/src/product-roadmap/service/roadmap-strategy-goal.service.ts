@@ -3,7 +3,6 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import { RoadmapStrategyGoal } from '../entity/roadmap-strategy-goal.entity';
 import { RoadmapRankWeights } from '../entity/roadmap-rank-weights.entity';
@@ -14,6 +13,33 @@ import {
 } from '../repository/roadmap-strategy.repository';
 import { RankContext } from '../repository/roadmap-opportunity.repository';
 import { ROADMAP_RANK } from '../constants/product-roadmap.constants';
+import type { RankWeightsResponseDto } from '../dto/roadmap-strategy.dto';
+
+/**
+ * The composite-rank factors an admin can tune. The ONLY keys updateWeights copies from a
+ * request: an older admin screen may still send a `starWeight` (the Owner star was removed on
+ * 2026-12-03), and the validation pipe does not strip unknown keys, so reading the patch by name
+ * is what keeps that key from reaching the row.
+ */
+const RANK_WEIGHT_KEYS = [
+  'votesWeight',
+  'votersWeight',
+  'effortWeight',
+  'goalImpactWeight',
+  'preferenceWeight',
+] as const;
+
+type RankWeightKey = (typeof RANK_WEIGHT_KEYS)[number];
+
+const toWeightsView = (
+  w: Pick<RoadmapRankWeights, RankWeightKey>,
+): RankWeightsResponseDto => ({
+  votesWeight: w.votesWeight,
+  votersWeight: w.votersWeight,
+  effortWeight: w.effortWeight,
+  goalImpactWeight: w.goalImpactWeight,
+  preferenceWeight: w.preferenceWeight,
+});
 
 /**
  * Product strategy goals and the composite-rank weights — the two things an admin tunes in
@@ -143,95 +169,41 @@ export class RoadmapStrategyGoalService {
 
   // ── rank weights ───────────────────────────────────────────────────────────
 
-  getWeights(): Promise<RoadmapRankWeights> {
-    return this.weightsRepository.getWeights();
+  async getWeights(): Promise<RankWeightsResponseDto> {
+    return toWeightsView(await this.weightsRepository.getWeights());
   }
 
   /**
    * Update the weights. Cheap by construction — no LLM calls, no stored score to rewrite, just
    * a different ORDER BY on the next read.
    *
-   * The all-zero case is rejected here with a readable message as well as by the CHECK: a
-   * constraint violation would surface as a 500, and "every weight is zero" is a mistake an
-   * admin makes by clearing four inputs, not an attack.
+   * The all-zero case is rejected here with a readable message: the table's own CHECK still
+   * counts the removed star weight, so it can no longer catch "every live factor is zero" and
+   * would in any case surface as a 500. It is a mistake an admin makes by clearing every input,
+   * not an attack. Only the live factors are summed and only they are written.
    */
   async updateWeights(
     userId: number,
-    patch: Partial<
-      Pick<
-        RoadmapRankWeights,
-        | 'votesWeight'
-        | 'votersWeight'
-        | 'effortWeight'
-        | 'goalImpactWeight'
-        | 'starWeight'
-        | 'preferenceWeight'
-      >
-    >,
-  ): Promise<RoadmapRankWeights> {
+    patch: Partial<Pick<RoadmapRankWeights, RankWeightKey>>,
+  ): Promise<RankWeightsResponseDto> {
     const current = await this.weightsRepository.getWeights();
-    const next = { ...current, ...patch };
+    const next = { ...current };
+    for (const key of RANK_WEIGHT_KEYS) {
+      const value = patch[key];
+      if (value !== undefined) next[key] = value;
+    }
 
-    const total =
-      next.votesWeight +
-      next.votersWeight +
-      next.effortWeight +
-      next.goalImpactWeight +
-      next.starWeight +
-      (next.preferenceWeight ?? 0);
+    const total = RANK_WEIGHT_KEYS.reduce(
+      (sum, key) => sum + (next[key] ?? 0),
+      0,
+    );
     if (total <= 0) {
       throw new BadRequestException(
         'At least one factor must have a weight above zero, or there is nothing to rank by.',
       );
     }
 
-    const saved = await this.weightsRepository.save(next);
-    return saved;
-  }
-
-  // ── prod director ──────────────────────────────────────────────────────────
-
-  /** Platform admins who can be picked, plus the current pick. */
-  async getProdDirector(): Promise<{
-    userId: number | null;
-    candidates: { id: number; name: string; email: string }[];
-  }> {
-    const [weights, candidates] = await Promise.all([
-      this.weightsRepository.getWeights(),
-      this.weightsRepository.findPlatformAdmins(),
-    ]);
-    return { userId: weights.prodDirectorUserId ?? null, candidates };
-  }
-
-  /**
-   * Pick the Prod Director (null clears). Must be a platform admin. Existing stars are left
-   * alone — they are priority calls on opportunities, and the board re-sorts nothing here
-   * because no star changed; the new director simply sees and can flip them.
-   */
-  async setProdDirector(
-    actorId: number,
-    userId: number | null,
-  ): Promise<{ userId: number | null }> {
-    if (userId !== null) {
-      const admins = await this.weightsRepository.findPlatformAdmins();
-      if (!admins.some((a) => a.id === userId)) {
-        throw new UnprocessableEntityException(
-          'The Prod Director must be a platform admin.',
-        );
-      }
-    }
-    const current = await this.weightsRepository.getWeights();
-    await this.weightsRepository.save({
-      ...current,
-      prodDirectorUserId: userId,
-    });
-    return { userId };
-  }
-
-  /** True when `userId` is the configured Prod Director. */
-  async isProdDirector(userId: number): Promise<boolean> {
-    const w = await this.weightsRepository.getWeights();
-    return w.prodDirectorUserId != null && w.prodDirectorUserId === userId;
+    return toWeightsView(await this.weightsRepository.save(next));
   }
 
   /**
@@ -251,7 +223,6 @@ export class RoadmapStrategyGoalService {
         votersWeight: weights.votersWeight,
         effortWeight: weights.effortWeight,
         goalImpactWeight: weights.goalImpactWeight,
-        starWeight: weights.starWeight,
         preferenceWeight: weights.preferenceWeight,
       },
       bases,

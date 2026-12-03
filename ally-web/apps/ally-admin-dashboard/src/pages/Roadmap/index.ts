@@ -4,6 +4,7 @@ export { RoadmapSuggestedPage } from "./RoadmapSuggestedPage";
 export { RoadmapProductUpdatesPage } from "./RoadmapProductUpdatesPage";
 export { RoadmapIdeaPage } from "./RoadmapIdeaPage";
 export { RoadmapDraftsPage } from "./RoadmapDraftsPage";
+export { RoadmapVotingPage } from "./RoadmapVotingPage";
 export { RoadmapNewIdeaPage } from "./RoadmapNewIdeaPage";
 export { RoadmapFrame } from "./RoadmapFrame";
 export { RoadmapAgentPage } from "./RoadmapAgentPage";

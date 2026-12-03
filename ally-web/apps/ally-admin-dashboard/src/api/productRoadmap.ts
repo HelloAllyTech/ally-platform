@@ -15,7 +15,6 @@ import {
   SetAllocationResponse,
   RoadmapStrategyGoal,
   RoadmapStrategyGoalsResponse,
-  RoadmapProdDirector,
   RoadmapRankWeights,
   RoadmapBulkAssessResult,
   RoadmapOpportunityBrief,
@@ -299,27 +298,6 @@ export const productRoadmapAPI = baseAPI.injectEndpoints({
       ],
     }),
 
-    getRoadmapProdDirector: builder.query<RoadmapProdDirector, void>({
-      query: () => ({
-        url: ApiEndpoints.PRODUCT_ROADMAP.PROD_DIRECTOR,
-        method: HttpMethod.GET,
-      }),
-      providesTags: [TAG_TYPES.PRODUCT_ROADMAP_RANK_WEIGHTS],
-    }),
-
-    setRoadmapProdDirector: builder.mutation<{ userId: number | null }, { userId: number | null }>({
-      query: body => ({
-        url: ApiEndpoints.PRODUCT_ROADMAP.PROD_DIRECTOR,
-        method: HttpMethod.PUT,
-        body,
-      }),
-      // The director's own cards gain or lose the star icon, so the list refetches.
-      invalidatesTags: [
-        TAG_TYPES.PRODUCT_ROADMAP_RANK_WEIGHTS,
-        { type: TAG_TYPES.PRODUCT_ROADMAP_OPPORTUNITIES, id: "LIST" },
-      ],
-    }),
-
     assessMissingRoadmapGoalImpact: builder.mutation<RoadmapBulkAssessResult, void>({
       query: () => ({
         url: ApiEndpoints.PRODUCT_ROADMAP.STRATEGY_GOALS_ASSESS_MISSING,
@@ -457,8 +435,6 @@ export const {
   useDeleteRoadmapStrategyGoalMutation,
   useGetRoadmapRankWeightsQuery,
   useUpdateRoadmapRankWeightsMutation,
-  useGetRoadmapProdDirectorQuery,
-  useSetRoadmapProdDirectorMutation,
   useGetRoadmapOpportunityBriefQuery,
   useGetRoadmapStrategyContextQuery,
   useUpdateRoadmapStrategyContextMutation,

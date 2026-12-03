@@ -3,8 +3,6 @@ import { BuilderSessionVisibility } from 'src/builder/enum/builder.enum';
 import { PlanStage } from 'src/product-planning/enum/product-planning.enum';
 import { PlanIdeaService } from '../plan-idea.service';
 
-const DAY = 24 * 60 * 60 * 1000;
-
 function build(over: Record<string, any> = {}) {
   const plan: any = {
     id: 'p1',
@@ -73,8 +71,6 @@ function build(over: Record<string, any> = {}) {
       record: jest.fn(),
     },
     events: { record: jest.fn() },
-    notifications: { notify: jest.fn() },
-    dataSource: { query: jest.fn(async () => [{ id: 'p1' }]) },
     opportunities: { update: jest.fn() },
     ...over.deps,
   };
@@ -86,8 +82,6 @@ function build(over: Record<string, any> = {}) {
     deps.access,
     deps.settings,
     deps.events,
-    deps.notifications,
-    deps.dataSource,
   );
   return { service, deps, plan };
 }
@@ -112,70 +106,6 @@ describe('PlanIdeaService', () => {
     expect(deps.events.record).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'parked' }),
     );
-  });
-
-  it('archives a quiet draft at 30 days and warns 7 days before', async () => {
-    const now = new Date('2026-03-01T00:00:00Z');
-    const quiet = {
-      id: 'q',
-      title: 'Quiet',
-      createdBy: 7,
-      createdAt: now,
-      archivedAt: null,
-      plan: { lastActiveAt: new Date(now.getTime() - 31 * DAY).toISOString() },
-    };
-    const soon = {
-      id: 's',
-      title: 'Soon',
-      createdBy: 7,
-      createdAt: now,
-      archivedAt: null,
-      plan: { lastActiveAt: new Date(now.getTime() - 24 * DAY).toISOString() },
-    };
-    const { service, deps } = build({ drafts: [quiet, soon] });
-    const result = await service.sweepExpiry(now);
-    expect(result.archived).toBe(1);
-    expect(deps.store.update).toHaveBeenCalledWith('q', { archivedAt: now });
-    expect(deps.notifications.notify).toHaveBeenCalledWith(
-      7,
-      's',
-      'archive_soon',
-      expect.any(String),
-    );
-  });
-
-  it('purges an archived draft 60 days later, re-checking inside the DELETE', async () => {
-    const now = new Date('2026-06-01T00:00:00Z');
-    const old = {
-      id: 'o',
-      title: 'Old',
-      createdBy: 7,
-      createdAt: now,
-      archivedAt: new Date(now.getTime() - 61 * DAY),
-      plan: {},
-    };
-    const { service, deps } = build({
-      drafts: [old],
-      deps: { dataSource: { query: jest.fn(async () => [[], 1]) } },
-    });
-    const result = await service.sweepExpiry(now);
-    expect(result.purged).toBe(1);
-    expect(deps.dataSource.query.mock.calls[0][0]).toMatch(
-      /DELETE FROM "builder_sessions"[\s\S]*"archivedAt" <= \$2/,
-    );
-  });
-
-  it('sweeps drafts even with the old planning flag off', async () => {
-    const { service, deps } = build({
-      deps: {
-        settings: {
-          get: jest.fn(async () => ({ enabled: false })),
-          assertEnabled: jest.fn(),
-        },
-      },
-    });
-    await service.sweepExpiry();
-    expect(deps.store.repository.createQueryBuilder).toHaveBeenCalled();
   });
 
   it('rejects an empty idea', async () => {

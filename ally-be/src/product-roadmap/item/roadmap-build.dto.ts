@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsBoolean,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -37,15 +36,6 @@ export class SetRoadmapRoleDto {
   })
   @IsIn(['none', 'idea', 'builder', 'owner'])
   role!: 'none' | 'idea' | 'builder' | 'owner';
-}
-
-export class SetRoadmapPreferencesDto {
-  @ApiPropertyOptional({
-    description: '"Your ideas this week" by email on Mondays. Off by default.',
-  })
-  @IsOptional()
-  @IsBoolean()
-  weeklyDigest?: boolean;
 }
 
 export class RecordOutcomeDto {

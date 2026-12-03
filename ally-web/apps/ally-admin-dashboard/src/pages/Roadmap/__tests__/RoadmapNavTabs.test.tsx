@@ -7,14 +7,12 @@ import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { FeatureToggleKey, ROUTES, en } from "@constants";
+import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetRoadmapPreferencesQuery: () => ({ data: undefined }),
   // US-40: the Needs you count on the Queue tab.
   useGetRoadmapNeedsYouQuery: () => ({ data: { count: 2, items: [], agents: [], unread: 0 } }),
-  useSetRoadmapPreferencesMutation: () => [vi.fn(), { isLoading: false }],
   useGetPmAgentFeedStateQuery: () => ({ data: { queue: { open: 3, needsYou: 1 } } }),
   // The Queue's tab order (QueueTabRow): no saved order, so the default one.
   useGetUserPreferencesQuery: () => ({ data: undefined }),
@@ -25,9 +23,14 @@ import { QueueTabRow } from "../components/QueueLeadTabs";
 import { MoreSheetContent } from "../components/RoadmapAreaNav";
 import { RoadmapTopNav, tabFor } from "../components/RoadmapTopNav";
 
-const withStore = (features: string[], node: React.ReactNode, path = "/roadmap") => {
+const withStore = (
+  features: string[],
+  node: React.ReactNode,
+  path = "/roadmap",
+  permissions: string[] = [],
+) => {
   const store = configureStore({
-    reducer: { user: () => ({ features, permissions: [] as string[] }) },
+    reducer: { user: () => ({ features, permissions }) },
   });
   return render(
     <Provider store={store}>
@@ -42,6 +45,8 @@ describe("which Roadmap tab a URL is on (US-41)", () => {
     [ROUTES.ROADMAP_IDEA("IDEA-0012"), "queue"],
     // My drafts is the Queue's first tab now, not a top tab: the Queue stays underlined.
     [ROUTES.ROADMAP_DRAFTS, "queue"],
+    // Prioritize (the route is still /roadmap/voting) is the Queue row's second tab, a page of its own: the Queue stays underlined too.
+    [ROUTES.ROADMAP_VOTING, "queue"],
     // The PM Agent's page, opened from the ⋯ menu, has a tab while you are on it.
     [ROUTES.ROADMAP_SUGGESTED, "suggested"],
     [ROUTES.ROADMAP_BUGS, "bugs"],
@@ -92,7 +97,7 @@ describe("Roadmap's top tabs", () => {
     const row = within(screen.getByRole("list", { name: en.roadmapV2.viewsLabel }))
       .getAllByRole("button")
       .map(b => b.textContent?.replace(/\d+$/, "").trim());
-    // Drafts, the stage tabs in order, then All last.
+    // Drafts, the stage tabs in order, then All and My To Do closing the row.
     expect(row).toEqual([
       en.roadmapV2.drafts.tab,
       "To build",
@@ -101,11 +106,40 @@ describe("Roadmap's top tabs", () => {
       "Not pursuing",
       "Archived",
       "All",
+      "My To Do",
     ]);
     expect(screen.getByRole("button", { name: en.roadmapV2.drafts.tab })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+  });
+
+  it("puts Prioritize second, right after Drafts, only for people who can vote", () => {
+    const rowLabels = () =>
+      within(screen.getByRole("list", { name: en.roadmapV2.viewsLabel }))
+        .getAllByRole("button")
+        .map(b => b.textContent?.replace(/\d+$/, "").trim());
+
+    const { unmount } = withStore(
+      [],
+      <QueueTabRow active="drafts" scroll={false} />,
+      ROUTES.ROADMAP_DRAFTS,
+      [Permissions.VOTE_PRODUCT_ROADMAP],
+    );
+    expect(rowLabels().slice(0, 3)).toEqual([
+      en.roadmapV2.drafts.tab,
+      en.roadmapVoting.tab,
+      "To build",
+    ]);
+    expect(en.roadmapVoting.tab).toBe("Prioritize");
+    expect(rowLabels().slice(-2)).toEqual(["All", "My To Do"]);
+    unmount();
+
+    withStore([], <QueueTabRow active="drafts" scroll={false} />, ROUTES.ROADMAP_DRAFTS, [
+      Permissions.VIEW_PRODUCT_ROADMAP,
+    ]);
+    expect(rowLabels().slice(0, 2)).toEqual([en.roadmapV2.drafts.tab, "To build"]);
+    expect(screen.queryByRole("button", { name: en.roadmapVoting.tab })).toBeNull();
   });
 
   it("shows a PM Agent tab only while on the PM Agent page", () => {
@@ -126,7 +160,8 @@ describe("Roadmap's top tabs", () => {
     expect(strip).toContainElement(
       screen.getByRole("link", { name: new RegExp(`^${en.roadmapV2.mobile.queue}`) }),
     );
-    expect(strip).toContainElement(screen.getByRole("link", { name: en.nav.items.userInterviews }));
+    // User Interviews is in the ⋯ menu now; it takes a tab only while you are on its page.
+    expect(screen.queryByRole("link", { name: en.nav.items.userInterviews })).toBeNull();
     // The menu stays reachable however far the strip is scrolled.
     expect(strip).not.toContainElement(
       screen.getByRole("button", { name: en.roadmapV2Tools.tabs.moreTitle }),

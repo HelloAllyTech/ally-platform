@@ -122,6 +122,15 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
       invalidatesTags: [draftsTag],
     }),
 
+    /** Archive my own draft: it leaves the list until restored. */
+    archiveRoadmapDraft: builder.mutation<RoadmapDraftDetail, string>({
+      query: code => ({
+        url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_ARCHIVE(code),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, code) => [draftsTag, draftTag(code)],
+    }),
+
     restoreRoadmapDraft: builder.mutation<RoadmapDraftDetail, string>({
       query: code => ({
         url: ApiEndpoints.ROADMAP_V2_FLOW.DRAFT_RESTORE(code),
@@ -374,7 +383,7 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
         url: ApiEndpoints.ROADMAP_V2_FLOW.MARK_RELEASED(code),
         method: HttpMethod.POST,
       }),
-      invalidatesTags: (_r, _e, code) => [itemTag(code), listTag],
+      invalidatesTags: (_r, _e, code) => [itemTag(code), listTag, TAG_TYPES.ROADMAP_PAIR_NEXT],
     }),
 
     /**
@@ -390,7 +399,8 @@ export const roadmapV2FlowAPI = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: { stage },
       }),
-      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag],
+      // An archived, released or not-pursuing idea leaves the Prioritize board, so it refetches too.
+      invalidatesTags: (_r, _e, { code }) => [itemTag(code), listTag, TAG_TYPES.ROADMAP_PAIR_NEXT],
     }),
 
     /** US-35: link pull requests by hand (the builder or an Owner). Linking never releases it. */
@@ -537,6 +547,7 @@ export const {
   useCreateRoadmapDraftMutation,
   usePatchRoadmapDraftMutation,
   useDiscardRoadmapDraftMutation,
+  useArchiveRoadmapDraftMutation,
   useRestoreRoadmapDraftMutation,
   useRoadmapDraftTurnMutation,
   useReopenRoadmapDraftCheckMutation,

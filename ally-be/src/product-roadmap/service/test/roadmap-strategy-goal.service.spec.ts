@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { RoadmapStrategyGoalService } from '../roadmap-strategy-goal.service';
 import { ROADMAP_RANK } from '../../constants/product-roadmap.constants';
 
@@ -27,20 +23,20 @@ describe('RoadmapStrategyGoalService', () => {
     };
     const impactRepository = { count: jest.fn().mockResolvedValue(40) };
     const weightsRepository = {
+      // A row as it stands in the database: it still carries the unused star columns (kept so the
+      // schema and old rows stay valid), and nothing may read or write them.
       getWeights: jest.fn().mockResolvedValue({
         id: 1,
         votesWeight: 3,
         votersWeight: 3,
         effortWeight: 1,
         goalImpactWeight: 3,
+        preferenceWeight: 3,
         starWeight: 3,
         prodDirectorUserId: 5,
         ...(overrides.weights ?? {}),
       }),
       save: jest.fn(async (x: unknown) => x),
-      findPlatformAdmins: jest
-        .fn()
-        .mockResolvedValue([{ id: 5, name: 'Dir', email: 'd@x.io' }]),
       getRankBases: jest
         .fn()
         .mockResolvedValue({ maxScore: 10, maxVoters: 3, totalGoals: 4 }),
@@ -100,19 +96,68 @@ describe('RoadmapStrategyGoalService', () => {
   });
 
   it('rejects an all-zero weight set with a readable error, not a constraint violation', async () => {
-    // The CHECK would surface as a 500. Clearing four inputs is an ordinary admin mistake.
-    const { service } = buildService({
+    // The CHECK would surface as a 500. Clearing every input is an ordinary admin mistake.
+    const { service, weightsRepository } = buildService({
       weights: {
         votesWeight: 0,
         votersWeight: 0,
         effortWeight: 0,
         goalImpactWeight: 0,
-        starWeight: 0,
+        preferenceWeight: 0,
       },
     });
 
     await expect(service.updateWeights(ACTOR, {})).rejects.toBeInstanceOf(
       BadRequestException,
+    );
+    expect(weightsRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects all-zero even though the unused starWeight is still above zero in the row', async () => {
+    // The table's CHECK still sums starWeight (default 3), so it would let this through. The
+    // star was removed on 2026-12-03 and must not count as a factor that keeps the rank alive.
+    const { service, weightsRepository } = buildService({
+      weights: {
+        votesWeight: 3,
+        votersWeight: 0,
+        effortWeight: 0,
+        goalImpactWeight: 0,
+        preferenceWeight: 0,
+        starWeight: 7,
+      },
+    });
+
+    await expect(
+      service.updateWeights(ACTOR, { votesWeight: 0 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(weightsRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('updates all four of the original weights at once and leaves the preference weight alone', async () => {
+    const { service, weightsRepository } = buildService({});
+
+    await expect(
+      service.updateWeights(ACTOR, {
+        votesWeight: 5,
+        votersWeight: 2,
+        effortWeight: 0,
+        goalImpactWeight: 4,
+      }),
+    ).resolves.toEqual({
+      votesWeight: 5,
+      votersWeight: 2,
+      effortWeight: 0,
+      goalImpactWeight: 4,
+      preferenceWeight: 3,
+    });
+    expect(weightsRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        votesWeight: 5,
+        votersWeight: 2,
+        effortWeight: 0,
+        goalImpactWeight: 4,
+        preferenceWeight: 3,
+      }),
     );
   });
 
@@ -123,7 +168,7 @@ describe('RoadmapStrategyGoalService', () => {
         votersWeight: 0,
         effortWeight: 0,
         goalImpactWeight: 0,
-        starWeight: 0,
+        preferenceWeight: 0,
       },
     });
 
@@ -150,34 +195,54 @@ describe('RoadmapStrategyGoalService', () => {
     );
   });
 
-  describe('prod director', () => {
-    it('rejects a director who is not a platform admin', async () => {
-      const { service } = buildService({});
-      await expect(service.setProdDirector(ACTOR, 99)).rejects.toBeInstanceOf(
-        UnprocessableEntityException,
-      );
-    });
+  it('ignores a starWeight or prodDirectorUserId sent by an older admin screen', async () => {
+    // The validation pipe does not strip unknown keys, so these arrive on the body. They must not
+    // reach the row, and must not count towards the total either.
+    const { service, weightsRepository } = buildService({});
 
-    it('saves a platform admin and clears with null', async () => {
-      const { service } = buildService({});
-      await expect(service.setProdDirector(ACTOR, 5)).resolves.toEqual({
-        userId: 5,
-      });
-      await expect(service.setProdDirector(ACTOR, null)).resolves.toEqual({
-        userId: null,
-      });
-    });
+    await service.updateWeights(ACTOR, {
+      effortWeight: 2,
+      starWeight: 9,
+      prodDirectorUserId: 8,
+    } as never);
 
-    it('isProdDirector is true only for the configured user', async () => {
-      const { service } = buildService({});
-      expect(await service.isProdDirector(5)).toBe(true);
-      expect(await service.isProdDirector(6)).toBe(false);
+    const [saved] = weightsRepository.save.mock.calls[0] as [
+      Record<string, unknown>,
+    ];
+    expect(saved).toMatchObject({
+      effortWeight: 2,
+      starWeight: 3,
+      prodDirectorUserId: 5,
     });
+  });
 
-    it('feeds starWeight into the rank context', async () => {
+  it('answers with the live weights only, never the unused star columns', async () => {
+    const { service } = buildService({});
+
+    const expected = {
+      votesWeight: 3,
+      votersWeight: 3,
+      effortWeight: 1,
+      goalImpactWeight: 3,
+      preferenceWeight: 3,
+    };
+    await expect(service.getWeights()).resolves.toEqual(expected);
+    await expect(
+      service.updateWeights(ACTOR, { votesWeight: 3 }),
+    ).resolves.toEqual(expected);
+  });
+
+  describe('rank context', () => {
+    it('feeds the live weights into the rank context, without a star weight', async () => {
       const { service } = buildService({});
       const ctx = await service.getRankContext();
-      expect(ctx.weights.starWeight).toBe(3);
+      expect(ctx.weights).toEqual({
+        votesWeight: 3,
+        votersWeight: 3,
+        effortWeight: 1,
+        goalImpactWeight: 3,
+        preferenceWeight: 3,
+      });
     });
 
     it('feeds preferenceWeight into the rank context', async () => {

@@ -4,8 +4,6 @@ import { DefinitionTooltip } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapPersonRef } from "@types";
 
-import { ideaStageOf } from "../utils/copy";
-
 /**
  * A person's name as a chip. Hover or focus (a tap on a phone focuses it) shows "ideas shipped: 3"
  * (§4.14). Credit is positive only [FP-1019, FP-0992]: nothing shows for zero, and no declined
@@ -33,7 +31,7 @@ export const PersonChip: React.FC<{ person: RoadmapPersonRef; prefix?: string }>
 
 /**
  * "Submitted by Ravi · Builder: Priya", with each name a chip. Until a builder is assigned it says
- * "No builder yet", while the idea can still get one (not once Released or Not building).
+ * nothing about one (the "No builder yet" placeholder was dropped 2026-12-03).
  */
 export const PeopleChips: React.FC<{
   item: Pick<RoadmapItemRow, "author" | "lead"> &
@@ -57,16 +55,6 @@ export const PeopleChips: React.FC<{
       <span key="lead" className="inline-flex items-center gap-1">
         <span className="text-xs text-typography-600">{p.builder}</span>
         <PersonChip person={item.lead} />
-      </span>,
-    );
-  } else if (
-    !hideLead &&
-    (item.ideaStage || item.shownStage) &&
-    !["rough_idea", "released", "not_pursuing"].includes(ideaStageOf(item))
-  ) {
-    parts.push(
-      <span key="lead" className="text-xs text-typography-600">
-        {p.noBuilder}
       </span>,
     );
   }

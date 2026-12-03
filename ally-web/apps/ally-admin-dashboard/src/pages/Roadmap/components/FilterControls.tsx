@@ -59,7 +59,7 @@ export interface FilterOptions {
 
 /**
  * The Filter menu's sections (§4.3): stage, review state, goal, author, lead, service touched,
- * starred / open question / voted by me, planned month. Every section is ALWAYS present, even before
+ * open question / voted by me, planned month. Every section is ALWAYS present, even before
  * its options load, so FilterDropdown never drops a key from its result (the house-pattern trap).
  * People come from the facets plus the rows on screen, by name, never by id alone.
  */
@@ -118,7 +118,6 @@ export const useFilterOptions = (
         id: "flags",
         label: f.flags,
         options: [
-          { value: "starred", label: f.starred },
           { value: "openQuestion", label: f.openQuestion },
           { value: "votedByMe", label: f.votedByMe },
           { value: "ledByMe", label: f.ledByMe },
@@ -175,7 +174,6 @@ export const chipText = (chip: FilterChip, labels: FilterOptions["labels"]): str
   switch (chip.key) {
     case "q":
       return f.chipText(f.search, chip.value ?? "");
-    case "starred":
     case "openQuestion":
     case "votedByMe":
     case "ledByMe":

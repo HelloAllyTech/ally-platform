@@ -455,10 +455,6 @@ export const ApiEndpoints = {
     STRATEGY_GOALS_ORDER: "/v1/product-roadmap/strategy-goals/order",
     STRATEGY_GOALS_ASSESS_MISSING: "/v1/product-roadmap/strategy-goals/assess-missing",
     RANK_WEIGHTS: "/v1/product-roadmap/rank-weights",
-    /** The Prod Director pick (GET/PUT) — a platform admin whose star boosts rank. */
-    PROD_DIRECTOR: "/v1/product-roadmap/prod-director",
-    OPPORTUNITY_DIRECTOR_STAR: (id: string) =>
-      `/v1/product-roadmap/opportunities/${id}/director-star`,
     /** The Vision & strategy page the opportunity copilot reads on every turn. */
     STRATEGY_CONTEXT: "/v1/product-roadmap/strategy-context",
     OPPORTUNITY_GOAL_IMPACT: (id: string) => `/v1/product-roadmap/opportunities/${id}/goal-impact`,
@@ -501,6 +497,8 @@ export const ApiEndpoints = {
     DRAFTS: "/v1/roadmap/drafts",
     DRAFT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}`,
     DRAFT_RESTORE: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/restore`,
+    /** The author puts their own draft away; nothing archives a draft on a timer. */
+    DRAFT_ARCHIVE: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/archive`,
     /** Ask to move a card's builder / a draft's author: a hand-over or a claim, accepted by the recipient. */
     ITEM_TRANSFER: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/transfer`,
     DRAFT_TRANSFER: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/transfer`,
@@ -576,7 +574,6 @@ export const ApiEndpoints = {
       `/v1/roadmap/items/${encodeURIComponent(code)}/external-build`,
     ROLES: "/v1/roadmap/roles",
     ROLE: (userId: number) => `/v1/roadmap/roles/${userId}`,
-    MY_PREFERENCES: "/v1/roadmap/me/preferences",
     RELEASE_PLAN: "/v1/roadmap/release/plan",
     RELEASE: "/v1/roadmap/release",
     RELEASE_RESUME: "/v1/roadmap/release/resume",
@@ -587,7 +584,6 @@ export const ApiEndpoints = {
     ITEM: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}`,
     ITEM_READ: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/read`,
     ITEM_WATCH: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/watch`,
-    ITEM_STAR: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/star`,
     SEARCH: "/v1/roadmap/search",
     /** US-40: the one notice store; `?view=needs-you` is what waits on you (the badge). */
     NOTIFICATIONS: "/v1/roadmap/notifications",
@@ -601,11 +597,17 @@ export const ApiEndpoints = {
   ROADMAP_PAIRS: {
     /** Record (or change) the caller's pick in one pair. */
     PICK: (pickId: string) => `/v1/roadmap/pairs/${encodeURIComponent(pickId)}/pick`,
+    /** The pair the Voting tab shows now: today's first unanswered one, else a new one. */
+    NEXT: "/v1/roadmap/pairs/next",
+    /** Pass on a pair without choosing. */
+    SKIP: (pickId: string) => `/v1/roadmap/pairs/${encodeURIComponent(pickId)}/skip`,
     /**
      * What every pick URL ends with, for the quiet-403 list: the pick page says in its own words
      * that a pair sent to someone else can't count.
      */
     PICK_SUFFIX: "/pick",
+    /** Same for skipping a pair. */
+    SKIP_SUFFIX: "/skip",
   },
   AI_LAB: {
     SKILLS: "/v1/lab/skills",
@@ -1718,6 +1720,8 @@ export const ROUTES = {
   ROADMAP: "/roadmap",
   /** My drafts: Roadmap's own tab (§4.4). */
   ROADMAP_DRAFTS: "/roadmap/drafts",
+  /** Voting: the Queue row's second tab. Pairs of ideas to prioritize; pick one or skip. */
+  ROADMAP_VOTING: "/roadmap/voting",
   /** New idea: an empty draft page; the draft and its code exist once there are words (§4.2). */
   ROADMAP_NEW_IDEA: "/roadmap/new",
   /** One idea's page, by code (OPP-388). The read model also accepts the uuid. */
@@ -1975,7 +1979,6 @@ export const TAG_TYPES = {
   PRODUCT_ROADMAP_VIEW_ORDER: "productRoadmapViewOrder",
   // Roadmap v2 (also registered in baseApi.ts's `tagTypes`).
   ROADMAP_V2_ROLES: "roadmapV2Roles",
-  ROADMAP_V2_PREFERENCES: "roadmapV2Preferences",
   ROADMAP_V2_RELEASE: "roadmapV2Release",
   ROADMAP_V2_ROLE: "roadmapV2Role",
   ROADMAP_V2_ITEMS: "roadmapV2Items",
@@ -2076,6 +2079,9 @@ export const TAG_TYPES = {
   // Also registered in baseApi.ts's `tagTypes`.
   DEBRIEF_EXPERT_REVIEW: "debriefExpertReview",
   NOTIFICATIONS: "notifications",
+  // The Voting tab's current pair; answering or skipping invalidates it. Also registered in
+  // baseApi.ts's `tagTypes` — an unregistered tag is silently ignored.
+  ROADMAP_PAIR_NEXT: "roadmapPairNext",
   // Public roadmap cards (Settings → Roadmap). Also registered in baseApi.ts's
   // `tagTypes` — an unregistered tag is silently ignored.
   PUBLIC_ROADMAP: "publicRoadmap",

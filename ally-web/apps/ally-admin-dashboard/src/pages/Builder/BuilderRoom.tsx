@@ -16,6 +16,7 @@ import {
   useUndoBuilderDecisionMutation,
 } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette/CommandPaletteContext";
+import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { ROUTES, en } from "@constants";
 import {
   BuilderDecision,
@@ -588,6 +589,8 @@ export const BuilderRoom: React.FC = () => {
 
   // ⌘K here is the room's own palette, not the global page palette.
   useClaimCommandPaletteShortcut();
+  // "/" focuses the composer on the Now tab with no sheet open; elsewhere it is the sidebar's.
+  useClaimNavSearchSlash(!sheet && tab === "now");
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

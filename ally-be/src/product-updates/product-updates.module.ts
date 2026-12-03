@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { RoadmapVotingAnalyticsRepository } from 'src/analytics/repository/roadmap-voting-analytics.repository';
@@ -48,10 +47,6 @@ import { ProductUpdatesService } from './service/product-updates.service';
     PromptModule,
     LlmAgentModule,
     AwsModule,
-    // The weekly "Your ideas this week" email reads the Roadmap through
-    // RoadmapDigestFeedService. ProductPlanningModule depends on entities
-    // only, so this closes no cycle.
-    ProductPlanningModule,
     // The daily pairs in the same email (RoadmapPairService). Entities only, no cycle.
     RoadmapPairsModule,
   ],
