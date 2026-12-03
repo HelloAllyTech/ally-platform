@@ -25,9 +25,9 @@ import type { RoadmapPerson, TransferView } from './roadmap-transfer.types';
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
 /**
- * Hand over or claim a card (its builder) or a draft (its author), and the requests waiting on
- * you (2026-12-02). Roles are checked in the service: asking needs the Idea role and up; only the
- * person asked accepts or declines, and only the asker cancels.
+ * Hand over a card (its builder) or a draft (its author), at once, by its holder only (2026-12-03;
+ * claiming was removed), plus the older requests still waiting on you. Roles are checked in the
+ * service: only the person asked accepts or declines those, and only the asker cancels.
  */
 @ApiTags('Roadmap v2')
 @ApiBearerAuth()
@@ -41,7 +41,7 @@ export class RoadmapTransferController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      "Ask to hand an idea's builder role to someone, or to claim it (Idea role and up)",
+      "Hand an idea's builder role to someone (only its builder; an Owner if it has none)",
   })
   async requestCard(
     @Param('code') code: string,
@@ -55,8 +55,7 @@ export class RoadmapTransferController {
   @Post('drafts/:code/transfer')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary:
-      'Ask to hand a draft to someone, or to claim it from its author (Idea role and up)',
+    summary: 'Hand a draft to someone (only its author)',
   })
   async requestDraft(
     @Param('code') code: string,
@@ -64,21 +63,6 @@ export class RoadmapTransferController {
     @CurrentUser() user: TokenUser,
   ): Promise<TransferView> {
     return this.transfers.request(user.id, 'draft', code, dto);
-  }
-
-  /** Kept from the shared-drafts change: now a claim request the author accepts, like the route above. */
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
-  @Post('drafts/:code/claim')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary:
-      'Ask the author for a draft (a claim request); same as POST drafts/:code/transfer { kind: "claim" }',
-  })
-  async claimDraft(
-    @Param('code') code: string,
-    @CurrentUser() user: TokenUser,
-  ): Promise<TransferView> {
-    return this.transfers.request(user.id, 'draft', code, { kind: 'claim' });
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)

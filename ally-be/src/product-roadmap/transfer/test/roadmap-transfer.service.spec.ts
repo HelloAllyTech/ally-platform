@@ -4,7 +4,6 @@ import {
   HttpException,
   NotFoundException,
 } from '@nestjs/common';
-import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
 import { RoadmapTransferService } from '../roadmap-transfer.service';
 
 const ME = 7;
@@ -12,6 +11,7 @@ const BUILDER = 20;
 const TEAMMATE = 30;
 const VIEWER = 40;
 const OUTSIDER = 50;
+const OWNER = 60;
 const CARD = 'OPP-0206';
 const CARD_ID = '00000000-0000-4000-8000-000000000206';
 const SESSION = '00000000-0000-4000-8000-0000000000aa';
@@ -45,6 +45,7 @@ function build(
     [TEAMMATE]: 'idea',
     [VIEWER]: 'viewer',
     [OUTSIDER]: 'none',
+    [OWNER]: 'owner',
     ...opts.roles,
   };
   const returning = (rows: Row[]) => [rows.map((r) => ({ ...r })), rows.length];
@@ -232,11 +233,38 @@ const responseOf = async (promise: Promise<unknown>) => {
   return { status: error.getStatus(), body: error.getResponse() };
 };
 
+/** A request made before claiming was removed (2026-12-03) and still waiting for an answer. */
+const seedPending = (
+  state: { transfers: Row[]; seq: number },
+  over: Row,
+): Row => {
+  state.seq += 1;
+  const row = {
+    id: `00000000-0000-4000-8000-${String(state.seq).padStart(12, '0')}`,
+    subject: 'card',
+    opportunityId: CARD_ID,
+    sessionId: SESSION,
+    code: CARD,
+    kind: 'handover',
+    fromUserId: BUILDER,
+    toUserId: TEAMMATE,
+    requestedBy: BUILDER,
+    recipientId: TEAMMATE,
+    status: 'pending',
+    createdAt: new Date('2026-12-02T10:00:00Z'),
+    decidedAt: null,
+    decidedBy: null,
+    ...over,
+  };
+  state.transfers.push(row);
+  return row;
+};
+
 describe('RoadmapTransferService', () => {
   describe('handing over a card', () => {
-    it('asks the person it is handed to, and changes nothing yet', async () => {
+    it('changes hands at once when its builder hands it over, asking nobody', async () => {
       const { service, deps, state } = build();
-      const view = await service.request(ME, 'card', CARD, {
+      const view = await service.request(BUILDER, 'card', CARD, {
         kind: 'handover',
         toUserId: TEAMMATE,
       });
@@ -245,23 +273,25 @@ describe('RoadmapTransferService', () => {
         code: CARD,
         title: 'Faster check-in',
         kind: 'handover',
-        status: 'pending',
+        status: 'accepted',
         from: { id: BUILDER, name: `Person ${BUILDER}` },
         to: { id: TEAMMATE },
-        requestedBy: { id: ME },
-        recipient: { id: TEAMMATE },
-        decidedAt: null,
+        requestedBy: { id: BUILDER },
+        recipient: null,
       });
-      expect(state.lead).toBe(BUILDER);
-      expect(deps.review.transferBuilder).not.toHaveBeenCalled();
+      expect(deps.review.transferBuilder).toHaveBeenCalledWith(
+        BUILDER,
+        CARD,
+        BUILDER,
+        TEAMMATE,
+      );
+      // An Idea-role person can build it: the transfer skips the Builder-role rule.
+      expect(state.lead).toBe(TEAMMATE);
       expect(deps.inbox.deliver).toHaveBeenCalledWith(
         expect.objectContaining({
-          kind: RoadmapNotificationKind.ACTIVITY,
           directRecipientIds: [TEAMMATE],
           onlyDirect: true,
-          payload: expect.objectContaining({
-            sourceKind: 'transfer_requested',
-          }),
+          payload: expect.objectContaining({ sourceKind: 'transfer_accepted' }),
         }),
       );
       expect(deps.broadcast.emit).toHaveBeenCalledWith(
@@ -269,132 +299,135 @@ describe('RoadmapTransferService', () => {
       );
     });
 
-    it('makes the recipient the builder when they accept, whatever the builder rules say', async () => {
+    it('refuses anyone but its builder: no one can take it or hand it for them', async () => {
       const { service, deps, state } = build();
-      const asked = await service.request(ME, 'card', CARD, {
-        kind: 'handover',
-        toUserId: TEAMMATE,
-      });
-      const done = await service.accept(TEAMMATE, asked.id);
-      expect(done.status).toBe('accepted');
-      expect(done.decidedAt).not.toBeNull();
-      expect(deps.review.transferBuilder).toHaveBeenCalledWith(
-        TEAMMATE,
-        CARD,
-        BUILDER,
-        TEAMMATE,
-      );
-      // An Idea-role person can build it: the transfer skips the Builder-role rule.
-      expect(state.lead).toBe(TEAMMATE);
-      expect(deps.inbox.deliver).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          directRecipientIds: [ME],
-          payload: expect.objectContaining({ sourceKind: 'transfer_accepted' }),
-        }),
-      );
-    });
-
-    it('refuses a handover to yourself, to the current builder, or to someone without the Idea role', async () => {
-      const { service } = build();
-      await expect(
-        service.request(ME, 'card', CARD, { kind: 'handover', toUserId: ME }),
-      ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
         service.request(ME, 'card', CARD, {
+          kind: 'handover',
+          toUserId: TEAMMATE,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      // Even an Owner cannot move a card that has a builder.
+      await expect(
+        service.request(OWNER, 'card', CARD, {
+          kind: 'handover',
+          toUserId: OWNER,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(deps.review.transferBuilder).not.toHaveBeenCalled();
+      expect(state.lead).toBe(BUILDER);
+      expect(state.transfers).toHaveLength(0);
+    });
+
+    it('has no claim: it is refused, even by someone who could hand it over', async () => {
+      const { service, state } = build();
+      await expect(
+        service.request(ME, 'card', CARD, { kind: 'claim' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.request(BUILDER, 'card', CARD, { kind: 'claim' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.request(ME, 'card', CARD, { kind: 'take' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(state.lead).toBe(BUILDER);
+    });
+
+    it('refuses a handover to the builder themselves or to someone without the Idea role', async () => {
+      const { service } = build();
+      await expect(
+        service.request(BUILDER, 'card', CARD, {
           kind: 'handover',
           toUserId: BUILDER,
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
-        service.request(ME, 'card', CARD, {
+        service.request(BUILDER, 'card', CARD, {
           kind: 'handover',
           toUserId: VIEWER,
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
-        service.request(ME, 'card', CARD, { kind: 'handover' }),
+        service.request(BUILDER, 'card', CARD, { kind: 'handover' }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
-  });
 
-  describe('claiming a card', () => {
-    it('applies at once when nobody builds it: there is nobody to ask', async () => {
+    it('lets an Owner, and only an Owner, give a card nobody builds its first builder', async () => {
       const { service, deps, state } = build({ lead: null, hasSession: false });
-      const view = await service.request(ME, 'card', CARD, { kind: 'claim' });
-      expect(view).toMatchObject({
-        kind: 'claim',
-        status: 'accepted',
-        from: null,
-        to: { id: ME },
-        recipient: null,
+      await expect(
+        service.request(ME, 'card', CARD, {
+          kind: 'handover',
+          toUserId: TEAMMATE,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      const view = await service.request(OWNER, 'card', CARD, {
+        kind: 'handover',
+        toUserId: TEAMMATE,
       });
-      // Through the same path as an accepted transfer: it attaches a plan session if there is none.
+      expect(view).toMatchObject({ status: 'accepted', from: null });
       expect(deps.review.transferBuilder).toHaveBeenCalledWith(
-        ME,
+        OWNER,
         CARD,
         null,
-        ME,
+        TEAMMATE,
       );
-      expect(state.lead).toBe(ME);
-      expect(deps.inbox.deliver).not.toHaveBeenCalled();
+      expect(state.lead).toBe(TEAMMATE);
     });
 
-    it('asks the current builder, and the claimer builds it once they accept', async () => {
-      const { service, state } = build();
-      const asked = await service.request(ME, 'card', CARD, { kind: 'claim' });
-      expect(asked).toMatchObject({
-        status: 'pending',
-        recipient: { id: BUILDER },
-        to: { id: ME },
-      });
-      expect(state.lead).toBe(BUILDER);
-      await service.accept(BUILDER, asked.id);
-      expect(state.lead).toBe(ME);
-    });
-
-    it('refuses a claim by the current builder', async () => {
-      const { service } = build({ roles: { [BUILDER]: 'builder' } });
-      await expect(
-        service.request(BUILDER, 'card', CARD, { kind: 'claim' }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+    it('reports a lost race on the builder as a 409 and writes no record', async () => {
+      const { service, deps, state } = build();
+      deps.review.transferBuilder.mockResolvedValueOnce(false);
+      const { status, body } = await responseOf(
+        service.request(BUILDER, 'card', CARD, {
+          kind: 'handover',
+          toUserId: TEAMMATE,
+        }),
+      );
+      expect(status).toBe(409);
+      expect(body).toMatchObject({ code: 'transfer_superseded' });
+      expect(state.transfers).toHaveLength(0);
     });
   });
 
-  describe('deciding', () => {
-    it('lets only the person asked decline, and only the asker cancel', async () => {
+  describe('older requests still waiting', () => {
+    it('lets only the person asked accept or decline, and only the asker cancel', async () => {
       const { service, state } = build();
-      const asked = await service.request(ME, 'card', CARD, { kind: 'claim' });
-      await expect(service.decline(ME, asked.id)).rejects.toBeInstanceOf(
+      const old = seedPending(state, {});
+      await expect(service.decline(ME, old.id)).rejects.toBeInstanceOf(
         ForbiddenException,
       );
-      await expect(service.accept(ME, asked.id)).rejects.toBeInstanceOf(
+      await expect(service.accept(ME, old.id)).rejects.toBeInstanceOf(
         ForbiddenException,
       );
-      await expect(service.cancel(BUILDER, asked.id)).rejects.toBeInstanceOf(
+      await expect(service.cancel(TEAMMATE, old.id)).rejects.toBeInstanceOf(
         ForbiddenException,
       );
-      const declined = await service.decline(BUILDER, asked.id);
+      const declined = await service.decline(TEAMMATE, old.id);
       expect(declined.status).toBe('declined');
       expect(state.lead).toBe(BUILDER);
-      // Terminal: nothing reopens a decided request.
-      const late = await responseOf(service.accept(BUILDER, asked.id));
+      const late = await responseOf(service.accept(TEAMMATE, old.id));
       expect(late.status).toBe(409);
       expect(late.body).toMatchObject({ code: 'transfer_closed' });
 
-      const again = await service.request(ME, 'card', CARD, { kind: 'claim' });
-      const cancelled = await service.cancel(ME, again.id);
+      const again = seedPending(state, {});
+      const cancelled = await service.cancel(BUILDER, again.id);
       expect(cancelled.status).toBe('cancelled');
+    });
+
+    it('still changes hands when the person asked accepts', async () => {
+      const { service, state } = build();
+      const old = seedPending(state, {});
+      const done = await service.accept(TEAMMATE, old.id);
+      expect(done.status).toBe('accepted');
+      expect(state.lead).toBe(TEAMMATE);
     });
 
     it('is superseded when the builder changed before it was accepted', async () => {
       const { service, state } = build();
-      const asked = await service.request(ME, 'card', CARD, {
-        kind: 'handover',
-        toUserId: TEAMMATE,
-      });
+      const old = seedPending(state, {});
       state.lead = 99;
       const { status, body } = await responseOf(
-        service.accept(TEAMMATE, asked.id),
+        service.accept(TEAMMATE, old.id),
       );
       expect(status).toBe(409);
       expect(body).toMatchObject({ code: 'transfer_superseded' });
@@ -402,128 +435,103 @@ describe('RoadmapTransferService', () => {
       expect(state.transfers[0].status).toBe('superseded');
     });
 
-    it('is superseded when the compare-and-set loses a race at apply time', async () => {
-      const { service, deps, state } = build();
-      const asked = await service.request(ME, 'card', CARD, { kind: 'claim' });
-      deps.review.transferBuilder.mockResolvedValueOnce(false);
-      const { body } = await responseOf(service.accept(BUILDER, asked.id));
-      expect(body).toMatchObject({ code: 'transfer_superseded' });
-      expect(state.transfers[0].status).toBe('superseded');
-    });
-
     it('goes back to pending when applying fails for another reason', async () => {
       const { service, deps, state } = build();
-      const asked = await service.request(ME, 'card', CARD, { kind: 'claim' });
+      const old = seedPending(state, {});
       deps.review.transferBuilder.mockRejectedValueOnce(new Error('boom'));
-      await expect(service.accept(BUILDER, asked.id)).rejects.toThrow('boom');
+      await expect(service.accept(TEAMMATE, old.id)).rejects.toThrow('boom');
       expect(state.transfers[0].status).toBe('pending');
+    });
+
+    it('blocks a new handover until the waiting one is closed', async () => {
+      const { service, state } = build();
+      seedPending(state, {});
+      const { status, body } = await responseOf(
+        service.request(BUILDER, 'card', CARD, {
+          kind: 'handover',
+          toUserId: OWNER,
+        }),
+      );
+      expect(status).toBe(409);
+      expect(body).toMatchObject({ code: 'transfer_pending' });
     });
   });
 
   describe('the rules for asking', () => {
-    it('allows one pending request per card or draft', async () => {
-      const { service } = build();
-      await service.request(ME, 'card', CARD, { kind: 'claim' });
-      const { status, body } = await responseOf(
-        service.request(TEAMMATE, 'card', CARD, { kind: 'claim' }),
-      );
-      expect(status).toBe(409);
-      expect(body).toMatchObject({ code: 'transfer_pending' });
-    });
-
-    it('turns a race on the unique index into the same 409', async () => {
-      const { service, deps } = build();
-      await service.request(ME, 'card', CARD, { kind: 'claim' });
-      // The pre-check misses the other request; the index still holds.
-      const query = deps.dataSource.query.getMockImplementation()!;
-      deps.dataSource.query.mockImplementation(
-        async (sql: string, p?: any[]) =>
-          sql.includes('SELECT id FROM "roadmap_transfers"')
-            ? []
-            : query(sql, p),
-      );
-      const { body } = await responseOf(
-        service.request(TEAMMATE, 'card', CARD, { kind: 'claim' }),
-      );
-      expect(body).toMatchObject({ code: 'transfer_pending' });
-    });
-
     it('needs the Idea role (a Viewer is refused), and a card that exists', async () => {
       const { service } = build();
       await expect(
-        service.request(VIEWER, 'card', CARD, { kind: 'claim' }),
+        service.request(VIEWER, 'card', CARD, {
+          kind: 'handover',
+          toUserId: TEAMMATE,
+        }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       await expect(
-        service.request(ME, 'card', 'OPP-9999', { kind: 'claim' }),
+        service.request(BUILDER, 'card', 'OPP-9999', {
+          kind: 'handover',
+          toUserId: TEAMMATE,
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
-      await expect(
-        service.request(ME, 'card', CARD, { kind: 'take' }),
-      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
   describe('drafts', () => {
-    it('a claim asks the author, who hands authorship over by accepting', async () => {
-      const { service, deps, state } = build({ author: BUILDER });
-      const asked = await service.request(ME, 'draft', DRAFT, {
-        kind: 'claim',
-      });
-      expect(asked).toMatchObject({
-        subject: 'draft',
-        code: DRAFT,
-        title: 'Draft idea',
-        status: 'pending',
-        from: { id: BUILDER },
-        recipient: { id: BUILDER },
-      });
-      expect(state.author).toBe(BUILDER);
-      await service.accept(BUILDER, asked.id);
-      expect(deps.drafts.transferAuthor).toHaveBeenCalledWith(
-        DRAFT_SESSION,
-        BUILDER,
-        ME,
-      );
+    it('lets its author hand it over at once, and nobody else', async () => {
+      const { service, deps, state } = build({ author: ME });
+      await expect(
+        service.request(TEAMMATE, 'draft', DRAFT, {
+          kind: 'handover',
+          toUserId: TEAMMATE,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        service.request(TEAMMATE, 'draft', DRAFT, { kind: 'claim' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(state.author).toBe(ME);
-    });
 
-    it('a handover asks the person it goes to', async () => {
-      const { service, state } = build({ author: ME });
-      const asked = await service.request(ME, 'draft', DRAFT, {
+      const view = await service.request(ME, 'draft', DRAFT, {
         kind: 'handover',
         toUserId: TEAMMATE,
       });
-      expect(asked.recipient).toEqual({ id: TEAMMATE, name: 'Person 30' });
-      await service.accept(TEAMMATE, asked.id);
+      expect(view).toMatchObject({
+        subject: 'draft',
+        code: DRAFT,
+        title: 'Draft idea',
+        status: 'accepted',
+        from: { id: ME },
+        to: { id: TEAMMATE },
+        recipient: null,
+      });
+      expect(deps.drafts.transferAuthor).toHaveBeenCalledWith(
+        DRAFT_SESSION,
+        ME,
+        TEAMMATE,
+      );
       expect(state.author).toBe(TEAMMATE);
     });
 
     it('takes no request while it is being submitted', async () => {
-      const { service } = build({ submitting: true });
+      const { service } = build({ submitting: true, author: ME });
       const { status, body } = await responseOf(
-        service.request(ME, 'draft', DRAFT, { kind: 'claim' }),
+        service.request(ME, 'draft', DRAFT, {
+          kind: 'handover',
+          toUserId: TEAMMATE,
+        }),
       );
       expect(status).toBe(409);
       expect(body).toMatchObject({ code: 'submit_in_progress' });
     });
-
-    it('is superseded when the draft was submitted before it was accepted', async () => {
-      const { service, deps } = build();
-      const asked = await service.request(ME, 'draft', DRAFT, {
-        kind: 'claim',
-      });
-      deps.drafts.readableDraft.mockRejectedValueOnce(
-        new NotFoundException('Draft not found'),
-      );
-      const { body } = await responseOf(service.accept(BUILDER, asked.id));
-      expect(body).toMatchObject({ code: 'transfer_superseded' });
-    });
   });
 
   it('lists my pending requests: waiting on me, and asked by me', async () => {
-    const { service } = build();
-    const mine = await service.request(ME, 'card', CARD, { kind: 'claim' });
-    const forMe = await service.request(BUILDER, 'draft', DRAFT, {
-      kind: 'handover',
+    const { service, state } = build();
+    const mine = seedPending(state, { requestedBy: ME, recipientId: BUILDER });
+    const forMe = seedPending(state, {
+      subject: 'draft',
+      code: DRAFT,
+      sessionId: DRAFT_SESSION,
+      opportunityId: null,
+      recipientId: ME,
       toUserId: ME,
     });
     const { incoming, outgoing } = await service.list(ME);

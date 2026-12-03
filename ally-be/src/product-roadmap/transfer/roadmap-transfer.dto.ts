@@ -1,21 +1,18 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsInt, Min, ValidateIf } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsIn, IsInt, Min } from 'class-validator';
 
-/** `{ kind: 'handover', toUserId }` or `{ kind: 'claim' }`. */
+/** `{ kind: 'handover', toUserId }`: the holder gives it away; claiming was removed (2026-12-03). */
 export class RequestRoadmapTransferDto {
   @ApiProperty({
-    enum: ['handover', 'claim'],
+    enum: ['handover'],
     description:
-      'handover: give it to toUserId, who accepts. claim: take it yourself; its current holder accepts (a card nobody builds is yours at once).',
+      'handover: the current holder gives it to toUserId, at once. There is no claim.',
   })
-  @IsIn(['handover', 'claim'])
-  kind!: 'handover' | 'claim';
+  @IsIn(['handover'])
+  kind!: 'handover';
 
-  @ApiPropertyOptional({
-    description: 'Who to hand it to (Idea role and up). Handover only.',
-  })
-  @ValidateIf((o: RequestRoadmapTransferDto) => o.kind === 'handover')
+  @ApiProperty({ description: 'Who to hand it to (Idea role and up).' })
   @IsInt()
   @Min(1)
-  toUserId?: number;
+  toUserId!: number;
 }

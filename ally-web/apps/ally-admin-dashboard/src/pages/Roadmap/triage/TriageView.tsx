@@ -46,7 +46,7 @@ interface TriageViewProps {
   onOverlay?: (open: boolean) => void;
   /** Present while the server has more of the Backlog than has been loaded. */
   onLoadMore?: () => void;
-  /** The viewer, to tell a hand-over or claim they must answer from one they sent. */
+  /** The viewer, to tell an older hand-over they must answer from one they sent. */
   currentUserId?: number;
 }
 
@@ -477,7 +477,6 @@ const TriageRow: React.FC<{
               code={row.code}
               title={row.title}
               holderId={row.lead?.id ?? null}
-              holderName={row.lead?.name}
               pending={row.pendingTransfer}
               currentUserId={currentUserId}
             />

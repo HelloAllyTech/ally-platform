@@ -43,9 +43,9 @@ const useDecide = () => {
 };
 
 /**
- * The ⋯ on a card or draft: Claim it from whoever holds it, Hand it over to someone in the team, or
- * cancel your own waiting request. Every one is a request the recipient accepts (a claim on a card
- * with no builder applies at once). Shown to anyone with the Idea role or above.
+ * The ⋯ on a card or draft: only its holder (a card's builder, a draft's author) sees Hand over,
+ * which changes hands at once; nobody can claim. The asker of an older waiting request can still
+ * cancel it. No menu at all for anyone else.
  */
 export const TransferMenu: React.FC<{
   subject: "card" | "draft";
@@ -53,43 +53,18 @@ export const TransferMenu: React.FC<{
   title: string;
   /** The current holder: a card's builder, a draft's author; null when a card has none. */
   holderId: number | null;
-  holderName?: string;
   pending?: RoadmapTransfer;
   currentUserId?: number;
-}> = ({ subject, code, title, holderId, holderName, pending, currentUserId }) => {
+}> = ({ subject, code, title, holderId, pending, currentUserId }) => {
   const copy = en.roadmapV2.transfer;
-  const [request, { isLoading }] = useRequestRoadmapTransferMutation();
   const { run: decide } = useDecide();
   const [pickerOpen, setPickerOpen] = useState(false);
   const isHolder = currentUserId != null && holderId === currentUserId;
   const myRequest = !!pending && pending.requestedBy.id === currentUserId;
 
-  const claim = async () => {
-    try {
-      const result = await request({ subject, code, kind: "claim" }).unwrap();
-      toast.success(
-        result.status === "accepted"
-          ? copy.claimedNow
-          : copy.claimSent(result.recipient?.name ?? holderName ?? ""),
-      );
-    } catch (error) {
-      toast.error(errorMessage(error) ?? copy.failed);
-    }
-  };
-
   // Never an OverflowMenu with no items: Carbon throws on an empty one.
   const items: React.ReactElement[] = [];
-  if (!pending && !isHolder) {
-    items.push(
-      <OverflowMenuItem
-        key="claim"
-        itemText={copy.claim}
-        disabled={isLoading}
-        onClick={() => void claim()}
-      />,
-    );
-  }
-  if (!pending) {
+  if (!pending && isHolder) {
     items.push(
       <OverflowMenuItem
         key="handover"
@@ -132,7 +107,7 @@ export const TransferMenu: React.FC<{
   );
 };
 
-/** Pick who to hand it to: anyone in the team with the Idea role or above, but not its holder or you. */
+/** Pick who to hand it to: anyone in the team with the Idea role or above, but not you (its holder). */
 const HandoverDialog: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -189,8 +164,8 @@ const HandoverDialog: React.FC<{
 };
 
 /**
- * A waiting request on a card or draft, said plainly; its recipient gets Accept and Decline right
- * there. Nothing when there is none.
+ * An older hand-over still waiting on a card or draft, said plainly; its recipient gets Accept and
+ * Decline right there. New hand-overs apply at once. Nothing when there is none.
  */
 export const TransferPending: React.FC<{ pending?: RoadmapTransfer; currentUserId?: number }> = ({
   pending,
@@ -200,10 +175,7 @@ export const TransferPending: React.FC<{ pending?: RoadmapTransfer; currentUserI
   const { run, isLoading } = useDecide();
   if (!pending || pending.status !== "pending") return null;
   const mine = pending.recipient?.id != null && pending.recipient.id === currentUserId;
-  const label =
-    pending.kind === "handover"
-      ? copy.pendingHandover(pending.to.name)
-      : copy.pendingClaim(pending.requestedBy.name);
+  const label = copy.pendingHandover(pending.to.name);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Tag type="warm-gray" size="sm" className="!m-0">
@@ -234,8 +206,8 @@ export const TransferPending: React.FC<{ pending?: RoadmapTransfer; currentUserI
 };
 
 /**
- * Requests waiting for you, at the top of Opportunities and Drafts: who wants to hand you what, or
- * take what over from you, each with Accept and Decline. Nothing when there are none.
+ * Older hand-overs still waiting for you, at the top of Opportunities and Drafts, each with Accept
+ * and Decline. Nothing when there are none.
  */
 export const TransferInbox: React.FC<{ subject?: "card" | "draft" }> = ({ subject }) => {
   const copy = en.roadmapV2.transfer;
@@ -255,9 +227,7 @@ export const TransferInbox: React.FC<{ subject?: "card" | "draft" }> = ({ subjec
         {incoming.map(t => (
           <li key={t.id} className="flex flex-wrap items-center gap-2 text-sm text-typography-900">
             <span className="min-w-0 flex-1">
-              {t.kind === "handover"
-                ? copy.inboxHandover(t.requestedBy.name, t.title)
-                : copy.inboxClaim(t.requestedBy.name, t.title)}
+              {copy.inboxHandover(t.requestedBy.name, t.title)}
             </span>
             <Button
               kind="primary"

@@ -29,7 +29,7 @@ export interface QueueRowActions {
   onPrefetch?: (code: string) => void;
   /** The viewer may set a card's stage by hand (Idea role and up): the card shows a stage menu. */
   canEditStage?: boolean;
-  /** The viewer, to tell a request they must answer from one they sent (hand-overs and claims). */
+  /** The viewer, to tell a request they must answer from one they sent (older hand-overs). */
   currentUserId?: number;
 }
 
@@ -329,13 +329,12 @@ export const QueueRow: React.FC<QueueRowProps> = ({
           >
             <div className="flex items-center gap-1">
               <StageMenu row={row} />
-              {/* Hand the card's builder over, or claim it: a request its recipient accepts. */}
+              {/* Only the card's builder sees the hand-over menu. */}
               <TransferMenu
                 subject="card"
                 code={row.code}
                 title={row.title}
                 holderId={row.lead?.id ?? null}
-                holderName={row.lead?.name}
                 pending={row.pendingTransfer}
                 currentUserId={currentUserId}
               />

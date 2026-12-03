@@ -25,7 +25,6 @@ import {
 } from './roadmap-transfer.read';
 import {
   RoadmapPerson,
-  TRANSFER_KINDS,
   TRANSFER_SUBJECTS,
   TransferKind,
   TransferRow,
@@ -61,14 +60,14 @@ const WORDS: Record<TransferSubject, { holder: string; thing: string }> = {
 };
 
 /**
- * Hand over or claim a Roadmap card or draft (product decision 2026-12-02). Every card has one
- * builder (`builder_sessions.leadUserId`) and every draft one author (`builder_sessions.createdBy`).
- * Anyone with the Idea role and up may, at any stage, ask to hand either to someone else on the
- * team (Idea role and up), or to take it from its holder. Both are requests the person asked
- * accepts or declines: a hand-over asks the person it goes to, a claim asks the current holder. A
- * claim on a card nobody builds has nobody to ask and applies at once.
+ * Hand over a Roadmap card or draft (product decisions 2026-12-02 and 2026-12-03). Every card has
+ * one builder (`builder_sessions.leadUserId`) and every draft one author (`builder_sessions.createdBy`).
+ * Only that holder can hand it, at any stage, to someone else on the team (Idea role and up), and
+ * it changes hands at once: nobody can claim it, and the person it goes to is not asked. A card
+ * nobody builds may be given its first builder by an Owner. Requests made before 2026-12-03 that
+ * are still pending (a hand-over, or a claim cancelled by migration) keep their accept/decline path.
  *
- * Accepting sets the builder through `RoadmapReviewService.transferBuilder`, which deliberately
+ * Applying sets the builder through `RoadmapReviewService.transferBuilder`, which deliberately
  * skips today's builder rules (plan closed first, Owner-only, Builder role), or the author through
  * `RoadmapDraftService.transferAuthor`. Both compare-and-set on the holder the request was made
  * against: if it changed meanwhile the request is `superseded`.
@@ -103,12 +102,14 @@ export class RoadmapTransferService {
     }
     if (!roleAtLeast(await this.roles.roleOf(userId), 'idea')) {
       throw new ForbiddenException(
-        'Handing over or claiming needs the Idea role on the Roadmap.',
+        'Handing over needs the Idea role on the Roadmap.',
       );
     }
-    const kind = body?.kind as TransferKind;
-    if (!TRANSFER_KINDS.includes(kind)) {
-      throw new BadRequestException('A transfer is a handover or a claim.');
+    // Claiming is gone (2026-12-03): nobody takes a card or draft; its holder hands it over.
+    if (body?.kind !== 'handover') {
+      throw new BadRequestException(
+        'A card or draft can only be handed over by the person who holds it.',
+      );
     }
     const target = await this.subjectOf(subjectKind, code);
     const words = WORDS[subjectKind];
@@ -119,70 +120,63 @@ export class RoadmapTransferService {
         'This idea is being submitted.',
       );
     }
+    // Only the holder hands it over. A card nobody builds has no holder, so an Owner may give it
+    // its first builder.
+    const mayHand =
+      target.holderId === null
+        ? roleAtLeast(await this.roles.roleOf(userId), 'owner')
+        : target.holderId === userId;
+    if (!mayHand) {
+      throw new ForbiddenException(
+        target.holderId === null
+          ? `Only an Owner can give this ${words.thing} its first ${words.holder}.`
+          : `Only its ${words.holder} can hand over this ${words.thing}.`,
+      );
+    }
 
-    let to: number;
-    if (kind === 'handover') {
-      to = Number(body?.toUserId);
-      if (!Number.isInteger(to) || to <= 0) {
-        throw new BadRequestException('Choose who to hand it to.');
-      }
-      if (to === userId) {
-        throw new BadRequestException(
-          `You can't hand it to yourself. To take it, claim it.`,
-        );
-      }
-      if (to === target.holderId) {
-        throw new BadRequestException(
-          `They are already this ${words.thing}'s ${words.holder}.`,
-        );
-      }
-      if (!roleAtLeast(await this.roles.roleOf(to), 'idea')) {
-        throw new BadRequestException(
-          'They need the Idea role on the Roadmap to take it over.',
-        );
-      }
-    } else {
-      to = userId;
-      if (target.holderId === userId) {
-        throw new BadRequestException(
-          `You are already this ${words.thing}'s ${words.holder}.`,
-        );
-      }
+    const to = Number(body?.toUserId);
+    if (!Number.isInteger(to) || to <= 0) {
+      throw new BadRequestException('Choose who to hand it to.');
+    }
+    if (to === target.holderId) {
+      throw new BadRequestException(
+        `They are already this ${words.thing}'s ${words.holder}.`,
+      );
+    }
+    if (!roleAtLeast(await this.roles.roleOf(to), 'idea')) {
+      throw new BadRequestException(
+        'They need the Idea role on the Roadmap to take it over.',
+      );
     }
     await this.assertNonePending(target);
 
-    const recipient = kind === 'handover' ? to : target.holderId;
-    if (recipient === null) {
-      // A claim on a card nobody builds: nobody to ask, so it applies now.
-      const applied = await this.apply(userId, target, null, to);
-      if (!applied) {
-        throw coded(
-          HttpStatus.CONFLICT,
-          'transfer_superseded',
-          `Someone was just made this ${words.thing}'s ${words.holder}.`,
-        );
-      }
-      const row = await this.insert(target, kind, null, to, userId, null, {
-        status: 'accepted',
-        decidedBy: userId,
-      });
-      this.changed(userId, target.code);
-      return this.view(row);
+    // No permission is needed from the person it goes to: the holder knows they are giving it
+    // away, so it changes hands now (compare-and-set on the holder).
+    const applied = await this.apply(userId, target, target.holderId, to);
+    if (!applied) {
+      throw coded(
+        HttpStatus.CONFLICT,
+        'transfer_superseded',
+        `Someone was just made this ${words.thing}'s ${words.holder}.`,
+      );
     }
-
     const row = await this.insert(
       target,
-      kind,
+      'handover',
       target.holderId,
       to,
       userId,
-      recipient,
+      null,
+      { status: 'accepted', decidedBy: userId },
     );
     const view = await this.view(row);
-    await this.tell(recipient, userId, target, 'transfer_requested', () =>
-      kind === 'handover'
-        ? `${view.requestedBy.name} wants to hand ${this.label(target)} to you as its ${words.holder}. Accept or decline it on the Roadmap.`
-        : `${view.requestedBy.name} asked to take over ${this.label(target)} from you as its ${words.holder}. Accept or decline it on the Roadmap.`,
+    await this.tell(
+      to,
+      userId,
+      target,
+      'transfer_accepted',
+      () =>
+        `${view.requestedBy.name} handed ${this.label(target)} to you as its ${words.holder}.`,
     );
     this.changed(userId, target.code);
     return view;
