@@ -86,7 +86,9 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
     case "queue_full":
       return (
         <Box>
-          <p className="text-sm text-typography-900">{copy.stateQueueFull(state.queue.open)}</p>
+          <p className="text-sm text-typography-900">
+            {copy.stateQueueFull(state.queue.occupied ?? state.queue.open)}
+          </p>
         </Box>
       );
     case "disabled":
@@ -157,7 +159,8 @@ export const EmptyPanel: React.FC<{
     state.queue.open === 0;
   let message: string;
   if (kind === "running") message = copy.agentLooking;
-  else if (kind === "queue_full") message = copy.stateQueueFull(state.queue.open);
+  else if (kind === "queue_full")
+    message = copy.stateQueueFull(state.queue.occupied ?? state.queue.open);
   else if (nothingMetBar)
     message = copy.stateNothingBar(last?.finishedAt ? ` ${relativeTime(last.finishedAt)}` : "");
   else if (kind === "none") message = next ? copy.stateCaughtUp(next) : copy.stateCaughtUpNoRun;

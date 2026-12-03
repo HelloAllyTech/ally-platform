@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import dayjs, {
   BUSINESS_TIMEZONE,
@@ -74,6 +75,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * - After each tap, and every night (so the age decay moves), the scores are refitted from all
  *   picks and roadmap_preference_scores is replaced whole.
  */
+/**
+ * Stages someone can set by hand on a card (`stageOverride`) that take an idea off the table. The
+ * vote rule follows the facts, not the hand-set stage, so the pair pool checks these as well:
+ * asking "which should we build first?" about an archived or released idea makes no sense.
+ */
+const PUT_AWAY_STAGES = ['archived', 'released', 'not_pursuing'];
+
 @Injectable()
 export class RoadmapPairService implements OnModuleInit {
   private readonly logger = LoggerService.getInstance(RoadmapPairService.name);
@@ -93,8 +101,9 @@ export class RoadmapPairService implements OnModuleInit {
   // ── Who takes part ─────────────────────────────────────────────────────────
 
   /**
-   * Everyone holding the roadmap vote permission — the same set the vote grants go to and the
-   * pick endpoint lets through, so nobody is sent a pair they cannot answer.
+   * Everyone the pick endpoint lets through, so nobody is sent a pair they cannot answer: the
+   * roadmap vote permission AND Roadmap access. Access is the `product_roadmap` toggle, given per
+   * person since the one-role change (no default, no org exception), so it is an enabled row.
    */
   async eligibleStaff(): Promise<PairStaffMember[]> {
     const rows = await this.dataSource.query<
@@ -107,8 +116,16 @@ export class RoadmapPairService implements OnModuleInit {
          JOIN users u ON u.id = ug."userId"
         WHERE p.name = $1
           AND u.status = $2
+          AND EXISTS (
+                SELECT 1 FROM admin_feature_toggles t
+                 WHERE t."userId" = u.id AND t."featureKey" = $3 AND t.enabled = true
+              )
         ORDER BY u.id`,
-      [PERMISSIONS.VOTE_PRODUCT_ROADMAP, UserStatus.ACTIVE],
+      [
+        PERMISSIONS.VOTE_PRODUCT_ROADMAP,
+        UserStatus.ACTIVE,
+        FeatureToggleKey.PRODUCT_ROADMAP,
+      ],
     );
     return rows
       .filter((row) => !!row.email)
@@ -371,7 +388,9 @@ export class RoadmapPairService implements OnModuleInit {
          LEFT JOIN roadmap_preference_scores ps ON ps."opportunityId" = o.id
         WHERE o."deletedAt" IS NULL
           AND o.type <> 'bug'
-          AND o.stage IN ('new', 'prioritised')`,
+          AND o.stage IN ('new', 'prioritised')
+          AND (o."stageOverride" IS NULL OR o."stageOverride" <> ALL($1::text[]))`,
+      [PUT_AWAY_STAGES],
     );
     return rows
       .filter(

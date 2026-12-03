@@ -107,6 +107,34 @@ export class RoadmapRoleAdminService {
     return { users: await this.entries(people) };
   }
 
+  /**
+   * Everyone who can hold a card or draft (Idea role and up), by name: the hand-over picker. The
+   * platform admins (the only people the role toggles apply to), each confirmed through `roleOf`,
+   * so an org-restricted admin (a Viewer at most) or one who lost the grant is left out. No caller
+   * check: the route's own guard and the transfer service decide who may ask.
+   */
+  async team(): Promise<
+    { id: number; name: string; role: 'idea' | 'builder' | 'owner' }[]
+  > {
+    const people = await this.platformAdmins();
+    const roles = await Promise.all(
+      people.map((p) =>
+        this.roles.roleOf(p.id).catch(() => 'none' as RoadmapRole),
+      ),
+    );
+    return people
+      .map((p, i) => ({ ...p, role: roles[i] }))
+      .filter(
+        (
+          p,
+        ): p is {
+          id: number;
+          name: string;
+          role: 'idea' | 'builder' | 'owner';
+        } => p.role === 'idea' || p.role === 'builder' || p.role === 'owner',
+      );
+  }
+
   async get(actorId: number, userId: number): Promise<RoadmapRoleEntry> {
     await this.assertOwner(actorId);
     const [person] = await this.platformAdmins([userId]);

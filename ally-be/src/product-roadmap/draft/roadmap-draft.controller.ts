@@ -69,7 +69,9 @@ export class RoadmapDraftController {
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Get('drafts')
-  @ApiOperation({ summary: 'My drafts, newest first' })
+  @ApiOperation({
+    summary: "Drafts, newest first: everyone's, each with its author",
+  })
   async list(
     @CurrentUser() user: TokenUser,
     @Query('archived') archived?: string,
@@ -79,10 +81,14 @@ export class RoadmapDraftController {
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Get('drafts/:code')
-  @ApiOperation({ summary: 'One of your drafts, for the draft page' })
+  @ApiOperation({
+    summary: 'A draft, for its page (read-only unless you are its author)',
+  })
   async detail(@Param('code') code: string, @CurrentUser() user: TokenUser) {
     return this.drafts.detail(user.id, code);
   }
+
+  // `POST drafts/:code/claim` is a claim request now: RoadmapTransferController.
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Patch('drafts/:code')

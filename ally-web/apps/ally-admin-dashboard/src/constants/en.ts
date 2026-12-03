@@ -4501,8 +4501,12 @@ export const en = {
   },
 
   pmAgent: {
-    /** The PM Agent lives inside the Roadmap now, as this tab (US-41). */
-    tabLabel: "Suggested drafts",
+    /**
+     * The PM Agent's page inside the Roadmap (US-41), opened from the ⋯ More menu: its questions,
+     * stuck filings, tracking and settings. Its suggestions go straight into To build (2026-12-02),
+     * so it is no longer a tab and no longer called "Suggested drafts".
+     */
+    tabLabel: "PM Agent",
   },
   builder: {
     tabLabel: "Builder",
@@ -9535,7 +9539,8 @@ export const en = {
   },
   roadmapV2Tools: {
     tabs: {
-      queue: "Queue",
+      // The Queue is called Opportunities (2026-12-02); routes and code keep "queue".
+      queue: "Opportunities",
       agent: "Builder agent",
       settings: "Settings",
       more: "More",
@@ -9544,7 +9549,6 @@ export const en = {
     },
     help: {
       shortcuts: "Keyboard shortcuts",
-      whatMoved: "What moved",
       digest: "Email me about my ideas each week",
       digestHelp:
         '"Your ideas this week", on Monday mornings. Only weeks where something happened to your ideas send.',
@@ -9673,32 +9677,31 @@ export const en = {
       loadFailed: "Couldn't load the settings.",
       builderAgent: "Builder agent",
     },
+    // One role (2026-12-02): Roadmap access is on or off, and everyone with it has full access.
     roles: {
-      title: "Roadmap role",
-      help: "Roles nest: a Builder can do everything an Idea person can, and an Owner everything a Builder can.",
+      title: "Roadmap access",
+      help: "Full access to the Roadmap and the Builder agent: ideas, drafts, plans, builds, releases and settings. Everyone with access can do everything.",
+      switchLabel: "Roadmap access",
+      on: "On",
+      off: "Off",
+      // Older stored roles all mean full access now; none means no access.
       options: {
-        none: "None",
-        idea: "Idea",
-        builder: "Builder",
-        owner: "Owner",
+        none: "No access",
+        idea: "Full access",
+        builder: "Full access",
+        owner: "Full access",
       } as Record<string, string>,
-      optionHelp: {
-        none: "No Roadmap.",
-        idea: "Drafts and submits ideas, votes, comments, answers questions, reads everything.",
-        builder:
-          "Also builds the ideas an Owner assigns: chooses Builder agent or outside, builds, and marks them released.",
-        owner:
-          "Also the only one who edits submitted ideas, plans them, says Plan is ready, assigns builders, declines, stars and changes settings.",
-      } as Record<string, string>,
-      restricted: "Restricted to organisations, so a Viewer whatever is picked here.",
-      column: "Roadmap role",
+      restricted:
+        "Restricted to organisations: they see the Roadmap only with access, and then have full access too.",
+      column: "Roadmap",
       columnHelp:
-        "Each Ally admin's Roadmap role. Idea, Builder and Owner nest; Viewer is an admin restricted to organisations. Change it on the admin's own page.",
-      viewer: "Viewer",
+        "Whether each Ally admin can use the Roadmap. Everyone with access has full access. Change it on the admin's own page.",
+      viewer: "Full access",
       noRole: "—",
-      yourself: "You can't change your own role.",
-      saved: (name: string, role: string) => `${name} is now ${role}.`,
-      failed: "Couldn't change the role. Nothing changed.",
+      yourself: "You can't change your own access.",
+      grantedTo: (name: string) => `${name} now has Roadmap access.`,
+      removedFrom: (name: string) => `${name} no longer has Roadmap access.`,
+      failed: "Couldn't change Roadmap access. Nothing changed.",
     },
     build: {
       button: "Build",
@@ -9804,17 +9807,6 @@ export const en = {
       } as Record<string, string>,
       banner: (from: string, landed: string) => `${from} is now Roadmap → ${landed}`,
       dismiss: "Dismiss",
-      whatMovedTitle: "What moved",
-      whatMovedLines: [
-        "Roadmap is the one place for ideas, plans and builds.",
-        "Your drafts are in the Drafts tab.",
-        "What needs you is the Needs you filter.",
-        "The Builder agent's pages are in the Builder agent tab.",
-        "The PM Agent's suggestions are in Suggested drafts.",
-        "User Interviews has its own entry.",
-      ],
-      whatMovedLater: "You can open this again from ? → What moved.",
-      gotIt: "Got it",
       shortcutsIntro: "Tip: press ? to see the keyboard shortcuts. J and K move between ideas.",
       shortcutsShow: "Show shortcuts",
     },
@@ -9848,20 +9840,19 @@ export const en = {
   roadmapV2: {
     title: "Roadmap",
     views: {
-      // The five default views; they can't be removed.
+      // The six default views; they can't be removed.
       // The view ids stay (saved links use them); the words are the stage words (US-01).
-      // Needs you (US-40) is where the Roadmap opens: your next actions.
-      "needs-you": "Needs you",
+      // All is where the Roadmap opens.
       all: "All",
-      todo: "Before building",
+      todo: "To build",
       building: "Building",
       released: "Released",
       declined: "Not pursuing",
+      archived: "Archived",
     } as Record<string, string>,
     viewsHelp: {
-      "needs-you":
-        "What waits on you next, oldest first: ideas to review, plan, build or mark, and agent work to decide.",
-      all: "Every idea, in every stage.",
+      all: "Every idea that isn't archived, in every stage.",
+      archived: "Ideas put away from their card. Pick another stage on a card to bring it back.",
       todo: "Drafted, Planning and Planned: ideas waiting for review, being planned, or planned with no work started yet.",
       building:
         "Ideas with real work under way: a Builder agent run, a pull request, or a build outside the Builder agent.",
@@ -9870,12 +9861,64 @@ export const en = {
     } as Record<string, string>,
     viewsLabel: "Views",
     moreViews: "More",
+    /** What every card says about itself besides its stage: its ranking score and when it began. */
+    card: {
+      score: (n: number) => `Score ${n}`,
+      scoreHelp:
+        "The ranking score that orders the queue: votes, how widely backed, goals helped and stars.",
+      created: (date: string) => `Created ${date}`,
+    },
+    /**
+     * Hand-overs and claims (2026-12-02): anyone can hand a card (its builder) or a draft (its
+     * author) to anyone in the team, or claim it, at any stage; the recipient must accept.
+     */
+    transfer: {
+      menu: (title: string) => `Hand over or claim ${title}`,
+      claim: "Claim",
+      handover: "Hand over…",
+      cancel: "Cancel request",
+      pickerTitle: "Hand over to",
+      pickerLabel: "Person",
+      pickerPlaceholder: "Choose someone in the team",
+      send: "Send request",
+      claimSent: (holder: string) => `Asked ${holder} to hand it to you.`,
+      claimedNow: "It's yours now.",
+      handoverSent: (to: string) => `Asked ${to} to take it.`,
+      accepted: "Accepted.",
+      declined: "Declined.",
+      cancelled: "Request cancelled.",
+      failed: "Couldn't send that. Try again.",
+      decideFailed: "Couldn't do that. Try again.",
+      pendingHandover: (to: string) => `Hand-over to ${to} waiting`,
+      pendingClaim: (by: string) => `${by} asked to take it`,
+      accept: "Accept",
+      decline: "Decline",
+      inboxTitle: (n: number) => `${n} request${n === 1 ? "" : "s"} waiting for you`,
+      inboxHandover: (by: string, title: string) => `${by} wants to hand you “${title}”.`,
+      inboxClaim: (by: string, title: string) => `${by} asks to take over “${title}”.`,
+    },
+    /** Who leads an idea, on every card: the builder once assigned, else whoever holds the planning. */
+    leadChip: {
+      builder: (name: string) => `Led by ${name}`,
+      planning: (name: string) => `Led by ${name} · planning`,
+      none: "No lead yet",
+      builderHelp: "The builder assigned to this idea leads it.",
+      planningHelp: "No builder yet: this person holds the planning and leads it for now.",
+      noneHelp: "Nobody leads this idea yet: it needs a planner or a builder.",
+    },
+    /** The stage menu on each Queue card (Idea role and up). */
+    stageMenu: {
+      label: (title: string) => `Stage of ${title}`,
+      // The choices are the Queue's stage tabs (views.todo / building / released / declined).
+      saved: (tab: string) => `Moved to ${tab}.`,
+      failed: "Couldn't change the stage. Try again.",
+    },
     sections: {
       needsYou: "Needs you",
       yourIdeas: "Your ideas",
       watching: "Watching",
       recentlyShipped: "Recently released",
-      backlog: "Before building",
+      backlog: "To build",
     } as Record<string, string>,
     sectionCount: (label: string, count: number) => `${label} · ${count}`,
     /**
@@ -10161,7 +10204,7 @@ export const en = {
     readingPaneEmpty: "Pick an idea to read it here.",
     closePane: "Close",
     openFullPage: "Open the full page",
-    backToQueue: "Queue",
+    backToQueue: "Opportunities",
     // ── P3: New idea, drafts, review; P3b: answers and comments (§4.2, §4.4, §4.5a, §4.6) ──
     newIdea: {
       button: "New idea",
@@ -10174,12 +10217,20 @@ export const en = {
       moreActions: "More ways to add",
     },
     draft: {
-      privateBanner: "Draft · only you can see this",
-      pageLabel: "Your draft",
-      textLabel: "Your idea",
+      // Drafts are shared (2026-12-02): everyone on the Roadmap can read them.
+      privateBanner: "Draft · everyone on the Roadmap can see this",
+      pageLabel: "Draft",
+      textLabel: "The idea",
       textPlaceholder: "What's the problem, and who has it? One sentence is enough to start.",
       textHelp:
-        "Everything saves as you type, and only you can see it until you submit. You'll see the title and summary before anything is filed.",
+        "Everything saves as you type. Everyone on the Roadmap can read this draft; you see the title and summary before anything is filed.",
+      /** Someone else's draft: read-only until you take it over. One author at a time. */
+      byAuthor: (name: string) => `Written by ${name || "someone else"}.`,
+      claimHelp:
+        "To work on it, claim authorship: the current author accepts, then it's yours. One person works on a draft at a time.",
+      claim: "Claim authorship",
+      claimed: "You're the author now. Finish it and submit it for voting.",
+      claimFailed: "Couldn't claim this draft. Try again.",
       goal: "Goal",
       goalRequired: "(required)",
       goalNone: "No goal yet",
@@ -10393,7 +10444,16 @@ export const en = {
     },
     drafts: {
       title: "My drafts",
-      intro: "Only you can see these. Untouched drafts archive after 30 days.",
+      /** The first tab of the Queue's tab row (it opens this page). */
+      tab: "Drafts",
+      tabHelp: "Everyone's drafts. Claim one to finish it and submit it for voting.",
+      intro:
+        "Drafts are shared: everyone on the Roadmap can see them. One person works on a draft at a time — claim authorship to finish someone's draft and submit it for voting.",
+      by: (name: string) => `by ${name || "someone"}`,
+      mineLabel: "by you",
+      open: "Open",
+      openLabel: (title: string) => `Open ${title}`,
+      archiveNote: "Untouched drafts archive after 30 days.",
       empty: "No drafts. A new idea starts here.",
       loadError: "Couldn't load your drafts.",
       checks: (met: number, total: number) => `${met} of ${total}`,
@@ -10884,6 +10944,12 @@ export const en = {
         sizeNone: "Not sized",
         sizes: { s: "S", m: "M", l: "L", xl: "XL", xxl: "XXL" } as Record<string, string>,
         released: "Released",
+        /**
+         * Target month, Size and Remove builder sit behind this, out of the header's way. Not
+         * "Details": the full page already has a Details button that opens the side panel.
+         */
+        details: "More",
+        detailsWith: (summary: string) => `More · ${summary}`,
         problem: "Problem",
         problemPlaceholder: "What goes wrong today, and for whom?",
         saved: "Saved",
@@ -10919,7 +10985,7 @@ export const en = {
     },
     mobile: {
       bottomNav: "Roadmap",
-      queue: "Queue",
+      queue: "Opportunities",
       drafts: "Drafts",
       bugs: "Bugs",
       more: "More",

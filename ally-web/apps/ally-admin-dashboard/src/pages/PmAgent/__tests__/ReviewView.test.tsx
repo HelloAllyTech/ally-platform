@@ -258,10 +258,14 @@ describe("ReviewView", () => {
     await waitFor(() => expect(h.retry).toHaveBeenCalledWith("f"));
   });
 
-  it("explains a full queue", () => {
-    renderView(stateOf({ agentState: "queue_full", queue: { open: 5, cap: 5, needsYou: 0 } }));
+  it("explains a full queue, counting its ideas awaiting review in To build", () => {
+    renderView(
+      stateOf({ agentState: "queue_full", queue: { open: 1, cap: 5, needsYou: 0, occupied: 5 } }),
+    );
     expect(
-      screen.getByText("5 cards waiting. The agent pauses until you decide on some."),
+      screen.getByText(
+        "5 of its ideas and questions are waiting for review. The agent pauses until some are reviewed in To build or answered here.",
+      ),
     ).toBeInTheDocument();
   });
 

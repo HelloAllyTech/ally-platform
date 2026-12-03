@@ -8,8 +8,10 @@ import { PmAgentMemory } from '../entity/pm-agent-memory.entity';
 import { PmAgentRun } from '../entity/pm-agent-run.entity';
 import { PmAgentSettings } from '../entity/pm-agent-settings.entity';
 import {
+  PmCardKind,
   PmCardStatus,
   PmFeedbackStatus,
+  PmOutboxStep,
   PmLaneStatDimension,
   PmRunStatus,
   PmRunTrigger,
@@ -22,6 +24,7 @@ import {
   PmAgentFeedbackRepository,
   PmAgentLaneStatRepository,
   PmAgentMemoryRepository,
+  PmAgentOutboxRepository,
   PmAgentRunRepository,
   PmAgentRunStepRepository,
   PmAgentSettingsRepository,
@@ -29,6 +32,7 @@ import {
 } from '../repository/pm-agent.repositories';
 import { PmAgentBudgetService } from '../service/pm-agent-budget.service';
 import { PM_DEDUPE } from '../constants/pm-agent-pipeline.constants';
+import { PM_PLATFORM_USER_ID } from '../constants/pm-agent.constants';
 import {
   PmDedupeItem,
   PmFeedbackTask,
@@ -53,10 +57,23 @@ const IGNORED_FOR_DEDUPE = [
 const CLOSED_FINDINGS = ['dismissed', 'rejected', 'cancelled'];
 
 /**
+ * Card statuses the persister's version-hash check treats as "already proposed" beyond this run:
+ * open, and on its way to the Roadmap (a recommendation is filed on creation, so it leaves `open`
+ * at once). Filed cards are caught earlier by the gate's dedupe.
+ */
+const LIVE_FOR_HASH = [
+  PmCardStatus.OPEN,
+  PmCardStatus.ACCEPTED_PENDING,
+  PmCardStatus.QUEUED,
+];
+
+/**
  * The pipeline's reads and writes against Postgres (PmPipelineStore). The Persister is
  * `persistCard`: the only code path that creates a card — one transaction for the card, its
  * `created` event and the UX-signal links, guarded by the queue cap and by the version hash
- * (idempotent: the same candidate persisted twice is one card).
+ * (idempotent: the same candidate persisted twice is one card). A recommendation with a roadmap
+ * entry is filed to the Roadmap automatically: it is written `queued` with its `file_roadmap`
+ * outbox row in the same transaction, and PmAgentFilingService files it on the next drain.
  */
 @Injectable()
 export class PmAgentPipelineStore implements PmPipelineStore {
@@ -74,14 +91,15 @@ export class PmAgentPipelineStore implements PmPipelineStore {
     private readonly opportunities: RoadmapOpportunityRepository,
     private readonly budget: PmAgentBudgetService,
     private readonly goals: RoadmapProductGoalRepository,
+    private readonly outbox: PmAgentOutboxRepository,
   ) {}
 
   getSettings(): Promise<PmAgentSettings> {
     return this.settings.getSingleton();
   }
 
-  countOpen(): Promise<number> {
-    return this.cards.countOpen();
+  countQueueOccupancy(): Promise<number> {
+    return this.cards.countQueueOccupancy();
   }
 
   findRunning(): Promise<PmAgentRun | null> {
@@ -440,14 +458,23 @@ export class PmAgentPipelineStore implements PmPipelineStore {
       const duplicate = await repo
         .createQueryBuilder('card')
         .where('card."versionHash" = :hash', { hash: input.versionHash })
-        .andWhere('(card."runId" = :runId OR card.status = :open)', {
+        .andWhere('(card."runId" = :runId OR card.status IN (:...live))', {
           runId: input.runId,
-          open: PmCardStatus.OPEN,
+          live: LIVE_FOR_HASH,
         })
         .getCount();
       if (duplicate) return { status: 'duplicate' as const };
-      const open = await repo.count({ where: { status: PmCardStatus.OPEN } });
-      if (open >= input.queueCap) return { status: 'queue_full' as const };
+      const occupied = await this.cards.countQueueOccupancy(manager);
+      if (occupied >= input.queueCap) return { status: 'queue_full' as const };
+
+      // Product decision 2026-12-02: a recommendation is not held for an accept in the agent's
+      // feed; it goes straight to the Roadmap as a Drafted idea awaiting an Owner's review. One
+      // with no roadmap entry could not be filed, so it stays open (none is written today: the
+      // payload contract requires the entry). Questions always wait for a person.
+      const autoFile =
+        candidate.kind === PmCardKind.RECOMMENDATION &&
+        Boolean(candidate.payload?.opportunity);
+      const status = autoFile ? PmCardStatus.QUEUED : PmCardStatus.OPEN;
 
       let version = 1;
       if (candidate.revisedFromCardId) {
@@ -463,7 +490,7 @@ export class PmAgentPipelineStore implements PmPipelineStore {
           runId: input.runId,
           kind: candidate.kind,
           category: candidate.category,
-          status: PmCardStatus.OPEN,
+          status,
           version,
           versionHash: input.versionHash,
           title: String(candidate.payload.title ?? '').slice(0, 200),
@@ -482,7 +509,7 @@ export class PmAgentPipelineStore implements PmPipelineStore {
         cardId: card.id,
         type: 'created',
         fromStatus: null,
-        toStatus: PmCardStatus.OPEN,
+        toStatus: status,
         cardVersion: card.version,
         actorUserId: null,
         detail: {
@@ -492,8 +519,19 @@ export class PmAgentPipelineStore implements PmPipelineStore {
           revisedFromCardId: candidate.revisedFromCardId ?? null,
           feedbackId: candidate.feedbackId ?? null,
           unblocks: Boolean(candidate.unblocks),
+          ...(autoFile ? { autoFiled: true } : {}),
         } as never,
       });
+      if (autoFile) {
+        // Due now: no undo window, since no person accepted it. `decidedBy` stays null, which is
+        // how the filing worker and the reconcile tell an auto-filed card from an accepted one.
+        await this.outbox.insertWith(manager, {
+          cardId: card.id,
+          dueAt: now,
+          step: PmOutboxStep.FILE_ROADMAP,
+          createdBy: PM_PLATFORM_USER_ID,
+        });
+      }
       const ids: string[] = Array.isArray(candidate.payload.evidenceIds)
         ? candidate.payload.evidenceIds
         : [];

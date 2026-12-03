@@ -65,3 +65,36 @@ describe("QueueTabs", () => {
     expect(screen.getAllByRole("button")[0]).toHaveTextContent("All");
   });
 });
+
+describe("QueueTabs: the fixed first tabs (My drafts, Suggested drafts)", () => {
+  const LEADS: QueueTab[] = [
+    { id: "drafts", label: "Drafts", help: "Your drafts" },
+    { id: "suggested", label: "Suggested drafts", badge: 4 },
+  ];
+
+  it("come first in their order, select by id, and never move with Alt+arrows", () => {
+    const onSelect = vi.fn();
+    const onReorder = vi.fn();
+    render(
+      <QueueTabs
+        leads={LEADS}
+        tabs={TABS}
+        active="all"
+        onSelect={onSelect}
+        onReorder={onReorder}
+        scroll={false}
+      />,
+    );
+    const names = screen.getAllByRole("button").map(b => b.textContent?.replace(/\d+$/, "").trim());
+    expect(names).toEqual(["Drafts", "Suggested drafts", "All", "To do", "Building", "My ideas"]);
+    const drafts = screen.getByRole("button", { name: "Drafts" });
+    expect(drafts).toHaveAttribute("title", "Your drafts");
+    const suggested = screen.getByRole("button", { name: /Suggested drafts/ });
+    expect(suggested).toHaveTextContent("4");
+    fireEvent.keyDown(drafts, { key: "ArrowRight", altKey: true });
+    fireEvent.keyDown(suggested, { key: "ArrowLeft", altKey: true });
+    expect(onReorder).not.toHaveBeenCalled();
+    fireEvent.click(suggested);
+    expect(onSelect).toHaveBeenCalledWith("suggested");
+  });
+});

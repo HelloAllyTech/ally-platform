@@ -292,6 +292,20 @@ describe('RoadmapPairService.pairsFor', () => {
     expect(inserted[0]).toHaveLength(1);
   });
 
+  it('leaves out ideas someone archived, released or marked not pursuing by hand', async () => {
+    const { service, pickRepo, query } = build({
+      pool: [poolRow('o1'), poolRow('o2')],
+    });
+    pickRepo.find.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    await service.pairsFor(7, NOW);
+
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('o."stageOverride" <> ALL($1::text[])'),
+      [['archived', 'released', 'not_pursuing']],
+    );
+  });
+
   it('sends no pairs while fewer than two ideas are open', async () => {
     const { service, inserted } = build({ pool: [poolRow('only')] });
 
@@ -355,6 +369,23 @@ describe('RoadmapPairService scores and stats', () => {
 
     expect(await service.eligibleStaff()).toEqual([
       { userId: 2, email: 'bea@example.com', name: 'Bea' },
+    ]);
+  });
+
+  it('lists only active staff who can vote AND have Roadmap access, so every pick can land', async () => {
+    const { service, query } = build();
+
+    await service.eligibleStaff();
+
+    const [sql, params] = query.mock.calls.find(([text]) =>
+      String(text).includes('user_groups'),
+    ) as unknown as [string, unknown[]];
+    expect(sql).toContain('admin_feature_toggles');
+    expect(sql).toContain('t.enabled = true');
+    expect(params).toEqual([
+      'vote:admin:product-roadmap',
+      'ACTIVE',
+      'product_roadmap',
     ]);
   });
 });

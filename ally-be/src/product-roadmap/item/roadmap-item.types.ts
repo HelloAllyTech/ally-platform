@@ -11,6 +11,7 @@ import type {
 } from 'src/product-planning/util/roadmap-role.util';
 import type { RoadmapWatchLevel } from 'src/product-planning/enum/product-planning.enum';
 import type { RoadmapOpportunityEffort } from '../enum/roadmap-opportunity.enum';
+import type { TransferView } from '../transfer/roadmap-transfer.types';
 
 /**
  * The Roadmap v2 read model's wire shapes (plans/roadmap-v2-build/P2-contract.md,
@@ -118,6 +119,21 @@ export interface ItemRow {
    * Released or Not pursuing. Rows, filters, tabs and the stepper read this.
    */
   ideaStage: IdeaStage;
+  /**
+   * The stage a person set by hand from the card, already applied to `ideaStage`; null is Auto
+   * (the stage worked out from the facts). The card's stage menu reads it to show which is which.
+   */
+  stageOverride: IdeaStage | null;
+  /**
+   * Who holds the plan interview now (one person at a time), so every card can say who leads the
+   * idea before a builder is assigned. Absent when nobody does. `lead` (the builder) wins once set.
+   */
+  planningBy?: PersonRef;
+  /**
+   * The stage worked out from the facts, before any hand-set stage. The card's menu compares a pick
+   * with it: picking the tab this stage already falls in clears the hand-set stage.
+   */
+  autoIdeaStage: IdeaStage;
   statusParts: ItemStatusParts;
   author: PersonRef;
   /** Where the idea came from (US-51): staff | consumer | pm_agent | debrief | migrated_builder_session. */
@@ -128,6 +144,10 @@ export interface ItemRow {
   votes: number;
   /** Position in the composite-score queue (1 = first); null when the idea is not ranked. */
   queueRank: number | null;
+  /** The composite ranking score, rounded to a whole number; null when the idea is not ranked. */
+  score: number | null;
+  /** When the idea was first created (ISO): the opportunity row's `createdAt`. */
+  createdAt: string;
   votedByMe: boolean;
   starred: boolean;
   starredBy?: PersonRef;
@@ -142,6 +162,8 @@ export interface ItemRow {
   releasedAt: string | null;
   updatedAt: string;
   stageSince: string;
+  /** The one pending hand-over or claim of this card's builder, if any (2026-12-02). */
+  pendingTransfer?: TransferView;
 }
 
 export type ItemDesignState =

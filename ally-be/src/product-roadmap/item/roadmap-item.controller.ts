@@ -35,6 +35,7 @@ import {
   MarkRoadmapNotificationsReadDto,
   PatchRoadmapItemDto,
   SetRoadmapCeilingDto,
+  SetRoadmapItemStageDto,
   SetRoadmapWatchDto,
 } from './roadmap-item.dto';
 import { RoadmapItemLookupService } from './roadmap-item-lookup.service';
@@ -124,6 +125,21 @@ export class RoadmapItemController {
     @CurrentUser() user: TokenUser,
   ): Promise<ItemDetail> {
     return this.editor.patch(user.id, code, dto);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('items/:code/stage')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Set an idea's stage by hand from its card, or null for Auto (Idea role and up; shown stage only)",
+  })
+  async setStage(
+    @Param('code') code: string,
+    @Body() dto: SetRoadmapItemStageDto,
+    @CurrentUser() user: TokenUser,
+  ): Promise<ItemDetail> {
+    return this.editor.setStage(user.id, code, dto.stage ?? null);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)

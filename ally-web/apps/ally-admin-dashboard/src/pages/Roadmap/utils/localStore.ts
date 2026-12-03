@@ -9,7 +9,6 @@ const PREFIX = "ally.roadmap.";
 export const ROADMAP_STORE_KEYS = {
   claudeCodeFolder: "claudeCodeFolder",
   visits: "visits",
-  whatMovedSeen: "whatMovedSeen",
   shortcutsIntroduced: "shortcutsIntroduced",
   celebrated: "celebrated",
   movedBannerDismissed: "movedBannerDismissed",

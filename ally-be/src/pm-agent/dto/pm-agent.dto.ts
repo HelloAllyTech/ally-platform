@@ -391,7 +391,12 @@ export interface PmStateResponse {
   stopReason?: string;
   settings: PmSettingsResponse;
   budget: { monthlyBudgetUsd: number; spentUsd: number; reservedUsd: number };
-  queue: { open: number; cap: number; needsYou: number };
+  /**
+   * `open`: cards waiting in the agent's feed (questions; recommendations are filed to the
+   * Roadmap on creation). `occupied`: what the cap counts — open cards, recommendations on their
+   * way to the Roadmap, and the agent's ideas awaiting an Owner's review there.
+   */
+  queue: { open: number; occupied: number; cap: number; needsYou: number };
   lastRun?: PmRunResponse;
   nextRunAt?: string;
   autoBuildPaused: boolean;

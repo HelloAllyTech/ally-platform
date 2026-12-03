@@ -41,6 +41,10 @@ import {
 } from '../pipeline/pm-pipeline.types';
 import { estimateCallMaxUsd } from '../util/run-ledger';
 import { fence } from '../util/fence.util';
+import { PM_OCCUPANCY_CARD_STATUSES } from '../constants/pm-agent.constants';
+
+/** Card statuses that hold a cap slot and count as "already proposed" for the hash check. */
+const LIVE_STATUSES = PM_OCCUPANCY_CARD_STATUSES;
 
 /** Eight unrelated ideas, so candidates never dedupe against each other by accident. */
 const IDEAS: [string, string, string][] = [
@@ -178,8 +182,15 @@ export class FakePipelineStore implements PmPipelineStore {
   async getSettings() {
     return this.settings;
   }
-  async countOpen() {
-    return this.cards.filter((c) => c.status === PmCardStatus.OPEN).length;
+  /** The agent's ideas awaiting an Owner's review on the Roadmap (they hold cap slots). */
+  pendingIdeas = 0;
+  /** `file_roadmap` outbox rows the persister wrote for auto-filed cards. */
+  outbox: { cardId: string; createdBy: number }[] = [];
+  async countQueueOccupancy() {
+    return (
+      this.cards.filter((c) => LIVE_STATUSES.includes(c.status)).length +
+      this.pendingIdeas
+    );
   }
   async findRunning() {
     return this.runs.find((r) => r.status === PmRunStatus.RUNNING) ?? null;
@@ -296,20 +307,24 @@ export class FakePipelineStore implements PmPipelineStore {
       this.cards.some(
         (c) =>
           c.versionHash === input.versionHash &&
-          (c.runId === input.runId || c.status === PmCardStatus.OPEN),
+          (c.runId === input.runId || LIVE_STATUSES.includes(c.status)),
       )
     ) {
       return { status: 'duplicate' };
     }
-    if ((await this.countOpen()) >= input.queueCap) {
+    if ((await this.countQueueOccupancy()) >= input.queueCap) {
       return { status: 'queue_full' };
     }
+    // As the real persister: a recommendation with a roadmap entry is filed on creation.
+    const autoFile =
+      input.candidate.kind === PmCardKind.RECOMMENDATION &&
+      Boolean(input.candidate.payload?.opportunity);
     const card = {
       id: randomUUID(),
       runId: input.runId,
       kind: input.candidate.kind,
       category: input.candidate.category,
-      status: PmCardStatus.OPEN,
+      status: autoFile ? PmCardStatus.QUEUED : PmCardStatus.OPEN,
       version: 1,
       versionHash: input.versionHash,
       title: input.candidate.payload.title,
@@ -323,6 +338,7 @@ export class FakePipelineStore implements PmPipelineStore {
       openedAt: new Date(),
     } as PmAgentCard;
     this.cards.push(card);
+    if (autoFile) this.outbox.push({ cardId: card.id, createdBy: 0 });
     return { status: 'created', card };
   }
   async traceGate(

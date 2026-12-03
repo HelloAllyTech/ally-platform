@@ -18,8 +18,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *    level with votes. Every idea with no picks scores a neutral 50, so at launch every idea
  *    gains the same amount and the order does not move until picks arrive.
  */
-export class CreateRoadmapPairPicks1992400000000 implements MigrationInterface {
-  name = 'CreateRoadmapPairPicks1992400000000';
+export class CreateRoadmapPairPicks1992700000000 implements MigrationInterface {
+  name = 'CreateRoadmapPairPicks1992700000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

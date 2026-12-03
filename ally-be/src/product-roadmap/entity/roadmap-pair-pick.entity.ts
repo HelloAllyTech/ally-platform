@@ -3,7 +3,7 @@ import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.e
 
 /**
  * One pair of ideas shown to one person in one day's product-updates email, and which of the two
- * they tapped. See CreateRoadmapPairPicks1992400000000 and RoadmapPairService.
+ * they tapped. See CreateRoadmapPairPicks1992700000000 and RoadmapPairService.
  *
  * Invariants (all CHECKs in the migration): the two ideas differ; `chosenOpportunityId` is null
  * or one of the two; `pickedAt` is set exactly when a choice is. Tapping the other card replaces

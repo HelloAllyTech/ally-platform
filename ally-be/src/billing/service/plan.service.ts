@@ -478,7 +478,11 @@ export class PlanService implements OnModuleInit {
     return created;
   }
 
-  /** Owners, then editors, then viewers, then invited emails: who gets a seat first. */
+  /**
+   * Owners, then editors, then viewers, then invited emails: who gets a seat first. Invited emails
+   * are the page's own list and then "Who can use it" (`chatbot_audience`), which is where the
+   * assistant's screens add people.
+   */
   async peopleInOrder(
     chatbotId: string,
     db: EntityManager = this.dataSource.manager,
@@ -491,7 +495,7 @@ export class PlanService implements OnModuleInit {
         ORDER BY CASE WHEN 'owner' = ANY(m.roles) THEN 0 WHEN 'editor' = ANY(m.roles) THEN 1 ELSE 2 END, m."createdAt"`,
         [chatbotId],
       );
-    const invited: Array<{ email: string }> = await db
+    const pageInvited: Array<{ email: string }> = await db
       .query(
         `SELECT lower(a.value) AS email FROM chatbot_page_access a
            JOIN chatbot_pages p ON p.id = a.page_id
@@ -499,6 +503,14 @@ export class PlanService implements OnModuleInit {
         [chatbotId],
       )
       .catch(() => []);
+    const listed: Array<{ email: string }> = await db
+      .query(
+        `SELECT lower(value) AS email FROM chatbot_audience
+          WHERE chatbot_id = $1 AND kind = 'email' ORDER BY "createdAt"`,
+        [chatbotId],
+      )
+      .catch(() => []);
+    const invited = [...pageInvited, ...listed];
     const seen = new Set<string>();
     const out: Array<{ email: string; userId: number | null; why: string }> =
       [];
@@ -548,6 +560,62 @@ export class PlanService implements OnModuleInit {
     return (seat ?? null) as
       | (Seat & { messagesPerMonth: number | null; typeName: string })
       | null;
+  }
+
+  /**
+   * The person's seat, giving them a free one when they're invited and hold none. Seats are filled
+   * once, at go-live, from whoever was invited then; anyone added to "Who can use it" afterwards
+   * would otherwise be refused ("You don't have a seat") while seats sit empty. Never takes a seat
+   * from anyone, and never replaces a lapsed one.
+   */
+  async seatOrFreeSeat(
+    chatbotId: string,
+    email: string | null | undefined,
+    actor: number | null = null,
+  ) {
+    const held = await this.seatFor(chatbotId, email);
+    if (held || !email) return held;
+    const normalised = email.trim().toLowerCase();
+    const claimed = await this.dataSource.transaction(async (manager) => {
+      // One claim at a time per assistant: two first messages at once must not take two seats.
+      await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+        `seat-claim:${chatbotId}`,
+      ]);
+      const [already] = await manager.query(
+        `SELECT id FROM seats WHERE "chatbotId" = $1 AND "assigneeEmail" = $2 AND status <> 'cancelled' LIMIT 1`,
+        [chatbotId, normalised],
+      );
+      if (already) return already.id as string;
+      const person = (await this.peopleInOrder(chatbotId, manager)).find(
+        (p) => p.email === normalised,
+      );
+      if (!person) return null;
+      const [free] = await manager.query(
+        `SELECT id FROM seats
+          WHERE "chatbotId" = $1 AND "assigneeEmail" IS NULL AND status IN ('active','expiring')
+          ORDER BY CASE kind WHEN 'included' THEN 0 ELSE 1 END, "createdAt" LIMIT 1`,
+        [chatbotId],
+      );
+      if (!free) return null;
+      await manager.query(
+        `UPDATE seats SET "assigneeEmail" = $2, "assigneeUserId" = $3 WHERE id = $1`,
+        [free.id, normalised, person.userId],
+      );
+      return free.id as string;
+    });
+    if (!claimed) return null;
+    await this.audit
+      .record({
+        subjectType: 'seat',
+        subjectId: claimed,
+        action: 'assign',
+        before: null,
+        after: { assigneeEmail: normalised },
+        note: `Assigned to ${normalised} (a free seat, for someone on Who can use it)`,
+        actorUserId: actor,
+      })
+      .catch(() => undefined);
+    return this.seatFor(chatbotId, normalised);
   }
 
   async addSeats(

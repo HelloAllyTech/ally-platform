@@ -90,12 +90,12 @@ describe("redirect mapping (§5.7)", () => {
     });
   });
 
-  it("sends /builder and /builder/decisions to Needs you, not the removed For you", () => {
+  it("sends /builder and /builder/decisions to All (there is no Needs you tab)", () => {
     for (const path of ["/builder", "/builder/", "/builder/decisions"]) {
       expect(builderTarget(path, "builder")).toEqual({
-        to: `${ROUTES.ROADMAP}?view=needs-you`,
+        to: `${ROUTES.ROADMAP}?view=all`,
         from: "builder",
-        landed: "needsYou",
+        landed: "allIdeas",
       });
     }
   });

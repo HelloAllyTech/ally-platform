@@ -88,26 +88,19 @@ describe('roleFromGrants (day-one mapping, §3.3)', () => {
       ...over,
     });
 
-  it('maps product_roadmap → Idea, builder → Builder, manage → Owner', () => {
+  it('one role (2026-12-02): any grant is full access, no grant is none', () => {
     expect(grants({})).toBe('none');
-    expect(grants({ roadmap: true })).toBe('idea');
-    expect(grants({ roadmap: true, builder: true })).toBe('builder');
+    expect(grants({ roadmap: true })).toBe('owner');
+    expect(grants({ builder: true })).toBe('owner');
+    expect(grants({ manage: true })).toBe('owner');
     expect(grants({ roadmap: true, builder: true, manage: true })).toBe(
       'owner',
     );
   });
 
-  it('nests: the highest grant wins even without the lower ones', () => {
-    expect(grants({ builder: true })).toBe('builder');
-    expect(grants({ manage: true })).toBe('owner');
-  });
-
-  it('makes an org-restricted admin a Viewer at most', () => {
+  it('gives an org-restricted admin nothing unless given access, then the same full access', () => {
     expect(grants({ restricted: true })).toBe('none');
-    expect(grants({ restricted: true, roadmap: true })).toBe('viewer');
-    expect(
-      grants({ restricted: true, roadmap: true, builder: true, manage: true }),
-    ).toBe('viewer');
+    expect(grants({ restricted: true, roadmap: true })).toBe('owner');
   });
 
   it('orders roles', () => {

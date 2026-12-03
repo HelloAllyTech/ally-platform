@@ -347,7 +347,8 @@ export class LimitsService {
       const { plan, subscription } = creatorPlan;
 
       if (audience === 'seat' && plan.seatsRequired) {
-        const seat = await this.plans.seatFor(
+        // Someone added to Who can use it after go-live takes a free seat on their first message.
+        const seat = await this.plans.seatOrFreeSeat(
           input.chatbotId,
           context.seatEmail,
         );

@@ -23,6 +23,7 @@ export const BANNER_TONE: Record<string, string> = {
   released: "border-t-4 border-t-success-500 border-b-success-200 bg-success-50",
   not_pursuing: "border-t-4 border-t-red-600 border-b-red-200 bg-red-50",
   rough_idea: "border-t-4 border-t-neutral-400 border-b-neutral-200 bg-neutral-50",
+  archived: "border-t-4 border-t-neutral-500 border-b-neutral-200 bg-neutral-100",
 };
 
 /** The stage's Carbon Tag colour, matching its banner — used by the queue rows. */
@@ -34,6 +35,7 @@ export const STAGE_TAG: Record<string, "purple" | "blue" | "green" | "red" | "gr
   released: "green",
   not_pursuing: "red",
   rough_idea: "gray",
+  archived: "gray",
 };
 
 /**

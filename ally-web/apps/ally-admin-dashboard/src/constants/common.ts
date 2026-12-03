@@ -501,6 +501,14 @@ export const ApiEndpoints = {
     DRAFTS: "/v1/roadmap/drafts",
     DRAFT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}`,
     DRAFT_RESTORE: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/restore`,
+    /** Ask to move a card's builder / a draft's author: a hand-over or a claim, accepted by the recipient. */
+    ITEM_TRANSFER: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/transfer`,
+    DRAFT_TRANSFER: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/transfer`,
+    TRANSFERS: "/v1/roadmap/transfers",
+    TRANSFER_DECIDE: (id: string, decision: "accept" | "decline" | "cancel") =>
+      `/v1/roadmap/transfers/${encodeURIComponent(id)}/${decision}`,
+    /** Everyone with the Idea role or above, for the hand-over picker. */
+    PEOPLE: "/v1/roadmap/people",
     DRAFT_TURN: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/turn`,
     DRAFT_REOPEN_CHECK: (code: string, checkId: string) =>
       `/v1/roadmap/drafts/${encodeURIComponent(code)}/checks/${encodeURIComponent(checkId)}/reopen`,
@@ -545,6 +553,8 @@ export const ApiEndpoints = {
       `/v1/product-roadmap/plans/${encodeURIComponent(sessionId)}/checks/run`,
     BUILD_MODE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/build-mode`,
     MARK_RELEASED: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/mark-released`,
+    /** The card's stage menu: set the stage by hand, or null for Auto. */
+    SET_STAGE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/stage`,
     LINKED_PRS: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/linked-prs`,
     UNLINK_PR: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/linked-prs/unlink`,
     OUTCOME: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/outcome`,

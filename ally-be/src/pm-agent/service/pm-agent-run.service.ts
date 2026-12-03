@@ -44,7 +44,7 @@ export class PmAgentRunService implements PmAgentRunTrigger {
     @Optional() notices?: PmAgentNoticeService,
   ) {
     this.pipeline = new PmRunPipeline({
-      onCardsCreated: (count) => notices?.cardsWaiting(count),
+      onQuestionsAsked: (count) => notices?.questionsAsked(count),
       store,
       llm,
       toolbox: tools,

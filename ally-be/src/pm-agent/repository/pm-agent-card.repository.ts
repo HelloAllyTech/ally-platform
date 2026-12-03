@@ -8,6 +8,10 @@ import {
   MoreThan,
   Repository,
 } from 'typeorm';
+import {
+  RoadmapOpportunitySource,
+  RoadmapReviewState,
+} from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 import { PmAgentCard } from '../entity/pm-agent-card.entity';
 import { customerTenantNames } from '../util/scrub.util';
 import { PmAgentCardEvent } from '../entity/pm-agent-card-event.entity';
@@ -15,6 +19,7 @@ import { PmCardKind, PmCardStatus } from '../enum/pm-agent.enum';
 import {
   PM_HISTORY_STATUSES,
   PM_NEEDS_YOU_STATUSES,
+  PM_OCCUPANCY_CARD_STATUSES,
   PM_QUEUE_STATUSES,
 } from '../constants/pm-agent.constants';
 
@@ -173,8 +178,33 @@ export class PmAgentCardRepository extends Repository<PmAgentCard> {
     return this.count({ where: { status: In(statuses) } });
   }
 
+  /** Cards waiting in the agent's own feed (open questions). Not the cap: see below. */
   countOpen(): Promise<number> {
     return this.countByStatus(PM_QUEUE_STATUSES);
+  }
+
+  /**
+   * What the queue cap limits. Recommendations are filed to the Roadmap as soon as they are
+   * written, so the cap counts what is still waiting for a person wherever it waits: open cards
+   * (questions), recommendations on their way to the Roadmap (accepted_pending / queued), and
+   * the agent's ideas on the Roadmap still awaiting an Owner's review (`reviewState = 'pending'`,
+   * not deleted). Pass the transaction's manager to count inside it (the persister does).
+   */
+  async countQueueOccupancy(manager?: EntityManager): Promise<number> {
+    const rows: { n: string | number }[] = await (
+      manager ?? this.manager
+    ).query(
+      `SELECT (SELECT count(*) FROM "pm_agent_cards" WHERE status = ANY($1::varchar[]))
+            + (SELECT count(*) FROM "roadmap_opportunities"
+                WHERE source = $2::varchar AND "reviewState" = $3::varchar
+                  AND "deletedAt" IS NULL) AS n`,
+      [
+        PM_OCCUPANCY_CARD_STATUSES,
+        RoadmapOpportunitySource.PM_AGENT,
+        RoadmapReviewState.PENDING,
+      ],
+    );
+    return Number(rows[0]?.n ?? 0);
   }
 
   countNeedsYou(): Promise<number> {

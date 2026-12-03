@@ -205,9 +205,9 @@ describe("SuperAdmins", () => {
     withToggles([]);
   });
 
-  it("shows everyone's Roadmap role in one column, for an Owner only", () => {
+  it("shows everyone's Roadmap access in one column, for someone with access only", () => {
     const { unmount } = render(<SuperAdmins />);
-    expect(screen.queryByText("Roadmap role")).not.toBeInTheDocument();
+    expect(screen.queryByText("Roadmap")).not.toBeInTheDocument();
     unmount();
     roadmapRoleList = {
       users: [
@@ -216,10 +216,11 @@ describe("SuperAdmins", () => {
       ],
     };
     render(<SuperAdmins />);
-    expect(screen.getByText("Roadmap role")).toBeInTheDocument();
+    expect(screen.getByText("Roadmap")).toBeInTheDocument();
+    // One role (2026-12-02): any stored role is full access.
     expect(screen.getAllByTestId("sa-roadmap-role").map(cell => cell.textContent)).toEqual([
-      "Owner",
-      "Builder",
+      "Full access",
+      "Full access",
     ]);
   });
 
@@ -349,7 +350,7 @@ describe("SuperAdmins", () => {
     expect(mockAddOwner).toHaveBeenCalledWith(1);
   });
 
-  describe("Roadmap role radio (caller is an Owner)", () => {
+  describe("Roadmap access switch (one role: on is full access)", () => {
     it("is absent while the role route doesn't answer, and the three toggles stay", () => {
       withToggles(roadmapToggles);
       render(<SuperAdmins />);
@@ -358,7 +359,7 @@ describe("SuperAdmins", () => {
       expect(screen.getByRole("switch", { name: "Builder" })).toBeInTheDocument();
     });
 
-    it("replaces the three toggles with one radio, and writes the role in one call", () => {
+    it("replaces the three toggles with one switch, and writes access in one call", () => {
       withToggles(roadmapToggles);
       roadmapRoleEntry = {
         userId: 2,
@@ -369,20 +370,20 @@ describe("SuperAdmins", () => {
       };
       render(<SuperAdmins />);
       fireEvent.click(screen.getByText("Other Admin"));
-      const group = screen.getByRole("radiogroup", { name: "Roadmap role" });
-      expect(group).toBeInTheDocument();
-      expect(screen.getByRole("radio", { name: "Builder" })).toBeChecked();
-      // The toggles the radio writes are not offered separately.
+      const access = screen.getByRole("switch", { name: "Roadmap access" });
+      expect(access).toBeChecked();
+      // The toggles the switch writes are not offered separately.
       expect(screen.queryByRole("switch", { name: "Builder" })).not.toBeInTheDocument();
       expect(screen.queryByRole("switch", { name: "Roadmap manage" })).not.toBeInTheDocument();
       expect(screen.getByRole("switch", { name: "Manage Settings" })).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("radio", { name: "Owner" }));
-      expect(mockSetRoadmapRole).toHaveBeenCalledWith({ userId: 2, role: "owner" });
+      // Off removes access (all three toggles at once, server side).
+      fireEvent.click(access);
+      expect(mockSetRoadmapRole).toHaveBeenCalledWith({ userId: 2, role: "none" });
       expect(mockSetUserFeatureToggles).not.toHaveBeenCalled();
     });
 
-    it("can't change your own role, so the last Owner never removes themselves", () => {
+    it("can't change your own access, so the last person never removes themselves", () => {
       roadmapRoleEntry = {
         userId: 1,
         name: "Current Admin",
@@ -392,14 +393,14 @@ describe("SuperAdmins", () => {
       };
       render(<SuperAdmins />);
       fireEvent.click(screen.getByText("Current Admin"));
-      const none = screen.getByRole("radio", { name: "None" });
-      expect(none).toBeDisabled();
-      fireEvent.click(none);
+      const access = screen.getByRole("switch", { name: "Roadmap access" });
+      expect(access).toBeDisabled();
+      fireEvent.click(access);
       expect(mockSetRoadmapRole).not.toHaveBeenCalled();
-      expect(screen.getByText("You can't change your own role.")).toBeInTheDocument();
+      expect(screen.getByText("You can't change your own access.")).toBeInTheDocument();
     });
 
-    it("says an org-restricted admin stays a Viewer whatever is picked", () => {
+    it("says an org-restricted admin sees the Roadmap only with access, then has full access", () => {
       roadmapRoleEntry = {
         userId: 2,
         name: "Other Admin",
@@ -409,7 +410,9 @@ describe("SuperAdmins", () => {
       };
       render(<SuperAdmins />);
       fireEvent.click(screen.getByText("Other Admin"));
-      expect(screen.getByText(/a Viewer whatever is picked here/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/only with access, and then have full access too/),
+      ).toBeInTheDocument();
     });
   });
 });

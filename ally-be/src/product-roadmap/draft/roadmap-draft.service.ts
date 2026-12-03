@@ -53,6 +53,8 @@ import { currentPeriodKey } from '../util/roadmap-period.util';
 import { IDEA_WRAP_UP_REPLY } from '../plan/plan-idea.service';
 import { PlanSession, PlanSessionStore } from '../plan/plan-session.store';
 import { PlanStageService } from '../plan/plan-stage.service';
+import { pendingTransfers } from '../transfer/roadmap-transfer.read';
+import type { TransferView } from '../transfer/roadmap-transfer.types';
 import {
   ARCHIVE_AFTER_DAYS,
   PURGE_AFTER_ARCHIVE_DAYS,
@@ -111,6 +113,11 @@ export interface DraftMessage {
 export interface DraftDetail {
   code: string;
   sessionId: string;
+  /** Who wrote it. Drafts are shared; the page is read-only unless `mine`. */
+  author: { id: number; name: string };
+  mine: boolean;
+  /** The one pending hand-over or claim of this draft, if any. */
+  pendingTransfer?: TransferView;
   shownStage: 'draft';
   statusParts: { stage: 'draft'; checksMet: number; checksTotal: number };
   text: string;
@@ -189,6 +196,14 @@ export interface DraftRow {
   purgeAt: string | null;
   /** The same readiness as the draft page, compact (US-07). */
   readiness?: ReadinessSummary;
+  /**
+   * Drafts are shared (2026-12-02): everyone on the Roadmap sees every draft, with its author.
+   * Only the author may edit or submit one; `mine` says whether that is the caller.
+   */
+  author: { id: number; name: string };
+  mine: boolean;
+  /** The one pending hand-over or claim of this draft, if any. */
+  pendingTransfer?: TransferView;
 }
 
 export interface SimilarIdea {
@@ -293,7 +308,11 @@ export class RoadmapDraftService {
     return this.detail(userId, code);
   }
 
-  /** My drafts (§4.4): newest first. Archived ones only when asked for. */
+  /**
+   * Drafts (§4.4), newest first: everyone's, each with its author (shared since 2026-12-02; they
+   * used to be the caller's own only). Archived ones only when asked for. Only the author may
+   * edit or submit a draft (`editableDraft`); everyone else reads it.
+   */
   async list(userId: number, includeArchived: boolean): Promise<DraftRow[]> {
     await this.assertCanRead(userId);
     const query = this.store.repository
@@ -301,7 +320,6 @@ export class RoadmapDraftService {
       .addSelect('s.plan')
       .where('s.kind = :kind', { kind: BuilderSessionKind.PLAN })
       .andWhere('s.visibility = :v', { v: BuilderSessionVisibility.PRIVATE })
-      .andWhere('s.createdBy = :userId', { userId })
       .andWhere(`s.plan->>'code' IS NOT NULL`);
     if (!includeArchived) query.andWhere('s.archivedAt IS NULL');
     const rows = (await query
@@ -310,6 +328,12 @@ export class RoadmapDraftService {
       .getMany()) as PlanSession[];
     const answers = await this.answersBySession(rows.map((r) => r.id));
     const goals = await this.goalIndex();
+    const names = await this.userNames(rows.map((r) => Number(r.createdBy)));
+    const transfers = await pendingTransfers(
+      this.dataSource,
+      'draft',
+      rows.map((r) => r.plan?.code),
+    );
     return rows.map((s) => {
       const record = s.plan ?? {};
       const checks = draftChecks(
@@ -337,13 +361,55 @@ export class RoadmapDraftService {
         archivedAt: iso(s.archivedAt),
         archiveAt: timing.archiveAt,
         purgeAt: timing.purgeAt,
+        author: {
+          id: Number(s.createdBy),
+          name: names.get(Number(s.createdBy)) ?? '',
+        },
+        mine: Number(s.createdBy) === userId,
+        ...(transfers.has(record.code as string)
+          ? { pendingTransfer: transfers.get(record.code as string) }
+          : {}),
       };
     });
   }
 
+  /** A draft's page: anyone on the Roadmap may read it; only its author may change it. */
   async detail(userId: number, code: string): Promise<DraftDetail> {
-    const draft = await this.ownDraft(userId, code);
-    return this.render(draft);
+    await this.assertCanRead(userId);
+    const draft = await this.readableDraft(code);
+    return this.render(draft, userId);
+  }
+
+  /**
+   * Make `toUserId` the draft's author: an accepted hand-over or claim (`RoadmapTransferService`).
+   * One person works on a draft at a time, its author; the previous one keeps reading it.
+   * Compare-and-set on the author, so a draft whose author changed meanwhile is left alone (false).
+   * Each change of hands is kept in `authorClaims`. The caller checks it is still a draft.
+   */
+  async transferAuthor(
+    sessionId: string,
+    fromUserId: number,
+    toUserId: number,
+  ): Promise<boolean> {
+    const at = new Date().toISOString();
+    const result = await this.dataSource.query(
+      `UPDATE "builder_sessions"
+          SET "createdBy" = $2, "updatedBy" = $2, "updatedAt" = now()
+        WHERE id = $1 AND "createdBy" = $3
+        RETURNING id`,
+      [sessionId, toUserId, fromUserId],
+    );
+    const rows = Array.isArray(result?.[0]) ? result[0] : result;
+    if (!rows?.length) return false;
+    const draft = await this.store.get(sessionId);
+    await this.store.patchPlan(sessionId, {
+      authorClaims: [
+        ...(draft.plan?.authorClaims ?? []),
+        { fromUserId, toUserId, at },
+      ],
+      lastActiveAt: at,
+    });
+    return true;
   }
 
   // ── Autosave and the draft's life ──────────────────────────────────────────
@@ -1214,18 +1280,19 @@ export class RoadmapDraftService {
   }
 
   /**
-   * An idea this author already filed under the draft's code, from a submit that failed part-way.
-   * Codes are unique, so anything under this one by this author is this draft's own.
+   * An idea already filed under the draft's code, from a submit that failed part-way. Codes are
+   * unique, so anything under this one is this draft's own — whoever filed it, since authorship
+   * can change hands between a failed submit and its retry.
    */
   private async filedUnderThisCode(
-    userId: number,
+    _userId: number,
     code: string,
   ): Promise<{ id: string } | null> {
     const rows = await this.dataSource.query(
       `SELECT id FROM "roadmap_opportunities"
-        WHERE code = $1 AND "createdBy" = $2 AND "deletedAt" IS NULL
+        WHERE code = $1 AND "deletedAt" IS NULL
         LIMIT 1`,
-      [code, userId],
+      [code],
     );
     return rows?.[0]?.id ? { id: String(rows[0].id) } : null;
   }
@@ -1250,6 +1317,36 @@ export class RoadmapDraftService {
       throw new NotFoundException('Draft not found');
     }
     return { ...row, plan: row.plan ?? {} } as PlanSession;
+  }
+
+  /** Any draft by code, whoever wrote it (drafts are shared), or 404. */
+  async readableDraft(code: string): Promise<PlanSession> {
+    const key = normaliseOpportunityCode(code ?? '') ?? '';
+    if (!key) throw new NotFoundException('Draft not found');
+    const row = (await this.store.repository
+      .createQueryBuilder('s')
+      .addSelect('s.plan')
+      .where('s.kind = :kind', { kind: BuilderSessionKind.PLAN })
+      .andWhere(`s.plan->>'code' = :code`, { code: key })
+      .getOne()) as PlanSession | null;
+    if (!row || row.visibility !== BuilderSessionVisibility.PRIVATE) {
+      throw new NotFoundException('Draft not found');
+    }
+    return { ...row, plan: row.plan ?? {} } as PlanSession;
+  }
+
+  /** Display names by user id; unknown ids are simply absent. */
+  private async userNames(ids: number[]): Promise<Map<number, string>> {
+    const unique = [
+      ...new Set(ids.filter((id) => Number.isFinite(id) && id > 0)),
+    ];
+    if (!unique.length) return new Map();
+    const rows: { id: number; name: string | null }[] =
+      await this.dataSource.query(
+        `SELECT id, name FROM "users" WHERE id = ANY($1::int[])`,
+        [unique],
+      );
+    return new Map(rows.map((r) => [Number(r.id), r.name ?? '']));
   }
 
   // ── Internals ──────────────────────────────────────────────────────────────
@@ -1490,8 +1587,17 @@ export class RoadmapDraftService {
     };
   }
 
-  private async render(draft: PlanSession): Promise<DraftDetail> {
+  /** `viewerId` defaults to the author: every caller but `detail` acts as the author. */
+  private async render(
+    draft: PlanSession,
+    viewerId: number = Number(draft.createdBy),
+  ): Promise<DraftDetail> {
     const record = draft.plan ?? {};
+    const authorId = Number(draft.createdBy);
+    const authorName = (await this.userNames([authorId])).get(authorId) ?? '';
+    const pendingTransfer = (
+      await pendingTransfers(this.dataSource, 'draft', [record.code])
+    ).get(record.code as string);
     const text = record.draftText ?? '';
     const messages = await this.ideaMessages(draft.id);
     const answers = messages
@@ -1520,6 +1626,9 @@ export class RoadmapDraftService {
     return {
       code: record.code as string,
       sessionId: draft.id,
+      author: { id: authorId, name: authorName },
+      mine: viewerId === authorId,
+      ...(pendingTransfer ? { pendingTransfer } : {}),
       shownStage: 'draft',
       statusParts: { stage: 'draft', checksMet, checksTotal: checks.length },
       text,

@@ -139,13 +139,13 @@ export class PmAgentCardService {
     return card ? this.presenter.presentOne(card) : null;
   }
 
-  /** Free review slots: cap minus open cards. What a run may fill. */
+  /** Free slots: cap minus occupancy (countQueueOccupancy). What a run may fill. */
   async freeSlots(): Promise<number> {
-    const [settings, open] = await Promise.all([
+    const [settings, occupied] = await Promise.all([
       this.settings.getSingleton(),
-      this.cards.countOpen(),
+      this.cards.countQueueOccupancy(),
     ]);
-    return Math.max(0, settings.queueCap - open);
+    return Math.max(0, settings.queueCap - occupied);
   }
 
   // ── decisions ─────────────────────────────────────────────────────────────
