@@ -10290,6 +10290,7 @@ export const en = {
       sending: "sending…",
       retry: "Retry",
       assistantUnavailable: "Couldn't reach the assistant.",
+      needsIdeaText: "Write your idea in the box first. The idea agent reads what's written there.",
       ceilingReached:
         "This draft has used its assistant allowance, so the idea agent can't ask more. If every check is met you can submit it. If not, an Owner can raise the allowance.",
       wrapUpNote: "The idea agent can't ask more questions on this draft.",

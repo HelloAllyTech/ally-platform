@@ -216,6 +216,20 @@ describe("the draft page (§4.2)", () => {
     expect(screen.getByRole("button", { name: en.roadmapV2.draft.retry })).toBeInTheDocument();
   });
 
+  it("an empty idea says to write it first, with no Retry", async () => {
+    mockDraft = draft(0);
+    mockTurn.mockImplementation(() => {
+      throw { status: 422, data: { code: "text_missing" } };
+    });
+    renderDraft();
+    fireEvent.click(screen.getAllByRole("button", { name: en.roadmapV2.draft.checkMyIdea })[0]);
+    expect(await screen.findByText(en.roadmapV2.draft.needsIdeaText)).toBeInTheDocument();
+    expect(screen.queryByText(en.roadmapV2.draft.assistantUnavailable)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en.roadmapV2.draft.retry }),
+    ).not.toBeInTheDocument();
+  });
+
   it("never offers Fill it in yourself, even after failed turns: drafts finish in the interview", async () => {
     mockDraft = draft(0);
     mockTurn.mockImplementation(() => {

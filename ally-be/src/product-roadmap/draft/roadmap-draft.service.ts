@@ -544,7 +544,11 @@ export class RoadmapDraftService {
     }
     const text = draft.plan.draftText ?? '';
     if (!text.trim()) {
-      throw new UnprocessableEntityException('Write the idea down first.');
+      throw coded(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'text_missing',
+        'Write the idea down first.',
+      );
     }
     // Before anything is written, so a refused turn leaves the draft as it was.
     await this.ceiling.assertWithinCeiling(draft.id, 'copilot_turn');
