@@ -90,6 +90,8 @@ Of the 9 content fails that were new in the first run, 7 pass on the quiet run, 
 - **ally-web (Node 22):** the assistant home suite (1,334 passed), the admin typecheck and lint.
 - **Live checks on the local stack:** the suite twice (above); WhatsApp by signed webhooks to the fake TF2 numbers (above).
 
-Manual: proposal f427d81f-71d7-43c0-9a26-aa4842df8974 (also 35a6e00d-0d1c-45f5-96a9-90354d225c35 and 70f547ca-e96e-49e4-a9d2-738f19458574)
+Manual proposals filed: f427d81f-71d7-43c0-9a26-aa4842df8974 (Who may chat), 35a6e00d-0d1c-45f5-96a9-90354d225c35 (Assistant safety), 70f547ca-e96e-49e4-a9d2-738f19458574 (sources on answers).
+
+Manual: proposal f427d81f-71d7-43c0-9a26-aa4842df8974
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
