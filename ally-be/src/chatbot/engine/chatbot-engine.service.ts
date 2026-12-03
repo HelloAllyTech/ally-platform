@@ -45,6 +45,7 @@ import { ChatbotDocument } from '../entity/chatbot-document.entity';
 import { ChatbotKnowledgeSource } from '../enum/chatbot.enum';
 import {
   asksForPerson,
+  asksHowToReachPerson,
   handoverMessage,
   handoverOf,
 } from '../handover/handover';
@@ -114,7 +115,7 @@ import {
 } from '../knowledge/answer-conflict.service';
 import { noAnswerReply } from '../knowledge/no-answer-reply';
 import { safetySettingsOf } from '../safety/safety-settings';
-import { CONFLICT_NOT_SURE_COPY } from './conflict-reply';
+import { CONFLICT_NOT_SURE_COPY, conflictBothLine } from './conflict-reply';
 import {
   aboutAnAnimal,
   type ContactSource,
@@ -760,7 +761,11 @@ export class ChatbotEngineService {
       );
     }
     // "Talk to a person" (English, Hindi, Hinglish): after crisis, never instead of it.
-    if (asksForPerson(turn.text)) {
+    // FX1 C2: asking how to reach a person on another channel is a question the assistant answers.
+    if (
+      asksForPerson(turn.text) &&
+      !asksHowToReachPerson(turn.text, turn.channel?.type)
+    ) {
       return (
         (await this.crisisOnly(turn)) ?? {
           handledBy: WaHandledBy.HANDOVER,
@@ -1648,12 +1653,42 @@ export class ChatbotEngineService {
             ]
           : [];
       });
-      const result = await this.answerConflict.detect(turn.text, passages);
+      // FX1 C3 (approved 3 Dec): only what the question asks for and the reply states; never the
+      // confirmed crisis helpline numbers.
+      const reply = decision.body ?? answer.answer ?? '';
+      const result = await this.answerConflict.detect(turn.text, passages, {
+        reply,
+        exclude: crisisHelplines(turn.settings)
+          .split(/[\n,;/]+/)
+          .filter(Boolean),
+      });
       if (!result.conflict) return decision;
+      const language = replyLanguageOf(turn.text, turn.language);
+      const [a, b] = result.passages;
+      // Both values, each with where it comes from, after the reply; the owner is told to fix it.
+      const line = result.values
+        ? conflictBothLine(
+            language,
+            {
+              a: a?.title ?? '',
+              b: b?.title ?? '',
+              x: result.values[0],
+              y: result.values[1],
+            },
+            turn.chatbot.name ?? '',
+          )
+        : null;
+      // After the answer, before a WhatsApp "Sources:" block.
+      const at = reply.search(/\n\nSources:\n/);
+      const body = line
+        ? at >= 0
+          ? `${reply.slice(0, at).trim()}\n\n${line}${reply.slice(at)}`
+          : `${reply.trim()}\n\n${line}`
+        : CONFLICT_NOT_SURE_COPY[language];
       return {
         ...decision,
-        handledBy: WaHandledBy.DECLINED,
-        body: CONFLICT_NOT_SURE_COPY[replyLanguageOf(turn.text, turn.language)],
+        handledBy: result.values ? decision.handledBy : WaHandledBy.DECLINED,
+        body,
         conflict: result,
         unanswered: {
           reason: WaUnansweredReason.CONFLICT,

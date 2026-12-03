@@ -156,7 +156,8 @@ export interface PublicFinal {
   /** TF1 round 2 (Saathi B-2): the name this reply saved, for "Your name: … · Remove". */
   name?: string;
   /** UX2 (§8): the memory consent question, as its own card with two buttons. */
-  consent?: { messageId: string; text: string; yes: string; no: string };
+  /** FX1 N27: `yes` and `no` only on a question; a notice that memory is on has neither. */
+  consent?: { messageId: string; text: string; yes?: string; no?: string };
 }
 
 /**

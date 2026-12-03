@@ -125,6 +125,16 @@ describe('ChatbotEngineService: a person holding the chat', () => {
     expect(HANDOVER_COPY.inHours).toContain('{hours}');
   });
 
+  it('asking how to reach a person on another channel is answered (FX1 C2)', async () => {
+    const h = setup(null);
+    const decision = await h.engine.respond({
+      ...h.turn('Can I talk to someone on WhatsApp about my order?'),
+      channel: { type: 'web', capabilities: {} },
+    });
+    expect(decision.handledBy).not.toBe(WaHandledBy.HANDOVER);
+    expect(decision.handover).toBeUndefined();
+  });
+
   it('a crisis wins over a request for a person', async () => {
     const h = setup(null, true);
     const decision = await h.engine.respond(

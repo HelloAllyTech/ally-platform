@@ -31,3 +31,23 @@ describe('a name stated outright', () => {
     expect(nameFromIntro(text)).toBeNull();
   });
 });
+
+/** FX1 N6 (TF2, Jeevan Dhara): an introduction opening a longer message, on a clarify turn too. */
+describe('an introduction that opens a longer message', () => {
+  it.each([
+    ["Hi, I'm Neha Sharma. I want to donate blood.", 'Neha Sharma'],
+    ["I am Vikram Singh and I'd like to volunteer", 'Vikram Singh'],
+    ['Hello! I am Priya. Is the centre open?', 'Priya'],
+  ])('%s → %s', (text, name) => {
+    expect(nameFromIntro(text)).toBe(name);
+  });
+
+  it.each([
+    "I'm stuck. Can you help?",
+    "I'm Pregnant. Is the drive safe for me?",
+    "i'm neha. what time do you open?",
+    "I'm Worried and can't sleep",
+  ])('never a name: %s', (text) => {
+    expect(nameFromIntro(text)).toBeNull();
+  });
+});

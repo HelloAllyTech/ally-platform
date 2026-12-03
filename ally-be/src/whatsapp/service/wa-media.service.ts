@@ -22,8 +22,11 @@ import { FILE_NOT_READ, VOICE_NOTE_FAILED } from '../wa-a-copy';
 
 /** What the inbound pipeline does with a message that carries a file. */
 export type MediaOutcome =
-  /** Answer it like a typed message, with these words (a transcript or a caption). */
-  | { kind: 'text'; text: string }
+  /**
+   * Answer it like a typed message, with these words (a transcript or a caption). FX1 N8: a
+   * caption's reply opens with "I can't see photos yet." (`unseen`).
+   */
+  | { kind: 'text'; text: string; unseen?: 'photo' | 'file' }
   /** Reply with this fixed line and stop (a failed voice note; a file with no words). */
   | { kind: 'reply'; body: string; handledBy: WaHandledBy };
 
@@ -116,7 +119,11 @@ export class WaMediaService {
     if (media.kind === 'audio') {
       outcome = await this.transcribe(input, attachment, file);
     } else if (inbound.text.trim()) {
-      outcome = { kind: 'text', text: inbound.text.trim() };
+      outcome = {
+        kind: 'text',
+        text: inbound.text.trim(),
+        unseen: media.kind === 'image' ? 'photo' : 'file',
+      };
     } else {
       outcome = {
         kind: 'reply',

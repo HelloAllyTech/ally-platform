@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
   asksForPerson,
+  asksHowToReachPerson,
   autoHandBackMessage,
   HANDOVER_COPY,
   handoverLanguageOf,
@@ -40,6 +41,24 @@ describe('asking for a person (chunk 11a)', () => {
     '',
   ])("doesn't: %s", (text) => {
     expect(asksForPerson(text)).toBe(false);
+  });
+});
+
+describe('asking how to reach a person (FX1 C2)', () => {
+  it.each([
+    ['Can I talk to someone on WhatsApp about my order?', 'web'],
+    ['Is there a number to call so I can speak to a person?', 'web'],
+    ['Can I talk to someone by email?', 'whatsapp'],
+  ])('the assistant answers: %s (%s)', (text, channel) => {
+    expect(asksHowToReachPerson(text, channel)).toBe(true);
+  });
+
+  it.each([
+    ['Can I talk to a person?', 'web'],
+    ['Can I talk to someone on WhatsApp about my order?', 'whatsapp'],
+    ['How do I reach you on WhatsApp?', 'web'],
+  ])('not: %s (%s)', (text, channel) => {
+    expect(asksHowToReachPerson(text, channel)).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 import { BotDraftEntity } from '../entity/bot-draft.entity';
 import { safetyView } from '../home/own-rules';
 import { packFor } from '../safety-pack/safety-packs';
+import { SafetyPackId } from '../enum/bot-draft.enum';
 import type { DraftEvent } from '../type/bot-draft.type';
 import { conversation, designCards } from './bot-draft-session.service';
 
@@ -73,7 +74,10 @@ export function draftView(draft: BotDraftEntity) {
           always: pack.always,
           never: pack.never,
           atRisk: pack.atRisk,
-          on: Boolean(draft.safetyPack),
+          // FX1 N21 (TF2): setup writes the pack to the chatbot before the draft's own column, so
+          // step 6 said "follows its safety rules" without the pack's name. A pack chosen for
+          // the business (anything but Standard) is on.
+          on: Boolean(draft.safetyPack) || pack.id !== SafetyPackId.STANDARD,
           // "This isn't right for my business" in setup (Q4 A3): the packs to choose from, as
           // the home offers them, and the owner's last change.
           choices: safetyView(pack.id, []).choices,

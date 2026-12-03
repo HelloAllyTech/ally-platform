@@ -492,6 +492,23 @@ describe('results', () => {
     });
   });
 
+  it('an entry with places left says how many, live (FX1 N19)', () => {
+    const passage = recordPassage(appointments, {
+      id: 'rec-2',
+      version: 1,
+      title: 'Malviya Nagar drive',
+      data: {},
+      display: { slot: 'Sun 6 Dec 2026, 10:00' },
+      contact_id: null,
+      created_at: '',
+      updated_at: '',
+      places_left: 1,
+    });
+    expect(passage.text).toBe(
+      'id: rec-2\nSlot: Sun 6 Dec 2026, 10:00\nPlaces left now: 1',
+    );
+  });
+
   it('says what was done when a run fails after a write (copy deck §26)', () => {
     expect(listDoneLine('Thu 19 Nov 2026, 11:00', 'Appointments')).toBe(
       'Done: Thu 19 Nov 2026, 11:00 in Appointments.',

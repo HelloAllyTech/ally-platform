@@ -128,6 +128,8 @@ export interface ListRecordView {
   /** People's reads only (chunk 5b): who made it. Left out for the agent. */
   created_by?: RecordCreator | null;
   deleted_at?: string | null;
+  /** FX1 N19: on an entry others book into, its places left right now (finds for the agent only). */
+  places_left?: number;
 }
 
 /** "Created by" on an entry's form: You, a teammate, your assistant (and its chat), or an import. */

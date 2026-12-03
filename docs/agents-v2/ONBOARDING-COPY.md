@@ -868,7 +868,7 @@ says when a save can't be made. More lines for the home's sections are added her
 
 - New entry in {list}
 - Edit entry
-- Needed
+- · required
 - Save
 - Add it
 - Saving…
@@ -1201,9 +1201,9 @@ says when a save can't be made. More lines for the home's sections are added her
 
 - Tools
 - Lists your assistant reads from and adds to.
-- Each tool is something your assistant can use. Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.
-- Your tools
-- Add a tool
+- Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.
+- Your lists
+- Add a list
 
 **Your pages:**
 
@@ -1264,8 +1264,6 @@ Whether it may hand over at all (A1: the assistant's owners decide; Ally's platf
 
 **How it works and the Inbox, after the move:**
 
-- Memory has moved to Tools.
-- Open Tools
 - Turn it on in Settings
 - Change this in Settings
 

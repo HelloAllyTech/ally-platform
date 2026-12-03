@@ -1,3 +1,4 @@
+import { withHelpline } from '../home/checklist.service';
 import {
   buildChecklist,
   checklistSummary,
@@ -299,6 +300,8 @@ describe('buildChecklist', () => {
       next: null,
     });
     expect(buildChecklist({ ...all, samplesLeft: 2 }).ready).toBe(false);
+    // FX1 N32 (TF2): never "Ready" while nobody can chat.
+    expect(buildChecklist({ ...all, people: 0 }).ready).toBe(false);
     // A note doesn't stop it being ready.
     expect(
       buildChecklist({
@@ -325,5 +328,17 @@ describe('buildChecklist', () => {
     expect(noted.problem?.state).toBe('noted');
     const fine = checklistSummary(buildChecklist({ ...base, pagesRead: 2 }));
     expect(fine).toMatchObject({ problem: null, total: 12 });
+  });
+});
+
+describe('a helpline waiting for confirmation (FX1 S4)', () => {
+  it('is the first safety setting still to do, only while one waits', () => {
+    const settings = { done: 3, total: 4, missing: ['safety_terms'] };
+    expect(withHelpline(settings, true)).toEqual({
+      done: 3,
+      total: 5,
+      missing: ['helpline', 'safety_terms'],
+    });
+    expect(withHelpline(settings, false)).toBe(settings);
   });
 });

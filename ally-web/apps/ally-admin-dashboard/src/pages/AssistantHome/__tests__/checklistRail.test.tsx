@@ -7,7 +7,7 @@ import "@constants";
 
 import type { AssistantChecklist } from "@api";
 
-import { ChecklistRail, NextStepCard, itemLine } from "../ui/ChecklistRail";
+import { ChecklistRail, NextStepCard, itemLine, targetBlock } from "../ui/ChecklistRail";
 
 /** UX2 (§2): the home's checklist, always visible, every count in words, the next one marked. */
 const item = (
@@ -154,6 +154,18 @@ describe("ChecklistRail (UX3)", () => {
       "31 facts to check",
     );
     expect(itemLine(item("learned", "understood", "done", { facts: 31 }))).toBe("31 facts");
+  });
+
+  it("a helpline waiting for confirmation says so, and opens on its Confirm (FX1 S4)", () => {
+    const waiting = item("safety", "safe", "needs", {
+      done: 3,
+      total: 5,
+      missing: ["helpline", "safety_terms"],
+    });
+    expect(itemLine(waiting)).toBe(
+      "3 of 5 · Confirm your helpline number so crisis replies include it",
+    );
+    expect(targetBlock(waiting, "safety")).toBe("helpline");
   });
 
   it("draws its ticks: no √ character anywhere", () => {

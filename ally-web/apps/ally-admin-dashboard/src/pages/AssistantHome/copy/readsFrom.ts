@@ -59,6 +59,8 @@ export const READS_FROM_COPY = {
   /** UX3 (U17): a file that couldn't be opened, in plain words. */
   damaged: "It couldn't be opened. It may be damaged.",
   removeFile: "Remove",
+  // COPY: needs approval (FX1 N29): the button's accessible name says which file.
+  removeFileNamed: "Remove {name}",
   /** UX3 (U16): the owner says what it learned looks right; that ticks the checklist. */
   check: {
     ask: "Read them through. If something's wrong, correct it. When they're right, say so.",
