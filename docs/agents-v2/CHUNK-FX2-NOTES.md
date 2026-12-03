@@ -184,6 +184,52 @@ Also from the plan:
 - **M21 Still failing (needs a repro).** The stray "Untitled assistant" is a blank draft (`blank = true`) that something marked touched while its upload failed; nine paths call `touch()`. Hiding blanks with nothing in them risks hiding real work, so not guessed at here.
 - **M22** `GET v1/queue/stats` needs a sign-in with system access (the any-signed-in-user route count drops 122 → 121).
 
+## Results: TF3's scripts re-run, and every M (3 Dec, after Part 3)
+
+**Permission matrix** (`runs/matrix-fx2-final.json`, FX2's expectations: money is the creator's, Try it is editor or higher): 368 checks, all as designed. The 11 that differ from a plain role ladder are TF3's two "·" cases (Ally staff's logged read-only view, and the Inbox answering 200 with an empty, correctly scoped list; checked: `[]`). New rows: Try it allowed for owners and editors (201) and refused for responders, viewers and the cross-tenant viewer (403); set budget creator-only (co-owner 403); read budget creator and co-owners (co-owner gets the status only), editors and below 403; queue stats staff-only; my credits for payers only. <!-- docs-path-lint: ignore -->
+
+**Route walk** (`runs/walk-fx2.json`, TF3's 322 GET routes as anonymous, owner and viewer): 4 changed, all intended. `/me/credits` for a viewer is 403 (D2: not a payer), and `/queue/stats` is now 401 for anonymous callers and 403 for owners and viewers (M22). <!-- docs-path-lint: ignore -->
+
+**Reconciliation** (read-only, `ledger.ledgerDrift()` plus totals on the TF3 database): no drift. Of the 103 usage events, $0.131628 was charged, and builder spending ($0.119379) plus budget spending ($0.012249) equals it to the micro. The 4 open holds are the matrix's own Try it runs, a minute old.
+
+**Screen walk** (owner and viewer, 1440): `/assistants-admin` reads only "This page is for the Ally team."; Plan and seats shows the plan line with no usage meters; Credits uses "assistant" throughout; the viewer's assistant page has no Try it button (the read-only checklist line "Try it · Done" stays). The walk also caught two texts that still said "Plan and credits" and "this month's use"; fixed (T47).
+
+| M | What | Status |
+|---|---|---|
+| M1 | Owners could read and add any Ally user | **Fixed** (Part 1, PR #465) |
+| M2 | No crisis check at a limit | **Fixed** (Part 1, PR #465) |
+| M3 | With credits on, plan limits and seats did nothing but were shown | **Fixed**: D1 (seats checked; unchecked limits hidden) |
+| M4 | "Suggest more questions" and other owner AI calls ungated | **Fixed** |
+| M5 | Unlisted model priced as a listed prefix | **Fixed** |
+| M6 | Nightly rebuild repaired silently; monitor blind | **Fixed** (`ledger_drift` alert; monitor checks drift) |
+| M7 | Owners and added people saw dollars; added people told "Contact Ally" | **Fixed** (D2) |
+| M8 | Owners saw Ally's notes and staff names | **Fixed** |
+| M9 | Invite form revealed logins and staff | **Fixed** |
+| M10 | Empty budget: no way to reach the business | **Fixed** |
+| M11 | Credits could only be granted or adjusted | **Fixed** (D3: reverse, suspend and resume, monthly renewal) |
+| M12 | Unknown model's fallback charge stayed until the nightly rebuild | **Fixed** |
+| M13 | A co-owner spent the creator's money | **Fixed** (D4) |
+| M14 | Sub-cent and huge grants; note message order | **Fixed** |
+| M15 | A failed run kept its hold for 10 minutes | **Fixed** |
+| M16 | A new price dropped the cached rate | **Fixed** |
+| M17 | Price history: ids, no names, no prices | **Fixed** (API) |
+| M18 | A stale "no price" alert, ISO time, "1 conversations" | **Fixed** |
+| M19 | Owner refusal wording | **Fixed** |
+| M20 | Over the plan after a downgrade, unsaid | **Fixed** |
+| M21 | A stray empty draft after a failed upload | **Still failing**: needs a repro (see Part 3) |
+| M22 | `/v1/queue/stats` open | **Fixed** |
+| M23 | Voice notes unrecorded; PDF reading as site reading | **Fixed** |
+
+R1–R5: **Fixed**, except R1's decorator clean-up, **Won't fix here** (no behaviour change; see R1–R5).
+
+## Open questions
+
+1. **The chat page's own rate limits** still turn away a non-keyword crisis message before the engine (found in Part 1's probes). Recommended: run the classifier there too, capped at one call per person per hour. Not built: waiting for a yes.
+2. **`sharedStoreWrites`** must be on in production for WhatsApp chats to be flagged (and, before this chunk, for campaign fees). Confirm before deploy.
+3. **Sarvam's price**: add `sarvam / saarika` with a per-minute price in Ally admin → Models, or voice notes alert as unpriced (M23).
+4. **Deploy order**: migrations, `billing:seats-fx2 -- --dry-run` (check the list), the real run, then credits on.
+5. **M21** needs a repro to find which `touch()` marked the blank draft.
+
 ## Appendix: M1 audit query
 
 ```sql

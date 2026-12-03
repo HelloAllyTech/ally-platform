@@ -4,12 +4,12 @@
  * Every line below is new wording. // COPY: needs approval
  */
 export const CREDITS_COPY = {
-  title: "Plan and credits",
+  title: "Credits",
   intro: "What you have been given, what has been used, and what is set aside for your assistants.",
   loading: "Loading…",
   loadFailed: "Couldn't load your credits. Refresh to try again.",
   // COPY: needs approval (FX2 D2, TEXTS-FX2 T5): someone who doesn't pay, opening this page.
-  notAPayer: "Plan and credits is for the person who pays for these assistants.",
+  notAPayer: "Credits are for the person who pays for these assistants.",
   noAccount: "You don't have any credits yet. Contact Ally to get started.",
   totals: {
     granted: "Granted",

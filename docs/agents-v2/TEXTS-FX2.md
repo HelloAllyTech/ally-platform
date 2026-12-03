@@ -124,7 +124,7 @@ The words, applied to the owner's and Ally staff's credits and plan screens and 
 
 | # | Where | Who sees it | Text |
 |---|---|---|---|
-| T47 | The account menu's two tabs and the plan page title. Replaces "Plan and credits" and "Plan and usage", which read as the same thing | Creators and builders | "Credits" (money: free balance, budgets, grants) and "Plan and seats" (the plan, its publish limit and seats; nothing about usage with credits on, D1). |
+| T47 | The account menu's two tabs and the plan page title. Replaces "Plan and credits" and "Plan and usage", which read as the same thing | Creators and builders | "Credits" (money: free balance, budgets, grants) and "Plan and seats" (the plan, its publish limit and seats; nothing about usage with credits on, D1). The Credits page title is "Credits", and a non-payer reads "Credits are for the person who pays for these assistants." The plan page intro: "Your plan, how many assistants it can have on, and places for the people you invite. Ally sets plans and places for now." |
 | T48 | `/assistants-admin` for someone with none of the staff grants. Replaces "You don't have access to any part of Assistants admin" and the line naming the grants | Owners who follow a link there | This page is for the Ally team. |
 | T49 | Every "chatbot" in the Credits page, an assistant's Budget and limits, Ally admin → Credits, and the two credit warning emails | Creators, co-owners, Ally staff | "assistant" (with "an assistant's"), e.g. "Set aside for assistants", "By assistant", "Move an assistant's budget", "your assistants keep answering from their own budgets". |
 
