@@ -469,6 +469,32 @@ describePg('List tools through the gateway (Postgres)', () => {
       expect(contact.display_name).toBe('Priya Test');
     });
 
+    it('a WhatsApp profile name copied into an entry is never marked as given (FX1 N6)', async () => {
+      await ds.query(
+        `UPDATE chatbot_contacts SET display_name = 'Neha S', display_name_source = 'whatsapp_profile'
+          WHERE id = $1`,
+        [alice],
+      );
+      const [slot] = await freeSlots(1);
+      const input = { slot: slot.record_id, person_name: 'Neha S' };
+      await call('create_appointments', input, {
+        conversationId: 'conv-profile-name',
+      });
+      const booked = await write('create_appointments', input, {
+        conversationId: 'conv-profile-name',
+      });
+      expect(booked.ok).toBe(true);
+      const [contact] = await ds.query(
+        `SELECT display_name, display_name_source FROM chatbot_contacts WHERE id = $1`,
+        [alice],
+      );
+      // Still the profile's stand-in, so the name she gives later replaces it.
+      expect(contact).toEqual({
+        display_name: 'Neha S',
+        display_name_source: 'whatsapp_profile',
+      });
+    });
+
     it('a yes covers only the entry it was asked about', async () => {
       const [a, b] = await freeSlots(2);
       const conversationId = 'conv-consent-2';

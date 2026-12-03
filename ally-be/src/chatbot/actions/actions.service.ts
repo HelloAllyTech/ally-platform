@@ -261,6 +261,7 @@ export class ActionsService {
     // entries the refusal found come back as chips (`ActionPartsService`, from this tap's run).
     const result = (outcome.result ?? {}) as {
       message?: string;
+      reason?: string;
       question?: string;
       passages?: { record_id?: string }[];
     };
@@ -279,7 +280,20 @@ export class ActionsService {
       };
     }
     const free = (result.passages ?? []).filter((p) => p.record_id);
-    const reason = plainReason(result.message);
+    // FX1 N7: the list's own words, never the line written for the agent ("Say so plainly…").
+    const reason = plainReason(result.reason ?? result.message);
+    if (
+      outcome.error === 'capacity_full' &&
+      (!free.length || /\bfull\b/i.test(result.reason ?? ''))
+    ) {
+      // A place that filled up ("Jawahar Kala Kendra drive is full."): say so, then the places
+      // still free as chips. A slot just taken keeps "That time was just taken." below.
+      return {
+        handledBy: WaHandledBy.TAP,
+        body: free.length ? words.full : words.fullNone,
+        agent: ref,
+      };
+    }
     return {
       handledBy: WaHandledBy.TAP,
       body: free.length
@@ -301,6 +315,11 @@ export function plainReason(message: string | null | undefined): string | null {
   if (!text || !/\s/.test(text)) return null;
   if (/\b[a-z0-9]+_[a-z0-9_]+\b/i.test(text)) return null;
   if (/[{}<>]|\bask (which|the person|them)\b|^not done yet/i.test(text))
+    return null;
+  // FX1 N7: a line written for the agent ("Say so plainly and offer…") is never shown.
+  if (
+    /\bsay so plainly\b|\boffer (the free times|to change their)\b/i.test(text)
+  )
     return null;
   return text;
 }

@@ -199,6 +199,10 @@ export const TAP_REPLY: Record<
     refusedPlain: string;
     /** "Keep it" on a cancel card. */
     kept: string;
+    /** FX1 N7: the place filled up before the tap; the places still free follow as chips. */
+    full: string;
+    /** FX1 N7: the place filled up, and nothing else has a place. */
+    fullNone: string;
   }
 > = {
   en: {
@@ -212,6 +216,9 @@ export const TAP_REPLY: Record<
     refusedPlain:
       "That couldn't be saved. Please type what you would like to do.",
     kept: 'No change: it stays as it is.',
+    // COPY: needs approval (FX1 N7)
+    full: 'Sorry, that one is now full. These still have places:',
+    fullNone: 'Sorry, that one is now full.',
   },
   hi: {
     taken: 'यह समय अभी-अभी भर गया। ये दूसरे खाली समय हैं:',
@@ -223,6 +230,9 @@ export const TAP_REPLY: Record<
     refused: 'यह सेव नहीं हो सका: {reason}',
     refusedPlain: 'यह सेव नहीं हो सका। कृपया लिखें कि आप क्या करना चाहते हैं।',
     kept: 'कोई बदलाव नहीं: यह जैसा है वैसा ही रहेगा।',
+    // COPY: needs approval (FX1 N7)
+    full: 'माफ़ कीजिए, यह अब भर गया है। इनमें अभी जगह है:',
+    fullNone: 'माफ़ कीजिए, यह अब भर गया है।',
   },
   'hi-latn': {
     taken: 'Yeh time abhi-abhi bhar gaya. Yeh doosre khaali time hain:',
@@ -235,6 +245,9 @@ export const TAP_REPLY: Record<
     refusedPlain:
       'Yeh save nahi ho saka. Kripya likhein ki aap kya karna chahte hain.',
     kept: 'Koi badlav nahi: yeh jaisa hai waisa hi rahega.',
+    // COPY: needs approval (FX1 N7)
+    full: 'Maaf kijiye, yeh ab bhar gaya hai. Inmein abhi jagah hai:',
+    fullNone: 'Maaf kijiye, yeh ab bhar gaya hai.',
   },
 };
 

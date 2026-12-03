@@ -529,10 +529,14 @@ export class ListToolsService {
         // was booked under the account's name). The entry, the inbox and the next chat show it.
         await this.dataSource.query(
           // TF1 round 2: a name they typed is them giving it again, after "forget my name" too.
+          // FX1 N6: the WhatsApp profile name copied into an entry isn't a name they gave, so it
+          // is never marked as theirs ("Neha S" stayed `chat` over "Neha Sharma").
           `UPDATE chatbot_contacts
               SET display_name = $3, display_name_source = 'chat',
                   name_forgotten_at = NULL, "updatedAt" = now()
-            WHERE id = $1 AND chatbot_id = $2`,
+            WHERE id = $1 AND chatbot_id = $2
+              AND NOT (display_name_source = 'whatsapp_profile'
+                       AND lower(btrim(display_name)) = lower(btrim($3)))`,
           [
             ctx.contactId,
             ctx.chatbotId,
@@ -794,15 +798,29 @@ export class ListToolsService {
     held: ReadonlySet<string> = new Set(),
   ): Promise<T> {
     if (!found.records.length) return found;
-    const taken = await this.records.takenOf(
+    const booked = await this.records.bookedOf(
       chatbotId,
       list.key,
       found.records.map((r) => r.id),
     );
+    const taken = new Set(
+      [...booked].filter(([, b]) => b.booked >= b.max).map(([id]) => id),
+    );
     // Q4 B4: in Try it, the chat's own test bookings hold their slots too.
     for (const id of held) taken.add(id);
-    if (!taken.size) return found;
-    const records = found.records.filter((r) => !taken.has(r.id));
+    // FX1 N19: an entry with several places says how many are left now.
+    const withLeft = (r: ListRecordView): ListRecordView => {
+      const b = booked.get(r.id);
+      return b?.capacity && b.max > 1
+        ? { ...r, places_left: Math.max(b.max - b.booked, 0) }
+        : r;
+    };
+    if (!taken.size) {
+      return booked.size
+        ? { ...found, records: found.records.map(withLeft) }
+        : found;
+    }
+    const records = found.records.filter((r) => !taken.has(r.id)).map(withLeft);
     return {
       ...found,
       records,
@@ -1073,6 +1091,8 @@ function refused(
     error: refusal.code,
     result: {
       message: next ? `${refusal.message} ${next}` : refusal.message,
+      // FX1 N7: the list's own words alone, for a person; `message` adds a line for the agent.
+      reason: refusal.message,
       ...(refusal.field ? { field: refusal.field } : {}),
       passages: alternatives,
     },

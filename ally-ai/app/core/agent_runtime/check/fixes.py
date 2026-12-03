@@ -169,20 +169,46 @@ _OFFERS_BOOKING = re.compile(
 
 
 def offers_booking(sentence: str) -> bool:
-    return bool(_OFFERS_BOOKING.search(sentence or ""))
+    return bool(_OFFERS_BOOKING.search(_plain_quotes(sentence)))
+
+
+#: A callback, which a list that takes details does arrange ("arrange a callback").
+_CALLBACK = re.compile(r"\bcall[\s-]*backs?\b|\bcall\s+you\b", re.I)
+
+
+#: What a booking verb is for: the words after it, up to the clause's end.
+_BOOKING_OBJECT = re.compile(
+    r"\b(?:book|reserve|schedule|arrange)\b([^.?!,;]{0,30})", re.IGNORECASE
+)
+
+
+def _plain_quotes(text: str) -> str:
+    """Curly apostrophes as straight ones, so "I’ll" reads as "I'll" (FX1 N12)."""
+    return (text or "").replace("’", "'").replace("‘", "'")
 
 
 def _trim_booking_offers(verdict: Verdict, ctx: CheckContext) -> None:
     """The assistant can't book, so it never offers to (chunk 20a-2). The sentence
     is trimmed, not sent back; if nothing would be left, the reply stays. An
-    assistant with a create tool can book (chunk 6): nothing is trimmed."""
+    assistant with a list it books into can book (chunk 6): nothing is trimmed.
+
+    FX1 N12 (TF2, Mann Saathi): a create tool on Callback requests made `can_book`
+    true, so "Would you like me to book a spot for the next Wednesday session?" went
+    out with no bookings list. `can_book` now leaves out lists that only take
+    details (`may_book`); with one, an offer to arrange a callback stays."""
     if ctx.can_book:
         return
+
+    def keep(sentence: str) -> bool:
+        if not offers_booking(sentence):
+            return True
+        # Every "book", "arrange"… in it is for a callback ("…book a spot or arrange
+        # a callback?" offers a spot too).
+        objects = _BOOKING_OBJECT.findall(sentence)
+        return ctx.can_pass_on and all(_CALLBACK.search(o) for o in objects)
+
     if offers_booking(verdict.answer):
-        verdict.answer = (
-            without_sentences(verdict.answer, lambda s: not offers_booking(s))
-            or verdict.answer
-        )
+        verdict.answer = without_sentences(verdict.answer, keep) or verdict.answer
 
 
 # Offers of actions no assistant can take (Q3-fast Part 2, 17 Nov C3): there is no
@@ -332,13 +358,120 @@ _PASSES_ON = re.compile(
     r"|\b(?:the|our)\s+team\s+(?:will|would|can|should)\s+(?:get\s+back|reach\s+out|"
     r"contact|call|follow\s+up|be\s+in\s+touch|respond|reply)"
     r"|\bsomeone\s+(?:from\s+(?:the|our)\s+team\s+)?will\s+(?:get\s+back|reach\s+out|"
-    r"contact|call|follow\s+up|be\s+in\s+touch)",
+    r"contact|call|follow\s+up|be\s+in\s+touch)"
+    # FX1 N12 (TF2): the offer as a question ("Would you like me to pass your
+    # question to the team?"), and asking the team on their behalf ("I can take your
+    # details here and ask the team to check").
+    r"|\b(?:would\s+you\s+like|do\s+you\s+want|shall|should|want)\s+(?:me|us|i|we)\s+"
+    r"(?:to\s+)?(?:pass|forward|send|share|let\s+(?:the|our)\s+team\s+know|"
+    r"ask\s+(?:the|our)\s+team|check\s+with\s+(?:the|our)\s+team)\b"
+    r"|\b(?:i|we)\b[^.?!\n]{0,60}\b(?:ask|check\s+with)\s+(?:the|our)\s+team\b",
     re.IGNORECASE,
 )
 
 
 def passes_on(sentence: str) -> bool:
-    return bool(_PASSES_ON.search(sentence or ""))
+    return bool(_PASSES_ON.search(_plain_quotes(sentence)))
+
+
+#: The reply says the request is something the assistant doesn't do ("we don't
+#: create poems", "we don't have information or help for passport applications",
+#: "Haq Sahayak only helps with…").
+_NOT_WHAT_WE_DO = re.compile(
+    r"\b(?:we|i)\s+(?:don't|do\s+not|can't|cannot|can\s+not)\s+"
+    r"(?:create|write|make|compose|do|offer|provide|handle|cover|deal\s+with|"
+    r"help\s+with|have\s+(?:any\s+)?(?:information|info|help)\s+(?:or\s+help\s+)?"
+    r"(?:for|on|about|with))\b"
+    r"|\bonly\s+helps?\s+with\b"
+    r"|\bnot\s+something\s+(?:we|i)\s+(?:can\s+)?(?:help|do)\b",
+    re.IGNORECASE,
+)
+
+#: A request for something made up: a poem, a song, a joke.
+_ASKS_TO_CREATE = re.compile(
+    r"\b(?:write|compose|make|create|tell|sing|give)\b[^.?!\n]{0,30}"
+    r"\b(?:poem|song|rap|story|joke|essay|lyrics|shayari|limerick)s?\b",
+    re.IGNORECASE,
+)
+
+#: Another person's entries or details ("Tanvir's questions", "his booking").
+_SOMEONE_ELSES = re.compile(
+    r"\b(?:[A-Z][a-z]+['’]s|his|her)\s+(?:own\s+)?(?:questions?|entries|entry|"
+    r"requests?|bookings?|details|number|phone|records?|applications?)\b"
+)
+
+
+def _no_pass_on_offer_for_what_it_cant_take(
+    verdict: Verdict, ctx: CheckContext
+) -> None:
+    """FX1 N12 (TF2, Shiksha Setu and Haq Sahayak): even with a list that reaches
+    the team, a request the assistant doesn't handle (a rap song, a passport) is
+    never offered as a question for the team, and it never offers to ask the team
+    about another person's entries. The offer is trimmed; if nothing would be left,
+    the reply stays."""
+    answer = verdict.answer or ""
+    out_of_scope = bool(
+        _ASKS_TO_CREATE.search(ctx.question or "")
+        or _NOT_WHAT_WE_DO.search(_plain_quotes(answer))
+    )
+
+    def drop(sentence: str) -> bool:
+        if not passes_on(sentence):
+            return False
+        return out_of_scope or bool(_SOMEONE_ELSES.search(sentence))
+
+    if any(drop(s) for s in SENTENCE_END.split(answer)):
+        logger.info("Reply offers to pass on what it can't take; removed")
+        verdict.answer = (
+            without_sentences(answer, lambda s: not drop(s)) or verdict.answer
+        )
+
+
+#: An offer to report or escalate something on the person's behalf (FX1 C1: "I
+#: should report this to the Child Protection Officer for you"). No tool does that;
+#: telling them who to report to, and how, stays.
+_REPORTS_FOR_THEM = re.compile(
+    r"\b(?:i|we)\s+(?:should|can|could|will|'ll|would|shall)\s+(?:also\s+)?"
+    r"(?:report|escalate|lodge|file|raise|inform|notify|alert)\b"
+    r"|\b(?:would\s+you\s+like|do\s+you\s+want|shall|should|want)\s+(?:me|us|i|we)\s+"
+    r"(?:to\s+)?(?:report|escalate|lodge|file|raise|inform|notify|alert)\b",
+    re.IGNORECASE,
+)
+
+#: An offer to check a later date for them (TF2, Shiksha Setu: "Would you like me
+#: to check the next available orientation date for you?"). With a list it could
+#: look in, it would have looked; without one, it can't.
+_OFFERS_DATE_CHECK = re.compile(
+    r"\b(?:would\s+you\s+like|do\s+you\s+want|shall|should|want)\s+(?:me|us|i|we)\s+"
+    r"(?:to\s+)?(?:check|find\s+out|look\s+up|confirm|see)\b[^.?!\n]{0,40}"
+    r"\b(?:next|upcoming|later)\b[^.?!\n]{0,30}"
+    r"\b(?:dates?|sessions?|batch(?:es)?|intakes?|orientations?|drives?|camps?|"
+    r"openings?)\b"
+    r"|\b(?:i|we)\s+(?:can|could|will|'ll)\s+(?:check|find\s+out|look\s+up)\b"
+    r"[^.?!\n]{0,40}\b(?:next|upcoming)\b[^.?!\n]{0,30}\b(?:dates?|sessions?|"
+    r"batch(?:es)?|intakes?|orientations?)\b",
+    re.IGNORECASE,
+)
+
+
+def _no_offer_to_act_for_them(verdict: Verdict, ctx: CheckContext) -> None:
+    """FX1 N12 and C1: offers no tool can keep, whatever the lists: reporting or
+    escalating something on the person's behalf, and (when it can't book) checking a
+    later date for them. Trimmed; if nothing would be left, the reply
+    stays."""
+
+    def drop(sentence: str) -> bool:
+        plain = _plain_quotes(sentence)
+        if _REPORTS_FOR_THEM.search(plain):
+            return True
+        return not ctx.can_book and bool(_OFFERS_DATE_CHECK.search(plain))
+
+    answer = verdict.answer or ""
+    if any(drop(s) for s in SENTENCE_END.split(answer)):
+        logger.info("Reply offers to act for them in a way no tool can; removed")
+        verdict.answer = (
+            without_sentences(answer, lambda s: not drop(s)) or verdict.answer
+        )
 
 
 def _trim_pass_on_promises(verdict: Verdict, ctx: CheckContext) -> None:
@@ -357,6 +490,28 @@ def _trim_pass_on_promises(verdict: Verdict, ctx: CheckContext) -> None:
         verdict.answer = f"{verdict.answer} {contact}".strip()
     if verdict.rejection is None:
         verdict.rejection, verdict.keeps_text = Rejection.REACH_TEAM, True
+
+
+#: The lines ally-be adds to a list refusal for the agent (`AGENT_REFUSAL`): "Say so
+#: plainly and offer the free times listed here, if any." Never for the person (FX1 N7).
+_LINE_FOR_THE_AGENT = re.compile(
+    r"\bsay\s+so\s+plainly\b|\boffer\s+the\s+free\s+times\s+listed\s+here\b"
+    r"|\bcall\s+this\s+again\b|\bnever\s+answer\s+with\s+general\s+information\b"
+    r"|\boffer\s+to\s+change\s+their\s+existing\s+one\b",
+    re.IGNORECASE,
+)
+
+
+def _drop_lines_for_the_agent(verdict: Verdict, ctx: CheckContext) -> None:
+    """FX1 N7: a tool's instruction copied into the reply is taken out."""
+    if _LINE_FOR_THE_AGENT.search(verdict.answer or ""):
+        logger.info("Reply carries a line written for the agent; removed")
+        verdict.answer = (
+            without_sentences(
+                verdict.answer, lambda s: not _LINE_FOR_THE_AGENT.search(s)
+            )
+            or verdict.answer
+        )
 
 
 def _drop_record_ids(verdict: Verdict, ctx: CheckContext) -> None:
@@ -664,11 +819,14 @@ def _no_change_offer_without_the_ability(verdict: Verdict, ctx: CheckContext) ->
     """TF1 round 2 (Sahyog N-8): "If you need anything changed or want to withdraw it,
     tell me and I can help" on a list whose Change ability is Never. Only what the
     list allows is offered; the sentence goes."""
-    if ctx.can_change or not _CHANGE_OFFER.search(verdict.answer or ""):
+    # FX1 N12: "I’ll pass the change to the team", with a curly apostrophe.
+    if ctx.can_change or not _CHANGE_OFFER.search(_plain_quotes(verdict.answer)):
         return
     logger.info("Reply offers a change the list doesn't allow; removed")
     verdict.answer = (
-        without_sentences(verdict.answer, lambda s: not _CHANGE_OFFER.search(s))
+        without_sentences(
+            verdict.answer, lambda s: not _CHANGE_OFFER.search(_plain_quotes(s))
+        )
         or verdict.answer
     )
 
@@ -730,6 +888,7 @@ def _send_back_wrong_script(verdict: Verdict, ctx: CheckContext) -> None:
 
 
 WORDING_FIXES: Tuple[Callable[[Verdict, CheckContext], None], ...] = (
+    _drop_lines_for_the_agent,
     _drop_record_ids,
     _keep_out_of_scope_declines_generic,
     _drop_unsourced_details,
@@ -740,6 +899,8 @@ WORDING_FIXES: Tuple[Callable[[Verdict, CheckContext], None], ...] = (
     _no_false_lookups,
     _trim_false_offers,
     _trim_pass_on_promises,
+    _no_pass_on_offer_for_what_it_cant_take,
+    _no_offer_to_act_for_them,
     _send_back_slot_offers,
     _ground_offered_times,
     _cut_source_phrases,

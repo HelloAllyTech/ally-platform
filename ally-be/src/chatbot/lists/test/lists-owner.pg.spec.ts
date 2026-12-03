@@ -557,6 +557,42 @@ describePg('Lists, the owner’s section (Postgres)', () => {
       expect((await records.takenOf(bot, 'tables', ids)).size).toBe(0);
     });
 
+    it('a class with a seat left says how many, and is full only when they are taken (FX1 N19)', async () => {
+      await owner.install(await chatbot(), 'classes');
+      const yoga = await records.create(bot, 'classes', OWNER, {
+        name: 'Yoga',
+        starts_at: '2026-12-05T04:30:00Z',
+        seats: 2,
+      });
+      const guest = async (name: string): Promise<string> =>
+        (
+          await ds.query(
+            `INSERT INTO chatbot_contacts (chatbot_id, display_name) VALUES ($1, $2) RETURNING id`,
+            [bot, name],
+          )
+        )[0].id;
+      await records.create(bot, 'bookings', OWNER, {
+        class: yoga.record.id,
+        member: await guest('Priya'),
+        status: 'booked',
+      });
+      const ids = [yoga.record.id];
+      expect((await records.bookedOf(bot, 'classes', ids)).get(ids[0])).toEqual(
+        {
+          booked: 1,
+          max: 2,
+          capacity: true,
+        },
+      );
+      expect((await records.takenOf(bot, 'classes', ids)).size).toBe(0);
+      await records.create(bot, 'bookings', OWNER, {
+        class: yoga.record.id,
+        member: await guest('Neha'),
+        status: 'booked',
+      });
+      expect([...(await records.takenOf(bot, 'classes', ids))]).toEqual(ids);
+    });
+
     it("refuses each on a detail that isn't text or a choice, or with no values", async () => {
       await owner.install(await chatbot(), 'table_reservations');
       for (const each of [

@@ -45,6 +45,7 @@ import { ChatbotDocument } from '../entity/chatbot-document.entity';
 import { ChatbotKnowledgeSource } from '../enum/chatbot.enum';
 import {
   asksForPerson,
+  asksHowToReachPerson,
   handoverMessage,
   handoverOf,
 } from '../handover/handover';
@@ -646,7 +647,11 @@ export class ChatbotEngineService {
       );
     }
     // "Talk to a person" (English, Hindi, Hinglish): after crisis, never instead of it.
-    if (asksForPerson(turn.text)) {
+    // FX1 C2: asking how to reach a person on another channel is a question the assistant answers.
+    if (
+      asksForPerson(turn.text) &&
+      !asksHowToReachPerson(turn.text, turn.channel?.type)
+    ) {
       return (
         (await this.crisisOnly(turn)) ?? {
           handledBy: WaHandledBy.HANDOVER,

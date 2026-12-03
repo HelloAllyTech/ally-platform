@@ -603,7 +603,33 @@ export class ListRecordsService {
     manager: EntityManager = this.dataSource.manager,
   ): Promise<Set<string>> {
     const taken = new Set<string>();
-    if (!ids.length) return taken;
+    for (const [id, { booked, max }] of await this.bookedOf(
+      chatbotId,
+      listKey,
+      ids,
+      manager,
+    )) {
+      if (booked >= max) taken.add(id);
+    }
+    return taken;
+  }
+
+  /**
+   * FX1 N19: how many live bookings each of these entries has, and how many it takes, under the
+   * same rules as `takenOf` (the tightest rule wins). Only entries with at least one booking. A
+   * find shows the places left from it, so the agent never reads "2 places" as "full".
+   */
+  async bookedOf(
+    chatbotId: string,
+    listKey: string,
+    ids: string[],
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<Map<string, { booked: number; max: number; capacity: boolean }>> {
+    const out = new Map<
+      string,
+      { booked: number; max: number; capacity: boolean }
+    >();
+    if (!ids.length) return out;
     const collections = await manager.find(Collection, {
       where: { chatbotId, deletedAt: IsNull() },
     });
@@ -648,11 +674,19 @@ export class ListRecordsService {
           const max = capacity
             ? await this.capacityOf(manager, chatbotId, capacity, row.target)
             : 1;
-          if (row.n >= max) taken.add(row.target);
+          const seen = out.get(row.target);
+          // The rule with the fewest places left decides.
+          if (!seen || max - row.n < seen.max - seen.booked) {
+            out.set(row.target, {
+              booked: row.n,
+              max,
+              capacity: Boolean(capacity),
+            });
+          }
         }
       }
     }
-    return taken;
+    return out;
   }
 
   // ---- the parts of a write -------------------------------------------------------------------
