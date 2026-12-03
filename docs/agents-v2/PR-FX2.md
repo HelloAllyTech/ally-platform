@@ -88,6 +88,12 @@ ROLLBACK;
 
 How to read it: "another organisation" with an `invited_by` is normal (they were invited by email and accepted). Rows with no invite, and every "Ally staff" row, are the ones to review.
 
+## Also in this PR (found by the live probe)
+A signed-in chat-page visitor taken off the list was refused by the page before the engine, so their message had no crisis check at all. It now reaches the engine, which runs the check and then refuses them.
+
+## Live results (TF3 stack)
+M1: staff, other-organisation and unknown ids refused with one message; a same-organisation add works. M2: "I feel like ending my life" at a $0 budget, a suspended account, no seat, taken off the list (web), paused and not on the list (WhatsApp) each got the crisis reply, the chat flagged and the team alerted, with one `crisis_check_blocked` charge. TF3's permission matrix: unchanged (344 checks). Details: `CHUNK-FX2-NOTES.md`.
+
 ## Texts
 `TEXTS-FX2.md` T1–T4.
 

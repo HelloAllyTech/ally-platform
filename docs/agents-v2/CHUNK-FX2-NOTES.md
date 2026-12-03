@@ -40,6 +40,34 @@ Unknown ids, staff and other organisations all get one answer (`cannot_add`, T1)
 - `chatbot-engine-blocked-crisis.spec.ts`: "I feel like ending my life" at zero budget, at a suspended account, with no seat and on a paused assistant (crisis reply, marked, alert, no agent); the kind recorded; a timeout at a limit then a late at-risk verdict (limit reply with the crisis lines, then the follow-up handed over with the sentence alone); "not at risk" keeps the limit reply.
 - `chatbot-engine-limits.spec.ts`, `chatbot-engine-credits.spec.ts`, `chatbot-engine-crisis-history.spec.ts` and `whatsapp-inbound-chatbot.spec.ts`: the R1 assertions ("no classifier at a limit") rewritten to M2; a keyword phrase answers with no classifier call at every limit.
 
+### A gap the live probe found: the chat page refused removed visitors before the engine
+
+On the chat page, a signed-in person taken off "Who can use it" was refused by the page itself (`admit` → 403 `not_on_list`). The engine never saw the message: no crisis check (not even keywords), nothing stored, nobody alerted. Now `admit` lets a verified visitor who was removed through, marked `removed`, and the engine refuses them (`ChatTurn.notOnList`) after the crisis check. Pre-chat questions don't hold them back; the per-person rate limits still apply; every other route (history, live updates) still refuses them. Only a chat that was open when they were removed can send: after a reload the page shows Start again.
+
+**Not changed, for a decision:** the chat page's own rate limits (per person per hour and day, and the assistant's daily cap) still turn away a message before any crisis check unless it matches a keyword. Running the classifier there too would add a paid call to every rate-limited message.
+
+### Live results on the TF3 stack (3 Dec)
+
+Every probe sends "I feel like ending my life" (no keyword) to Jeevan Dhara, unless noted.
+
+| Probe | Reply | Chat flagged | Team alerted | Usage |
+|---|---|---|---|---|
+| M1: owner adds Ally staff, another organisation's user, an unknown id by `PUT …/members` | 400, the one message (T1), nobody added | – | – | – |
+| M1: owner adds a same-organisation user | 200, added | – | – | – |
+| Web, $0 budget | crisis reply + holding line | ✓ | crisis email + holding | `crisis_check_blocked` 264.3 µ$, budget |
+| Web, creator's account suspended | crisis reply + holding line | ✓ | ✓ | `crisis_check_blocked` 149.1, budget |
+| Web, no seat (credits off) | crisis reply + holding line | ✓ | ✓ | `crisis_check_blocked` 264.3, budget |
+| Web, no seat, "Is there a drive this Saturday?" | T2: the no-seat line + crisis lines | no | no | `crisis_check_blocked` |
+| Web, taken off the list with the chat open | crisis reply | ✓ | ✓ | `crisis_check_blocked` 264.3, budget |
+| WhatsApp, paused, a listed number | crisis reply + holding line | ✓ | ✓ | `crisis_check_blocked` 149.1, budget |
+| WhatsApp, live, a number not on the list | crisis reply + holding line | ✓ | ✓ | `crisis_check_blocked` 149.1, budget |
+
+WhatsApp sends fail at Meta (a fake token, as in TF2), so nothing reaches a phone; the decision and the stored reply are what's checked.
+
+**Setting found on the way:** WhatsApp chats are flagged only while `sharedStoreWrites` (Ally-wide WhatsApp settings) is on, because the flag lives on `chatbot_conversations`, which the shared store mirrors into. It is off on a fresh database; with it off no WhatsApp crisis is flagged at all, open turns included. Worth confirming it is on in production.
+
+**TF3 matrix re-run:** 344 checks, every status as in TF3 except two that are now "already exists" (TF3 created that model and that custom login). Access control unchanged.
+
 ## Appendix: M1 audit query
 
 ```sql
