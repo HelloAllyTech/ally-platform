@@ -35,7 +35,7 @@ import {
   UpdateChatbotSettingsDto,
   UpdateChatbotDocumentDto,
 } from '../dto/chatbot.dto';
-import { ChatbotMemberRole } from '../enum/chatbot.enum';
+import { ChatbotAudienceKind, ChatbotMemberRole } from '../enum/chatbot.enum';
 import { CHATBOT_SECTIONS } from '../sections/chatbot-sections';
 import { ChatbotAccessService } from '../service/chatbot-access.service';
 import { ChatbotAudienceService } from '../service/chatbot-audience.service';
@@ -55,6 +55,7 @@ import {
 } from '../../knowledge-base/dto/knowledge-base.dto';
 import { ChatbotService } from '../service/chatbot.service';
 import { ChatbotRole, AssistantScope } from '../access/chatbot-role.decorator';
+import { PlanService } from '../../billing/service/plan.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_WHATSAPP_BOT] };
 const EDIT = { permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT] };
@@ -79,6 +80,8 @@ export class ChatbotController {
     @Optional() private readonly emitter?: EventEmitter2,
     // Assistant book P6: the Author's cost lock, enforced on the form's routes too.
     @Optional() private readonly costLock?: CostLockService,
+    // Someone added to Who can use it takes a free seat at once (seats fill only at go-live).
+    @Optional() private readonly plans?: PlanService,
   ) {}
 
   @Get('sections')
@@ -360,7 +363,17 @@ export class ChatbotController {
     @Body() dto: AddChatbotAudienceDto,
   ) {
     await this.access.assert(id, ChatbotMemberRole.EDITOR);
-    return this.audience.add(id, dto.entries);
+    const result = await this.audience.add(id, dto.entries);
+    if (this.plans) {
+      const actor = Number(ExecutionManager.getUserId() ?? 0) || null;
+      for (const entry of dto.entries) {
+        if (entry.kind !== ChatbotAudienceKind.EMAIL) continue;
+        await this.plans
+          .seatOrFreeSeat(id, entry.value, actor)
+          .catch(() => undefined);
+      }
+    }
+    return result;
   }
 
   @Delete(':id/audience/:entryId')

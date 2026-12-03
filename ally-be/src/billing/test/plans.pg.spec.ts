@@ -218,6 +218,53 @@ describePg('Billing: plans, seats and limits (Postgres)', () => {
     expect(await seatTurn(id, 'e@x.test')).toBe('no_seat');
   });
 
+  it('someone added to Who can use it after go-live takes a free seat, never someone else’s', async () => {
+    await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
+    const id = await bot();
+    await invite(id); // live with nobody invited: the owner's seat, the rest empty
+    await plans.ensureIncludedSeats(id);
+    const listed = async (...emails: string[]) => {
+      for (const email of emails) {
+        await dataSource.query(
+          `INSERT INTO chatbot_audience (chatbot_id, kind, value) VALUES ($1, 'email', $2)`,
+          [id, email],
+        );
+      }
+    };
+    await listed('a@x.test', 'b@x.test', 'c@x.test', 'd@x.test', 'e@x.test');
+
+    // Not on any list: no seat, and nothing is taken.
+    expect(await seatTurn(id, 'stranger@x.test')).toBe('no_seat');
+    expect(await seatTurn(id, 'a@x.test')).toBeNull();
+    expect(await seatTurn(id, 'a@x.test')).toBeNull(); // the same seat, not a second one
+    await Promise.all(
+      ['b@x.test', 'c@x.test', 'd@x.test'].map((e) => seatTurn(id, e)),
+    );
+    const seats = await plans.seatsOf(id);
+    expect(
+      seats
+        .filter((s) => s.assigneeEmail)
+        .map((s) => s.assigneeEmail)
+        .sort(),
+    ).toEqual([
+      'a@x.test',
+      'b@x.test',
+      'c@x.test',
+      'cr1-owner@test.local',
+      'd@x.test',
+    ]);
+    // Every seat is taken now: the fifth person waits for one.
+    expect(await seatTurn(id, 'e@x.test')).toBe('no_seat');
+    // And can be given one by hand once there is room: they count as invited.
+    const [extra] = await plans.addSeats(
+      id,
+      { seatTypeKey: 'basic', count: 1, note: 'One more' },
+      9,
+    );
+    await plans.assignSeat(id, extra.id, 'e@x.test', creator);
+    expect(await seatTurn(id, 'e@x.test')).toBeNull();
+  });
+
   it('assigning and moving a seat', async () => {
     await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
     const id = await bot();
