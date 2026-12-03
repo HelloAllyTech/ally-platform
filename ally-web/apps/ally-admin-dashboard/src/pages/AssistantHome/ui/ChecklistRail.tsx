@@ -66,6 +66,8 @@ export const targetBlock = (
   if (item?.id === "safety") {
     const missing = list(item.counts.missing);
     if (missing.length === 1 && missing[0] === "safety_terms") return "safety-terms";
+    // FX1 S4: straight to the helpline's Confirm.
+    if (missing[0] === "helpline") return "helpline";
   }
   return fallback;
 };
@@ -354,7 +356,9 @@ export const NextStepCard: React.FC<{
   onOpen: (id: ChecklistItemId) => void;
   /** 2 Dec: when the next step is turning it on (never on before), it's done here, in place. */
   turnOn?: React.ReactNode;
-}> = ({ checklist, onOpen, turnOn }) => {
+  /** FX1 N17: when it's paused, turning it back on, in one press. */
+  resume?: React.ReactNode;
+}> = ({ checklist, onOpen, turnOn, resume }) => {
   const next = checklist.next;
   if (!next) return null;
   const item = checklist.items.find(i => i.id === next);
@@ -376,6 +380,8 @@ export const NextStepCard: React.FC<{
       </p>
       {next === "turn_on" && item?.state === "todo" && turnOn ? (
         turnOn
+      ) : next === "turn_on" && item?.state === "needs" && resume ? (
+        resume
       ) : (
         <Button variant={ButtonVariant.PRIMARY} type="button" onClick={() => onOpen(next)}>
           {C.nextCard.action[next]}

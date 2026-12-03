@@ -1,3 +1,4 @@
+import { helplineNeedsConfirming } from '../../chatbot/engine/crisis-helplines';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
@@ -14,6 +15,23 @@ import { buildChecklist, Checklist } from './checklist';
  * greeting, what was read and learned), the example's answers, documents, sample rows, the go-live
  * gate, Try it, the common-questions test, the access list and real conversations.
  */
+/**
+ * FX1 S4 (TF2): a helpline number waiting for the owner's confirmation counts as one more safety
+ * setting, first in line, so the home and NEXT say "Confirm your helpline number so crisis replies
+ * include it". With no number waiting, nothing changes.
+ */
+export function withHelpline(
+  settings: { done: number; total: number; missing: string[] },
+  waiting: boolean,
+): { done: number; total: number; missing: string[] } {
+  if (!waiting) return settings;
+  return {
+    done: settings.done,
+    total: settings.total + 1,
+    missing: ['helpline', ...settings.missing],
+  };
+}
+
 @Injectable()
 export class ChecklistService {
   constructor(
@@ -41,8 +59,9 @@ export class ChecklistService {
         last_tested_at: Date | null;
         shared_at: Date | null;
         learned_checked_at: Date | null;
+        settings: Record<string, unknown> | null;
       }>(
-        `SELECT status, last_tested_at, shared_at, learned_checked_at
+        `SELECT status, last_tested_at, shared_at, learned_checked_at, settings
            FROM chatbots WHERE id = $1`,
       ),
       q<{
@@ -125,11 +144,20 @@ export class ChecklistService {
       facts: Number(draft?.facts ?? 0),
       samplesLeft: samples.total,
       samplesIn: samples.lists.map((l) => l.name),
-      safetySettings: {
-        done: settings.filter((i) => i.done).length,
-        total: settings.length,
-        missing: settings.filter((i) => !i.done).map((i) => i.item),
-      },
+      safetySettings: withHelpline(
+        {
+          done: settings.filter((i) => i.done).length,
+          total: settings.length,
+          missing: settings.filter((i) => !i.done).map((i) => i.item),
+        },
+        // FX1 S4: a helpline number waiting for the owner's confirmation is a safety setting
+        // still to do: crisis replies leave it out until then.
+        helplineNeedsConfirming(
+          (bot?.settings ?? {}) as Parameters<
+            typeof helplineNeedsConfirming
+          >[0],
+        ),
+      ),
       languages: gate.languages.map((l) => ({
         language: l.language,
         status: l.status,

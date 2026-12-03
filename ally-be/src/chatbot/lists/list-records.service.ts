@@ -23,6 +23,7 @@ import {
   normaliseValue,
   RANGE_TYPES,
   relationTarget,
+  phoneE164,
 } from './list-fields';
 import { LIMIT_WORDS, LIST_LIMITS } from './list-limits';
 import { ListLock, ruleLock, takeLocks, valueLock } from './list-locks';
@@ -98,6 +99,13 @@ function cast(field: CollectionField): string {
     default:
       return '';
   }
+}
+
+/** FX1 N16: the stored creator of an edited example, without the example mark. */
+function withoutExample(creator: RecordActorRef): RecordActorRef {
+  const rest = { ...creator } as RecordActorRef & { example?: true };
+  delete rest.example;
+  return rest;
 }
 
 /** A template's example stops being one once the owner changes it (T1). */
@@ -179,6 +187,7 @@ export class ListRecordsService {
       if (scope === null) throw refuse.notFound();
       this.assertAgentWrites(list, actor);
       const values = this.checkInput(list, actor, input, scope);
+      await this.phonesInE164(m, chatbotId, list, values);
 
       const data: Data = {};
       for (const field of list.fields) {
@@ -239,6 +248,7 @@ export class ListRecordsService {
         throw refuse.versionConflict();
       }
       const values = this.checkInput(list, actor, patch, scope);
+      await this.phonesInE164(m, chatbotId, list, values);
       const record = compact({ ...row.data, ...values });
 
       this.checkRequired(list, record);
@@ -256,6 +266,13 @@ export class ListRecordsService {
           data: record as QueryDeepPartialEntity<Data>,
           contactId: this.personOf(list, record),
           version: row.version + 1,
+          // FX1 N16: an edited template example is a real entry, in the data too (the screen
+          // dropped "Example", but the checklist still counted it as a sample).
+          ...(row.created_by &&
+          'example' in row.created_by &&
+          row.created_by.example
+            ? { createdBy: withoutExample(row.created_by) }
+            : {}),
         },
       );
       await this.writeLinks(m, list, row.id, record);
@@ -690,6 +707,35 @@ export class ListRecordsService {
   }
 
   // ---- the parts of a write -------------------------------------------------------------------
+
+  /**
+   * FX1 P11: every phone detail in E.164 where its country is certain, whoever writes it (the
+   * web, WhatsApp, the owner). The region is the assistant's: India unless its time zone says
+   * otherwise (the pilots are in India, as `assistantZone` assumes).
+   */
+  private async phonesInE164(
+    m: EntityManager,
+    chatbotId: string,
+    list: { fields: { key: string; type: string }[] },
+    values: Record<string, unknown>,
+  ): Promise<void> {
+    const phones = list.fields.filter(
+      (f) =>
+        f.type === ListFieldType.PHONE && typeof values[f.key] === 'string',
+    );
+    if (!phones.length) return;
+    const [bot] = (await m.query(
+      `SELECT settings->>'timeZone' AS zone,
+              settings->'handover'->'hours'->>'timeZone' AS hours
+         FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    )) as { zone: string | null; hours: string | null }[];
+    const zone = bot?.zone || bot?.hours || 'Asia/Kolkata';
+    const india = zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta';
+    for (const f of phones) {
+      values[f.key] = phoneE164(String(values[f.key]), india);
+    }
+  }
 
   private async run<T extends object>(
     opts: ListWriteOptions,

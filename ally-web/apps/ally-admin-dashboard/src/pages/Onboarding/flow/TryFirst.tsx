@@ -8,6 +8,7 @@ import { ButtonVariant } from "@components/types";
 
 import { FLOW_COPY } from "./copy";
 import { Actions, fill } from "./parts";
+import { isInternalSource } from "../create/logic";
 
 import type { Flow } from "./useFlow";
 
@@ -18,12 +19,42 @@ interface Turn {
   says: string | null;
   reply: string | null;
   source: string | null;
+  /** FX1 N15: the AI notice the first reply carries, shown apart from the answer. */
+  notice: string | null;
+  /** FX1 N15: the source is a document they gave, not their website. */
+  fromDocument: boolean;
 }
 
-/** "sahara-shelter, page 2": the reply's first source, as the chat page shows it. */
-const sourceOf = (out: DraftTestResponse): string | null => {
-  const c = out.citations?.[0];
-  if (!c) return null;
+/** The fixed AI notice, in English, Hinglish or Hindi (ally-be's `AI_NOTICE`). */
+const AI_NOTICE = /chatting with an AI assistant|AI assistant se baat|एआई सहायक से बात/i;
+
+/** FX1 N15: the reply without the AI notice glued to its end, and the notice itself. */
+export const splitNotice = (reply: string): { answer: string; notice: string | null } => {
+  const parts = reply.split(/\n{2,}/);
+  const at = parts.findIndex(p => AI_NOTICE.test(p));
+  if (at < 0 || parts.length < 2) return { answer: reply, notice: null };
+  const notice = parts[at].trim();
+  return {
+    answer: parts
+      .filter((_, i) => i !== at)
+      .join("\n\n")
+      .trim(),
+    notice,
+  };
+};
+
+/**
+ * "sahara-shelter, page 2": the reply's first source, as the chat page shows it. FX1 N15: never
+ * an internal one ("What we learned"); with only those, the document it read (`fallback`).
+ */
+export const sourceOf = (
+  out: Pick<DraftTestResponse, "citations">,
+  fallback: string | null,
+): string | null => {
+  const c = (out.citations ?? []).find(
+    x => x.document_title && !isInternalSource(x.document_title),
+  );
+  if (!c) return out.citations?.length ? fallback : null;
   return c.page_from
     ? fill(C.source, { title: c.document_title, page: c.page_from })
     : c.document_title;
@@ -74,8 +105,17 @@ export const TryFirstScreen: React.FC<{
         message: question.trim(),
         conversationId: thread.current,
       }).unwrap();
-      const source = sourceOf(out);
-      setTurns(t => [...t, { question: question.trim(), says, reply: out.reply, source }]);
+      // The one document it read, when there's no website: its source, and "Your document says".
+      const documents = flow.items.filter(i => !i.key.startsWith("site:"));
+      const onlyDocuments = documents.length > 0 && documents.length === flow.items.length;
+      const source = sourceOf(out, onlyDocuments ? documents[0].title : null);
+      const fromDocument =
+        onlyDocuments || documents.some(d => source !== null && source.startsWith(d.title));
+      const { answer, notice } = splitNotice(out.reply ?? "");
+      setTurns(t => [
+        ...t,
+        { question: question.trim(), says, reply: answer, source, notice, fromDocument },
+      ]);
       if (source) void flow.update({ event: "first_answer" });
     } catch {
       setProblem(FLOW_COPY.failed);
@@ -109,6 +149,7 @@ export const TryFirstScreen: React.FC<{
                 {t.reply}
                 {t.source && <span className="ally-flow__source">↗ {t.source}</span>}
               </p>
+              {t.notice && <p className="ally-small ally-flow__notice">{t.notice}</p>}
             </React.Fragment>
           ))}
           {pending && (
@@ -164,7 +205,7 @@ export const TryFirstScreen: React.FC<{
       {last && (
         <div className="ally-flow__proof" role="status" data-testid="flow-proof">
           <div>
-            <p className="ally-flow__proof-label">{C.says}</p>
+            <p className="ally-flow__proof-label">{last.fromDocument ? C.saysDocument : C.says}</p>
             <q>{last.says}</q>
           </div>
           <span className="ally-flow__proof-arrow" aria-hidden="true">

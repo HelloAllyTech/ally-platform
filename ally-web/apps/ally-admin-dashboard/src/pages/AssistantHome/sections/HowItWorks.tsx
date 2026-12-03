@@ -1,7 +1,5 @@
 import React, { useState } from "react";
 
-import { Link } from "react-router-dom";
-
 import { useGetHowItWorksQuery } from "@api";
 import { Segmented } from "@components/v2";
 import type { HowItWorks, HowLayer } from "@types";
@@ -314,14 +312,6 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
           />
         ))}
       </ol>
-
-      {/* Memory's controls live in Tools now (chunk 8a); a pointer stays here. */}
-      {home.fields.memory && (
-        <p className="ally-small ally-how__moved" data-testid="how-memory-moved">
-          {HOME.memory.movedToTools}{" "}
-          <Link to={{ search: "?section=settings" }}>{HOME.memory.openTools}</Link>
-        </p>
-      )}
     </>
   );
 };

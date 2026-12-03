@@ -35,6 +35,7 @@ import { COPY } from "../Onboarding/copy";
 import { ChatbotContext } from "../WhatsAppBot/chatbotContext";
 import { LoadError } from "../WhatsAppBot/shared";
 import { UnsavedChangesContext } from "../WhatsAppBot/unsavedChanges";
+import { CHECKLIST_COPY } from "./copy/checklist";
 import { BuildSection } from "./sections/Build";
 import { ChannelsSection } from "./sections/Channels";
 import { ConversationsSection } from "./sections/Conversations";
@@ -48,7 +49,7 @@ import { CHECKLIST_TARGET, ChecklistRail, NextStepCard, targetOf } from "./ui/Ch
 import { LiveState } from "./ui/LiveState";
 import { MoreMenu } from "./ui/Menu";
 import { Sheet } from "./ui/Sheet";
-import { TurnOnButton, TurnOnNow } from "./ui/TurnOnNow";
+import { ResumeNow, TurnOnButton, TurnOnNow } from "./ui/TurnOnNow";
 import { useRestoreAssistant } from "./ui/useRestoreAssistant";
 
 import "./home.css";
@@ -646,6 +647,9 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                           }}
                           onAddPeople={() => openItem("who")}
                         />
+                      }
+                      resume={
+                        <ResumeNow botId={bot.id} label={CHECKLIST_COPY.nextCard.action.turn_on} />
                       }
                     />
                   )}

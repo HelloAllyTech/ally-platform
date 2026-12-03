@@ -299,7 +299,8 @@ export interface PublicFinal {
   /** TF1 round 2 (Saathi B-2): the name this reply saved, for "Your name: … · Remove". */
   name?: string;
   /** UX2 (§8): the memory consent question, as its own small card with two buttons. */
-  consent?: { messageId: string; text: string; yes: string; no: string };
+  /** FX1 N27: `yes` and `no` only on a question; a notice that memory is on has neither. */
+  consent?: { messageId: string; text: string; yes?: string; no?: string };
 }
 
 /** The bot page's refusals, mapped onto the repo's `ErrorCode` contract (see error-code.enum.ts). */
@@ -1079,15 +1080,17 @@ export class BotPagePublicService {
     const written = (
       await this.conversations.recentHistory(conversation.id)
     ).filter((m) => m.role === 'user').length;
-    const consentQuestion =
-      written >= 2
-        ? await this.privacy?.consentQuestion({
-            chatbot,
-            contactId: contact.id,
-            decision,
-            text,
-          })
+    const memoryInput = { chatbot, contactId: contact.id, decision, text };
+    // A privacy service without `memoryLine` (an older mock) asks, as before.
+    const memoryLine =
+      written >= 2 && this.privacy
+        ? typeof this.privacy.memoryLine === 'function'
+          ? await this.privacy.memoryLine(memoryInput)
+          : await this.privacy
+              .consentQuestion(memoryInput)
+              .then((q) => (q ? { text: q, asks: true } : null))
         : null;
+    const consentQuestion = memoryLine?.text ?? null;
 
     const outbound = await this.conversations.appendMessage(conversation.id, {
       channel: ConversationChannel.WEB,
@@ -1181,7 +1184,10 @@ export class BotPagePublicService {
             })
           ).id,
           text: consentQuestion,
-          ...CONSENT_BUTTONS[replyLanguageOf(text, decision.language)],
+          // FX1 N27: a notice that memory is on is told, not asked: no Yes / No chips.
+          ...(memoryLine?.asks
+            ? CONSENT_BUTTONS[replyLanguageOf(text, decision.language)]
+            : {}),
         }
       : null;
 

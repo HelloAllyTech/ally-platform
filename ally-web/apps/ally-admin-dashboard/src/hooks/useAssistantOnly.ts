@@ -7,6 +7,8 @@ import {
 import { OrgToggle, SIDEBAR_ITEMS } from "@constants";
 import { deriveNavigationItems } from "@utils/navigation";
 
+import { canReadPrefs } from "./canReadPrefs";
+
 /**
  * Someone whose only way in is an assistant's team (chunk 6b, item 31): nothing in the admin
  * navigation but, at most, Assistants. They see their assistant and nothing else: no Sidebar, no
@@ -21,7 +23,10 @@ export function useAssistantOnly(): {
 } {
   const permissions = useGetPermissionsQuery();
   const features = useGetFeatureTogglesQuery();
-  const preferences = useGetUserPreferencesQuery();
+  // FX1 P9: not asked without the preference permission (an assistant's owner got a 403 here).
+  const preferences = useGetUserPreferencesQuery(undefined, {
+    skip: !canReadPrefs(permissions.data as string[] | undefined),
+  });
   const characterLibrary = useGetCharacterLibraryEnabledQuery();
   const ready =
     !permissions.isLoading &&

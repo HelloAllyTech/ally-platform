@@ -557,6 +557,29 @@ describePg('Lists, the owner’s section (Postgres)', () => {
       expect((await records.takenOf(bot, 'tables', ids)).size).toBe(0);
     });
 
+    it('an edited template example is a real entry in the data too (FX1 N16)', async () => {
+      await owner.install(await chatbot(), 'classes');
+      const { record } = await records.create(
+        bot,
+        'classes',
+        { kind: 'template', templateId: 'gym', example: true },
+        { name: 'Weekend shift', starts_at: '2026-12-05T04:30:00Z', seats: 10 },
+      );
+      await records.update(
+        bot,
+        'classes',
+        OWNER,
+        record.id,
+        { name: 'Malviya Nagar drive' },
+        1,
+      );
+      const [row] = await ds.query(
+        `SELECT created_by FROM collection_records WHERE id = $1`,
+        [record.id],
+      );
+      expect(row.created_by).toEqual({ kind: 'template', template_id: 'gym' });
+    });
+
     it('a class with a seat left says how many, and is full only when they are taken (FX1 N19)', async () => {
       await owner.install(await chatbot(), 'classes');
       const yoga = await records.create(bot, 'classes', OWNER, {

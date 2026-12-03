@@ -442,9 +442,7 @@ button.ally-lists__card .ally-lists__by-assistant {
 .ally-lists__needed {
   margin-left: 6px;
   color: var(--ally-faint);
-  font: 500 11px/1 var(--ally-font-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 500 12px/1 var(--ally-font-label);
 }
 .ally-lists__datetime {
   margin: 0;

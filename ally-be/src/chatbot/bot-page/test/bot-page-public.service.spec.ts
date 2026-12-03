@@ -689,6 +689,32 @@ describe('BotPagePublicService', () => {
       });
     });
 
+    it('a notice that memory is on is told, with no Yes / No chips (FX1 N27)', async () => {
+      const h = harness(BotPageAccess.PUBLIC);
+      const privacy = {
+        beforeTurn: jest.fn().mockResolvedValue(null),
+        memoryLine: jest.fn().mockResolvedValue({
+          text: 'I remember what you tell me, so you don’t have to repeat it.',
+          asks: false,
+        }),
+        consentQuestion: jest.fn(),
+        nameNotice: jest.fn().mockResolvedValue(null),
+      };
+      Object.assign(h.service, { privacy });
+      Object.assign(h.engine, {
+        isCrisisKeyword: jest.fn().mockResolvedValue(false),
+      });
+      h.conversations.recentHistory.mockResolvedValue([
+        { role: 'user', content: 'how much?' },
+        { role: 'assistant', content: 'It is free.' },
+        { role: 'user', content: 'and when?' },
+      ]);
+      const final = await answer(h);
+      expect(final.consent?.text).toMatch(/I remember/);
+      expect(final.consent?.yes).toBeUndefined();
+      expect(final.consent?.no).toBeUndefined();
+    });
+
     it('stores no reply while a team member holds the chat (chunk 11a)', async () => {
       const h = harness(BotPageAccess.PUBLIC);
       h.engine.respond.mockResolvedValueOnce({

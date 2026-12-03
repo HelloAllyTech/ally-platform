@@ -75,6 +75,8 @@ export const CHECKLIST_COPY = {
   },
   /** UX3 (U9): the first safety setting still missing, as what to do. */
   safetyMissing: {
+    // COPY: needs approval (FX1 S4, the brief's wording)
+    helpline: "Confirm your helpline number so crisis replies include it",
     audience_age: "Say who will chat with it",
     human_contact: "Add a way to reach a person",
     purpose: "Say what it's for",

@@ -432,7 +432,7 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
   // can correct it first. ally-be keeps only the numbers and refuses text with none.
   const shown = (draft ?? numbers).trim();
   return (
-    <div data-testid="helpline-unconfirmed" className="ally-home__row">
+    <div data-testid="helpline-unconfirmed" className="ally-home__row" data-block="helpline">
       <p className="ally-small">{fill(t1.waiting, { numbers })}</p>
       {canEdit && (
         <>

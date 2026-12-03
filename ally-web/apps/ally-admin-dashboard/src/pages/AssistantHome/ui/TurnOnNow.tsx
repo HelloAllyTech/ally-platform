@@ -5,11 +5,14 @@ import {
   useGetChatbotWorkingCopyQuery,
   useGetGoLiveChecklistQuery,
   usePublishBotDraftMutation,
+  useSetChatbotStatusMutation,
 } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
+import { ChatbotStatus } from "@types";
 
 import { codeOf, messageOf } from "../../Onboarding/create/logic";
+import { TF1_COPY } from "../copy/tf1";
 import { UX3_COPY } from "../copy/ux3";
 
 const T = UX3_COPY.turnOn;
@@ -159,6 +162,45 @@ export const TurnOnNow: React.FC<{
           {t.problem}
         </p>
       )}
+    </div>
+  );
+};
+
+/**
+ * FX1 N17 (TF2): NEXT's "Turn it on" on a paused assistant turns it back on in one press, the same
+ * switch as the Home card's (it used to scroll to that switch, a second press).
+ */
+export const ResumeNow: React.FC<{ botId: string; label: string }> = ({ botId, label }) => {
+  const [setStatus, { isLoading }] = useSetChatbotStatusMutation();
+  const [problem, setProblem] = useState<string | null>(null);
+  const resume = async () => {
+    setProblem(null);
+    try {
+      await setStatus({ id: botId, status: ChatbotStatus.LIVE }).unwrap();
+    } catch (error) {
+      const reason = messageOf(error);
+      setProblem(
+        reason
+          ? fill(TF1_COPY.overview.turnOnFailed, { reason })
+          : TF1_COPY.overview.turnOnFailedNoReason,
+      );
+    }
+  };
+  return (
+    <div data-testid="resume-now">
+      {problem && (
+        <p className="ally-error ally-small" role="alert">
+          {problem}
+        </p>
+      )}
+      <Button
+        variant={ButtonVariant.PRIMARY}
+        type="button"
+        disabled={isLoading}
+        onClick={() => void resume()}
+      >
+        {isLoading ? T.turning : label}
+      </Button>
     </div>
   );
 };

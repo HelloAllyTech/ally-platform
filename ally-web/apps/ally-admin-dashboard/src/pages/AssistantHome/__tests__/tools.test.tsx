@@ -332,7 +332,5 @@ describe("the copy", () => {
     t.title,
     t.subtitle,
     t.help,
-    HOME.memory.movedToTools,
-    HOME.memory.openTools,
   ])("is the deck's: %s", line => expect(DECK).toContain(line));
 });

@@ -719,13 +719,18 @@ export class WhatsAppInboundService {
           : decision.body;
       // Stage 5 (D7): with memory on, the one consent question follows the agent's own reply
       // (after the start notice).
-      const consentQuestion = await this.privacy?.consentQuestion({
-        chatbot,
-        contactId: sharedContactId,
-        decision,
-        text: inbound.text,
-        language: contact.locale,
-      });
+      // FX1 N26 (TF2): the first reply carries at most one notice line, the AI notice. The memory
+      // line waits for the next reply (it stays unasked until then).
+      const firstReply = contact.messageCount === 1;
+      const consentQuestion = firstReply
+        ? null
+        : await this.privacy?.consentQuestion({
+            chatbot,
+            contactId: sharedContactId,
+            decision,
+            text: inbound.text,
+            language: contact.locale,
+          });
       // TF1 round 2 (Saathi B-2): the name they just gave is kept, and this reply says so, once.
       const nameNotice = await this.privacy?.nameNotice({
         chatbot,
@@ -734,7 +739,12 @@ export class WhatsAppInboundService {
         text: inbound.text,
         language: contact.locale,
       });
-      const body = [firstBody, nameNotice?.notice, consentQuestion]
+      // The name is still kept on the first reply; only its notice waits (FX1 N26).
+      const body = [
+        firstBody,
+        firstReply ? null : nameNotice?.notice,
+        consentQuestion,
+      ]
         .filter(Boolean)
         .join('\n\n');
       if (decision.language) {

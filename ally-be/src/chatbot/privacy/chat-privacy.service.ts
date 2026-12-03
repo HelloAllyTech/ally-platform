@@ -1,3 +1,4 @@
+import { NOTICE_WORDING_VERSION } from './memory-consent-copy';
 import { Injectable, Optional } from '@nestjs/common';
 import { LoggerService } from '../../logger/logger.service';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
@@ -250,7 +251,19 @@ export class ChatPrivacyService {
    * contact who was never asked, after the agent's own answer (never a crisis, blocked, off,
    * held or hand-over reply). Recorded as asked, so it is asked once.
    */
-  async consentQuestion(input: {
+  /** The memory line's text alone (see `memoryLine`). */
+  async consentQuestion(
+    input: Parameters<ChatPrivacyService['memoryLine']>[0],
+  ): Promise<string | null> {
+    return (await this.memoryLine(input))?.text ?? null;
+  }
+
+  /**
+   * The memory line after a reply: the consent question, or (an adult audience with a template's
+   * notice) a notice that memory is on. FX1 N27: `asks` is false for a notice, so no Yes / No
+   * chips go with it.
+   */
+  async memoryLine(input: {
     chatbot: Pick<Chatbot, 'id' | 'settings'>;
     contactId?: string | null;
     decision: Pick<
@@ -259,7 +272,7 @@ export class ChatPrivacyService {
     >;
     text: string;
     language?: string | null;
-  }): Promise<string | null> {
+  }): Promise<{ text: string; asks: boolean } | null> {
     const { chatbot, contactId, decision } = input;
     if (!this.consent || !memorySettingsOf(chatbot).on) return null;
     if (!contactId || !UUID.test(contactId)) return null;
@@ -280,7 +293,12 @@ export class ChatPrivacyService {
         contactId,
         replyLanguageOf(input.text, input.language),
       );
-      return asked?.text ?? null;
+      return asked
+        ? {
+            text: asked.text,
+            asks: asked.wordingVersion !== NOTICE_WORDING_VERSION,
+          }
+        : null;
     } catch (error) {
       this.logger.warn(
         `Consent question skipped on chatbot ${chatbot.id}: ${

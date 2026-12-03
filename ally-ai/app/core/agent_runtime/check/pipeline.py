@@ -312,8 +312,33 @@ def _require_sources(
             # still declines.
             logger.info("Agent declined after one search; searching again")
             verdict.rejection, verdict.keeps_text = Rejection.SEARCH_AGAIN, True
+    if (
+        verdict.rejection is None
+        and not ctx.searched
+        and ctx.looked_up
+        # "Nothing's free then" after an empty find is the answer (chunk 6b).
+        and not ctx.found_nothing
+        and ctx.turn_type == "question"
+        and _DEFLECTS.search(verdict.answer or "")
+    ):
+        # FX1 C4 (b5a-f10): "Nehru Place mein dedicated desk ka rate?" was answered
+        # from the Price list's "Ask the team for each hub's price." alone; it never
+        # searched, and the website gives ₹12,500. A list find that sends them to the
+        # team is not a search: it searches once before saying so.
+        logger.info("Answered from a list alone and sent them to the team; search")
+        verdict.rejection, verdict.keeps_text = Rejection.SEARCH_FIRST, True
 
 
+#: A reply that says it doesn't have the detail, or sends them to the team for it
+#: (FX1 C4), in English, Hinglish or Hindi.
+_DEFLECTS = re.compile(
+    r"\bask\s+(?:the|our)\s+team\b|\b(?:don['’]?t|do\s+not)\s+have\b"
+    r"|\bisn['’]?t\s+(?:listed|given|there|in)\b|\bnot\s+(?:listed|given)\b"
+    r"|\bteam\s+se\s+(?:pooch|puch)|\bmere\s+paas\b.{0,60}\bnahi?n?\b"
+    r"|\bnahi?n?\s+(?:diya|mila|hai)\b"
+    r"|टीम से पूछ|मेरे पास.{0,40}नहीं|नहीं (?:दिया|मिला)",
+    re.IGNORECASE,
+)
 _NUMBER = re.compile(r"\d+")
 _ROUND_THE_CLOCK = re.compile(r"24\s*[x×/*]\s*7", re.I)
 
