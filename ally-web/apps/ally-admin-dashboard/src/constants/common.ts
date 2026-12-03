@@ -597,6 +597,16 @@ export const ApiEndpoints = {
   ROADMAP_V2_MEASURES: {
     METRICS: "/v1/roadmap/metrics",
   },
+  /** The daily email's "which should we build first?" pairs. */
+  ROADMAP_PAIRS: {
+    /** Record (or change) the caller's pick in one pair. */
+    PICK: (pickId: string) => `/v1/roadmap/pairs/${encodeURIComponent(pickId)}/pick`,
+    /**
+     * What every pick URL ends with, for the quiet-403 list: the pick page says in its own words
+     * that a pair sent to someone else can't count.
+     */
+    PICK_SUFFIX: "/pick",
+  },
   AI_LAB: {
     SKILLS: "/v1/lab/skills",
     SKILL_BY_ID: (id: string) => `/v1/lab/skills/${id}`,
@@ -1713,6 +1723,12 @@ export const ROUTES = {
   /** One idea's page, by code (OPP-388). The read model also accepts the uuid. */
   // US-04: links show IDEA-nnnn; the page reads either form back (storedCode).
   ROADMAP_IDEA: (code: string) => `/roadmap/i/${displayCode(code)}`,
+  /**
+   * One card from the daily email's pairs, full screen: opening it records the pick. Outside the
+   * admin shell and the Roadmap role gate; the server's vote permission decides.
+   */
+  ROADMAP_PICK: (pickId: string, opportunityId: string) =>
+    `/roadmap/pick/${pickId}/${opportunityId}`,
   BUG_HUNTER: "/bug-hunter",
   /** Old address of the PM Agent; it redirects to the Roadmap's Suggested drafts (US-41). */
   PM_AGENT: "/pm-agent",

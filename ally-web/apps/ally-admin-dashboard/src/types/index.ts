@@ -66,6 +66,7 @@ export * from "./debriefAgents";
 export * from "./roadmapV2Ops";
 export * from "./debriefGuidanceMetrics";
 export * from "./roadmapV2Measures";
+export * from "./roadmapPairs";
 export * from "./bugHunterV2";
 export * from "./productManual";
 export * from "./assistantCopilot";

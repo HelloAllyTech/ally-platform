@@ -43,6 +43,7 @@ import {
   RoadmapNewIdeaPage,
   RoadmapIdeaPage,
   RoadmapLegacyRedirect,
+  RoadmapPickPage,
   RoadmapQueuePage,
   RoadmapProductUpdatesPage,
   RoadmapSettingsPage,
@@ -324,6 +325,21 @@ export const RouteLayout: React.FC = () => {
           element={
             <PrivateLayout isPreview={true} requiredPermissions={[Permissions.VIEW_ADMIN_SCENARIO]}>
               <LiveSimulationPreview />
+            </PrivateLayout>
+          }
+        />
+        {/* A card from the daily email's pairs, full screen: no sidebar, no Roadmap frame. Signed
+            out, PrivateLayout draws the login screen at this same URL, and signing in leaves them
+            here, so the pick records then. Not behind the Roadmap role gate: picking needs the
+            vote permission, which the server checks too. */}
+        <Route
+          path={ROUTES.ROADMAP_PICK(":pickId", ":opportunityId")}
+          element={
+            <PrivateLayout
+              isPreview={true}
+              requiredPermissions={[Permissions.VOTE_PRODUCT_ROADMAP]}
+            >
+              <RoadmapPickPage />
             </PrivateLayout>
           }
         />

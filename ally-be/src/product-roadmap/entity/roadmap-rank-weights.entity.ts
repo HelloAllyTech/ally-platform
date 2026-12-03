@@ -55,6 +55,13 @@ export class RoadmapRankWeights extends BaseWithoutTenantEntity {
   starWeight!: number;
 
   /**
+   * The daily pairs as a sixth factor: the idea's preference score (0–100, from
+   * roadmap_preference_scores; 50 when it has no picks yet). Default 3, level with votes.
+   */
+  @Column({ type: 'int', default: 3 })
+  preferenceWeight!: number;
+
+  /**
    * The platform admin acting as internal prod director — the only user who sees or can flip the
    * star. Null = nobody, and the star factor contributes nothing. Stars persist if this changes.
    */

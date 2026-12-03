@@ -116,6 +116,24 @@ describe('RoadmapStrategyGoalService', () => {
     );
   });
 
+  it('accepts a set where only the preference weight is above zero', async () => {
+    const { service, weightsRepository } = buildService({
+      weights: {
+        votesWeight: 0,
+        votersWeight: 0,
+        effortWeight: 0,
+        goalImpactWeight: 0,
+        starWeight: 0,
+      },
+    });
+
+    await service.updateWeights(ACTOR, { preferenceWeight: 6 });
+
+    expect(weightsRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ preferenceWeight: 6, votesWeight: 0 }),
+    );
+  });
+
   it('patches one weight without restating the others', async () => {
     // PATCH semantics: two admins tuning different sliders must not overwrite each other.
     const { service, weightsRepository } = buildService({});
@@ -160,6 +178,12 @@ describe('RoadmapStrategyGoalService', () => {
       const { service } = buildService({});
       const ctx = await service.getRankContext();
       expect(ctx.weights.starWeight).toBe(3);
+    });
+
+    it('feeds preferenceWeight into the rank context', async () => {
+      const { service } = buildService({ weights: { preferenceWeight: 4 } });
+      const ctx = await service.getRankContext();
+      expect(ctx.weights.preferenceWeight).toBe(4);
     });
   });
 });

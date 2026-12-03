@@ -31,6 +31,45 @@ describe('RoadmapOpportunityRepository.findOneWithScore', () => {
     const [sql] = query.mock.calls[0];
     expect(sql).toMatch(/"queueRank"/);
   });
+
+  it('ranks by the daily pairs too: the preference score joins in, 50 when an idea has none', async () => {
+    const query = jest.fn().mockResolvedValue([{ id: 'opp-1' }]);
+    const dataSource = {
+      createEntityManager: jest.fn(),
+      query,
+    } as unknown as DataSource;
+
+    const repository = new RoadmapOpportunityRepository(dataSource);
+    await repository.findOneWithScore('opp-1', 7, '2026-08', {
+      ...TEST_RANK,
+      weights: { ...TEST_RANK.weights, starWeight: 2, preferenceWeight: 3 },
+    });
+
+    const [sql, params] = query.mock.calls[0];
+    // Both the card's composite and its queue position read the score.
+    expect(sql).toMatch(/LEFT JOIN roadmap_preference_scores pref/);
+    expect(sql).toMatch(/LEFT JOIN roadmap_preference_scores qp/);
+    expect(sql).toMatch(/COALESCE\(pref\.score, 50\)/);
+    expect(sql).toMatch(/COALESCE\(qp\.score, 50\)/);
+    // $11 is the weight total, now including the preference weight; $13 is that weight.
+    expect(params[10]).toBe(1 + 1 + 1 + 1 + 2 + 3);
+    expect(params[12]).toBe(3);
+  });
+
+  it('leaves the preference factor out for callers that send no preference weight', async () => {
+    const query = jest.fn().mockResolvedValue([{ id: 'opp-1' }]);
+    const dataSource = {
+      createEntityManager: jest.fn(),
+      query,
+    } as unknown as DataSource;
+
+    const repository = new RoadmapOpportunityRepository(dataSource);
+    await repository.findOneWithScore('opp-1', 7, '2026-08', TEST_RANK);
+
+    const [, params] = query.mock.calls[0];
+    expect(params[10]).toBe(4);
+    expect(params[12]).toBe(0);
+  });
 });
 
 /**

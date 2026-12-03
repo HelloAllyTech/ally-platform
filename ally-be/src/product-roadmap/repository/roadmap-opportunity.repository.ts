@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { RoadmapOpportunity } from '../entity/roadmap-opportunity.entity';
 import { RoadmapEmbeddingStatus } from '../enum/roadmap-opportunity.enum';
+import { PREFERENCE_DEFAULTS } from '../util/roadmap-preference.util';
 import {
   ROADMAP_EFFORT_UNSIZED,
   ROADMAP_OWNER_UNASSIGNED,
@@ -79,6 +80,8 @@ export interface RankContext {
     goalImpactWeight: number;
     /** Optional: absent = the star factor is off (older callers and fixtures). */
     starWeight?: number;
+    /** Optional: absent = the daily pairs' preference factor is off (older callers and fixtures). */
+    preferenceWeight?: number;
   };
   bases: { maxScore: number; maxVoters: number; totalGoals: number };
 }
@@ -180,12 +183,19 @@ const endOfDayBound = (value: string): string =>
  * How the ranking SQL refers to its weights and bases. Two shapes, because the same expression
  * is built for a named-parameter query builder (`:wVotes`) and for positional raw SQL (`$4`).
  */
+/**
+ * What an idea with no picks yet scores on the daily pairs' preference factor: the middle, like
+ * an unsized idea's effort, so a new idea is neither buried nor floated for having no picks.
+ */
+const PREFERENCE_NEUTRAL_SQL = String(PREFERENCE_DEFAULTS.NEUTRAL_SCORE);
+
 interface RankPlaceholders {
   wVotes: string;
   wVoters: string;
   wEffort: string;
   wGoal: string;
   wStar: string;
+  wPref: string;
   maxScore: string;
   maxVoters: string;
   totalGoals: string;
@@ -199,6 +209,7 @@ const NAMED_RANK_PLACEHOLDERS: RankPlaceholders = {
   wEffort: 'CAST(:wEffort AS numeric)',
   wGoal: 'CAST(:wGoal AS numeric)',
   wStar: 'CAST(:wStar AS numeric)',
+  wPref: 'CAST(:wPref AS numeric)',
   maxScore: 'CAST(:maxScore AS numeric)',
   maxVoters: 'CAST(:maxVoters AS numeric)',
   totalGoals: 'CAST(:totalGoals AS numeric)',
@@ -262,6 +273,7 @@ const queueRankSql = (p: RankPlaceholders): string => `(
                                     THEN COALESCE(qg.helped, 0)::numeric / ${p.totalGoals} * 100
                                     ELSE 0 END)
              + ${p.wStar}   * (CASE WHEN q."directorStarred" THEN 100 ELSE 0 END)
+             + ${p.wPref}   * COALESCE(qp.score, ${PREFERENCE_NEUTRAL_SQL})::numeric
            ) / ${p.weightTotal}) DESC,
            q."createdAt" DESC, q.id ASC
          )::int AS rank
@@ -276,6 +288,7 @@ const queueRankSql = (p: RankPlaceholders): string => `(
                  FROM roadmap_opportunity_goal_impacts i
                 GROUP BY i."opportunityId") qg
            ON qg."opportunityId" = q.id
+    LEFT JOIN roadmap_preference_scores qp ON qp."opportunityId" = q.id
    WHERE q."deletedAt" IS NULL
      AND q."type" <> 'bug'
      AND q."stage" IN ('new', 'prioritised')
@@ -336,6 +349,7 @@ const COMPOSITE_SCORE_SQL = `((
                      THEN COALESCE(gimp.helped, 0)::numeric / CAST(:totalGoals AS numeric) * 100
                      ELSE 0 END)
   + CAST(:wStar AS numeric)   * (CASE WHEN opp."directorStarred" THEN 100 ELSE 0 END)
+  + CAST(:wPref AS numeric)   * COALESCE(pref.score, ${PREFERENCE_NEUTRAL_SQL})::numeric
 ) / CAST(:weightTotal AS numeric))`;
 
 /**
@@ -480,7 +494,8 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
       weights.votersWeight +
       weights.effortWeight +
       weights.goalImpactWeight +
-      (weights.starWeight ?? 0);
+      (weights.starWeight ?? 0) +
+      (weights.preferenceWeight ?? 0);
 
     // The composite is spelled out again here rather than shared with COMPOSITE_SCORE_SQL: this
     // path is positional-parameter raw SQL and that one is a named-parameter query-builder
@@ -503,6 +518,7 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
                              THEN COALESCE(gimp.helped, 0)::numeric / CAST($10 AS numeric) * 100
                              ELSE 0 END)
                 + CAST($12 AS numeric) * (CASE WHEN opp."directorStarred" THEN 100 ELSE 0 END)
+                + CAST($13 AS numeric) * COALESCE(pref.score, ${PREFERENCE_NEUTRAL_SQL})::numeric
               ) / CAST($11 AS numeric))                                                       AS "compositeScore",
               COALESCE((SELECT a.votes FROM roadmap_allocations a
                          WHERE a."opportunityId" = opp.id
@@ -538,12 +554,14 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
                      GROUP BY i."opportunityId") gimp
                 ON gimp."opportunityId" = opp.id
          LEFT JOIN users owner_user ON owner_user.id = opp."ownerUserId"
+         LEFT JOIN roadmap_preference_scores pref ON pref."opportunityId" = opp.id
          LEFT JOIN ${queueRankSql({
            wVotes: 'CAST($4 AS numeric)',
            wVoters: 'CAST($5 AS numeric)',
            wEffort: 'CAST($6 AS numeric)',
            wGoal: 'CAST($7 AS numeric)',
            wStar: 'CAST($12 AS numeric)',
+           wPref: 'CAST($13 AS numeric)',
            maxScore: 'CAST($8 AS numeric)',
            maxVoters: 'CAST($9 AS numeric)',
            totalGoals: 'CAST($10 AS numeric)',
@@ -563,6 +581,7 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
         bases.totalGoals,
         weightTotal,
         weights.starWeight ?? 0,
+        weights.preferenceWeight ?? 0,
       ],
     );
     return rows[0] ?? null;
@@ -646,12 +665,14 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
           wEffort: rank.weights.effortWeight,
           wGoal: rank.weights.goalImpactWeight,
           wStar: rank.weights.starWeight ?? 0,
+          wPref: rank.weights.preferenceWeight ?? 0,
           weightTotal:
             rank.weights.votesWeight +
             rank.weights.votersWeight +
             rank.weights.effortWeight +
             rank.weights.goalImpactWeight +
-            (rank.weights.starWeight ?? 0),
+            (rank.weights.starWeight ?? 0) +
+            (rank.weights.preferenceWeight ?? 0),
           maxScore: rank.bases.maxScore,
           maxVoters: rank.bases.maxVoters,
           totalGoals: rank.bases.totalGoals,
@@ -685,6 +706,12 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
           'gimp."opportunityId" = opp.id',
         )
         .leftJoin('users', 'owner_user', 'owner_user.id = opp."ownerUserId"')
+        // The daily pairs' preference score; an idea with no row ranks as a neutral 50.
+        .leftJoin(
+          'roadmap_preference_scores',
+          'pref',
+          'pref."opportunityId" = opp.id',
+        )
         .leftJoin(
           queueRankSql(NAMED_RANK_PLACEHOLDERS),
           'qrank',

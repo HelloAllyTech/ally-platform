@@ -11138,6 +11138,33 @@ export const en = {
       authorLookedNote: "Plans made ready in this range, not counting ones the author planned.",
     },
   },
+  /** One card from the daily email's pairs, opened full screen (the pick page). */
+  roadmapPick: {
+    documentTitle: (code: string) => `Your pick · ${code}`,
+    brand: "Ally · Roadmap",
+    recording: "Recording your pick…",
+    label: (slot: number, of: number, date: string) =>
+      [`Your pick · ${slot} of ${of}`, date].filter(Boolean).join(" · "),
+    sizes: {
+      s: "Small",
+      m: "Medium",
+      l: "Large",
+      xl: "Extra large",
+      xxl: "Huge",
+    } as Record<string, string>,
+    pickedOver: (code: string, title: string) => `Picked over ${code} · ${title}`,
+    changed: (code: string) => `Pick changed: this one over ${code}`,
+    expired: (date: string) =>
+      `This pair is from ${date}. Picks close after 14 days, so this one wasn't counted.`,
+    switchTo: (code: string) => `Switch to ${code}`,
+    openInRoadmap: "Open in Roadmap",
+    notYours: "This pair was sent to someone else, so it can't count as your pick.",
+    notFound: "This pair can't be found. It may come from an old email.",
+    notInPair: "That idea isn't one of the two in this pair.",
+    failed: "Your pick couldn't be recorded just now.",
+    retry: "Try again",
+    toRoadmap: "Go to Roadmap",
+  },
   roadmapV2Measures: {
     tab: "Measures",
     title: "Measures",

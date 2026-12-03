@@ -73,6 +73,17 @@ export class UpdateRankWeightsDto {
   @Min(0)
   @Max(10)
   starWeight?: number;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 10,
+    description: 'Weight of the daily pairs’ preference score.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  preferenceWeight?: number;
 }
 
 export class StrategyGoalDto {
@@ -99,6 +110,7 @@ export class RankWeightsResponseDto {
   @ApiProperty() effortWeight!: number;
   @ApiProperty() goalImpactWeight!: number;
   @ApiProperty() starWeight!: number;
+  @ApiProperty() preferenceWeight!: number;
   @ApiProperty({ nullable: true }) prodDirectorUserId!: number | null;
 }
 
