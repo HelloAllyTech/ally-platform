@@ -23,6 +23,7 @@ from app.core.agent_runtime.check.safety import (
 )
 from app.core.agent_runtime.check.text import (
     looks_factual,
+    marker_numbers,
     plain_text,
     says_it_has_nothing,
     without_contact_details,
@@ -163,12 +164,25 @@ def _read_draft(step: Dict[str, Any], ctx: CheckContext) -> Verdict:
     ):
         logger.info("Answer opens by saying it has nothing; treating it as a decline")
         intent = AgentIntent.DECLINE
+    numbers = list(step.get("citations") or [])
+    if replied and intent == AgentIntent.ANSWER and not numbers and ctx.passages:
+        numbers = _recovered_numbers(step.get("answer") or "", len(ctx.passages))
     return Verdict(
         intent=intent,
         answer=answer,
-        citations=resolve_citations(list(step.get("citations") or []), ctx.passages),
+        citations=resolve_citations(numbers, ctx.passages),
         model_declined=replied and intent == AgentIntent.DECLINE,
     )
+
+
+def _recovered_numbers(text: str, passages: int) -> List[int]:
+    """FX1 N1: an answer whose `citations` came back empty but whose text names
+    passages ("(cite 4, 11)", "(पैसज: 4, 11)", "[3]") is cited by those numbers.
+    Only numbers within this run's passages count; with none, nothing changes."""
+    numbers = [n for n in marker_numbers(text) if 1 <= n <= passages]
+    if numbers:
+        logger.info("Recovered %d citation(s) from the answer's text", len(numbers))
+    return numbers
 
 
 # ------------------------------------------------------------------ 2. grounding

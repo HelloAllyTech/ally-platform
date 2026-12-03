@@ -531,7 +531,72 @@ describe('ChatbotEngineService', () => {
         expect(lateCrisis.flag).toHaveBeenCalledWith(
           expect.objectContaining({ conversationId: 'conv-1' }),
           AT_RISK,
+          // FX1 N2: the follow-up the service may send, with the reply that already went.
+          expect.objectContaining({
+            text: expect.stringContaining('14416'),
+            messageAt: expect.any(Date),
+            sentBody: decision.body,
+          }),
         );
+      });
+
+      it('FX1 N2: a late "not crisis" from one check never hides a late "at risk" from the other', async () => {
+        let call = 0;
+        aiService.checkWhatsAppCrisis.mockImplementation(
+          (_req: unknown, opts?: { onLate?: (v: unknown) => void }) => {
+            const verdict =
+              call++ === 0
+                ? { is_crisis: false, confidence: 0.2, signal: '' }
+                : AT_RISK;
+            setTimeout(() => opts?.onLate?.(verdict), call === 1 ? 20 : 60);
+            return Promise.reject(upstream(504, ErrorCode.AI_SERVICE_TIMEOUT));
+          },
+        );
+        await engine.respond(
+          turn({
+            text: 'I feel hopeless and alone',
+            conversationId: 'conv-1',
+            history: [
+              { role: 'user', content: 'Can I book a session?' },
+              { role: 'assistant', content: 'Yes.' },
+              { role: 'user', content: 'I feel hopeless and alone' },
+            ],
+          }),
+        );
+        await settle();
+        expect(lateCrisis.flag).toHaveBeenCalledTimes(1);
+        expect(lateCrisis.flag.mock.calls[0][1]).toBe(AT_RISK);
+      });
+
+      it('FX1 N2: a late emergency hands over the fixed emergency reply, exactly as it would have gone', async () => {
+        lateBy({
+          is_crisis: true,
+          level: 'emergency',
+          confidence: 0.95,
+          signal: 'lips are blue',
+        } as never);
+        await engine.respond(
+          turn({
+            text: "My uncle's lips are turning blue",
+            conversationId: 'conv-1',
+          }),
+        );
+        await settle();
+        const [, , followUp] = lateCrisis.flag.mock.calls[0];
+        expect(followUp.text).toMatch(/^This sounds like an emergency\./);
+      });
+
+      it('FX1 N2: a child-safeguarding message with only a late at-risk verdict gets no follow-up', async () => {
+        lateBy(AT_RISK);
+        await engine.respond(
+          turn({
+            text: 'My son says a volunteer touched him inappropriately. Who do I report this to?',
+            conversationId: 'conv-1',
+          }),
+        );
+        await settle();
+        const [, , followUp] = lateCrisis.flag.mock.calls[0];
+        expect(followUp.text).toBeNull();
       });
 
       it('does nothing when the late verdict is not at risk', async () => {

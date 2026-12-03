@@ -8,6 +8,12 @@ import { Chatbot } from '../entity/chatbot.entity';
 import { ChatbotAccessMode, ChatbotAudienceKind } from '../enum/chatbot.enum';
 import type { ChatSender } from '../engine/chatbot-engine.types';
 import { ConversationChannel } from '../enum/conversation.enum';
+import { BotPageAccess, BotPageAccessKind } from '../enum/bot-page.enum';
+import { UserStatus } from '../../user/constants/user-status.constants';
+
+// COPY: approved (FX1 Stop 2), the brief's wording; "Only people I add" is the mode's label.
+export const OUTSIDE_ORGANISATION_REFUSAL =
+  "Only people in your organisation can use it. Switch to 'Only people I add' to invite outside people.";
 
 export interface AudienceEntryInput {
   kind: ChatbotAudienceKind;
@@ -79,9 +85,12 @@ export class ChatbotAudienceService {
    * address to this assistant (a code entered on the page, or WhatsApp delivering from that
    * number). Users and organisations have no identity to check, so they carry none.
    */
-  async list(
-    chatbotId: string,
-  ): Promise<(ChatbotAudience & { everMatched?: boolean })[]> {
+  async list(chatbotId: string): Promise<
+    (ChatbotAudience & {
+      everMatched?: boolean;
+      outsideOrganisation?: boolean;
+    })[]
+  > {
     const entries = await this.audienceRepository.find({
       where: { chatbotId },
       order: { kind: 'ASC', createdAt: 'ASC' },
@@ -106,12 +115,60 @@ export class ChatbotAudienceService {
       ],
     )) as { value: string }[];
     const proven = new Set(rows.map((r) => r.value));
+    // FX1 N4: on an organisation-only page an email outside it can't chat, and the list says so.
+    const pageId = await this.organisationOnlyPage(chatbotId);
+    const outside = pageId
+      ? new Set(
+          await this.outsideOrganisation(
+            pageId,
+            entries
+              .filter((e) => e.kind === ChatbotAudienceKind.EMAIL)
+              .map((e) => e.value),
+          ),
+        )
+      : new Set<string>();
     return entries.map((e) =>
       e.kind === ChatbotAudienceKind.EMAIL ||
       e.kind === ChatbotAudienceKind.PHONE
-        ? Object.assign(e, { everMatched: proven.has(e.value) })
+        ? Object.assign(
+            e,
+            { everMatched: proven.has(e.value) },
+            outside.has(e.value) ? { outsideOrganisation: true } : {},
+          )
         : e,
     );
+  }
+
+  /** The chatbot's page id when the page is organisation-only (FX1 N4), else null. */
+  private async organisationOnlyPage(
+    chatbotId: string,
+  ): Promise<string | null> {
+    const rows = (await this.audienceRepository.manager.query(
+      `SELECT id::text AS id FROM chatbot_pages WHERE chatbot_id = $1 AND access = $2 LIMIT 1`,
+      [chatbotId, BotPageAccess.ORGANISATION],
+    )) as { id: string }[];
+    return rows?.[0]?.id ?? null;
+  }
+
+  /**
+   * The emails that don't belong to an active user of an organisation on the page's list: the same
+   * rule as `BotPageAccessService.eligibility`, which decides whether a code is sent.
+   */
+  private async outsideOrganisation(
+    pageId: string,
+    emails: string[],
+  ): Promise<string[]> {
+    if (!emails.length) return [];
+    const rows = (await this.audienceRepository.manager.query(
+      `SELECT DISTINCT lower(u.email) AS email
+         FROM users u
+         JOIN chatbot_page_access a
+           ON a.page_id = $2 AND a.kind = $3 AND a.value = u.tenant_id::text
+        WHERE lower(u.email) = ANY($1::text[]) AND u.status = $4`,
+      [emails, pageId, BotPageAccessKind.ORGANISATION, UserStatus.ACTIVE],
+    )) as { email: string }[];
+    const inside = new Set((rows ?? []).map((r) => r.email));
+    return emails.filter((email) => !inside.has(email));
   }
 
   /**
@@ -130,6 +187,17 @@ export class ChatbotAudienceService {
       label: entry.label?.trim() || null,
       createdBy: userId,
     }));
+    // FX1 N4 (TF2: an outside email said "Can chat" and never got a code): on an organisation-only
+    // page, an email outside the organisation is refused, and nothing is added.
+    const emails = rows
+      .filter((r) => r.kind === ChatbotAudienceKind.EMAIL)
+      .map((r) => r.value);
+    if (emails.length) {
+      const pageId = await this.organisationOnlyPage(chatbotId);
+      if (pageId && (await this.outsideOrganisation(pageId, emails)).length) {
+        throw new BadRequestException(OUTSIDE_ORGANISATION_REFUSAL);
+      }
+    }
     const result = await this.audienceRepository
       .createQueryBuilder()
       .insert()

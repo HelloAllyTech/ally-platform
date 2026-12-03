@@ -89,6 +89,36 @@ class TestAnswer:
     def test_only_out_of_range_citations_is_uncited(self):
         assert check(citations=[7])["intent"] == "decline"
 
+    def test_fx1_markers_in_the_text_are_recovered_as_citations(self):
+        """FX1 N1: `citations` came back empty, the text names passage 2."""
+        result, rejection = review(answer="Refunds take 5 days (cite 2).")
+        assert result["intent"] == "answer"
+        assert [c["chunk_id"] for c in result["citations"]] == [CHUNK_B]
+        # The marker itself goes when the reply is sent (runner.build_response).
+        from app.core.agent_runtime.check.text import without_citation_marks
+
+        assert without_citation_marks(result["answer"]) == "Refunds take 5 days."
+        assert rejection is None
+
+    def test_fx1_hindi_markers_are_recovered(self):
+        result = check(answer="रिफ़ंड 5 दिन में होता है (पैसज: 1, 2)।")
+        assert [c["passage_number"] for c in result["citations"]] == [1, 2]
+
+    def test_fx1_out_of_range_markers_are_dropped(self):
+        result = check(answer="Refunds take 5 days (cite 2, 9).")
+        assert [c["passage_number"] for c in result["citations"]] == [2]
+
+    def test_fx1_nothing_recoverable_keeps_todays_behaviour(self):
+        """Only out-of-range numbers: exactly as before, never a new decline path."""
+        before, why_before = review(answer="Refunds take 5 days.")
+        after, why_after = review(answer="Refunds take 5 days (cite 9).")
+        assert after["intent"] == before["intent"] == "decline"
+        assert why_after == why_before == "uncited"
+
+    def test_fx1_given_citations_win_over_the_text(self):
+        result = check(answer="Refunds take 5 days (cite 2).", citations=[1])
+        assert [c["passage_number"] for c in result["citations"]] == [1]
+
     def test_general_bot_answers_a_general_topic_after_a_search_found_nothing(self):
         result, rejection = review(
             answer="CBT is a talking therapy…",

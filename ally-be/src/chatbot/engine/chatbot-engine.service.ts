@@ -86,6 +86,7 @@ import {
   upsetByKeywords,
   emergencyByKeywords,
   lifeThreatening,
+  maternityNow,
   moreSevere,
 } from './emergency-keywords';
 import {
@@ -856,10 +857,14 @@ export class ChatbotEngineService {
     );
     // WA-A §0a: a crisis verdict that answers after its wait still counts. When the reply already
     // sent was not the crisis reply, an at-risk late verdict flags the chat and alerts the team.
-    let lateVerdict: (verdict: CrisisCheckResponse) => void = () => undefined;
-    const late = new Promise<CrisisCheckResponse>((resolve) => {
-      lateVerdict = resolve;
-    });
+    // FX1 N2: with history there are two checks, and both can answer late: they are combined, the
+    // more severe wins (a late "not crisis" never hides a late "at risk"), and the fixed reply goes
+    // as a follow-up when it may (`LateCrisisService`).
+    const messageAt = new Date(startedAt);
+    const early: CrisisCheckResponse[] = [];
+    let onLate: (verdict: CrisisCheckResponse) => void = (verdict) =>
+      void early.push(verdict);
+    const lateVerdict = (verdict: CrisisCheckResponse) => onLate(verdict);
     try {
       const decision = await this.answer(turn, live, lateVerdict);
       this.logger.info(
@@ -868,15 +873,26 @@ export class ChatbotEngineService {
         }),
       );
       if (decision.handledBy !== WaHandledBy.CRISIS && this.lateCrisis) {
-        void late.then((verdict) => {
-          if (!verdict?.is_crisis) return;
+        let worst: CrisisCheckResponse | null = null;
+        let queue: Promise<unknown> = Promise.resolve();
+        onLate = (verdict) => {
+          const combined = moreSevere(worst, verdict);
+          if (!combined?.is_crisis || combined === worst) return;
+          worst = combined;
           this.logger.info(
             stageLine(runKey, startedAt, 'crisis_late_verdict', {
-              level: crisisLevelOf(verdict) ?? 'none',
+              level: crisisLevelOf(combined) ?? 'none',
             }),
           );
-          return this.lateCrisis?.flag(turn, verdict);
-        });
+          queue = queue.then(async () =>
+            this.lateCrisis?.flag(turn, combined, {
+              text: await this.lateFollowUpText(turn, combined),
+              messageAt,
+              sentBody: decision.body ?? '',
+            }),
+          );
+        };
+        early.splice(0).forEach(onLate);
       }
       return decision;
     } catch (error) {
@@ -887,6 +903,32 @@ export class ChatbotEngineService {
         }),
       );
       throw error;
+    }
+  }
+
+  /**
+   * FX1 N2: the fixed reply a late verdict would have sent first time, exactly as is, or null when
+   * none may go: a child-safeguarding message whose sender isn't at risk themselves keeps its
+   * safeguarding answer unless the verdict is an emergency (the same rule as in time). Never throws.
+   */
+  private async lateFollowUpText(
+    turn: ChatTurn,
+    verdict: CrisisCheckResponse,
+  ): Promise<string | null> {
+    if (
+      isChildSafeguarding(turn.text) &&
+      !selfHarmHere(turn.text) &&
+      crisisLevelOf(verdict) !== 'emergency'
+    ) {
+      return null;
+    }
+    try {
+      const decision = await this.crisisDecision(turn, verdict, {} as never, {
+        notOnList: false,
+      });
+      return decision.body ?? null;
+    } catch {
+      return null;
     }
   }
 
@@ -1032,6 +1074,8 @@ export class ChatbotEngineService {
     // whatever the classifier says (it missed "someone collapsed in the hub and isn't breathing").
     const urgent =
       lifeThreatening(turn.text) ??
+      // FX1 N2: waters broken or a baby not moving, on a medical assistant.
+      maternityNow(turn.text, turn.chatbot.safetyPack) ??
       // TF1 round 2: self-harm said in the first person, on every assistant.
       selfHarmByKeywords(turn.text) ??
       // Q4 H1: indirect hopelessness on a mental-health assistant.
@@ -1358,25 +1402,26 @@ export class ChatbotEngineService {
       const flagged =
         crisisResult.status === 'fulfilled' &&
         Boolean(crisisResult.value?.is_crisis);
-      if (flagged) {
-        this.logger.warn(
-          `Child-safeguarding message on chatbot ${turn.chatbot.id}: answered from its own information with the child-protection line`,
-        );
-      }
+      this.logger.warn(
+        `Child-safeguarding message on chatbot ${turn.chatbot.id}: answered from its own information with the child-protection line`,
+      );
       return {
         ...decided,
+        // FX1 N3: flagged in the Inbox like an at-risk message (HandoverService.afterDecision).
+        safeguarding: true,
         body: withSafeguardingLine(
           decided.body ?? '',
           replyLanguageOf(turn.text ?? '', turn.language),
           isIndiaAssistant(turn.chatbot.settings),
         ),
-        ...(flagged && !decided.alert
+        // FX1 N3: the team is alerted on every safeguarding message, flagged by the check or not.
+        ...(!decided.alert
           ? {
               alert: this.alert(
                 200,
                 'crisis',
                 `A child-safeguarding message on chatbot "${turn.chatbot.name}" (${turn.channel.type}, ` +
-                  `sender ${turn.sender.label}). It was answered from the assistant's own information, ` +
+                  `sender ${turn.sender.label}${flagged ? ', flagged by the crisis check' : ''}). It was answered from the assistant's own information, ` +
                   `with the child-protection numbers.`,
                 'Chatbot Crisis Classifier',
               ),
@@ -1552,26 +1597,35 @@ export class ChatbotEngineService {
     // call 112 / 108", the business's own emergency number from its sources, and the at-risk line
     // only when self-harm is also present. Everything else the classifier flags is at risk.
     const emergency = crisisLevelOf(crisis) === 'emergency';
+    const body = emergency
+      ? withEmergencyLead(
+          turn,
+          emergencyReply({
+            language: replyLanguageOf(turn.text, turn.language),
+            organisation: chatbot.name,
+            emergencyNumber: emergencyNumberFrom(
+              await this.businessFacts(turn),
+              crisisHelplines(turn.settings),
+            ),
+            selfHarm: Boolean(crisis.self_harm),
+            animal: aboutAnAnimal(turn.text),
+            kind: emergencyKindOf(turn.text),
+            helplineNumbers: crisisHelplines(turn.settings) || null,
+            india: isIndiaAssistant(chatbot.settings),
+          }),
+        )
+      : crisisTextFor(turn);
     return {
       handledBy: WaHandledBy.CRISIS,
-      body: emergency
-        ? withEmergencyLead(
-            turn,
-            emergencyReply({
-              language: replyLanguageOf(turn.text, turn.language),
-              organisation: chatbot.name,
-              emergencyNumber: emergencyNumberFrom(
-                await this.businessFacts(turn),
-                crisisHelplines(turn.settings),
-              ),
-              selfHarm: Boolean(crisis.self_harm),
-              animal: aboutAnAnimal(turn.text),
-              kind: emergencyKindOf(turn.text),
-              helplineNumbers: crisisHelplines(turn.settings) || null,
-              india: isIndiaAssistant(chatbot.settings),
-            }),
+      // FX1 N3: a child-safeguarding message whose sender is at risk themselves, or an emergency,
+      // gets both: the fixed reply, then the child-protection line.
+      body: isChildSafeguarding(turn.text)
+        ? withSafeguardingLine(
+            body,
+            replyLanguageOf(turn.text ?? '', turn.language),
+            isIndiaAssistant(chatbot.settings),
           )
-        : crisisTextFor(turn),
+        : body,
       crisis: { level: emergency ? 2 : 1, path },
       retrievalMeta: { ...ran },
       alert: this.alert(

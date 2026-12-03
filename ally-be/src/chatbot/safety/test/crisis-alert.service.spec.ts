@@ -1,6 +1,9 @@
 import { LoggerService } from '../../../logger/logger.service';
 import { OutboxRow, OutboxTerminalError } from '../alert-outbox.service';
-import { CrisisAlertService } from '../crisis-alert.service';
+import {
+  CrisisAlertService,
+  WHATSAPP_SEND_EVENT_NAME,
+} from '../crisis-alert.service';
 import { crisisOf } from '../crisis-flag';
 import { WaHandledBy } from '../../../whatsapp/enum/whatsapp.enum';
 
@@ -436,5 +439,61 @@ describe('CrisisAlertService', () => {
         } as never),
       ).toEqual({ level: 1, path: 'classifier' });
     });
+  });
+});
+
+describe('CrisisAlertService: the late follow-up (FX1 N2)', () => {
+  const chat = (channel: string, heldBy: number | null = null) => {
+    const h = harness();
+    h.query.mockImplementation(async (sql: string) =>
+      sql.includes('SELECT channel, handled_by_user_id FROM')
+        ? [{ channel, handled_by_user_id: heldBy }]
+        : [],
+    );
+    return h;
+  };
+
+  it('on the web: stored as a crisis message and pushed to the open chat', async () => {
+    const h = chat('web');
+    await expect(h.service.sendFollowUp('conv-1', 'Fixed.')).resolves.toBe(
+      true,
+    );
+    expect(h.conversations.appendMessage).toHaveBeenCalledWith(
+      'conv-1',
+      expect.objectContaining({ text: 'Fixed.', handledBy: 'crisis' }),
+    );
+    expect(h.events.publishVisitor).toHaveBeenCalledWith(
+      'conv-1',
+      expect.objectContaining({ type: 'message', text: 'Fixed.' }),
+    );
+  });
+
+  it('on WhatsApp: the free-form send, as a crisis message', async () => {
+    const h = chat('whatsapp');
+    await expect(h.service.sendFollowUp('conv-1', 'Fixed.')).resolves.toBe(
+      true,
+    );
+    expect(h.emitter.emitAsync).toHaveBeenCalledWith(
+      WHATSAPP_SEND_EVENT_NAME,
+      expect.objectContaining({ text: 'Fixed.', handledBy: 'crisis' }),
+    );
+  });
+
+  it('never when a person has taken over the chat', async () => {
+    const h = chat('web', 7);
+    await expect(h.service.sendFollowUp('conv-1', 'Fixed.')).resolves.toBe(
+      false,
+    );
+    expect(h.conversations.appendMessage).not.toHaveBeenCalled();
+  });
+
+  it('a flag after a follow-up queues no holding line; the emails still go', async () => {
+    const h = harness();
+    await h.service.flag(BOT, 'conv-1', { level: 1, path: 'classifier' }, NOW, {
+      holding: false,
+    });
+    const kinds = h.outbox.enqueue.mock.calls.map((c) => c[0].kind);
+    expect(kinds).not.toContain('crisis_holding');
+    expect(kinds).toContain('crisis_email');
   });
 });

@@ -5,7 +5,7 @@ wording and talk about sources.
 from __future__ import annotations
 
 import re
-from typing import Any, Callable, Dict, List, Sequence
+from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 # What kind of checkable detail a text carries, in the words the rewrite is told.
 # Kinds only: the refused text itself is never shown back to the model.
@@ -204,6 +204,135 @@ _SOURCES_BLOCK = re.compile(
 )
 
 
+#: FX1 N1: the words a model puts before passage numbers in an aside, in the
+#: languages TF2 and Q4 showed: "(cite 2)", "(पैसज: 4, 11)", "(संदर्भ: 11)",
+#: "(देखें: 18)", the Tamil "(ப்ரசங்கங்கள்: 9, 11, 13)".
+_MARKER_WORDS = (
+    r"(?:cite|cites|cited|citations?|sources?|passages?|refs?|references?|see"
+    r"|पैसज|पैसेज|पैसेजेस|संदर्भ|सन्दर्भ|देखें|सूत्र|स्रोत|स्त्रोत"
+    r"|ப்ரசங்கங்கள்|பத்திகள்|ஆதாரம்)"
+)
+#: A bracket's label that says its numbers point at passages ("pages that list
+#: these languages: 12, 14"). Without one, "(ages: 6-14)" or "(Mon–Fri: 9–6)" is
+#: a fact and stays.
+_POINTER_LABEL = (
+    r"(?=[^()\n:]*(?:\b(?:pages?|passages?|cit\w*|sources?|refs?|references?)\b"
+    r"|पेज|पैसज|पैसेज|संदर्भ|सन्दर्भ|सूत्र|स्रोत))"
+)
+_NUMBER_LIST = r"\d{1,2}(?!\d)(?:\s*(?:,|and|&|और|–|-)\s*\d{1,2}(?!\d))*"
+#: Where passage numbers are read back from a reply (FX1 N1 recovery): a worded
+#: aside "(cite 4, 11)", any aside ending "…: 12, 14)", or bare numbers in square
+#: or lenticular brackets "[3]", "【2】". A bare "(2)" is never read: it is as often
+#: a list's own numbering.
+_MARKER_GROUPS = [
+    re.compile(
+        r"[(\[【]\s*"
+        + _MARKER_WORDS
+        + r"\s*:?\s*("
+        + _NUMBER_LIST
+        + r")\s*\.?\s*[)\]】]",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\("
+        + _POINTER_LABEL
+        + r"[^()\n:]{1,60}:\s*("
+        + _NUMBER_LIST
+        + r")\s*\.?\s*\)",
+        re.IGNORECASE,
+    ),
+    re.compile(r"[\[【]\s*(" + _NUMBER_LIST + r")\s*[\]】]"),
+    # FX1 (b4-f03 in the FX1 run): an unbracketed "Citations: 14, 18, 1" ending a
+    # line or sentence. Only then: "Sources: 2 hospitals" is real text.
+    re.compile(
+        r"(?<![\w-])(?:citations?|cite|passages?|sources?|refs?|references?)\s*:\s*"
+        r"\[?(" + _NUMBER_LIST + r")\]?\.?(?=[ \t]*(?:\n|$))",
+        re.IGNORECASE,
+    ),
+    # … or ending a sentence mid-reply: "Citations: 11, 12, 15. If you want…".
+    re.compile(
+        r"(?<![\w-])(?:citations?|cite|passages?)\s*:\s*\[?(" + _NUMBER_LIST + r")\]?"
+        r"\.(?=\s)",
+        re.IGNORECASE,
+    ),
+]
+
+
+def marker_numbers(text: str) -> List[int]:
+    """Passage numbers the reply's text names in citation asides, in order, once
+    each (FX1 N1). The caller keeps only those within the run's passages."""
+    found: List[Tuple[int, int]] = []
+    for pattern in _MARKER_GROUPS:
+        for match in pattern.finditer(text or ""):
+            for number in re.findall(r"\d{1,2}", match.group(1)):
+                found.append((match.start(), int(number)))
+    seen: set = set()
+    out: List[int] = []
+    for _, number in sorted(found, key=lambda item: item[0]):
+        if number not in seen:
+            seen.add(number)
+            out.append(number)
+    return out
+
+
+#: FX1 N1 (TF2 and Q4): citation asides removed whole, before the other patterns
+#: (which would leave " cited)" of "(source cited)" or " below)" of "(citations
+#: below)").
+_EARLY = [
+    # "(cite 2)", "(cite 11, 12)", "(पैसज: 4, 11)", "【2】", "(Passages 1, 2.)".
+    re.compile(
+        r"\s*[(\[【]\s*"
+        + _MARKER_WORDS
+        + r"\s*:?\s*"
+        + _NUMBER_LIST
+        + r"\s*\.?\s*[)\]】]",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\s*【\s*" + _NUMBER_LIST + r"\s*】"),
+    # "(pages that list these languages: 12, 14)"; never "(ages: 6-14)".
+    re.compile(
+        r"\s*\("
+        + _POINTER_LABEL
+        + r"[^()\n:]{1,60}:\s*"
+        + _NUMBER_LIST
+        + r"\s*\.?\s*\)",
+        re.IGNORECASE,
+    ),
+    # "(source cited)", "(product eligibility cited)", "(citations below)".
+    re.compile(r"\s*\([^()\n]{0,40}\bcited\s*\)", re.IGNORECASE),
+    re.compile(
+        r"\s*\(\s*(?:see\s+)?(?:the\s+)?(?:citations?|sources?|references?)\s+"
+        r"(?:below|above)\s*\)",
+        re.IGNORECASE,
+    ),
+    # A source title in brackets: "(Policies, shiksha setu pdf page 1)".
+    re.compile(r"\s*\([^()\n]{0,80}\bpdf\s+page\s+\d+\s*\)", re.IGNORECASE),
+    # "(See staff handbook.)", "(See record.)", "(see contact entry)". Never one
+    # with a number in it: "(see page 4 of the guide)" is a real reference.
+    re.compile(
+        r"\s*\(\s*see\s+(?:the\s+|our\s+)?[^()\n\d]{0,30}?\b(?:handbook|records?"
+        r"|entry|entries|document|guide|section)s?\s*\.?\s*\)",
+        re.IGNORECASE,
+    ),
+    # "(Sourced from our service record.)".
+    re.compile(r"\s*\(\s*sourced\s+from\b[^()\n]{0,60}\)", re.IGNORECASE),
+    # "… 8am–8pm. Citations: 14, 18, 1, 3, 4, 5" at the end of a line.
+    re.compile(
+        r"[ \t]*(?<![\w-])(?:citations?|cite|passages?|sources?|refs?|references?)"
+        r"\s*:\s*\[?" + _NUMBER_LIST + r"\]?\.?(?=[ \t]*(?:\n|$))",
+        re.IGNORECASE,
+    ),
+    # "… East. Citations: 11, 12, 15, 16, 17. If you want…" (b5a-f07, quiet run).
+    re.compile(
+        r"[ \t]*(?<![\w-])(?:citations?|cite|passages?)\s*:\s*\[?"
+        + _NUMBER_LIST
+        + r"\]?"
+        r"\.(?=\s)",
+        re.IGNORECASE,
+    ),
+]
+
+
 def _without_stray_closes(text: str) -> str:
     """A ")" after a full stop goes only when nothing before it is still open
     (TF1 round 2: "(…no address is provided.)" lost its own bracket)."""
@@ -232,6 +361,8 @@ def without_unclosed_brackets(text: str) -> str:
 def without_citation_marks(text: str) -> str:
     """A reply as it is sent: no citation numbers or "Sources:" lists in the text."""
     text = _SOURCES_BLOCK.sub("", text or "")
+    for early in _EARLY:
+        text = early.sub("", text)
     text = _CITE_ASIDE.sub("", text)
     text = _SOURCE_LIST.sub(
         lambda m: "" if re.search(r"\[\d|:\s*\)?\.?$", m.group(0)) else m.group(0),
@@ -388,8 +519,16 @@ _DANGLING_LEAD_IN = re.compile(
 )
 
 
+#: FX1 N1: "(Passages 1, 2, 4, 11.)" closing a sentence keeps the full stop, not "..)".
+_PASSAGE_ASIDE_STOP = re.compile(
+    r"\s*\(\s*passages?\s*:?\s*\d{1,2}(?:\s*,\s*\d{1,2})*\s*\.\s*\)",
+    re.IGNORECASE,
+)
+
+
 def without_source_phrases(text: str) -> str:
-    text = _SOURCE_PHRASE.sub("", text or "")
+    text = _PASSAGE_ASIDE_STOP.sub(".", text or "")
+    text = _SOURCE_PHRASE.sub("", text)
     text = _PASSAGE_REF.sub("", text)
     text = _DANGLING_LEAD_IN.sub("", text)
     text = re.sub(r"[ \t]{2,}", " ", text).strip()
