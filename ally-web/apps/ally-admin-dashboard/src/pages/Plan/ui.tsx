@@ -9,11 +9,12 @@ import "./plan.css";
 
 /**
  * A limit as a plain bar with its numbers and reset date (CR1 §C3). Unlimited shows "Unlimited"
- * and no bar. Counts, or the monthly usage in dollars: never a price.
+ * and no bar. Counts, or the monthly usage in dollars: never a price. No bar (FX2 D1: a limit that
+ * isn't checked) draws nothing.
  */
 export const Meter: React.FC<{
   label: string;
-  bar: UsageBar;
+  bar: UsageBar | null | undefined;
   hint?: string;
   /** Big amounts read compactly (1.2M); counts exactly (1,000). */
   compact?: boolean;
@@ -21,6 +22,7 @@ export const Meter: React.FC<{
   format?: (n: number) => string;
   testId?: string;
 }> = ({ label, bar, hint, compact, format, testId }) => {
+  if (!bar) return null;
   const number = format ?? (compact ? compactCount : fullCount);
   const level = levelOf(bar.used, bar.limit);
   const width = bar.limit ? Math.min(100, Math.max(0, (bar.used / bar.limit) * 100)) : 0;
@@ -135,7 +137,7 @@ export const placeCounts = (seats: PlanSeat[]) => {
 
 /** UX2: the one monthly allowance every place has, or null when they differ (or have none). */
 export const sharedAllowance = (seats: PlanSeat[]): number | null => {
-  const limits = new Set(seats.map(seat => seat.messages.limit));
+  const limits = new Set(seats.map(seat => seat.messages?.limit ?? null));
   const [only] = [...limits];
   return limits.size === 1 && only !== null && only !== undefined ? only : null;
 };
@@ -155,7 +157,7 @@ export const SeatList: React.FC<{ seats: PlanSeat[]; assigning?: SeatAssigning }
             <span className="ally-seat__title">
               {/* UX2: the allowance is said once, on Plan and usage, not on every place. */}
               <span>
-                {eachRow && seat.messages.limit !== null
+                {eachRow && seat.messages && seat.messages.limit !== null
                   ? PLAN.seats.placeWith(index + 1, seat.typeName, fullCount(seat.messages.limit))
                   : PLAN.seats.place(index + 1)}
               </span>

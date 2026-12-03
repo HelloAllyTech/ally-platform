@@ -122,6 +122,13 @@ Also from the plan:
 - **M10:** an empty budget or a suspended account answers "This assistant isn't available right now. Please contact {organisation}: {contact}." (T41) and the crisis lines: the paused page's words plus who to contact, taken only from the organisation's own sources (never a helpline). The chat page's own copy of the old line is changed too. Test: `chatbot-engine-credits.spec.ts`.
 - **M9:** inviting an email with no login and inviting Ally staff give the same answer, `invite_not_possible` (T42). "Already on the team" stays: it only describes the owner's own team. The invitee's accept page is unchanged. Test: `members.pg.spec.ts`.
 
+### D1 and M3: seats with credits on; only checked limits shown
+
+- **Seats are checked with credits on.** `LimitsService.checkCredits` asks `seatVerdict` before reserving, for signed-in (seat) turns only: on a plan that needs seats, the person needs a seat that isn't lapsed (an included seat on a cancelled subscription doesn't count). Otherwise `no_seat`, which gets M2's crisis check like every other limit. Fails open, as CR1 did.
+- **Not checked, not shown (M3).** With credits on, the monthly cost cap, setup runs, customer conversations and seat message limits aren't checked. `PlanViewService` now returns them as `null` (`monthlyUsage`, `ownerRuns`, `customers`, each seat's `messages`), with no 80% alerts, and `seatsEnforced` is simply `plan.seatsRequired`. The web draws nothing for a missing bar. With credits off (the rollback), the CR1 view comes back whole, from the same kept data.
+- **The cap no longer tells anyone it stopped them.** `SpendCapService` still counts spend, but with credits on it raises no `spend_cap` alert and sends no "usage limit reached" email (both said assistants had stopped, which wasn't true). Ally admin → Spend and → Plan show what was spent, without the cap (T43).
+- Tests: `limits-credits.spec.ts` (6 seat tests), `plans.pg.spec.ts` (the view in both modes), `spend-cap.pg.spec.ts` (no notice with credits on), web `ownerScreens.test.tsx` and `Users.test.tsx`.
+
 ## Appendix: M1 audit query
 
 ```sql

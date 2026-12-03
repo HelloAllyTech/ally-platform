@@ -509,6 +509,73 @@ describePg('Billing: plans, seats and limits (Postgres)', () => {
     }
   });
 
+  it('FX2 D1: with credits on, only what is checked is shown (plan, publish limit, seats)', async () => {
+    const creditsOn = {
+      switches: async () => ({ enforcement: true, warningEmails: true }),
+    } as never;
+    const audit = new BillingAuditService(dataSource);
+    const spendOn = new SpendCapService(
+      dataSource,
+      plans,
+      audit,
+      new UsageEventService(dataSource),
+      alerts,
+      undefined,
+      creditsOn,
+    );
+    const viewsOn = new PlanViewService(
+      dataSource,
+      plans,
+      spendOn,
+      audit,
+      creditsOn,
+    );
+    await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
+    const id = await bot();
+    await dataSource.query(
+      `UPDATE plans SET "costCapMicros" = 10000000 WHERE key = 'pro'`,
+    );
+    try {
+      await spent(10_600_000);
+      const view = await viewsOn.forUser(creator);
+      const { plan } = await plans.planOf(creator);
+      expect(view).toMatchObject({
+        monthlyUsage: null,
+        capReached: false,
+        ownerRuns: null,
+        seatsEnforced: plan.seatsRequired,
+        alerts: [],
+      });
+      expect(view.plan?.line).toBeTruthy();
+      const mine = view.assistants?.find((a) => a.chatbotId === id);
+      expect(mine?.customers).toBeNull();
+      expect(mine?.seats.every((seat) => seat.messages === null)).toBe(true);
+
+      const share = await viewsOn.forAssistant(id);
+      expect(share).toMatchObject({
+        customers: null,
+        seatsEnforced: plan.seatsRequired,
+      });
+
+      // Ally admin: spend is still counted, but the cap isn't shown as if it stopped anyone.
+      const admin = await viewsOn.forAdmin(creator);
+      expect(admin.spend).toMatchObject({ usedUsd: 10.6, capChecked: false });
+      expect(await spendOn.summary(creator)).toMatchObject({
+        capChecked: false,
+      });
+
+      // The same data with credits off: the CR1 view comes back whole.
+      expect(await views.forUser(creator)).toMatchObject({
+        capReached: true,
+        monthlyUsage: { used: 10.6, limit: 10 },
+      });
+    } finally {
+      await dataSource.query(
+        `UPDATE plans SET "costCapMicros" = NULL WHERE key = 'pro'`,
+      );
+    }
+  });
+
   it('internal: nothing limited, and invited people need no seat', async () => {
     await plans.setPlan(creator, { planKey: 'internal', note: 'Ally team' }, 9);
     const id = await bot();

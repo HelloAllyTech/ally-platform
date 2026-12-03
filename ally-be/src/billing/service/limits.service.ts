@@ -160,6 +160,15 @@ export class LimitsService {
         context.creditBlockReason = 'feed_off';
         return blocked;
       }
+      // FX2 D1 (decided 3 Dec): seats stay with credits on and decide who may chat. A signed-in
+      // invited person needs a usable seat (taking a free one on their first message); with none
+      // they get the "no seat" line, with no reservation and no AI call (only the crisis check,
+      // FX2 M2). Seat message limits are gone. Public and WhatsApp customers are not seats; Try
+      // it needs no seat.
+      if (audienceOf(context) === 'seat') {
+        const seat = await this.seatVerdict(input);
+        if (seat) return seat;
+      }
       let endPersonId: string | null = null;
       if (!owner && this.persons && input.sender) {
         endPersonId = await this.persons.find(input.chatbotId, input.sender);
@@ -318,6 +327,38 @@ export class LimitsService {
   async releaseTurn(context: UsageContext | undefined): Promise<void> {
     if (!this.ledger || !context?.runId || !context.payerAccountId) return;
     await this.ledger.release(context.runId);
+  }
+
+  /**
+   * FX2 D1: may this signed-in invited person chat? `no_seat` when the creator's plan needs seats
+   * and they hold no usable one and none is free. Fails OPEN on a database error, like every limit.
+   */
+  private async seatVerdict(
+    input: TurnLimitInput,
+  ): Promise<LimitVerdict | null> {
+    const creator = input.creatorUserId ?? null;
+    if (!creator) return null;
+    try {
+      const { plan, subscription } = await this.plans.planOf(creator);
+      if (!plan.seatsRequired) return null;
+      const seat = await this.plans.seatOrFreeSeat(
+        input.chatbotId,
+        input.context?.seatEmail,
+      );
+      const usable =
+        seat &&
+        seat.status !== SeatStatus.LAPSED &&
+        !(
+          seat.kind === SeatKind.INCLUDED &&
+          subscription?.status === SubscriptionStatus.CANCELLED
+        );
+      return usable ? null : 'no_seat';
+    } catch (error) {
+      this.logger.warn(
+        `Seat check failed open for chatbot ${input.chatbotId}: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+      return null;
+    }
   }
 
   /** The CR1 check (plans, seats, the spend cap): what runs with credit enforcement off. */

@@ -118,6 +118,8 @@ export const PLANS = {
     loading: "Loading spend…",
     loadFailed: "Couldn't load spend.",
     notCreator: "Only chatbot creators have a cost cap.",
+    capNotChecked:
+      "The cost cap isn't checked while credits are on. Credits and each assistant's budget limit spending instead: see Credits.",
     spent: "Spent this period",
     cap: "Cost cap",
     capFrom: "Cap from",

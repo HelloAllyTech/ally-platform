@@ -253,6 +253,33 @@ describe("Share → People → Seats", () => {
     expect(screen.getByTestId("plan-places-line").textContent).toContain("don't use anything up");
   });
 
+  it("FX2 D1: with credits on, shows places but no message, conversation or run counts", () => {
+    const view: MyPlan = {
+      ...PLAN_VIEW,
+      seatsEnforced: true,
+      ownerRuns: null,
+      monthlyUsage: null,
+      alerts: [],
+      assistants: PLAN_VIEW.assistants?.map(bot => ({
+        ...bot,
+        customers: null,
+        seats: bot.seats.map(s => ({ ...s, messages: null })),
+      })),
+    };
+    const { container } = render(
+      <MemoryRouter>
+        <MyPlanBody plan={view} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByTestId("seat-row")).toHaveLength(4);
+    expect(screen.getByText("Place 1")).toBeTruthy();
+    expect(screen.queryByTestId("plan-owner-runs")).toBeNull();
+    expect(screen.queryByTestId("plan-customers")).toBeNull();
+    expect(screen.queryByTestId("plan-monthly-usage")).toBeNull();
+    expect(container.textContent).not.toMatch(/messages a month/);
+    noDollars(container);
+  });
+
   it("says invited people need no seat on Ally's internal plan", () => {
     render(
       <SeatsBlock

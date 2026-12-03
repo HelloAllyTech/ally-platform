@@ -15,10 +15,13 @@ describe('LimitsService: credits gate (stage 6)', () => {
     channel: UsageChannel.WHATSAPP,
     runKind: UsageKind.CUSTOMER_REPLY,
   });
-  const make = (ledger: Record<string, jest.Mock>) =>
+  const make = (
+    ledger: Record<string, jest.Mock>,
+    plans: Record<string, jest.Mock> = {},
+  ) =>
     new LimitsService(
       {} as never,
-      {} as never,
+      plans as never,
       {} as never,
       undefined,
       ledger as never,
@@ -184,6 +187,94 @@ describe('LimitsService: credits gate (stage 6)', () => {
       limits.assertOwnerRun(1, 'setup:x', 'setup'),
     );
     expect(ctx.payerAccountId).toBe('acct-1');
+  });
+
+  // FX2 D1 (decided 3 Dec): with credits on, seats decide who may chat; nothing else does.
+  describe('seats with credits on (FX2 D1)', () => {
+    const seatTurn = () => ({
+      chatbotId: 'bot-1',
+      creatorUserId: 1,
+      conversationKey: 'c',
+      context: {
+        runId: 'r-seat',
+        chatbotId: 'bot-1',
+        channel: UsageChannel.BOT_PAGE,
+        runKind: UsageKind.CUSTOMER_REPLY,
+        audience: 'seat' as const,
+        seatEmail: 'cust@example.test',
+      },
+    });
+    const plansWith = (seat: unknown, seatsRequired = true) => ({
+      planOf: jest.fn().mockResolvedValue({
+        plan: { seatsRequired },
+        subscription: { status: 'active' },
+      }),
+      seatOrFreeSeat: jest.fn().mockResolvedValue(seat),
+    });
+
+    it('an invited person with no seat and none free: no_seat, nothing reserved', async () => {
+      const ledger = okLedger();
+      const v = await make(ledger, plansWith(null)).checkTurn(
+        seatTurn() as never,
+      );
+      expect(v).toBe('no_seat');
+      expect(ledger.reserve).not.toHaveBeenCalled();
+    });
+
+    it('a lapsed seat stops chat', async () => {
+      const ledger = okLedger();
+      const v = await make(
+        ledger,
+        plansWith({ status: 'lapsed', kind: 'extra' }),
+      ).checkTurn(seatTurn() as never);
+      expect(v).toBe('no_seat');
+    });
+
+    it('a usable seat chats, paid from the budget; its message limit is not counted', async () => {
+      const ledger = okLedger();
+      const plans = plansWith({
+        status: 'active',
+        kind: 'included',
+        messagesPerMonth: 1,
+      });
+      const v = await make(ledger, plans).checkTurn(seatTurn() as never);
+      expect(v).toBeNull();
+      expect(ledger.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ funding: 'budget' }),
+      );
+    });
+
+    it('a plan that needs no seats (internal): no seat check', async () => {
+      const ledger = okLedger();
+      const plans = plansWith(null, false);
+      expect(
+        await make(ledger, plans).checkTurn(seatTurn() as never),
+      ).toBeNull();
+      expect(plans.seatOrFreeSeat).not.toHaveBeenCalled();
+    });
+
+    it('public and WhatsApp customers are not seats', async () => {
+      const ledger = okLedger();
+      const plans = plansWith(null);
+      const turn = seatTurn();
+      const customer = {
+        ...turn,
+        context: { ...turn.context, audience: 'customer' as const },
+      };
+      expect(await make(ledger, plans).checkTurn(customer as never)).toBeNull();
+      expect(plans.seatOrFreeSeat).not.toHaveBeenCalled();
+    });
+
+    it('a failing seat check lets the message through (fails open, like every limit)', async () => {
+      const ledger = okLedger();
+      const plans = {
+        planOf: jest.fn().mockRejectedValue(new Error('db down')),
+        seatOrFreeSeat: jest.fn(),
+      };
+      expect(
+        await make(ledger, plans).checkTurn(seatTurn() as never),
+      ).toBeNull();
+    });
   });
 
   it('with enforcement switched off, the CR1 checks run instead', async () => {

@@ -82,3 +82,11 @@ The builder's own grant history shows "Ally" in the By column and only the reaso
 |---|---|---|---|
 | T41 | Empty budget or a suspended account (engine; the chat page's own copy too). Replaces "This assistant can't reply right now." | Customers and invited people | This assistant isn't available right now. Please contact {organisation}: {contact}. *(then the crisis lines, as T2)*. With no contact in its sources: "…Please contact {organisation} directly." The organisation's own phone or email only, never a helpline. Hindi: "यह सहायक अभी उपलब्ध नहीं है। कृपया {organisation} से संपर्क करें: {contact}।" |
 | T42 | Inviting someone with no login, or Ally staff (one answer for both). Replaces T-UX2 "There's no Ally login…" and "That's an Ally staff account…" at invite time | Owner | This person can't be invited. If they should help, ask your Ally contact to add them, then invite them again. |
+
+### D1 and M3: only limits that are checked are shown
+
+| # | Where | Who sees it | Text |
+|---|---|---|---|
+| T43 | Ally admin → a user → Spend, with credits on, in place of the cost cap and its controls | Ally staff | The cost cap isn't checked while credits are on. Credits and each assistant's budget limit spending instead: see Credits. |
+
+With credits on, Plan and usage, Share → People and Ally admin → a user → Plan no longer show the monthly usage allowance, setup and checkup runs, customer conversations, or each place's monthly messages (and their 80% alerts). Places themselves are shown whenever the plan needs them. The texts are unchanged; they come back with credits off.

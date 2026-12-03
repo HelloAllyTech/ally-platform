@@ -33,7 +33,12 @@ import { Column, DataTable, HistoryList, serverMessage } from "../Table";
 const U = PLANS.userPlan;
 
 /** "312 of 1,000" with a thin bar, in the admin look. */
-export const AdminBar: React.FC<{ label: string; bar: UsageBar }> = ({ label, bar }) => {
+export const AdminBar: React.FC<{ label: string; bar: UsageBar | null | undefined }> = ({
+  label,
+  bar,
+}) => {
+  // FX2 D1: a limit that isn't checked (credits on) has no bar.
+  if (!bar) return null;
   const level = levelOf(bar.used, bar.limit);
   const width = bar.limit ? Math.min(100, (bar.used / bar.limit) * 100) : 0;
   const tone =
@@ -187,15 +192,22 @@ const AssistantSeatsAdmin: React.FC<{
       cell: s => (s.nextRenewal ? longDay(s.nextRenewal) : "—"),
     },
     { key: "status", label: "Status", cell: s => s.status },
-    {
-      key: "messages",
-      label: "Messages",
-      numeric: true,
-      cell: s =>
-        s.messages.limit === null
-          ? `${formatCount(s.messages.used)} · ${PLANS.plans.unlimited}`
-          : `${formatCount(s.messages.used)} of ${formatCount(s.messages.limit)}`,
-    },
+    // FX2 D1: seat message counts only while they are checked (credits off).
+    ...(bot.seats.some(s => s.messages)
+      ? [
+          {
+            key: "messages",
+            label: "Messages",
+            numeric: true,
+            cell: (s: PlanSeat) =>
+              !s.messages
+                ? "—"
+                : s.messages.limit === null
+                  ? `${formatCount(s.messages.used)} · ${PLANS.plans.unlimited}`
+                  : `${formatCount(s.messages.used)} of ${formatCount(s.messages.limit)}`,
+          },
+        ]
+      : []),
     {
       key: "actions",
       label: "",
@@ -446,15 +458,17 @@ export const UserPlanView: React.FC<{
         <div className="min-w-0 text-sm">
           <p className="text-typography-700">{U.spend}</p>
           <p className="text-typography-900" data-testid="user-plan-spend">
-            {plan.spend
-              ? `${formatCost(plan.spend.usedUsd)} of ${
-                  plan.spend.capSource === "off"
-                    ? PLANS.spend.neverCapped
-                    : plan.spend.capUsd === null
-                      ? PLANS.spend.noCap
-                      : formatUsd(plan.spend.capUsd)
-                }`
-              : "—"}
+            {plan.spend && plan.spend.capChecked === false
+              ? formatCost(plan.spend.usedUsd)
+              : plan.spend
+                ? `${formatCost(plan.spend.usedUsd)} of ${
+                    plan.spend.capSource === "off"
+                      ? PLANS.spend.neverCapped
+                      : plan.spend.capUsd === null
+                        ? PLANS.spend.noCap
+                        : formatUsd(plan.spend.capUsd)
+                  }`
+                : "—"}
           </p>
         </div>
       </div>
