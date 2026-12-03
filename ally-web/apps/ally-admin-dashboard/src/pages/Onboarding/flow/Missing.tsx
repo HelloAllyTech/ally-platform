@@ -28,6 +28,10 @@ const withoutEndStop = (value: string) => value.replace(/[.\s]+$/, "");
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
 
+/** A setup question that asks them to give their documents ("Upload your policies…"). */
+export const asksForDocuments = (ask: string) =>
+  /^\s*(upload|add|share)\b.*\b(document|policies|guides?|handbook|files?|pdf)/i.test(ask);
+
 const empty = (value: unknown) =>
   value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
 
@@ -45,7 +49,10 @@ export const MissingScreen: React.FC<{
   onBack: () => void;
   onDone: () => void;
 }> = ({ flow, draftId, template, onBack, onDone }) => {
-  const questions = template.setup;
+  // FX1 N23 (TF2, Shiksha Setu): "Upload your policies and guides" isn't asked right after they
+  // gave a document.
+  const gaveDocuments = flow.items.some(i => !i.key.startsWith("site:") && i.state !== "failed");
+  const questions = template.setup.filter(q => !(gaveDocuments && asksForDocuments(q.ask)));
   const [getAnswers] = useGetUseCaseAnswersMutation();
   const [install, { isLoading: installing }] = useApplyDraftTemplateMutation();
   // Questions show at once ("while it reads"); answers found in what was read fill them in as

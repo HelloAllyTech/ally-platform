@@ -114,3 +114,13 @@ describe("Try it in setup (FX1 N15)", () => {
     expect(sourceOf({ citations: [] }, "mann-saathi.pdf")).toBeNull();
   });
 });
+
+describe("step 3 doesn't ask for documents just given (FX1 N23)", () => {
+  it("skips 'Upload your policies and guides' when a document was added", async () => {
+    const { asksForDocuments } = await import("../Missing");
+    expect(asksForDocuments("Upload your policies and guides, or paste a link.")).toBe(true);
+    expect(asksForDocuments("Who should new teammates ask when the guides don’t cover it?")).toBe(
+      false,
+    );
+  });
+});

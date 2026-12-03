@@ -29,6 +29,8 @@ export const SAFETY_PRIVACY_COPY = {
     email: "Email address",
     url: "Web page",
     save: "Save contact",
+    // COPY: needs approval (FX1 N20): "Save contact" with every box empty said "Saved."
+    empty: "Add a phone number, an email or a web page first.",
   },
   retention: {
     label: "Keep chats for (days)",

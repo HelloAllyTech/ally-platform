@@ -292,7 +292,7 @@ export function offerFor(
           key,
           questions: {
             en: `Shall I ${withdraw ? 'withdraw' : 'cancel'} your ${named.en}${named.whenEn}?`,
-            hi: `क्या मैं ${named.whenHi}${named.mineHi} ${named.hi} ${withdraw ? 'वापस ले लूँ' : 'रद्द कर दूँ'}?`,
+            hi: `क्या मैं ${[named.whenHi.trim(), named.mineHi, named.hi].filter(Boolean).join(' ')} ${withdraw ? 'वापस ले लूँ' : 'रद्द कर दूँ'}?`,
           },
         };
       }
@@ -312,7 +312,7 @@ export function offerFor(
         key,
         questions: {
           en: `Shall I move your ${named.en} from ${b.when} to ${a.when}?`,
-          hi: `क्या मैं ${named.mineHi} ${named.hi} ${b.when} से बदलकर ${a.when} कर दूँ?`,
+          hi: `क्या मैं ${[named.mineHi, named.hi].filter(Boolean).join(' ')} ${b.when} से बदलकर ${a.when} कर दूँ?`,
         },
       };
     }
@@ -470,8 +470,9 @@ export function entryName(
     const who = d.person ?? (isRealName(d.title) ? d.title : undefined);
     return {
       en: `${service ? `${shortService(service)} ` : ''}application${who ? ` for ${who}` : ''}`,
-      hi: `${who ? `${who} के लिए ` : ''}${service ? `${shortService(service, false)} का ` : ''}आवेदन`,
-      mineHi: 'आपका',
+      // "{name} के लिए {service} का आपका आवेदन": "आपका" sits with the noun.
+      hi: `${who ? `${who} के लिए ` : ''}${service ? `${shortService(service, false)} का ` : ''}आपका आवेदन`,
+      mineHi: '',
       whenEn: '',
       whenHi: '',
     };

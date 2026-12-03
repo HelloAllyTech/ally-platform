@@ -669,7 +669,9 @@ describe('naming the entry a change or cancel is about (FX1 N9)', () => {
     expect(offer.questions.en).toBe(
       'Shall I withdraw your old-age pension application for Kamla Devi Yadav?',
     );
-    expect(offer.questions.hi).toContain('आवेदन वापस ले लूँ');
+    expect(offer.questions.hi).toBe(
+      'क्या मैं Kamla Devi Yadav के लिए Old-age pension का आपका आवेदन वापस ले लूँ?',
+    );
   });
 
   it('a question for the team is withdrawn by its own words, once', () => {
@@ -746,6 +748,8 @@ describe('naming the entry a change or cancel is about (FX1 N9)', () => {
     expect(cancel.questions.en).toBe(
       'Shall I cancel your Calm Minds circle booking on Wed 9 Dec 2026, 17:00?',
     );
-    expect(cancel.questions.hi).toContain('आपकी Calm Minds circle की बुकिंग');
+    expect(cancel.questions.hi).toBe(
+      'क्या मैं Wed 9 Dec 2026, 17:00 की आपकी Calm Minds circle की बुकिंग रद्द कर दूँ?',
+    );
   });
 });

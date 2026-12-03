@@ -595,7 +595,9 @@ export const botDraftsApi = baseAPI.injectEndpoints({
         method: HttpMethod.POST,
         body: fields?.length ? { fields } : {},
       }),
-      invalidatesTags: [TAG_TYPES.CHATBOTS],
+      // FX1 N30 (TF2): the home's header and greeting too, so "Publish changes" shows the new
+      // greeting at once (it kept the old one until a reload). As `publishBotDraft` does.
+      invalidatesTags: [TAG_TYPES.CHATBOTS, TAG_TYPES.CHATBOT_DETAIL, TAG_TYPES.BOT_DRAFT],
     }),
 
     setBuildMode: builder.mutation<

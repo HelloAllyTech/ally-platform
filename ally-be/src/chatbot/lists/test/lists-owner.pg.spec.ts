@@ -557,6 +557,42 @@ describePg('Lists, the owner’s section (Postgres)', () => {
       expect((await records.takenOf(bot, 'tables', ids)).size).toBe(0);
     });
 
+    it("sessions that share a name show their time on people's screens (FX1 N24)", async () => {
+      await owner.install(await chatbot(), 'classes');
+      const at = (iso: string) =>
+        records.create(bot, 'classes', OWNER, {
+          name: 'Calm Minds circle',
+          starts_at: iso,
+          seats: 8,
+        });
+      const first = await at('2026-12-09T11:30:00Z');
+      await at('2026-12-16T11:30:00Z');
+      const yoga = await records.create(bot, 'classes', OWNER, {
+        name: 'Yoga',
+        starts_at: '2026-12-10T04:30:00Z',
+        seats: 8,
+      });
+      const [{ id: member }] = await ds.query(
+        `INSERT INTO chatbot_contacts (chatbot_id, display_name) VALUES ($1, 'Priya') RETURNING id`,
+        [bot],
+      );
+      const calm = await records.create(bot, 'bookings', OWNER, {
+        class: first.record.id,
+        member,
+        status: 'booked',
+      });
+      const one = await records.create(bot, 'bookings', OWNER, {
+        class: yoga.record.id,
+        member,
+        status: 'booked',
+      });
+      // The test bot has no time zone, so its times read in UTC.
+      expect(calm.record.display.class).toBe(
+        'Calm Minds circle · Wed 9 Dec 2026, 11:30',
+      );
+      expect(one.record.display.class).toBe('Yoga');
+    });
+
     it('an edited template example is a real entry in the data too (FX1 N16)', async () => {
       await owner.install(await chatbot(), 'classes');
       const { record } = await records.create(

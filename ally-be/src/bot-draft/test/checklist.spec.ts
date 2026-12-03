@@ -300,6 +300,8 @@ describe('buildChecklist', () => {
       next: null,
     });
     expect(buildChecklist({ ...all, samplesLeft: 2 }).ready).toBe(false);
+    // FX1 N32 (TF2): never "Ready" while nobody can chat.
+    expect(buildChecklist({ ...all, people: 0 }).ready).toBe(false);
     // A note doesn't stop it being ready.
     expect(
       buildChecklist({

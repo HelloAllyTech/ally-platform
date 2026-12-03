@@ -87,3 +87,12 @@ def test_recall_keeps_every_booking_with_its_date():
     ):
         assert line in result["answer"]
     assert "[12]" not in result["answer"]
+
+
+def test_a_hindi_aside_with_two_marker_words_goes():
+    """FX1 C6 (o2-f09): "(संदर्भ: पासेज 10, 13, 15)" was left in the reply."""
+    from app.core.agent_runtime.check.text import marker_numbers, without_citation_marks
+
+    text = "हम दिल्ली में काम करते हैं। (संदर्भ: पासेज 10, 13, 15)"
+    assert without_citation_marks(text) == "हम दिल्ली में काम करते हैं।"
+    assert marker_numbers(text) == [10, 13, 15]

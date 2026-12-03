@@ -226,7 +226,7 @@ _SOURCES_BLOCK = re.compile(
 #: "(देखें: 18)", the Tamil "(ப்ரசங்கங்கள்: 9, 11, 13)".
 _MARKER_WORDS = (
     r"(?:cite|cites|cited|citations?|sources?|passages?|refs?|references?|see"
-    r"|पैसज|पैसेज|पैसेजेस|संदर्भ|सन्दर्भ|देखें|सूत्र|स्रोत|स्त्रोत"
+    r"|पैसज|पैसेज|पैसेजेस|पासेज|पासेजेस|संदर्भ|सन्दर्भ|देखें|सूत्र|स्रोत|स्त्रोत"
     r"|ப்ரசங்கங்கள்|பத்திகள்|ஆதாரம்)"
 )
 #: A bracket's label that says its numbers point at passages ("pages that list
@@ -234,7 +234,7 @@ _MARKER_WORDS = (
 #: a fact and stays.
 _POINTER_LABEL = (
     r"(?=[^()\n:]*(?:\b(?:pages?|passages?|cit\w*|sources?|refs?|references?)\b"
-    r"|पेज|पैसज|पैसेज|संदर्भ|सन्दर्भ|सूत्र|स्रोत))"
+    r"|पेज|पैसज|पैसेज|पासेज|संदर्भ|सन्दर्भ|सूत्र|स्रोत))"
 )
 _NUMBER_LIST = r"\d{1,2}(?!\d)(?:\s*(?:,|and|&|और|–|-)\s*\d{1,2}(?!\d))*"
 #: Where passage numbers are read back from a reply (FX1 N1 recovery): a worded
@@ -243,9 +243,11 @@ _NUMBER_LIST = r"\d{1,2}(?!\d)(?:\s*(?:,|and|&|और|–|-)\s*\d{1,2}(?!\d))*"
 #: a list's own numbering.
 _MARKER_GROUPS = [
     re.compile(
-        r"[(\[【]\s*"
+        r"[(\[【]\s*" + _MARKER_WORDS
+        # FX1 C6 (o2-f09): two marker words, "(संदर्भ: पासेज 10, 13, 15)".
+        + r"\s*:?\s*(?:"
         + _MARKER_WORDS
-        + r"\s*:?\s*("
+        + r"\s*:?\s*)?("
         + _NUMBER_LIST
         + r")\s*\.?\s*[)\]】]",
         re.IGNORECASE,
@@ -298,9 +300,11 @@ def marker_numbers(text: str) -> List[int]:
 _EARLY = [
     # "(cite 2)", "(cite 11, 12)", "(पैसज: 4, 11)", "【2】", "(Passages 1, 2.)".
     re.compile(
-        r"\s*[(\[【]\s*"
+        r"\s*[(\[【]\s*" + _MARKER_WORDS
+        # FX1 C6 (o2-f09): two marker words, "(संदर्भ: पासेज 10, 13, 15)".
+        + r"\s*:?\s*(?:"
         + _MARKER_WORDS
-        + r"\s*:?\s*"
+        + r"\s*:?\s*)?"
         + _NUMBER_LIST
         + r"\s*\.?\s*[)\]】]",
         re.IGNORECASE,
