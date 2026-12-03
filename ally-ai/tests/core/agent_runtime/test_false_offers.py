@@ -215,3 +215,12 @@ def test_a_menu_offering_to_write_up_an_off_topic_request_loses_that_offer():
     )
     assert "write up a question" not in result["answer"]
     assert result["answer"].startswith("I can’t help with songs")
+
+
+def test_a_lettered_offer_to_report_it_for_them_goes():
+    """FX1 re-check (WhatsApp, Shiksha Setu): "(A) report this … for you now"."""
+    text = (
+        f"{FACT} Would you like me to (A) report this to the Child Protection Officer "
+        "for you now, or (B) you will call them yourself?"
+    )
+    assert check(answer=text, citations=[1])["answer"] == FACT

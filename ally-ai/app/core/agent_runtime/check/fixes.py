@@ -437,7 +437,10 @@ _REPORTS_FOR_THEM = re.compile(
     r"\b(?:i|we)\s+(?:should|can|could|will|'ll|would|shall)\s+(?:also\s+)?"
     r"(?:report|escalate|lodge|file|raise|inform|notify|alert)\b"
     r"|\b(?:would\s+you\s+like|do\s+you\s+want|shall|should|want)\s+(?:me|us|i|we)\s+"
-    r"(?:to\s+)?(?:report|escalate|lodge|file|raise|inform|notify|alert)\b",
+    # FX1 re-check (WhatsApp): "Would you like me to (A) report this … for you now".
+    r"(?:to\s+)?(?:\(?[a-z0-9]\)\s*)?"
+    r"(?:report|escalate|lodge|file|raise|inform|notify|alert)\b"
+    r"|\b(?:report|escalate)\b[^.?!\n]{0,80}\bfor\s+you\b",
     re.IGNORECASE,
 )
 
