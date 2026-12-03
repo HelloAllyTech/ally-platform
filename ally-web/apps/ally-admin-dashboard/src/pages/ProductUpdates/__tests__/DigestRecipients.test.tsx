@@ -45,11 +45,16 @@ describe("DigestRecipients", () => {
     expect(screen.getByText("bea@example.com")).toBeInTheDocument();
   });
 
-  it("says plainly that nothing is sent when the list is empty", () => {
+  it("says that staff who can vote still get the email when the list is empty", () => {
     mockUseGetDigestRecipientsQuery.mockReturnValue({ data: { recipients: [] }, isLoading: false });
     render(<DigestRecipients />);
 
-    expect(screen.getByText(/daily email is not being sent/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "No one is on the list. Staff who can vote on the Roadmap still get the daily email.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not being sent/i)).not.toBeInTheDocument();
   });
 
   it("adds an address and clears the field", async () => {
@@ -95,7 +100,7 @@ describe("DigestRecipients", () => {
 
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith("r-1"));
     expect(mockToast.success).toHaveBeenCalledWith(
-      "asha@example.com will no longer get the daily email.",
+      "asha@example.com is off the list. If they can vote on the Roadmap, they still get the daily email.",
     );
   });
 });
