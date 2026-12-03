@@ -75,6 +75,12 @@ export interface LiveReply {
 
 /** One message to answer. */
 export interface ChatTurn {
+  /**
+   * FX2 M2: the channel already knows this sender is not (or no longer) on the list (the chat page,
+   * for a signed-in person who was taken off it). The engine's access gate refuses them as it
+   * refuses anyone not allowed: the crisis check first, then the invitation line.
+   */
+  notOnList?: boolean;
   chatbot: Chatbot;
   /** The bot's effective settings (defaults with its changes on top). */
   settings: WhatsAppBotSettings;

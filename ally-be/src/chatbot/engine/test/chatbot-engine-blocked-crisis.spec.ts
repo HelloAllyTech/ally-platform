@@ -91,6 +91,27 @@ describe('ChatbotEngineService: crisis at every limit (FX2 M2)', () => {
     },
   );
 
+  it('a chat-page visitor taken off the list (notOnList): the crisis reply when at risk, else the invitation line', async () => {
+    const atRisk = setup(null);
+    const crisis = await atRisk.engine.respond({
+      ...atRisk.turn(),
+      notOnList: true,
+    });
+    expect(crisis.handledBy).toBe(WaHandledBy.CRISIS);
+    expect(crisis.blocked).toBe('REMOVED_FROM_LIST');
+    expect(atRisk.aiService.runAgent).not.toHaveBeenCalled();
+
+    const fine = setup(null, { verdict: NOT_AT_RISK });
+    const refused = await fine.engine.respond({
+      ...fine.turn(),
+      text: 'When is the next drive?',
+      notOnList: true,
+    });
+    expect(refused.handledBy).toBe(WaHandledBy.UNIDENTIFIED);
+    expect(refused.body).toContain('https://findahelpline.com');
+    expect(fine.aiService.checkWhatsAppCrisis).toHaveBeenCalledTimes(1);
+  });
+
   it('records the blocked turn’s classifier call as crisis_check_blocked', async () => {
     const h = setup('out_of_credits');
     let kindAtCall: string | null = null;

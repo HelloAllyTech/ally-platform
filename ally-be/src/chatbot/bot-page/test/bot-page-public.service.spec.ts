@@ -502,10 +502,29 @@ describe('BotPagePublicService', () => {
   });
 
   describe('admit (refusals before anything is stored)', () => {
-    it('refuses a visitor whose email was taken off the list since', async () => {
+    it('FX2 M2: lets a signed-in visitor taken off the list through, marked removed, so the engine runs the crisis check', async () => {
       const h = harness();
       h.setVisitor({ verifiedAt: new Date() });
       h.pageAccess.eligibility.mockResolvedValue({ eligible: false });
+      const admitted = await h.service.admit(
+        'sunrise',
+        'I feel like ending my life',
+        h.req,
+        h.res,
+      );
+      expect(admitted.ready).toMatchObject({
+        removed: true,
+        eligibility: { eligible: false },
+      });
+    });
+
+    it('still refuses a removed visitor who never proved who they are here', async () => {
+      const h = harness();
+      h.setVisitor({ verifiedAt: new Date() });
+      h.pageAccess.eligibility.mockResolvedValue({ eligible: false });
+      (h.service as any).conversations.contactByIdentity.mockResolvedValue(
+        null,
+      );
       expect(
         await errorCodeOf(h.service.admit('sunrise', 'hi', h.req, h.res)),
       ).toBe(ErrorCode.BOT_PAGE_NOT_ON_LIST);

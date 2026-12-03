@@ -374,6 +374,11 @@ interface ReadyVisitor {
   phone?: string | null;
   /** WA-C §4: the name the owner gave their phone on the list, for "You're in, Rohan". */
   name?: string | null;
+  /**
+   * FX2 M2: signed in, but since taken off the list. Only a message gets this far (`admit`), so
+   * the engine runs the crisis check and answers with the crisis reply or the invitation line.
+   */
+  removed?: boolean;
 }
 
 /** Answers a visitor can rate (chunk Q2a): the assistant's own, never a crisis reply or template. */
@@ -828,8 +833,12 @@ export class BotPagePublicService {
     text: string;
   }> {
     const available = await this.page(slug);
+    // FX2 M2: a signed-in person taken off the list still reaches the engine, which runs the crisis
+    // check (keywords, then the classifier) before the invitation line. Before FX2 the page refused
+    // them here, so an at-risk message had no crisis check at all.
     const ready = await this.requireReady(available, req, {
       removedCode: 'not_on_list',
+      allowRemoved: true,
     });
     const trimmed = (text ?? '').trim();
     const max = Math.min(
@@ -871,7 +880,11 @@ export class BotPagePublicService {
 
     // A crisis message is never held back by unanswered pre-chat questions either: it is accepted
     // and the engine answers it with the crisis reply. The questions still apply to the next one.
-    if (!crisis && intakeRequired(available.settings.prechat)) {
+    if (
+      !crisis &&
+      !ready.removed &&
+      intakeRequired(available.settings.prechat)
+    ) {
       const contact = await this.contactOf(available, ready, false);
       const current = contact
         ? await this.conversations.currentConversation(
@@ -984,6 +997,9 @@ export class BotPagePublicService {
                   // The page's own gate has already decided who may chat here; the bot's accessMode is
                   // WhatsApp's (and every other channel's) list, and the page must neither use nor widen it.
                   chatbot: { ...chatbot, accessMode: ChatbotAccessMode.ANYONE },
+                  // FX2 M2: taken off the list after signing in: refused by the engine, after its
+                  // crisis check.
+                  ...(ready.removed ? { notOnList: true } : {}),
                   settings: botSettings,
                   text,
                   history,
@@ -1488,7 +1504,10 @@ export class BotPagePublicService {
     // Stage 6: on a message, a verified visitor taken off the list gets the fixed notification
     // (with the crisis information) rather than an error screen. They proved the address
     // already, so this tells them nothing they did not know.
-    { removedCode = 'not_allowed' }: { removedCode?: PublicErrorCode } = {},
+    {
+      removedCode = 'not_allowed',
+      allowRemoved = false,
+    }: { removedCode?: PublicErrorCode; allowRemoved?: boolean } = {},
   ): Promise<ReadyVisitor> {
     const visitor = await this.visitors.read(req, available.chatbot.id);
     if (!visitor) throw publicError(HttpStatus.UNAUTHORIZED, 'start_again');
@@ -1504,8 +1523,38 @@ export class BotPagePublicService {
       throw publicError(HttpStatus.UNAUTHORIZED, 'start_again');
     }
     const ready = await this.recheck(available, visitor);
-    if (!ready) throw publicError(HttpStatus.FORBIDDEN, removedCode);
-    return ready;
+    if (ready) return ready;
+    if (allowRemoved) {
+      const removed = await this.removedVisitor(available, visitor);
+      if (removed) return removed;
+    }
+    throw publicError(HttpStatus.FORBIDDEN, removedCode);
+  }
+
+  /**
+   * FX2 M2: a verified visitor who is no longer on the list, as `admit` passes them to the engine
+   * (marked `removed`). Null when they never proved who they are here.
+   */
+  private async removedVisitor(
+    available: AvailableBotPage,
+    visitor: BotPageVisitor,
+  ): Promise<ReadyVisitor | null> {
+    const contact = await this.conversations.contactByIdentity(
+      { chatbotId: available.chatbot.id },
+      ConversationChannel.WEB,
+      visitor.id,
+    );
+    if (!contact) return null;
+    const identity = await this.conversations.identityOf(
+      contact.id,
+      ConversationChannel.EMAIL,
+    );
+    return {
+      visitor,
+      email: identity?.verified ? identity.externalId : null,
+      eligibility: { eligible: false },
+      removed: true,
+    };
   }
 
   /**

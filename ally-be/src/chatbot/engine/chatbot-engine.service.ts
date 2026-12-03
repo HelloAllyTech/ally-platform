@@ -937,7 +937,7 @@ export class ChatbotEngineService {
     const needsOrganisation =
       chatbot.knowledgeSource === ChatbotKnowledgeSource.ORGANISATION &&
       !sender.tenantId;
-    if (!allowed || needsOrganisation) {
+    if (!allowed || needsOrganisation || turn.notOnList) {
       return this.refuse(turn, { organisationOnly: needsOrganisation });
     }
 
