@@ -311,6 +311,8 @@ export class WhatsAppInboundService {
       if (contact.blockedAt) {
         // Silently. Telling an abuser precisely when they were blocked mostly teaches them to
         // switch numbers.
+        // TODO(SF1): a blocked contact's crisis message still gets no reply here (FX2 Stop 1,
+        // choice 3), but SF1 adds a flag and a team alert for it. Unchanged in FX2.
         await this.discard(inboundId, 'ABUSE_BLOCKED: the contact is blocked');
         return;
       }
@@ -1043,6 +1045,8 @@ export class WhatsAppInboundService {
       }
       // Anything else from an opted-out number is dropped in silence. Replying at all — even
       // "you have opted out" — is a message they explicitly asked not to receive.
+      // TODO(SF1): an opted-out (STOP) person's crisis message gets the crisis reply, a flag and a
+      // team alert. Unchanged in FX2 (Stop 1, choice 3).
       await this.discard(inboundId, 'the contact has opted out');
       return true;
     }

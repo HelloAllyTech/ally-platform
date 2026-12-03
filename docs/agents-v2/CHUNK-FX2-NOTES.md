@@ -1,0 +1,64 @@
+# Chunk FX2: notes — fix what TF3 found (money, seats and roles)
+
+Brief: `chunk-fx2.md`. Report: `tf3/REPORT-TF3.md` (TF3 branch) and `~/Desktop/ally/test-runs/TF3-2026-12-03/`. Branch `fix/agents-v2-fx2` from master `ac27c98b2`, in the TF3 worktree, on its own stack (Postgres :5478 `ally_tf3`, Redis :6380, LocalStack :4567, Weaviate :8090, ally-be :8011 with `TZ=UTC`, ally-ai :3011, web :8097). Commits tagged `[FX2]`. Texts: `TEXTS-FX2.md`.
+
+## Part 1 — Serious
+
+### M1. The team API adds only people the owner could have invited
+
+**What changed.** `ChatbotMembersService.set` (behind `PUT /v1/chatbots/:id/members` and the home's team list) checks every person it would ADD; people already on the team keep their place and can still be re-roled or removed.
+
+A new person must:
+- have a login;
+- not be Ally staff (`isPlatformAdmin`);
+- be in the assistant's organisation (its creator's) or the caller's own.
+
+Unknown ids, staff and other organisations all get one answer (`cannot_add`, T1), so ids can't be walked to read names and emails.
+
+**Decision (stricter than "same as invites").** Invites accept someone in any organisation, because the inviter has to know their email. An id proves nothing, so an id-based add is limited to the two organisations. Anyone else is invited by email, as the web already does: its Team screen uses `PUT` only to change roles; new people come by invite. The caller's own organisation is allowed because the home's add-by-email has always searched it.
+
+**Audit of existing teams.** `m1-audit.sql` (in this file's Appendix) lists members who are Ally staff or in another organisation with no accepted invite. On the TF3 database it finds one: Owner B on "TF3 A1 Food bank", added by TF3's own probe. Nobody was removed; run it on production and decide case by case (a stop).
+
+**Tests.** `chatbot/members/test/members.pg.spec.ts`: staff id, other-organisation id and unknown id each refused with the one answer and nobody added; a same-organisation add works; an existing other-organisation member (joined by invite) keeps their place when roles change.
+
+### M2. The crisis check runs at every limit
+
+**Rules (approved at Stop 1, 3 Dec, with changes).**
+- Every turn that stops before the agent runs the free keyword check, then (if the assistant uses it) the crisis classifier, asked exactly as on an open turn: with the conversation and on the latest message alone, the more severe verdict winning.
+- This covers limits and credits (empty budget, no payer, a person over their dollar limits, a suspended account), a seat limit or no seat, a paused or archived assistant, a sender not on the list, and the owner's Try it at zero.
+- At risk or an emergency: the existing fixed crisis or emergency reply, the chat marked, the team alerted, as on an open turn.
+- Otherwise the limit reply, which for customers and invited people now ends with the pack's crisis lines (T2–T4). The owner's own limit messages don't (choice 1).
+- The classifier waits within its own budget (`checkWhatsAppCrisis`'s timeout). If it times out, the limit reply goes, and a late at-risk or emergency verdict sends the crisis reply as a follow-up through FX1's `LateCrisisService`, under the same conditions (within 2 minutes, not if a crisis reply already went, not if someone took over). The limit reply's own crisis lines don't count as "already sent": the follow-up compares against the sentence alone (`bodyWithoutCrisisLines`).
+- Money: the classifier is never refused for money and takes no reservation. Its usage is recorded as its own kind, `crisis_check_blocked` (migration `1992800000000-AddCrisisCheckBlockedUsageKind`), and charged to the assistant's budget (the creator's free balance in Try it), even below zero. At most one classifier round per turn.
+- Team-blocked contacts stay silent and opted-out (STOP) numbers are unchanged (choice 3); `TODO(SF1)` marks both spots in `whatsapp-inbound.service.ts`.
+
+**Correction to Stop 1.** I said the "not on the list" refusal already ran the classifier. It didn't: `refuse()` was keyword-only, like the limits. It now follows the same rules.
+
+**Code.** `chatbot/engine/chatbot-engine.service.ts`: `crisisOnBlockedTurn`, `blockedTurn`, and `withLateListen` (the late listener, lifted out of `answerLogged` so open and blocked turns share it); `blockedDecision`, the paused/archived branch and `refuse` use them. `billing/context/usage-context.ts` (`blockedTurn` gives `crisis_check_blocked`), `billing/enum/billing.enum.ts`. Web: the new kind's labels in Costs and Plan and credits.
+
+**Tests.**
+- `chatbot-engine-blocked-crisis.spec.ts`: "I feel like ending my life" at zero budget, at a suspended account, with no seat and on a paused assistant (crisis reply, marked, alert, no agent); the kind recorded; a timeout at a limit then a late at-risk verdict (limit reply with the crisis lines, then the follow-up handed over with the sentence alone); "not at risk" keeps the limit reply.
+- `chatbot-engine-limits.spec.ts`, `chatbot-engine-credits.spec.ts`, `chatbot-engine-crisis-history.spec.ts` and `whatsapp-inbound-chatbot.spec.ts`: the R1 assertions ("no classifier at a limit") rewritten to M2; a keyword phrase answers with no classifier call at every limit.
+
+## Appendix: M1 audit query
+
+```sql
+-- Team members who could not be added by id today and have no accepted invite.
+SELECT cm.chatbot_id, c.name AS assistant, cm.user_id, u.email,
+       CASE WHEN EXISTS (SELECT 1 FROM user_groups ug JOIN group_permissions gp ON gp."groupId" = ug."groupId"
+                           JOIN permissions p ON p.id = gp."permissionId"
+                          WHERE ug."userId" = u.id AND p.name = 'system:access') THEN 'Ally staff'
+            ELSE 'another organisation' END AS why
+  FROM chatbot_members cm
+  JOIN chatbots c ON c.id = cm.chatbot_id
+  JOIN users u ON u.id = cm.user_id
+  LEFT JOIN users cr ON cr.id = c.created_by
+ WHERE cm.user_id <> c.created_by
+   AND NOT EXISTS (SELECT 1 FROM chatbot_invites i
+                    WHERE i.chatbot_id = cm.chatbot_id AND lower(i.email) = lower(u.email) AND i.accepted_at IS NOT NULL)
+   AND ( u.tenant_id IS DISTINCT FROM cr.tenant_id
+         OR EXISTS (SELECT 1 FROM user_groups ug JOIN group_permissions gp ON gp."groupId" = ug."groupId"
+                      JOIN permissions p ON p.id = gp."permissionId"
+                     WHERE ug."userId" = u.id AND p.name = 'system:access'))
+ ORDER BY 2, 3;
+```

@@ -43,6 +43,12 @@ export interface UsageContext {
    */
   creditBlockReason?: string | null;
   /**
+   * FX2 M2: this turn was blocked (a limit, credits, paused, not on the list) and its crisis
+   * classifier runs anyway. Its calls are recorded as `crisis_check_blocked`, so Costs shows them
+   * on their own; they are charged like any customer call, even below zero.
+   */
+  blockedTurn?: boolean;
+  /**
    * The usage feed was not recording when this run was let through (local and dev, where a
    * stopped feed does not block): its cost will not reach the ledger.
    */
@@ -114,6 +120,10 @@ export function usageKindFor(endpoint: string): UsageKind | null {
   // Stage 9: everything inside Ally-paid work is recorded as that kind.
   if (context?.allyPaidKind) return context.allyPaidKind;
   if (kind === 'run') return context?.runKind ?? null;
+  // FX2 M2: a blocked turn's crisis classifier, on its own line in Costs.
+  if (kind === UsageKind.CRISIS_CHECK && context?.blockedTurn) {
+    return UsageKind.CRISIS_CHECK_BLOCKED;
+  }
   // Stage 3 (R4): indexing a template's knowledge is Ally's cost, recorded as its own kind.
   if (
     kind === UsageKind.INDEXING &&

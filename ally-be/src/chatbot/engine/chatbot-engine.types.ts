@@ -170,6 +170,12 @@ export interface ChatbotDecision {
   handledBy: WaHandledBy;
   body: string;
   /**
+   * FX2 M2: a blocked turn's reply without the crisis lines appended to it. A late at-risk verdict
+   * compares against this, so the crisis lines in a limit reply never stop the crisis follow-up.
+   * Never sent.
+   */
+  bodyWithoutCrisisLines?: string;
+  /**
    * BT1: a Confirm tap's done card, from what was written (or, in Try it, from the card the
    * person confirmed: nothing is saved there).
    */

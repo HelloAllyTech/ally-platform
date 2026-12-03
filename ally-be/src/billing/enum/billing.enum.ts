@@ -47,6 +47,12 @@ export enum UsageChannel {
 export enum UsageKind {
   CUSTOMER_REPLY = 'customer_reply',
   CRISIS_CHECK = 'crisis_check',
+  /**
+   * FX2 M2: the crisis classifier on a blocked turn (a limit, empty credits, a suspended account,
+   * a paused assistant, a sender not on the list). Never refused for money; charged like any
+   * customer call, even below zero; its own line in Costs.
+   */
+  CRISIS_CHECK_BLOCKED = 'crisis_check_blocked',
   MEMORY_CHECK = 'memory_check',
   SUMMARY = 'summary',
   SETUP = 'setup',

@@ -261,6 +261,7 @@ export const BILLING = {
     kinds: {
       customer_reply: "Customer reply",
       crisis_check: "Crisis check",
+      crisis_check_blocked: "Crisis check (blocked turn)",
       memory_check: "Memory check",
       summary: "Summary",
       setup: "Setup",

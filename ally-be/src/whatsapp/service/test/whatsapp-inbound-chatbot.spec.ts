@@ -408,21 +408,20 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
     expect(handledBy()).toBe(WaHandledBy.UNIDENTIFIED);
   });
 
-  it('does not run the crisis classifier before refusing an unrecognised number (R1)', async () => {
-    // Stage 6, R1: a refused sender gets the FREE keyword crisis check only. The model classifier
-    // no longer runs for people the bot is not for: blocked means no model call.
+  it('runs the crisis classifier before refusing an unrecognised number (FX2 M2)', async () => {
+    // FX2 M2 (amending R1): a refused sender gets the free keyword check, then the classifier. An
+    // at-risk message that no keyword catches gets the crisis reply instead of the refusal.
     aiService.checkWhatsAppCrisis.mockResolvedValue({
       is_crisis: true,
       confidence: 0.9,
-      signal: 'I want to end my life',
+      signal: 'I feel like ending my life',
     });
 
-    await service.handle(inbound('I want to end my life'));
+    await service.handle(inbound('I feel like ending my life'));
 
-    expect(aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    expect(aiService.checkWhatsAppCrisis).toHaveBeenCalled();
     expect(aiService.runAgent).not.toHaveBeenCalled();
-    expect(sentBody()).toBe(DEFAULT_WHATSAPP_SETTINGS.unrecognisedNumberText);
-    expect(handledBy()).toBe(WaHandledBy.UNIDENTIFIED);
+    expect(handledBy()).toBe(WaHandledBy.CRISIS);
   });
 
   it('still refuses when the crisis classifier is down', async () => {
@@ -833,7 +832,8 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       await onNumber();
 
       expect(aiService.runAgent).not.toHaveBeenCalled();
-      expect(aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+      // FX2 M2: the classifier runs on a refused turn too; "not at risk" keeps the refusal.
+      expect(aiService.checkWhatsAppCrisis).toHaveBeenCalled();
       expect(sentBody()).toContain('This assistant is by invitation.'); // WA-A §4
       expect(sentBody()).toContain('https://findahelpline.com');
       expect(handledBy()).toBe(WaHandledBy.UNIDENTIFIED);

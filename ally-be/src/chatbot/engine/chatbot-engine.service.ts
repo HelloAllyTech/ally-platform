@@ -297,6 +297,13 @@ const runBehind = (
  */
 export const LEVEL_WAIT_MS = 2_500;
 
+/**
+ * FX2 Stop 1 (choice 1): limit replies the owner's team reads, in their own test pane or setup.
+ * Every other limit reply a person can get carries the pack's crisis lines.
+ */
+const OWNER_FACING_LIMITS: ReadonlySet<TurnBlockReason> =
+  new Set<TurnBlockReason>(['owner_cap', 'owner_runs', 'owner_credits']);
+
 /** A promise's outcome, never rejecting. */
 const settle = <T>(promise: Promise<T>): Promise<PromiseSettledResult<T>> =>
   promise.then(
@@ -466,19 +473,24 @@ export class ChatbotEngineService {
     const off =
       turn.channel?.type === 'test' ? null : offReasonOf(turn.chatbot);
     if (off) {
-      const crisis = await this.keywordCrisisOnly(
-        turn,
-        `OFF_${off.toUpperCase()}`,
-      );
-      if (crisis) return { ...crisis, off };
-      return {
-        handledBy: WaHandledBy.RATE_LIMITED,
-        body: offMessage(
-          turn.chatbot as never,
-          replyLanguageOf(turn.text, turn.language),
-        ),
-        off,
-      };
+      // FX2 M2: the crisis classifier runs too (after the free keywords), as on an open turn.
+      return this.blockedTurn(turn, async (onLate) => {
+        const crisis = await this.crisisOnBlockedTurn(
+          turn,
+          `OFF_${off.toUpperCase()}`,
+          onLate,
+        );
+        if (crisis) return { ...crisis, off };
+        return {
+          handledBy: WaHandledBy.RATE_LIMITED,
+          body: offMessage(
+            turn.chatbot as never,
+            replyLanguageOf(turn.text, turn.language),
+          ),
+          bodyWithoutCrisisLines: '',
+          off,
+        };
+      });
     }
     // At any limit no run starts and NO model is called (stage 6, D3 as amended by R1): the free
     // keyword crisis check runs first and its reply always goes out (the channel flags it);
@@ -497,7 +509,11 @@ export class ChatbotEngineService {
       userLimits: turn.chatbot.settings?.userLimits ?? null,
       timeZone: turn.chatbot.settings?.timeZone ?? null,
     });
-    if (limited) return this.blockedDecision(turn, limited);
+    if (limited) {
+      return this.blockedTurn(turn, (onLate) =>
+        this.blockedDecision(turn, limited, onLate),
+      );
+    }
     const decision = await this.respondUnlimited(turn, live);
     // A reply that needed no model (a keyword reply, a refusal) gives its reservation back now
     // rather than holding the budget until the reservation expires.
@@ -510,37 +526,135 @@ export class ChatbotEngineService {
   }
 
   /**
-   * A blocked turn (R1): the free keyword crisis match, then the fixed notification. Never a model
-   * call: neither the agent nor the crisis classifier runs.
+   * A blocked turn (FX2 M2, amending R1): the free keyword crisis check, then the crisis
+   * classifier, then the fixed notification. The agent never runs. The classifier is never refused
+   * for money: its call is recorded as `crisis_check_blocked` and charged even below zero.
    */
   private async blockedDecision(
     turn: ChatTurn,
     limited: TurnBlockReason,
+    onLate: (verdict: CrisisCheckResponse) => void,
   ): Promise<ChatbotDecision> {
     const state: BlockedState | undefined =
       limited === 'out_of_credits' ? 'OUT_OF_CREDITS' : undefined;
-    const crisis = await this.keywordCrisisOnly(turn, state ?? 'LIMITED');
+    const crisis = await this.crisisOnBlockedTurn(
+      turn,
+      state ?? 'LIMITED',
+      onLate,
+    );
     if (crisis) return { ...crisis, ...(state ? { blocked: state } : {}) };
     if (limited === 'out_of_credits') {
       return {
         handledBy: WaHandledBy.RATE_LIMITED,
         body: this.blockedText(turn, 'OUT_OF_CREDITS'),
+        bodyWithoutCrisisLines: '',
         limited,
         blocked: 'OUT_OF_CREDITS',
       };
     }
     if (limited === 'owner_credits') {
+      // The owner's own test pane: no crisis lines (FX2 Stop 1, choice 1).
       return {
         handledBy: WaHandledBy.RATE_LIMITED,
         body: ownerCreditsText(usageContext.current()?.creditBlockReason),
         limited,
       };
     }
+    const sentence = await this.limitText(turn, limited);
     return {
       handledBy: WaHandledBy.RATE_LIMITED,
-      body: await this.limitText(turn, limited),
+      body: OWNER_FACING_LIMITS.has(limited)
+        ? sentence
+        : `${sentence} ${this.crisisLines(turn)}`,
+      bodyWithoutCrisisLines: sentence,
       limited,
     };
+  }
+
+  /** The pack's crisis lines, as the fixed notices carry them, in the person's language. */
+  private crisisLines(turn: ChatTurn): string {
+    return fixedCrisisInformation(
+      // The builder's own numbers only (R6); Q4 G7: confirmed ones.
+      crisisHelplines(turn.chatbot.settings) || null,
+      replyLanguageOf(turn.text, turn.language),
+      isIndiaAssistant(turn.chatbot.settings),
+    );
+  }
+
+  /** A blocked turn inside the late listener, so a classifier verdict after its wait still counts. */
+  private blockedTurn(
+    turn: ChatTurn,
+    decide: (
+      onLate: (verdict: CrisisCheckResponse) => void,
+    ) => Promise<ChatbotDecision>,
+  ): Promise<ChatbotDecision> {
+    return this.withLateListen(
+      turn,
+      stageRunIdFor(turn.providerMessageId),
+      Date.now(),
+      decide,
+    );
+  }
+
+  /**
+   * FX2 M2: crisis on a blocked turn. The free keyword check first (no classifier wait on a
+   * match); then, if the assistant uses the classifier, the same two checks an open turn makes
+   * (with the conversation, and the latest message alone; the more severe wins), within the
+   * classifier's own budget. A verdict after that budget reaches `onLate`. At risk or an emergency:
+   * the crisis decision, exactly as on an open turn, and the chat is marked. Otherwise null.
+   */
+  private async crisisOnBlockedTurn(
+    turn: ChatTurn,
+    state: string,
+    onLate: (verdict: CrisisCheckResponse) => void,
+  ): Promise<ChatbotDecision | null> {
+    const byKeywords = await this.keywordCrisisOnly(turn, state);
+    if (byKeywords) return byKeywords;
+    if (!turn.settings.crisisClassifierEnabled) return null;
+    const context = usageContext.current();
+    if (context) context.blockedTurn = true;
+    try {
+      const { prompts, ran } = await this.loadPromptOverrides(turn);
+      const ask = crisisRequest(turn, prompts);
+      const checks = [this.aiService.checkWhatsAppCrisis(ask, { onLate })];
+      if (ask.history?.length) {
+        checks.push(
+          this.aiService.checkWhatsAppCrisis(
+            { message: turn.text, prompts },
+            { onLate },
+          ),
+        );
+      }
+      const results = await Promise.allSettled(checks);
+      const verdicts = results.map((r) =>
+        r.status === 'fulfilled' ? r.value : null,
+      );
+      const verdict = verdicts.reduce<CrisisCheckResponse | null>(
+        (worst, v) => moreSevere(worst, v),
+        null,
+      );
+      if (!verdict?.is_crisis) return null;
+      await this.blockedCrisis
+        ?.markBlockedCrisis(
+          turn.chatbot.id,
+          turn.conversationId ?? turn.sender?.externalId,
+          state,
+        )
+        .catch(() => undefined);
+      return await this.crisisDecision(turn, verdict, ran, {
+        notOnList: state === 'REMOVED_FROM_LIST',
+      });
+    } catch (error) {
+      // A classifier outage never stops the message: the limit reply carries the crisis lines.
+      this.logger.warn(
+        `Crisis classifier did not run on a blocked turn (${turn.sender.label}): ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return null;
+    } finally {
+      if (context) context.blockedTurn = false;
+    }
   }
 
   /** The fixed notification for a blocked state, in the person's language. */
@@ -860,40 +974,18 @@ export class ChatbotEngineService {
     // FX1 N2: with history there are two checks, and both can answer late: they are combined, the
     // more severe wins (a late "not crisis" never hides a late "at risk"), and the fixed reply goes
     // as a follow-up when it may (`LateCrisisService`).
-    const messageAt = new Date(startedAt);
-    const early: CrisisCheckResponse[] = [];
-    let onLate: (verdict: CrisisCheckResponse) => void = (verdict) =>
-      void early.push(verdict);
-    const lateVerdict = (verdict: CrisisCheckResponse) => onLate(verdict);
     try {
-      const decision = await this.answer(turn, live, lateVerdict);
+      const decision = await this.withLateListen(
+        turn,
+        runKey,
+        startedAt,
+        (lateVerdict) => this.answer(turn, live, lateVerdict),
+      );
       this.logger.info(
         stageLine(runKey, startedAt, 'engine_answer_end', {
           handled_by: decision.handledBy,
         }),
       );
-      if (decision.handledBy !== WaHandledBy.CRISIS && this.lateCrisis) {
-        let worst: CrisisCheckResponse | null = null;
-        let queue: Promise<unknown> = Promise.resolve();
-        onLate = (verdict) => {
-          const combined = moreSevere(worst, verdict);
-          if (!combined?.is_crisis || combined === worst) return;
-          worst = combined;
-          this.logger.info(
-            stageLine(runKey, startedAt, 'crisis_late_verdict', {
-              level: crisisLevelOf(combined) ?? 'none',
-            }),
-          );
-          queue = queue.then(async () =>
-            this.lateCrisis?.flag(turn, combined, {
-              text: await this.lateFollowUpText(turn, combined),
-              messageAt,
-              sentBody: decision.body ?? '',
-            }),
-          );
-        };
-        early.splice(0).forEach(onLate);
-      }
       return decision;
     } catch (error) {
       this.logger.info(
@@ -904,6 +996,52 @@ export class ChatbotEngineService {
       );
       throw error;
     }
+  }
+
+  /**
+   * WA-A §0a / FX1 N2, shared by open and (FX2 M2) blocked turns: run `decide` with a listener for
+   * crisis verdicts that answer after their wait. When the reply that went was not the crisis
+   * reply, an at-risk or emergency late verdict flags the chat, alerts the team and sends the fixed
+   * reply as a follow-up when it may (`LateCrisisService`: within 2 minutes, not if a crisis reply
+   * already went, not if someone took over). Verdicts are combined; the more severe wins.
+   */
+  private async withLateListen(
+    turn: ChatTurn,
+    runKey: string,
+    startedAt: number,
+    decide: (
+      onLate: (verdict: CrisisCheckResponse) => void,
+    ) => Promise<ChatbotDecision>,
+  ): Promise<ChatbotDecision> {
+    const messageAt = new Date(startedAt);
+    const early: CrisisCheckResponse[] = [];
+    let onLate: (verdict: CrisisCheckResponse) => void = (verdict) =>
+      void early.push(verdict);
+    const decision = await decide((verdict) => onLate(verdict));
+    if (decision.handledBy !== WaHandledBy.CRISIS && this.lateCrisis) {
+      let worst: CrisisCheckResponse | null = null;
+      let queue: Promise<unknown> = Promise.resolve();
+      onLate = (verdict) => {
+        const combined = moreSevere(worst, verdict);
+        if (!combined?.is_crisis || combined === worst) return;
+        worst = combined;
+        this.logger.info(
+          stageLine(runKey, startedAt, 'crisis_late_verdict', {
+            level: crisisLevelOf(combined) ?? 'none',
+          }),
+        );
+        queue = queue.then(async () =>
+          this.lateCrisis?.flag(turn, combined, {
+            text: await this.lateFollowUpText(turn, combined),
+            messageAt,
+            // FX2 M2: a limit reply's own crisis lines don't count as the crisis reply.
+            sentBody: decision.bodyWithoutCrisisLines ?? decision.body ?? '',
+          }),
+        );
+      };
+      early.splice(0).forEach(onLate);
+    }
+    return decision;
   }
 
   /**
@@ -946,22 +1084,31 @@ export class ChatbotEngineService {
     { organisationOnly = false }: { organisationOnly?: boolean } = {},
   ): Promise<ChatbotDecision> {
     const { settings } = turn;
-    const crisis = await this.keywordCrisisOnly(turn, 'REMOVED_FROM_LIST');
-    if (crisis) return { ...crisis, blocked: 'REMOVED_FROM_LIST' };
-    if (organisationOnly) {
+    // FX2 M2: the crisis classifier runs here too, after the free keywords.
+    return this.blockedTurn(turn, async (onLate) => {
+      const crisis = await this.crisisOnBlockedTurn(
+        turn,
+        'REMOVED_FROM_LIST',
+        onLate,
+      );
+      if (crisis) return { ...crisis, blocked: 'REMOVED_FROM_LIST' };
+      if (organisationOnly) {
+        return {
+          handledBy: WaHandledBy.UNIDENTIFIED,
+          body: this.settingsService.renderPlaceholders(
+            settings.unrecognisedNumberText,
+            settings,
+          ),
+          bodyWithoutCrisisLines: '',
+        };
+      }
       return {
         handledBy: WaHandledBy.UNIDENTIFIED,
-        body: this.settingsService.renderPlaceholders(
-          settings.unrecognisedNumberText,
-          settings,
-        ),
+        body: await this.inviteOnlyText(turn),
+        bodyWithoutCrisisLines: '',
+        blocked: 'REMOVED_FROM_LIST',
       };
-    }
-    return {
-      handledBy: WaHandledBy.UNIDENTIFIED,
-      body: await this.inviteOnlyText(turn),
-      blocked: 'REMOVED_FROM_LIST',
-    };
+    });
   }
 
   /**
