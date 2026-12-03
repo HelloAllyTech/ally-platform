@@ -75,3 +75,10 @@ When the classifier says at risk or an emergency on any of these turns, the pers
 ### M8
 
 The builder's own grant history shows "Ally" in the By column and only the reason Ally chose to give them (T22), never Ally's own note or a staff name. No other new text.
+
+### M10 and M9
+
+| Id | Where | Who sees it | Text |
+|---|---|---|---|
+| T41 | Empty budget or a suspended account (engine; the chat page's own copy too). Replaces "This assistant can't reply right now." | Customers and invited people | This assistant isn't available right now. Please contact {organisation}: {contact}. *(then the crisis lines, as T2)*. With no contact in its sources: "…Please contact {organisation} directly." The organisation's own phone or email only, never a helpline. Hindi: "यह सहायक अभी उपलब्ध नहीं है। कृपया {organisation} से संपर्क करें: {contact}।" |
+| T42 | Inviting someone with no login, or Ally staff (one answer for both). Replaces T-UX2 "There's no Ally login…" and "That's an Ally staff account…" at invite time | Owner | This person can't be invited. If they should help, ask your Ally contact to add them, then invite them again. |

@@ -43,10 +43,11 @@ const LEAD: Record<
   Exclude<BlockedState, 'ABUSE_BLOCKED'>,
   Record<ReplyLanguage, string>
 > = {
+  // FX2 M10: the paused page's words (TEXTS-FX2 T41).
   OUT_OF_CREDITS: {
-    en: "This assistant can't reply right now.",
-    hi: 'यह सहायक अभी जवाब नहीं दे सकता।',
-    'hi-latn': 'Yeh assistant abhi jawab nahi de sakta.',
+    en: "This assistant isn't available right now.",
+    hi: 'यह सहायक अभी उपलब्ध नहीं है।',
+    'hi-latn': 'Yeh assistant abhi available nahi hai.',
   },
   REMOVED_FROM_LIST: {
     en: 'This assistant is available by invitation only.',

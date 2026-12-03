@@ -544,10 +544,22 @@ export class ChatbotEngineService {
     );
     if (crisis) return { ...crisis, ...(state ? { blocked: state } : {}) };
     if (limited === 'out_of_credits') {
+      // FX2 M10 (TF3): an empty budget or a suspended account reads like the paused page, and
+      // says who to contact (the organisation's own phone or email from its sources), then the
+      // crisis lines. Before: "This assistant can't reply right now." with no way to reach them.
+      // Never a helpline as "who to contact" (the merged settings can hold platform defaults).
+      const sentence = limitReply(
+        'customers',
+        replyLanguageOf(turn.text, turn.language),
+        {
+          business: turn.chatbot.name,
+          contact: contactFromSources(await this.businessFacts(turn)),
+        },
+      );
       return {
         handledBy: WaHandledBy.RATE_LIMITED,
-        body: this.blockedText(turn, 'OUT_OF_CREDITS'),
-        bodyWithoutCrisisLines: '',
+        body: `${sentence} ${this.crisisLines(turn)}`,
+        bodyWithoutCrisisLines: sentence,
         limited,
         blocked: 'OUT_OF_CREDITS',
       };

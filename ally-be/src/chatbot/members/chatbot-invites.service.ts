@@ -54,6 +54,8 @@ export const INVITE_ERROR = {
   TOO_MANY: 'too_many_invites',
   INVALID_ROLES: 'invalid_roles',
   NO_ACCOUNT: 'invite_no_account',
+  /** FX2 M9: one answer for anyone who can't be invited (no login, or Ally staff). */
+  NOT_POSSIBLE: 'invite_not_possible',
 } as const;
 
 export interface ChatbotInviteView {
@@ -138,16 +140,12 @@ export class ChatbotInvitesService {
       });
     }
     const existing = await this.accountByEmail(this.dataSource.manager, email);
-    if (!existing) {
+    // FX2 M9 (TF3): no login and Ally staff used to get different answers, so an owner could
+    // learn whether any email had an Ally login, or was staff. One answer now.
+    if (!existing || (await this.access.isPlatformAdmin(existing.id))) {
       throw new BadRequestException({
-        errorCode: INVITE_ERROR.NO_ACCOUNT,
-        message: INVITE_COPY.noAccount,
-      });
-    }
-    if (existing && (await this.access.isPlatformAdmin(existing.id))) {
-      throw new BadRequestException({
-        errorCode: INVITE_ERROR.PLATFORM_ADMIN,
-        message: INVITE_COPY.platformAdmin,
+        errorCode: INVITE_ERROR.NOT_POSSIBLE,
+        message: INVITE_COPY.notPossible,
       });
     }
     if (

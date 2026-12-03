@@ -117,6 +117,11 @@ Also from the plan:
 - **M12:** `reprice` corrects the ledger in the same transaction as the event: the difference between the real cost and the fallback goes back to the builder's spend or the assistant's budget at once. Per-person dollar limits still settle at the nightly rebuild. Test in `credits-ledger.pg.spec.ts`.
 - **M6:** `LedgerService.ledgerDrift()` lists every stored counter that differs from its rows (granted, set aside, builder spent, held; budget spent and held). The nightly `rebuild` finds them first, logs each, writes a `rebuild_correction` audit row (before and after), corrects them, and emits `billing.ledger.drift`. `CostAlertService` turns that into a `ledger_drift` cost alert (Costs banner, email, Slack; migration `1993000000000`). The 5-minute monitor uses the same check, so a spent figure changed by hand is reported within 5 minutes. The admin's rebuild route returns what it corrected. Tests: `credits-ledger.pg.spec.ts`, `assistants-monitoring.service.spec.ts`, `ledger-drift-alert.spec.ts`.
 
+### M10 and M9: wording
+
+- **M10:** an empty budget or a suspended account answers "This assistant isn't available right now. Please contact {organisation}: {contact}." (T41) and the crisis lines: the paused page's words plus who to contact, taken only from the organisation's own sources (never a helpline). The chat page's own copy of the old line is changed too. Test: `chatbot-engine-credits.spec.ts`.
+- **M9:** inviting an email with no login and inviting Ally staff give the same answer, `invite_not_possible` (T42). "Already on the team" stays: it only describes the owner's own team. The invitee's accept page is unchanged. Test: `members.pg.spec.ts`.
+
 ## Appendix: M1 audit query
 
 ```sql

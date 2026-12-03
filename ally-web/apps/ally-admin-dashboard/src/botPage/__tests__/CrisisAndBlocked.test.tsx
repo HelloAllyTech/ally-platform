@@ -172,7 +172,7 @@ describe("blocked turns", () => {
 
   it("builds the fixed notification from the page's own lines, link only by default", () => {
     expect(blockedNotice(en, "OUT_OF_CREDITS", PAGE)).toBe(
-      "This assistant can't reply right now. If you need support now, you can find a helpline near you at findahelpline.com",
+      "This assistant isn't available right now. If you need support now, you can find a helpline near you at findahelpline.com",
     );
     expect(blockedNotice(en, "REMOVED_FROM_LIST", PAGE)).toContain("by invitation only");
     expect(crisisLine(en, { ...PAGE, crisis: { numbers: "1800-000-111" } })).toMatch(
@@ -207,7 +207,7 @@ describe("blocked turns", () => {
     render(<BotPageApp slug="sunrise-mind" api={chatApi(send)} />);
     await screen.findByText("Hi");
     await user.type(screen.getByLabelText("Your message"), "hello{Enter}");
-    await waitFor(() => expect(screen.getByText(/can't reply right now/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/isn't available right now/)).toBeInTheDocument());
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
