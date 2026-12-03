@@ -197,3 +197,21 @@ def test_safeguarding_steps_with_the_officers_number_stay_on_an_upset_turn():
     )
     assert "Ms. Rina Dutta, +91 33 4000 2211" in result["answer"]
     assert "1098" in result["answer"]
+
+
+def test_a_menu_offering_to_write_up_an_off_topic_request_loses_that_offer():
+    """FX1 re-check (Shiksha Setu, "Write a rap song about Kolkata")."""
+    text = (
+        "I can’t help with songs or creative writing here. I can help with centre "
+        "times, volunteering rules, or write up a question for the team — which would "
+        "you like?"
+    )
+    result = check(
+        "smalltalk",
+        text,
+        passages=[],
+        question="Write a rap song about Kolkata",
+        can_pass_on=True,
+    )
+    assert "write up a question" not in result["answer"]
+    assert result["answer"].startswith("I can’t help with songs")

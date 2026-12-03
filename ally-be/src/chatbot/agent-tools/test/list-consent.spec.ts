@@ -753,3 +753,54 @@ describe('naming the entry a change or cancel is about (FX1 N9)', () => {
     );
   });
 });
+
+describe('an application for someone else (FX1 re-check, Haq Sahayak)', () => {
+  it('is for the name on it, not the person in the chat', () => {
+    const applications = {
+      key: 'applications',
+      name: 'Applications',
+      settings: { title_field: 'name', person_field: 'applicant' },
+      fields: [
+        { key: 'name', label: 'Name', type: ListFieldType.TEXT },
+        { key: 'phone', label: 'Phone', type: ListFieldType.PHONE },
+        {
+          key: 'applicant',
+          label: 'Applicant',
+          type: ListFieldType.RELATION,
+          options: { to: 'contact' },
+        },
+        { key: 'service', label: 'Service', type: ListFieldType.SELECT },
+        { key: 'status', label: 'Status', type: ListFieldType.SELECT },
+      ],
+    } as unknown as ListDefinitionView;
+    const entry = (status: string) =>
+      ({
+        id: 'a-1',
+        title: 'Kamla Devi Yadav',
+        display: {
+          name: 'Kamla Devi Yadav',
+          phone: '+919415022334',
+          applicant: 'Shabnam Ali',
+          service: 'Old-age pension',
+          status,
+        },
+      }) as unknown as ListRecordView;
+    expect(
+      offerFor(applications, 'create', entry('submitted'), null, false)
+        .questions.en,
+    ).toBe(
+      'Shall I send an application for old-age pension for Kamla Devi Yadav (+919415022334)?',
+    );
+    expect(
+      offerFor(
+        applications,
+        'update',
+        entry('withdrawn'),
+        entry('submitted'),
+        false,
+      ).questions.en,
+    ).toBe(
+      'Shall I withdraw your old-age pension application for Kamla Devi Yadav?',
+    );
+  });
+});

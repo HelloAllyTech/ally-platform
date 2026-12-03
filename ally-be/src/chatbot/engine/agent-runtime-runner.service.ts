@@ -1,3 +1,4 @@
+import { INTERNAL_TITLES } from '../../whatsapp/util/reply-composer';
 import { usageContext } from 'src/billing/context/usage-context';
 import { crisisHelplines } from './crisis-helplines';
 import { Injectable, Optional } from '@nestjs/common';
@@ -662,7 +663,13 @@ export class AgentRuntimeRunner {
           LIMIT ${MAX_KNOWLEDGE_TOPICS}`,
         [ids],
       );
-      return rows.map((row) => row.title).filter((title) => title?.trim());
+      // FX1 N28 (TF2 re-check): never the setup's own documents ("What we learned", "Owner
+      // notes"), which a greeting listed as what it can help with.
+      return rows
+        .map((row) => row.title)
+        .filter(
+          (title) => title?.trim() && !INTERNAL_TITLES.test(title.trim()),
+        );
     } catch (error) {
       // The agent can still answer without the list; it just describes itself less specifically.
       this.logger.warn(

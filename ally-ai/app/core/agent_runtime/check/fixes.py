@@ -365,7 +365,10 @@ _PASSES_ON = re.compile(
     r"|\b(?:would\s+you\s+like|do\s+you\s+want|shall|should|want)\s+(?:me|us|i|we)\s+"
     r"(?:to\s+)?(?:pass|forward|send|share|let\s+(?:the|our)\s+team\s+know|"
     r"ask\s+(?:the|our)\s+team|check\s+with\s+(?:the|our)\s+team)\b"
-    r"|\b(?:i|we)\b[^.?!\n]{0,60}\b(?:ask|check\s+with)\s+(?:the|our)\s+team\b",
+    r"|\b(?:i|we)\b[^.?!\n]{0,60}\b(?:ask|check\s+with)\s+(?:the|our)\s+team\b"
+    # FX1 re-check (Shiksha Setu): "…or write up a question for the team".
+    r"|\b(?:write\s+up|save|note\s+down|log)\s+(?:a|the|your)\s+question\s+for\s+"
+    r"(?:the|our)\s+team\b",
     re.IGNORECASE,
 )
 
