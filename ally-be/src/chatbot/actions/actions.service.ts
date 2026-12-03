@@ -22,6 +22,7 @@ import { typedNumber } from './whatsapp-parts';
 import { headlineFor } from '../agent-tools/entry-words';
 import {
   CALLBACK_CANCELLED_LINE,
+  CANCELLED_LINE,
   DONE_LINE,
   SIGNED_UP_LINE,
   NEXT_STEP,
@@ -222,25 +223,44 @@ export class ActionsService {
         title: shown.title,
         ...(passage?.record_id ? { record_id: passage.record_id } : {}),
       };
+      // A cancel card's own headline is "cancelled", so the list says what it was.
+      const was =
+        headline === 'cancelled'
+          ? headlineFor(
+              { key: card.list, name: card.list },
+              'create',
+              hasWhen(shown),
+            )
+          : null;
+      // "Your question “…” is withdrawn" only on a list of questions, not leads or enquiries.
+      const cancelledLine =
+        was && (was !== 'sent' || /question/i.test(card.list))
+          ? CANCELLED_LINE[language][was]
+          : undefined;
       return {
         handledBy: WaHandledBy.TAP,
         body:
-          // A cancel card's own headline is "cancelled", so the list says it was a callback.
-          headline === 'cancelled' &&
-          headlineFor({ key: card.list, name: card.list }, 'create', false) ===
-            'callback'
+          was === 'callback'
             ? CALLBACK_CANCELLED_LINE[language]
-            : [
-                fillCopy(
-                  headline === 'registered' && !hasWhen(shown)
-                    ? SIGNED_UP_LINE[language]
-                    : DONE_LINE[language][headline],
-                  { what: whatOf(shown) },
-                ),
-                NEXT_STEP[language][headline],
-              ]
-                .filter(Boolean)
-                .join(' '),
+            : cancelledLine
+              ? fillCopy(cancelledLine, {
+                  // An application or a question is named by its title, a booking by its time.
+                  what:
+                    was === 'application' || was === 'sent'
+                      ? card.title
+                      : whatOf(shown),
+                })
+              : [
+                  fillCopy(
+                    headline === 'registered' && !hasWhen(shown)
+                      ? SIGNED_UP_LINE[language]
+                      : DONE_LINE[language][headline],
+                    { what: whatOf(shown) },
+                  ),
+                  NEXT_STEP[language][headline],
+                ]
+                  .filter(Boolean)
+                  .join(' '),
         agent: {
           runtime: AgentRuntimeUsed.V2,
           runId,

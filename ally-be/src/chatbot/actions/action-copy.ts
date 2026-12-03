@@ -96,6 +96,36 @@ export const CALLBACK_CANCELLED_LINE: Record<ReplyLanguage, string> = {
 };
 
 /**
+ * FX1 N9 (TF2: "Done: Kamla Devi Yadav is cancelled."): a cancel by tap says what was cancelled,
+ * by what the list is for. `{what}` is the entry's day and time, else its title.
+ */
+// COPY: needs approval (FX1 N9)
+export const CANCELLED_LINE: Record<
+  ReplyLanguage,
+  Partial<Record<CardHeadline, string>>
+> = {
+  en: {
+    application: 'Done: your application for {what} is withdrawn.',
+    booked: 'Done: your booking for {what} is cancelled.',
+    registered: 'Done: your registration for {what} is cancelled.',
+    sent: 'Done: your question “{what}” is withdrawn.',
+  },
+  hi: {
+    application: 'हो गया: {what} के लिए आपका आवेदन वापस ले लिया गया है।',
+    booked: 'हो गया: {what} की आपकी बुकिंग रद्द कर दी गई है।',
+    registered: 'हो गया: {what} का आपका रजिस्ट्रेशन रद्द कर दिया गया है।',
+    sent: 'हो गया: आपका सवाल “{what}” वापस ले लिया गया है।',
+  },
+  'hi-latn': {
+    application:
+      'Ho gaya: {what} ke liye aapki application wapas le li gayi hai.',
+    booked: 'Ho gaya: {what} ki aapki booking cancel ho gayi hai.',
+    registered: 'Ho gaya: {what} ka aapka registration cancel ho gaya hai.',
+    sent: 'Ho gaya: aapka sawaal “{what}” wapas le liya gaya hai.',
+  },
+};
+
+/**
  * The one line after a write done by tap, by what the list is for (Q4 G5's headlines). `{what}`
  * is the entry's day and time, with its place when it has one ("Sun 29 Nov at 11:00, Bandra West").
  */

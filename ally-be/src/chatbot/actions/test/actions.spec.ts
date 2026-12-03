@@ -265,6 +265,33 @@ describe('ActionsService (BT1: taps answered in code)', () => {
     );
   });
 
+  it('a withdrawn application says so, never "Kamla Devi Yadav is cancelled" (FX1 N9)', async () => {
+    const shown = offer({
+      card: {
+        action: 'cancel',
+        list: 'Applications',
+        title: 'Kamla Devi Yadav',
+        headline: 'cancelled',
+        details: [],
+      },
+    });
+    const { service } = setup({
+      ok: true,
+      replayed: false,
+      result: { passages: [{ record_id: 'r-1' }] },
+    });
+    const decision = await service.perform(
+      turn({
+        ok: true,
+        firstUse: true,
+        claims: { kind: 'confirm', text: '', offer: shown, ...where },
+      }),
+    );
+    expect(decision?.body).toBe(
+      'Done: your application for Kamla Devi Yadav is withdrawn.',
+    );
+  });
+
   it('a cancelled callback request is said as one, never "Asha is cancelled" (B-4)', async () => {
     const shown = offer({
       card: {

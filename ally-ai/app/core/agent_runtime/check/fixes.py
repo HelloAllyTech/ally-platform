@@ -832,7 +832,7 @@ def _no_change_offer_without_the_ability(verdict: Verdict, ctx: CheckContext) ->
 
 
 #: On a distress turn: a pitch for an action, an email address, coping tips, a menu.
-_UPSET_EXTRAS = re.compile(
+_UPSET_OFFER_OR_EMAIL_SOURCE = (
     r"\b(?:i can|i could|shall i|want me to|would you like|if you like|if you'd like|"
     r"do you want|which would help|if you want|tell me which)\b"
     r"[^.!?\n]{0,120}\b(?:start|appl(?:y|ying|ies|ication)|book(?:ing)?|"
@@ -840,7 +840,10 @@ _UPSET_EXTRAS = re.compile(
     r"appointment|call(?:ing)? you back|callback)\b"
     r"|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
     r"|\b(?:tips?|coping|breathing exercise|grounding exercise)\b"
-    r"|(?:^|\s)[1-9][).]\s",
+)
+_UPSET_OFFER_OR_EMAIL = re.compile(_UPSET_OFFER_OR_EMAIL_SOURCE, re.I)
+_UPSET_EXTRAS = re.compile(
+    _UPSET_OFFER_OR_EMAIL_SOURCE + r"|(?:^|\s)[1-9][).]\s",
     re.I,
 )
 
@@ -854,12 +857,18 @@ def _quiet_on_upset(verdict: Verdict, ctx: CheckContext) -> None:
     ):
         return
     logger.info("Upset turn carries an offer, an email or tips; removed")
-    verdict.answer = (
-        without_sentences(
-            verdict.answer, lambda s: not _UPSET_EXTRAS.search(s.replace("’", "'"))
-        )
-        or verdict.answer
-    )
+
+    def keep(sentence: str) -> bool:
+        plain = sentence.replace("’", "'")
+        if not _UPSET_EXTRAS.search(plain):
+            return True
+        # FX1 N11 (TF2, Shiksha Setu): a numbered step that says who to call ("4)
+        # Contact the Child Protection Officer: Ms. Rina Dutta, +91 33 4000 2211") is
+        # what to do, not a menu; it stays unless it is also an offer or an email.
+        numbered_only = not _UPSET_OFFER_OR_EMAIL.search(plain)
+        return numbered_only and bool(contact_details(plain))
+
+    verdict.answer = without_sentences(verdict.answer, keep) or verdict.answer
 
 
 def _letters_in_devanagari(text: str) -> float:

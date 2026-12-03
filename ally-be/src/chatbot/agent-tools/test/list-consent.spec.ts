@@ -616,3 +616,136 @@ describe('missingChoice (chunk H1)', () => {
     });
   });
 });
+
+/** FX1 N9 (TF2; TF1 open question 1): a change or cancel names the entry by what it is and when. */
+describe('naming the entry a change or cancel is about (FX1 N9)', () => {
+  const view = (
+    key: string,
+    name: string,
+    settings: Record<string, string>,
+    fields: Array<[string, string, ListFieldType, string?]>,
+  ) =>
+    ({
+      key,
+      name,
+      settings,
+      fields: fields.map(([k, label, type, to]) => ({
+        key: k,
+        label,
+        type,
+        ...(to ? { options: { to } } : {}),
+      })),
+    }) as unknown as ListDefinitionView;
+  const entry = (title: string, display: Record<string, string>) =>
+    ({ id: 'e-1', title, display }) as unknown as ListRecordView;
+
+  it('an application is withdrawn, by its service and who it is for', () => {
+    const applications = view(
+      'applications',
+      'Applications',
+      { title_field: 'name', person_field: 'applicant' },
+      [
+        ['name', 'Name', ListFieldType.TEXT],
+        ['phone', 'Phone', ListFieldType.PHONE],
+        ['applicant', 'Applicant', ListFieldType.RELATION, 'contact'],
+        ['service', 'Service', ListFieldType.SELECT],
+        ['preferred_centre', 'Preferred centre', ListFieldType.TEXT],
+        ['status', 'Status', ListFieldType.SELECT],
+      ],
+    );
+    const shown = {
+      name: 'Kamla Devi Yadav',
+      phone: '9415022334',
+      service: 'Old-age pension',
+      preferred_centre: 'Aliganj',
+    };
+    const offer = offerFor(
+      applications,
+      'update',
+      entry('Kamla Devi Yadav', { ...shown, status: 'withdrawn' }),
+      entry('Kamla Devi Yadav', { ...shown, status: 'submitted' }),
+      false,
+    );
+    expect(offer.questions.en).toBe(
+      'Shall I withdraw your old-age pension application for Kamla Devi Yadav?',
+    );
+    expect(offer.questions.hi).toContain('आवेदन वापस ले लूँ');
+  });
+
+  it('a question for the team is withdrawn by its own words, once', () => {
+    const questions = view(
+      'team_questions',
+      'Questions for the team',
+      { title_field: 'question', person_field: 'asker' },
+      [
+        ['question', 'Question', ListFieldType.LONG_TEXT],
+        ['asker', 'Asker', ListFieldType.RELATION, 'contact'],
+        ['topic', 'Topic', ListFieldType.TEXT],
+        ['status', 'Status', ListFieldType.SELECT],
+      ],
+    );
+    const asked = 'Is there a dress code for volunteers??';
+    const shown = { question: asked, topic: 'volunteer policy' };
+    const offer = offerFor(
+      questions,
+      'update',
+      entry(asked, { ...shown, status: 'withdrawn' }),
+      entry(asked, { ...shown, status: 'open' }),
+      false,
+    );
+    expect(offer.questions.en).toBe(
+      'Shall I withdraw your question “Is there a dress code for volunteers?”?',
+    );
+  });
+
+  it('a booking moved names the session and both times', () => {
+    const bookings = view(
+      'bookings',
+      'Bookings',
+      { title_field: 'class', person_field: 'member' },
+      [
+        ['class', 'Class', ListFieldType.RELATION, 'classes'],
+        ['member', 'Member', ListFieldType.RELATION, 'contact'],
+        ['status', 'Status', ListFieldType.SELECT],
+      ],
+    );
+    const at = (when: string) => ({ when });
+    const before = entry('Calm Minds circle', {
+      class: 'Calm Minds circle',
+      status: 'booked',
+    });
+    const moved = offerFor(
+      bookings,
+      'update',
+      entry('Calm Minds circle', {
+        class: 'Calm Minds circle',
+        status: 'booked',
+      }),
+      before,
+      true,
+      at('Wed 2 Dec 2026, 17:00'),
+      undefined,
+      at('Wed 9 Dec 2026, 17:00'),
+    );
+    expect(moved.questions.en).toBe(
+      'Shall I move your Calm Minds circle booking from Wed 9 Dec 2026, 17:00 to Wed 2 Dec 2026, 17:00?',
+    );
+    const cancel = offerFor(
+      bookings,
+      'update',
+      entry('Calm Minds circle', {
+        class: 'Calm Minds circle',
+        status: 'cancelled',
+      }),
+      before,
+      true,
+      at('Wed 9 Dec 2026, 17:00'),
+      undefined,
+      at('Wed 9 Dec 2026, 17:00'),
+    );
+    expect(cancel.questions.en).toBe(
+      'Shall I cancel your Calm Minds circle booking on Wed 9 Dec 2026, 17:00?',
+    );
+    expect(cancel.questions.hi).toContain('आपकी Calm Minds circle की बुकिंग');
+  });
+});

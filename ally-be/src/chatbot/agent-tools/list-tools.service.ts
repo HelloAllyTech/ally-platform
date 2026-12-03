@@ -448,6 +448,16 @@ export class ListToolsService {
         ctx.runId,
         scope?.contactId ?? null,
       );
+      // FX1 N9: and the day and time of the entry a move or cancel changes.
+      const relatedBefore = current
+        ? await this.relatedOf(
+            ctx.chatbotId,
+            list,
+            current,
+            ctx.runId,
+            scope?.contactId ?? null,
+          )
+        : {};
       const offer = offerFor(
         list,
         def.kind === 'create' ? 'create' : 'update',
@@ -460,6 +470,7 @@ export class ListToolsService {
           (isRealName(String(personName ?? ''))
             ? String(personName).trim().slice(0, 120)
             : undefined),
+        relatedBefore,
       );
       const accepted = this.consent
         ? await this.consent.accepts(

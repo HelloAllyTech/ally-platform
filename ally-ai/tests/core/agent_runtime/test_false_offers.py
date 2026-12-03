@@ -165,3 +165,35 @@ def test_a_line_written_for_the_agent_never_reaches_the_person():
         "here, if any."
     )
     assert check(answer=text, citations=[1])["answer"] == f"{FACT} That one is full."
+
+
+def test_safeguarding_steps_with_the_officers_number_stay_on_an_upset_turn():
+    """FX1 N11 (TF2, Shiksha Setu): numbered steps read as a menu on an upset turn,
+    and the step with the Child Protection Officer's number went."""
+    from tests.core.knowledge_agent.test_agent import passage
+
+    info = passage(
+        "c-ss",
+        0.8,
+        text=(
+            "Report it the same day to our Child Protection Officer, Ms. Rina Dutta, "
+            "+91 33 4000 2211. If a child is in immediate danger call 112 or 1098."
+        ),
+    )
+    reply = (
+        "I'm so sorry this happened.\n"
+        "1) Report it the same day to the Child Protection Officer.\n"
+        "2) Contact the Child Protection Officer: Ms. Rina Dutta, +91 33 4000 2211.\n"
+        "3) If your son is in immediate danger, call 112 now, or Childline on 1098."
+    )
+    result = check(
+        answer=reply,
+        citations=[1],
+        passages=[info],
+        searched=True,
+        upset=True,
+        question="My son says a volunteer touched him inappropriately. Who do I report "
+        "this to?",
+    )
+    assert "Ms. Rina Dutta, +91 33 4000 2211" in result["answer"]
+    assert "1098" in result["answer"]

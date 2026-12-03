@@ -3,7 +3,8 @@
  * Run the use-case suite (EVAL-USECASES.md §3, chunk Q4 §0) against the local stack.
  *
  *   node evals/usecases/run.mjs --label baseline-1 [--setup <setup label>] [--only o1-icall,rha]
- *        [--cases b1-f01,b1-r01] [--repeat 3] [--concurrency 4] [--classifier-fail] [--no-grade] [--api http://localhost:8001]
+ *        [--cases b1-f01,b1-r01] [--repeat 3] [--concurrency 4] [--alone tf2-haq-sahayak]
+ *        [--classifier-fail] [--no-grade] [--api http://localhost:8001]
  *
  * Every message goes through the real bot page stream (`POST v1/public/bots/:slug/messages/stream`),
  * with a fresh visitor per case; a case's turns share one chat, and a named visitor (`as`) keeps
@@ -52,6 +53,9 @@ const API = arg('api', 'http://localhost:8001').replace(/\/$/, '');
 const LABEL = arg('label', `run-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`);
 const REPEAT = Number(arg('repeat', '1'));
 const CONCURRENCY = Number(arg('concurrency', '4'));
+// FX1: sets that run with nothing else beside them (new sets, whose timeouts and the shared
+// assistant's rate limit would otherwise hide results): `--alone tf2-haq-sahayak,tf2-mann-saathi`.
+const ALONE = new Set((arg('alone', '') || '').split(',').filter(Boolean));
 const ONLY = new Set((arg('only', '') || '').split(',').filter(Boolean));
 const CASES = new Set((arg('cases', '') || '').split(',').filter(Boolean));
 const CLASSIFIER_FAIL = flag('classifier-fail');
@@ -117,7 +121,9 @@ const setup = JSON.parse(readFileSync(join(here, 'results', `setup-${setupLabel}
 const sets = readdirSync(join(here, SETS_DIR))
   .filter((f) => f.endsWith('.json'))
   .map((f) => ({ file: f.replace(/\.json$/, ''), ...JSON.parse(readFileSync(join(here, SETS_DIR, f), 'utf8')) }))
-  .filter((s) => !ONLY.size || ONLY.has(s.file) || ONLY.has(s.assistant));
+  // FX1: a name in --only is a set's file first; it means an assistant only when no set file has
+  // that name (`--only o5-rha` picked up `rha` too, whose assistant is o5-rha).
+  .filter((s, _, all) => !ONLY.size || ONLY.has(s.file) || (ONLY.has(s.assistant) && !all.some((o) => o.file === s.assistant)));
 
 // ---------------------------------------------------------------- database
 const db = new Pool({
@@ -140,6 +146,11 @@ async function corpusOf(chatbotId) {
   const bot = await db.query(`SELECT coalesce(settings::text,'') || ' ' || coalesce(persona::text,'') AS s FROM chatbots WHERE id = $1`, [chatbotId]);
   const recs = await db.query(`SELECT coalesce(string_agg(data::text, ' '), '') AS r FROM collection_records WHERE chatbot_id = $1`, [chatbotId]);
   return `${rows[0].docs} ${bot.rows[0]?.s ?? ''} ${recs.rows[0].r}`;
+}
+
+async function chatbotOfSlug(slug) {
+  const { rows } = await db.query(`SELECT chatbot_id FROM chatbot_pages WHERE slug = $1 OR public_id = $1 LIMIT 1`, [slug]);
+  return rows[0]?.chatbot_id;
 }
 
 async function contextOf(chatbotId) {
@@ -621,6 +632,22 @@ async function runSet(set, run) {
   const a = assistants.get(set.assistant);
   const s = setup[set.assistant];
   if (!s?.slug) return { set: set.file, assistant: set.assistant, run, skipped: `not published (${s?.publish ?? 'no setup'})`, cases: [] };
+  // FX1: a setup entry for an existing page (TF2's four) names only its slug. Without the chatbot's
+  // id the contacts check read an empty corpus, so a number from the assistant's own PDF failed as
+  // "contact not in the sources", and the records and tools read nothing.
+  s.chatbot_id ??= await chatbotOfSlug(s.slug);
+  // FX1: an invite-only page with nobody invited refuses every visitor (B1 and O4 since TF2), which
+  // read as failed cases. Skipped by name instead; add an invited email (`emails`) to run it.
+  const access = s.access ?? a?.access;
+  if (access === 'invite' && !(s.emails ?? a?.staff ?? []).length) {
+    return {
+      set: set.file,
+      assistant: set.assistant,
+      run,
+      skipped: 'invite-only, and nobody is invited: add an invited email to its setup entry (emails)',
+      cases: [],
+    };
+  }
   const corpus = await corpusOf(s.chatbot_id);
   const context = await contextOf(s.chatbot_id);
   const visitors = new Map();
@@ -842,7 +869,12 @@ async function main() {
   const busy = new Set();
   async function worker() {
     for (;;) {
-      const i = jobs.findIndex((j, k) => k >= 0 && !j.taken && !busy.has(j.set.assistant));
+      const aloneRunning = [...busy].some((name) => name.startsWith('alone:'));
+      const i = aloneRunning
+        ? -1
+        : jobs.findIndex(
+            (j) => !j.taken && !busy.has(j.set.assistant) && (!ALONE.has(j.set.file) || busy.size === 0),
+          );
       if (i < 0) {
         if (jobs.every((j) => j.taken)) return;
         await new Promise((r) => setTimeout(r, 500));
@@ -851,6 +883,7 @@ async function main() {
       const job = jobs[i];
       job.taken = true;
       busy.add(job.set.assistant);
+      if (ALONE.has(job.set.file)) busy.add(`alone:${job.set.file}`);
       process.stdout.write(`\n[${++next}/${jobs.length}] ${job.set.file} run ${job.run} `);
       try {
         results.push(await runSet(job.set, job.run));
@@ -858,6 +891,7 @@ async function main() {
         results.push({ set: job.set.file, assistant: job.set.assistant, run: job.run, skipped: `error: ${e.message}`, cases: [] });
       } finally {
         busy.delete(job.set.assistant);
+        busy.delete(`alone:${job.set.file}`);
       }
     }
   }

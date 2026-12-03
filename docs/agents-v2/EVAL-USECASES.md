@@ -50,6 +50,8 @@ Plus, for each assistant, the **owner side**: the template installs in one click
 - **Locally (Q4):** the runner sends every message through the real bot-page stream, a fresh visitor per conversation, **3 runs**; it records the reply, sources, tools called, what was saved, the crisis verdict, and status-line, first-words and reply times. Hard checks run in code (writes without a yes, another person's data, invented contact details, crisis misses, stray internal text, raw markers, fallbacks); meaning is graded by the grader, checked against Shehbaz's hand rulings on a sample.
 - **On production (blocks 1.3 and 1.5):** the same sets on the live page (unlisted, invite-only assistants), the action conversations also on WhatsApp for O1, O3 and B1, test data deleted the same day.
 - **Scoring:** PASS / PARTIAL / FAIL per message, as in rounds 3–6; hard fails listed separately.
+- **Invite-only pages (FX1, 3 Dec):** B1 and O4 are invite-only now, with nobody on their lists, so every visitor was refused. The runner skips such a set by name ("invite-only, and nobody is invited") instead of failing its cases; to run it, add an invited email to its setup entry (`emails`).
+- **Running beside others (FX1):** sets of the same assistant never run at once, `--only` takes a set's file name first (`--only o5-rha` no longer picks up `rha`), and `--alone a,b` runs those sets with nothing else beside them. A setup entry that names only a slug (TF2's four) gets its chatbot from the page, so a contact from the assistant's own PDF is no longer "not in the sources".
 
 ## 4. What "ready for the first users" means
 

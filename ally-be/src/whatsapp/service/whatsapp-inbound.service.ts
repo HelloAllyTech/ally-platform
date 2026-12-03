@@ -71,6 +71,7 @@ import { withFirstMessageParts } from 'src/chatbot/engine/first-reply';
 import { startNotice } from 'src/chatbot/safety/chat-notice';
 import { offReasonOf } from 'src/chatbot/safety/off-message';
 import { replyLanguageOf } from 'src/chatbot/engine/reply-language';
+import { withNotSeenLead } from '../wa-a-copy';
 import { MAX_HISTORY_MESSAGES } from 'src/chatbot/engine/knowledge-request';
 import { WaSharedStoreWriter } from '../shared-store/wa-shared-store.writer';
 import { ChatPrivacyService } from 'src/chatbot/privacy/chat-privacy.service';
@@ -319,6 +320,8 @@ export class WhatsAppInboundService {
       // like a typed message from here on (consent, the crisis check first, then the agent); an
       // image or document is kept for the team and answered from its caption, or with the fixed
       // "can't read files yet". A failed transcription gets the fixed "please type it" line.
+      // FX1 N8: a photo or file came with these words; the reply says it wasn't seen.
+      let unseen: 'photo' | 'file' | undefined;
       if (inbound.media && this.media) {
         // A reply always follows (the transcript's answer, or a fixed line): dots while it's heard.
         if (settings.showTyping !== false) {
@@ -353,6 +356,7 @@ export class WhatsAppInboundService {
         }
         if (outcome?.kind === 'text') {
           inbound = { ...inbound, text: outcome.text };
+          unseen = outcome.unseen;
           // The words go on the message, so history and the Inbox read them as said.
           await this.messageRepository.update(
             { id: inboundId },
@@ -673,6 +677,25 @@ export class WhatsAppInboundService {
           `${decision.blocked ?? `off:${decision.off}`}: fixed notification already sent today`,
         );
         return;
+      }
+
+      // FX1 N8: the assistant's answer to a caption opens with "I can't see photos yet.", never
+      // "Yes —" as if it had seen it. Crisis and fixed replies are left as they are.
+      if (
+        unseen &&
+        decision.body &&
+        [WaHandledBy.RAG, WaHandledBy.CLARIFIED, WaHandledBy.DECLINED].includes(
+          decision.handledBy,
+        )
+      ) {
+        decision = {
+          ...decision,
+          body: withNotSeenLead(
+            decision.body,
+            unseen,
+            replyLanguageOf(inbound.text, contact.locale),
+          ),
+        };
       }
 
       // ── 8. Send and record ───────────────────────────────────────────────

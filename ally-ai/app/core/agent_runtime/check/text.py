@@ -63,7 +63,24 @@ def contact_details(text: str) -> List[str]:
     links = _URL.findall(without_emails)
     without_links = _URL.sub(" ", without_emails)
     without_amounts = _AMOUNT.sub(" ", without_links)
-    return [*emails, *links, *_PHONE.findall(without_amounts)]
+    without_dates = _without_dated_years(without_amounts)
+    return [*emails, *links, *_PHONE.findall(without_dates)]
+
+
+#: A year written as part of a date ("Sat 5 Dec 2026", "December 2026", "5/12/2026"),
+#: never a phone number (FX1 N10: "2026" in each booking's date counted as an
+#: unsourced phone, and WhatsApp recall sent "Your bookings are:" with nothing
+#: under it).
+_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+_DATED_YEAR = re.compile(
+    rf"(\b{_MONTH},?\s+)(?:19|20)\d\d\b"
+    r"|(\b\d{1,2}[/.-]\d{1,2}[/.-])(?:19|20)\d\d\b",
+    re.IGNORECASE,
+)
+
+
+def _without_dated_years(text: str) -> str:
+    return _DATED_YEAR.sub(lambda m: f"{m.group(1) or m.group(2)} ", text)
 
 
 def without_contact_details(text: str) -> str:
