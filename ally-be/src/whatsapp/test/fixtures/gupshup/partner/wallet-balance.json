@@ -1,0 +1,8 @@
+{
+  "status": "success",
+  "walletResponse": {
+    "currency": "USD",
+    "currentBalance": 42.5,
+    "overDraftLimit": 0
+  }
+}

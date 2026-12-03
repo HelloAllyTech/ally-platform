@@ -45,3 +45,25 @@ export function switchOn(
   const text = String(raw).trim().toLowerCase();
   return !(text === 'false' || text === '0' || text === 'off');
 }
+
+/**
+ * Switches that default OFF: a feature that must wait for something outside our code (an approval,
+ * a contract) before anyone may use it. On only when set to `true`, `1` or `on`.
+ */
+export const OPT_IN_SWITCHES = {
+  /**
+   * WA-G: the "Ally sets it up for me, through Gupshup" route in the guided WhatsApp setup. Off
+   * until Gupshup approves Ally's Meta Solution ID; Gupshup numbers already connected keep working.
+   */
+  gupshupSetup: 'ASSISTANT_GUPSHUP_SETUP_ENABLED',
+} as const;
+
+export function optInSwitchOn(
+  config: Pick<ConfigService, 'get'> | undefined,
+  name: (typeof OPT_IN_SWITCHES)[keyof typeof OPT_IN_SWITCHES],
+): boolean {
+  const raw = config?.get<string | boolean>(name);
+  if (raw === undefined || raw === null || raw === '') return false;
+  const text = String(raw).trim().toLowerCase();
+  return text === 'true' || text === '1' || text === 'on';
+}

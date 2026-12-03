@@ -10,6 +10,7 @@ import {
   WaBusinessNumberSource,
   WaBusinessNumberStatus,
 } from '../enum/whatsapp.enum';
+import { WaProviderName } from '../type/whatsapp-provider.interface';
 
 /**
  * One organisation's own WhatsApp Business number.
@@ -88,6 +89,28 @@ export class WaBusinessNumber extends BaseWithoutTenantEntity {
   })
   @Column({ type: 'varchar', length: 64, name: 'webhook_key' })
   webhookKey!: string;
+
+  /**
+   * WA-G: which provider the number is on. Every number before WA-G is 'meta'; a Gupshup number
+   * sends through its Gupshup app (`gupshupAppId`) with its app token in `accessTokenEnc`.
+   */
+  @Column({ type: 'varchar', length: 16, default: 'meta' })
+  provider!: WaProviderName;
+
+  @Column({
+    type: 'varchar',
+    length: 64,
+    name: 'gupshup_app_id',
+    nullable: true,
+  })
+  gupshupAppId?: string | null;
+
+  /**
+   * WA-G: the secret Gupshup sends back as a header on every callback to this number's URL
+   * (Gupshup signs nothing). Encrypted like the access token; Gupshup numbers only.
+   */
+  @Column({ type: 'text', name: 'webhook_secret_enc', nullable: true })
+  webhookSecretEnc?: string | null;
 
   /** Shown to the admin to paste into Meta, so it is stored readable rather than encrypted. */
   @Column({ type: 'varchar', length: 64, name: 'verify_token' })

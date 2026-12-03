@@ -1,0 +1,19 @@
+{
+  "gs_app_id": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "116676371511027",
+      "time": 1764140000000,
+      "changes": [
+        {
+          "field": "platform-event",
+          "value": {
+            "type": "connectivity-check",
+            "initiator": "gupshup"
+          }
+        }
+      ]
+    }
+  ]
+}

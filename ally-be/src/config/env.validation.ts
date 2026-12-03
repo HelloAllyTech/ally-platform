@@ -78,6 +78,11 @@ export const validationSchema = Joi.object({
     .length(64)
     .pattern(/^[a-f0-9]+$/i)
     .optional(),
+  // WA-G: Ally's Gupshup partner account (all optional; without them nothing Gupshup is set up).
+  GUPSHUP_PARTNER_EMAIL: Joi.string().optional(),
+  GUPSHUP_CLIENT_SECRET: Joi.string().optional(),
+  GUPSHUP_WALLET_ID: Joi.string().optional(),
+  GUPSHUP_PARTNER_BASE_URL: Joi.string().uri().optional(),
 
   // HIPPA
   ENABLE_AUDIT_LOGS_TO_CLOUDWATCH: Joi.boolean().default(false),

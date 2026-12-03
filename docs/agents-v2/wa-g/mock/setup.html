@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect WhatsApp · WA-G setup mock</title>
+<!--
+  WA-G §2, stop: a clickable mock of the guided WhatsApp setup, for approval before it is built.
+  Self-contained (no network calls; fonts fall back if offline). Tokens are the admin skin's, as in
+  UX3's mock. The example is the fictional Sukoon Clinic. Nothing here is wired to Ally.
+  Every fixed text is in the T object below; TEXTS-WA-G.md is generated from it.
+  Reviewer bar (bottom left, not part of the design): jump to any screen, switch the Gupshup
+  setting on or off, and step the checklist through what Meta and Gupshup can say.
+  ?clean hides the reviewer bar (screenshots). The screen is kept in the address, so reload stays.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ally-font: "IBM Plex Serif", Georgia, serif;
+  --ally-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --ally-bg: #ffffff; --ally-surface: #ffffff; --ally-surface-2: #f4f4f4; --ally-sunken: #e8e8e8;
+  --ally-line: #e0e0e0; --ally-line-strong: #c6c6c6;
+  --ally-ink: #161616; --ally-ink-2: #393939; --ally-muted: #525252; --ally-faint: #5e5e5e;
+  --ally-accent: #0f62fe; --ally-accent-soft: rgba(15, 98, 254, 0.08);
+  --ally-good: #198038; --ally-good-bg: #defbe6;
+  --ally-warn: #8a3800; --ally-warn-bg: #fff2e8;
+  --ally-info-bg: #edf5ff;
+  --ally-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --slide: 180ms;
+}
+@media (prefers-reduced-motion: reduce) { :root { --slide: 0ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ally-bg); color: var(--ally-ink); }
+body { font-family: var(--ally-font); font-size: 16px; line-height: 1.5; }
+button, input, textarea, select { font: inherit; color: inherit; }
+
+/* Frame: the assistant's Share → WhatsApp, with the setup in a column. */
+.top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--ally-line); }
+.top__brand { font-weight: 600; }
+.top__crumb { font-family: var(--ally-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ally-faint); }
+.top__saved { margin-left: auto; font-size: 13px; color: var(--ally-muted); display: flex; align-items: center; gap: 6px; }
+.top__saved::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ally-good); }
+.progress { height: 2px; background: var(--ally-line); }
+.progress__fill { height: 100%; background: var(--ally-accent); transition: width 300ms var(--ally-ease); }
+.stage { padding: 56px 24px 120px; }
+.col { max-width: 600px; margin: 0 auto; }
+.screen { animation: slideIn var(--slide) var(--ally-ease) both; }
+.screen.back { animation-name: slideBack; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes slideBack { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+.eyebrow { font-family: var(--ally-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ally-faint); margin: 0 0 12px; }
+h1 { font-size: 36px; line-height: 1.12; font-weight: 400; margin: 0 0 12px; letter-spacing: -0.01em; }
+.sub { color: var(--ally-muted); margin: 0 0 28px; font-size: 17px; }
+.small { font-size: 14px; color: var(--ally-muted); }
+
+.actions { display: flex; align-items: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.btn { min-height: 48px; padding: 0 20px; border: 1px solid transparent; background: var(--ally-ink); color: #fff; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+.btn--primary { background: var(--ally-accent); }
+.btn--secondary { background: var(--ally-surface); color: var(--ally-ink); border-color: var(--ally-line-strong); }
+.btn[disabled] { background: var(--ally-sunken); color: var(--ally-faint); cursor: not-allowed; }
+.btn:focus-visible, .opt:focus-visible, .link:focus-visible, .input:focus-visible { outline: 2px solid var(--ally-accent); outline-offset: 2px; }
+.link { background: none; border: 0; padding: 0; color: var(--ally-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+.link--quiet { color: var(--ally-muted); }
+
+/* One choice per card. */
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { text-align: left; border: 1px solid var(--ally-line-strong); background: var(--ally-surface); padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.opt:hover { box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.opt[aria-pressed="true"] { border-color: var(--ally-accent); background: var(--ally-accent-soft); box-shadow: inset 0 0 0 1px var(--ally-accent); }
+.opt[aria-disabled="true"] { cursor: not-allowed; background: var(--ally-surface-2); box-shadow: none; }
+.opt[aria-disabled="true"] .opt__title { color: var(--ally-muted); }
+.opt__title { font-weight: 600; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.opt__body { color: var(--ally-muted); font-size: 15px; }
+.tag { font-family: var(--ally-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border: 1px solid currentColor; }
+.tag--rec { color: var(--ally-accent); }
+.tag--closed { color: var(--ally-warn); }
+.explain { margin-top: 16px; border-left: 3px solid var(--ally-accent); background: var(--ally-info-bg); padding: 12px 14px; font-size: 15px; }
+.explain--warn { border-left-color: var(--ally-warn); background: var(--ally-warn-bg); }
+.explain p { margin: 0 0 6px; }
+.explain p:last-child { margin: 0; }
+
+/* Numbered "what happens" lists. */
+.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
+.steps li::before { content: counter(s); font-family: var(--ally-mono); font-size: 13px; width: 24px; height: 24px; border: 1px solid var(--ally-line-strong); display: grid; place-items: center; }
+
+/* Fields, one at a time. */
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label { font-weight: 500; }
+.input { border: 0; border-bottom: 1px solid var(--ally-ink-2); background: var(--ally-surface-2); padding: 12px 14px; min-height: 48px; width: 100%; }
+.where { font-size: 14px; color: var(--ally-muted); }
+.counter { font-family: var(--ally-mono); font-size: 12px; color: var(--ally-faint); margin-bottom: 8px; }
+.copy { display: flex; gap: 8px; align-items: stretch; }
+.copy code { flex: 1; font-family: var(--ally-mono); font-size: 13px; background: var(--ally-surface-2); padding: 12px 14px; word-break: break-all; }
+.times { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--ally-line-strong); background: var(--ally-surface); padding: 8px 14px; cursor: pointer; min-height: 44px; }
+.chip[aria-pressed="true"] { background: var(--ally-ink); color: #fff; border-color: var(--ally-ink); }
+
+/* The live checklist. */
+.check { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ally-line); }
+.check li { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--ally-line); align-items: start; }
+.check__icon { width: 22px; height: 22px; display: grid; place-items: center; font-size: 13px; margin-top: 2px; border: 1px solid var(--ally-line-strong); }
+.st-done .check__icon { background: var(--ally-good); border-color: var(--ally-good); color: #fff; }
+.st-waiting .check__icon { border-style: dashed; }
+.st-needs_you .check__icon { background: var(--ally-warn); border-color: var(--ally-warn); color: #fff; }
+.check__label { font-weight: 500; }
+.check__why { font-size: 14px; color: var(--ally-muted); margin-top: 2px; }
+.st-needs_you .check__why { color: var(--ally-warn); }
+.check__time { font-size: 13px; color: var(--ally-faint); margin-top: 2px; }
+.check__state { font-family: var(--ally-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; white-space: nowrap; }
+.st-done .check__state { color: var(--ally-good); background: var(--ally-good-bg); }
+.st-waiting .check__state { color: var(--ally-muted); background: var(--ally-surface-2); }
+.st-needs_you .check__state { color: var(--ally-warn); background: var(--ally-warn-bg); }
+.st-not_yet .check__state { color: var(--ally-faint); }
+.check__do { margin-top: 6px; }
+.leave { margin-top: 20px; font-size: 14px; color: var(--ally-muted); }
+
+/* Test it and It's connected. */
+.share { display: grid; grid-template-columns: 128px 1fr; gap: 20px; border: 1px solid var(--ally-line); padding: 16px; margin-top: 8px; align-items: center; }
+.qr { width: 128px; height: 128px; background:
+  conic-gradient(from 90deg at 18% 18%, #161616 25%, transparent 0) 0 0/32px 32px,
+  repeating-linear-gradient(90deg, #161616 0 4px, transparent 4px 9px),
+  repeating-linear-gradient(0deg, #161616 0 3px, transparent 3px 8px); opacity: .9; }
+.share__num { font-size: 24px; letter-spacing: .01em; }
+.share__url { font-family: var(--ally-mono); font-size: 13px; word-break: break-all; }
+.wait { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--ally-muted); font-size: 15px; }
+.wait::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ally-accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .wait::before { animation: none; } }
+.got { margin-top: 16px; border: 1px solid var(--ally-good); background: var(--ally-good-bg); padding: 14px; }
+.error { margin-top: 16px; border-left: 3px solid var(--ally-warn); background: var(--ally-warn-bg); padding: 12px 14px; font-size: 15px; }
+
+/* Reviewer bar (not part of the design). */
+.review { position: fixed; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100vw - 24px); background: rgba(22,22,22,.9); padding: 6px; z-index: 10; font-family: var(--ally-mono); font-size: 12px; }
+.review button { background: transparent; color: #fff; border: 1px solid #555; min-width: 28px; height: 28px; cursor: pointer; padding: 0 6px; }
+.review button[aria-current="step"], .review button[aria-pressed="true"] { background: #fff; color: #161616; }
+.review span { color: #bbb; padding: 0 6px; align-self: center; }
+.clean .review { display: none; }
+
+@media (max-width: 600px) {
+  .top { padding: 10px 16px; }
+  .top__crumb { display: none; }
+  .stage { padding: 32px 16px 120px; }
+  h1 { font-size: 28px; }
+  .sub { font-size: 16px; }
+  .actions .btn { flex: 1 1 auto; justify-content: center; }
+  .share { grid-template-columns: 1fr; justify-items: start; }
+  .check li { grid-template-columns: 28px 1fr; }
+  .check__state { grid-column: 2; justify-self: start; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="top__brand">Ally</span>
+  <span class="top__crumb">Sukoon Clinic assistant · Share · WhatsApp</span>
+  <span class="top__saved" id="saved"></span>
+</header>
+<div class="progress" aria-hidden="true"><div class="progress__fill" id="progress"></div></div>
+<main class="stage"><div class="col" id="app" aria-live="polite"></div></main>
+<nav class="review" id="review" aria-label="Reviewer controls (not part of the design)"></nav>
+
+<script>
+/* ───────────────────────── Every fixed text (TEXTS-WA-G.md is generated from this) ───────────────────────── */
+const T = {
+  common: {
+    saved: 'Saved. You can leave and come back.',
+    back: 'Back',
+    next: 'Next',
+    stepOf: 'Step {n} of {total}',
+  },
+  start: {
+    eyebrow: 'WhatsApp',
+    title: 'Answer people on WhatsApp',
+    body: "Connect your organisation's WhatsApp number, and this assistant answers the people who message it.",
+    honest: 'Most of the time is Meta checking your business and name: plan on 1 to 3 days, mostly waiting. You can leave at any point; we keep your place and email you when something needs you.',
+    action: 'Start',
+  },
+  q1: {
+    eyebrow: 'Your number',
+    title: 'Do you already use this number on WhatsApp?',
+    sub: 'The number people will message. Choose the closest.',
+    options: {
+      business_app: {
+        title: 'Yes, in the WhatsApp Business app',
+        body: 'You can keep using the app on your phone. You and the assistant both see the chats.',
+        more: [
+          'Update the app first: it must be version 2.24.17 or later.',
+          'Open the WhatsApp Business app at least once every 13 days, or the connection stops.',
+          "Afterwards the number can't get a green tick.",
+          "Meta decides which numbers can do this. If yours can't, we'll tell you, and you can move it across fully instead.",
+        ],
+      },
+      personal_app: {
+        title: 'Yes, in the ordinary WhatsApp app',
+        body: "The number has to leave WhatsApp on that phone first. Its chats won't move across.",
+        more: [
+          'On the phone: WhatsApp → Settings → Account → Delete my account. Then come back here.',
+          'If you would rather keep it, use a different number for the assistant.',
+        ],
+      },
+      new_number: {
+        title: "No, it isn't on WhatsApp yet",
+        body: "The simplest. Keep the phone nearby: Meta sends a code to it by text or call.",
+      },
+      no_number: {
+        title: "I don't have a number for this yet",
+        body: 'Get a SIM or landline that can receive a text or a call, then come back. We keep your place.',
+      },
+    },
+  },
+  q2: {
+    eyebrow: 'How to connect',
+    title: 'How would you like to connect?',
+    sub: 'All three end in the same place. Pick the one that suits you.',
+    recommended: 'Recommended',
+    notOpen: 'Not open yet',
+    options: {
+      gupshup: {
+        title: 'Ally sets it up for me, through Gupshup',
+        body: 'You sign in to Facebook in a new window and choose your business and number. Ally does the rest. Gupshup is the company that connects Ally to WhatsApp.',
+        closed: "This opens once Meta approves Ally as a WhatsApp partner. We've applied, and we'll tell you when it opens. Until then, Ally can do it for you.",
+      },
+      meta_own_app: {
+        title: 'I have my own Meta app',
+        body: "For organisations with a developer. You'll copy four details from Meta's developer site, one at a time.",
+      },
+      ask_ally: {
+        title: 'Ask Ally to do it for me',
+        body: 'Tell us your number and when to call. Someone from Ally sets it up with you, usually on one short call.',
+      },
+    },
+  },
+  connect: {
+    eyebrow: 'Ally sets it up',
+    title: 'Connect with Meta',
+    sub: 'A Facebook window opens. In it you will:',
+    steps: [
+      "Sign in to Facebook with the account that manages your organisation's business.",
+      'Choose your business, or create one.',
+      'Add your number and type the code Meta sends to it.',
+    ],
+    stay: 'Keep this page open. When you finish there, come back: this page updates by itself.',
+    action: 'Connect with Meta',
+    noFacebook: "I don't use Facebook",
+    waiting: 'Waiting for you to finish in the Facebook window…',
+    reopen: "The window didn't open? Open it again",
+    error: "We couldn't open Meta's sign-up just now. Ally has been told. Try again in a few minutes, or ask Ally to do it for you.",
+  },
+  ownApp: {
+    eyebrow: 'Your own Meta app',
+    fields: {
+      phoneNumberId: {
+        label: 'Phone number ID',
+        where: "In Meta's developer site: your app → WhatsApp → API Setup. It's under the number, about 15 digits. It isn't the phone number itself.",
+      },
+      wabaId: {
+        label: 'WhatsApp Business Account ID',
+        where: 'The same page, just above the phone number ID.',
+      },
+      accessToken: {
+        label: 'Access token',
+        where: 'Business settings → Users → System users → Generate new token. Choose "Never" for when it expires, and tick whatsapp_business_messaging and whatsapp_business_management. A token from the API Setup page stops working after 24 hours.',
+      },
+      appSecret: {
+        label: 'App secret',
+        where: 'Your app → App settings → Basic → App secret → Show.',
+      },
+    },
+    check: 'Check with Meta',
+    checking: 'Checking with Meta…',
+    webhookTitle: 'Last step in Meta: where to send messages',
+    webhookSub: 'In your app → WhatsApp → Configuration → Webhook, paste these two, then subscribe to "messages".',
+    callbackUrl: 'Callback URL',
+    verifyToken: 'Verify token',
+    copy: 'Copy',
+    copied: 'Copied',
+    done: "I've done this",
+  },
+  askAlly: {
+    eyebrow: 'Ally does it for you',
+    title: 'Ask Ally to do it for you',
+    number: 'The number to connect',
+    numberHint: 'With the country code, like +91 98765 43210.',
+    when: 'When can we call you?',
+    times: ['Morning', 'Afternoon', 'Evening'],
+    note: 'Anything we should know? (optional)',
+    nextTitle: 'What happens next',
+    next: [
+      'Someone from Ally calls you, usually within one working day.',
+      "On the call we set it up together. You'll need the phone with this number nearby for a code.",
+      'Meta then checks your business and the name people see, which usually takes 1 to 3 days. This page shows each step as it happens.',
+    ],
+    action: 'Send to Ally',
+    sent: "Sent. We'll call you, usually within one working day.",
+  },
+  checklist: {
+    eyebrow: 'Connecting',
+    title: 'Connecting {number}',
+    sub: "Here's where things are. You can close this page: we'll email you when something needs you.",
+    allyTeam: "The Ally team is on it. We'll call you, usually within one working day.",
+    states: { done: 'Done', waiting: 'Waiting', needs_you: 'Needs you', not_yet: 'Not yet' },
+    steps: {
+      business: { label: 'Business confirmed with Meta', time: 'Can take 1 to 3 days' },
+      number: { label: 'Number added and verified', time: "A few minutes, once you've signed up" },
+      display_name: { label: 'Display name approved', time: 'Usually 1 to 2 days' },
+      assistant: { label: 'Connected to this assistant', time: 'As soon as your first message arrives' },
+      templates: { label: 'First message templates approved', time: 'Minutes to a day' },
+      payment: { label: 'Payment for messages you start', time: 'Only needed for reminders and campaigns' },
+    },
+    reasons: {
+      sign_up: 'Open "Connect with Meta" and finish signing up.',
+      meta_signup: 'Waiting for you to finish in the Facebook window.',
+      meta_business: 'Meta is checking your business details.',
+      business_rejected: "Meta couldn't confirm your business. Check that its name and address in Meta Business match your documents, then tell Ally.",
+      meta_display_name: "Meta hasn't approved the display name yet. This usually takes a day. We'll update this when it changes.",
+      display_name_rejected: "Meta didn't approve the display name ({detail}). Choose a name that matches your organisation's own name, and ask again.",
+      test_message: 'Send a message to your number from your phone.',
+      templates_none: 'Add a message template, so the assistant can send reminders.',
+      meta_templates: 'Meta is reviewing your templates. Usually minutes, sometimes a day.',
+      template_rejected: 'Meta rejected a template ({detail}). Change it in WhatsApp templates and send it again.',
+      not_needed_now: 'Not needed now.',
+      through_ally: 'Included through Ally. Nothing to add.',
+      add_payment_method: 'Add a payment method in Meta Business settings.',
+      own_app_details: "Enter your Meta app's details.",
+      ally_team: "The Ally team is on it. We'll call you, usually within one working day.",
+      gupshup_error: "We couldn't reach WhatsApp's partner just now. Ally has been told and will try again; you don't need to do anything.",
+    },
+    doIt: {
+      sign_up: 'Connect with Meta',
+      test_message: 'Test it',
+      templates_none: 'Add a template',
+      template_rejected: 'Open WhatsApp templates',
+      display_name_rejected: 'Change the name',
+      own_app_details: 'Enter the details',
+      add_payment_method: 'Open Meta Business settings',
+    },
+    cancel: 'Stop setting up',
+    cancelConfirm: "Stop setting up this number? Nothing is sent anywhere. You can start again whenever you like.",
+  },
+  test: {
+    eyebrow: 'Test it',
+    title: 'Send a message to your number',
+    sub: 'From your own phone, send any message to the number below. The assistant replies, and this step ticks.',
+    scan: 'Or scan this with your phone to open the chat.',
+    waiting: 'Waiting for your message…',
+    got: 'Got it. Your message arrived and the assistant replied.',
+    notArriving: "Nothing after a few minutes? Check you sent it to {number}, not to the assistant's test page.",
+  },
+  done: {
+    eyebrow: "It's connected",
+    title: "It's connected",
+    sub: 'People can message {number} on WhatsApp, and this assistant answers.',
+    link: 'Chat link',
+    copyLink: 'Copy link',
+    downloadQr: 'Download QR code',
+    nameWaiting: "Still to come: Meta approving the name people see. Until then, chats show your number instead of the name.",
+    finish: 'Back to Share',
+  },
+  errors: {
+    setup_gupshup_off: "Connecting through Gupshup isn't open yet. Ask Ally to do it for you.",
+    setup_gupshup_unavailable: "We couldn't open Meta's sign-up just now. Ally has been told. Try again in a few minutes, or ask Ally to do it for you.",
+    setup_none: 'This setup has ended. Start again from Share → WhatsApp.',
+  },
+};
+
+/* ───────────────────────── The mock's state (none of this is the real app) ───────────────────────── */
+const NUMBER = '+91 78350 39205';
+const LINK = 'https://wa.me/917835039205';
+const S = {
+  screen: 'start', back: false,
+  gupshupOpen: true, q1: null, q2: null, fieldIndex: 0,
+  route: 'gupshup', connecting: false, connectError: false,
+  preset: 'signed_up', tested: false, time: null, sent: false, copied: '',
+};
+const SCREENS = ['start', 'q1', 'q2', 'connect', 'own', 'webhook', 'ask', 'checklist', 'test', 'done'];
+const FIELD_KEYS = Object.keys(T.ownApp.fields);
+
+/* What Meta and Gupshup can say, as checklist presets (the reviewer steps through them). */
+const PRESETS = {
+  just_started: { business: ['needs_you', 'sign_up'], number: ['not_yet'], display_name: ['not_yet'], assistant: ['not_yet'], templates: ['not_yet'], payment: ['not_yet', 'not_needed_now'] },
+  signed_up: { business: ['waiting', 'meta_signup'], number: ['not_yet'], display_name: ['not_yet'], assistant: ['not_yet'], templates: ['not_yet'], payment: ['not_yet', 'not_needed_now'] },
+  gupshup_trouble: { business: ['waiting', 'gupshup_error'], number: ['not_yet'], display_name: ['not_yet'], assistant: ['not_yet'], templates: ['not_yet'], payment: ['not_yet', 'not_needed_now'] },
+  live: { business: ['done'], number: ['done'], display_name: ['waiting', 'meta_display_name'], assistant: ['needs_you', 'test_message'], templates: ['needs_you', 'templates_none'], payment: ['not_yet', 'not_needed_now'] },
+  name_rejected: { business: ['done'], number: ['done'], display_name: ['needs_you', 'display_name_rejected', 'the name doesn\'t match the business'], assistant: ['needs_you', 'test_message'], templates: ['waiting', 'meta_templates'], payment: ['not_yet', 'not_needed_now'] },
+  connected: { business: ['done'], number: ['done'], display_name: ['waiting', 'meta_display_name'], assistant: ['done'], templates: ['done'], payment: ['done', 'through_ally'] },
+  ask_ally: { business: ['waiting', 'ally_team'], number: ['waiting', 'ally_team'], display_name: ['waiting', 'ally_team'], assistant: ['waiting', 'ally_team'], templates: ['not_yet'], payment: ['not_yet', 'not_needed_now'] },
+  own_app: { business: ['done'], number: ['done'], display_name: ['waiting', 'meta_display_name'], assistant: ['needs_you', 'test_message'], templates: ['needs_you', 'templates_none'], payment: ['not_yet', 'not_needed_now'] },
+};
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
+function go(screen, back = false) { S.screen = screen; S.back = back; S.copied = ''; location.hash = screen; render(); window.scrollTo(0, 0); }
+function backTo() {
+  const prev = { q1: 'start', q2: 'q1', connect: 'q2', own: 'q2', webhook: 'own', ask: 'q2', checklist: 'q2', test: 'checklist', done: 'checklist' }[S.screen];
+  if (S.screen === 'own' && S.fieldIndex > 0) { S.fieldIndex--; S.back = true; render(); return; }
+  if (prev) go(prev, true);
+}
+function actions(primary, { back = true, skip = null } = {}) {
+  return `<div class="actions">
+    ${back ? `<button class="btn btn--secondary" data-do="back">${T.common.back}</button>` : ''}
+    <span class="spacer"></span>
+    ${skip ? `<button class="link link--quiet" data-do="${skip}">${T.common.skip}</button>` : ''}
+    ${primary}
+  </div>`;
+}
+
+/* ───────────────────────── Screens ───────────────────────── */
+const view = {
+  start() {
+    return `<p class="eyebrow">${T.start.eyebrow}</p>
+      <h1>${T.start.title}</h1>
+      <p class="sub">${T.start.body}</p>
+      <div class="explain"><p>${T.start.honest}</p></div>
+      ${actions(`<button class="btn btn--primary" data-go="q1">${T.start.action}</button>`, { back: false })}`;
+  },
+  q1() {
+    const o = T.q1.options;
+    const picked = S.q1 && o[S.q1];
+    return `<p class="eyebrow">${T.q1.eyebrow} · ${fill(T.common.stepOf, { n: 1, total: 3 })}</p>
+      <h1>${T.q1.title}</h1>
+      <p class="sub">${T.q1.sub}</p>
+      <div class="opts" role="group" aria-label="${esc(T.q1.title)}">
+        ${Object.entries(o).map(([k, v]) => `<button class="opt" aria-pressed="${S.q1 === k}" data-q1="${k}">
+          <span class="opt__title">${v.title}</span><span class="opt__body">${v.body}</span></button>`).join('')}
+      </div>
+      ${picked && picked.more ? `<div class="explain ${S.q1 === 'personal_app' ? 'explain--warn' : ''}">${picked.more.map((p) => `<p>${p}</p>`).join('')}</div>` : ''}
+      ${actions(`<button class="btn btn--primary" data-go="q2" ${S.q1 ? '' : 'disabled'}>${T.common.next}</button>`)}`;
+  },
+  q2() {
+    const o = T.q2.options;
+    const card = (k, v, extra = '') => {
+      const closed = k === 'gupshup' && !S.gupshupOpen;
+      return `<button class="opt" aria-pressed="${S.q2 === k}" ${closed ? 'aria-disabled="true"' : ''} data-q2="${k}">
+        <span class="opt__title">${v.title} ${k === 'gupshup' ? (closed ? `<span class="tag tag--closed">${T.q2.notOpen}</span>` : `<span class="tag tag--rec">${T.q2.recommended}</span>`) : ''}</span>
+        <span class="opt__body">${closed ? v.closed : v.body}</span>${extra}</button>`;
+    };
+    const next = { gupshup: 'connect', meta_own_app: 'own', ask_ally: 'ask' }[S.q2];
+    return `<p class="eyebrow">${T.q2.eyebrow} · ${fill(T.common.stepOf, { n: 2, total: 3 })}</p>
+      <h1>${T.q2.title}</h1>
+      <p class="sub">${T.q2.sub}</p>
+      <div class="opts" role="group" aria-label="${esc(T.q2.title)}">
+        ${S.gupshupOpen ? card('gupshup', o.gupshup) : card('ask_ally', o.ask_ally)}
+        ${S.gupshupOpen ? card('ask_ally', o.ask_ally) : card('gupshup', o.gupshup)}
+        ${card('meta_own_app', o.meta_own_app)}
+      </div>
+      ${actions(`<button class="btn btn--primary" ${next ? `data-go="${next}"` : 'disabled'}>${T.common.next}</button>`)}`;
+  },
+  connect() {
+    const c = T.connect;
+    return `<p class="eyebrow">${c.eyebrow} · ${fill(T.common.stepOf, { n: 3, total: 3 })}</p>
+      <h1>${c.title}</h1>
+      <p class="sub">${c.sub}</p>
+      <ol class="steps">${c.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+      <p class="small">${c.stay}</p>
+      ${S.connecting ? `<p class="wait">${c.waiting}</p><button class="link" data-do="reopen">${c.reopen}</button>` : ''}
+      ${S.connectError ? `<div class="error">${c.error}</div>` : ''}
+      ${actions(`<button class="btn btn--primary" data-do="connect">${c.action} ↗</button>`)}
+      <p><button class="link link--quiet" data-do="to-ask">${c.noFacebook}</button></p>`;
+  },
+  own() {
+    const o = T.ownApp;
+    const key = FIELD_KEYS[S.fieldIndex];
+    const f = o.fields[key];
+    const last = S.fieldIndex === FIELD_KEYS.length - 1;
+    return `<p class="eyebrow">${o.eyebrow} · ${fill(T.common.stepOf, { n: 3, total: 3 })}</p>
+      <p class="counter">${S.fieldIndex + 1} / ${FIELD_KEYS.length}</p>
+      <h1>${f.label}</h1>
+      <div class="field">
+        <label for="f">${f.label}</label>
+        <input class="input" id="f" ${key === 'accessToken' || key === 'appSecret' ? 'type="password"' : ''} autocomplete="off">
+        <span class="where">${f.where}</span>
+      </div>
+      ${actions(last ? `<button class="btn btn--primary" data-go="webhook">${o.check}</button>` : `<button class="btn btn--primary" data-do="next-field">${T.common.next}</button>`)}`;
+  },
+  webhook() {
+    const o = T.ownApp;
+    const row = (label, value, id) => `<div class="field"><label>${label}</label>
+      <div class="copy"><code>${value}</code><button class="btn btn--secondary" data-copy="${id}">${S.copied === id ? o.copied : o.copy}</button></div></div>`;
+    return `<p class="eyebrow">${o.eyebrow} · ${fill(T.common.stepOf, { n: 3, total: 3 })}</p>
+      <h1>${o.webhookTitle}</h1>
+      <p class="sub">${o.webhookSub}</p>
+      ${row(o.callbackUrl, 'https://api.ally.example/api/v1/webhook/whatsapp/q7F…Xk2', 'url')}
+      ${row(o.verifyToken, '3b9e…c41a', 'token')}
+      ${actions(`<button class="btn btn--primary" data-do="own-done">${o.done}</button>`)}`;
+  },
+  ask() {
+    const a = T.askAlly;
+    return `<p class="eyebrow">${a.eyebrow} · ${fill(T.common.stepOf, { n: 3, total: 3 })}</p>
+      <h1>${a.title}</h1>
+      <div class="field"><label for="n">${a.number}</label><input class="input" id="n" inputmode="tel" value="${NUMBER}"><span class="where">${a.numberHint}</span></div>
+      <div class="field"><label>${a.when}</label><div class="times">${a.times.map((t) => `<button class="chip" aria-pressed="${S.time === t}" data-time="${t}">${t}</button>`).join('')}</div></div>
+      <div class="field"><label for="x">${a.note}</label><textarea class="input" id="x" rows="2"></textarea></div>
+      <h2 style="font-weight:500;font-size:20px;margin:28px 0 12px">${a.nextTitle}</h2>
+      <ol class="steps">${a.next.map((s) => `<li>${s}</li>`).join('')}</ol>
+      ${S.sent ? `<div class="got">${a.sent}</div>` : ''}
+      ${actions(`<button class="btn btn--primary" data-do="ask-send" ${S.time ? '' : 'disabled'}>${a.action}</button>`)}`;
+  },
+  checklist() {
+    const c = T.checklist;
+    const steps = PRESETS[S.preset];
+    return `<p class="eyebrow">${c.eyebrow}</p>
+      <h1>${fill(c.title, { number: NUMBER })}</h1>
+      <p class="sub">${c.sub}</p>
+      ${S.preset === 'ask_ally' ? `<div class="explain"><p>${c.allyTeam}</p></div>` : ''}
+      <ol class="check">
+        ${Object.entries(c.steps).map(([k, s]) => {
+          const [state, reason, detail] = steps[k];
+          // "Ask Ally": the team line is said once, above; the rows show only state and time.
+          const why = reason && reason !== 'ally_team' ? fill(c.reasons[reason], { detail: detail ?? '' }) : '';
+          const action = state === 'needs_you' && c.doIt[reason] ? `<div class="check__do"><button class="btn btn--secondary" data-do="do-${reason}">${c.doIt[reason]}</button></div>` : '';
+          const icon = { done: '✓', waiting: '', needs_you: '!', not_yet: '' }[state];
+          return `<li class="st-${state}">
+            <span class="check__icon" aria-hidden="true">${icon}</span>
+            <div><div class="check__label">${s.label}</div>
+              ${why ? `<div class="check__why">${why}</div>` : ''}
+              ${state !== 'done' ? `<div class="check__time">${s.time}</div>` : ''}${action}</div>
+            <span class="check__state">${c.states[state]}</span></li>`;
+        }).join('')}
+      </ol>
+      ${actions(steps.assistant[0] === 'done' ? `<button class="btn btn--primary" data-go="done">${T.common.next}</button>` : '', { back: false })}
+      <p><button class="link link--quiet" data-do="cancel">${c.cancel}</button></p>`;
+  },
+  test() {
+    const t = T.test;
+    return `<p class="eyebrow">${t.eyebrow}</p>
+      <h1>${t.title}</h1>
+      <p class="sub">${t.sub}</p>
+      <div class="share"><div class="qr" role="img" aria-label="QR code for ${LINK}"></div>
+        <div><div class="share__num">${NUMBER}</div><p class="small">${t.scan}</p></div></div>
+      ${S.tested ? `<div class="got">${t.got}</div>` : `<p class="wait">${t.waiting}</p><p class="small">${fill(t.notArriving, { number: NUMBER })}</p>`}
+      ${actions(S.tested ? `<button class="btn btn--primary" data-go="done">${T.common.next}</button>` : `<button class="btn btn--secondary" data-do="simulate-message">(Mock: a message arrives)</button>`)}`;
+  },
+  done() {
+    const d = T.done;
+    const nameWaiting = PRESETS[S.preset].display_name[0] !== 'done';
+    return `<p class="eyebrow">${d.eyebrow}</p>
+      <h1>${d.title}</h1>
+      <p class="sub">${fill(d.sub, { number: NUMBER })}</p>
+      <div class="share"><div class="qr" role="img" aria-label="QR code for ${LINK}"></div>
+        <div><div class="small">${d.link}</div><div class="share__url">${LINK}</div>
+        <div class="actions" style="margin-top:12px"><button class="btn btn--secondary" data-copy="link">${S.copied === 'link' ? T.ownApp.copied : d.copyLink}</button><button class="btn btn--secondary">${d.downloadQr}</button></div></div></div>
+      ${nameWaiting ? `<div class="explain"><p>${d.nameWaiting}</p></div>` : ''}
+      ${actions(`<button class="btn btn--primary" data-go="start">${d.finish}</button>`, { back: false })}`;
+  },
+};
+
+const PROGRESS = { start: 0, q1: 15, q2: 30, connect: 45, own: 45, webhook: 55, ask: 45, checklist: 70, test: 85, done: 100 };
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = `<section class="screen ${S.back ? 'back' : ''}">${view[S.screen]()}</section>`;
+  document.getElementById('progress').style.width = `${PROGRESS[S.screen]}%`;
+  document.getElementById('saved').textContent = S.screen === 'start' ? '' : T.common.saved;
+  renderReview();
+}
+
+/* ───────────────────────── Clicks ───────────────────────── */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.closest('.review')) return;
+  if (b.dataset.go) return go(b.dataset.go);
+  if (b.dataset.q1) { S.q1 = b.dataset.q1; return render(); }
+  if (b.dataset.q2) {
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    S.q2 = b.dataset.q2; return render();
+  }
+  if (b.dataset.time) { S.time = b.dataset.time; return render(); }
+  if (b.dataset.copy) { S.copied = b.dataset.copy; return render(); }
+  const d = b.dataset.do;
+  if (d === 'back') return backTo();
+  if (d === 'skip-q1') return go('q2');
+  if (d === 'connect' || d === 'reopen' || d === 'do-sign_up') {
+    if (S.screen !== 'connect') return go('connect');
+    S.connecting = true; S.connectError = false; render();
+    setTimeout(() => { S.connecting = false; S.preset = 'signed_up'; S.route = 'gupshup'; go('checklist'); }, 1200);
+    return;
+  }
+  if (d === 'to-ask') { S.q2 = 'ask_ally'; return go('ask'); }
+  if (d === 'next-field') { S.fieldIndex++; S.back = false; return render(); }
+  if (d === 'own-done') { S.preset = 'own_app'; S.route = 'meta_own_app'; return go('checklist'); }
+  if (d === 'ask-send') { S.sent = true; render(); setTimeout(() => { S.preset = 'ask_ally'; S.route = 'ask_ally'; go('checklist'); }, 900); return; }
+  if (d === 'do-test_message') return go('test');
+  if (d === 'simulate-message') { S.tested = true; S.preset = 'connected'; return render(); }
+  if (d === 'cancel') { if (confirm(T.checklist.cancelConfirm)) go('start', true); return; }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') backTo();
+  if (e.key === 'Enter' && !(e.target instanceof HTMLTextAreaElement)) {
+    const primary = document.querySelector('.actions .btn--primary:not([disabled])');
+    if (primary && !(e.target instanceof HTMLButtonElement)) primary.click();
+  }
+});
+
+/* ───────────────────────── Reviewer bar ───────────────────────── */
+function renderReview() {
+  const r = document.getElementById('review');
+  r.innerHTML = `<span>screen</span>${SCREENS.map((s, i) => `<button aria-current="${S.screen === s ? 'step' : 'false'}" data-r-go="${s}" title="${s}">${i}</button>`).join('')}
+    <span>gupshup</span><button aria-pressed="${S.gupshupOpen}" data-r-gs="1">${S.gupshupOpen ? 'on' : 'off'}</button>
+    <span>checklist</span>${Object.keys(PRESETS).map((p) => `<button aria-pressed="${S.preset === p}" data-r-p="${p}">${p}</button>`).join('')}
+    <button data-r-err="1" aria-pressed="${S.connectError}">connect error</button>`;
+}
+document.getElementById('review').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rGo) return go(b.dataset.rGo);
+  if (b.dataset.rGs) { S.gupshupOpen = !S.gupshupOpen; if (!S.gupshupOpen && S.q2 === 'gupshup') S.q2 = null; return render(); }
+  if (b.dataset.rP) { S.preset = b.dataset.rP; if (S.screen !== 'checklist') return go('checklist'); return render(); }
+  if (b.dataset.rErr) { S.connectError = !S.connectError; return go('connect'); }
+});
+
+/* Start where the address says (screenshots use ?clean&gupshup=off&preset=…#screen). */
+const params = new URLSearchParams(location.search);
+if (params.has('clean')) document.body.classList.add('clean');
+if (params.get('gupshup') === 'off') S.gupshupOpen = false;
+if (params.get('preset') && PRESETS[params.get('preset')]) S.preset = params.get('preset');
+if (params.get('q1')) S.q1 = params.get('q1');
+if (params.get('q2')) S.q2 = params.get('q2');
+if (params.get('field')) S.fieldIndex = Number(params.get('field'));
+if (params.get('time')) S.time = params.get('time');
+if (params.has('tested')) S.tested = true;
+if (params.has('error')) S.connectError = true;
+if (params.has('connecting')) S.connecting = true;
+const first = location.hash.slice(1);
+if (SCREENS.includes(first)) S.screen = first;
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (SCREENS.includes(h) && h !== S.screen) { S.screen = h; render(); } });
+render();
+window.__T = T;
+</script>
+</body>
+</html>
