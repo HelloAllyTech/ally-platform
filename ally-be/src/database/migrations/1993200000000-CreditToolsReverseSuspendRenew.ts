@@ -8,8 +8,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - FX2 M8: `owner_note`, the reason the builder may see (Ally's own `note` stays internal).
  * Nothing is dropped; existing rows are unchanged.
  */
-export class CreditToolsReverseSuspendRenew1993100000000 implements MigrationInterface {
-  name = 'CreditToolsReverseSuspendRenew1993100000000';
+export class CreditToolsReverseSuspendRenew1993200000000 implements MigrationInterface {
+  name = 'CreditToolsReverseSuspendRenew1993200000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

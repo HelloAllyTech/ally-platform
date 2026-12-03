@@ -5,8 +5,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Whisper as the fallback), which was recorded nowhere. `document_reading`: details read from an
  * uploaded document in setup, which was recorded as `site_reading`. Only the CHECK changes.
  */
-export class AddVoiceNoteAndDocumentReadingUsageKinds1993300000000 implements MigrationInterface {
-  name = 'AddVoiceNoteAndDocumentReadingUsageKinds1993300000000';
+export class AddVoiceNoteAndDocumentReadingUsageKinds1993400000000 implements MigrationInterface {
+  name = 'AddVoiceNoteAndDocumentReadingUsageKinds1993400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

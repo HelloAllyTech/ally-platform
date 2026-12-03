@@ -1,15 +1,12 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * Renumbered from 1992900000000, which RoadmapPairVoting (#468) took first; rerunning it is harmless
- * (it only drops and re-adds the same CHECK).
- *
  * FX2 M2: the crisis classifier now runs on blocked turns (a limit, empty credits, a suspended
  * account, a paused assistant, a sender not on the list). Its usage is recorded as its own kind,
  * `crisis_check_blocked`, so Costs shows it separately. Only the CHECK constraint changes.
  */
-export class AddCrisisCheckBlockedUsageKind1993050000000 implements MigrationInterface {
-  name = 'AddCrisisCheckBlockedUsageKind1993050000000';
+export class AddCrisisCheckBlockedUsageKind1992900000000 implements MigrationInterface {
+  name = 'AddCrisisCheckBlockedUsageKind1992900000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

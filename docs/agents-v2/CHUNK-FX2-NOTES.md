@@ -29,7 +29,7 @@ Unknown ids, staff and other organisations all get one answer (`cannot_add`, T1)
 - At risk or an emergency: the existing fixed crisis or emergency reply, the chat marked, the team alerted, as on an open turn.
 - Otherwise the limit reply, which for customers and invited people now ends with the pack's crisis lines (T2–T4). The owner's own limit messages don't (choice 1).
 - The classifier waits within its own budget (`checkWhatsAppCrisis`'s timeout). If it times out, the limit reply goes, and a late at-risk or emergency verdict sends the crisis reply as a follow-up through FX1's `LateCrisisService`, under the same conditions (within 2 minutes, not if a crisis reply already went, not if someone took over). The limit reply's own crisis lines don't count as "already sent": the follow-up compares against the sentence alone (`bodyWithoutCrisisLines`).
-- Money: the classifier is never refused for money and takes no reservation. Its usage is recorded as its own kind, `crisis_check_blocked` (migration `1993050000000-AddCrisisCheckBlockedUsageKind`), and charged to the assistant's budget (the creator's free balance in Try it), even below zero. At most one classifier round per turn.
+- Money: the classifier is never refused for money and takes no reservation. Its usage is recorded as its own kind, `crisis_check_blocked` (migration `1992900000000-AddCrisisCheckBlockedUsageKind`), and charged to the assistant's budget (the creator's free balance in Try it), even below zero. At most one classifier round per turn.
 - Team-blocked contacts stay silent and opted-out (STOP) numbers are unchanged (choice 3); `TODO(SF1)` marks both spots in `whatsapp-inbound.service.ts`.
 
 **Correction to Stop 1.** I said the "not on the list" refusal already ran the classifier. It didn't: `refuse()` was keyword-only, like the limits. It now follows the same rules.
@@ -91,7 +91,7 @@ Also from the plan:
 
 - **Who sees money:** `v1/me/credits` refuses anyone who isn't a creator and has no account (T5). The budget routes: the creator sees and moves dollars; other owners get `{readOnly, status, creatorName, askCreator}` (Enough / Running low under 20% / Used up); editors, responders and viewers get 403 (T6) and the web hides the panel. Moving money by anyone but the creator: 403 `only_creator` (T7). `my-credits.controller.ts`, `ledger.budgetStatus`.
 - **M8:** `creditsFor(user, { forOwner: true })` shows "Ally" and only `owner_note`; Ally admins still see the note and the staff name. The grant form takes an optional "Reason the builder sees".
-- **D3:** `credit-tools.service.ts`, routes under `v1/admin/billing/credits/…` (`grants/:id/reversible`, `grants/:id/reverse`, `accounts/:id/suspend`, `…/resume`, `PUT …/renewal`, `…/renewal/stop`). Reversal: the unused part, never more than the free balance, a `reversal` row pointing at the grant. Renewal: an hourly job, once per account per month (idempotency key `renewal:<account>:<YYYY-MM>`), the free balance only; month ends fall back to the last day (`util/renewal-dates.ts`). Every change: note, confirm (web), audit. Migration `1993100000000-CreditToolsReverseSuspendRenew`.
+- **D3:** `credit-tools.service.ts`, routes under `v1/admin/billing/credits/…` (`grants/:id/reversible`, `grants/:id/reverse`, `accounts/:id/suspend`, `…/resume`, `PUT …/renewal`, `…/renewal/stop`). Reversal: the unused part, never more than the free balance, a `reversal` row pointing at the grant. Renewal: an hourly job, once per account per month (idempotency key `renewal:<account>:<YYYY-MM>`), the free balance only; month ends fall back to the last day (`util/renewal-dates.ts`). Every change: note, confirm (web), audit. Migration `1993200000000-CreditToolsReverseSuspendRenew`.
 - **Tests:** `my-credits.controller.spec.ts` (10), `credit-tools.pg.spec.ts` (6, passes in UTC, India and US Pacific), `renewal-dates.spec.ts` (9), web `credits.test.tsx` (+5) and `budgetLimits.fx2.test.tsx` (2).
 
 ### M4: owner-side runs reserve, and the sweep
@@ -155,7 +155,7 @@ Also from the plan:
 
 - **Voice notes.** ally-be calls the transcription inside a WhatsApp usage context (`voice_note:<inbound id>`, kind `voice_note`, the assistant's budget pays, never refused for money: the transcript is what the crisis check reads). ally-ai emits the audio minutes for whichever provider heard it (Sarvam `saarika`, or Whisper as the fallback). Before, neither emitted anything. Sarvam needs a per-minute price in Ally admin → Models, or its events are recorded as unpriced and alerted (M5's rule).
 - **Document reading.** A batch of an uploaded document's pages (`document:` sources) is recorded as `document_reading`, not `site_reading`; the endpoint is the same, so the kind comes from the context (as `template_index` does).
-- Migration `1993300000000-AddVoiceNoteAndDocumentReadingUsageKinds`; labels T46. Tests: `usage-context.spec.ts`, `whatsapp-inbound-media.spec.ts`, `bot-draft-session.service.spec.ts`, ally-ai `test_voice_notes.py`.
+- Migration `1993400000000-AddVoiceNoteAndDocumentReadingUsageKinds`; labels T46. Tests: `usage-context.spec.ts`, `whatsapp-inbound-media.spec.ts`, `bot-draft-session.service.spec.ts`, ally-ai `test_voice_notes.py`.
 
 ### §6: one set of words
 
@@ -253,4 +253,4 @@ SELECT cm.chatbot_id, c.name AS assistant, cm.user_id, u.email,
  ORDER BY 2, 3;
 ```
 
-**Renumbered 3 Dec (CI).** WA-G (#464) merged `1992800000000-WhatsAppNumberProvider`, so this migration is now `1993050000000-AddCrisisCheckBlockedUsageKind`. A database that ran it under the old name (TF3's stack) runs it once more under the new one. Its `up` replaces the `usage_events.kind` CHECK, so running it twice gives the same constraint.
+**Renumbered 3 Dec (CI).** WA-G (#464) merged `1992800000000-WhatsAppNumberProvider`, so this migration is now `1992900000000-AddCrisisCheckBlockedUsageKind`. A database that ran it under the old name (TF3's stack) runs it once more under the new one. Its `up` replaces the `usage_events.kind` CHECK, so running it twice gives the same constraint.

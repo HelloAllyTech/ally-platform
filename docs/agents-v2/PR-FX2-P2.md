@@ -42,9 +42,9 @@ Part 1 (M1, M2) was #465, now merged; this branch is up to date with master, so 
 
 | Migration | What it does |
 |---|---|
-| `1993100000000-CreditToolsReverseSuspendRenew` | grant owner note and reversal link, account suspension, renewals |
-| `1993200000000-AddLedgerDriftAlertKind` | the `ledger_drift` alert kind |
-| `1993300000000-AddVoiceNoteAndDocumentReadingUsageKinds` | two usage kinds (CHECK constraint only) |
+| `1993200000000-CreditToolsReverseSuspendRenew` | grant owner note and reversal link, account suspension, renewals |
+| `1993300000000-AddLedgerDriftAlertKind` | the `ledger_drift` alert kind |
+| `1993400000000-AddVoiceNoteAndDocumentReadingUsageKinds` | two usage kinds (CHECK constraint only) |
 
 All three are additive; each `down` folds new rows back first.
 
