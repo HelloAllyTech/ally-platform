@@ -214,3 +214,18 @@ def test_fx1_trailing_citations_line_is_removed_and_read_back():
 def test_fx1_facts_in_brackets_are_kept(fact):
     assert without_citation_marks(fact) == fact
     assert marker_numbers(fact) == []
+
+
+def test_fx1_citations_sentence_mid_reply_is_removed():
+    # b5a-f07 in the quiet run.
+    said = (
+        "Andheri East has Technopark. Citations: 11, 12, 15, 16, 17. "
+        "If you want to visit, tell me a day."
+    )
+    assert without_citation_marks(said) == (
+        "Andheri East has Technopark. If you want to visit, tell me a day."
+    )
+    assert marker_numbers(said) == [11, 12, 15, 16, 17]
+    # A real count after "Sources:" mid-reply stays.
+    kept = "Sources: 2. Both are hospitals in Pune."
+    assert marker_numbers(kept) == []

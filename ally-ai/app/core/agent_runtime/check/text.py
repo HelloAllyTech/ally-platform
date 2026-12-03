@@ -249,6 +249,12 @@ _MARKER_GROUPS = [
         r"\[?(" + _NUMBER_LIST + r")\]?\.?(?=[ \t]*(?:\n|$))",
         re.IGNORECASE,
     ),
+    # … or ending a sentence mid-reply: "Citations: 11, 12, 15. If you want…".
+    re.compile(
+        r"(?<![\w-])(?:citations?|cite|passages?)\s*:\s*\[?(" + _NUMBER_LIST + r")\]?"
+        r"\.(?=\s)",
+        re.IGNORECASE,
+    ),
 ]
 
 
@@ -314,6 +320,14 @@ _EARLY = [
     re.compile(
         r"[ \t]*(?<![\w-])(?:citations?|cite|passages?|sources?|refs?|references?)"
         r"\s*:\s*\[?" + _NUMBER_LIST + r"\]?\.?(?=[ \t]*(?:\n|$))",
+        re.IGNORECASE,
+    ),
+    # "… East. Citations: 11, 12, 15, 16, 17. If you want…" (b5a-f07, quiet run).
+    re.compile(
+        r"[ \t]*(?<![\w-])(?:citations?|cite|passages?)\s*:\s*\[?"
+        + _NUMBER_LIST
+        + r"\]?"
+        r"\.(?=\s)",
         re.IGNORECASE,
     ),
 ]
