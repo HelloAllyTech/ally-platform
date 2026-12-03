@@ -14,13 +14,6 @@ export type TransferStatus =
 
 export const TRANSFER_SUBJECTS: readonly TransferSubject[] = ['card', 'draft'];
 export const TRANSFER_KINDS: readonly TransferKind[] = ['handover', 'claim'];
-export const TRANSFER_STATUSES: readonly TransferStatus[] = [
-  'pending',
-  'accepted',
-  'declined',
-  'cancelled',
-  'superseded',
-];
 
 export interface TransferPerson {
   id: number;
@@ -45,10 +38,6 @@ export interface TransferView {
   createdAt: string;
   decidedAt: string | null;
 }
-
-export type TransferRequestBody =
-  | { kind: 'handover'; toUserId: number }
-  | { kind: 'claim' };
 
 /** A `roadmap_transfers` row as raw SQL returns it. */
 export interface TransferRow {
