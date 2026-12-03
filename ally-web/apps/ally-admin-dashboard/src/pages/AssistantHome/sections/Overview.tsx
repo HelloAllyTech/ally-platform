@@ -161,7 +161,7 @@ export const OverviewSection: React.FC<
         />
       )}
 
-      <Scorecard botId={bot.id} canEdit={canEdit} go={go} />
+      <Scorecard botId={bot.id} canEdit={canEdit} go={go} notOn={!live} />
 
       {/* Latency, languages and document use: Ally staff only. */}
       {isStaff && (

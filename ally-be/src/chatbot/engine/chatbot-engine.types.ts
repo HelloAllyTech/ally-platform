@@ -75,6 +75,12 @@ export interface LiveReply {
 
 /** One message to answer. */
 export interface ChatTurn {
+  /**
+   * FX2 M2: the channel already knows this sender is not (or no longer) on the list (the chat page,
+   * for a signed-in person who was taken off it). The engine's access gate refuses them as it
+   * refuses anyone not allowed: the crisis check first, then the invitation line.
+   */
+  notOnList?: boolean;
   chatbot: Chatbot;
   /** The bot's effective settings (defaults with its changes on top). */
   settings: WhatsAppBotSettings;
@@ -169,6 +175,12 @@ export type AgentRunRef = { runId: string; conversationId: string } & (
 export interface ChatbotDecision {
   handledBy: WaHandledBy;
   body: string;
+  /**
+   * FX2 M2: a blocked turn's reply without the crisis lines appended to it. A late at-risk verdict
+   * compares against this, so the crisis lines in a limit reply never stop the crisis follow-up.
+   * Never sent.
+   */
+  bodyWithoutCrisisLines?: string;
   /**
    * BT1: a Confirm tap's done card, from what was written (or, in Try it, from the card the
    * person confirmed: nothing is saved there).

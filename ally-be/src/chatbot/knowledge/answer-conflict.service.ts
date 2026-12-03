@@ -11,13 +11,24 @@ export interface ConflictPassage {
   title?: string | null;
 }
 
-export type ConflictReason = 'phone' | 'email' | 'amount' | 'judge';
+export type ConflictReason =
+  | 'phone'
+  | 'email'
+  | 'amount'
+  | 'hours'
+  | 'address'
+  | 'judge';
 
 export interface ConflictResult {
   conflict: boolean;
   /** The two passages that disagree (from different documents), when `conflict`. */
   passages: ConflictPassage[];
   reason: ConflictReason | null;
+  /**
+   * FX1 C3: the two values that disagree, as each passage writes them ("C-544", "J-93"), when the
+   * check compared the kind the question asked for. The reply then gives both.
+   */
+  values?: [string, string];
 }
 
 /** The AI task registry row of the optional judge. */
@@ -28,6 +39,35 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 /** Money: a currency mark next to a number. */
 const AMOUNT =
   /(?:₹|rs\.?|inr|\$|usd|€|£)\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?(?:rupees|rs|inr|dollars)/gi;
+
+/** "10 am", "6:30pm": times of day, for hours. */
+const TIME = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/gi;
+/** A plot or building number in an address ("C-544", "J-93"). */
+const PLOT = /\b[A-Z]{1,2}-\d{1,4}\b/g;
+
+/** FX1 C3: what a question asks for, so only that kind of value is compared. */
+export type AskedKind = 'amount' | 'contact' | 'hours' | 'address';
+const ASKS: ReadonlyArray<[AskedKind, RegExp]> = [
+  [
+    'amount',
+    /\b(?:price|prices|cost|costs|fee|fees|charge|charges|rate|rates|how much|free|pay|kitna|kitne|kitni|paisa|rupees?)\b|₹|कितन|शुल्क|कीमत|फ़ीस|फीस/i,
+  ],
+  [
+    'contact',
+    /\b(?:phone|number|call|contact|e-?mail|whats\s?app|reach|helpline number)\b|नंबर|फ़ोन|फोन|संपर्क/i,
+  ],
+  [
+    'hours',
+    /\b(?:hours|timings?|time|open|opens|close|closes|when|baje|samay|kab)\b|समय|कब|बजे|खुल/i,
+  ],
+  [
+    'address',
+    /\b(?:address|where|send it|located|location|kahan|pata)\b|कहाँ|कहां|पता/i,
+  ],
+];
+export function askedKinds(question: string): AskedKind[] {
+  return ASKS.filter(([, re]) => re.test(question ?? '')).map(([k]) => k);
+}
 
 function valuesOf(text: string) {
   const phones = new Set(
@@ -42,7 +82,100 @@ function valuesOf(text: string) {
     const v = (m[1] ?? m[2] ?? '').replace(/,/g, '');
     if (v) amounts.add(String(Number(v)));
   }
-  return { phones, emails, amounts };
+  const hours = new Set<string>();
+  for (const m of text.matchAll(TIME)) {
+    hours.add(`${Number(m[1])}:${m[2] ?? '00'}${m[3].toLowerCase()}`);
+  }
+  const plots = new Set((text.match(PLOT) ?? []).map((p) => p.toUpperCase()));
+  return { phones, emails, amounts, hours, plots };
+}
+
+type Values = ReturnType<typeof valuesOf>;
+const KINDS: Record<
+  AskedKind,
+  Array<[Exclude<ConflictReason, 'judge'>, keyof Values]>
+> = {
+  amount: [['amount', 'amounts']],
+  contact: [
+    ['phone', 'phones'],
+    ['email', 'emails'],
+  ],
+  hours: [['hours', 'hours']],
+  address: [['address', 'plots']],
+};
+
+/** How a value reads in the passage ("C-544", "₹500", "+91 98765 43210"). */
+function written(text: string, key: keyof Values, value: string): string {
+  if (key === 'phones') {
+    return (
+      (text.match(PHONE) ?? [])
+        .find((p) => p.replace(/\D/g, '').endsWith(value))
+        ?.trim() ?? value
+    );
+  }
+  if (key === 'amounts') {
+    for (const m of text.matchAll(AMOUNT)) {
+      const v = (m[1] ?? m[2] ?? '').replace(/,/g, '');
+      if (v && String(Number(v)) === value) return m[0].trim();
+    }
+  }
+  if (key === 'hours') {
+    for (const m of text.matchAll(TIME)) {
+      if (`${Number(m[1])}:${m[2] ?? '00'}${m[3].toLowerCase()}` === value) {
+        return m[0].trim();
+      }
+    }
+  }
+  return value;
+}
+
+/**
+ * FX1 C3 (approved 3 Dec): a conflict only on the kind of value the question asks for, and only
+ * when the reply states one: a value in the reply that one passage gives, while a passage from
+ * another document gives a different value of that kind and not the reply's. Never on the
+ * crisis helpline numbers (`exclude`): those come only from the confirmed helpline setting.
+ */
+export function askedConflict(
+  passages: ConflictPassage[],
+  question: string,
+  reply: string,
+  exclude: string[] = [],
+): ConflictResult {
+  const none = { conflict: false, passages: [], reason: null };
+  const kinds = askedKinds(question);
+  if (!kinds.length) return none;
+  const excluded = new Set(
+    exclude.map((p) => p.replace(/\D/g, '').slice(-10)).filter(Boolean),
+  );
+  const said = valuesOf(reply);
+  const vals = passages.map((p) => valuesOf(p.text));
+  for (const kind of kinds) {
+    for (const [reason, key] of KINDS[kind]) {
+      const stated = [...said[key]].filter((v) => !excluded.has(v));
+      for (const value of stated) {
+        const i = vals.findIndex((v) => v[key].has(value));
+        if (i < 0) continue;
+        for (let j = 0; j < passages.length; j += 1) {
+          if (j === i || passages[j].documentId === passages[i].documentId)
+            continue;
+          const theirs = [...vals[j][key]].filter((v) => !excluded.has(v));
+          if (!theirs.length || theirs.includes(value)) continue;
+          // The reply already gives the other value too ("C-544 … or J-93"): nothing to add.
+          if (theirs.every((v) => said[key].has(v))) continue;
+          return {
+            conflict: true,
+            passages: [passages[i], passages[j]],
+            reason,
+            values: [
+              written(passages[i].text, key, value),
+              written(passages[j].text, key, theirs[0]),
+            ],
+          };
+        }
+      }
+    }
+  }
+  return none;
 }
 
 const disjoint = (a: Set<string>, b: Set<string>) =>
@@ -95,10 +228,19 @@ export class AnswerConflictService {
   async detect(
     question: string,
     passages: ConflictPassage[],
-    options: { useJudge?: boolean } = {},
+    options: {
+      useJudge?: boolean;
+      /** FX1 C3: the reply; with it, only what the question asks for and the reply states. */
+      reply?: string;
+      /** FX1 C3: the crisis helpline numbers, never compared. */
+      exclude?: string[];
+    } = {},
   ): Promise<ConflictResult> {
     const top = passages.slice(0, 5);
-    const quick = heuristicConflict(top);
+    const quick =
+      options.reply !== undefined
+        ? askedConflict(top, question, options.reply, options.exclude)
+        : heuristicConflict(top);
     if (quick.conflict || !options.useJudge || !this.llm) return quick;
     const first = top[0];
     const other = top.find((p) => p.documentId !== first?.documentId);

@@ -199,8 +199,70 @@ export class TitleResolver {
     if (!target) return value;
     await this.preload(target, [row]);
     const title = await this.title(target, row.data, depth + 1);
-    const name = this.nameBesideTime(target, row.data);
+    const name =
+      this.nameBesideTime(target, row.data) ??
+      (await this.timeBesideName(target, row.data));
     return name ? `${title} · ${name}` : title;
+  }
+
+  /**
+   * FX1 N24 (TF2, Mann Saathi): the mirror of `nameBesideTime` for people's screens. On a list
+   * titled by a name that also has a date and time (Classes), a booking shows "Calm Minds circle ·
+   * Wed 9 Dec 2026, 17:00", not "Calm Minds circle" for every session. The agent's reads are
+   * unchanged: its questions already name the time ("Shall I book … on {when}").
+   */
+  private async timeBesideName(
+    list: LoadedList,
+    data: Record<string, unknown>,
+  ): Promise<string | null> {
+    if (this.agent) return null;
+    const titleField = list.field(list.collection.settings?.title_field);
+    if (
+      !titleField ||
+      titleField.type === ListFieldType.DATETIME ||
+      titleField.type === ListFieldType.DATE
+    ) {
+      return null;
+    }
+    const when = list.fields.find(
+      (f) =>
+        (f.type === ListFieldType.DATETIME || f.type === ListFieldType.DATE) &&
+        this.canSee(list, f) &&
+        data?.[f.key] !== null &&
+        data?.[f.key] !== undefined &&
+        data?.[f.key] !== '',
+    );
+    if (!when) return null;
+    // Only where the name alone doesn't tell them apart (several "Calm Minds circle" sessions).
+    const named = data?.[titleField.key];
+    if (
+      typeof named !== 'string' ||
+      !(await this.sharesName(list, titleField.key, named))
+    ) {
+      return null;
+    }
+    return displayValue(when, data[when.key]);
+  }
+
+  private readonly shared = new Map<string, boolean>();
+
+  /** Whether another live entry of the list has this name (FX1 N24). Cached per store. */
+  private async sharesName(
+    list: LoadedList,
+    key: string,
+    name: string,
+  ): Promise<boolean> {
+    const cacheKey = `${list.collection.id}\u0000${name}`;
+    const known = this.shared.get(cacheKey);
+    if (known !== undefined) return known;
+    const [row] = (await this.manager.query(
+      `SELECT count(*)::int AS n FROM collection_records
+        WHERE collection_id = $1 AND deleted_at IS NULL AND data->>$2 = $3`,
+      [list.collection.id, key, name],
+    )) as { n: number }[];
+    const shares = Number(row?.n ?? 0) > 1;
+    this.shared.set(cacheKey, shares);
+    return shares;
   }
 
   /**

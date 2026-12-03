@@ -97,6 +97,12 @@ export const HumanContactField: React.FC<{
             const clean = Object.fromEntries(
               keys.map(k => [k, (draft[k] ?? "").trim()]).filter(([, v]) => v),
             );
+            // FX1 N20: nothing given and nothing saved before: say what's missing, never "Saved."
+            const had = keys.some(k => (value?.[k] ?? "").trim());
+            if (!Object.keys(clean).length && !had) {
+              setProblem(C.contact.empty);
+              return;
+            }
             const reason = await save({ humanContact: clean });
             setProblem(reason);
             setDone(!reason);

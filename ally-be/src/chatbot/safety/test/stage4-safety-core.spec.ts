@@ -155,8 +155,13 @@ describe('the engine on a paused or archived chatbot (stage 4)', () => {
     },
   };
 
-  it('answers with the off message and the link, with no model call', async () => {
+  it('answers with the off message and the link; no agent, but the crisis classifier runs (FX2 M2)', async () => {
     const aiService = engineAiService(ANSWER, ANSWER);
+    aiService.checkWhatsAppCrisis.mockResolvedValue({
+      is_crisis: false,
+      confidence: 0,
+      signal: '',
+    });
     const engine = makeEngine({
       aiService,
       promptShared: { getPromptsByOptions: jest.fn().mockResolvedValue([]) },
@@ -165,7 +170,7 @@ describe('the engine on a paused or archived chatbot (stage 4)', () => {
     expect(decision.off).toBe('paused');
     expect(decision.body).toContain(LINK);
     expect(aiService.runAgent).not.toHaveBeenCalled();
-    expect(aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    expect(aiService.checkWhatsAppCrisis).toHaveBeenCalledTimes(1);
   });
 
   it('still sends the crisis reply on a crisis keyword (R1), flagged by the engine', async () => {

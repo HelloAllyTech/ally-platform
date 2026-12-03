@@ -170,7 +170,9 @@ export const Scorecard: React.FC<{
   botId: string;
   canEdit: boolean;
   go: (id: SectionId, part?: PartId) => void;
-}> = ({ botId, canEdit, go }) => {
+  /** FX1 U20: not on yet, so nobody can chat: the empty week says to turn it on, not to share. */
+  notOn?: boolean;
+}> = ({ botId, canEdit, go, notOn = false }) => {
   const { data } = useGetScorecardQuery(botId);
   const [correct, correcting] = useCorrectFeedbackMutation();
   const [fine, finishing] = useMarkFeedbackFineMutation();
@@ -205,14 +207,8 @@ export const Scorecard: React.FC<{
     <>
       <Group title={t.thisWeek} testId="overview-this-week">
         {data.thisWeek.conversations === 0 ? (
-          <p className="ally-empty">{t.empty}</p>
-        ) : data.thisWeek.conversations < 5 ? (
-          // UX3 (U19): How it's doing, just below, shows fewer than 5 as "Fewer than 5" so nobody
-          // can be picked out; this says it the same way.
-          <p className="ally-body" data-testid="scorecard-few">
-            {UX3_COPY.thisWeek.few}
-          </p>
-        ) : (
+          <p className="ally-empty">{notOn ? UX3_COPY.notOnYet.empty : t.empty}</p>
+        ) : data.thisWeek.conversations < 5 ? null : (
           <Headline
             view={data}
             onUnknown={() =>
@@ -235,6 +231,13 @@ export const Scorecard: React.FC<{
             </div>
           ))}
         </dl>
+        {data.thisWeek.conversations > 0 && data.thisWeek.conversations < 5 && (
+          // UX3 (U19), FX1: the small-number note goes under the counts it is about, never above
+          // them ("Too few to say more" sat over "Conversations 4 · Didn't know 4").
+          <p className="ally-small" data-testid="scorecard-few">
+            {UX3_COPY.thisWeek.few}
+          </p>
+        )}
         {data.thisWeek.wrongDeclineSuspected > 0 && (
           <p className="ally-small">
             {t.labels.unknown}: {fill(t.suspected, { n: data.thisWeek.wrongDeclineSuspected })}

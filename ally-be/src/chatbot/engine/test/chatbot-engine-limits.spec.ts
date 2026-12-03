@@ -24,7 +24,7 @@ const REASONS: LimitReason[] = [
 /**
  * CR1 enforcement in the engine: at any limit, no run starts — the person gets a fixed, honest
  * reply with no agent call — and a crisis KEYWORD still gets the crisis reply, at every limit.
- * Stage 6 (R1): the model classifier no longer runs at a limit; blocked means no model call.
+ * FX2 M2 (amending R1): the crisis classifier runs at every limit too; the agent never does.
  */
 describe('ChatbotEngineService: limits (CR1)', () => {
   const setup = (
@@ -92,8 +92,13 @@ describe('ChatbotEngineService: limits (CR1)', () => {
     expect(h.aiService.runAgent).toHaveBeenCalled();
   });
 
+  // FX2 M2 (Stop 1, approved 3 Dec): at every limit the crisis classifier runs after the free
+  // keywords; the agent never does. Limit replies a person can get carry the crisis lines; the
+  // owner's own limit messages don't.
+  const OWNER_FACING: LimitReason[] = ['owner_cap', 'owner_runs'];
+
   it.each(REASONS)(
-    'at %s: a fixed reply, no agent call and no model call (R1: keyword check only)',
+    'at %s: a fixed reply, no agent call; the crisis classifier still runs (FX2 M2)',
     async (reason) => {
       const h = setup(reason);
       const decision = await h.engine.respond(h.turn());
@@ -103,21 +108,55 @@ describe('ChatbotEngineService: limits (CR1)', () => {
       });
       expect(decision.body).not.toMatch(/\$/);
       expect(h.aiService.runAgent).not.toHaveBeenCalled();
-      expect(h.aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+      expect(h.aiService.checkWhatsAppCrisis).toHaveBeenCalledTimes(1);
       expect(h.replyService.match).toHaveBeenCalledTimes(1);
+      if (OWNER_FACING.includes(reason)) {
+        expect(decision.body).not.toContain('findahelpline');
+      } else {
+        expect(decision.body).toContain('https://findahelpline.com');
+        expect(decision.bodyWithoutCrisisLines).toBeTruthy();
+        expect(decision.body.startsWith(decision.bodyWithoutCrisisLines!)).toBe(
+          true,
+        );
+      }
     },
   );
 
   it.each(REASONS)(
-    'at %s: the crisis classifier no longer runs at a limit (R1)',
+    'at %s: an at-risk verdict with no keyword gets the crisis reply (FX2 M2)',
     async (reason) => {
       const h = setup(reason, { crisis: true });
       const decision = await h.engine.respond(
-        h.turn('I don’t want to live anymore'),
+        h.turn('I feel like ending my life'),
+      );
+      expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
+      expect(h.aiService.checkWhatsAppCrisis).toHaveBeenCalledTimes(1);
+      expect(h.aiService.runAgent).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(REASONS)(
+    'at %s: a keyword phrase is answered with no classifier wait (FX2 M2)',
+    async (reason) => {
+      const h = setup(reason, { keyword: true, crisis: true });
+      const decision = await h.engine.respond(h.turn('suicide'));
+      expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
+      expect(h.aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(REASONS)(
+    'at %s: a classifier outage still sends the limit reply (FX2 M2)',
+    async (reason) => {
+      const h = setup(reason);
+      h.aiService.checkWhatsAppCrisis.mockRejectedValue(new Error('timeout'));
+      const decision = await h.engine.respond(
+        h.turn('I feel like ending my life'),
       );
       expect(decision.handledBy).toBe(WaHandledBy.RATE_LIMITED);
-      expect(h.aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
-      expect(h.aiService.runAgent).not.toHaveBeenCalled();
+      if (!OWNER_FACING.includes(reason)) {
+        expect(decision.body).toContain('https://findahelpline.com');
+      }
     },
   );
 
@@ -134,15 +173,17 @@ describe('ChatbotEngineService: limits (CR1)', () => {
   it('the customer reply names the business and its sourced contact', async () => {
     const h = setup('customers');
     const decision = await h.engine.respond(h.turn());
-    expect(decision.body).toBe(
+    expect(decision.bodyWithoutCrisisLines).toBe(
       "This assistant isn't available right now. Please contact Sunrise Clinic: +91 90000 00001.",
     );
+    expect(decision.body).toContain('https://findahelpline.com');
   });
 
   it('an invited person at their limit is told to ask the owner, by name', async () => {
     const h = setup('seat_messages');
-    expect((await h.engine.respond(h.turn())).body).toBe(
-      "You've reached this month's messages. Ask Asha for a Premium seat.",
+    const decision = await h.engine.respond(h.turn());
+    expect(decision.body).toMatch(
+      /^You've reached this month's messages\. Ask Asha for a Premium seat\. .*findahelpline/,
     );
   });
 

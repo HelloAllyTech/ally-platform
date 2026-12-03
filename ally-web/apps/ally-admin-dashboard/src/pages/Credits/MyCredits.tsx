@@ -68,6 +68,7 @@ const KIND_GROUP: Record<string, keyof typeof C.spend.kinds> = {
   summary: "conversations",
   whatsapp: "conversations",
   crisis_check: "safety",
+  crisis_check_blocked: "safety",
 };
 
 /** Spend by kind of work, by chatbot and by day. Dollars from the ledger; nothing per customer. */

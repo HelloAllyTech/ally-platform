@@ -892,6 +892,10 @@ export function recordPassage(
       lines.push(`${f.label}: ${value}`);
     }
   }
+  // FX1 N19: the live count, so a place still free is never read as "full".
+  if (typeof record.places_left === 'number') {
+    lines.push(`Places left now: ${record.places_left}`);
+  }
   return {
     record_id: record.id,
     list: list.name,

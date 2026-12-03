@@ -230,3 +230,20 @@ describe("Why this answer", () => {
     expect(avoidedTopic("What time do you open?", ["prices"])).toBeNull();
   });
 });
+
+describe("No Tools in what owners read (FX1 U24, P5)", () => {
+  it("has no 'Memory has moved to Tools' pointer, even with memory on", () => {
+    const home = {
+      ...(HOME_VIEW as object),
+      fields: { ...(HOME_VIEW as never as { fields: object }).fields, memory: field(true) },
+    };
+    render(<HowItWorksSection {...({ ...(props() as object), home } as never)} />);
+    expect(screen.queryByText(/moved to Tools/)).toBeNull();
+    expect(screen.queryByText("Open Tools")).toBeNull();
+  });
+
+  it("the Lists add panel says 'Add a list'", async () => {
+    const { USER_LISTS } = await import("../copy/userLists");
+    expect(USER_LISTS.tabs.addTitle).toBe("Add a list");
+  });
+});

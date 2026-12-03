@@ -17,6 +17,9 @@ export const MEMBER_COPY = {
     'Only the person who created this chatbot can hand it over.',
   transferNotAMember: 'Add them to the team before handing the chatbot over.',
   notAMember: "That person isn't on this chatbot's team.",
+  // FX2 M1 (TEXTS-FX2.md T1): one answer for every id that can't be added.
+  cannotAdd:
+    "Some of those people can't be added here. Invite them by email instead.",
 } as const;
 
 // COPY: needs approval

@@ -71,6 +71,7 @@ import { withFirstMessageParts } from 'src/chatbot/engine/first-reply';
 import { startNotice } from 'src/chatbot/safety/chat-notice';
 import { offReasonOf } from 'src/chatbot/safety/off-message';
 import { replyLanguageOf } from 'src/chatbot/engine/reply-language';
+import { withNotSeenLead } from '../wa-a-copy';
 import { MAX_HISTORY_MESSAGES } from 'src/chatbot/engine/knowledge-request';
 import { WaSharedStoreWriter } from '../shared-store/wa-shared-store.writer';
 import { ChatPrivacyService } from 'src/chatbot/privacy/chat-privacy.service';
@@ -311,6 +312,8 @@ export class WhatsAppInboundService {
       if (contact.blockedAt) {
         // Silently. Telling an abuser precisely when they were blocked mostly teaches them to
         // switch numbers.
+        // TODO(SF1): a blocked contact's crisis message still gets no reply here (FX2 Stop 1,
+        // choice 3), but SF1 adds a flag and a team alert for it. Unchanged in FX2.
         await this.discard(inboundId, 'ABUSE_BLOCKED: the contact is blocked');
         return;
       }
@@ -319,6 +322,8 @@ export class WhatsAppInboundService {
       // like a typed message from here on (consent, the crisis check first, then the agent); an
       // image or document is kept for the team and answered from its caption, or with the fixed
       // "can't read files yet". A failed transcription gets the fixed "please type it" line.
+      // FX1 N8: a photo or file came with these words; the reply says it wasn't seen.
+      let unseen: 'photo' | 'file' | undefined;
       if (inbound.media && this.media) {
         // A reply always follows (the transcript's answer, or a fixed line): dots while it's heard.
         if (settings.showTyping !== false) {
@@ -353,6 +358,7 @@ export class WhatsAppInboundService {
         }
         if (outcome?.kind === 'text') {
           inbound = { ...inbound, text: outcome.text };
+          unseen = outcome.unseen;
           // The words go on the message, so history and the Inbox read them as said.
           await this.messageRepository.update(
             { id: inboundId },
@@ -675,6 +681,25 @@ export class WhatsAppInboundService {
         return;
       }
 
+      // FX1 N8: the assistant's answer to a caption opens with "I can't see photos yet.", never
+      // "Yes —" as if it had seen it. Crisis and fixed replies are left as they are.
+      if (
+        unseen &&
+        decision.body &&
+        [WaHandledBy.RAG, WaHandledBy.CLARIFIED, WaHandledBy.DECLINED].includes(
+          decision.handledBy,
+        )
+      ) {
+        decision = {
+          ...decision,
+          body: withNotSeenLead(
+            decision.body,
+            unseen,
+            replyLanguageOf(inbound.text, contact.locale),
+          ),
+        };
+      }
+
       // ── 8. Send and record ───────────────────────────────────────────────
       // A person's first hello also gets the first-message notice after the welcome message.
       const firstBody =
@@ -696,13 +721,18 @@ export class WhatsAppInboundService {
           : decision.body;
       // Stage 5 (D7): with memory on, the one consent question follows the agent's own reply
       // (after the start notice).
-      const consentQuestion = await this.privacy?.consentQuestion({
-        chatbot,
-        contactId: sharedContactId,
-        decision,
-        text: inbound.text,
-        language: contact.locale,
-      });
+      // FX1 N26 (TF2): the first reply carries at most one notice line, the AI notice. The memory
+      // line waits for the next reply (it stays unasked until then).
+      const firstReply = contact.messageCount === 1;
+      const consentQuestion = firstReply
+        ? null
+        : await this.privacy?.consentQuestion({
+            chatbot,
+            contactId: sharedContactId,
+            decision,
+            text: inbound.text,
+            language: contact.locale,
+          });
       // TF1 round 2 (Saathi B-2): the name they just gave is kept, and this reply says so, once.
       const nameNotice = await this.privacy?.nameNotice({
         chatbot,
@@ -711,7 +741,12 @@ export class WhatsAppInboundService {
         text: inbound.text,
         language: contact.locale,
       });
-      const body = [firstBody, nameNotice?.notice, consentQuestion]
+      // The name is still kept on the first reply; only its notice waits (FX1 N26).
+      const body = [
+        firstBody,
+        firstReply ? null : nameNotice?.notice,
+        consentQuestion,
+      ]
         .filter(Boolean)
         .join('\n\n');
       if (decision.language) {
@@ -1043,6 +1078,8 @@ export class WhatsAppInboundService {
       }
       // Anything else from an opted-out number is dropped in silence. Replying at all — even
       // "you have opted out" — is a message they explicitly asked not to receive.
+      // TODO(SF1): an opted-out (STOP) person's crisis message gets the crisis reply, a flag and a
+      // team alert. Unchanged in FX2 (Stop 1, choice 3).
       await this.discard(inboundId, 'the contact has opted out');
       return true;
     }

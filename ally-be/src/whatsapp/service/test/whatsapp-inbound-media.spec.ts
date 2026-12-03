@@ -3,7 +3,11 @@ import { MetaWhatsAppProvider } from '../../provider/meta-whatsapp.provider';
 import { GupshupWhatsAppProvider } from '../../provider/gupshup-whatsapp.provider';
 import { WaHandledBy } from '../../enum/whatsapp.enum';
 import { WaMediaService } from '../wa-media.service';
-import { FILE_NOT_READ, VOICE_NOTE_FAILED } from '../../wa-a-copy';
+import {
+  FILE_NOT_READ,
+  VOICE_NOTE_FAILED,
+  withNotSeenLead,
+} from '../../wa-a-copy';
 import {
   agentBot,
   ANSWER,
@@ -236,6 +240,30 @@ describe('WhatsAppInboundService: voice notes, images and documents (WA-A)', () 
     const request = JSON.stringify(h.aiService.runAgent.mock.calls[0][0]);
     expect(request).toContain('my prescription');
     expect(request).not.toContain('JFIF');
+    // FX1 N8: the reply says it can't see the photo, then answers the words.
+    expect(
+      sent(h).some((body) => body.startsWith("I can't see photos yet. ")),
+    ).toBe(true);
+  });
+});
+
+describe('a reply to a captioned photo (FX1 N8)', () => {
+  it('opens with the fixed line and never "Yes —" as if it had seen it', () => {
+    expect(
+      withNotSeenLead(
+        'Yes — Mann Saathi is at 2nd floor, Sneh Building, Karve Road.',
+        'photo',
+        'en',
+      ),
+    ).toBe(
+      "I can't see photos yet. Mann Saathi is at 2nd floor, Sneh Building, Karve Road.",
+    );
+    expect(withNotSeenLead('The fee is ₹200.', 'file', 'en')).toBe(
+      "I can't read files yet. The fee is ₹200.",
+    );
+    expect(withNotSeenLead('हाँ, केंद्र कर्वे रोड पर है।', 'photo', 'hi')).toBe(
+      'मैं अभी फ़ोटो नहीं देख सकता। केंद्र कर्वे रोड पर है।',
+    );
   });
 });
 

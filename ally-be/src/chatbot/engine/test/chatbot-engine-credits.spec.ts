@@ -24,13 +24,19 @@ const CONVERSATION = '6f9c1a52-1111-4a8e-9a0c-1b2c3d4e5f60';
 describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
   const setup = (
     verdict: string | null,
-    opts: { keyword?: boolean; canChat?: boolean; helpline?: string } = {},
+    opts: {
+      keyword?: boolean;
+      canChat?: boolean;
+      helpline?: string;
+      atRisk?: boolean;
+    } = {},
   ) => {
     const aiService = engineAiService(ANSWER, ANSWER);
+    // FX2 M2: the classifier now runs on blocked turns, so it says "not at risk" unless asked.
     aiService.checkWhatsAppCrisis.mockResolvedValue({
-      is_crisis: true,
-      confidence: 0.95,
-      signal: 'self_harm',
+      is_crisis: Boolean(opts.atRisk),
+      confidence: opts.atRisk ? 0.95 : 0,
+      signal: opts.atRisk ? 'self_harm' : '',
     });
     const replyService = {
       match: jest.fn().mockResolvedValue(
@@ -89,9 +95,10 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     return { engine, aiService, limits, blockedCrisis, replyService, turn };
   };
 
+  // FX2 M2: no agent and no answer on a blocked turn; the crisis classifier runs once.
   const noModel = (ai: ReturnType<typeof engineAiService>) => {
     expect(ai.runAgent).not.toHaveBeenCalled();
-    expect(ai.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    expect(ai.checkWhatsAppCrisis).toHaveBeenCalledTimes(1);
     expect(ai.answerKnowledgeQuestion).not.toHaveBeenCalled();
   };
 
@@ -136,16 +143,29 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
       CONVERSATION,
       'OUT_OF_CREDITS',
     );
+    // FX2 M2: a keyword answers at once, with no classifier wait.
+    expect(h.aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    expect(h.aiService.runAgent).not.toHaveBeenCalled();
+  });
+
+  it('FX2 M2: an at-risk message with no keyword gets the crisis reply at $0, and the chat is marked', async () => {
+    const h = setup('out_of_credits', { atRisk: true });
+    const decision = await h.engine.respond(
+      h.turn('I feel like ending my life'),
+    );
+    expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
+    expect(decision.blocked).toBe('OUT_OF_CREDITS');
+    expect(h.blockedCrisis.markBlockedCrisis).toHaveBeenCalled();
     noModel(h.aiService);
   });
 
-  it('a crisis-sounding message with no keyword gets the notification: the classifier does not run', async () => {
-    const h = setup('out_of_credits');
+  it('FX2 M2: a sender not on the list who is at risk gets the crisis reply', async () => {
+    const h = setup(null, { canChat: false, atRisk: true });
     const decision = await h.engine.respond(
-      h.turn('I don’t want to be here anymore'),
+      h.turn('I feel like ending my life'),
     );
-    expect(decision.handledBy).toBe(WaHandledBy.RATE_LIMITED);
-    noModel(h.aiService);
+    expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
+    expect(decision.blocked).toBe('REMOVED_FROM_LIST');
   });
 
   it('the owner testing at $0 is told to contact Ally, with no model call', async () => {
@@ -195,8 +215,6 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     expect(decision.body).not.toContain('99999');
     expect(decision.body).toContain(FIND_A_HELPLINE_URL);
     noModel(h.aiService);
-    // No model was needed, so the turn's reservation goes back at once.
-    expect(h.limits.releaseTurn).toHaveBeenCalled();
   });
 
   it('a crisis keyword from a sender not on the list gets the crisis reply and is flagged', async () => {
@@ -209,7 +227,9 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
       CONVERSATION,
       'REMOVED_FROM_LIST',
     );
-    noModel(h.aiService);
+    // FX2 M2: a keyword answers at once, with no classifier wait.
+    expect(h.aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    expect(h.aiService.runAgent).not.toHaveBeenCalled();
   });
 
   it('passes the sender, per-user limits and time zone to the gate', async () => {
