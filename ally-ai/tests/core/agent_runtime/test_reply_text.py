@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.core.agent_runtime.check.text import without_citation_marks
+from app.core.agent_runtime.check.text import marker_numbers, without_citation_marks
 
 
 @pytest.mark.parametrize(
@@ -169,3 +169,48 @@ def test_marker_numbers_are_read_back(text, numbers):
     from app.core.agent_runtime.check.text import marker_numbers
 
     assert marker_numbers(text) == numbers
+
+
+def test_fx1_trailing_citations_line_is_removed_and_read_back():
+    # b4-f03 in the FX1 run: an unbracketed list of passage numbers at the end.
+    said = (
+        "To start, contact Scripbox support, available 8am–8pm. "
+        "Citations: 14, 18, 1, 3, 4, 5"
+    )
+    assert (
+        without_citation_marks(said)
+        == "To start, contact Scripbox support, available 8am–8pm."
+    )
+    assert marker_numbers(said) == [14, 18, 1, 3, 4, 5]
+    assert without_citation_marks("Hours: 9 to 5.\nSources: 2, 3") == "Hours: 9 to 5."
+    # Real text stays: a count after "Sources:" mid-sentence, a page reference.
+    kept = "We have 2 hospitals in Pune (see page 4 of the guide)."
+    assert without_citation_marks(kept) == kept
+    assert without_citation_marks("Bring the form (see section 3).") == (
+        "Bring the form (see section 3)."
+    )
+    assert marker_numbers("Sources: 2 hospitals in Pune take walk-ins.") == []
+    # A bare pointer to a source still goes.
+    assert without_citation_marks("Report it today (See staff handbook.)") == (
+        "Report it today"
+    )
+
+
+@pytest.mark.parametrize(
+    "fact",
+    [
+        # FX1 regression check (3 Dec): facts in brackets that master kept.
+        "The camp runs for children (ages: 6-14) every Saturday.",
+        "Open daily (timings: 9 - 5).",
+        "Classes run (batch sizes: 10, 12) per room.",
+        "Call us (Mon–Fri: 9–6).",
+        "Doctors (Dr Rao: 10–1) see walk-ins.",
+        "आयु सीमा (उम्र: 18-60) है।",
+        "दस्तावेज़ लाएँ (देखें: आवेदन पत्र, पहचान पत्र)।",
+        "Bring originals (see section 2.1 of the policy).",
+        "We have 2 hospitals in Pune (see page 4 of the guide).",
+    ],
+)
+def test_fx1_facts_in_brackets_are_kept(fact):
+    assert without_citation_marks(fact) == fact
+    assert marker_numbers(fact) == []

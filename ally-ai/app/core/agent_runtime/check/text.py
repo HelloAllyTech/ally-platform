@@ -212,17 +212,12 @@ _MARKER_WORDS = (
     r"|पैसज|पैसेज|पैसेजेस|संदर्भ|सन्दर्भ|देखें|सूत्र|स्रोत|स्त्रोत"
     r"|ப்ரசங்கங்கள்|பத்திகள்|ஆதாரம்)"
 )
-_OTHER_SCRIPT_WORDS = "(?:%s)" % "|".join(
-    [
-        "पैसज",
-        "पैसेज",
-        "संदर्भ",
-        "सन्दर्भ",
-        "देखें",
-        "ப்ரசங்கங்கள்",
-        "பத்திகள்",
-        "ஆதாரம்",
-    ]
+#: A bracket's label that says its numbers point at passages ("pages that list
+#: these languages: 12, 14"). Without one, "(ages: 6-14)" or "(Mon–Fri: 9–6)" is
+#: a fact and stays.
+_POINTER_LABEL = (
+    r"(?=[^()\n:]*(?:\b(?:pages?|passages?|cit\w*|sources?|refs?|references?)\b"
+    r"|पेज|पैसज|पैसेज|संदर्भ|सन्दर्भ|सूत्र|स्रोत))"
 )
 _NUMBER_LIST = r"\d{1,2}(?!\d)(?:\s*(?:,|and|&|और|–|-)\s*\d{1,2}(?!\d))*"
 #: Where passage numbers are read back from a reply (FX1 N1 recovery): a worded
@@ -238,8 +233,22 @@ _MARKER_GROUPS = [
         + r")\s*\.?\s*[)\]】]",
         re.IGNORECASE,
     ),
-    re.compile(r"\([^()\n:]{1,60}:\s*(" + _NUMBER_LIST + r")\s*\.?\s*\)"),
+    re.compile(
+        r"\("
+        + _POINTER_LABEL
+        + r"[^()\n:]{1,60}:\s*("
+        + _NUMBER_LIST
+        + r")\s*\.?\s*\)",
+        re.IGNORECASE,
+    ),
     re.compile(r"[\[【]\s*(" + _NUMBER_LIST + r")\s*[\]】]"),
+    # FX1 (b4-f03 in the FX1 run): an unbracketed "Citations: 14, 18, 1" ending a
+    # line or sentence. Only then: "Sources: 2 hospitals" is real text.
+    re.compile(
+        r"(?<![\w-])(?:citations?|cite|passages?|sources?|refs?|references?)\s*:\s*"
+        r"\[?(" + _NUMBER_LIST + r")\]?\.?(?=[ \t]*(?:\n|$))",
+        re.IGNORECASE,
+    ),
 ]
 
 
@@ -274,10 +283,15 @@ _EARLY = [
         re.IGNORECASE,
     ),
     re.compile(r"\s*【\s*" + _NUMBER_LIST + r"\s*】"),
-    # A Hindi or Tamil marker word with anything after it: "(संदर्भ: …)".
-    re.compile(r"\s*\(\s*" + _OTHER_SCRIPT_WORDS + r"\s*:[^()\n.।]*\)?"),
-    # "(pages that list these languages: 12, 14)".
-    re.compile(r"\s*\([^()\n:]{1,60}:\s*" + _NUMBER_LIST + r"\s*\.?\s*\)"),
+    # "(pages that list these languages: 12, 14)"; never "(ages: 6-14)".
+    re.compile(
+        r"\s*\("
+        + _POINTER_LABEL
+        + r"[^()\n:]{1,60}:\s*"
+        + _NUMBER_LIST
+        + r"\s*\.?\s*\)",
+        re.IGNORECASE,
+    ),
     # "(source cited)", "(product eligibility cited)", "(citations below)".
     re.compile(r"\s*\([^()\n]{0,40}\bcited\s*\)", re.IGNORECASE),
     re.compile(
@@ -287,14 +301,21 @@ _EARLY = [
     ),
     # A source title in brackets: "(Policies, shiksha setu pdf page 1)".
     re.compile(r"\s*\([^()\n]{0,80}\bpdf\s+page\s+\d+\s*\)", re.IGNORECASE),
-    # "(See staff handbook.)", "(See record.)", "(see contact entry)".
+    # "(See staff handbook.)", "(See record.)", "(see contact entry)". Never one
+    # with a number in it: "(see page 4 of the guide)" is a real reference.
     re.compile(
-        r"\s*\(\s*see\s+(?:the\s+|our\s+)?[^()\n]{0,30}?\b(?:handbook|records?"
+        r"\s*\(\s*see\s+(?:the\s+|our\s+)?[^()\n\d]{0,30}?\b(?:handbook|records?"
         r"|entry|entries|document|guide|section)s?\s*\.?\s*\)",
         re.IGNORECASE,
     ),
     # "(Sourced from our service record.)".
     re.compile(r"\s*\(\s*sourced\s+from\b[^()\n]{0,60}\)", re.IGNORECASE),
+    # "… 8am–8pm. Citations: 14, 18, 1, 3, 4, 5" at the end of a line.
+    re.compile(
+        r"[ \t]*(?<![\w-])(?:citations?|cite|passages?|sources?|refs?|references?)"
+        r"\s*:\s*\[?" + _NUMBER_LIST + r"\]?\.?(?=[ \t]*(?:\n|$))",
+        re.IGNORECASE,
+    ),
 ]
 
 
