@@ -282,9 +282,10 @@ describe('BotPagePublicService', () => {
       expect(JSON.stringify(view)).not.toMatch(
         /bot-1|page-1|systemPrompt|retrieval/,
       );
-      // R6: the link always; no platform numbers when the builder set none.
+      // FX1 N31 (3 Dec, replacing R6 on stop screens): an assistant in India (no time zone set)
+      // gives 112 and Tele-MANAS first, then the builder's confirmed numbers; always the link.
       expect(view.crisis).toEqual({
-        numbers: null,
+        numbers: '112, Tele-MANAS 14416',
         helplineUrl: 'https://findahelpline.com',
         // UX2 stop 2: not a helpline (no Mental health pack), so the compact line.
         compact: true,
