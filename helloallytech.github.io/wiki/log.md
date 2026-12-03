@@ -9,6 +9,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
 
+## [2026-12-03] update | Owner star removed: `platform/concepts.md` (Roadmap card) and `repos/ally-be.md` (`product-roadmap/item/`) no longer list it. The composite rank has five factors (votes, voters, effort, goal impact, preference); the `directorStarred`, `starredByUserId`, `starWeight` and `prodDirectorUserId` columns stay, unused, until a migration drops them.
+
 ## [2026-12-01] update | `platform/assistants-build.md`: the Create screen's one start screen, its four steps across the top, and the blank test pane's hint.
 
 ## [2026-12-01] update | Handbook signed-in reader sync: `platform/concepts.md` card and `repos/ally-be.md` entry (`v1/books/:slug/me/…`, four `handbook_reader_*` tables, erased with the user).

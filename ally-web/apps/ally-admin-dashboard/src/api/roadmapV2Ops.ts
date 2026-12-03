@@ -3,7 +3,6 @@ import type {
   RoadmapBuildBrief,
   RoadmapGrantableRole,
   RoadmapItemDetail,
-  RoadmapPreferences,
   RoadmapReleasePlan,
   RoadmapReleaseResult,
   RoadmapReleaseService,
@@ -73,31 +72,6 @@ export const roadmapV2OpsAPI = baseAPI.injectEndpoints({
       ],
     }),
 
-    getRoadmapPreferences: builder.query<RoadmapPreferences, void>({
-      query: () => ({ url: ApiEndpoints.ROADMAP_V2_OPS.MY_PREFERENCES, method: HttpMethod.GET }),
-      providesTags: [TAG_TYPES.ROADMAP_V2_PREFERENCES],
-    }),
-
-    setRoadmapPreferences: builder.mutation<RoadmapPreferences, Partial<RoadmapPreferences>>({
-      query: body => ({
-        url: ApiEndpoints.ROADMAP_V2_OPS.MY_PREFERENCES,
-        method: HttpMethod.PUT,
-        body,
-      }),
-      async onQueryStarted(body, { dispatch, queryFulfilled }) {
-        const patch = dispatch(
-          roadmapV2OpsAPI.util.updateQueryData("getRoadmapPreferences", undefined, draft => {
-            Object.assign(draft, body);
-          }),
-        );
-        try {
-          await queryFulfilled;
-        } catch {
-          patch.undo();
-        }
-      },
-    }),
-
     /** Reads GitHub: fetched when the release dialog opens, not kept for long. */
     getRoadmapReleasePlan: builder.query<RoadmapReleasePlan, RoadmapReleaseService>({
       query: service => ({
@@ -141,8 +115,6 @@ export const {
   useListRoadmapRolesQuery,
   useGetRoadmapRoleForQuery,
   useSetRoadmapRoleForMutation,
-  useGetRoadmapPreferencesQuery,
-  useSetRoadmapPreferencesMutation,
   useGetRoadmapReleasePlanQuery,
   useReleaseRoadmapServiceMutation,
   useResumeRoadmapAutoReleaseMutation,

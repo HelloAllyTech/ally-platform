@@ -26,6 +26,7 @@ import { TooltipIcon } from "@assets";
 import { EmptyState } from "@components";
 import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { ErrorBoundary } from "@components/error-boundary";
+import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { en } from "@constants";
 import {
   BUG_FINDING_LOW_CONFIDENCE_THRESHOLD,
@@ -813,6 +814,9 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
     },
     [cursorFinding, canTriage],
   );
+
+  // "/" here focuses the findings search, so the sidebar's "/" (menu search) must leave it alone.
+  useClaimNavSearchSlash();
 
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {

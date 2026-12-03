@@ -22,6 +22,14 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  // The labelled launcher; without a ref the capture grows from its default corner, which is fine here.
+  Button: ({
+    kind: _kind,
+    size: _size,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: string; size?: string }) => (
+    <button type="button" {...props} />
+  ),
   useAnalytics: () => ({ track: mocks.track }),
   ANALYTICS_EVENTS: {
     IDEA_CAPTURE_SESSION_STARTED: "idea_capture_session_started",
@@ -88,6 +96,14 @@ describe("IdeaCaptureLauncher", () => {
     render(<IdeaCaptureLauncher />);
     fireEvent.click(screen.getByTestId("idea-capture-button"));
     expect(mocks.speech.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("can wear a label instead of the icon, and still opens the same capture", () => {
+    render(<IdeaCaptureLauncher label="Start new draft" />);
+    expect(screen.queryByRole("button", { name: "New idea" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Start new draft" }));
+    expect(mocks.speech.start).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog", { name: "Record an idea" })).toBeInTheDocument();
   });
 
   it("sends each recorded clip to dictation as multipart audio with its length", async () => {

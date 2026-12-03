@@ -42,4 +42,19 @@ export class RoadmapPairPick extends BaseWithoutTenantEntity {
   /** When the current choice was made (a change of mind moves it). */
   @Column({ type: 'timestamptz', nullable: true })
   pickedAt!: Date | null;
+
+  /**
+   * When they passed on this pair on the Voting tab ("can't choose"); null otherwise. Never set
+   * together with a choice (CHECK): picking later clears it. A skip is not a vote, so it never
+   * reaches the scores.
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  skippedAt!: Date | null;
+
+  /**
+   * `email`: one of the day's pairs in the product-updates email (slots 1–3, the ones the email
+   * lists). `voting`: made on demand when the Voting tab ran out of the email's pairs.
+   */
+  @Column({ type: 'varchar', length: 10, default: 'email' })
+  origin!: 'email' | 'voting';
 }

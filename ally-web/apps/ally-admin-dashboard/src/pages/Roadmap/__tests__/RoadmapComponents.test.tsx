@@ -9,42 +9,20 @@ import { en } from "@constants";
 import type { RoadmapCan, RoadmapItemDetail, RoadmapItemRow } from "@types";
 
 const mockPatch = vi.fn();
-const mockStar = vi.fn();
 const mockWatch = vi.fn();
-const mockAllocate = vi.fn();
-const mockOpportunity = vi.fn((_id: string, opts?: { skip?: boolean }) =>
-  opts?.skip ? { data: undefined } : { data: { id: "opp-uuid-388", myVotes: 0, stage: "new" } },
-);
 
 // Partial: the real module keeps baseAPI and the store intact; only the hooks under test are stubbed.
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetRoadmapOpportunityQuery: (id: string, opts?: { skip?: boolean }) =>
-    mockOpportunity(id, opts),
-  useGetRoadmapVoteBudgetQuery: (_arg: unknown, opts?: { skip?: boolean }) =>
-    opts?.skip ? { data: undefined } : { data: { available: 10 } },
-  useSetRoadmapAllocationMutation: () => [mockAllocate],
   usePatchRoadmapItemMutation: () => [mockPatch],
-  useSetRoadmapStarMutation: () => [mockStar],
   useSetRoadmapWatchMutation: () => [mockWatch],
-}));
-vi.mock("../components/VoteButton", () => ({
-  VoteButton: ({
-    onSetVotes,
-  }: {
-    onSetVotes: (id: string, next: number, prev: number) => void;
-  }) => (
-    <button type="button" onClick={() => onSetVotes("opp-uuid-388", 1, 0)}>
-      vote-button
-    </button>
-  ),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { deriveNavigationItems } from "../../../utils/navigation";
 import { setReduceMotionSwitch, __resetReduceMotionForTests } from "../../../motion/roadmapMotion";
 import { fromDropdownState, toDropdownState } from "../components/FilterControls";
-import { IdeaStar, IdeaTitle, IdeaVotes, PrimaryAction } from "../components/IdeaControls";
+import { IdeaScore, IdeaTitle, PrimaryAction } from "../components/IdeaControls";
 import { QueueList, sectionsFor } from "../components/QueueList";
 import { QueueRow } from "../components/QueueRow";
 import { Tracker } from "../components/Tracker";
@@ -84,7 +62,6 @@ const row = (overrides: Partial<RoadmapItemRow> = {}): RoadmapItemRow => ({
   lead: { id: 2, name: "Priya", role: "builder" },
   votes: 23,
   votedByMe: false,
-  starred: false,
   unread: true,
   whyHere: { kind: "agentQuestion", phase: "plan", questionPreview: "which learners first?" },
   updatedAt: "2026-11-10T00:00:00Z",
@@ -110,16 +87,14 @@ const detail = (
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe("controls follow can{} — absent, never greyed out (§4.0 #14)", () => {
-  it("an Idea person sees no star button, no title editor and no build-side action", () => {
+  it("an Idea person sees no title editor and no build-side action", () => {
     const item = detail({ vote: true, watch: true, answer: true });
     wrap(
       <>
-        <IdeaStar item={item} />
         <IdeaTitle item={item} as="h2" />
         <PrimaryAction item={item} onApproveDesign={vi.fn()} />
       </>,
     );
-    expect(screen.queryByRole("button", { name: en.roadmapV2.actions.star })).toBeNull();
     expect(screen.queryByRole("textbox", { name: en.roadmapV2.actions.editTitle })).toBeNull();
     expect(screen.getByRole("heading", { name: "Streak on start screen" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en.roadmapV2.actions.approveDesign })).toBeNull();
@@ -127,73 +102,45 @@ describe("controls follow can{} — absent, never greyed out (§4.0 #14)", () =>
     expect(screen.getByText(/Priya builds this idea/)).toBeInTheDocument();
   });
 
-  it("an Owner gets the star, the title editor and Approve design", () => {
+  it("an Owner gets the title editor and Approve design", () => {
     const onApprove = vi.fn();
-    const item = detail({ star: true, editTitle: true, approveDesign: true, watch: true });
+    const item = detail({ editTitle: true, approveDesign: true, watch: true });
     wrap(
       <>
-        <IdeaStar item={item} />
         <IdeaTitle item={item} as="h2" />
         <PrimaryAction item={item} onApproveDesign={onApprove} />
       </>,
     );
-    expect(screen.getByRole("button", { name: en.roadmapV2.actions.star })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: en.roadmapV2.actions.editTitle })).toHaveValue(
       "Streak on start screen",
     );
     fireEvent.click(screen.getByRole("button", { name: en.roadmapV2.actions.approveDesign }));
     expect(onApprove).toHaveBeenCalled();
   });
+});
 
-  it("locks voting when the server says so: the count stays, the control goes (US-16)", () => {
-    wrap(<IdeaVotes item={detail({ vote: false }, { stage: "backlog" })} />);
-    expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
-    expect(screen.getByText(en.roadmapV2.row.votes(23))).toBeInTheDocument();
-    expect(screen.getByTitle(en.roadmapV2.row.votesClosed)).toBeInTheDocument();
+describe("IdeaScore: the card's only numbers", () => {
+  it("shows the total score at any stage, and no vote control or star", () => {
+    wrap(<IdeaScore item={detail({}, { score: 41.5 })} />);
+    expect(screen.getByText(en.roadmapV2.card.score(41.5))).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(en.roadmapV2.row.votes(23))).toBeNull();
   });
 
-  it("follows the capability, not the legacy stage: open votes on any stage the server allows", () => {
-    wrap(<IdeaVotes item={detail({ vote: true }, { stage: "being_built" })} />);
-    expect(screen.getByRole("button", { name: "vote-button" })).toBeInTheDocument();
-  });
-
-  it("lets a voter take votes back from a declined idea, and nobody else (US-16)", () => {
-    const voted = wrap(
-      <IdeaVotes item={detail({ withdrawVote: true }, { stage: "declined", votedByMe: true })} />,
+  it("shows the rank only while the idea is To build", () => {
+    const todo = wrap(
+      <IdeaScore item={detail({}, { score: 12, queueRank: 4, ideaStage: "planned" })} />,
     );
-    expect(screen.getByRole("button", { name: "vote-button" })).toBeInTheDocument();
-    voted.unmount();
-    wrap(
-      <IdeaVotes item={detail({ withdrawVote: true }, { stage: "declined", votedByMe: false })} />,
-    );
-    expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
+    expect(screen.getByText(en.roadmapV2.row.rankLabel(4))).toBeInTheDocument();
+    todo.unmount();
+    wrap(<IdeaScore item={detail({}, { score: 12, queueRank: 4, ideaStage: "building" })} />);
+    expect(screen.queryByText(en.roadmapV2.row.rankLabel(4))).toBeNull();
+    expect(screen.getByText(en.roadmapV2.card.score(12))).toBeInTheDocument();
   });
 
-  it("gives the idea page the real VoteButton, keyed by the opportunity id", () => {
-    mockOpportunity.mockClear();
-    wrap(<IdeaVotes item={detail({ vote: true }, { stage: "backlog" })} />);
-    expect(screen.getByRole("button", { name: "vote-button" })).toBeInTheDocument();
-    expect(mockOpportunity).toHaveBeenCalledWith("opp-uuid-388", { skip: false });
-  });
-
-  it("shows the count without a control to someone who can't vote", () => {
-    wrap(<IdeaVotes item={detail({ vote: false })} />);
-    expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
-    expect(screen.getByText(en.roadmapV2.row.votes(23))).toBeInTheDocument();
-  });
-
-  it("stars optimistically and rolls back on failure", async () => {
-    mockStar.mockReturnValueOnce({ unwrap: () => Promise.reject(new Error("no")) });
-    wrap(<IdeaStar item={detail({ star: true })} />);
-    const button = screen.getByRole("button", { name: en.roadmapV2.actions.star });
-    await act(async () => {
-      fireEvent.click(button);
-    });
-    expect(mockStar).toHaveBeenCalledWith({ code: "OPP-388", starred: true });
-    expect(screen.getByRole("button", { name: en.roadmapV2.actions.star })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+  it("says nothing when there is neither a score nor a rank to show", () => {
+    wrap(<IdeaScore item={detail({})} />);
+    expect(screen.queryByTestId("idea-score")).toBeNull();
   });
 });
 
@@ -364,7 +311,7 @@ describe("QueueRow", () => {
 
   it("shows no votes and no menu in the row: it is read, then opened", () => {
     renderRow();
-    expect(screen.queryByRole("button", { name: "vote-button" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /vote/i })).toBeNull();
     expect(screen.queryByRole("button", { name: en.roadmapV2.row.actions("OPP-388") })).toBeNull();
   });
 
@@ -393,7 +340,7 @@ describe("Tracker markup", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { container } = render(<Tracker stage="not_pursuing" />);
     expect(container.querySelector("p")).toBeNull();
-    expect(screen.getByRole("group", { name: en.roadmapV2.trackerLabel })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: en.roadmapV2.trackerLabel })).toBeInTheDocument();
     expect(
       errors.mock.calls.filter(call => String(call[0]).includes("validateDOMNesting")),
     ).toEqual([]);
@@ -435,7 +382,7 @@ describe("reduced motion lands on the same final state", () => {
     setReduceMotionSwitch(true);
     const still = snapshot();
     expect(still).toEqual(moving);
-    expect(still.text).toContain("Building");
+    expect(still.text).toContain("To build");
   });
 });
 
@@ -528,7 +475,7 @@ describe("QueueList", () => {
 
 describe("filter dropdown mapping", () => {
   it("merges key by key: a missing section keeps its value, [] clears it", () => {
-    const current = { stage: ["planning"], author: ["4"], starred: true };
+    const current = { stage: ["planning"], author: ["4"], openQuestion: true };
     const next = fromDropdownState(current, { stage: [], flags: ["votedByMe"] });
     expect(next).toEqual({ author: ["4"], votedByMe: true });
   });

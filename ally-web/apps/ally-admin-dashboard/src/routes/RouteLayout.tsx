@@ -35,6 +35,7 @@ import {
   LandingPages,
   AILab,
   RoadmapDraftsPage,
+  RoadmapVotingPage,
   RoadmapAgentPage,
   RoadmapBugsPage,
   RoadmapFrame,
@@ -766,6 +767,24 @@ export const RouteLayout: React.FC = () => {
                 <RoadmapGate fallback={<NotFound />}>
                   <RoadmapFrame>
                     <RoadmapDraftsPage />
+                  </RoadmapFrame>
+                </RoadmapGate>
+              </PrivateLayout>
+            }
+          />
+          {/* Voting: the Queue row's last tab. The vote permission is what the pick and skip calls
+              need, so it gates the page; the server checks it too. */}
+          <Route
+            path={ROUTES.ROADMAP_VOTING}
+            element={
+              <PrivateLayout
+                requiredPermissions={[Permissions.VOTE_PRODUCT_ROADMAP]}
+                requiredFeature={FeatureToggleKey.PRODUCT_ROADMAP}
+                fullBleed
+              >
+                <RoadmapGate fallback={<NotFound />}>
+                  <RoadmapFrame>
+                    <RoadmapVotingPage />
                   </RoadmapFrame>
                 </RoadmapGate>
               </PrivateLayout>

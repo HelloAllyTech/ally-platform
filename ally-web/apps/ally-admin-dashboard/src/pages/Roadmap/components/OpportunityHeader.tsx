@@ -5,6 +5,7 @@ import type { RoadmapItemDetail } from "@types";
 import { IdeaTitle } from "./IdeaControls";
 import { Tracker } from "./Tracker";
 import { displayCode } from "../../../constants/ideaCode";
+import { useRoadmapRole } from "../roadmapRoleContext";
 import { ideaStageOf } from "../utils/copy";
 
 /**
@@ -89,15 +90,31 @@ export const OpportunityHeader: React.FC<{
   </header>
 );
 
-/** The compact tracker row that sits under the strip on every layout. */
+/**
+ * The stage strip that sits under the banner on every layout. For the people who may set a stage by
+ * hand (the Idea, Builder and Owner roles, as in the Queue), each stage but the current one is a
+ * button, so the strip is the stage control as well as the stage's name.
+ */
 export const HeaderTracker: React.FC<{
   item: RoadmapItemDetail;
-  status: string;
-}> = ({ item, status }) => (
-  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-    <Tracker stage={ideaStageOf(item)} />
-    <p className="m-0 text-sm text-typography-secondary" aria-live="polite">
-      {status}
-    </p>
-  </div>
-);
+}> = ({ item }) => {
+  const { role } = useRoadmapRole();
+  const canEditStage = role === "idea" || role === "builder" || role === "owner";
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <Tracker
+        stage={ideaStageOf(item)}
+        edit={
+          canEditStage
+            ? {
+                code: item.code,
+                // An older server sends no worked-out stage; without a hand-set one, the shown stage is it.
+                autoStage:
+                  item.autoIdeaStage ?? (item.stageOverride ? undefined : ideaStageOf(item)),
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+};

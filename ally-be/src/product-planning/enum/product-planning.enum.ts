@@ -84,8 +84,11 @@ export enum PlanEventKind {
 
 /** What a plan notification says (plan_notifications.kind). */
 export enum PlanNotificationKind {
+  /** Retired 2026-12-03 with the draft expiry sweep: never sent now, kept for rows already stored. */
   ARCHIVE_SOON = 'archive_soon',
+  /** Retired 2026-12-03 (an author archives their own draft and is not told): kept for stored rows. */
   ARCHIVED = 'archived',
+  /** Retired 2026-12-03 with the draft expiry sweep: never sent now, kept for rows already stored. */
   PURGE_SOON = 'purge_soon',
   TAKEN_ON = 'taken_on',
   HANDED_BACK = 'handed_back',

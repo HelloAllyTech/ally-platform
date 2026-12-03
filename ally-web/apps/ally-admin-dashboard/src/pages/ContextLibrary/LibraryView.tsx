@@ -4,6 +4,7 @@ import { Check, CheckCircle2, CircleDashed, Copy, Search, X } from "lucide-react
 import { toast } from "sonner";
 
 import { useGetContextChunksQuery, useSearchContextLibraryQuery } from "@api";
+import { useClaimNavSearchSlash } from "@components/sidebar/navSearchShortcut";
 import { en } from "@constants";
 import {
   ContextAudienceFilter,
@@ -114,6 +115,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   }, [collection?.id]);
   useEffect(() => setPages(1), [filters, debounced, audience]);
 
+  // "/" focuses this page's own search, so the sidebar's menu search must not take it too.
+  useClaimNavSearchSlash();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || isTyping(event.target)) return;

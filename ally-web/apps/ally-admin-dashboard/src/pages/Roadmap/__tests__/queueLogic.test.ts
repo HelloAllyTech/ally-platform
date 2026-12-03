@@ -27,7 +27,6 @@ const row = (code: string, title = code): RoadmapItemRow => ({
   author: { id: 1, name: "Ravi", role: "idea" },
   votes: 0,
   votedByMe: false,
-  starred: false,
   unread: false,
   updatedAt: "",
   stageSince: "",
@@ -132,8 +131,8 @@ describe("prefs", () => {
   });
 
   it("round-trips a value", () => {
-    writePref("showAgentWork", true);
-    expect(readPref("showAgentWork", false)).toBe(true);
+    writePref("lastView", "mine");
+    expect(readPref("lastView", "")).toBe("mine");
   });
 
   it("returns the default when storage throws", () => {

@@ -38,9 +38,6 @@ export interface PlanRecord {
   /** Claimed by a filing in flight, so a double click files once. */
   filingAt?: string | null;
 
-  /** Expiry warnings already sent, so a daily job never repeats one. */
-  expiryWarnings?: ('archive' | 'purge')[];
-
   /** Lead workflow (P3). */
   nudgedAt?: string | null;
   handBackNote?: string | null;

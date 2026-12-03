@@ -24,7 +24,6 @@ const row = (over: Partial<ItemQueryFacts> = {}): ItemQueryFacts => ({
   authorId: 1,
   leadId: 2,
   services: ['be'],
-  starred: false,
   openQuestion: false,
   votedByMe: false,
   plannedMonth: '2026-12',
@@ -62,6 +61,8 @@ describe('parseItemQuery', () => {
       author: '12,abc,-3,40',
       lead: '',
       service: 'BE,frontend',
+      // The Owner star was removed (2026-12-03): an older client may still send this, so it is
+      // ignored rather than rejected.
       starred: '1',
       openQuestion: '0',
       votedByMe: 'true',
@@ -79,7 +80,6 @@ describe('parseItemQuery', () => {
       review: ['pending'],
       author: [12, 40],
       service: ['be', 'frontend'],
-      starred: true,
       votedByMe: true,
     });
     expect(q.limit).toBe(200);
@@ -110,7 +110,6 @@ describe('matchesFilters', () => {
     expect(matchesFilters(row(), { lead: [2] })).toBe(true);
     expect(matchesFilters(row({ leadId: null }), { lead: [2] })).toBe(false);
     expect(matchesFilters(row(), { service: ['ai'] })).toBe(false);
-    expect(matchesFilters(row(), { starred: true })).toBe(false);
     expect(matchesFilters(row(), { openQuestion: true })).toBe(false);
     expect(matchesFilters(row(), { month: '2026-12' })).toBe(true);
   });

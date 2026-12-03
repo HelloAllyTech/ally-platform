@@ -62,6 +62,9 @@ export const silentForbiddenReads = (): string[] => [
   ApiEndpoints.AUTH.VERIFY_OTP,
   // The daily email's pick page: a pair sent to someone else is a 403 the page explains.
   ApiEndpoints.ROADMAP_PAIRS.PICK_SUFFIX,
+  ApiEndpoints.ROADMAP_PAIRS.SKIP_SUFFIX,
+  // The board's own error state says it; a second toast for the same 403 is noise.
+  ApiEndpoints.ROADMAP_PAIRS.NEXT,
 ];
 
 /**
@@ -174,6 +177,7 @@ export const baseAPI = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: [
     TAG_TYPES.NOTIFICATIONS,
+    TAG_TYPES.ROADMAP_PAIR_NEXT,
     TAG_TYPES.ASSISTANT_COPILOT_THREAD,
     TAG_TYPES.ASSISTANT_CHANGE_HISTORY,
     TAG_TYPES.ASSISTANT_CONFIG,
@@ -262,7 +266,6 @@ export const baseAPI = createApi({
     TAG_TYPES.PRODUCT_ROADMAP_IDEA_DRAFTS,
     TAG_TYPES.PRODUCT_ROADMAP_SAVED_VIEWS,
     TAG_TYPES.ROADMAP_V2_ROLES,
-    TAG_TYPES.ROADMAP_V2_PREFERENCES,
     TAG_TYPES.ROADMAP_V2_RELEASE,
     TAG_TYPES.ROADMAP_V2_ROLE,
     TAG_TYPES.ROADMAP_V2_ITEMS,

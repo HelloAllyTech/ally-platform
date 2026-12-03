@@ -20,7 +20,6 @@ const ALL_EDITS = {
   editLead: true,
   editMonth: true,
   editSize: true,
-  star: true,
 };
 
 function build(
@@ -38,8 +37,6 @@ function build(
     detail: jest.fn(async () => ({
       code: 'OPP-0388',
       can,
-      starred: true,
-      starredBy: { id: ME, name: 'Me', role: 'owner' },
     })),
   };
   const dataSource = {
@@ -256,36 +253,6 @@ describe('RoadmapItemEditService.patch', () => {
       ).rejects.toBeInstanceOf(ConflictException);
       expect(opportunities.update).not.toHaveBeenCalled();
     });
-  });
-});
-
-describe('RoadmapItemEditService.setStar', () => {
-  it('stars as the Owner and tells open queues', async () => {
-    const { service, dataSource, notifications } = build();
-    const result = await service.setStar(ME, 'OPP-0388', true);
-    const update: unknown[] | undefined = dataSource.query.mock.calls.find(
-      (c: any[]) => String(c[0]).includes('"directorStarred" = $2'),
-    );
-    expect(update?.[1]).toEqual([ITEM_ID, true, ME, ME]);
-    expect(notifications.emit).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'ITEM_CHANGED', fields: ['starred'] }),
-    );
-    expect(result.starred).toBe(true);
-  });
-
-  it('refuses anyone the page does not offer the star to', async () => {
-    const { service, dataSource } = build({
-      can: { star: false },
-      roles: { [ME]: 'builder' },
-    });
-    await expect(service.setStar(ME, 'OPP-0388', true)).rejects.toThrow(
-      'Only an Owner can star an idea.',
-    );
-    expect(
-      dataSource.query.mock.calls.some((c: any[]) =>
-        String(c[0]).includes('directorStarred'),
-      ),
-    ).toBe(false);
   });
 });
 

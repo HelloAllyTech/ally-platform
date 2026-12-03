@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
@@ -56,6 +57,7 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
 }));
 
 import { store } from "../../../store";
+import { useClaimNavSearchSlash } from "../navSearchShortcut";
 import { Sidebar } from "../Sidebar";
 
 // Links are real (they are what the sidebar renders); only the location and logout navigation are stubbed.
@@ -72,6 +74,8 @@ vi.mock("@assets", () => ({
   Users: () => <svg data-testid="icon-users" />,
   Ally: () => <svg data-testid="logo-ally" />,
   DockToRight: () => <svg data-testid="dock" />,
+  Pin: () => <svg data-testid="pin" />,
+  PinFilled: () => <svg data-testid="pin-filled" />,
   Logout: () => <svg data-testid="logout" />,
   HappyEmoji: () => <svg data-testid="happy" />,
   ManageAccounts: () => <svg data-testid="manage-accounts" />,
@@ -142,11 +146,12 @@ vi.mock("@components", () => ({
 vi.mock("@components/notification-bell/NotificationBell", () => ({
   NotificationBell: () => <button data-testid="notification-bell" />,
 }));
-vi.mock("@components/idea-capture/IdeaCapture", () => ({
-  IdeaCaptureLauncher: () => <button data-testid="idea-capture-button" />,
-}));
 vi.mock("@components/color-mode-toggle/ColorModeToggle", () => ({
   ColorModeToggle: () => <button data-testid="color-mode-toggle" />,
+}));
+// Report a bug has its own suite (ReportBugButton.test.tsx); here it only has to be in the quick actions.
+vi.mock("../ReportBugButton", () => ({
+  ReportBugButton: () => <button data-testid="report-bug-button" />,
 }));
 
 vi.mock("@constants", () => ({
@@ -198,6 +203,7 @@ vi.mock("@constants", () => ({
     },
     common: {
       searchMenu: "Search menu...",
+      searchMenuPlaceholder: "Search menu or press /",
       noMenuResults: "No matching tabs",
       noMenuAccess: "Your account can't open any page here yet.",
       clearSearch: "Clear search",
@@ -301,18 +307,20 @@ describe("Sidebar", () => {
     expect(screen.getByTitle("Simulation Studio")).toBeInTheDocument();
   });
 
-  it("carries the idea mic and light/dark switch in the primary nav, expanded or collapsed", () => {
+  it("carries the notification bell and light/dark switch in the primary nav, expanded or collapsed", () => {
     renderWithProvider(<Sidebar />);
     const sidebar = screen.getByTestId("admin-sidebar");
     const actions = screen.getByTestId("sidebar-quick-actions");
     expect(sidebar).toContainElement(actions);
-    expect(actions).toContainElement(screen.getByTestId("idea-capture-button"));
+    expect(actions).toContainElement(screen.getByTestId("notification-bell"));
     expect(actions).toContainElement(screen.getByTestId("color-mode-toggle"));
+    expect(actions).toContainElement(screen.getByTestId("report-bug-button"));
     expect(actions).toHaveClass("flex-row");
 
     fireEvent.click(screen.getByTitle("Collapse sidebar"));
     expect(screen.getByTestId("sidebar-quick-actions")).toHaveClass("flex-col");
     expect(screen.getByTestId("color-mode-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("report-bug-button")).toBeInTheDocument();
   });
 
   it("opens user menu and logs out when expanded", () => {
@@ -469,6 +477,70 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("/ jumps to the menu search", () => {
+    const press = (target: Element = document.body, init: KeyboardEventInit = {}) =>
+      fireEvent.keyDown(target, { key: "/", ...init });
+    const search = () => screen.getByLabelText("Search menu...");
+
+    it("says so in the placeholder, and focuses the search from anywhere without typing the slash", () => {
+      renderWithProvider(<Sidebar />);
+      expect(search()).toHaveAttribute("placeholder", "Search menu or press /");
+      expect(search()).toHaveAttribute("aria-keyshortcuts", "/");
+      const wasLeftAlone = press();
+      expect(wasLeftAlone).toBe(false); // preventDefault: no "/" lands in the box
+      expect(search()).toHaveFocus();
+    });
+
+    it("is only a slash while typing in a field, and leaves key chords alone", () => {
+      renderWithProvider(<Sidebar />);
+      search().focus();
+      expect(press(search())).toBe(true);
+      (search() as HTMLInputElement).blur();
+      expect(press(document.body, { ctrlKey: true })).toBe(true);
+      expect(press(document.body, { metaKey: true })).toBe(true);
+      expect(press(document.body, { altKey: true })).toBe(true);
+      expect(search()).not.toHaveFocus();
+    });
+
+    it("leaves / to a page that binds it, and takes it back when that page lets go", () => {
+      const Binder: React.FC = () => {
+        useClaimNavSearchSlash();
+        return null;
+      };
+      const Page: React.FC = () => {
+        const [bound, setBound] = useState(true);
+        return (
+          <>
+            {bound && <Binder />}
+            <button type="button" onClick={() => setBound(false)}>
+              let go
+            </button>
+          </>
+        );
+      };
+      renderWithProvider(
+        <>
+          <Sidebar />
+          <Page />
+        </>,
+      );
+      expect(press()).toBe(true);
+      expect(search()).not.toHaveFocus();
+      fireEvent.click(screen.getByRole("button", { name: "let go" }));
+      expect(press()).toBe(false);
+      expect(search()).toHaveFocus();
+    });
+
+    it("Escape clears the search and leaves it", () => {
+      renderWithProvider(<Sidebar />);
+      press();
+      fireEvent.change(search(), { target: { value: "voices" } });
+      fireEvent.keyDown(search(), { key: "Escape" });
+      expect(search()).toHaveValue("");
+      expect(search()).not.toHaveFocus();
+    });
+  });
+
   describe("R1-R6: Hover and Pin behavior", () => {
     beforeEach(() => {
       vi.clearAllMocks();
@@ -511,8 +583,13 @@ describe("Sidebar", () => {
 
       fireEvent.mouseEnter(sidebar);
       const pinBtn = screen.getByTitle("Pin sidebar");
+      // Unpinned shows the outline pin; pinned must read as pinned at a glance.
+      expect(screen.getByTestId("pin")).toBeInTheDocument();
+      expect(screen.queryByTestId("pin-filled")).not.toBeInTheDocument();
       fireEvent.click(pinBtn);
 
+      expect(screen.getByTestId("pin-filled")).toBeInTheDocument();
+      expect(screen.queryByTestId("pin")).not.toBeInTheDocument();
       expect(localStorage.getItem("sidebar_pinned")).toBe("true");
       expect(trackMock).toHaveBeenCalledWith("sidebar_interaction", { action: "pinned" });
 
@@ -520,8 +597,23 @@ describe("Sidebar", () => {
       expect(screen.getByText("Simulation Studio")).toBeInTheDocument();
 
       fireEvent.click(screen.getByTitle("Unpin sidebar"));
+      expect(screen.getByTestId("pin")).toBeInTheDocument();
       expect(localStorage.getItem("sidebar_pinned")).toBe(null);
       expect(trackMock).toHaveBeenCalledWith("sidebar_interaction", { action: "unpinned" });
+    });
+
+    it("/ opens a collapsed sidebar, focuses its search, and closes it again when you leave the box", () => {
+      renderWithProvider(<Sidebar />);
+      const sidebar = screen.getByTestId("admin-sidebar");
+      expect(screen.queryByLabelText("Search menu...")).not.toBeInTheDocument();
+
+      fireEvent.keyDown(document.body, { key: "/" });
+      const search = screen.getByLabelText("Search menu...");
+      expect(search).toHaveFocus();
+      expect(sidebar).toHaveClass("md:absolute");
+
+      fireEvent.blur(search);
+      expect(screen.queryByLabelText("Search menu...")).not.toBeInTheDocument();
     });
 
     it("R5: should load in pinned state if localStorage is set", () => {

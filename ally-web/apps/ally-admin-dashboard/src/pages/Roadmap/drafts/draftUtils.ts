@@ -50,15 +50,6 @@ export const errorStatus = (error: unknown): number | undefined => {
   return typeof status === "number" ? status : undefined;
 };
 
-/** Seven days before a draft archives (or an archived one is deleted), it says so (§4.4). */
-export const WARN_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
-
-export const dueSoon = (iso: string | null | undefined, now: number = Date.now()): boolean => {
-  if (!iso) return false;
-  const at = new Date(iso).getTime();
-  return !Number.isNaN(at) && at - now <= WARN_BEFORE_MS;
-};
-
 /** First-submit note handoff: the draft page sets it, the idea page shows it once (§4.14). */
 const FIRST_SUBMIT_KEY = (code: string) => `ally.roadmap.firstSubmit.${code.toUpperCase()}`;
 

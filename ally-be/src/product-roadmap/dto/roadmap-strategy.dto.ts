@@ -7,7 +7,6 @@ import {
   MaxLength,
   Min,
   MinLength,
-  ValidateIf,
 } from 'class-validator';
 import {
   ROADMAP_LIMITS,
@@ -31,12 +30,16 @@ export class RenameStrategyGoalDto {
 }
 
 /**
- * Every weight is OPTIONAL so the settings UI can PATCH one slider without restating the other
- * three — a full-replacement body would make two admins tuning different factors overwrite each
+ * Every weight is OPTIONAL so the settings UI can PATCH one slider without restating the others
+ * — a full-replacement body would make two admins tuning different factors overwrite each
  * other's work.
  *
  * The 0-10 range matches the CHECK. Zero is legal for any single factor (turning one lens off is
- * a real choice); all four at zero is rejected by the service with a readable message.
+ * a real choice); all of them at zero is rejected by the service with a readable message.
+ *
+ * There is deliberately no `starWeight` (the Owner star was removed on 2026-12-03). The app's
+ * ValidationPipe neither whitelists nor forbids unknown keys, so an older admin screen that still
+ * sends one is not rejected; the service ignores it.
  */
 export class UpdateRankWeightsDto {
   @ApiPropertyOptional({ minimum: 0, maximum: 10 })
@@ -66,13 +69,6 @@ export class UpdateRankWeightsDto {
   @Min(0)
   @Max(10)
   goalImpactWeight?: number;
-
-  @ApiPropertyOptional({ minimum: 0, maximum: 10 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(10)
-  starWeight?: number;
 
   @ApiPropertyOptional({
     minimum: 0,
@@ -109,31 +105,7 @@ export class RankWeightsResponseDto {
   @ApiProperty() votersWeight!: number;
   @ApiProperty() effortWeight!: number;
   @ApiProperty() goalImpactWeight!: number;
-  @ApiProperty() starWeight!: number;
   @ApiProperty() preferenceWeight!: number;
-  @ApiProperty({ nullable: true }) prodDirectorUserId!: number | null;
-}
-
-export class SetProdDirectorDto {
-  @ApiProperty({
-    nullable: true,
-    description: 'A platform admin, or null to clear.',
-  })
-  @ValidateIf((o: SetProdDirectorDto) => o.userId !== null)
-  @IsInt()
-  userId!: number | null;
-}
-
-export class ProdDirectorCandidateDto {
-  @ApiProperty() id!: number;
-  @ApiProperty() name!: string;
-  @ApiProperty() email!: string;
-}
-
-export class ProdDirectorResponseDto {
-  @ApiProperty({ nullable: true }) userId!: number | null;
-  @ApiProperty({ type: [ProdDirectorCandidateDto] })
-  candidates!: ProdDirectorCandidateDto[];
 }
 
 export class BulkAssessResponseDto {

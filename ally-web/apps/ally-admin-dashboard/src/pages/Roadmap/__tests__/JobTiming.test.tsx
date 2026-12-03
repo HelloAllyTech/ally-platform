@@ -67,7 +67,6 @@ const row = (code: string, overrides: Partial<RoadmapItemRow> = {}): RoadmapItem
   author: { id: 1, name: "Ravi", role: "idea" },
   votes: 4,
   votedByMe: false,
-  starred: false,
   unread: false,
   updatedAt: "2026-11-10T00:00:00Z",
   stageSince: "2026-11-02T00:00:00Z",

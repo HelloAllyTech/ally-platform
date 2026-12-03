@@ -100,6 +100,7 @@ vi.mock("@pages", () => ({
   RoadmapProductUpdatesPage: () => <div>ProductUpdatesPage</div>,
   RoadmapIdeaPage: () => <div>RoadmapIdeaPage</div>,
   RoadmapDraftsPage: () => <div>RoadmapDraftsPage</div>,
+  RoadmapVotingPage: () => <div>RoadmapVotingPage</div>,
   RoadmapNewIdeaPage: () => <div>RoadmapNewIdeaPage</div>,
   RoadmapPickPage: () => <div>RoadmapPickPage</div>,
   RoadmapFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -561,6 +562,16 @@ describe("RouteLayout", () => {
     const gate = privateLayoutCalls.props.at(-1);
     expect(gate?.requiredPermissions).toEqual([Permissions.VOTE_PRODUCT_ROADMAP]);
     expect(gate?.requiredFeature).toBeUndefined();
+  });
+
+  it("opens Voting inside the Roadmap frame, for people who can vote and have Roadmap access", () => {
+    privateLayoutCalls.props.length = 0;
+    window.history.pushState({}, "", ROUTES.ROADMAP_VOTING);
+    render(<RouteLayout />);
+    expect(screen.getByText("RoadmapVotingPage")).toBeInTheDocument();
+    const gate = privateLayoutCalls.props.at(-1);
+    expect(gate?.requiredPermissions).toEqual([Permissions.VOTE_PRODUCT_ROADMAP]);
+    expect(gate?.requiredFeature).toBe(FeatureToggleKey.PRODUCT_ROADMAP);
   });
 
   it("renders Edit Simulation route with id", () => {

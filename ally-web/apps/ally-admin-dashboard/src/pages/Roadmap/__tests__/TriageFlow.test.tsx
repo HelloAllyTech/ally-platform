@@ -100,7 +100,6 @@ const row = (code: string, overrides: Partial<RoadmapItemRow> = {}): RoadmapItem
   author: { id: 1, name: "Ravi", role: "idea" },
   votes: 4,
   votedByMe: false,
-  starred: false,
   unread: false,
   updatedAt: "2026-11-10T00:00:00Z",
   stageSince: "2026-11-02T00:00:00Z",
@@ -172,6 +171,7 @@ describe("To triage (§4.6)", () => {
     expect(pane.length).toBeGreaterThan(0);
     // A builder is never picked straight from review (lifecycle 2026-11-18).
     expect(screen.queryByRole("button", { name: en.roadmapV2.review.pickLead })).toBeNull();
+    // The triage pane keeps its own Decline (with the reason box); the card header has none.
     expect(
       screen.getAllByRole("button", { name: en.roadmapV2.review.decline }).length,
     ).toBeGreaterThan(0);
@@ -381,12 +381,12 @@ describe("the lead picker", () => {
 });
 
 describe("the idea page's primary action (P3 / P3b)", () => {
-  it("an Owner gets Start planning and Decline on a submitted idea, and no Accept or builder", () => {
+  it("an Owner gets Start planning (no Decline, Accept or builder) on a submitted idea", () => {
     wrap(<PrimaryAction item={detail("OPP-414")} onApproveDesign={vi.fn()} />);
     expect(
       screen.getByRole("button", { name: en.roadmapV2.session.startPlanning }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: en.roadmapV2.review.decline })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.roadmapV2.review.decline })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Accept/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: en.roadmapV2.review.pickLead })).toBeNull();
   });
@@ -492,7 +492,7 @@ describe("the idea page's primary action (P3 / P3b)", () => {
     );
   });
 
-  it("an Owner can still decline an idea that is Building, beside the builder's action", () => {
+  it("a Building idea has no Decline beside the builder's action, and keeps Mark released only as its next step", () => {
     const building = {
       shownStage: "building" as const,
       lead: { id: 7, name: "Priya", role: "builder" as const },
@@ -515,10 +515,12 @@ describe("the idea page's primary action (P3 / P3b)", () => {
         onApproveDesign={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: en.roadmapV2.review.decline })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: en.roadmapV2.session.markReleased }),
-    ).toBeInTheDocument();
+    // Decline is gone from the header (the stage strip sets Not pursuing); Mark released stays as
+    // the one next step, with no second button beside it.
+    expect(screen.queryByRole("button", { name: en.roadmapV2.review.decline })).toBeNull();
+    expect(screen.getAllByRole("button", { name: en.roadmapV2.session.markReleased })).toHaveLength(
+      1,
+    );
     owner.unmount();
     wrap(
       <PrimaryAction

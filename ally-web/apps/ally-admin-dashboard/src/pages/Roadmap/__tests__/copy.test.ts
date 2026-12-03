@@ -1,7 +1,7 @@
 import { en } from "@constants";
 import { describe, expect, it } from "vitest";
 
-import type { RoadmapItemRow, RoadmapPersonRef } from "@types";
+import type { RoadmapIdeaStage, RoadmapItemRow, RoadmapPersonRef } from "@types";
 
 import {
   panelTabForStage,
@@ -11,9 +11,9 @@ import {
   statusLine,
   timelineAnchors,
   timelineLabel,
-  trackerModel,
   whyHereLine,
 } from "../utils/copy";
+import { stageStrip, stripStageOf } from "../utils/stageStrip";
 
 const ravi: RoadmapPersonRef = { id: 1, name: "Ravi", role: "idea", relation: "author" };
 const priya: RoadmapPersonRef = { id: 2, name: "Priya", role: "builder", relation: "lead" };
@@ -28,7 +28,6 @@ const row = (overrides: Partial<RoadmapItemRow>): RoadmapItemRow => ({
   author: ravi,
   votes: 6,
   votedByMe: false,
-  starred: false,
   unread: false,
   updatedAt: "2026-11-03T10:00:00Z",
   stageSince: "2026-11-03T10:00:00Z",
@@ -194,27 +193,45 @@ describe("whyHereLine", () => {
   });
 });
 
-describe("trackerModel (US-01, US-03)", () => {
-  it("has five steps in the stage words, with a visible Planned step after Planning", () => {
-    const model = trackerModel("planned");
-    expect(model.kind).toBe("steps");
-    if (model.kind !== "steps") return;
-    expect(model.steps.map(s => s.label)).toEqual([
-      "Drafted",
-      "Planning",
-      "Planned",
+describe("stageStrip: the card's stages are the hand-set stages", () => {
+  it("is Draft, then To build, Building, Released, then the two endings", () => {
+    const steps = stageStrip("planned");
+    expect(steps.map(s => s.label)).toEqual([
+      "Draft",
+      "To build",
       "Building",
       "Released",
+      "Not pursuing",
+      "Archived",
     ]);
-    expect(model.steps.map(s => s.state)).toEqual(["done", "done", "current", "todo", "todo"]);
+    expect(steps.map(s => s.state)).toEqual(["done", "current", "todo", "todo", "todo", "todo"]);
+    expect(steps.map(s => s.exit)).toEqual([false, false, false, false, true, true]);
   });
-  it("replaces the tracker for Not pursuing and Rough idea", () => {
-    expect(trackerModel("not_pursuing")).toEqual({
-      kind: "terminal",
-      stage: "not_pursuing",
-      label: "Not pursuing",
-    });
-    expect(trackerModel("rough_idea")).toMatchObject({ kind: "terminal", label: "Rough idea" });
+  it("puts Drafted, Planning and Planned all under To build", () => {
+    ["drafted", "planning", "planned"].forEach(stage =>
+      expect(stripStageOf(stage as RoadmapIdeaStage)).toBe("todo"),
+    );
+  });
+  it("marks the road behind a building card done, and nothing done once it has ended", () => {
+    expect(stageStrip("building").map(s => s.state)).toEqual([
+      "done",
+      "done",
+      "current",
+      "todo",
+      "todo",
+      "todo",
+    ]);
+    expect(stageStrip("not_pursuing").map(s => s.state)).toEqual([
+      "todo",
+      "todo",
+      "todo",
+      "todo",
+      "current",
+      "todo",
+    ]);
+  });
+  it("starts a rough idea at Draft", () => {
+    expect(stageStrip("rough_idea")[0]).toMatchObject({ label: "Draft", state: "current" });
   });
 });
 
@@ -424,8 +441,7 @@ describe("review toasts and copy use the stage word, not Declined", () => {
     expect(copy.declineIntro).not.toMatch(/^Only the author/);
   });
 
-  it("calls the month field Target month, so it never clashes with the Planned stage", () => {
-    expect(en.roadmapV2.actions.banner.month).toBe("Target month");
+  it("calls the drafts landing Drafts", () => {
     expect(en.roadmapV2Tools.moved.landed.drafts).toBe("Drafts");
   });
 });

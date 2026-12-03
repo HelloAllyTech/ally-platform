@@ -1,53 +1,197 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, CarbonToggle, SkeletonText } from "@ally-ui-mono/ui-shared";
+import { Button, SkeletonText } from "@ally-ui-mono/ui-shared";
+import type { FilterSectionConfig } from "@components/types";
 import { ROUTES, en } from "@constants";
-import { useUser } from "@hooks";
 
-import { useGetRoadmapDraftsQuery, useRestoreRoadmapDraftMutation } from "../../api/roadmapV2Flow";
-import {
-  fadeUpVariants,
-  listStaggerDelay,
-  motionTransition,
-  useReducedMotionPreference,
-} from "../../motion";
-import { NewIdeaButton } from "./components/NewIdeaButton";
+import { useCreateRoadmapDraftMutation, useGetRoadmapDraftsQuery } from "../../api/roadmapV2Flow";
+import { useReducedMotionPreference } from "../../motion";
+import { IdeaView } from "./components/IdeaView";
 import { DRAFTS_TAB_ID, QueueTabRow } from "./components/QueueLeadTabs";
 import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
+import {
+  ListBarFilter,
+  ListBarFilterState,
+  ListBarSearchField,
+  ListBarSort,
+  RoadmapListBar,
+} from "./components/RoadmapListBar";
 import { RoadmapTopNav } from "./components/RoadmapTopNav";
-import { TransferInbox, TransferMenu, TransferPending } from "./components/TransferControls";
-import { agoText, dueSoon } from "./drafts/draftUtils";
-import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
+import { TransferInbox } from "./components/TransferControls";
+import { DraftList } from "./drafts/DraftList";
+import { useCanFileIdeas } from "./hooks/useCanFileIdeas";
+import { hasReadingPane, useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { useKeyboardInset } from "./hooks/useVisualViewport";
-import { shortDate } from "./utils/copy";
-import { displayCode } from "../../constants/ideaCode";
-
-import type { RoadmapDraftRow } from "../../types/roadmapV2Flow";
+import {
+  DEFAULT_DRAFT_LIST,
+  DRAFT_SORTS,
+  DraftListState,
+  DraftSort,
+  applyDraftList,
+  draftAuthors,
+  isDraftListNarrowed,
+} from "./utils/draftList";
 
 /**
- * `/roadmap/drafts` — My drafts (§4.4): private drafts, newest first, each with its title, "3 of
- * 5", when it was last edited and Continue. Untouched drafts archive at 30 days and are deleted at
- * 60; seven days before either, the row says when, next to Continue — the one thing that keeps it
- * [FP-1300]. Declined ideas never come back here (D10).
+ * `/roadmap/drafts` — Drafts, as an inbox like To build and Building (§4.4): the drafts in a list
+ * on the left, the one you pick open on the right, where you write it. Start new draft makes the
+ * card at once: an empty draft with its code, as a row in the list and open beside it, with the
+ * box to write in docked at the bottom (the mic is in it, off until you press it). Pressing it
+ * again while an empty draft of yours is still empty opens that one instead of piling up blanks.
+ * The Filter / Sort / Search row under the tabs
+ * is the same row as every tab has. Nothing archives or deletes a draft on a timer (the 30/60-day
+ * sweep was retired 2026-12-03): you put your own away with Archive, and it is then under the
+ * Archived tab. Without room for a pane (phone, tablet) a row opens the draft's own page.
  */
 export const RoadmapDraftsPage: React.FC = () => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
+  const navigate = useNavigate();
   const breakpoint = useRoadmapBreakpoint();
   const isPhone = breakpoint === "phone";
-  const touch = isPhone || breakpoint === "tablet";
-  const [showArchived, setShowArchived] = useState(false);
-  const { data, isLoading, isError, refetch } = useGetRoadmapDraftsQuery(
-    showArchived ? { archived: true } : undefined,
-  );
+  const touch = !hasReadingPane(breakpoint);
+  const withPane = hasReadingPane(breakpoint);
+  const canFile = useCanFileIdeas();
+  const [params, setParams] = useSearchParams();
+  const selected = withPane ? params.get("open") : null;
+  const [createDraft, { isLoading: starting }] = useCreateRoadmapDraftMutation();
+
+  const { data, isLoading, isError, refetch } = useGetRoadmapDraftsQuery();
   const keyboardInset = useKeyboardInset();
-  const rows = Array.isArray(data?.drafts) ? data!.drafts : [];
-  const active = rows.filter(r => !r.archivedAt);
-  const archived = rows.filter(r => r.archivedAt);
+  const rows = useMemo(
+    () => (Array.isArray(data?.drafts) ? data!.drafts.filter(r => !r.archivedAt) : []),
+    [data],
+  );
+
+  // Filter, Sort and Search: the row every tab has, working here on the drafts in the list.
+  const [list, setList] = useState<DraftListState>(DEFAULT_DRAFT_LIST);
+  const shown = useMemo(() => applyDraftList(rows, list), [rows, list]);
+  const narrowed = isDraftListNarrowed(list);
+  const d = copy.drafts;
+  const sections = useMemo<FilterSectionConfig<ListBarFilterState>[]>(
+    () => [
+      { id: "author", label: d.filter.author, options: draftAuthors(rows) },
+      {
+        id: "flags",
+        label: d.filter.flags,
+        options: [
+          { value: "mine", label: d.filter.mine },
+          { value: "ready", label: d.filter.ready },
+          { value: "handover", label: d.filter.handover },
+        ],
+      },
+    ],
+    [rows, d.filter],
+  );
+
+  const openDraft = (code: string) => {
+    if (withPane) setParams({ open: code }, { replace: false });
+    else navigate(ROUTES.ROADMAP_IDEA(code));
+  };
+  const startDraft = async () => {
+    if (starting) return;
+    // The card exists the moment you ask: an empty draft of yours is reused, else a new one is made.
+    const empty = rows.find(r => r.blank && r.mine !== false);
+    let code = empty?.code;
+    if (!code) {
+      try {
+        code = (await createDraft({ blank: true }).unwrap()).code;
+      } catch {
+        toast.error(d.startNewFailed);
+        return;
+      }
+    }
+    openDraft(code);
+  };
+
+  const toolbar = (
+    <RoadmapListBar
+      filter={
+        <ListBarFilter
+          sections={sections}
+          value={list.filter}
+          onChange={filter => setList(prev => ({ ...prev, filter }))}
+        />
+      }
+      sort={
+        <ListBarSort
+          id="roadmap-drafts-sort"
+          label={d.sort.label}
+          value={list.sort}
+          options={DRAFT_SORTS.map(option => ({
+            value: option,
+            label: d.sort.by(d.sort.options[option]),
+          }))}
+          onChange={sort => setList(prev => ({ ...prev, sort: sort as DraftSort }))}
+        />
+      }
+      search={
+        <ListBarSearchField
+          value={list.search}
+          onChange={search => setList(prev => ({ ...prev, search }))}
+          label={d.searchLabel}
+          placeholder={d.searchPlaceholder}
+        />
+      }
+    />
+  );
+
+  const listColumn = (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {canFile && (
+        <div className="flex items-center border-b border-border-light px-4 py-2">
+          {/* Starts a draft: a new row now, and the draft open beside the list. */}
+          <Button kind="primary" size="sm" disabled={starting} onClick={() => void startDraft()}>
+            {d.startNew}
+          </Button>
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {isLoading ? (
+          <ul aria-busy="true" className="m-0 list-none p-0">
+            {[0, 1, 2].map(i => (
+              <li key={i} className="border-b border-border-light px-6 py-3">
+                <SkeletonText width="50%" />
+                <SkeletonText width="25%" />
+              </li>
+            ))}
+          </ul>
+        ) : isError ? (
+          <div className="flex flex-col items-start gap-3 p-6" role="alert">
+            <p className="text-sm text-typography-primary">{d.loadError}</p>
+            <Button kind="tertiary" size="sm" onClick={() => refetch()}>
+              {copy.retry}
+            </Button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="p-6">
+            <p className="m-0 text-sm text-typography-secondary">{d.empty}</p>
+          </div>
+        ) : shown.length === 0 && narrowed ? (
+          <div className="flex flex-col items-start gap-3 p-6">
+            <p className="m-0 text-sm text-typography-primary">{d.noMatches}</p>
+            <Button kind="tertiary" size="sm" onClick={() => setList(DEFAULT_DRAFT_LIST)}>
+              {copy.filter.clear}
+            </Button>
+          </div>
+        ) : (
+          <DraftList
+            rows={shown}
+            touch={touch}
+            selected={selected}
+            onOpen={openDraft}
+            // It is under Archived now: the pane has nothing to show for it.
+            onArchived={code => selected === code && setParams({}, { replace: true })}
+          />
+        )}
+        {isPhone && <div className="h-20" aria-hidden />}
+      </div>
+    </div>
+  );
 
   return (
     <MotionConfig reducedMotion={reduced ? "always" : "user"}>
@@ -55,7 +199,7 @@ export const RoadmapDraftsPage: React.FC = () => {
         {isPhone && <RoadmapTopNav phone />}
 
         {/* Drafts is the first tab of the Queue's tab row; the other tabs go back to the Queue. */}
-        <QueueTabRow active={DRAFTS_TAB_ID} scroll={touch} />
+        <QueueTabRow active={DRAFTS_TAB_ID} scroll={touch} toolbar={toolbar} />
 
         {/* Drafts are shared and claimed: say so above the list, every time. */}
         <p
@@ -67,166 +211,31 @@ export const RoadmapDraftsPage: React.FC = () => {
         {/* Hand-overs and claims of drafts waiting for you to accept. */}
         <TransferInbox subject="draft" />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-light px-4 py-2">
-          <p className="m-0 text-sm text-typography-secondary">{copy.drafts.archiveNote}</p>
-          <CarbonToggle
-            id="roadmap-drafts-archived"
-            size="sm"
-            labelText={copy.drafts.showArchived}
-            hideLabel={false}
-            labelA=""
-            labelB=""
-            toggled={showArchived}
-            onToggle={(on: boolean) => setShowArchived(on)}
-          />
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {isLoading ? (
-            <ul aria-busy="true" className="m-0 list-none p-0">
-              {[0, 1, 2].map(i => (
-                <li key={i} className="border-b border-border-light px-6 py-3">
-                  <SkeletonText width="50%" />
-                  <SkeletonText width="25%" />
-                </li>
-              ))}
-            </ul>
-          ) : isError ? (
-            <div className="flex flex-col items-start gap-3 p-6" role="alert">
-              <p className="text-sm text-typography-primary">{copy.drafts.loadError}</p>
-              <Button kind="tertiary" size="sm" onClick={() => refetch()}>
-                {copy.retry}
-              </Button>
-            </div>
-          ) : active.length === 0 && archived.length === 0 ? (
-            <div className="flex flex-col items-start gap-3 p-6">
-              <p className="m-0 text-sm text-typography-secondary">{copy.drafts.empty}</p>
-              <NewIdeaButton />
-            </div>
-          ) : (
-            <>
-              <DraftList rows={active} touch={touch} />
-              {archived.length > 0 && (
-                <section aria-label={copy.drafts.archivedSection}>
-                  <h2 className="sticky top-0 bg-neutral-50 px-6 py-1.5 text-xs font-semibold uppercase tracking-wide text-typography-secondary">
-                    {copy.drafts.archivedSection}
-                  </h2>
-                  <DraftList rows={archived} touch={touch} />
-                </section>
+        {withPane ? (
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(320px,2fr)_3fr]">
+            <div className="flex min-h-0 flex-col border-r border-border-light">{listColumn}</div>
+            <div className="flex min-h-0 flex-col overflow-hidden">
+              {selected ? (
+                // The draft's card scrolls inside itself: its box to write in stays at the bottom.
+                // IdeaView shows the draft while it is one and the idea once it is submitted, so
+                // Submit hands over in place instead of leaving a sealed draft.
+                <IdeaView
+                  key={selected}
+                  code={selected}
+                  mode="pane"
+                  breakpoint={breakpoint}
+                  onClose={() => setParams({}, { replace: true })}
+                />
+              ) : (
+                <p className="p-6 text-sm text-typography-secondary">{d.paneEmpty}</p>
               )}
-            </>
-          )}
-          {isPhone && <div className="h-20" aria-hidden />}
-        </div>
+            </div>
+          </div>
+        ) : (
+          listColumn
+        )}
         {isPhone && <RoadmapBottomBar hidden={keyboardInset > 0} active="drafts" />}
       </div>
     </MotionConfig>
-  );
-};
-
-const DraftList: React.FC<{ rows: RoadmapDraftRow[]; touch: boolean }> = ({ rows, touch }) => {
-  const reduced = useReducedMotionPreference();
-  const copy = en.roadmapV2.drafts;
-  const navigate = useNavigate();
-  const [restore] = useRestoreRoadmapDraftMutation();
-  const { user } = useUser();
-  return (
-    <ul className="m-0 list-none p-0">
-      <AnimatePresence initial={false}>
-        {rows.map((row, index) => {
-          const title = row.title?.trim() || copy.untitled;
-          // Drafts are shared: an older server sends no `mine`, and then every row is yours.
-          const mine = row.mine !== false;
-          const warnArchive = !row.archivedAt && dueSoon(row.archiveAt);
-          const warnPurge = !!row.archivedAt && dueSoon(row.purgeAt);
-          return (
-            <motion.li
-              key={row.code}
-              layout={reduced ? false : "position"}
-              {...fadeUpVariants(reduced)}
-              transition={{
-                ...motionTransition("moderate", "productive", reduced),
-                delay: listStaggerDelay(index, reduced),
-              }}
-              className={`flex items-center gap-3 border-b border-border-light px-6 ${
-                touch ? "min-h-[72px]" : "min-h-12"
-              } py-2`}
-            >
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm text-typography-primary" title={title}>
-                  {title}
-                </span>
-                <span className="text-xs text-typography-secondary">
-                  {/* The same readiness the draft page reads (US-07): ready, or what is missing. */}
-                  {displayCode(row.code)} ·{" "}
-                  {row.author && (
-                    <>
-                      <span className={mine ? "" : "font-semibold text-typography-primary"}>
-                        {mine ? copy.mineLabel : copy.by(row.author.name)}
-                      </span>{" "}
-                      ·{" "}
-                    </>
-                  )}
-                  {row.readiness?.summary ?? copy.checks(row.checksMet, row.checksTotal)} ·{" "}
-                  {copy.edited(agoText(new Date(row.updatedAt).getTime()))}
-                  {warnArchive && row.archiveAt && (
-                    <span className="text-warning-700">
-                      {" "}
-                      · {copy.archivesOn(shortDate(row.archiveAt))}
-                    </span>
-                  )}
-                  {row.archivedAt && <> · {copy.archivedOn(shortDate(row.archivedAt))}</>}
-                  {warnPurge && row.purgeAt && (
-                    <span className="text-warning-700">
-                      {" "}
-                      · {copy.deletesOn(shortDate(row.purgeAt))}
-                    </span>
-                  )}
-                </span>
-              </div>
-              {row.archivedAt && mine ? (
-                <Button
-                  kind="tertiary"
-                  size={touch ? "md" : "sm"}
-                  onClick={async () => {
-                    try {
-                      await restore(row.code).unwrap();
-                      navigate(ROUTES.ROADMAP_IDEA(row.code));
-                    } catch {
-                      toast.error(en.roadmapV2.draft.restoreFailed);
-                    }
-                  }}
-                >
-                  {en.roadmapV2.draft.restore}
-                </Button>
-              ) : (
-                <Button
-                  kind="tertiary"
-                  size={touch ? "md" : "sm"}
-                  aria-label={mine ? copy.continueLabel(title) : copy.openLabel(title)}
-                  onClick={() => navigate(ROUTES.ROADMAP_IDEA(row.code))}
-                >
-                  {/* Someone else's draft opens read-only, with Claim authorship on its page. */}
-                  {mine ? copy.continue : copy.open}
-                </Button>
-              )}
-              {/* Hand the draft to someone, or ask its author for it: the recipient accepts. */}
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <TransferMenu
-                  subject="draft"
-                  code={row.code}
-                  title={title}
-                  holderId={row.author?.id ?? null}
-                  holderName={row.author?.name}
-                  pending={row.pendingTransfer}
-                  currentUserId={user?.id}
-                />
-                <TransferPending pending={row.pendingTransfer} currentUserId={user?.id} />
-              </div>
-            </motion.li>
-          );
-        })}
-      </AnimatePresence>
-    </ul>
   );
 };

@@ -48,3 +48,49 @@ export class PairPickResponseDto {
   })
   other!: PairIdeaDto;
 }
+
+/** One pair on the Voting tab: two ideas to choose between. */
+export class VotingPairDto {
+  @ApiProperty({ description: 'Pass this to the pick or skip call.' })
+  pickId!: string;
+  @ApiProperty({ type: PairIdeaDto, description: 'The left card.' })
+  a!: PairIdeaDto;
+  @ApiProperty({ type: PairIdeaDto, description: 'The right card.' })
+  b!: PairIdeaDto;
+}
+
+export class VotingPairResponseDto {
+  @ApiProperty({
+    type: VotingPairDto,
+    nullable: true,
+    description:
+      'The pair to answer now: today’s first unanswered pair from the daily email, else a new one. ' +
+      'Null only when fewer than two ideas are open for votes.',
+  })
+  pair!: VotingPairDto | null;
+  @ApiProperty({
+    type: [VotingPairDto],
+    description:
+      'The pairs to answer now, up to `count` (default 1, at most 5), first one first: the ' +
+      'caller’s unanswered pairs of today in the order they were made, topped up with new ones so ' +
+      'a board of several rows stays full. No idea sits in two of them. `pair` is the first.',
+  })
+  pairs!: VotingPairDto[];
+  @ApiProperty({
+    description:
+      'Pairs this person has answered or skipped today (IST), for the tab’s running count.',
+  })
+  answeredToday!: number;
+}
+
+export type PairSkipOutcome = 'skipped' | 'unchanged';
+
+export class PairSkipResponseDto {
+  @ApiProperty() pickId!: string;
+  @ApiProperty({
+    enum: ['skipped', 'unchanged'],
+    description:
+      'skipped: recorded. unchanged: the pair was already answered or skipped, so nothing moved.',
+  })
+  outcome!: PairSkipOutcome;
+}

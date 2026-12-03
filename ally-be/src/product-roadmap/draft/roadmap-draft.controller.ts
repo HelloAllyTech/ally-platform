@@ -112,6 +112,17 @@ export class RoadmapDraftController {
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
+  @Post('drafts/:code/archive')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Archive my draft (the author only; nothing archives a draft on a timer)',
+  })
+  async archive(@Param('code') code: string, @CurrentUser() user: TokenUser) {
+    return this.drafts.archive(user.id, code);
+  }
+
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/restore')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Restore an archived draft' })

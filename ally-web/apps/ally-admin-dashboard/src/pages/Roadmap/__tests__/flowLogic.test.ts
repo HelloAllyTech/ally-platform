@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "@constants";
 import type { BuilderChatMessage, BuilderServerMessage } from "@types";
 
-import { agoText, dueSoon, newlyMet } from "../drafts/draftUtils";
+import { agoText, newlyMet } from "../drafts/draftUtils";
 import { findQuote } from "../drafts/HighlightedTextBox";
 import { agentNameForTurn } from "../components/Conversation";
 import { dictationErrorState, extensionFor, formatClock, typeInText } from "../hooks/useDictation";
@@ -67,13 +67,6 @@ describe("draft helpers", () => {
     expect(agoText(now - 12_000, now)).toBe(en.roadmapV2.draft.ago.seconds(12));
     expect(agoText(now - 3 * 60_000, now)).toBe(en.roadmapV2.draft.ago.minutes(3));
     expect(agoText(now - 2 * 3_600_000, now)).toBe(en.roadmapV2.draft.ago.hours(2));
-  });
-
-  it("dueSoon warns seven days before an archive or purge date", () => {
-    const now = Date.UTC(2026, 10, 17);
-    expect(dueSoon(new Date(now + 6 * 86_400_000).toISOString(), now)).toBe(true);
-    expect(dueSoon(new Date(now + 8 * 86_400_000).toISOString(), now)).toBe(false);
-    expect(dueSoon(null, now)).toBe(false);
   });
 });
 

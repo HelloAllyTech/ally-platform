@@ -55,10 +55,6 @@ import { PlanSession, PlanSessionStore } from '../plan/plan-session.store';
 import { PlanStageService } from '../plan/plan-stage.service';
 import { pendingTransfers } from '../transfer/roadmap-transfer.read';
 import type { TransferView } from '../transfer/roadmap-transfer.types';
-import {
-  ARCHIVE_AFTER_DAYS,
-  PURGE_AFTER_ARCHIVE_DAYS,
-} from '../plan/plan-view.service';
 import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
 import type { ItemDetail } from '../item/roadmap-item.types';
@@ -89,7 +85,6 @@ import {
   verifiedEvidence,
 } from './roadmap-draft.util';
 
-const DAY_MS = 86_400_000;
 const COPILOT_SPEND_TASK = 'roadmap-opportunity-copilot';
 const IDEA_STAGE = { planStage: 'idea' } as const;
 /** Similar ideas shown on the draft page (§4.2). */
@@ -153,8 +148,6 @@ export interface DraftDetail {
   savedAt: string;
   createdAt: string;
   archivedAt: string | null;
-  archiveAt: string | null;
-  purgeAt: string | null;
   spend: {
     spentUsd: number;
     ideaCapUsd: number;
@@ -192,10 +185,10 @@ export interface DraftRow {
   checksTotal: number;
   updatedAt: string;
   archivedAt: string | null;
-  archiveAt: string | null;
-  purgeAt: string | null;
   /** The same readiness as the draft page, compact (US-07). */
   readiness?: ReadinessSummary;
+  /** Nothing written yet: a draft started with Start new draft, whose title is only a placeholder. */
+  blank: boolean;
   /**
    * Drafts are shared (2026-12-02): everyone on the Roadmap sees every draft, with its author.
    * Only the author may edit or submit one; `mine` says whether that is the caller.
@@ -267,11 +260,17 @@ export class RoadmapDraftService {
   /** New idea (D3): one sentence saves a private draft instantly, with no AI. */
   async create(
     userId: number,
-    input: { text: string; goalId?: string | null; captureMode?: string },
+    input: {
+      text?: string;
+      /** An empty draft is allowed only when asked for: the card exists before its words do. */
+      blank?: boolean;
+      goalId?: string | null;
+      captureMode?: string;
+    },
   ): Promise<DraftDetail> {
     await this.assertCanDraft(userId);
     const text = this.cleanText(input.text);
-    if (!text) {
+    if (!text && !input.blank) {
       throw new UnprocessableEntityException('Say what the idea is first.');
     }
     const goal = input.goalId ? await this.goalById(input.goalId) : null;
@@ -341,7 +340,6 @@ export class RoadmapDraftService {
         record.draftText ?? '',
         answers.get(s.id) ?? [],
       );
-      const timing = this.timing(s);
       const readiness = draftReadiness({
         idea: record.idea,
         text: record.draftText ?? '',
@@ -357,10 +355,9 @@ export class RoadmapDraftService {
         checksMet: checks.filter((c) => c.met).length,
         checksTotal: checks.length,
         readiness: readinessSummary(readiness),
+        blank: !(record.draftText ?? '').trim(),
         updatedAt: iso(s.updatedAt) as string,
         archivedAt: iso(s.archivedAt),
-        archiveAt: timing.archiveAt,
-        purgeAt: timing.purgeAt,
         author: {
           id: Number(s.createdBy),
           name: names.get(Number(s.createdBy)) ?? '',
@@ -506,13 +503,38 @@ export class RoadmapDraftService {
     await this.store.repository.delete({ id: draft.id });
   }
 
+  /**
+   * Put your own draft away. It leaves the list (Show archived brings it back) and can be restored
+   * any time: nothing archives or deletes a draft for you — the 30-day auto-archive and the 60-day
+   * purge were retired on 2026-12-03. Archiving an archived draft changes nothing. A draft that is
+   * being submitted right now cannot be archived out from under its filing.
+   */
+  async archive(userId: number, code: string): Promise<DraftDetail> {
+    const draft = await this.ownDraft(userId, code);
+    if (draft.plan?.filingAt || draft.plan?.opportunityId) {
+      throw coded(
+        HttpStatus.CONFLICT,
+        'submit_in_progress',
+        'This idea is being submitted.',
+      );
+    }
+    if (!draft.archivedAt) {
+      await this.store.update(draft.id, { archivedAt: new Date() });
+      await this.events.record({
+        sessionId: draft.id,
+        kind: PlanEventKind.ARCHIVED,
+        actorUserId: userId,
+      });
+    }
+    return this.detail(userId, code);
+  }
+
   async restore(userId: number, code: string): Promise<DraftDetail> {
     const draft = await this.ownDraft(userId, code);
     if (draft.archivedAt) {
       await this.store.update(draft.id, { archivedAt: null });
       await this.store.patchPlan(draft.id, {
         lastActiveAt: new Date().toISOString(),
-        expiryWarnings: [],
       });
       await this.events.record({
         sessionId: draft.id,
@@ -1565,28 +1587,6 @@ export class RoadmapDraftService {
     }
   }
 
-  private timing(s: PlanSession): {
-    archiveAt: string | null;
-    purgeAt: string | null;
-  } {
-    if (s.archivedAt) {
-      return {
-        archiveAt: null,
-        purgeAt: iso(
-          new Date(
-            new Date(s.archivedAt).getTime() +
-              PURGE_AFTER_ARCHIVE_DAYS * DAY_MS,
-          ),
-        ),
-      };
-    }
-    const last = new Date(s.plan?.lastActiveAt ?? s.createdAt).getTime();
-    return {
-      archiveAt: iso(new Date(last + ARCHIVE_AFTER_DAYS * DAY_MS)),
-      purgeAt: null,
-    };
-  }
-
   /** `viewerId` defaults to the author: every caller but `detail` acts as the author. */
   private async render(
     draft: PlanSession,
@@ -1610,7 +1610,6 @@ export class RoadmapDraftService {
       this.goalByName(record.idea?.suggestedGoal ?? null),
       this.spend.checkCeiling(draft.id, PlanStage.IDEA),
     ]);
-    const timing = this.timing(draft);
     const goalPicked = !!(goal ?? suggestedGoal);
     const readiness = draftReadiness({
       idea: record.idea,
@@ -1682,8 +1681,6 @@ export class RoadmapDraftService {
       savedAt: iso(draft.updatedAt) as string,
       createdAt: iso(draft.createdAt) as string,
       archivedAt: iso(draft.archivedAt),
-      archiveAt: timing.archiveAt,
-      purgeAt: timing.purgeAt,
       spend: {
         spentUsd: cap.spentUsd,
         ideaCapUsd: cap.ceilingUsd,

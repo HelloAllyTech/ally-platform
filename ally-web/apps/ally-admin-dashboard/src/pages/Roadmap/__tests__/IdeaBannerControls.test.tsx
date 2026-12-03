@@ -35,12 +35,7 @@ vi.mock("../../../api/roadmapV2Flow", async importOriginal => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { BANNER_TONE, OpportunityHeader } from "../components/OpportunityHeader";
-import {
-  IdeaBannerControls,
-  monthLabel,
-  monthOptions,
-  releaseDateLabel,
-} from "../components/IdeaBannerControls";
+import { IdeaBannerControls, releaseDateLabel } from "../components/IdeaBannerControls";
 import { PeopleChips } from "../components/PeopleChips";
 
 const item = (can: RoadmapCan, over: Partial<RoadmapItemDetail> = {}): RoadmapItemDetail =>
@@ -66,16 +61,7 @@ const wrap = (ui: React.ReactElement) =>
 
 beforeEach(() => mockPatch.mockReset());
 
-describe("month choices", () => {
-  it("offers this month and the next twelve, keeps an older one, and words them", () => {
-    const options = monthOptions(null, new Date(2026, 10, 18));
-    expect(options[0]).toBe("2026-11");
-    expect(options).toHaveLength(13);
-    expect(options.at(-1)).toBe("2027-11");
-    expect(monthOptions("2026-03", new Date(2026, 10, 18))[0]).toBe("2026-03");
-    expect(monthLabel("2026-12")).toBe("Dec 2026");
-  });
-
+describe("release date", () => {
   it("words a release date with its year, and drops a missing one", () => {
     expect(releaseDateLabel("2026-03-12T10:00:00.000Z")).toBe("12 Mar 2026");
     expect(releaseDateLabel(null)).toBe("");
@@ -84,54 +70,49 @@ describe("month choices", () => {
 });
 
 describe("the banner's controls follow can{}", () => {
-  it("an Owner can change the goal and the planned month, saved at once", async () => {
-    wrap(<IdeaBannerControls item={item({ editGoal: true, editMonth: true, editLead: true })} />);
-    // The goal and month are Carbon dropdowns (the app's own listbox), not native selects.
+  it("an Owner can change the goal, saved at once, and see the builder control", async () => {
+    wrap(<IdeaBannerControls item={item({ editGoal: true, editLead: true })} />);
+    // The goal is a Carbon dropdown (the app's own listbox), not a native select.
     fireEvent.click(screen.getByRole("combobox", { name: "Goal" }));
     fireEvent.click(await screen.findByRole("option", { name: "Retention" }));
     await waitFor(() =>
       expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { goalId: "g2" } }),
-    );
-    // Target month sits behind More, which says the month that is set.
-    fireEvent.click(screen.getByRole("button", { name: /^More · Dec 2026/ }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Target month" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Unscheduled" }));
-    await waitFor(() =>
-      expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { plannedMonth: null } }),
     );
     expect(
       screen.getByRole("button", { name: en.roadmapV2.actions.banner.changeLead("Priya") }),
     ).toBeInTheDocument();
   });
 
-  it("an Owner sizes the idea, and clears the size with Not sized", async () => {
-    wrap(<IdeaBannerControls item={item({ editSize: true }, { size: "m" })} />);
-    fireEvent.click(screen.getByRole("button", { name: /^More/ }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Size" }));
-    fireEvent.click(await screen.findByRole("option", { name: "XL" }));
-    await waitFor(() =>
-      expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { size: "xl" } }),
+  it("has no Target month or Size control, for anyone", () => {
+    wrap(
+      <IdeaBannerControls
+        item={item(
+          { editGoal: true, editMonth: true, editSize: true, editLead: true },
+          { size: "m" },
+        )}
+      />,
     );
-    fireEvent.click(screen.getByRole("combobox", { name: "Size" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Not sized" }));
-    await waitFor(() =>
-      expect(mockPatch).toHaveBeenCalledWith({ code: "OPP-1", patch: { size: null } }),
-    );
+    expect(screen.queryByRole("combobox", { name: "Target month" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Size" })).toBeNull();
+    expect(screen.queryByText(/Target month|Unscheduled|Not sized/)).toBeNull();
+    // Nothing to put behind More either, so there is no toggle.
+    expect(screen.queryByRole("button", { name: /^More/ })).toBeNull();
+  });
+
+  it("keeps Remove builder behind More, only for someone who may take the builder off", () => {
+    wrap(<IdeaBannerControls item={item({ unassignLead: true })} />);
+    const more = screen.getByRole("button", { name: /^More/ });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    expect(
+      screen.getByRole("button", { name: en.roadmapHandover.removeBuilder }),
+    ).toBeInTheDocument();
   });
 
   it("someone who can't edit reads the same facts as plain text, with no controls", () => {
-    wrap(
-      <IdeaBannerControls item={item({}, { size: "l", releasedAt: "2026-03-12T10:00:00.000Z" })} />,
-    );
+    wrap(<IdeaBannerControls item={item({}, { releasedAt: "2026-03-12T10:00:00.000Z" })} />);
     expect(screen.getByText("Goal: Actor realism")).toBeInTheDocument();
     expect(screen.getByText("Released: 12 Mar 2026")).toBeInTheDocument();
-    // Month and size sit behind More; the closed toggle still says what is set.
-    const details = screen.getByRole("button", { name: /^More · Dec 2026 · L/ });
-    expect(details).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("Target month: Dec 2026")).toBeNull();
-    fireEvent.click(details);
-    expect(screen.getByText("Target month: Dec 2026")).toBeInTheDocument();
-    expect(screen.getByText("Size: L")).toBeInTheDocument();
     // The builder is named once, in the people line under the banner, not here too.
     expect(screen.queryByText(/Builder: Priya/)).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
@@ -164,13 +145,8 @@ describe("the people line", () => {
     expect(screen.getByText("Priya")).toBeInTheDocument();
   });
 
-  it("says No builder yet until one is assigned, but not once it is Not pursuing", () => {
-    const { unmount } = wrap(
-      <PeopleChips item={item({}, { ideaStage: "planned", lead: undefined })} />,
-    );
-    expect(screen.getByText("No builder yet")).toBeInTheDocument();
-    unmount();
-    wrap(<PeopleChips item={item({}, { ideaStage: "not_pursuing", lead: undefined })} />);
+  it("says nothing about a builder until one is assigned", () => {
+    wrap(<PeopleChips item={item({}, { ideaStage: "planned", lead: undefined })} />);
     expect(screen.queryByText("No builder yet")).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import {
   HttpException,
   NotFoundException,
   ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
 import { RoadmapDraftService } from '../roadmap-draft.service';
@@ -136,6 +137,47 @@ describe('RoadmapDraftService', () => {
     expect(draft.code).toBe('OPP-0900');
   });
 
+  describe('Start new draft: the card exists before its words do', () => {
+    it('makes an empty draft with its code when asked for one (blank)', async () => {
+      const { service, deps } = build();
+      deps.dataSource.query.mockResolvedValueOnce([{ code: 'OPP-0901' }]);
+      const draft = await service.create(ME, { blank: true });
+      expect(deps.store.patchPlan).toHaveBeenCalledWith(
+        SESSION,
+        expect.objectContaining({
+          code: 'OPP-0901',
+          draftText: '',
+          draftVersion: 1,
+        }),
+      );
+      expect(deps.copilot.takeTurn).not.toHaveBeenCalled();
+      expect(draft.code).toBe('OPP-0901');
+    });
+
+    it('still refuses an empty draft nobody asked to start blank', async () => {
+      const { service, deps } = build();
+      await expect(service.create(ME, { text: '   ' })).rejects.toBeInstanceOf(
+        UnprocessableEntityException,
+      );
+      await expect(service.create(ME, {})).rejects.toBeInstanceOf(
+        UnprocessableEntityException,
+      );
+      expect(deps.store.patchPlan).not.toHaveBeenCalled();
+    });
+
+    it('is still a blank draft with only whitespace in it, and not once it has words', async () => {
+      const blank = build({
+        row: draftRow({ draftText: '   ' }),
+      });
+      const [first] = await blank.service.list(ME, false);
+      expect(first.blank).toBe(true);
+
+      const written = build({ row: draftRow({ draftText: 'Score drop' }) });
+      const [second] = await written.service.list(ME, false);
+      expect(second.blank).toBe(false);
+    });
+  });
+
   it("opens someone else's draft read-only: drafts are shared, with their author", async () => {
     const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
     deps.dataSource.query.mockImplementation(async (sql: string) =>
@@ -144,6 +186,53 @@ describe('RoadmapDraftService', () => {
     const detail = await service.detail(ME, 'OPP-0900');
     expect(detail.author).toEqual({ id: 99, name: 'Ravi' });
     expect(detail.mine).toBe(false);
+  });
+
+  describe("archiving is the author's call: nothing archives a draft on a timer", () => {
+    it('archives your own draft, records who did it, and is a no-op the second time', async () => {
+      const { service, deps } = build();
+      await service.archive(ME, 'OPP-0900');
+      expect(deps.store.update).toHaveBeenCalledWith(
+        SESSION,
+        expect.objectContaining({ archivedAt: expect.any(Date) }),
+      );
+      expect(deps.events.record).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'archived', actorUserId: ME }),
+      );
+
+      const again = build({ row: draftRow({}, { archivedAt: new Date() }) });
+      await again.service.archive(ME, 'OPP-0900');
+      expect(again.deps.store.update).not.toHaveBeenCalled();
+      expect(again.deps.events.record).not.toHaveBeenCalled();
+    });
+
+    it("will not archive someone else's draft (a 404, never a 403)", async () => {
+      const { service, deps } = build({ row: draftRow({}, { createdBy: 99 }) });
+      await expect(service.archive(ME, 'OPP-0900')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(deps.store.update).not.toHaveBeenCalled();
+    });
+
+    it('will not archive a draft that is being submitted', async () => {
+      const { service, deps } = build({
+        row: draftRow({ filingAt: '2026-12-03T00:00:00Z' }),
+      });
+      await expect(service.archive(ME, 'OPP-0900')).rejects.toMatchObject({
+        status: 409,
+      });
+      expect(deps.store.update).not.toHaveBeenCalled();
+    });
+
+    it('a draft carries no archive or delete date any more', async () => {
+      const { service } = build();
+      const list = await service.list(ME, false);
+      expect(list[0]).not.toHaveProperty('archiveAt');
+      expect(list[0]).not.toHaveProperty('purgeAt');
+      const detail = await service.detail(ME, 'OPP-0900');
+      expect(detail).not.toHaveProperty('archiveAt');
+      expect(detail).not.toHaveProperty('purgeAt');
+    });
   });
 
   it("refuses to change someone else's draft until you claim it (a 404, never a 403)", async () => {

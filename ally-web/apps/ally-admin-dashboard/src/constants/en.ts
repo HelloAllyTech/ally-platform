@@ -117,6 +117,7 @@ export const en = {
       roadmapSettings: "Settings",
       roadmapBugs: "Bugs",
       roadmapDrafts: "Drafts",
+      roadmapVoting: "Prioritize",
       roadmapNewIdea: "New idea",
       builderSessions: "All sessions",
       builderSettings: "Settings",
@@ -262,6 +263,7 @@ export const en = {
     next: "Next",
     updating: "updating…",
     searchMenu: "Search menu...",
+    searchMenuPlaceholder: "Search menu or press /",
     noMenuResults: "No matching tabs",
     noMenuAccess:
       "Your account can't open any page here yet. Ask an Ally admin to give you access.",
@@ -9549,12 +9551,6 @@ export const en = {
     },
     help: {
       shortcuts: "Keyboard shortcuts",
-      digest: "Email me about my ideas each week",
-      digestHelp:
-        '"Your ideas this week", on Monday mornings. Only weeks where something happened to your ideas send.',
-      digestOn: "You'll get a weekly email about your ideas.",
-      digestOff: "Weekly email turned off.",
-      digestFailed: "Couldn't change your email setting.",
     },
     concepts: {
       button: "Core concepts",
@@ -9827,7 +9823,6 @@ export const en = {
       label: "People on this idea",
       submittedBy: "Submitted by",
       builder: "Builder:",
-      noBuilder: "No builder yet",
     },
     interviews: {
       title: "User Interviews",
@@ -9840,10 +9835,11 @@ export const en = {
   roadmapV2: {
     title: "Roadmap",
     views: {
-      // The six default views; they can't be removed.
+      // The seven default views; they can't be removed.
       // The view ids stay (saved links use them); the words are the stage words (US-01).
-      // All is where the Roadmap opens.
+      // All is where the Roadmap opens. My To Do closes the row: the ideas you lead.
       all: "All",
+      "my-todo": "My To Do",
       todo: "To build",
       building: "Building",
       released: "Released",
@@ -9852,6 +9848,8 @@ export const en = {
     } as Record<string, string>,
     viewsHelp: {
       all: "Every idea that isn't archived, in every stage.",
+      "my-todo":
+        "Ideas you lead that are still in play: Drafted, To build and Building. Each also stays in its own stage tab. Released, Not pursuing and Archived ideas are not here.",
       archived: "Ideas put away from their card. Pick another stage on a card to bring it back.",
       todo: "Drafted, Planning and Planned: ideas waiting for review, being planned, or planned with no work started yet.",
       building:
@@ -9860,12 +9858,14 @@ export const en = {
       declined: "Ideas nobody is pursuing.",
     } as Record<string, string>,
     viewsLabel: "Views",
+    /** The row of Filter, Sort and Search under the tabs. */
+    listBarLabel: "Filter, sort and search",
     moreViews: "More",
     /** What every card says about itself besides its stage: its ranking score and when it began. */
     card: {
       score: (n: number) => `Score ${n}`,
       scoreHelp:
-        "The ranking score that orders the queue: votes, how widely backed, goals helped and stars.",
+        "The ranking score that orders the queue: votes, how widely backed and goals helped.",
       created: (date: string) => `Created ${date}`,
     },
     /**
@@ -9905,6 +9905,9 @@ export const en = {
       builderHelp: "The builder assigned to this idea leads it.",
       planningHelp: "No builder yet: this person holds the planning and leads it for now.",
       noneHelp: "Nobody leads this idea yet: it needs a planner or a builder.",
+      /** A finished idea with no builder: nobody needs to lead it, but it can still be claimed. */
+      noLeadNeeded: "No lead",
+      controlLabel: "Lead of this card",
     },
     /** The stage menu on each Queue card (Idea role and up). */
     stageMenu: {
@@ -9928,6 +9931,11 @@ export const en = {
      */
     stages: IDEA_STAGE_WORDS,
     trackerLabel: "Where this idea is",
+    /** The card's stage strip: the hand-set stages (the stage menu's choices) with Draft in front. */
+    stageStrip: {
+      draft: "Draft",
+      moveTo: (stage: string) => `Move to ${stage}`,
+    },
     trackerStep: (index: number, total: number, label: string) =>
       `Stage ${index} of ${total}: ${label}`,
     trackerStepDone: "done",
@@ -10037,7 +10045,6 @@ export const en = {
         builder: "Builder",
         idea: "Idea",
       } as Record<string, string>,
-      starredBy: (name: string) => `Starred by ${name}`,
     },
     quietLine: {
       leadDecides: (name: string) =>
@@ -10060,11 +10067,10 @@ export const en = {
       votesWithdrawOnly: "Nobody will build this idea, so you can take your votes back.",
       rankLabel: (n: number) => `Rank ${n}`,
       rankHelp: (n: number) =>
-        `Rank ${n} of every idea that isn't released yet. The order is votes, voters, effort, goals helped and a director's star.`,
+        `Rank ${n} of every idea that isn't released yet. The order is votes, voters, effort and goals helped.`,
       votes: (count: number) => (count === 1 ? "1 vote" : `${count} votes`),
       votedByMe: "You voted",
       rank: (n: number) => `Rank ${n} in the queue`,
-      starred: "Starred",
       markRead: "Mark read",
       watch: "Watch",
       snooze: "Snooze",
@@ -10095,7 +10101,6 @@ export const en = {
         debrief: "Debrief agent",
       } as Record<string, string>,
       flags: "Show only",
-      starred: "Starred",
       openQuestion: "Has an open question",
       votedByMe: "Voted by me",
       ledByMe: "I build",
@@ -10175,6 +10180,7 @@ export const en = {
       seeAllIdeas: "See all ideas",
       section: "Nothing here yet.",
       leading: "You aren't building any ideas yet.",
+      myTodo: "Nothing to do. No idea in play has you as its lead.",
       all: "No ideas yet.",
     },
     /** US-40: agent work in Needs you that is not an idea yet, and who acts on it. */
@@ -10220,6 +10226,15 @@ export const en = {
       // Drafts are shared (2026-12-02): everyone on the Roadmap can read them.
       privateBanner: "Draft · everyone on the Roadmap can see this",
       pageLabel: "Draft",
+      /** The title in the card's header until there are words to take it from. */
+      untitled: "Untitled draft",
+      startedOn: (date: string) => `Started ${date}`,
+      draftedBy: (name: string) => `Drafted by ${name}`,
+      /** The composer docked at the bottom: one box, with a switch when the idea agent has asked. */
+      dockLabel: "Write here",
+      dockIdea: "Your idea",
+      dockReply: "Reply to the idea agent",
+      headerFields: "About this draft",
       textLabel: "The idea",
       textPlaceholder: "What's the problem, and who has it? One sentence is enough to start.",
       textHelp:
@@ -10268,7 +10283,6 @@ export const en = {
       archived: (date: string) => `Archived ${date}. Restore it to keep working on it.`,
       restore: "Restore",
       restoreFailed: "Couldn't restore this draft.",
-      archiveSoon: (date: string) => `Archives on ${date} unless you edit it.`,
       discard: "Discard draft",
       discardConfirm: "Discard this draft? It can't be brought back.",
       discarded: "Draft discarded.",
@@ -10453,7 +10467,6 @@ export const en = {
       mineLabel: "by you",
       open: "Open",
       openLabel: (title: string) => `Open ${title}`,
-      archiveNote: "Untouched drafts archive after 30 days.",
       empty: "No drafts. A new idea starts here.",
       loadError: "Couldn't load your drafts.",
       checks: (met: number, total: number) => `${met} of ${total}`,
@@ -10461,11 +10474,41 @@ export const en = {
       continue: "Continue",
       continueLabel: (title: string) => `Continue ${title}`,
       untitled: "Untitled draft",
-      archivesOn: (date: string) => `Archives ${date}`,
+      /** A draft with its code and nothing written yet. */
+      blankMeta: "Nothing written yet",
       archivedOn: (date: string) => `Archived ${date}`,
-      deletesOn: (date: string) => `Deleted ${date}`,
-      showArchived: "Show archived",
-      archivedSection: "Archived",
+      /** On your own drafts: put it away. Nothing archives a draft for you. */
+      archive: "Archive",
+      /** The button at the top of My drafts: makes an empty draft with its code at once. */
+      startNew: "Start new draft",
+      startNewFailed: "Couldn't start a draft. Try again.",
+      archiveLabel: (title: string) => `Archive ${title}`,
+      archivedToast: "Archived. It is under the Archived tab now.",
+      archiveFailed: "Couldn't archive this draft.",
+      archivedSection: "Archived drafts",
+      /** The same Filter / Sort / Search row as the other tabs, working on the drafts in the list. */
+      /** What the pane says with nothing open. */
+      paneEmpty: "Pick a draft to continue it here, or start a new one.",
+      searchPlaceholder: "Search drafts",
+      searchLabel: "Search drafts",
+      noMatches: "No drafts match. Clear the filter or the search.",
+      sort: {
+        label: "Sort",
+        by: (label: string) => `Sort: ${label}`,
+        options: {
+          edited: "Recently edited",
+          editedOldest: "Least recently edited",
+          checks: "Most checks met",
+          title: "Title A to Z",
+        } as Record<string, string>,
+      },
+      filter: {
+        author: "Author",
+        flags: "Show",
+        mine: "My drafts",
+        ready: "Ready to submit",
+        handover: "Waiting on a hand-over",
+      },
     },
     dictation: {
       start: "Dictate",
@@ -10796,9 +10839,6 @@ export const en = {
       details: "Details",
       titleShow: "Show the full title",
       titleHide: "Collapse the title",
-      showAgentWork: "Show agent work",
-      showAgentWorkHelp:
-        "Off: one line per agent step. On: every tool call, diff and log the agent produced. Remembered for you.",
       noConversation: "No conversation yet.",
       noSession: "The conversation starts when planning does.",
       conversationLoadError: "Couldn't load the conversation.",
@@ -10925,9 +10965,6 @@ export const en = {
         none: "Nothing about this idea",
       } as Record<string, string>,
       watchFailed: "Couldn't change your watch level.",
-      star: "Star",
-      unstar: "Remove star",
-      starFailed: "Couldn't change the star.",
       editTitle: "Edit the title",
       editSaved: "Saved",
       editFailed: "Couldn't save that change.",
@@ -10938,18 +10975,12 @@ export const en = {
         lead: "Builder",
         leadNone: "No builder yet",
         changeLead: (name: string) => `Change the builder (now ${name})`,
-        month: "Target month",
-        monthNone: "Unscheduled",
-        size: "Size",
-        sizeNone: "Not sized",
-        sizes: { s: "S", m: "M", l: "L", xl: "XL", xxl: "XXL" } as Record<string, string>,
         released: "Released",
         /**
-         * Target month, Size and Remove builder sit behind this, out of the header's way. Not
-         * "Details": the full page already has a Details button that opens the side panel.
+         * Remove builder sits behind this, out of the header's way. Not "Details": the full page
+         * already has a Details button that opens the side panel.
          */
         details: "More",
-        detailsWith: (summary: string) => `More · ${summary}`,
         problem: "Problem",
         problemPlaceholder: "What goes wrong today, and for whom?",
         saved: "Saved",
@@ -11121,7 +11152,6 @@ export const en = {
       votes: (votes: number, voters: number) =>
         `${votes} ${votes === 1 ? "vote" : "votes"} from ${voters} ${voters === 1 ? "person" : "people"}`,
       goals: (helped: number, assessed: number) => `helps ${helped} of ${assessed} goals`,
-      starred: "starred by an Owner",
     },
     waits: {
       title: "Waits after review",
@@ -11164,6 +11194,43 @@ export const en = {
     failed: "Your pick couldn't be recorded just now.",
     retry: "Try again",
     toRoadmap: "Go to Roadmap",
+  },
+  /**
+   * Roadmap → Voting: the daily email's pairs, one at a time. A forced choice between two ideas;
+   * Skip is the way out when neither wins, so nobody has to guess [FP-0445].
+   */
+  roadmapVoting: {
+    tab: "Prioritize",
+    /** Filter and Sort stay on the row but greyed here: the pairs are picked for you. */
+    barHint: "The pairs are picked for you, so there is nothing to filter or sort here.",
+    sortPicked: "Sort: Picked for you",
+    tabHelp:
+      "Prioritize the Roadmap: for each pair, which would you build first? A pick doesn't drop the other idea; your picks help rank the Roadmap.",
+    title: "Which would you build first?",
+    /** The question is a what-if: the idea you leave is still important and still gets worked on. */
+    intro:
+      "Imagine you could build only one idea of a pair first. Which would it be? Not picking one doesn't mean it won't be built: every idea here is worth doing, and your picks only help us decide what comes first.",
+    answeredToday: (count: number) => `${count} answered today`,
+    /** `pair` is given on a board of several pairs, so a screen reader can tell the rows apart. */
+    cardLabel: (position: number, pair?: number) =>
+      pair ? `Pair ${pair}, idea ${position} of 2` : `Idea ${position} of 2`,
+    pairLabel: (number: number) => `Pair ${number}`,
+    choose: (code: string) => `Choose ${code}`,
+    openIdea: "Open idea",
+    openIdeaLabel: (code: string) => `Open ${code} in a new tab`,
+    openIdeaPanelLabel: (code: string) => `Open ${code} in a side panel`,
+    closeIdea: "Close idea",
+    skip: "Skip",
+    skipLabel: (number: number) => `Skip pair ${number}`,
+    skipHelp: "Can't choose? Nothing is recorded about either idea, and this pair moves on.",
+    saving: "Saving…",
+    loading: "Finding your next pair…",
+    empty:
+      "There's no pair to compare right now. Voting needs at least two ideas that are still open for votes.",
+    loadFailed: "The next pair didn't load.",
+    pickFailed: "Your choice couldn't be saved.",
+    skipFailed: "This pair couldn't be skipped.",
+    retry: "Try again",
   },
   roadmapV2Measures: {
     tab: "Measures",

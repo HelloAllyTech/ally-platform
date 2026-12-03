@@ -39,11 +39,6 @@ export interface RoadmapRoleEntry {
   setting: RoadmapGrantableRole;
 }
 
-export interface RoadmapPreferences {
-  /** "Your ideas this week" by email on Mondays. Off until turned on. */
-  weeklyDigest: boolean;
-}
-
 /** The services the release policy plans and releases (mobile ships through the stores). */
 export type RoadmapReleaseService = "be" | "ai" | "learn" | "frontend";
 

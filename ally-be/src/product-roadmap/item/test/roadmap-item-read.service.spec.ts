@@ -44,7 +44,6 @@ const item = (
       goalsAssessed: 0,
       compositeScore: 10 * n,
       queueRank: n,
-      directorStarred: false,
       plannedMonth: null,
       referenceImages: [],
       productGoal: 'Growth',
@@ -58,7 +57,6 @@ const item = (
       reviewedBy: 9,
       reviewedAt: ago(25),
       declineReason: null,
-      starredByUserId: null,
       goalId: 'g1',
       goalName: 'Growth',
       sessionId: null,
@@ -996,6 +994,29 @@ describe('RoadmapItemReadService.detail', () => {
       'lead',
       'owner',
     ]);
+  });
+
+  it('shows no star anywhere, even when the stored row still says an Owner starred it (removed 2026-12-03)', async () => {
+    const starred = () =>
+      item(1, { directorStarred: true }, { starredByUserId: 2 });
+    const { service } = build([starred()]);
+
+    const detail = await service.detail(ME, 'OPP-0001');
+    expect(detail).not.toHaveProperty('starred');
+    expect(detail).not.toHaveProperty('starredBy');
+    expect(
+      (detail.summary as { whyRanks: object }).whyRanks,
+    ).not.toHaveProperty('starred');
+    expect(detail.can).not.toHaveProperty('star');
+    // The starrer is no longer looked up and named on the page.
+    expect(detail.people.map((p) => p.id)).not.toContain(2);
+
+    const listed = (await build([starred()]).service.list(
+      ME,
+      parseItemQuery({ view: 'all' }),
+    )) as { rows: object[] };
+    expect(listed.rows[0]).not.toHaveProperty('starred');
+    expect(listed.rows[0]).not.toHaveProperty('starredBy');
   });
 
   it('gives the assigned builder the design approval, but no edits: only an Owner edits a submitted idea', async () => {

@@ -1,6 +1,6 @@
 /**
  * Per-person choices remembered in this browser (§4.11): the last view, the side-panel
- * tab and width, Show agent work. Every read and write is wrapped: a private window or blocked
+ * tab and width. Every read and write is wrapped: a private window or blocked
  * storage gives the defaults, never an error.
  */
 
@@ -11,7 +11,6 @@ export const ROADMAP_PREF_KEYS = {
   panelTab: "panelTab",
   panelWidth: "panelWidth",
   panelOpen: "panelOpen",
-  showAgentWork: "showAgentWork",
 } as const;
 
 export type RoadmapPrefKey = (typeof ROADMAP_PREF_KEYS)[keyof typeof ROADMAP_PREF_KEYS];
