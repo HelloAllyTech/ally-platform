@@ -7,7 +7,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *   Gupshup number also keeps its app id and the secret Gupshup sends back as a header on every
  *   callback (encrypted, like the access token). `phone_number_id` and `waba_id` stay required: a
  *   Gupshup number gets its row only once both are known.
- * - `wa_number_setups`: a setup while it waits on Meta and Gupshup, sometimes for days. One step
+ * - `wa_number_setups`: a setup while it waits on Meta and Gupshup, sometimes for days. Its
+ *   route is empty until the person answers "How would you like to connect?". One step
  *   state each (`steps`), the screen the person was on and their answers, so leaving and coming
  *   back resumes where they were. Its webhook key and secret carry over to the number.
  * - `wa_message_templates.provider_template_id`: Gupshup's own template id (edits go by it);
@@ -41,7 +42,7 @@ export class WhatsAppNumberProvider1992800000000 implements MigrationInterface {
       CREATE TABLE IF NOT EXISTS wa_number_setups (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         chatbot_id uuid NOT NULL,
-        route varchar(16) NOT NULL,
+        route varchar(16) NULL,
         status varchar(16) NOT NULL DEFAULT 'started',
         screen varchar(32) NULL,
         answers jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -63,7 +64,7 @@ export class WhatsAppNumberProvider1992800000000 implements MigrationInterface {
         "createdAt" timestamp NOT NULL DEFAULT now(),
         "updatedAt" timestamp NOT NULL DEFAULT now(),
         CONSTRAINT chk_wa_number_setups_route
-          CHECK (route IN ('gupshup', 'meta_own_app', 'ask_ally')),
+          CHECK (route IS NULL OR route IN ('gupshup', 'meta_own_app', 'ask_ally')),
         CONSTRAINT chk_wa_number_setups_status
           CHECK (status IN ('started', 'waiting', 'connected', 'cancelled'))
       )

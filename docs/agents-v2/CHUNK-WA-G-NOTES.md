@@ -1,10 +1,10 @@
-# Chunk WA-G notes: one provider per number, Gupshup, and the guided setup (part 1)
+# Chunk WA-G notes: one provider per number, Gupshup, and the guided setup
 
-Branch `feat/agents-v2-wa-g`, in the worktree `~/Desktop/ally/ally-platform-wa-g`, from master `ac27c98b2`. Brief: `chunk-wa-g.md`. Step 0 findings, approved 3 Dec: `WA-G-FINDINGS.md`. Texts (drafts): `TEXTS-WA-G.md`. Mock: `wa-g/mock/setup.html`, with screenshots at 1440 and 390 beside it.
+Branch `feat/agents-v2-wa-g`, in the worktree `~/Desktop/ally/ally-platform-wa-g`, from master `ac27c98b2`. Brief: `chunk-wa-g.md`. Step 0 findings, approved 3 Dec: `WA-G-FINDINGS.md`. Texts, approved 3 Dec with six changes: `TEXTS-WA-G.md`. Mock: `wa-g/mock/setup.html`. The built screens' review shots: `wa-g/screens/` (1440 and 390, light and dark).
 
 ## Where this stops
 
-Shehbaz asked for everything that doesn't need a live Gupshup account, then a stop before the setup screens.
+Part 1 (backend that needs no live Gupshup account) stopped for the mock and texts. Shehbaz approved both on 3 Dec with six changes; part 2 built the screens and Ally admins' view.
 
 | Done when | State |
 |---|---|
@@ -12,15 +12,16 @@ Shehbaz asked for everything that doesn't need a live Gupshup account, then a st
 | Per-number providers; Gupshup provider and webhooks; Meta unchanged | **Built** (§1–§3) |
 | `wa_number_setups` and its states | **Built** (§4) |
 | The partner calls behind one client | **Built** (§5), on recorded responses only |
-| The guided setup with three routes, the honest checklist and the test message | **Mock only**, waiting for approval (stop) |
-| Mock and texts approved | **Waiting** (stop) |
-| Ally admins' view (brief §3) | Not started; after the mock |
+| Mock and texts approved | **Done** (3 Dec, six changes; TEXTS-WA-G.md §"Changes at approval") |
+| The guided setup with three routes, the honest checklist and the test message | **Built** (§6) |
+| Ally admins' view (brief §3) | **Built** (§7) |
+| The texts the build added (loading, errors, the admin view) | **Drafts**, TEXTS-WA-G.md "Added in the build" |
 
 Nothing has called Gupshup or Meta. Nothing ran on Docker or `ally_local`.
 
 ## Rules while building, and what they meant
 
-- **Own database, own ports, off Docker.** TF3 runs in its own containers (Postgres 5478, Redis 6380, :8011, :3011, :8097). I installed Postgres with Homebrew (`postgresql@16`; Homebrew has disabled 14) and run it from the scratchpad on **localhost:5479**, database **`ally_wag`**, TCP only. No app server was started, so no other ports are in use.
+- **Own database, own ports, off Docker.** TF3 runs in its own containers (Postgres 5478, Redis 6380, :8011, :3011, :8097). I installed Postgres with Homebrew (`postgresql@16`; Homebrew has disabled 14) and run it from the scratchpad on **localhost:5479**, database **`ally_wag`**, TCP only. For Playwright (part 2), an admin dev server ran on **:8096** with live reload off (a temporary config, deleted after), so the Docker admin on :8081 was never shadowed.
   - Migrations can't run from an empty database, and making a full copy would have meant reading a Docker database. So the two Postgres specs build only the tables they need (a stub `wa_business_numbers`, WA-B's real `wa_message_templates` migration, a stub `chatbots`), then run WA-G's migration on them, twice, and down and up again.
   - `shared-store.pg.ts` now also accepts a database ending in `_wag`.
   - The Postgres server is stopped with `pg_ctl -D <scratchpad>/pgdata stop`. Its data is throwaway.
@@ -140,6 +141,42 @@ Settings (names only):
 
 All are in `.env.example` and the env validation. Per-number tokens and secrets are in the database, encrypted with the existing `WHATSAPP_CREDENTIALS_ENCRYPTION_KEY`.
 
+### §6 The guided setup screens (part 2)
+
+**Where:** Share → On WhatsApp → "Connect a WhatsApp number" opens the setup in a full-width sheet (`sections/whatsapp/WhatsAppSetup.tsx`), in place of the classic Meta flow. An unfinished setup shows "Setting up WhatsApp · Continue setting up" instead. The classic flow is kept only for "Finish" on a manual number still waiting for Meta's webhook.
+
+**Texts:** `copy/waG.ts` is generated, with TEXTS-WA-G.md, from the approved mock by `docs/agents-v2/wa-g/texts.mjs` (which also runs prettier). Edit the mock's `T`, then run `node docs/agents-v2/wa-g/texts.mjs`; never edit `waG.ts`.
+
+**The six changes at approval, in code:**
+1. Coexistence: the 13-day line and the version line; "3 months" and "profile photo" dropped (Meta's docs don't say them). Sources in TEXTS-WA-G.md.
+2. "Ask Ally": the team line once, above the list; rows show only state and time.
+3. Payment: `not_needed_now` until connected; then `through_ally` on the Gupshup route ("Included through Ally. Nothing to add."), `add_payment_method` on an own app, `ally_team` when Ally set it up. Never Done before connected (`setup-steps.ts`, `numberConnected(…, route)`).
+4. "Saved. You can leave and come back." in the header only.
+5. No Skip on question 1.
+6. "Step 1 of 3", "2 of 3", "3 of 3" (each route's own screens); none from the checklist on.
+
+**Resuming on every screen:** every screen is saved on the server as it is reached (`PATCH …/setup/progress`, with question 1's answer). For that, a setup now starts with **no route** ("Start"), and question 2 sets it (`wa_number_setups.route` is nullable; `initialSteps(null)` is all "not yet"). Reopening the sheet, or the page, lands on the saved screen (`resumeScreen`). The four own-app details are never saved: they go straight to Meta's check.
+
+**The routes:**
+- *Gupshup* (only with `ASSISTANT_GUPSHUP_SETUP_ENABLED` and the partner account): "Connect with Meta" opens a window in the click (so it isn't blocked as a pop-up), then points it at Gupshup's sign-up link.
+- *Own Meta app*: four details one at a time, then `POST …/setup/own-app` (the existing manual connect, owner-only), then the callback URL and verify token to paste.
+- *Ask Ally*: number, a call time and a note → `POST …/setup/ask-ally`, kept on the setup for staff, and one Slack message naming the assistant and call time, **never the number**.
+
+**Seeing the number answer, any route:** reading the setup checks for an inbound WhatsApp message to any of the assistant's numbers since the setup began; one marks it connected (`firstMessageSince`). This is how the Test it step ticks on the own-app and Ask Ally routes.
+
+**API** (`v1/chatbots/:id/whatsapp/setup`): `GET` (viewer), `POST` start, `PATCH progress`, `POST gupshup/connect-link`, `POST own-app`, `POST ask-ally`, `DELETE` (editor on the route, narrowed to owners in the service, as connecting a number already is). `gupshup/connect-link`, not `signup`: the custom-login guard refuses any route with "signup" in it.
+
+**Design:** the dashboard's shared `Button` and `Input` (the ratchet in `src/__tests__/adminSharedComponents.test.ts` allows no new raw `<button>` or `<input>`), with the setup's CSS keeping the mock's choice cards, chips and 48px tap height; the admin skin's tokens; the setup brings its own dark values (Carbon Gray 100, as the app shell's dark mode), since the v2 skin has none. Reduced motion turns off the screen slide and the waiting pulse.
+
+**One change from the mock:** "It's connected" has Back as well (the brief puts Back on every screen), so the checklist with the name still waiting can be reached again.
+
+### §7 Ally admins' view (brief §3)
+
+Assistants admin → Channels & numbers:
+- **"WhatsApp setups"** above the numbers (`WhatsAppBot/SetupsAdmin.tsx`): every setup in progress or ended in the last 30 days, with the assistant, route, the step it waits on (needs you first, then waiting) and since when, its status, what "Ask Ally" sent, and Gupshup's last error (`GET v1/whatsapp/setups`, platform admins only).
+- **The Gupshup wallet** ("Show balance", read on demand through a Gupshup number: `GET v1/whatsapp/setups/wallet/:numberId`). Gupshup's wallet is one per partner, so one balance.
+- **Each number shows its provider** (Meta or Gupshup). Disconnect works for both (part 1 removes Gupshup's subscription and wipes the secret); reconnecting is a new setup.
+
 ## Code map
 
 ally-be (`ally-be/src/` unless marked):
@@ -165,7 +202,11 @@ ally-be (`ally-be/src/` unless marked):
 | `database/migrations/1992800000000-WhatsAppNumberProvider.ts` | The migration |
 | `whatsapp/test/fixtures/gupshup/` | Recorded v3 events and partner answers (made-up ids) |
 
-Docs: `TEXTS-WA-G.md`, `wa-g/mock/` (the mock and 32 screenshots).
+Part 2, ally-be: `whatsapp/setup/wa-setup.controller.ts` (`WaSetupController`, `WaSetupAdminController`), `whatsapp/dto/setup.dto.ts`, `wa-setup.service.ts` (`connectOwnApp`, `askAlly`, `adminList`, `firstMessageSince`, start without a route), `setup-steps.ts` (`ownAppConnected`, payment rules), `whatsapp-business-number.service.ts` (`gupshupWallet`, `provider` on the view), `chatbot/access/staff-access-matrix.ts` (the setup's GET), the custom-login snapshot (two admin routes).
+
+Part 2, ally-web (`apps/ally-admin-dashboard/`): `src/api/whatsappSetup.ts`; `src/pages/AssistantHome/sections/whatsapp/WhatsAppSetup.tsx`, `waSetup.css`; `copy/waG.ts` (generated); `sections/PeopleLists.tsx` (Connect and Continue); `src/pages/WhatsAppBot/SetupsAdmin.tsx`, `ConnectorsTab.tsx`, `NumberTab.tsx` (provider); `src/types/whatsappBot.ts`; `e2e/waSetup.e2e.ts`, `waSetup.fixture.ts`; `src/pages/WhatsAppBot/__tests__/SetupsAdmin.test.tsx`.
+
+Docs: `TEXTS-WA-G.md`, `wa-g/texts.mjs`, `wa-g/mock/` (the mock and its shots), `wa-g/screens/` (48 shots of the built screens).
 
 ## Decisions
 
@@ -188,8 +229,18 @@ Docs: `TEXTS-WA-G.md`, `wa-g/mock/` (the mock and 32 screenshots).
    ```
    Don't point it at a database with other data: these specs drop and create `wa_business_numbers`, `wa_message_templates`, `wa_number_setups` and `chatbots`.
 3. **The mock:** open `docs/agents-v2/wa-g/mock/setup.html`. The reviewer bar (bottom left) jumps to any screen, switches the Gupshup setting on and off, and steps the checklist through what Meta and Gupshup can say.
+4. **Web unit tests** (Node 22): `cd ally-web && npx vitest run apps/ally-admin-dashboard/src/pages/AssistantHome apps/ally-admin-dashboard/src/pages/WhatsAppBot --config apps/ally-admin-dashboard/vite.config.ts`
+5. **Playwright** (Node 22), against a dev server of your own: the config's `webServer` uses :8081, the Docker admin's port, and a second Vite server's live reload shadows it. I ran the admin with a temporary config on **:8096 with HMR off**, then `E2E_BASE_URL=http://localhost:8096 npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts waSetup`. The run writes review shots to `docs/agents-v2/wa-g/screens/`; no baselines are compared (baselines are made in the Playwright Docker image, `e2e/README.md`).
 
-## Results (3 Dec)
+## Results (3 Dec, part 2)
+
+- Playwright `waSetup.e2e.ts`: **68 passed** (desktop 1440 and phone 390): every screen light and dark, resumed from the server and checked with axe (the setup's own markup; in light also the whole page); question 1 with no Skip and the coexistence lines; Gupshup closed; Ask Ally; payment never Done before connected; own app (and Meta's refusal); Connect with Meta (and Gupshup failing); leaving and coming back; reduced motion.
+- **Found in dark mode, not WA-G's:** axe on the whole page in dark reports colour contrast on the assistant home's classic outlined buttons (`border-primary-500`) behind the sheet. Worth a ticket; the dark runs therefore check the setup alone.
+- Web unit tests: AssistantHome, WhatsAppBot and AssistantsAdmin, 53 files, **1,389 passed**; the admin typecheck; ESLint and Prettier clean on every changed file.
+- ally-be: the WhatsApp, billing, staff access and AppModule suites, 57 suites, **1,168 passed**; Postgres on `ally_wag`: setup 42 and templates 5, **47 passed**; `tsc` and ESLint clean.
+- Two bugs found by the new tests and fixed: a new "Ask Ally" setup was saved as "started" (its status now follows its steps); switching an open setup to Gupshup left it without a webhook secret.
+
+## Results (3 Dec, part 1)
 
 - New specs: router 56, Gupshup provider 31, partner client 15, webhook normaliser 18, webhook route 23, checklist 13, number service 8, failure lines 4, inbound media 1 more. Postgres on `ally_wag`: setup 21, templates on both routes 5 (3 on a Gupshup number, 2 on a Meta number).
 - The WhatsApp, billing, staff access and AppModule suites: 57 suites, 1,158 tests passed.
@@ -197,6 +248,8 @@ Docs: `TEXTS-WA-G.md`, `wa-g/mock/` (the mock and 32 screenshots).
 - `tsc --noEmit` clean; ESLint clean on every changed file.
 
 ## Open questions and later
+
+0. **Before the first live Gupshup number: a switch to pause Gupshup sends** (Shehbaz, 3 Dec: not now, but needed then). It would be a rule in WA-B's send engine that holds a Gupshup number's sends queued, like `ASSISTANT_OUTBOUND_ENABLED`, plus the same for replies.
 
 1. **For Gupshup, from the findings:**
    - Is the send's id always the status `gs_id`? Everything in §3 rests on it. **Check on the first live send.**

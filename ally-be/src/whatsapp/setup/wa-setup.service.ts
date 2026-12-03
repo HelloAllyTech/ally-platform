@@ -13,6 +13,7 @@ import { OPT_IN_SWITCHES, optInSwitchOn } from 'src/chatbot/safety/switches';
 import { AppConfigService } from 'src/config/config.service';
 import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { LoggerService } from 'src/logger/logger.service';
+import { SlackService } from 'src/notification/service/slack.service';
 import { GupshupPartnerClient } from '../provider/gupshup-partner.client';
 import { WhatsAppBusinessNumberService } from '../service/whatsapp-business-number.service';
 import { WhatsAppCredentialCipherService } from '../service/whatsapp-credential-cipher.service';
@@ -22,6 +23,7 @@ import {
 } from '../util/gupshup-webhook';
 import {
   SETUP_ROUTES,
+  SETUP_STEPS,
   SetupRoute,
   SetupStatus,
   SetupSteps,
@@ -29,6 +31,7 @@ import {
   gupshupTrouble,
   initialSteps,
   numberConnected,
+  ownAppConnected,
   readSteps,
   signupOpened,
   statusOf,
@@ -41,7 +44,7 @@ const EMBED_LINK_MS = (5 * 24 - 1) * 60 * 60 * 1000;
 export interface SetupRow {
   id: string;
   chatbot_id: string;
-  route: SetupRoute;
+  route: SetupRoute | null;
   status: SetupStatus;
   screen: string | null;
   answers: Record<string, unknown>;
@@ -64,11 +67,32 @@ export interface SetupRow {
   updatedAt: Date;
 }
 
+/** Ally admins' view of a setup (brief §3). */
+export interface SetupAdminView extends SetupView {
+  chatbotName: string | null;
+  /** The step it waits on (needs you first, then waiting), and since when. */
+  waitingOn: {
+    step: string;
+    state: string;
+    reason: string | null;
+    since: string;
+  } | null;
+  /** What the owner sent with "Ask Ally to do it for me". */
+  askAlly: {
+    number: string;
+    callTime: string;
+    note: string;
+    sentAt: string;
+  } | null;
+  lastError: string | null;
+  checkedAt: string;
+}
+
 /** What the setup screen sees. Never a token, secret, app id or sign-up link. */
 export interface SetupView {
   id: string;
   chatbotId: string;
-  route: SetupRoute;
+  route: SetupRoute | null;
   status: SetupStatus;
   screen: string | null;
   answers: Record<string, unknown>;
@@ -103,6 +127,8 @@ export class WaSetupService {
     private readonly gupshup: GupshupPartnerClient,
     private readonly appConfig: AppConfigService,
     @Optional() private readonly config?: ConfigService,
+    // "Ask Ally to do it for me" tells the Ally team.
+    @Optional() private readonly slack?: SlackService,
   ) {}
 
   /** Whether "Ally sets it up for me, through Gupshup" may be offered. */
@@ -113,68 +139,257 @@ export class WaSetupService {
     );
   }
 
-  /** The assistant's setup in progress, else its latest finished one; null when it has none. */
+  /**
+   * The assistant's setup in progress, else its latest finished one; null when it has none. An
+   * open setup whose assistant has had a WhatsApp message since it began is connected now,
+   * whichever route made the number (Meta's own app, or the Ally team by hand).
+   */
   async current(chatbotId: string): Promise<SetupView | null> {
     await this.access.assert(chatbotId, ChatbotMemberRole.VIEWER);
-    const row = await this.latest(chatbotId);
+    let row = await this.latest(chatbotId);
+    if (row && (row.status === 'started' || row.status === 'waiting')) {
+      const numberId = await this.firstMessageSince(chatbotId, row.createdAt);
+      if (numberId) {
+        const now = new Date();
+        await this.saveSteps(
+          row,
+          numberConnected(this.stepsOf(row, now), now, row.route ?? 'ask_ally'),
+          {
+            business_number_id: row.business_number_id ?? numberId,
+            last_event_at: now,
+          },
+        );
+        row = (await this.byId(row.id))!;
+      }
+    }
     return row ? this.view(row) : null;
   }
 
   /**
-   * Start a setup on a route, or carry on with the one already open. Choosing another route on an
-   * open setup starts that route's checklist again (nothing was sent anywhere yet on the old one,
-   * or it was a Gupshup app that simply stays unused).
+   * Own Meta app: the four details, checked with Meta and saved as the assistant's number (the
+   * existing manual connect). Gives back where Meta must send webhooks, for the last screen.
+   */
+  async connectOwnApp(
+    chatbotId: string,
+    input: {
+      phoneNumberId: string;
+      wabaId: string;
+      accessToken: string;
+      appSecret: string;
+    },
+  ): Promise<{
+    setup: SetupView;
+    callbackUrl: string | null;
+    verifyToken: string | null;
+  }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
+    const row = await this.open(chatbotId);
+    if (!row || row.route !== 'meta_own_app') {
+      throw new BadRequestException({ errorCode: 'setup_none' });
+    }
+    const number = await this.numbers.connectManual({ chatbotId, ...input });
+    const now = new Date();
+    await this.saveSteps(row, ownAppConnected(this.stepsOf(row, now), now), {
+      business_number_id: number.id,
+      waba_id: number.wabaId,
+      display_phone_number: number.displayPhoneNumber,
+      verified_name: number.verifiedName,
+    });
+    return {
+      setup: this.view((await this.byId(row.id))!),
+      callbackUrl: number.callbackUrl,
+      verifyToken: number.verifyToken,
+    };
+  }
+
+  /**
+   * "Ask Ally to do it for me": the number, when to call and a note, kept on the setup for the
+   * Ally team (Assistants admin → Channels & numbers), and a Slack message to say a request came
+   * in. The message names the assistant, never the number. Sent once per setup.
+   */
+  async askAlly(
+    chatbotId: string,
+    input: { number: string; callTime: string; note?: string },
+  ): Promise<SetupView> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
+    const row = await this.open(chatbotId);
+    if (!row || row.route !== 'ask_ally') {
+      throw new BadRequestException({ errorCode: 'setup_none' });
+    }
+    const already = Boolean(
+      (row.answers?.askAlly as { sentAt?: string } | undefined)?.sentAt,
+    );
+    await this.saveAnswers(row.id, {
+      askAlly: {
+        number: String(input.number).slice(0, 32),
+        callTime: String(input.callTime).slice(0, 32),
+        note: String(input.note ?? '').slice(0, 1000),
+        sentAt:
+          (row.answers?.askAlly as { sentAt?: string } | undefined)?.sentAt ??
+          new Date().toISOString(),
+      },
+    });
+    if (!already) {
+      const [bot]: { name: string | null }[] = await this.dataSource.query(
+        `SELECT name FROM chatbots WHERE id = $1`,
+        [chatbotId],
+      );
+      void this.slack?.sendMessage(
+        `WhatsApp setup: "${bot?.name ?? chatbotId}" asked Ally to connect their number ` +
+          `(call: ${String(input.callTime).slice(0, 32)}). ` +
+          `Details: Assistants admin → Channels & numbers.`,
+      );
+    }
+    return this.view((await this.byId(row.id))!);
+  }
+
+  /**
+   * Ally admins (brief §3): every setup in progress, and those that ended in the last 30 days,
+   * with the step each is waiting on and when it last changed. Never a token or secret.
+   */
+  async adminList(): Promise<SetupAdminView[]> {
+    await this.access.assertPlatformAdmin();
+    const rows: (SetupRow & { chatbot_name: string | null })[] =
+      await this.dataSource.query(
+        `SELECT s.*, c.name AS chatbot_name
+           FROM wa_number_setups s
+           LEFT JOIN chatbots c ON c.id = s.chatbot_id
+          WHERE s.status IN ('started', 'waiting')
+             OR s."updatedAt" > now() - interval '30 days'
+          ORDER BY (s.status IN ('started', 'waiting')) DESC, s."updatedAt" DESC
+          LIMIT 200`,
+      );
+    const now = new Date();
+    return rows.map((row) => {
+      const view = this.view(row);
+      const waiting =
+        SETUP_STEPS.find((k) => view.steps[k].state === 'needs_you') ??
+        SETUP_STEPS.find((k) => view.steps[k].state === 'waiting') ??
+        null;
+      const ask = row.answers?.askAlly as
+        | { number?: string; callTime?: string; note?: string; sentAt?: string }
+        | undefined;
+      return {
+        ...view,
+        chatbotName: row.chatbot_name,
+        waitingOn: waiting
+          ? {
+              step: waiting,
+              state: view.steps[waiting].state,
+              reason: view.steps[waiting].reason ?? null,
+              since: view.steps[waiting].at,
+            }
+          : null,
+        askAlly: ask?.sentAt
+          ? {
+              number: ask.number ?? '',
+              callTime: ask.callTime ?? '',
+              note: ask.note ?? '',
+              sentAt: ask.sentAt,
+            }
+          : null,
+        lastError: row.last_error,
+        checkedAt: now.toISOString(),
+      };
+    });
+  }
+
+  /**
+   * The assistant's first WhatsApp message since a time: the id of the number it came to, or
+   * null. Best effort (a failed lookup reads as none).
+   */
+  private async firstMessageSince(
+    chatbotId: string,
+    since: Date,
+  ): Promise<string | null> {
+    try {
+      const rows: { id: string }[] = await this.dataSource.query(
+        `SELECT n.id
+           FROM wa_business_numbers n
+           JOIN connectors c ON c.id = n.connector_id
+                            AND c.chatbot_id = $1 AND c."deletedAt" IS NULL
+          WHERE n."deletedAt" IS NULL
+            AND EXISTS (
+              SELECT 1 FROM wa_contacts wc
+                JOIN wa_messages m ON m.contact_id = wc.id
+               WHERE wc.business_number_id = n.id
+                 AND m.direction = 'inbound' AND m."createdAt" >= $2)
+          LIMIT 1`,
+        [chatbotId, since],
+      );
+      return rows[0]?.id ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Start a setup, or carry on with the one already open. With no route it starts before
+   * question 2 (or carries on, whatever its route). Choosing another route on an open setup
+   * starts that route's checklist again (nothing was sent anywhere yet on the old one, or it was
+   * a Gupshup app that simply stays unused).
    */
   async start(
     chatbotId: string,
-    input: { route: SetupRoute; answers?: Record<string, unknown> },
+    input: { route?: SetupRoute | null; answers?: Record<string, unknown> },
   ): Promise<SetupView> {
     await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
-    if (!SETUP_ROUTES.includes(input.route)) {
+    const route = input.route ?? null;
+    if (route !== null && !SETUP_ROUTES.includes(route)) {
       throw new BadRequestException({ errorCode: 'setup_route_unknown' });
     }
-    if (input.route === 'gupshup' && !this.gupshupAvailable()) {
+    if (route === 'gupshup' && !this.gupshupAvailable()) {
       throw new BadRequestException({ errorCode: 'setup_gupshup_off' });
     }
     const now = new Date();
     const open = await this.open(chatbotId);
-    if (open && open.route === input.route) {
+    if (open && (route === null || open.route === route)) {
       if (input.answers) await this.saveAnswers(open.id, input.answers);
       return this.view((await this.byId(open.id))!);
     }
-    const steps = initialSteps(input.route, now);
+    const steps = initialSteps(route, now);
     if (open) {
+      // A setup that switches to Gupshup needs the webhook secret it didn't need before.
+      const secretEnc =
+        route === 'gupshup' && !open.webhook_secret_enc
+          ? await this.cipher.encrypt(randomBytes(32).toString('base64url'))
+          : null;
       await this.dataSource.query(
         `UPDATE wa_number_setups
-            SET route = $2, steps = $3, status = 'started', answers = answers || $4::jsonb,
+            SET route = $2, steps = $3, status = $5, answers = answers || $4::jsonb,
+                webhook_secret_enc = COALESCE(webhook_secret_enc, $6),
                 "updatedAt" = now()
           WHERE id = $1`,
         [
           open.id,
-          input.route,
+          route,
           JSON.stringify(steps),
           JSON.stringify(input.answers ?? {}),
+          statusOf(steps),
+          secretEnc,
         ],
       );
       return this.view((await this.byId(open.id))!);
     }
     const secretEnc =
-      input.route === 'gupshup'
+      route === 'gupshup'
         ? await this.cipher.encrypt(randomBytes(32).toString('base64url'))
         : null;
+    // The status follows the steps: an "Ask Ally" setup is waiting from the start.
     const rows: SetupRow[] = await this.dataSource.query(
       `INSERT INTO wa_number_setups
          (chatbot_id, route, status, answers, steps, webhook_key, webhook_secret_enc, created_by)
-       VALUES ($1, $2, 'started', $3, $4, $5, $6, $7)
+       VALUES ($1, $2, $8, $3, $4, $5, $6, $7)
        RETURNING *`,
       [
         chatbotId,
-        input.route,
+        route,
         JSON.stringify(input.answers ?? {}),
         JSON.stringify(steps),
         randomBytes(24).toString('base64url'),
         secretEnc,
         Number(ExecutionManager.getUserId() ?? 0) || null,
+        statusOf(steps),
       ],
     );
     return this.view(rows[0]);
@@ -392,11 +607,15 @@ export class WaSetupService {
       createdBy: row.created_by ?? 0,
     });
     const now = new Date();
-    await this.saveSteps(row, numberConnected(this.stepsOf(row, now), now), {
-      business_number_id: number.id,
-      waba_id: wabaId,
-      last_event_at: now,
-    });
+    await this.saveSteps(
+      row,
+      numberConnected(this.stepsOf(row, now), now, row.route ?? 'ask_ally'),
+      {
+        business_number_id: number.id,
+        waba_id: wabaId,
+        last_event_at: now,
+      },
+    );
     return number.id;
   }
 

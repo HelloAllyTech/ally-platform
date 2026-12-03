@@ -7,6 +7,7 @@ import {
   gupshupTrouble,
   initialSteps,
   numberConnected,
+  ownAppConnected,
   readSteps,
   signupOpened,
   statusOf,
@@ -29,23 +30,35 @@ const apply = (steps: SetupSteps, name: string, at = T1) =>
 
 /** WA-G §2: the honest checklist, step by step, as Meta and Gupshup answer. */
 describe('WA-G setup checklist', () => {
-  it('the Gupshup route starts with the one thing to do; payment is through Ally', () => {
+  it('the Gupshup route starts with the one thing to do; payment not needed yet', () => {
     expect(states(initialSteps('gupshup', T0))).toEqual({
       business: 'needs_you:sign_up',
       number: 'not_yet',
       display_name: 'not_yet',
       assistant: 'not_yet',
       templates: 'not_yet',
-      payment: 'done:through_ally',
+      payment: 'not_yet:not_needed_now',
     });
     expect(statusOf(initialSteps('gupshup', T0))).toBe('started');
   });
 
-  it('own Meta app: their details and their payment method', () => {
-    expect(states(initialSteps('meta_own_app', T0))).toMatchObject({
+  it('own Meta app: their details first; payment not needed until connected', () => {
+    let steps = initialSteps('meta_own_app', T0);
+    expect(states(steps)).toMatchObject({
       business: 'needs_you:own_app_details',
-      payment: 'needs_you:add_payment_method',
+      payment: 'not_yet:not_needed_now',
     });
+    steps = ownAppConnected(steps, T1);
+    expect(states(steps)).toMatchObject({
+      business: 'done',
+      number: 'done',
+      display_name: 'waiting:meta_display_name',
+      assistant: 'needs_you:test_message',
+      templates: 'needs_you:templates_none',
+      payment: 'not_yet:not_needed_now',
+    });
+    steps = numberConnected(steps, T1, 'meta_own_app');
+    expect(states(steps).payment).toBe('needs_you:add_payment_method');
   });
 
   it('"Ask Ally": the team is on it', () => {
@@ -53,9 +66,12 @@ describe('WA-G setup checklist', () => {
     expect(states(steps)).toMatchObject({
       business: 'waiting:ally_team',
       number: 'waiting:ally_team',
-      payment: 'waiting:ally_team',
+      payment: 'not_yet:not_needed_now',
     });
     expect(statusOf(steps)).toBe('waiting');
+    expect(states(numberConnected(steps, T1, 'ask_ally')).payment).toBe(
+      'waiting:ally_team',
+    );
   });
 
   it('the whole Gupshup route, event by event', () => {
@@ -71,7 +87,7 @@ describe('WA-G setup checklist', () => {
       display_name: 'waiting:meta_display_name',
       assistant: 'needs_you:test_message',
       templates: 'needs_you:templates_none',
-      payment: 'done:through_ally',
+      payment: 'not_yet:not_needed_now',
     });
 
     steps = templatesSubmitted(steps, T1);
@@ -84,8 +100,11 @@ describe('WA-G setup checklist', () => {
     });
     expect(statusOf(steps)).toBe('waiting');
 
+    // Payment is never ticked before the number is connected.
+    expect(states(steps).payment).toBe('not_yet:not_needed_now');
     steps = numberConnected(steps, T1);
     expect(states(steps).assistant).toBe('done');
+    expect(states(steps).payment).toBe('done:through_ally');
     expect(statusOf(steps)).toBe('connected');
   });
 

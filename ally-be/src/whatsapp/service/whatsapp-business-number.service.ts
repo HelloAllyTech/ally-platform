@@ -61,6 +61,8 @@ export interface WaBusinessNumberView {
   displayPhoneNumber: string | null;
   verifiedName: string | null;
   source: WaBusinessNumberSource;
+  /** WA-G: which provider the number is on. */
+  provider: 'meta' | 'gupshup';
   status: WaBusinessNumberStatus;
   lastCheckedAt: Date | null;
   lastError: string | null;
@@ -250,6 +252,41 @@ export class WhatsAppBusinessNumberService {
           : {}),
       },
     };
+  }
+
+  /**
+   * WA-G (brief §3): the Gupshup wallet's balance, through one of its numbers, for Ally admins.
+   * Null for a Meta number, or when Gupshup doesn't answer.
+   */
+  async gupshupWallet(
+    id: string,
+  ): Promise<{ currency: string; balance: number } | null> {
+    await this.access.assertPlatformAdmin();
+    const row = await this.numberRepository.findOne({
+      where: { id, deletedAt: IsNull() },
+    });
+    if (
+      !row ||
+      row.provider !== 'gupshup' ||
+      !row.gupshupAppId ||
+      !this.gupshup
+    ) {
+      return null;
+    }
+    try {
+      const token = await this.cipher.decrypt(
+        row.accessTokenEnc,
+        'access token',
+      );
+      return await this.gupshup.walletBalance(row.gupshupAppId, token);
+    } catch (error) {
+      this.logger.warn(
+        `Gupshup wallet not read for WhatsApp number ${row.id}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return null;
+    }
   }
 
   /** WA-G: the secret a Gupshup number's callbacks must carry. Undefined fails the webhook closed. */
@@ -693,6 +730,7 @@ export class WhatsAppBusinessNumberService {
       displayPhoneNumber: row.displayPhoneNumber ?? null,
       verifiedName: row.verifiedName ?? null,
       source: row.source,
+      provider: row.provider ?? 'meta',
       status: row.status,
       lastCheckedAt: row.lastCheckedAt ?? null,
       lastError: row.lastError ?? null,

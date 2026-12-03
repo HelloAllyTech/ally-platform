@@ -44,6 +44,11 @@ import { GupshupWhatsAppProvider } from './provider/gupshup-whatsapp.provider';
 import { WhatsAppProviderRouter } from './provider/whatsapp-provider.router';
 import { GupshupPartnerClient } from './provider/gupshup-partner.client';
 import { WaSetupService } from './setup/wa-setup.service';
+import {
+  WaSetupAdminController,
+  WaSetupController,
+} from './setup/wa-setup.controller';
+import { NotificationModule } from '../notification/notification.module';
 import { WhatsAppConnectorType } from './service/whatsapp-connector-type.service';
 import { WaSharedStoreWriter } from './shared-store/wa-shared-store.writer';
 import { ChatbotModule } from '../chatbot/chatbot.module';
@@ -114,6 +119,8 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     LlmAgentModule,
     KnowledgeBaseModule,
     ChatbotModule,
+    // WA-G: "Ask Ally to do it for me" tells the team on Slack.
+    NotificationModule,
   ],
   controllers: [
     WhatsAppWebhookController,
@@ -126,6 +133,9 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     ContactsController,
     OutboundController,
     CampaignsController,
+    // WA-G: the guided setup, and Ally admins' view of it.
+    WaSetupController,
+    WaSetupAdminController,
   ],
   providers: [
     // WA-A §3: delivery status per outgoing message.

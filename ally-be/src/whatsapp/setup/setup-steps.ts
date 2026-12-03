@@ -40,7 +40,8 @@ export type StepReason =
   | 'templates_none' // needs you: add a message template
   | 'meta_templates' // waiting: Meta is reviewing the templates
   | 'template_rejected' // needs you: Meta rejected a template
-  | 'through_ally' // done: Ally's WhatsApp account pays (Gupshup route)
+  | 'not_needed_now' // not yet: payment isn't needed until the number is connected
+  | 'through_ally' // done: included through Ally (Gupshup route, once connected)
   | 'add_payment_method' // needs you: add a payment method in Meta Business
   | 'own_app_details' // needs you: enter your Meta app's details
   | 'ally_team' // waiting: the Ally team is setting it up
@@ -74,11 +75,25 @@ function step(
   };
 }
 
-/** Where each route starts. */
-export function initialSteps(route: SetupRoute, now: Date): SetupSteps {
+/** Where each route starts; no route yet (before question 2) is all "not yet". */
+export function initialSteps(route: SetupRoute | null, now: Date): SetupSteps {
   const at = now.toISOString();
   const notYet = step(at, 'not_yet');
+  if (route === null) {
+    return {
+      business: notYet,
+      number: notYet,
+      display_name: notYet,
+      assistant: notYet,
+      templates: notYet,
+      payment: step(at, 'not_yet', 'not_needed_now'),
+    };
+  }
+  // Payment is never asked for, or ticked, before the number is connected.
+  const payment = step(at, 'not_yet', 'not_needed_now');
   if (route === 'ask_ally') {
+    // The screen says once, above the list, that the Ally team is on it; the rows show only
+    // their state and time.
     const team = step(at, 'waiting', 'ally_team');
     return {
       business: team,
@@ -86,7 +101,7 @@ export function initialSteps(route: SetupRoute, now: Date): SetupSteps {
       display_name: team,
       assistant: team,
       templates: notYet,
-      payment: team,
+      payment,
     };
   }
   if (route === 'meta_own_app') {
@@ -96,7 +111,7 @@ export function initialSteps(route: SetupRoute, now: Date): SetupSteps {
       display_name: notYet,
       assistant: notYet,
       templates: notYet,
-      payment: step(at, 'needs_you', 'add_payment_method'),
+      payment,
     };
   }
   return {
@@ -105,8 +120,28 @@ export function initialSteps(route: SetupRoute, now: Date): SetupSteps {
     display_name: notYet,
     assistant: notYet,
     templates: notYet,
-    payment: step(at, 'done', 'through_ally'),
+    payment,
   };
+}
+
+/**
+ * Own Meta app: Meta accepted the app's details and the number was saved. Meta itself checks the
+ * display name; the number answers once Meta calls our webhook and a first message arrives.
+ */
+export function ownAppConnected(steps: SetupSteps, now: Date): SetupSteps {
+  const at = now.toISOString();
+  let next = set(steps, 'business', step(at, 'done'));
+  next = set(next, 'number', step(at, 'done'));
+  if (next.display_name.state === 'not_yet') {
+    next = set(next, 'display_name', step(at, 'waiting', 'meta_display_name'));
+  }
+  if (next.assistant.state !== 'done') {
+    next = set(next, 'assistant', step(at, 'needs_you', 'test_message'));
+  }
+  if (next.templates.state === 'not_yet') {
+    next = set(next, 'templates', step(at, 'needs_you', 'templates_none'));
+  }
+  return next;
 }
 
 function set(steps: SetupSteps, key: SetupStep, next: StepStatus): SetupSteps {
@@ -216,10 +251,29 @@ export function applySetupEvent(
   }
 }
 
-/** The number is connected to the assistant: the test message arrived. */
-export function numberConnected(steps: SetupSteps, now: Date): SetupSteps {
+/**
+ * The number is connected to the assistant: the test message arrived. Only now does payment
+ * mean anything: included through Ally on the Gupshup route, the organisation's own Meta payment
+ * method on their own app, and the Ally team's to sort out when Ally set it up.
+ */
+export function numberConnected(
+  steps: SetupSteps,
+  now: Date,
+  route: SetupRoute | null = 'gupshup',
+): SetupSteps {
   const at = now.toISOString();
   let next = set(steps, 'assistant', step(at, 'done'));
+  if (next.payment.state === 'not_yet') {
+    next = set(
+      next,
+      'payment',
+      route === 'gupshup'
+        ? step(at, 'done', 'through_ally')
+        : route === 'meta_own_app'
+          ? step(at, 'needs_you', 'add_payment_method')
+          : step(at, 'waiting', 'ally_team'),
+    );
+  }
   // A message can only reach a live number, so these are done too even if Gupshup's live event
   // was missed.
   if (next.number.state !== 'done')
@@ -245,9 +299,7 @@ export function statusOf(steps: SetupSteps, cancelled = false): SetupStatus {
   if (cancelled) return 'cancelled';
   if (steps.assistant.state === 'done') return 'connected';
   const touched = SETUP_STEPS.some(
-    (key) =>
-      steps[key].state === 'waiting' ||
-      (steps[key].state === 'done' && steps[key].reason !== 'through_ally'),
+    (key) => steps[key].state === 'waiting' || steps[key].state === 'done',
   );
   return touched ? 'waiting' : 'started';
 }
@@ -255,7 +307,7 @@ export function statusOf(steps: SetupSteps, cancelled = false): SetupStatus {
 /** Steps read back from the database: anything missing or malformed reads as not yet. */
 export function readSteps(
   raw: unknown,
-  route: SetupRoute,
+  route: SetupRoute | null,
   now: Date,
 ): SetupSteps {
   const base = initialSteps(route, now);

@@ -13,6 +13,8 @@ exports[`Custom logins: a platform admin with only Chatbots (A1) lists what it c
   "GET v1/whatsapp/phone-mappings",
   "GET v1/whatsapp/settings",
   "GET v1/whatsapp/settings/provider-health",
+  "GET v1/whatsapp/setups",
+  "GET v1/whatsapp/setups/wallet/:numberId",
   "PATCH v1/whatsapp/phone-mappings/:id",
   "POST v1/support/knowledge-book-migration/:chatbotId/rollback",
   "POST v1/support/knowledge-book-migration/dry-run",

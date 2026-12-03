@@ -14,6 +14,8 @@ import { WaSetupService, appNameFor } from '../wa-setup.service';
 
 const APP = '07c7c72d-20e3-4ff9-a5a1-000000000001';
 const APP_TOKEN = 'sk_fakeapptoken0000000000000000001';
+/** A made-up 32-character hex value (an app secret's shape), built so it never reads as one. */
+const FAKE_HEX_32 = 'ab'.repeat(16);
 const gs = (name: string) => recordedWebhook(`gupshup/${name}`);
 
 /**
@@ -25,7 +27,8 @@ describePg('WA-G guided setup (Postgres)', () => {
   let ds: DataSource;
   let cipher: WhatsAppCredentialCipherService;
   let gupshup: Record<string, jest.Mock> & { configured: boolean };
-  let numbers: { connectGupshup: jest.Mock };
+  let numbers: { connectGupshup: jest.Mock; connectManual: jest.Mock };
+  let slack: { sendMessage: jest.Mock };
   let switchValue: string | undefined;
   let service: WaSetupService;
   const chatbotId = randomUUID();
@@ -38,6 +41,24 @@ describePg('WA-G guided setup (Postgres)', () => {
     await runner.query(`DROP TABLE IF EXISTS wa_number_setups`);
     await runner.query(`DROP TABLE IF EXISTS wa_message_templates`);
     await runner.query(`DROP TABLE IF EXISTS wa_business_numbers`);
+    for (const t of ['wa_messages', 'wa_contacts', 'connectors', 'chatbots']) {
+      await runner.query(`DROP TABLE IF EXISTS ${t}`);
+    }
+    // What the admin list and "a first message since" read, stubbed to the columns they use.
+    await runner.query(
+      `CREATE TABLE chatbots (id uuid PRIMARY KEY, name text)`,
+    );
+    await runner.query(`
+      CREATE TABLE connectors (id uuid PRIMARY KEY, chatbot_id uuid, "deletedAt" timestamp NULL)`);
+    await runner.query(`
+      CREATE TABLE wa_contacts (id uuid PRIMARY KEY, business_number_id uuid)`);
+    await runner.query(`
+      CREATE TABLE wa_messages (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), contact_id uuid,
+        direction varchar(16), "createdAt" timestamp NOT NULL DEFAULT now())`);
+    await runner.query(
+      `INSERT INTO chatbots (id, name) VALUES ($1, 'Sukoon Clinic')`,
+      [chatbotId],
+    );
     // The columns of wa_business_numbers this chunk touches, plus what its indexes need.
     await runner.query(`
       CREATE TABLE wa_business_numbers (
@@ -45,6 +66,7 @@ describePg('WA-G guided setup (Postgres)', () => {
         phone_number_id varchar(64) NOT NULL,
         waba_id varchar(64) NOT NULL,
         access_token_enc text NOT NULL,
+        connector_id uuid NULL,
         "deletedAt" timestamp NULL
       )`);
     await new CreateWaMessageTemplates1991000000000().up(runner);
@@ -63,6 +85,14 @@ describePg('WA-G guided setup (Postgres)', () => {
       await runner.query(`DROP TABLE IF EXISTS wa_number_setups`);
       await runner.query(`DROP TABLE IF EXISTS wa_message_templates`);
       await runner.query(`DROP TABLE IF EXISTS wa_business_numbers`);
+      for (const t of [
+        'wa_messages',
+        'wa_contacts',
+        'connectors',
+        'chatbots',
+      ]) {
+        await runner.query(`DROP TABLE IF EXISTS ${t}`);
+      }
       await runner.release();
     }
     await closeTestDataSource(ds);
@@ -98,16 +128,32 @@ describePg('WA-G guided setup (Postgres)', () => {
       })),
       enableBusinessScopedIds: jest.fn(async () => undefined),
     } as never;
-    numbers = { connectGupshup: jest.fn(async () => ({ id: randomUUID() })) };
+    numbers = {
+      connectGupshup: jest.fn(async () => ({ id: randomUUID() })),
+      connectManual: jest.fn(async () => ({
+        id: randomUUID(),
+        wabaId: '102290129340398',
+        displayPhoneNumber: '+91 98765 43210',
+        verifiedName: 'Sukoon Clinic',
+        callbackUrl: 'https://api.example.test/api/v1/webhook/whatsapp/KEY',
+        verifyToken: 'verify-token',
+      })),
+    };
+    slack = { sendMessage: jest.fn(async () => undefined) };
+    await ds.query(`DELETE FROM wa_messages`);
     switchValue = 'true';
     service = new WaSetupService(
       ds,
-      { assert: jest.fn(async () => undefined) } as never,
+      {
+        assert: jest.fn(async () => undefined),
+        assertPlatformAdmin: jest.fn(async () => undefined),
+      } as never,
       cipher,
       numbers as never,
       gupshup as never,
       appConfig,
       { get: () => switchValue } as never,
+      slack as never,
     );
   });
 
@@ -163,6 +209,38 @@ describePg('WA-G guided setup (Postgres)', () => {
   });
 
   describe('starting and resuming', () => {
+    it('starts before the route is chosen, keeps question 1, then takes the route', async () => {
+      const first = await service.start(chatbotId, {});
+      expect(first).toMatchObject({ route: null, status: 'started' });
+      expect(first.steps.payment).toMatchObject({
+        state: 'not_yet',
+        reason: 'not_needed_now',
+      });
+      await service.saveProgress(chatbotId, {
+        screen: 'q2',
+        answers: { q1: 'new_number' },
+      });
+      // Starting again with no route carries on with the same setup.
+      const again = await service.start(chatbotId, {});
+      expect(again).toMatchObject({
+        id: first.id,
+        screen: 'q2',
+        answers: { q1: 'new_number' },
+      });
+      const chosen = await service.start(chatbotId, { route: 'gupshup' });
+      expect(chosen).toMatchObject({
+        id: first.id,
+        route: 'gupshup',
+        answers: { q1: 'new_number' },
+      });
+      expect(chosen.steps.business).toMatchObject({
+        state: 'needs_you',
+        reason: 'sign_up',
+      });
+      // Switching to Gupshup gave it the webhook secret it needs.
+      expect((await row()).webhook_secret_enc).toMatch(/^waenc:v1:/);
+    });
+
     it('starts a Gupshup setup with its own webhook key and an encrypted secret', async () => {
       const view = await service.start(chatbotId, {
         route: 'gupshup',
@@ -200,7 +278,8 @@ describePg('WA-G guided setup (Postgres)', () => {
         service.start(chatbotId, { route: 'ask_ally' }),
       ).resolves.toMatchObject({
         route: 'ask_ally',
-        status: 'started',
+        // The Ally team is on it from the start.
+        status: 'waiting',
       });
     });
 
@@ -428,6 +507,176 @@ describePg('WA-G guided setup (Postgres)', () => {
 
     it('a webhook key that is not a valid key finds nothing', async () => {
       expect(await service.findByWebhookKey("x' OR 1=1 --")).toBeNull();
+    });
+  });
+
+  describe('the other two routes, and seeing the number answer', () => {
+    it('own Meta app: saved through the manual connect, then the webhook details', async () => {
+      await service.start(chatbotId, { route: 'meta_own_app' });
+      const details = {
+        phoneNumberId: '106540352242922',
+        wabaId: '102290129340398',
+        accessToken: 'EAA-test-token',
+        appSecret: FAKE_HEX_32,
+      };
+      const result = await service.connectOwnApp(chatbotId, details);
+      expect(numbers.connectManual).toHaveBeenCalledWith({
+        chatbotId,
+        ...details,
+      });
+      expect(result.callbackUrl).toMatch(/webhook\/whatsapp\/KEY$/);
+      expect(result.verifyToken).toBe('verify-token');
+      expect(result.setup.steps.business.state).toBe('done');
+      expect(result.setup.steps.assistant).toMatchObject({
+        state: 'needs_you',
+        reason: 'test_message',
+      });
+      // Payment isn't asked for until the number answers.
+      expect(result.setup.steps.payment).toMatchObject({
+        state: 'not_yet',
+        reason: 'not_needed_now',
+      });
+      expect(JSON.stringify(result.setup)).not.toContain('EAA-test-token');
+    });
+
+    it('own Meta app details on another route are refused', async () => {
+      await service.start(chatbotId, { route: 'ask_ally' });
+      await expect(
+        service.connectOwnApp(chatbotId, {
+          phoneNumberId: '1',
+          wabaId: '2',
+          accessToken: 'x',
+          appSecret: 'y',
+        }),
+      ).rejects.toMatchObject({ response: { errorCode: 'setup_none' } });
+      expect(numbers.connectManual).not.toHaveBeenCalled();
+    });
+
+    it('"Ask Ally": kept for the team, and Slack told once, without the number', async () => {
+      await service.start(chatbotId, { route: 'ask_ally' });
+      const view = await service.askAlly(chatbotId, {
+        number: '+91 98765 43210',
+        callTime: 'morning',
+        note: 'Ask for Dr Mehta',
+      });
+      expect(view.answers.askAlly).toMatchObject({
+        number: '+91 98765 43210',
+        callTime: 'morning',
+        note: 'Ask for Dr Mehta',
+      });
+      expect(slack.sendMessage).toHaveBeenCalledTimes(1);
+      const [message] = slack.sendMessage.mock.calls[0];
+      expect(message).toContain('Sukoon Clinic');
+      expect(message).toContain('morning');
+      expect(message).not.toContain('98765');
+      // Sending again changes the details but tells Slack nothing new.
+      await service.askAlly(chatbotId, {
+        number: '+91 98765 43211',
+        callTime: 'evening',
+      });
+      expect(slack.sendMessage).toHaveBeenCalledTimes(1);
+      expect((await service.current(chatbotId))?.answers.askAlly).toMatchObject(
+        {
+          number: '+91 98765 43211',
+          callTime: 'evening',
+        },
+      );
+    });
+
+    it('a first message to any number on the assistant marks the setup connected', async () => {
+      await service.start(chatbotId, { route: 'ask_ally' });
+      expect((await service.current(chatbotId))?.status).toBe('waiting');
+      const connector = randomUUID();
+      const contact = randomUUID();
+      const [num] = await ds.query(
+        `INSERT INTO wa_business_numbers (phone_number_id, waba_id, access_token_enc, connector_id)
+         VALUES ('555000111', '102290129340398', 'waenc:v1:x', $1) RETURNING id`,
+        [connector],
+      );
+      await ds.query(
+        `INSERT INTO connectors (id, chatbot_id) VALUES ($1, $2)`,
+        [connector, chatbotId],
+      );
+      await ds.query(
+        `INSERT INTO wa_contacts (id, business_number_id) VALUES ($1, $2)`,
+        [contact, num.id],
+      );
+      // An outbound message doesn't count; an inbound one does.
+      await ds.query(
+        `INSERT INTO wa_messages (contact_id, direction) VALUES ($1, 'outbound')`,
+        [contact],
+      );
+      expect((await service.current(chatbotId))?.status).toBe('waiting');
+      await ds.query(
+        `INSERT INTO wa_messages (contact_id, direction) VALUES ($1, 'inbound')`,
+        [contact],
+      );
+      const view = await service.current(chatbotId);
+      expect(view?.status).toBe('connected');
+      expect(view?.businessNumberId).toBe(num.id);
+      expect(view?.steps.assistant.state).toBe('done');
+      expect(view?.steps.payment).toMatchObject({
+        state: 'waiting',
+        reason: 'ally_team',
+      });
+      await ds.query(`DELETE FROM wa_business_numbers WHERE id = $1`, [num.id]);
+      await ds.query(`DELETE FROM connectors; DELETE FROM wa_contacts`);
+    });
+
+    it('a message from before the setup began does not count', async () => {
+      const connector = randomUUID();
+      const contact = randomUUID();
+      const [num] = await ds.query(
+        `INSERT INTO wa_business_numbers (phone_number_id, waba_id, access_token_enc, connector_id)
+         VALUES ('555000222', '102290129340398', 'waenc:v1:x', $1) RETURNING id`,
+        [connector],
+      );
+      await ds.query(
+        `INSERT INTO connectors (id, chatbot_id) VALUES ($1, $2)`,
+        [connector, chatbotId],
+      );
+      await ds.query(
+        `INSERT INTO wa_contacts (id, business_number_id) VALUES ($1, $2)`,
+        [contact, num.id],
+      );
+      await ds.query(
+        `INSERT INTO wa_messages (contact_id, direction, "createdAt") VALUES ($1, 'inbound', now() - interval '1 day')`,
+        [contact],
+      );
+      await service.start(chatbotId, { route: 'gupshup' });
+      expect((await service.current(chatbotId))?.status).toBe('started');
+      await ds.query(`DELETE FROM wa_business_numbers WHERE id = $1`, [num.id]);
+      await ds.query(`DELETE FROM connectors; DELETE FROM wa_contacts`);
+    });
+  });
+
+  describe("Ally admins' list (brief §3)", () => {
+    it('every open setup with the step it waits on, and what "Ask Ally" sent', async () => {
+      await service.start(chatbotId, { route: 'ask_ally' });
+      await service.askAlly(chatbotId, {
+        number: '+91 98765 43210',
+        callTime: 'afternoon',
+      });
+      const [item] = await service.adminList();
+      expect(item).toMatchObject({
+        chatbotId,
+        chatbotName: 'Sukoon Clinic',
+        route: 'ask_ally',
+        status: 'waiting',
+        waitingOn: { step: 'business', state: 'waiting', reason: 'ally_team' },
+        askAlly: { number: '+91 98765 43210', callTime: 'afternoon' },
+      });
+      expect(JSON.stringify(item)).not.toMatch(/webhook_key|secret|token_enc/i);
+    });
+
+    it('puts what needs the person ahead of what waits', async () => {
+      await service.start(chatbotId, { route: 'gupshup' });
+      const [item] = await service.adminList();
+      expect(item.waitingOn).toMatchObject({
+        step: 'business',
+        state: 'needs_you',
+        reason: 'sign_up',
+      });
     });
   });
 });
