@@ -207,7 +207,8 @@ export const BILLING = {
       conversation: "Per conversation",
       message: "Per customer message",
       counts: (conversations: number, messages: number) =>
-        `${conversations.toLocaleString("en-US")} conversations, ${messages.toLocaleString("en-US")} messages this month`,
+        // FX2 M18: "1 conversation", not "1 conversations".
+        `${conversations.toLocaleString("en-US")} conversation${conversations === 1 ? "" : "s"}, ${messages.toLocaleString("en-US")} message${messages === 1 ? "" : "s"} this month`,
       none: "No customer conversations yet this month.",
     },
     trend: {

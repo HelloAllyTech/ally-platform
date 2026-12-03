@@ -128,3 +128,13 @@ The words, applied to the owner's and Ally staff's credits and plan screens and 
 | T48 | `/assistants-admin` for someone with none of the staff grants. Replaces "You don't have access to any part of Assistants admin" and the line naming the grants | Owners who follow a link there | This page is for the Ally team. |
 | T49 | Every "chatbot" in the Credits page, an assistant's Budget and limits, Ally admin → Credits, and the two credit warning emails | Creators, co-owners, Ally staff | "assistant" (with "an assistant's"), e.g. "Set aside for assistants", "By assistant", "Move an assistant's budget", "your assistants keep answering from their own budgets". |
 
+### Part 3
+
+| # | Where | Who sees it | Text |
+|---|---|---|---|
+| T50 | Ally admin → Credits, a grant or adjustment under a cent or over a million (M14) | Ally staff | "Give an amount in whole cents, like 20 or 20.50." / "Give an amount up to $1,000,000 at a time." A missing note now says "Add a note saying why." first. |
+| T51 | Try it and owner-side work (setup, checkups, site reading) when the free balance can't cover the run (M19). Replaces "Your free balance is used up, so the test chatbot cannot answer…" and "This needs AI credits…" | Creators | Your free balance is too low for this. Contact Ally to add credits. (Setup's own copy ends "…, then try again.") |
+| T52 | Plan and seats, over the plan's number after a downgrade (M20). Replaces "Free · 4 assistants on" | Creators | {plan} · {n} assistants on, more than this plan's {max}. They keep running; to turn on another, turn one off first or ask Ally to upgrade. |
+| T53 | Costs, per customer (M18) | Ally staff | "1 conversation, 1 message this month" (singular when one). |
+| T54 | Owner-run refusal with no billing account (§6 word) | Creators | This assistant has no billing account yet, so this cannot run. Ally will set one up. |
+

@@ -47,9 +47,11 @@ export class GrantCreditsDto {
   @IsIn(['grant', 'adjustment'])
   kind!: 'grant' | 'adjustment';
 
+  // FX2 M14: checked by the ledger (`requireNote`), so a missing note says "Add a note saying
+  // why." rather than the length rule.
   @ApiProperty({ example: 'Pilot credits' })
+  @IsOptional()
   @IsString()
-  @MaxLength(1000)
   note!: string;
 
   @ApiPropertyOptional({

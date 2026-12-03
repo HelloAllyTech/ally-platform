@@ -107,12 +107,7 @@ export class WhatsAppPricingService {
     let recorded = 0;
     for (const billable of parseWhatsAppBillables(body)) {
       try {
-        const [owner] = await this.dataSource.query(
-          `SELECT c.chatbot_id AS "chatbotId", m.conversation_id AS "conversationId"
-             FROM chatbot_messages m JOIN chatbot_conversations c ON c.id = m.conversation_id
-            WHERE m.provider_message_id = $1 AND m.channel = 'whatsapp' LIMIT 1`,
-          [billable.messageId],
-        );
+        const [owner] = await this.ownerOf(billable.messageId);
         // A message no assistant sent (a v1 reply, a template from elsewhere) isn't an assistant's cost.
         if (!owner?.chatbotId) continue;
         const country = countryOf(billable.recipient);
@@ -152,5 +147,29 @@ export class WhatsAppPricingService {
       }
     }
     return recorded;
+  }
+
+  /**
+   * The assistant (and chat) that sent a message. The shared store first; then WhatsApp's own
+   * tables. FX2 (TF3 also-test): a campaign or reminder send is written to `wa_messages` and copied
+   * to the shared store only while `sharedStoreWrites` is on, so with it off no campaign fee was
+   * ever charged.
+   */
+  private async ownerOf(
+    messageId: string,
+  ): Promise<Array<{ chatbotId: string; conversationId: string | null }>> {
+    const shared = await this.dataSource.query(
+      `SELECT c.chatbot_id AS "chatbotId", m.conversation_id AS "conversationId"
+         FROM chatbot_messages m JOIN chatbot_conversations c ON c.id = m.conversation_id
+        WHERE m.provider_message_id = $1 AND m.channel = 'whatsapp' LIMIT 1`,
+      [messageId],
+    );
+    if (shared[0]?.chatbotId) return shared;
+    return this.dataSource.query(
+      `SELECT c.chatbot_id AS "chatbotId", m.conversation_id AS "conversationId"
+         FROM wa_messages m JOIN wa_conversations c ON c.id = m.conversation_id
+        WHERE m.provider_message_id = $1 AND m.direction = 'outbound' LIMIT 1`,
+      [messageId],
+    );
   }
 }

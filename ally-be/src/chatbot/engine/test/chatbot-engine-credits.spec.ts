@@ -258,6 +258,18 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     expect(h.aiService.runAgent).not.toHaveBeenCalled();
   });
 
+  it('FX2 M15: a run that fails (ally-ai down) gives its hold back at once', async () => {
+    const h = setup(null);
+    h.aiService.runAgent.mockRejectedValue(new Error('connect ECONNREFUSED'));
+    h.aiService.answerKnowledgeQuestion.mockRejectedValue(
+      new Error('connect ECONNREFUSED'),
+    );
+    const decision = await h.engine.respond(h.turn());
+    expect(decision.handledBy).toBe(WaHandledBy.ERROR);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(h.limits.releaseTurn).toHaveBeenCalled();
+  });
+
   it('passes the sender, per-user limits and time zone to the gate', async () => {
     const h = setup(null);
     await h.engine.respond(h.turn());

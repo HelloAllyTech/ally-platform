@@ -155,8 +155,9 @@ export function blockedNotice(
 
 /** The owner's own test at a zero free balance (shown in the test pane, never to customers). */
 // COPY: needs approval
+// FX2 M19 (TF3): it said "used up" with a cent left, and differed from the owner-run refusal.
 export const OWNER_CREDITS_TEXT =
-  'Your free balance is used up, so the test chatbot cannot answer. Contact Ally for more credits.';
+  'Your free balance is too low for this. Contact Ally to add credits.';
 
 /**
  * The owner's test pane text for a refused test turn, by the gate's real reason: a stopped usage

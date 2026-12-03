@@ -118,6 +118,23 @@ describePg('Billing: credits ledger (Postgres)', () => {
       userLimits: null,
     });
 
+  it('FX2 M14: grants move whole cents up to $1,000,000; a missing note says so first', async () => {
+    const userId = 1; // the seeded chatbot's creator
+    const grant = (amountUsd: number, note?: string) =>
+      ledger.grant(
+        { userId, amountUsd, kind: 'grant', note: note as string },
+        99,
+      );
+    await expect(grant(0.004, 'tiny')).rejects.toThrow('whole cents');
+    await expect(grant(10_000_000_000_000, 'huge')).rejects.toThrow(
+      '$1,000,000',
+    );
+    await expect(grant(20)).rejects.toThrow('Add a note saying why.');
+    await expect(grant(20.5, 'fine')).resolves.toMatchObject({
+      duplicate: false,
+    });
+  });
+
   it('concurrent turns cannot overshoot a small budget', async () => {
     await grant(1, 10);
     await ledger.setBudget(bot, 0.05, 1);

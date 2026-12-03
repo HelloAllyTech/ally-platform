@@ -354,8 +354,28 @@ describePg('Billing: plans, seats and limits (Postgres)', () => {
       `SELECT count(*) AS n FROM chatbot_page_access WHERE value = 'b@x.test'`,
     );
     expect(Number(member.n)).toBe(1); // still invited
+    // FX2 D1 (TF3 also-test): the credits-mode seat check reads the same clock-driven lapse.
+    const creditsSeat = (email: string) =>
+      (
+        limits as unknown as {
+          seatVerdict: (input: unknown) => Promise<string | null>;
+        }
+      ).seatVerdict({
+        chatbotId: id,
+        creatorUserId: creator,
+        conversationKey: `conv-${email}`,
+        context: {
+          channel: UsageChannel.BOT_PAGE,
+          runKind: UsageKind.CUSTOMER_REPLY,
+          audience: 'seat',
+          seatEmail: email,
+        },
+      });
+    expect(await creditsSeat('b@x.test')).toBe('no_seat');
+    expect(await creditsSeat('a@x.test')).toBeNull();
     await plans.renewSeat(late.id, 'Paid', 9);
     expect(await seatTurn(id, 'b@x.test')).toBeNull();
+    expect(await creditsSeat('b@x.test')).toBeNull();
   });
 
   it('a new seat type added on the Plans screen works with no code change', async () => {
@@ -624,6 +644,20 @@ describePg('Billing: plans, seats and limits (Postgres)', () => {
     const holders = (await plans.seatsOf(id)).map((s) => s.assigneeEmail);
     expect(holders).not.toContain(emails[1]);
     expect(holders).toContain('cr1-owner@test.local');
+  });
+
+  it('FX2 M20: over the plan after a downgrade, the plan line says so and what happens next', async () => {
+    await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
+    for (let i = 0; i < 4; i += 1) await bot('live', `Bot ${i}`);
+    await plans.setPlan(creator, { planKey: 'free', note: 'Downgrade' }, 9);
+    const { plan } = await plans.planOf(creator);
+    const view = await views.forUser(creator);
+    if (plan.maxPublished !== null && plan.maxPublished < 4) {
+      expect(view.plan?.line).toContain(
+        `4 assistants on, more than this plan's ${plan.maxPublished}`,
+      );
+      expect(view.plan?.line).toContain('They keep running');
+    }
   });
 
   it('internal: nothing limited, and invited people need no seat', async () => {

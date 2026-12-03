@@ -516,8 +516,10 @@ export class ChatbotEngineService {
     }
     const decision = await this.respondUnlimited(turn, live);
     // A reply that needed no model (a keyword reply, a refusal) gives its reservation back now
-    // rather than holding the budget until the reservation expires.
-    if (!decision.agent && modelFree(decision)) {
+    // rather than holding the budget until the reservation expires. FX2 M15 (TF3): so does a run
+    // that failed (ally-ai down): what it used is kept, the rest is free again at once.
+    const failed = decision.handledBy === WaHandledBy.ERROR;
+    if ((!decision.agent && modelFree(decision)) || failed) {
       void this.limits
         ?.releaseTurn(usageContext.current())
         .catch(() => undefined);

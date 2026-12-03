@@ -85,6 +85,9 @@ class Refused extends Error {
   }
 }
 
+/** FX2 M14: the most one grant or adjustment may move. */
+const MAX_GRANT_USD = 1_000_000;
+
 const n = (value: unknown): number => Number(value ?? 0) || 0;
 const usd = (micros: unknown) => microsToUsd(n(micros));
 
@@ -930,6 +933,18 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     const amount = usdToMicros(Number(input.amountUsd));
     if (!Number.isFinite(amount) || amount === 0) {
       throw new BadRequestException('Give an amount other than $0.');
+    }
+    // FX2 M14 (TF3): a sub-cent grant was kept and shown as "$0.0000"; $10T overflowed the
+    // column and answered 500. Credits move in whole cents, up to a million dollars at a time.
+    if (Math.abs(Number(input.amountUsd)) > MAX_GRANT_USD) {
+      throw new BadRequestException(
+        'Give an amount up to $1,000,000 at a time.',
+      );
+    }
+    if (Math.abs(amount % 10_000) > 1e-6) {
+      throw new BadRequestException(
+        'Give an amount in whole cents, like 20 or 20.50.',
+      );
     }
     if (input.kind === 'grant' && amount < 0) {
       throw new BadRequestException(

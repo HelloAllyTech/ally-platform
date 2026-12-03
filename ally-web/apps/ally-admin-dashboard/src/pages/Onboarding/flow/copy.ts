@@ -19,7 +19,7 @@ export const FLOW_COPY = {
   continue: "Continue",
   enter: "Enter ↵",
   failed: "That didn't work. Try again.",
-  credits: "This needs AI credits. Contact Ally to add credits, then try again.",
+  credits: "Your free balance is too low for this. Contact Ally to add credits, then try again.",
 
   helpWith: {
     title: "What should it help with?",

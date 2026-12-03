@@ -117,10 +117,13 @@ export class PlanViewService {
         published,
         // UX3 (U13, U26): "on", the word every other screen uses; an account above its plan's
         // number (Ally staff) gets a plain count, never "86 of 3".
+        // FX2 M20 (TF3): over the plan's number after a downgrade, it says so and what happens.
         line:
-          plan.maxPublished === null || published > plan.maxPublished
+          plan.maxPublished === null
             ? `${plan.name} · ${published} ${published === 1 ? 'assistant' : 'assistants'} on`
-            : `${plan.name} · ${published} of ${plan.maxPublished} assistants on`,
+            : published > plan.maxPublished
+              ? `${plan.name} · ${published} assistants on, more than this plan's ${plan.maxPublished}. They keep running; to turn on another, turn one off first or ask Ally to upgrade.`
+              : `${plan.name} · ${published} of ${plan.maxPublished} assistants on`,
         status: subscription?.status ?? 'active',
       },
       period,

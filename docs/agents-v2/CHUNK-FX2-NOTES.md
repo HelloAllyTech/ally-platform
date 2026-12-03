@@ -165,6 +165,25 @@ Also from the plan:
 - "chatbot" → "assistant" in the Credits, Budget and staff credits copy and the two credit emails (T49), strings only.
 - Not swept: "chatbot" in other pages' copy (Inbox, WhatsApp, older admin pages); those are outside the credits and plan screens §6 names. Listed for a later copy pass.
 
+### Also tested (the brief's list)
+
+- **WhatsApp fee and campaign charge** (unit, recorded `pricing.billable` callbacks; `billing.pg.spec.ts`). Found a gap: a campaign or reminder send is written to `wa_messages` and reaches the shared store only while `sharedStoreWrites` is on, and the fee lookup read the shared store alone, so with it off **no campaign fee was ever charged**. Fixed: `WhatsAppPricingService.ownerOf` falls back to WhatsApp's own tables. Tests: a marketing send charged once at the rate in force that day, a not-billable status records nothing, delivered then read charges once. The reply fee test was already there.
+- **A retired or deleted model on a running assistant**: retired keeps pricing from its versions; a deleted one (allowed only with no use) is recorded unpriced, never free, and alerts (M5). Test in `billing.pg.spec.ts`.
+- **Seat lapse and renewal on a simulated clock**: CR1's clock test now also runs the credits-mode seat check (D1): lapsed → `no_seat`, renewed → chats.
+- **Monthly renewal at month ends**: `renewal-dates.spec.ts` (31 Jan → 28/29 Feb, and back), done in D3.
+
+## Part 3
+
+- **M14** Grants and adjustments move whole cents, up to $1,000,000 at a time (T50); the note's own message comes first. Tests in `credits-ledger.pg.spec.ts`.
+- **M15** A failed run (ally-ai down) gives its hold back at once; what it used is kept. `chatbot-engine-credits.spec.ts` (fails without the fix).
+- **M16** A new price version that leaves out the cached rate keeps it; an explicit null removes it. `billing.pg.spec.ts`.
+- **M17** Price versions carry the setter's name and dollar prices (API; the web shows the history list, which already had names).
+- **M18** Costs drops a "no price" alert once the model is added, shows the day as a date, and says "1 conversation". `billing.pg.spec.ts`.
+- **M19** One sentence for Try it and owner-side work when the free balance can't cover a run (T51).
+- **M20** The plan line says when a downgraded account is over its number and what happens (T52). `plans.pg.spec.ts`.
+- **M21 Still failing (needs a repro).** The stray "Untitled assistant" is a blank draft (`blank = true`) that something marked touched while its upload failed; nine paths call `touch()`. Hiding blanks with nothing in them risks hiding real work, so not guessed at here.
+- **M22** `GET v1/queue/stats` needs a sign-in with system access (the any-signed-in-user route count drops 122 → 121).
+
 ## Appendix: M1 audit query
 
 ```sql
