@@ -1,0 +1,21 @@
+{
+  "object": "whatsapp_business_account",
+  "gs_app_id": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+  "entry": [
+    {
+      "id": "116676371511027",
+      "time": 1764140000,
+      "changes": [
+        {
+          "field": "phone_number_name_update",
+          "value": {
+            "decision": "REJECTED",
+            "display_phone_number": "917835039205",
+            "rejection_reason": "NAME_FORMAT_UNACCEPTABLE",
+            "requested_verified_name": "sukoon!!"
+          }
+        }
+      ]
+    }
+  ]
+}

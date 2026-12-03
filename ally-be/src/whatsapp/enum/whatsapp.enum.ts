@@ -158,6 +158,8 @@ export enum WaBusinessNumberSource {
   MANUAL = 'manual',
   /** Connected through Meta Embedded Signup, onto Ally's own Meta app. */
   EMBEDDED_SIGNUP = 'embedded_signup',
+  /** WA-G: connected through Gupshup's sign-up, on a Gupshup app (the guided setup). */
+  GUPSHUP = 'gupshup',
 }
 
 export enum WaBusinessNumberStatus {

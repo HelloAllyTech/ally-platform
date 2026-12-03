@@ -3,8 +3,14 @@ import { Injectable } from '@nestjs/common';
 import axios, { AxiosRequestConfig } from 'axios';
 import { Request } from 'express';
 import { AppConfigService } from 'src/config/config.service';
-import { isBusinessScopedId } from '../util/wa-address';
 import { LoggerService } from 'src/logger/logger.service';
+import {
+  interactiveContent,
+  mediaContent,
+  metaMessageBody,
+  templateContent,
+  textContent,
+} from './meta-payloads';
 import {
   InboundWhatsAppMessage,
   WhatsAppConnectionCheck,
@@ -345,24 +351,7 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
     if (!whatsappInteractiveFits(message)) {
       throw new Error('The interactive message is outside WhatsApp limits');
     }
-    const interactive =
-      message.type === 'list'
-        ? {
-            type: 'list',
-            body: { text: message.body },
-            action: { button: message.button, sections: message.sections },
-          }
-        : {
-            type: 'button',
-            body: { text: message.body },
-            action: {
-              buttons: message.buttons.map((b) => ({
-                type: 'reply',
-                reply: { id: b.id, title: b.title },
-              })),
-            },
-          };
-    return this.postMessage(to, { type: 'interactive', interactive }, creds);
+    return this.postMessage(to, interactiveContent(message), creds);
   }
 
   /**
@@ -378,16 +367,7 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
     if (problem) {
       throw new Error(`The file is outside WhatsApp limits: ${problem}`);
     }
-    const body: Record<string, unknown> = { link: media.link };
-    if (media.caption?.trim()) body.caption = media.caption.trim();
-    if (media.kind === 'document' && media.filename) {
-      body.filename = media.filename;
-    }
-    return this.postMessage(
-      to,
-      { type: media.kind, [media.kind]: body },
-      creds,
-    );
+    return this.postMessage(to, mediaContent(media), creds);
   }
 
   /**
@@ -436,13 +416,7 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
     body: string,
     creds?: WaNumberCredentials,
   ): Promise<{ providerMessageId: string }> {
-    // preview_url off: a link preview would fetch whatever URL a citation contains and render it
-    // in the worker's chat, which is neither wanted nor predictable.
-    return this.postMessage(
-      to,
-      { type: 'text', text: { body, preview_url: false } },
-      creds,
-    );
+    return this.postMessage(to, textContent(body), creds);
   }
 
   /** WA-B §1: an approved template, by name and language, with its filled components. */
@@ -451,20 +425,7 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
     template: WhatsAppTemplateSend,
     creds?: WaNumberCredentials,
   ): Promise<{ providerMessageId: string }> {
-    return this.postMessage(
-      to,
-      {
-        type: 'template',
-        template: {
-          name: template.name,
-          language: { code: template.language },
-          ...(template.components.length
-            ? { components: template.components }
-            : {}),
-        },
-      },
-      creds,
-    );
+    return this.postMessage(to, templateContent(template), creds);
   }
 
   /** WA-B §1: every template on the business account, following Meta's pages (at most 20). */
@@ -556,13 +517,7 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
     try {
       response = await axios.post<{ messages?: { id?: string }[] }>(
         url,
-        {
-          messaging_product: 'whatsapp',
-          recipient_type: 'individual',
-          // WA-A §4: a person known by their business-scoped user ID is addressed as `recipient`.
-          ...(isBusinessScopedId(to) ? { recipient: to } : { to }),
-          ...content,
-        },
+        metaMessageBody(to, content),
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,

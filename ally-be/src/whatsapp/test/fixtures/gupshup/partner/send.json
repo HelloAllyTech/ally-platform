@@ -1,0 +1,14 @@
+{
+  "messages": [
+    {
+      "id": "7daeb742-f2dc-4c09-90e0-d879d20f7b98"
+    }
+  ],
+  "messaging_product": "whatsapp",
+  "contacts": [
+    {
+      "input": "919876543210",
+      "wa_id": "919876543210"
+    }
+  ]
+}

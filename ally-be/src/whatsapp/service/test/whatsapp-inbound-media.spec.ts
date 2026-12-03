@@ -1,5 +1,6 @@
 import { recordedWebhook } from '../../test/fixtures/recorded';
 import { MetaWhatsAppProvider } from '../../provider/meta-whatsapp.provider';
+import { GupshupWhatsAppProvider } from '../../provider/gupshup-whatsapp.provider';
 import { WaHandledBy } from '../../enum/whatsapp.enum';
 import { WaMediaService } from '../wa-media.service';
 import { FILE_NOT_READ, VOICE_NOTE_FAILED } from '../../wa-a-copy';
@@ -97,6 +98,33 @@ describe('WhatsAppInboundService: voice notes, images and documents (WA-A)', () 
       'OggS',
     );
     expect(sent(h)).toHaveLength(1);
+    expect(sent(h)[0]).toContain(ANSWER.answer);
+  });
+
+  it('WA-G: a Gupshup voice note is fetched by its file-manager URL, then handled the same', async () => {
+    const h = await build({
+      status: 'ok',
+      transcript: 'मुझे कल सुबह का अपॉइंटमेंट चाहिए',
+      language: 'hi',
+      duration_sec: 4,
+    });
+    const gupshupParser = new GupshupWhatsAppProvider(
+      { whatsapp: {} } as never,
+      parser,
+    );
+    const message = {
+      ...gupshupParser.parseInbound(recordedWebhook('gupshup/voice-note'))[0],
+      // The harness's number answers this id.
+      phoneNumberId: recorded('voice-note-hi').phoneNumberId,
+    };
+    await h.service.handle(message);
+    expect(h.meta.downloadMedia).toHaveBeenCalledWith(
+      '1003383421387256',
+      expect.anything(),
+      undefined,
+      expect.stringMatching(/^https:\/\/filemanager\.gupshup\.io\//),
+    );
+    expect(h.ai.transcribeVoiceNote).toHaveBeenCalledTimes(1);
     expect(sent(h)[0]).toContain(ANSWER.answer);
   });
 
