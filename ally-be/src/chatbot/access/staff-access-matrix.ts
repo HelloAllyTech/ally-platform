@@ -26,8 +26,6 @@
  * | GET  v1/chatbots/:id/members                            | ChatbotController.listMembers             | setup         | The team, not customers |
  * | GET  v1/chatbots/:id/audience                           | ChatbotController.listAudience            | conversations | Customers' phone numbers |
  * | POST v1/chatbots/:id/restore                            | ChatbotController.restore                 | deny          | Changes the chatbot |
- * | POST v1/chatbots/:id/test                               | ChatbotController.test                    | deny          | Spends the builder's credit |
- * | POST v1/chatbots/:id/test/stream                        | ChatbotController.testStream              | deny          | Spends the builder's credit |
  * | GET  v1/chatbots/:id/images                             | BotImageController.list                   | setup         | Page images |
  * | GET  v1/chatbots/:id/page                               | BotPageAdminController.get                | setup         | Bot page settings |
  * | GET  v1/chatbots/:id/page/access                        | BotPageAdminController.listAccess         | conversations | Customers' emails and phones |
@@ -120,8 +118,6 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'ChatbotController.listMembers': { policy: S, what: 'Team' },
   'ChatbotController.listAudience': { policy: C, what: 'WhatsApp audience' },
   'ChatbotController.restore': { policy: D, what: 'Restore' },
-  'ChatbotController.test': { policy: D, what: 'Test chat' },
-  'ChatbotController.testStream': { policy: D, what: 'Test chat' },
   'BotImageController.list': { policy: S, what: 'Page images' },
   'BotPageAdminController.get': { policy: S, what: 'Bot page settings' },
   'BotPageAdminController.listAccess': {

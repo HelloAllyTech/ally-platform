@@ -576,6 +576,56 @@ describePg('Billing: plans, seats and limits (Postgres)', () => {
     }
   });
 
+  it('FX2 R2: someone taken off the assistant frees their seat, on removal and when a seat is next needed', async () => {
+    await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
+    const id = await bot();
+    await invite(id);
+    await plans.ensureIncludedSeats(id);
+    const total = (await plans.seatsOf(id)).length;
+    const emails = Array.from({ length: total }, (_, i) => `p${i}@x.test`);
+    for (const email of emails) {
+      await dataSource.query(
+        `INSERT INTO chatbot_audience (chatbot_id, kind, value) VALUES ($1, 'email', $2)`,
+        [id, email],
+      );
+    }
+    // Every seat taken (the owner holds one, so the last listed person waits).
+    for (const email of emails) await seatTurn(id, email);
+    const last = emails[emails.length - 1];
+    expect(await seatTurn(id, last)).toBe('no_seat');
+
+    // Removed from Who can use it: the event frees the seat at once, with a history line.
+    await dataSource.query(
+      `DELETE FROM chatbot_audience WHERE chatbot_id = $1 AND value = $2`,
+      [id, emails[0]],
+    );
+    await plans.onPeopleRemoved({ chatbotId: id, actorUserId: creator });
+    expect(
+      (await plans.seatsOf(id)).some((s) => s.assigneeEmail === emails[0]),
+    ).toBe(false);
+    const [history] = await dataSource.query(
+      `SELECT action, note FROM billing_audit WHERE "subjectType" = 'seat' AND action = 'release'`,
+    );
+    expect(history.note).toContain(
+      `${emails[0]} is no longer on this assistant`,
+    );
+    expect(await seatTurn(id, last)).toBeNull();
+
+    // A removal no event reported (a path that missed it): freed when someone needs the seat.
+    await dataSource.query(
+      `DELETE FROM chatbot_audience WHERE chatbot_id = $1 AND value = $2`,
+      [id, emails[1]],
+    );
+    await dataSource.query(
+      `INSERT INTO chatbot_audience (chatbot_id, kind, value) VALUES ($1, 'email', 'new@x.test')`,
+      [id],
+    );
+    expect(await seatTurn(id, 'new@x.test')).toBeNull();
+    const holders = (await plans.seatsOf(id)).map((s) => s.assigneeEmail);
+    expect(holders).not.toContain(emails[1]);
+    expect(holders).toContain('cr1-owner@test.local');
+  });
+
   it('internal: nothing limited, and invited people need no seat', async () => {
     await plans.setPlan(creator, { planKey: 'internal', note: 'Ally team' }, 9);
     const id = await bot();

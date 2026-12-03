@@ -30,6 +30,7 @@ import { itemLine } from "../AssistantHome/ui/ChecklistRail";
 import { MoreMenu } from "../AssistantHome/ui/Menu";
 import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
+import { LowBudgetBanner } from "../Credits/LowBudgetBanner";
 import { PlanAlertsBanner } from "../Plan/ui";
 import { fill, LoadError } from "../WhatsAppBot/shared";
 
@@ -142,6 +143,12 @@ export const BuilderHome: React.FC = () => {
         </header>
       )}
       <div className="ally-list-page__body">
+        {/* FX2: the creator hears when an assistant's budget runs low, before customers are cut off. */}
+        {myPlan?.isCreator ? (
+          <div style={{ marginBottom: 16 }}>
+            <LowBudgetBanner />
+          </div>
+        ) : null}
         {myPlan?.alerts?.length ? (
           <div style={{ marginBottom: 16 }}>
             <PlanAlertsBanner alerts={myPlan.alerts} onOpen={() => navigate(ROUTES.MY_PLAN)} />

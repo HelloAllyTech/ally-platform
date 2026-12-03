@@ -288,7 +288,8 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       checklist?.items.find(i => i.id === id),
     );
     if (target === "try") {
-      if (!readOnly) tryIt();
+      // FX2 R1: Try it spends the creator's free balance: editors and owners only.
+      if (canEdit) tryIt();
       return;
     }
     go(target.section, target.part, target.block);
@@ -307,7 +308,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
     canEdit,
     canManage,
     go,
-    tryIt: readOnly ? undefined : tryIt,
+    tryIt: canEdit ? tryIt : undefined,
     askCopilot,
   };
 
@@ -327,7 +328,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
       live={bot.status === ChatbotStatus.LIVE}
       screen={section}
       request={copilotRequest}
-      onTryIt={question => tryIt(question)}
+      onTryIt={canEdit ? question => tryIt(question) : undefined}
       onChanged={() => {
         void refetch();
         void home.refetch();
@@ -356,7 +357,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
         void home.refetch();
       }}
     />
-  ) : panel === "try" ? (
+  ) : panel === "try" && canEdit ? (
     <TryIt
       bot={bot}
       page={page ?? null}
@@ -506,14 +507,16 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                       {canEdit && bot.status !== "live" && bot.status !== "paused" && (
                         <TurnOnButton botId={bot.id} />
                       )}
-                      <Button
-                        variant={ButtonVariant.PRIMARY}
-                        type="button"
-                        aria-pressed={panel === "try"}
-                        onClick={() => setPanel(p => (p === "try" ? null : "try"))}
-                      >
-                        {HOME.tryIt}
-                      </Button>
+                      {canEdit && (
+                        <Button
+                          variant={ButtonVariant.PRIMARY}
+                          type="button"
+                          aria-pressed={panel === "try"}
+                          onClick={() => setPanel(p => (p === "try" ? null : "try"))}
+                        >
+                          {HOME.tryIt}
+                        </Button>
+                      )}
                       <MoreMenu
                         label={HOME.more.more}
                         items={[

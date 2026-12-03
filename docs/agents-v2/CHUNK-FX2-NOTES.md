@@ -129,6 +129,21 @@ Also from the plan:
 - **The cap no longer tells anyone it stopped them.** `SpendCapService` still counts spend, but with credits on it raises no `spend_cap` alert and sends no "usage limit reached" email (both said assistants had stopped, which wasn't true). Ally admin → Spend and → Plan show what was spent, without the cap (T43).
 - Tests: `limits-credits.spec.ts` (6 seat tests), `plans.pg.spec.ts` (the view in both modes), `spend-cap.pg.spec.ts` (no notice with credits on), web `ownerScreens.test.tsx` and `Users.test.tsx`.
 
+### R1–R5
+
+- **R1. Try it is editor or higher.** `POST :id/test` and `:id/test/stream` are `@ChatbotRole(EDITOR)` and `ChatbotService.test` asserts editor, so a viewer's or responder's run no longer spends the creator's free balance. The web hides Try it from them (`canEdit`). Staff were already denied it; the two rows leave the staff access matrix, which lists only view-level routes. **Won't fix here:** removing the `@RequireFeatureToggle`/permission decorators that member routes skip. They also carry the JWT guard and the route walks' classification (about 150 routes), and removing them changes no behaviour; a separate clean-up.
+- **R2. Removing someone frees their seat.** Removals from the team (`afterRemoved`), "Who can use it" and the page's own list emit `chatbot.people.removed`; `PlanService.onPeopleRemoved` frees every seat held by someone no longer on the assistant, under the seat-claim lock, with a `release` history line naming who held it. As a backstop for any path that doesn't emit, `seatOrFreeSeat` frees such seats when someone needs one and none is free. The seat itself stays (the owner still has the place).
+- **R3. "Recognised" is the assistant's own organisation.** On a `recognised` WhatsApp assistant, `identify()` gets the creator's organisation, so a mapped worker of another organisation is not recognised (nor given that organisation's knowledge). A `listed` assistant still resolves everyone, because its list may name other organisations on purpose; an assistant whose creator has no organisation (Ally's own) keeps the old check.
+- **R4. One go-live.** `chatbot/service/go-live.ts`: `assertMayGoLive` (the go-live gate, then the plan's publish limit, before anything is written) and `afterGoLive` (included seats, then the starting budget; a failure of either is logged, never undoes going live). Publishing, the status switch and the page toggle all use it; the page toggle had skipped the publish limit, seats and budget.
+- **R5. `PATCH v1/chatbots/:id` refuses `persona.systemPrompt` and `persona.tone`** with `use_working_copy` (T44) and writes nothing. They change through the working copy, where the safety check runs. No screen sent them.
+- Tests: `fx2-route-rules.spec.ts` (R1, R2 emits, R3, R4, R5), `stage4-go-live-paths.spec.ts` (the page toggle: publish limit, seats, budget, off asks nothing), `plans.pg.spec.ts` (R2 on removal and as a backstop; it caught the history line naming "null"), web `readOnly.test.tsx`.
+- **Pre-existing, not FX2:** `dashboard-parity.pg.spec.ts` fails 3 tests on this branch before these changes too (`accessibleChatbotIds()` returns null in the spec's setup). Checked against CI on the PR.
+
+### The creator hears when a budget runs low (Stop 3, answer 3)
+
+- The email was already there: `CreditWarningService` writes to the creator at 50%, 80% and 95% of an assistant's set-aside budget (once per threshold per top-up).
+- New: a banner on the creator's assistants list (`pages/Credits/LowBudgetBanner.tsx`), from `GET v1/me/credits` with no new endpoint. It names each live assistant that is used up or under a fifth left (the same line co-owners see as "Running low"), what's left and the free balance, and links to its budget (T45). Anyone who isn't the payer gets 403 from that route and sees nothing. Test: `lowBudgetBanner.test.tsx`.
+
 ## Appendix: M1 audit query
 
 ```sql

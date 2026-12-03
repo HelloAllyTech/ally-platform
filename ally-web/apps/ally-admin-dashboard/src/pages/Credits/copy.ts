@@ -372,3 +372,18 @@ export const CREDIT_TOOLS_COPY = {
     done: (amount: string) => `Reversed ${amount}.`,
   },
 } as const;
+
+/**
+ * FX2 (Stop 3, answer 3): the creator's banner on their assistants list when an assistant's budget
+ * is running low or used up. Dollars: the creator is the only one who sees it.
+ */
+export const LOW_BUDGET_COPY = {
+  unnamed: "Your assistant",
+  runningLow: (name: string, left: string, setAside: string) =>
+    `${name} is running low: ${left} left of ${setAside}.`,
+  usedUp: (name: string) =>
+    `${name} has used its budget, so people who message it get a short notice instead of an answer.`,
+  fromFree: (free: string) => `You have ${free} free to move to it.`,
+  askAlly: "Ask Ally for more credits.",
+  topUp: "Top it up",
+} as const;

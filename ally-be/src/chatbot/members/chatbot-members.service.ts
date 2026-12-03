@@ -7,6 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource, EntityManager } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { LoggerService } from '../../logger/logger.service';
@@ -21,6 +22,7 @@ import {
 import { InboxEventsService } from '../inbox/inbox-events.service';
 import { ChatbotAccessService } from '../service/chatbot-access.service';
 import { MEMBER_COPY } from './members.copy';
+import { PEOPLE_REMOVED_EVENT, PeopleRemovedEvent } from './people-events';
 
 const currentUserId = (): number => Number(ExecutionManager.getUserId() ?? 0);
 
@@ -85,6 +87,8 @@ export class ChatbotMembersService {
     private readonly access: ChatbotAccessService,
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly events?: InboxEventsService,
+    // FX2 R2: tells billing to free removed people's seats.
+    @Optional() private readonly emitter?: EventEmitter2,
   ) {}
 
   async list(chatbotId: string): Promise<ChatbotMemberView[]> {
@@ -427,6 +431,10 @@ export class ChatbotMembersService {
    */
   async afterRemoved(chatbotId: string, userIds: number[]): Promise<void> {
     if (!userIds.length) return;
+    this.emitter?.emit(PEOPLE_REMOVED_EVENT, {
+      chatbotId,
+      actorUserId: currentUserId() || null,
+    } satisfies PeopleRemovedEvent);
     try {
       const released = await this.dataSource.query<{ id: string }[]>(
         `UPDATE chatbot_conversations

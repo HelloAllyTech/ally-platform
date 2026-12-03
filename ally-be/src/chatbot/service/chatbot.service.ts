@@ -1,4 +1,9 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  CHATBOT_UPDATE_COPY,
+  CHATBOT_UPDATE_ERROR,
+} from './chatbot-update.copy';
+import { afterGoLive, assertMayGoLive } from './go-live';
 import { withoutStopLine } from '../safety/chat-notice';
 import {
   CHATBOT_ACTIVITY,
@@ -636,6 +641,18 @@ export class ChatbotService {
 
   async update(id: string, dto: UpdateChatbotDto): Promise<ChatbotSummary> {
     const { chatbot } = await this.access.assert(id, ChatbotMemberRole.EDITOR);
+    // FX2 R5: the live instructions and tone change only through the working copy (the
+    // assistant's page: "Your instructions", Apply), where the safety check runs first. Written
+    // here, they reached customers unchecked.
+    if (
+      dto.persona?.systemPrompt !== undefined ||
+      dto.persona?.tone !== undefined
+    ) {
+      throw new BadRequestException({
+        errorCode: CHATBOT_UPDATE_ERROR.USE_WORKING_COPY,
+        message: CHATBOT_UPDATE_COPY.useWorkingCopy,
+      });
+    }
     if (dto.knowledgeSource === ChatbotKnowledgeSource.ORGANISATION) {
       // Reaches every organisation's targeted documents, so it is a platform decision.
       await this.access.assertPlatformAdmin();
@@ -668,25 +685,23 @@ export class ChatbotService {
   async setStatus(id: string, status: ChatbotStatus): Promise<ChatbotSummary> {
     const before = (await this.access.assert(id, ChatbotMemberRole.EDITOR))
       ?.chatbot;
+    // FX2 R4: the same go-live as publishing and the page toggle.
+    const parts = {
+      gate: this.goLive,
+      plans: this.plans,
+      ledger: this.ledger,
+      logger: this.logger,
+    };
     if (status === ChatbotStatus.LIVE) {
-      // Stage 4: the one go-live check, refused before anything is written.
-      await this.goLive?.assertCanGoLive(id);
-      await this.plans?.assertCanPublish(id);
+      // Refused before anything is written.
+      await assertMayGoLive(parts, id);
     }
     await this.chatbotRepository.update(
       { id },
       { status, updatedBy: currentUserId() },
     );
     if (status === ChatbotStatus.LIVE) {
-      await this.plans?.ensureIncludedSeats(id).catch(() => undefined);
-      // TF1 S2: without a budget a live assistant answers nobody.
-      await this.ledger
-        ?.ensureStartingBudget(id, currentUserId() || null)
-        .catch((error: unknown) =>
-          this.logger.warn(
-            `Starting budget not set for chatbot ${id}: ${error instanceof Error ? error.message : 'unknown'}`,
-          ),
-        );
+      await afterGoLive(parts, id, currentUserId() || null);
     }
     // One switch: live means people can use it, so its page (and website chat) turns on with it.
     // Pausing leaves the page on, where visitors see that it's away rather than a missing page.
@@ -1099,7 +1114,8 @@ export class ChatbotService {
     live?: LiveReply,
     server?: ChatbotTestOverride,
   ): Promise<ChatbotTestResult> {
-    const { chatbot } = await this.access.assert(id, ChatbotMemberRole.VIEWER);
+    // FX2 R1: editors and owners only; a viewer's or responder's run spent the creator's money.
+    const { chatbot } = await this.access.assert(id, ChatbotMemberRole.EDITOR);
     // A removed assistant can be read, never run.
     if (chatbot.archivedAt) throw new NotFoundException('Chatbot not found');
     const draft = dto.draft ?? {};

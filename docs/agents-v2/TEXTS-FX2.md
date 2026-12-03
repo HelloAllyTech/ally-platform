@@ -90,3 +90,20 @@ The builder's own grant history shows "Ally" in the By column and only the reaso
 | T43 | Ally admin → a user → Spend, with credits on, in place of the cost cap and its controls | Ally staff | The cost cap isn't checked while credits are on. Credits and each assistant's budget limit spending instead: see Credits. |
 
 With credits on, Plan and usage, Share → People and Ally admin → a user → Plan no longer show the monthly usage allowance, setup and checkup runs, customer conversations, or each place's monthly messages (and their 80% alerts). Places themselves are shown whenever the plan needs them. The texts are unchanged; they come back with credits off.
+
+### R1–R5
+
+| # | Where | Who sees it | Text |
+|---|---|---|---|
+| T44 | `PATCH v1/chatbots/:id` with `persona.systemPrompt` or `persona.tone` (API only; no screen sends them) | API callers | Instructions and tone are changed on the assistant's page, where they're checked before customers see them. |
+
+R1 removes the Try it button (and the `?tryIt=1` link) for viewers and responders; no new words.
+
+### Low-budget banner (Stop 3, answer 3)
+
+| # | Where | Who sees it | Text |
+|---|---|---|---|
+| T45 | The creator's assistants list, one line per assistant whose budget is under a fifth left or used up | The creator only | Running low: "{assistant} is running low: {left} left of {set aside}." Used up: "{assistant} has used its budget, so people who message it get a short notice instead of an answer." Then "You have {free} free to move to it." (or "Ask Ally for more credits." with nothing free) and the link "Top it up" (its Settings, where the budget is). |
+
+The email at 50%, 80% and 95% of an assistant's budget already goes to the creator (`CreditWarningService`, unchanged).
+

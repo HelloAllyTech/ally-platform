@@ -171,3 +171,92 @@ describe('the go-live gate is not asked when nothing goes live', () => {
     expect(repo.update).toHaveBeenCalled();
   });
 });
+
+/** FX2 R4 (TF3): the page toggle skipped the publish limit, seats and the starting budget. */
+describe('the bot page toggle goes live like publishing (FX2 R4)', () => {
+  const build = (
+    plans: Record<string, jest.Mock>,
+    ledger: Record<string, jest.Mock>,
+  ) => {
+    const dataSource = {
+      transaction: jest.fn().mockResolvedValue({
+        field: 'pageStatus',
+        value: BotPageStatus.ON,
+        version: 'v2',
+      }),
+      query: jest.fn(),
+    };
+    const service = new AssistantHomeService(
+      dataSource as never,
+      {
+        assert: jest.fn().mockResolvedValue({ role: ChatbotMemberRole.OWNER }),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { assertCanGoLive: jest.fn().mockResolvedValue({ ok: true }) } as never,
+      undefined,
+      undefined,
+      plans as never,
+      ledger as never,
+    );
+    return { service, dataSource };
+  };
+  const turnOn = (service: AssistantHomeService) =>
+    service.saveField(
+      'bot-1',
+      { field: 'pageStatus', value: BotPageStatus.ON, version: 'x' },
+      { record: false },
+    );
+
+  it('refuses over the plan’s publish limit before writing', async () => {
+    const plans = {
+      assertCanPublish: jest.fn().mockRejectedValue(refusal()),
+      ensureIncludedSeats: jest.fn(),
+    };
+    const ledger = { ensureStartingBudget: jest.fn() };
+    const { service, dataSource } = build(plans, ledger);
+    await expect(turnOn(service)).rejects.toBeInstanceOf(ConflictException);
+    expect(dataSource.transaction).not.toHaveBeenCalled();
+    expect(ledger.ensureStartingBudget).not.toHaveBeenCalled();
+  });
+
+  it('gives the included seats and the starting budget once live', async () => {
+    const plans = {
+      assertCanPublish: jest.fn().mockResolvedValue(undefined),
+      ensureIncludedSeats: jest.fn().mockResolvedValue([]),
+    };
+    const ledger = {
+      ensureStartingBudget: jest.fn().mockResolvedValue(null),
+    };
+    const { service } = build(plans, ledger);
+    await turnOn(service);
+    expect(plans.ensureIncludedSeats).toHaveBeenCalledWith(
+      'bot-1',
+      undefined,
+      null,
+    );
+    expect(ledger.ensureStartingBudget).toHaveBeenCalledWith('bot-1', null);
+  });
+
+  it('turning the page off asks none of it', async () => {
+    const plans = {
+      assertCanPublish: jest.fn(),
+      ensureIncludedSeats: jest.fn(),
+    };
+    const ledger = { ensureStartingBudget: jest.fn() };
+    const { service } = build(plans, ledger);
+    await service.saveField(
+      'bot-1',
+      { field: 'pageStatus', value: BotPageStatus.OFF, version: 'x' },
+      { record: false },
+    );
+    expect(plans.assertCanPublish).not.toHaveBeenCalled();
+    expect(ledger.ensureStartingBudget).not.toHaveBeenCalled();
+  });
+});
