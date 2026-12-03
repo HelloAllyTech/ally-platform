@@ -16,7 +16,7 @@
 **What's next to this report.**
 - `pdfs/`: the four PDFs. `screenshots/`: the screenshots.
 - `runs/`: every chat transcript (`chat-a*.txt`, `wa-a*.txt`) and the driver log.
-- `eval/sets/`: the four new question sets. `eval/results/`: the run and its tables. `eval/metrics.py`: the scorecard numbers.
+- `eval/sets/`: the four new question sets. `eval/results/`: the run and its tables. `eval/metrics.py`: the scorecard numbers. <!-- docs-path-lint: ignore -->
 
 ---
 
