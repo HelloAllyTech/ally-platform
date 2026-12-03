@@ -13,7 +13,6 @@ export type TransferStatus =
   | 'superseded';
 
 export const TRANSFER_SUBJECTS: readonly TransferSubject[] = ['card', 'draft'];
-export const TRANSFER_KINDS: readonly TransferKind[] = ['handover', 'claim'];
 
 export interface TransferPerson {
   id: number;
