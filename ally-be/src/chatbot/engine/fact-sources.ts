@@ -16,7 +16,7 @@ import type { KnowledgeCitation } from '../../ai/dto/knowledge.dto';
 
 const LEARNED = /^what we learned\b/i;
 const OWNER_NOTES = /^owner notes\b/i;
-/** The label when nothing better is known and the organisation has no name (TEXTS-FX1 T1). */
+/** The label when nothing better is known and the organisation has no name. COPY: approved (FX1 Stop 2). */
 export const FACT_SOURCE_FALLBACK = 'Our information';
 
 export interface FactSourceFact {

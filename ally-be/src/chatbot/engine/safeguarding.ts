@@ -51,8 +51,8 @@ export function isChildSafeguarding(text: string | null | undefined): boolean {
   return RULES.some((rule) => rule.test(t));
 }
 
-// COPY: needs approval (TF1 S7). The fixed lines every safeguarding reply ends with.
-// FX1 N3: the Hinglish India line is Shehbaz's wording (TEXTS-FX1); needs native review.
+// COPY: approved (TF1 S7; the Hinglish lines FX1 Stop 2, 3 Dec, native review pending). The fixed
+// lines every safeguarding reply ends with.
 const LINES: Record<
   'india' | 'elsewhere',
   Record<'en' | 'hi', string> & { 'hi-latn'?: string }
@@ -66,6 +66,8 @@ const LINES: Record<
   elsewhere: {
     en: 'If a child is in danger right now, call your local emergency number.',
     hi: 'अगर किसी बच्चे को अभी खतरा है, तो अपने यहाँ के आपातकालीन नंबर पर कॉल करें।',
+    'hi-latn':
+      'Agar kisi bachche ko abhi khatra hai, toh turant apne desh ke emergency number par call karein.',
   },
 };
 

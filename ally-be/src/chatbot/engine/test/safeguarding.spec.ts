@@ -56,6 +56,12 @@ describe('isChildSafeguarding', () => {
     );
   });
 
+  it('has a Hinglish line outside India too (FX1 Stop 2)', () => {
+    expect(safeguardingLine('hi-latn', false)).toBe(
+      'Agar kisi bachche ko abhi khatra hai, toh turant apne desh ke emergency number par call karein.',
+    );
+  });
+
   it('ends a reply with 112 and Childline, once', () => {
     const line = safeguardingLine('en', true);
     expect(line).toContain('112');

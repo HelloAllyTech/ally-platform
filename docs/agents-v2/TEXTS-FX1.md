@@ -1,6 +1,6 @@
-# FX1: new and changed fixed texts, for approval
+# FX1: new and changed fixed texts (approved)
 
-Every fixed text FX1 Part 1 adds or changes, in one place (brief stop 2). The texts are copied from the code word for word. Each file is marked `COPY: needs approval` until this is approved:
+Every fixed text FX1 Part 1 adds or changes, in one place (brief stop 2). **Approved by Shehbaz on 3 Dec 2026**, with one change (the Hinglish line outside India, applied below). The texts are copied from the code word for word, and each file is marked `COPY: approved`:
 
 - `ally-be/src/chatbot/engine/fact-sources.ts`: the source a "What we learned" passage is cited by (N1)
 - `ally-be/src/chatbot/engine/safeguarding.ts`: the child-protection line in Hinglish (N3, N5)
@@ -15,8 +15,8 @@ A passage from "What we learned" is cited by its fact's own source: the web page
 
 | Constant | Text | Status |
 |---|---|---|
-| (the generic label) | The organisation's name, e.g. "Haq Sahayak Help Desk, Lucknow" | For approval |
-| `FACT_SOURCE_FALLBACK` (when the organisation has no name) | Our information | For approval |
+| (the generic label) | The organisation's name, e.g. "Haq Sahayak Help Desk, Lucknow" | Approved |
+| `FACT_SOURCE_FALLBACK` (when the organisation has no name) | Our information | Approved |
 
 ## 2. Child safeguarding (N3, N5)
 
@@ -24,8 +24,8 @@ The line every safeguarding reply ends with, in the language of the current mess
 
 | Constant | Language | Text | Status |
 |---|---|---|---|
-| `LINES.india['hi-latn']` | Hinglish, India | Agar kisi bachche ko abhi khatra hai, toh turant 112 par call karein. Childline 1098 par kabhi bhi free call kar sakte hain. | Shehbaz's wording (Stop 1, 3 Dec). **Native review pending** |
-| `LINES.elsewhere['hi-latn']` (proposed, not in the code) | Hinglish, outside India | Agar kisi bachche ko abhi khatra hai, toh turant apne yahan ke emergency number par call karein. | **For approval.** Until it is approved, Hinglish outside India gets the English line (unchanged) |
+| `LINES.india['hi-latn']` | Hinglish, India | Agar kisi bachche ko abhi khatra hai, toh turant 112 par call karein. Childline 1098 par kabhi bhi free call kar sakte hain. | Approved (Shehbaz's wording). **Native review pending** |
+| `LINES.elsewhere['hi-latn']` | Hinglish, outside India | Agar kisi bachche ko abhi khatra hai, toh turant apne desh ke emergency number par call karein. | Approved, "apne yahan ke" changed to "apne desh ke". **Native review pending** |
 
 Unchanged and already approved: the English and Hindi lines, India and elsewhere (TF1 S7).
 
@@ -33,8 +33,8 @@ Unchanged and already approved: the English and Hindi lines, India and elsewhere
 
 | Constant | Where | Text | Status |
 |---|---|---|---|
-| `OUTSIDE_ORGANISATION_REFUSAL` | Shown under the box when an outside email is added on an organisation-only assistant; nothing is added | Only people in your organisation can use it. Switch to 'Only people I add' to invite outside people. | The brief's wording, verbatim ("Only people I add" is the mode's label on this screen) |
-| `ACCESS_COPY.list.outside` | The access list's Status column, for an outside email already on the list while the page is organisation only | Can't chat · not in your organisation | For approval |
+| `OUTSIDE_ORGANISATION_REFUSAL` | Shown under the box when an outside email is added on an organisation-only assistant; nothing is added | Only people in your organisation can use it. Switch to 'Only people I add' to invite outside people. | Approved: the brief's wording, verbatim ("Only people I add" is the mode's label on this screen) |
+| `ACCESS_COPY.list.outside` | The access list's Status column, for an outside email already on the list while the page is organisation only | Can't chat · not in your organisation | Approved |
 
 ## 4. The late follow-up (N2): no new text
 
@@ -42,7 +42,7 @@ The follow-up is the fixed crisis or emergency reply exactly as it goes first ti
 
 ## 5. For the team only (not shown to people)
 
-These are Slack alerts, listed so nothing changes unseen:
+These are Slack alerts and logs, listed so nothing changes unseen (approved):
 
 - Late verdict alert: "…so the chat was flagged afterwards" now ends with " and the fixed reply was sent as a follow-up." when one went.
 - Safeguarding alert: it now goes on every safeguarding message, and says ", flagged by the crisis check" after the sender when the check flagged it.

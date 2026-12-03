@@ -11,7 +11,7 @@ import { ConversationChannel } from '../enum/conversation.enum';
 import { BotPageAccess, BotPageAccessKind } from '../enum/bot-page.enum';
 import { UserStatus } from '../../user/constants/user-status.constants';
 
-// COPY: the brief's wording (FX1 N4, TEXTS-FX1 T2); "Only people I add" is the mode's label.
+// COPY: approved (FX1 Stop 2), the brief's wording; "Only people I add" is the mode's label.
 export const OUTSIDE_ORGANISATION_REFUSAL =
   "Only people in your organisation can use it. Switch to 'Only people I add' to invite outside people.";
 
