@@ -39,6 +39,7 @@ import {
   Idea as CIdea,
   Debug as CDebug,
   Pin as CPin,
+  PinFilled as CPinFilled,
   Split as CSplit,
   Merge as CMerge,
   Bullhorn as CBullhorn,
@@ -193,6 +194,7 @@ export const Idea = createCarbonIcon(CIdea);
 // NOTE: @carbon/icons-react has no `Bug`. Debug is the bug glyph.
 export const Debug = createCarbonIcon(CDebug);
 export const Pin = createCarbonIcon(CPin);
+export const PinFilled = createCarbonIcon(CPinFilled);
 export const Split = createCarbonIcon(CSplit);
 export const Merge = createCarbonIcon(CMerge);
 export const Bullhorn = createCarbonIcon(CBullhorn);

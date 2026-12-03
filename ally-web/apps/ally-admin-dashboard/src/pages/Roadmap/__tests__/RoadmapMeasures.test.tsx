@@ -12,8 +12,6 @@ const mockMetrics = vi.fn();
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetRoadmapMetricsQuery: (...args: unknown[]) => mockMetrics(...args),
-  useGetRoadmapPreferencesQuery: () => ({ data: undefined, isError: false }),
-  useSetRoadmapPreferencesMutation: () => [vi.fn()],
 }));
 
 import { RoadmapRoleProvider } from "../RoadmapGate";

@@ -177,6 +177,19 @@ export const BugReportForm: FC<BugReportFormProps> = ({
   const inColumn = (children: ReactNode, className = "") =>
     fullScreen ? <div className={`${FULL_SCREEN_COLUMN} ${className}`}>{children}</div> : children;
 
+  // Carbon caps a button at 20rem; full screen the pair has to span the box above it, edge to edge.
+  const buttonClass = fullScreen ? "flex-1 !max-w-none" : "flex-1";
+  const buttons = (
+    <>
+      <Button kind="secondary" onClick={handleClose} disabled={submitting} className={buttonClass}>
+        {labels.cancel}
+      </Button>
+      <Button onClick={handleSubmit} disabled={!canSubmit} className={buttonClass}>
+        {submitting ? <InlineLoading description={labels.submitting} /> : labels.submit}
+      </Button>
+    </>
+  );
+
   return (
     <ComposedModal
       open={open}
@@ -185,11 +198,20 @@ export const BugReportForm: FC<BugReportFormProps> = ({
       selectorPrimaryFocus="#bug-report-description"
       containerClassName={fullScreen ? FULL_SCREEN_CONTAINER : undefined}
       data-testid={fullScreen ? "bug-report-form-full-screen" : undefined}
+      // Full screen the title is not in the modal header, so name the dialog here.
+      aria-label={fullScreen ? labels.title : undefined}
     >
-      <ModalHeader title={labels.title} iconDescription={labels.close} />
-      <ModalBody>
+      {/* Full screen: the title sits in the column with the box (below), so it lines up with what it
+          names; the header keeps only the close button. */}
+      <ModalHeader title={fullScreen ? undefined : labels.title} iconDescription={labels.close} />
+      <ModalBody aria-label={fullScreen ? labels.title : undefined}>
         {inColumn(
           <>
+            {fullScreen && (
+              <h2 className="m-0 mb-6 text-2xl font-normal text-typography-primary">
+                {labels.title}
+              </h2>
+            )}
             <TextArea
               id="bug-report-description"
               labelText={labels.prompt}
@@ -219,22 +241,14 @@ export const BugReportForm: FC<BugReportFormProps> = ({
                 className="mt-3"
               />
             )}
+            {/* Full screen: the buttons sit right under the box, not at the far bottom of a tall
+                empty screen where the eye has to travel to find them. */}
+            {fullScreen && <div className="mt-4 flex items-center gap-4">{buttons}</div>}
           </>,
         )}
       </ModalBody>
-      <ActionDialogFooter>
-        {inColumn(
-          <>
-            <Button kind="secondary" onClick={handleClose} disabled={submitting} className="flex-1">
-              {labels.cancel}
-            </Button>
-            <Button onClick={handleSubmit} disabled={!canSubmit} className="flex-1">
-              {submitting ? <InlineLoading description={labels.submitting} /> : labels.submit}
-            </Button>
-          </>,
-          "flex items-center gap-4",
-        )}
-      </ActionDialogFooter>
+      {/* The small dialog keeps its footer, as the consumer apps have always had it. */}
+      {!fullScreen && <ActionDialogFooter>{buttons}</ActionDialogFooter>}
     </ComposedModal>
   );
 };

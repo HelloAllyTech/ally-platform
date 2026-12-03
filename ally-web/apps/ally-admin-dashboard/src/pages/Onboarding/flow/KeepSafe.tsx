@@ -8,6 +8,7 @@ import { FLOW_COPY } from "./copy";
 import { Actions, fill } from "./parts";
 import { AudienceAgeField, HumanContactField } from "../../AssistantHome/safety/SafetyFields";
 import { useSafetySettings } from "../../AssistantHome/safety/useSafetySettings";
+import { HelplineConfirm } from "../../AssistantHome/sections/Safety";
 import { BUILD_COPY } from "../create/copy";
 import { PurposeInput } from "../create/Fields";
 import { SafetyTermsAgree } from "../create/GoLive";
@@ -17,6 +18,7 @@ import type { Flow } from "./useFlow";
 import type { WorkingCopy } from "../create/useWorkingCopy";
 
 const C = FLOW_COPY.safe;
+
 const G = BUILD_COPY.goLive;
 const LANGUAGE = BUILD_COPY.form.languageNames as Record<string, string>;
 
@@ -81,6 +83,8 @@ export const KeepSafeScreen: React.FC<{
         disabled={!safety.loaded}
         save={saved}
       />
+      {/* FX1 S4: a helpline number setup found waits for the owner's confirmation: asked here. */}
+      <HelplineConfirm botId={chatbotId} canEdit />
       {purposeMissing && <PurposeInput name="purpose" label={C.purpose} copy={copy} />}
 
       <p className="ally-flow__pack" data-testid="flow-pack">

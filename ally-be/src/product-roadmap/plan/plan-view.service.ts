@@ -7,8 +7,6 @@ import { PlanSpendService } from 'src/product-planning/service/plan-spend.servic
 import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
 import { PlanSession } from './plan-session.store';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** What every plan screen reads. */
 export interface PlanView {
   id: string;
@@ -17,8 +15,6 @@ export interface PlanView {
   private: boolean;
   parked: boolean;
   archivedAt: string | null;
-  /** When an unfiled draft is archived, or purged once archived. */
-  expiresAt: string | null;
   authorUserId: number;
   leadUserId: number | null;
   opportunityId: string | null;
@@ -114,7 +110,6 @@ export class PlanViewService {
       private: isPrivate,
       parked: !!record.parked,
       archivedAt: plan.archivedAt ? plan.archivedAt.toISOString() : null,
-      expiresAt: isPrivate ? this.expiresAt(plan) : null,
       authorUserId: plan.createdBy,
       leadUserId: plan.leadUserId ?? null,
       opportunityId: record.opportunityId ?? null,
@@ -173,19 +168,4 @@ export class PlanViewService {
       },
     };
   }
-
-  /** Archive 30 days after last activity; purge 60 days after archiving (rev 5.2 decision 8). */
-  expiresAt(plan: PlanSession): string {
-    if (plan.archivedAt) {
-      return new Date(
-        plan.archivedAt.getTime() + PURGE_AFTER_ARCHIVE_DAYS * DAY_MS,
-      ).toISOString();
-    }
-    const last = new Date(plan.plan?.lastActiveAt ?? plan.createdAt).getTime();
-    return new Date(last + ARCHIVE_AFTER_DAYS * DAY_MS).toISOString();
-  }
 }
-
-export const ARCHIVE_AFTER_DAYS = 30;
-export const PURGE_AFTER_ARCHIVE_DAYS = 60;
-export const WARN_DAYS_BEFORE = 7;

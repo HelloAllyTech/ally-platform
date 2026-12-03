@@ -83,44 +83,6 @@ export const stageWord = (stage: RoadmapIdeaStage | string | null | undefined): 
 export const ideaStageWord = (item: Parameters<typeof ideaStageOf>[0]): string =>
   stageWord(ideaStageOf(item));
 
-/**
- * The stepper's steps (US-01, US-03): Drafted · Planning · Planned · Building · Released. A Rough
- * idea (private draft) comes before them and Not pursuing replaces them.
- */
-export const TRACKER_STEPS: RoadmapIdeaStage[] = [
-  "drafted",
-  "planning",
-  "planned",
-  "building",
-  "released",
-];
-
-export interface TrackerStep {
-  stage: RoadmapIdeaStage;
-  label: string;
-  state: "done" | "current" | "todo";
-}
-
-export type TrackerModel =
-  | { kind: "steps"; steps: TrackerStep[]; currentIndex: number }
-  | { kind: "terminal"; stage: RoadmapIdeaStage; label: string };
-
-export const trackerModel = (stage: RoadmapIdeaStage): TrackerModel => {
-  if (stage === "not_pursuing" || stage === "rough_idea" || stage === "archived") {
-    return { kind: "terminal", stage, label: stageWord(stage) };
-  }
-  const currentIndex = TRACKER_STEPS.indexOf(stage);
-  return {
-    kind: "steps",
-    currentIndex,
-    steps: TRACKER_STEPS.map((step, index) => ({
-      stage: step,
-      label: stageWord(step),
-      state: index < currentIndex ? "done" : index === currentIndex ? "current" : "todo",
-    })),
-  };
-};
-
 /** Resolve a user id to a display name from the people the server sent. Never "user 4". */
 export const nameFor = (
   userId: number | null | undefined,

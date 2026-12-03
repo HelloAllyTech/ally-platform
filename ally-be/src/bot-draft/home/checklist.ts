@@ -250,8 +250,10 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     done,
     total: items.length,
     next: next?.id ?? null,
+    // FX1 N32 (TF2): never "Ready" while nobody can chat.
     ready:
       input.live &&
+      input.people > 0 &&
       !items.some((i) => i.state === 'failed' || i.state === 'needs'),
   };
 }

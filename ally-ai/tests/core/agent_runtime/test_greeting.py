@@ -48,3 +48,16 @@ def test_a_greeting_or_an_introduction(text):
 )
 def test_not_only_a_greeting(text):
     assert not is_greeting_or_intro(text)
+
+
+def test_an_introduction_with_a_role_is_a_greeting():
+    """FX1 N28 (TF2, Shiksha Setu): it got "I don't have an update on that yet."."""
+    from app.core.agent_runtime.greeting import is_greeting_or_intro
+
+    assert is_greeting_or_intro("Hello, I am Tanvir Alam, father of a class 7 student.")
+    assert is_greeting_or_intro("Hi, I'm Rina Das, a volunteer at Tiljala.")
+    # Still questions, as before.
+    assert not is_greeting_or_intro("Hi, I'm Asha, are you open now?")
+    assert not is_greeting_or_intro(
+        "Hello, I am Tanvir Alam, father of a class 7 student. When is the exam?"
+    )

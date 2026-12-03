@@ -16,6 +16,7 @@ import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
 import type { RoadmapQueueSort, RoadmapSavedView } from "@types";
 
+import { useGetRoadmapDraftsQuery } from "../../api/roadmapV2Flow";
 import { useReducedMotionPreference } from "../../motion";
 import { BottomSheet } from "./components/BottomSheet";
 import {
@@ -26,18 +27,20 @@ import {
 } from "./components/FilterControls";
 import { IdeaView } from "./components/IdeaView";
 import { NeedsYouAgents } from "./components/NeedsYouAgents";
-import { leadTabRoute, useQueueLeadTabs } from "./components/QueueLeadTabs";
+import { fixedTabRoute, useQueueLeadTabs } from "./components/QueueLeadTabs";
 import { QueueList } from "./components/QueueList";
 import { QueueSortSelect } from "./components/QueueSortSelect";
 import { QueueTab, QueueTabs } from "./components/QueueTabs";
 import { QuickOpen } from "./components/QuickOpen";
 import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
 import { RoadmapIconButton } from "./components/RoadmapIconButton";
+import { RoadmapListBar } from "./components/RoadmapListBar";
 import { RoadmapTopNav } from "./components/RoadmapTopNav";
 import { SavedViewControls } from "./components/SavedViewControls";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { TransferInbox } from "./components/TransferControls";
 import { SearchButton } from "./components/ViewBar";
+import { ArchivedDrafts } from "./drafts/ArchivedDrafts";
 import { usePullToRefresh } from "./hooks/usePullToRefresh";
 import { useQueueSavedViews } from "./hooks/useQueueSavedViews";
 import { useQueueTabOrder } from "./hooks/useQueueTabOrder";
@@ -59,7 +62,9 @@ import {
   QueueState,
   decodeQueueState,
   defaultSortFor,
+  effectiveFilters,
   encodeQueueState,
+  filtersToParams,
   hasActiveFilters,
   removeChip,
   stateFromSavedView,
@@ -122,10 +127,32 @@ export const RoadmapQueuePage: React.FC = () => {
     stage: BEFORE_BUILDING.join(","),
   });
   const todoCount = backlog && "total" in backlog ? backlog.total : undefined;
+  // The count on My To Do: ideas I lead that are in play. The same query the tab opens with.
+  const { data: mine } = useGetRoadmapItemsQuery({
+    view: "all",
+    ...(filtersToParams(effectiveFilters({ view: "my-todo", filters: {} })) as Record<
+      string,
+      string
+    >),
+  });
+  const myTodoCount = mine && "total" in mine ? mine.total : undefined;
   // US-40: what waits on you, from the one notice API. There is no Needs you tab any more: its
   // agent lines head the list while the Needs you filter is on.
   const needsYou = useRoadmapNeedsYou();
   const needsYouView = !!state.filters.needsYou && !state.savedViewId;
+  // Archived also lists the drafts put away (ArchivedDrafts, under the ideas). When there are some,
+  // an empty list of ideas must not say "nothing here" right above them. Same query as theirs, so
+  // it is one request.
+  const archivedTab = state.view === "archived" && !state.savedViewId;
+  const { data: archivedDraftData } = useGetRoadmapDraftsQuery(
+    { archived: true },
+    { skip: !archivedTab },
+  );
+  const hasArchivedDrafts =
+    archivedTab &&
+    (Array.isArray(archivedDraftData?.drafts) ? archivedDraftData!.drafts : []).some(
+      r => r.archivedAt,
+    );
 
   const rows = useMemo(() => rowsOfItemsResponse(data), [data]);
   const filterOptions = useFilterOptions(rows, state.view !== "all" && !state.savedViewId);
@@ -299,18 +326,18 @@ export const RoadmapQueuePage: React.FC = () => {
         id,
         label: copy.views[id],
         help: copy.viewsHelp[id],
-        badge: id === "todo" ? todoCount : undefined,
+        badge: id === "todo" ? todoCount : id === "my-todo" ? myTodoCount : undefined,
       }),
     );
     saved.views.forEach(view => map.set(view.id, { id: view.id, label: view.name }));
     return map;
-  }, [copy.views, copy.viewsHelp, saved.views, todoCount]);
+  }, [copy.views, copy.viewsHelp, saved.views, todoCount, myTodoCount]);
   const { views: tabIds, canReorder, reorder } = useQueueTabOrder([...tabLookup.keys()]);
   const tabs = tabIds.map(id => tabLookup.get(id)!).filter(Boolean);
-  // My drafts leads the row; it is its own page.
+  // My drafts and Prioritize lead the row; each is its own page.
   const leadTabs = useQueueLeadTabs();
   const onSelectTab = (id: string) => {
-    const leadRoute = leadTabRoute(id);
+    const leadRoute = fixedTabRoute(id);
     if (leadRoute) {
       navigate(leadRoute);
       return;
@@ -342,14 +369,17 @@ export const RoadmapQueuePage: React.FC = () => {
           onReorder={canReorder ? reorder : undefined}
           scroll={touch}
         />
-        {!touch && (
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <FilterButton filters={state.filters} options={filterOptions} onChange={setFilters} />
-            {sortControl}
-            <SearchButton onClick={() => setQuickOpen(true)} />
-          </div>
-        )}
       </div>
+      {/* Filter, Sort and Search: their own row under the tabs, the same on every tab. */}
+      {!touch && (
+        <RoadmapListBar
+          filter={
+            <FilterButton filters={state.filters} options={filterOptions} onChange={setFilters} />
+          }
+          sort={sortControl}
+          search={<SearchButton onClick={() => setQuickOpen(true)} />}
+        />
+      )}
       {touch && (
         <div className="flex items-center gap-2">
           <button
@@ -431,7 +461,15 @@ export const RoadmapQueuePage: React.FC = () => {
         view="all"
         data={data}
         emptyText={
-          needsYouView ? (needsYou.agents.length ? "" : copy.empty.needsYouView) : undefined
+          needsYouView
+            ? needsYou.agents.length
+              ? ""
+              : copy.empty.needsYouView
+            : hasArchivedDrafts && !filtered
+              ? ""
+              : state.view === "my-todo" && !state.savedViewId && !filtered
+                ? copy.empty.myTodo
+                : undefined
         }
         isLoading={isLoading}
         isFetching={isFetching}
@@ -458,6 +496,10 @@ export const RoadmapQueuePage: React.FC = () => {
         onLongPress={code => setActionSheetFor(code)}
         onPrefetch={code => prefetch(code)}
       />
+      {/* Archived holds everything put away, at any stage: the drafts that were archived too. */}
+      {state.view === "archived" && !state.savedViewId && (
+        <ArchivedDrafts touch={touch} onOpen={openIdea} />
+      )}
       {isPhone && <div className="h-20" aria-hidden />}
     </div>
   );

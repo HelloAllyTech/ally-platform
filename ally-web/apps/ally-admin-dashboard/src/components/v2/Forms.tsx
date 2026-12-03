@@ -314,6 +314,8 @@ export const Switch: React.FC<{
         type="button"
         role="switch"
         aria-checked={checked}
+        // FX1 N29 (TF2): named by its own words, the hint apart (it had no accessible name).
+        aria-labelledby={`${id}-label`}
         aria-describedby={hint ? `${id}-hint` : undefined}
         className="ally-switch"
         disabled={disabled}
@@ -322,7 +324,7 @@ export const Switch: React.FC<{
         <span className="ally-switch__thumb" aria-hidden="true" />
       </button>
       <label htmlFor={id} className="ally-switch-row__text">
-        <span>{label}</span>
+        <span id={`${id}-label`}>{label}</span>
         {hint && (
           <span id={`${id}-hint`} className="ally-field__hint">
             {hint}

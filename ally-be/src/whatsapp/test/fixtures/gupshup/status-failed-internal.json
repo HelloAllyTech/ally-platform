@@ -1,0 +1,30 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "116676371511027",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "statuses": [
+              {
+                "gs_id": "ad6b9f16-33ce-4405-9abd-5f90f88195c8",
+                "recipient_id": "919876543210",
+                "status": "failed",
+                "timestamp": 1764140204000,
+                "errors": [
+                  {
+                    "code": 4003,
+                    "title": "Message Sending failed as template did not match"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

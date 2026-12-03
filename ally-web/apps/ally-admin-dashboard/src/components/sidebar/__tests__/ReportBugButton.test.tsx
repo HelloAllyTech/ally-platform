@@ -1,0 +1,42 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+import { ReportBugButton } from "../ReportBugButton";
+
+vi.mock("@api", async importOriginal => ({
+  ...(await importOriginal<typeof import("@api")>()),
+  useCreateRoadmapBugReportMutation: () => [vi.fn()],
+  useGetBugFindingsQuery: () => ({ data: undefined }),
+  useGetMyRoadmapBugReportsQuery: () => ({
+    data: { reports: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
+describe("ReportBugButton (sidebar quick actions)", () => {
+  it("opens the bug report form full-screen in place, with the title and buttons in the box's column", () => {
+    render(
+      <MemoryRouter initialEntries={["/roadmap?view=todo"]}>
+        <ReportBugButton />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByLabelText(/what were you trying to do/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /report a bug/i }));
+
+    const form = screen.getByTestId("bug-report-form-full-screen");
+    expect(form).toBeInTheDocument();
+    expect(screen.getByLabelText(/what were you trying to do/i)).toBeInTheDocument();
+    // The title and both buttons sit in the same column as the box, not at the screen's edges.
+    const column = screen.getByLabelText(/what were you trying to do/i).closest(".max-w-2xl");
+    expect(column).not.toBeNull();
+    expect(column?.textContent).toMatch(/report a bug/i);
+    expect(column?.textContent).toMatch(/submit bug report/i);
+    expect(column?.textContent).toMatch(/cancel/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    expect(screen.queryByLabelText(/what were you trying to do/i)).not.toBeInTheDocument();
+  });
+});

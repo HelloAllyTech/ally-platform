@@ -112,7 +112,7 @@ export const DetailsBlock: React.FC<{
               <div className="ally-details__main">
                 <span className="ally-details__name">
                   {field.label}
-                  {field.required && <span className="ally-lists__needed">{t().form.needed}</span>}
+                  {field.required && <span className="ally-lists__needed"> {t().form.needed}</span>}
                 </span>
                 <span className="ally-details__kind">
                   {kindOf(field, lists)}

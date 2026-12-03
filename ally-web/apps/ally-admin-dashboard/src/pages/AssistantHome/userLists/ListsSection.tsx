@@ -257,7 +257,7 @@ type BuiltIn = (typeof BUILT_IN)[number];
 
 /**
  * One tab per tool: the assistant's own (its pages, memory, hand over), then one per list, then
- * Add a tool. Arrow keys move between tabs. Lists keep their `list-tab-` ids (chunk 5b).
+ * Add a list. Arrow keys move between tabs. Lists keep their `list-tab-` ids (chunk 5b).
  */
 const ListTabs: React.FC<{
   home: SectionProps["home"];

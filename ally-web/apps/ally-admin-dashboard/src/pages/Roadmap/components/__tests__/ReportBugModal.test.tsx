@@ -56,7 +56,7 @@ describe("ReportBugModal — the consumer's one-box form, opened from admin", ()
     const onClose = vi.fn();
     renderModal(onClose);
 
-    const send = screen.getByRole("button", { name: /send report/i });
+    const send = screen.getByRole("button", { name: /submit bug report/i });
     expect(send).toBeDisabled();
     describeIt("broken");
     expect(send).toBeEnabled();
@@ -87,7 +87,7 @@ describe("ReportBugModal — the consumer's one-box form, opened from admin", ()
       });
       const { unmount } = renderModal(vi.fn(), vi.fn());
       describeIt();
-      fireEvent.click(screen.getByRole("button", { name: /send report/i }));
+      fireEvent.click(screen.getByRole("button", { name: /submit bug report/i }));
       await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledTimes(1));
       const call = mockToastSuccess.mock.calls[0];
       unmount();
@@ -112,7 +112,7 @@ describe("ReportBugModal — the consumer's one-box form, opened from admin", ()
     });
     renderModal();
     describeIt();
-    fireEvent.click(screen.getByRole("button", { name: /send report/i }));
+    fireEvent.click(screen.getByRole("button", { name: /submit bug report/i }));
 
     expect(await screen.findByText(/submitted a few reports recently/i)).toBeInTheDocument();
     expect(mockToastSuccess).not.toHaveBeenCalled();
@@ -123,7 +123,7 @@ describe("ReportBugModal — the consumer's one-box form, opened from admin", ()
     const onClose = vi.fn();
     renderModal(onClose);
     describeIt();
-    fireEvent.click(screen.getByRole("button", { name: /send report/i }));
+    fireEvent.click(screen.getByRole("button", { name: /submit bug report/i }));
 
     expect(await screen.findByText(/something went wrong sending that/i)).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();

@@ -12,7 +12,6 @@ const weights: RoadmapRankWeights = {
   votersWeight: 3,
   effortWeight: 1,
   goalImpactWeight: 3,
-  starWeight: 3,
   preferenceWeight: 3,
 };
 let currentWeights: RoadmapRankWeights = weights;
@@ -27,8 +26,6 @@ vi.mock("@api", () => ({
   useRenameRoadmapStrategyGoalMutation: () => [vi.fn()],
   useDeleteRoadmapStrategyGoalMutation: () => [vi.fn()],
   useUpdateRoadmapRankWeightsMutation: () => [mockUpdateWeights],
-  useGetRoadmapProdDirectorQuery: () => ({ data: { userId: null, candidates: [] } }),
-  useSetRoadmapProdDirectorMutation: () => [vi.fn()],
   useAssessMissingRoadmapGoalImpactMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
@@ -60,8 +57,8 @@ describe("StrategyRankingManager", () => {
 
     const picks = screen.getByLabelText("Picks") as HTMLInputElement;
     expect(picks).toHaveValue(3);
-    // 3 of 3+3+1+3+3+3 = 16.
-    expect(screen.getAllByText("19%")).toHaveLength(5);
+    // 3 of 3+3+1+3+3 = 13.
+    expect(screen.getAllByText("23%")).toHaveLength(4);
 
     fireEvent.change(picks, { target: { value: "6" } });
     fireEvent.blur(picks);

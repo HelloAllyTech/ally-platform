@@ -47,3 +47,34 @@ export interface RoadmapPairPickRequest {
   pickId: string;
   opportunityId: string;
 }
+
+/**
+ * Roadmap → Voting (ally-be `GET /v1/roadmap/pairs/next`): one pair at a time. Answered with the
+ * same pick call as the email's cards, or skipped.
+ */
+export interface RoadmapVotingPair {
+  /** Pass to the pick and skip calls. */
+  pickId: string;
+  /** The left card. */
+  a: RoadmapPairIdea;
+  /** The right card. */
+  b: RoadmapPairIdea;
+}
+
+export interface RoadmapVotingState {
+  /** The first pair; null only while fewer than two ideas are open for votes. */
+  pair: RoadmapVotingPair | null;
+  /**
+   * The pairs to answer now, up to the `count` asked for (a laptop's board asks for five), kept
+   * full as pairs are answered. Absent from an older server, which sends `pair` alone.
+   */
+  pairs?: RoadmapVotingPair[];
+  /** Pairs answered or skipped today, from the email or this tab. */
+  answeredToday: number;
+}
+
+/** `skipped`: recorded. `unchanged`: the pair was already picked or skipped. */
+export interface RoadmapPairSkipResponse {
+  pickId: string;
+  outcome: "skipped" | "unchanged";
+}

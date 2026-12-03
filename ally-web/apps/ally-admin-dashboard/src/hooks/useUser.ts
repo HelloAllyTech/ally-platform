@@ -24,6 +24,8 @@ import { setUser, authenticate, unauthenticate, setPermissions, setFeatures } fr
 import { RootState, store } from "@store";
 import { deriveNavigationItems, hasFeature, hasPermissions } from "@utils";
 
+import { canReadPrefs } from "./canReadPrefs";
+
 export const useUser = () => {
   const isAuthenticated = useSelector((state: RootState) => state.user.isAuthenticated);
   const { availableChatTypes, user, userStatus } = useSelector((state: RootState) => state.user);
@@ -35,7 +37,12 @@ export const useUser = () => {
   // to flash the default order before settling). Mirrors DefaultRedirect's approach.
   // Skip on the auth flag so it never fires on the unauthenticated Login page.
   const isAuthed = localStorage.getItem(LOCAL_STORAGE_KEYS.ADMIN_IS_AUTHENTICATED) === "true";
-  const { data: preferences } = useGetUserPreferencesQuery(undefined, { skip: !isAuthed });
+  // FX1 P9 (TF2): a role without the preference permission (an assistant's owner) got a 403 on
+  // every page; it isn't asked, and keeps the default nav order.
+  const canReadPreferences = canReadPrefs(permissions);
+  const { data: preferences } = useGetUserPreferencesQuery(undefined, {
+    skip: !isAuthed || !canReadPreferences,
+  });
   const adminSidebarOrder = preferences?.admin_sidebar_order;
 
   const [getUser, { isLoading: isUserLoading }] = useLazyGetUserQuery();
@@ -88,7 +95,9 @@ export const useUser = () => {
           // and simply fall back to the default nav order. The cache is the single
           // source of truth — useGetUserPreferencesQuery reads this same entry.
           try {
-            await getUserPreferences().unwrap();
+            if (canReadPrefs(permissionsData?.data as string[] | undefined)) {
+              await getUserPreferences().unwrap();
+            }
           } catch (prefError) {
             logger.info(`No user preferences loaded: ${prefError}`);
           }

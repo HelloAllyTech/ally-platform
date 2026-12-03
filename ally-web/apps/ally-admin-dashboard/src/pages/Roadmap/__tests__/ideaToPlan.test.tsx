@@ -26,7 +26,6 @@ const row = (
   votes: 0,
   queueRank,
   votedByMe: false,
-  starred: false,
   unread: false,
   updatedAt: "",
   stageSince: "",
@@ -42,12 +41,9 @@ describe("whyRanksLine", () => {
         voters: 3,
         goalsHelped: 2,
         goalsAssessed: 3,
-        starred: true,
         rating: "strong",
       }),
-    ).toBe(
-      "#4 before building · 12 votes from 3 people · helps 2 of 3 goals · starred by an Owner",
-    );
+    ).toBe("#4 before building · 12 votes from 3 people · helps 2 of 3 goals");
   });
 
   it("says nothing it has no facts for, and keeps plain text", () => {

@@ -46,6 +46,7 @@
  * | GET  v1/chatbots/:id/whatsapp/outbound/sends            | OutboundController.sends                  | conversations | WA-B: messages sent to customers |
  * | GET  v1/chatbots/:id/whatsapp/campaigns                 | CampaignsController.list                  | setup         | WA-C: campaigns |
  * | GET  v1/chatbots/:id/whatsapp/campaigns/test-number     | CampaignsController.testNumber            | deny          | WA-C: the caller's own phone, for a test |
+ * | GET  v1/chatbots/:id/whatsapp/setup                     | WaSetupController.current                 | setup         | WA-G: the guided WhatsApp setup's checklist |
  * | GET  v1/chatbots/:id/whatsapp/campaigns/:campaignId     | CampaignsController.get                   | setup         | WA-C: one campaign |
  * | GET  v1/chatbots/:id/whatsapp/campaigns/:campaignId/results | CampaignsController.results           | conversations | WA-C: a campaign's results |
  * | GET  v1/chatbots/:id/whatsapp/campaigns/:campaignId/recipients | CampaignsController.recipients     | conversations | WA-C: who a campaign reached |
@@ -145,6 +146,7 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'OutboundController.settings': { policy: S, what: 'Automatic messages' },
   'OutboundController.sends': { policy: C, what: 'Automatic messages sent' },
   'CampaignsController.list': { policy: S, what: 'Campaigns' },
+  'WaSetupController.current': { policy: S, what: 'WhatsApp setup' },
   'CampaignsController.testNumber': { policy: D, what: 'Test number' },
   'CampaignsController.get': { policy: S, what: 'A campaign' },
   'CampaignsController.results': { policy: C, what: 'Campaign results' },

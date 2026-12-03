@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -67,11 +67,16 @@ export function SidePanel({
   children,
 }: SidePanelProps) {
   const panelRef = useRef<HTMLElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // A dialog opened from the panel (a picker, a confirm) takes its own Escape: closing the
+      // panel under it as well would throw the person back out of where they were.
+      if (document.querySelector(".cds--modal.is-visible")) return;
+      onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -164,10 +169,13 @@ export function SidePanel({
         className={`max-sm:!w-full max-sm:!min-w-0 max-sm:!max-w-full max-sm:[--ally-side-panel-pad-x:1rem] ${className ?? ""}`}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
       >
         <div style={headerStyle}>
-          <div style={{ minWidth: 0, flex: 1 }}>{title}</div>
+          <div id={titleId} style={{ minWidth: 0, flex: 1 }}>
+            {title}
+          </div>
           {/* The close button is pinned to the top of the viewport, so its
               built-in tooltip's default top-alignment would clip off-screen.
               autoAlign flips it back into view (Carbon's IconButton defaults

@@ -265,6 +265,33 @@ describe('ActionsService (BT1: taps answered in code)', () => {
     );
   });
 
+  it('a withdrawn application says so, never "Kamla Devi Yadav is cancelled" (FX1 N9)', async () => {
+    const shown = offer({
+      card: {
+        action: 'cancel',
+        list: 'Applications',
+        title: 'Kamla Devi Yadav',
+        headline: 'cancelled',
+        details: [],
+      },
+    });
+    const { service } = setup({
+      ok: true,
+      replayed: false,
+      result: { passages: [{ record_id: 'r-1' }] },
+    });
+    const decision = await service.perform(
+      turn({
+        ok: true,
+        firstUse: true,
+        claims: { kind: 'confirm', text: '', offer: shown, ...where },
+      }),
+    );
+    expect(decision?.body).toBe(
+      'Done: your application for Kamla Devi Yadav is withdrawn.',
+    );
+  });
+
   it('a cancelled callback request is said as one, never "Asha is cancelled" (B-4)', async () => {
     const shown = offer({
       card: {
@@ -308,6 +335,50 @@ describe('ActionsService (BT1: taps answered in code)', () => {
       'That time was just taken. Here are other free times:',
     );
     expect(decision?.agent?.runId).toBe(tapRunIdFor('offer-1'));
+  });
+
+  it('a place that filled up says so plainly, never the line for the agent (FX1 N7)', async () => {
+    const message =
+      'Jawahar Kala Kendra drive (last place) is full. That one is full. Say so plainly and offer the free times listed here, if any.';
+    const reason = 'Jawahar Kala Kendra drive (last place) is full.';
+    const tap = () =>
+      turn({
+        ok: true,
+        firstUse: true,
+        claims: { kind: 'confirm', text: '', offer: offer(), ...where },
+      });
+    const none = setup({
+      ok: false,
+      error: 'capacity_full',
+      replayed: false,
+      result: { message, reason, passages: [] },
+    });
+    expect((await none.service.perform(tap()))?.body).toBe(
+      'Sorry, that one is now full.',
+    );
+    const others = setup({
+      ok: false,
+      error: 'capacity_full',
+      replayed: false,
+      result: { message, reason, passages: [{ record_id: 'r-2' }] },
+    });
+    expect((await others.service.perform(tap()))?.body).toBe(
+      'Sorry, that one is now full. These still have places:',
+    );
+    // Another rule's refusal shows the list's words, without the agent's line.
+    const limit = setup({
+      ok: false,
+      error: 'limit_exceeded',
+      replayed: false,
+      result: {
+        message:
+          'You can book up to 2. That would go over the limit. Say so plainly and offer the free times listed here, if any.',
+        reason: 'You can book up to 2.',
+        passages: [],
+      },
+    });
+    const body = (await limit.service.perform(tap()))?.body ?? '';
+    expect(body).toBe("That couldn't be saved: You can book up to 2.");
   });
 
   it('an old or foreign button says so; Keep it drops the pending cancel; a reused chip does nothing', async () => {
@@ -703,6 +774,12 @@ describe('a refusal said plainly (BT1)', () => {
       plainReason('Not done yet: ask which service this is for (A, B).'),
     ).toBeNull();
     expect(plainReason('')).toBeNull();
+    // FX1 N7: the line written for the agent.
+    expect(
+      plainReason(
+        'X is full. That one is full. Say so plainly and offer the free times listed here, if any.',
+      ),
+    ).toBeNull();
   });
 });
 

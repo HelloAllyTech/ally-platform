@@ -96,7 +96,6 @@ export type RoadmapCapability =
   | "raiseCeiling"
   | "close"
   | "configure"
-  | "star"
   | "pinView"
   | "exportBrief"
   | "editTitle"
@@ -282,8 +281,6 @@ export interface RoadmapItemRow {
   /** Position in the composite-score queue (1 = first); null when the idea is not ranked. */
   queueRank?: number | null;
   votedByMe: boolean;
-  starred: boolean;
-  starredBy?: RoadmapPersonRef;
   unread: boolean;
   whyHere?: RoadmapWhyHere;
   goal?: { id: string; name: string };
@@ -426,7 +423,6 @@ export interface RoadmapItemsQuery {
   lead?: string;
   service?: string;
   source?: string;
-  starred?: "1";
   openQuestion?: "1";
   votedByMe?: "1";
   ledByMe?: "1";
@@ -462,7 +458,6 @@ export interface RoadmapSearchResponse {
 
 /** An idea's rough size, as the Owner sets it. */
 export type RoadmapItemSize = "s" | "m" | "l" | "xl" | "xxl";
-export const ROADMAP_ITEM_SIZES: RoadmapItemSize[] = ["s", "m", "l", "xl", "xxl"];
 
 export interface RoadmapItemPatch {
   title?: string;
@@ -472,11 +467,6 @@ export interface RoadmapItemPatch {
   leadUserId?: number;
   plannedMonth?: string | null;
   size?: RoadmapItemSize | null;
-}
-
-export interface RoadmapStarResponse {
-  starred: boolean;
-  starredBy?: RoadmapPersonRef;
 }
 
 /** Socket payloads on the existing roadmap namespace. */

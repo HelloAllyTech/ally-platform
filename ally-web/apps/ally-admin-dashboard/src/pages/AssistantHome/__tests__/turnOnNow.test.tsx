@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   access: "invite" as string,
   publish: vi.fn(),
   refetch: vi.fn(),
+  setStatus: vi.fn(),
 }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -22,11 +23,15 @@ vi.mock("@api", async importOriginal => ({
     (args: unknown) => ({ unwrap: () => h.publish(args) }),
     { isLoading: false },
   ],
+  useSetChatbotStatusMutation: () => [
+    (args: unknown) => ({ unwrap: () => h.setStatus(args) }),
+    { isLoading: false },
+  ],
 }));
 
 /* eslint-disable import/first */
 import { UX3_COPY } from "../copy/ux3";
-import { TurnOnButton, TurnOnNow } from "../ui/TurnOnNow";
+import { ResumeNow, TurnOnButton, TurnOnNow } from "../ui/TurnOnNow";
 /* eslint-enable import/first */
 
 const T = UX3_COPY.turnOn;
@@ -114,5 +119,16 @@ describe("Turning it on from the home", () => {
     h.wc = { draftId: "d1", live: true };
     const second = render(<TurnOnButton botId="b1" />);
     expect(second.container.textContent).toBe("");
+  });
+});
+
+describe("Turning a paused assistant back on from NEXT (FX1 N17)", () => {
+  it("is one press: it sets it live", async () => {
+    h.setStatus.mockResolvedValue({});
+    render(<ResumeNow botId="b1" label="Turn it on" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Turn it on" }));
+    });
+    expect(h.setStatus).toHaveBeenCalledWith({ id: "b1", status: "live" });
   });
 });

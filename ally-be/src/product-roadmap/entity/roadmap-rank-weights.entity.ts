@@ -2,14 +2,15 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
 
 /**
- * The four composite-rank factor weights. A SINGLETON — `id` is pinned to 1 by a CHECK, so
- * "there is exactly one weight set" is a database guarantee rather than a convention a second
- * insert could quietly break.
+ * The composite-rank factor weights (votes, voters, effort, goal impact, preference). A
+ * SINGLETON — `id` is pinned to 1 by a CHECK, so "there is exactly one weight set" is a database
+ * guarantee rather than a convention a second insert could quietly break.
  *
  * Stored as small non-negative integers and normalised to sum 1 at read time, so an admin can
  * express "votes and breadth matter three times as much as size" by typing 3/3/1/3 without
  * doing the arithmetic. A CHECK rejects an all-zero set, which would otherwise divide by zero
- * in the ranking SQL.
+ * in the ranking SQL. The CHECK still sums the unused `starWeight` too, so the service (not the
+ * CHECK) is what refuses a set where every live factor is zero.
  *
  * WHY A TABLE RATHER THAN THE PREFERENCE RECIPE. The per-tenant Preference pattern does not
  * apply here: the roadmap is a global internal surface with no tenant, and these numbers are
@@ -48,8 +49,8 @@ export class RoadmapRankWeights extends BaseWithoutTenantEntity {
   goalImpactWeight!: number;
 
   /**
-   * The Prod Director's star as a fifth factor: a starred opportunity scores 100 here, an
-   * unstarred one 0. Default 3, level with votes, breadth and goal impact.
+   * The weight of the removed Owner star factor. No longer used since 2026-12-03; a later
+   * migration may drop it. Nothing reads or writes it and the rank ignores it.
    */
   @Column({ type: 'int', default: 3 })
   starWeight!: number;
@@ -62,8 +63,8 @@ export class RoadmapRankWeights extends BaseWithoutTenantEntity {
   preferenceWeight!: number;
 
   /**
-   * The platform admin acting as internal prod director — the only user who sees or can flip the
-   * star. Null = nobody, and the star factor contributes nothing. Stars persist if this changes.
+   * The platform admin once picked as Prod Director. No longer used since 2026-12-03; a later
+   * migration may drop it.
    */
   @Column({ type: 'int', nullable: true })
   prodDirectorUserId!: number | null;

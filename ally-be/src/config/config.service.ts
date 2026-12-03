@@ -574,6 +574,23 @@ export class AppConfigService {
       ),
     };
   }
+  /**
+   * WA-G: Ally's Gupshup partner account. The client secret is exchanged for a 24-hour partner
+   * token; each app's own token is stored encrypted on its number, never here. All optional: with
+   * no email or secret, nothing Gupshup can be set up, and Meta numbers are untouched.
+   */
+  get gupshup() {
+    return {
+      partnerEmail: this.configService.get<string>('GUPSHUP_PARTNER_EMAIL'),
+      clientSecret: this.configService.get<string>('GUPSHUP_CLIENT_SECRET'),
+      /** The wallet new apps bill to; without it, the partner's default wallet. */
+      walletId: this.configService.get<string>('GUPSHUP_WALLET_ID'),
+      baseUrl: this.configService.get<string>(
+        'GUPSHUP_PARTNER_BASE_URL',
+        'https://partner.gupshup.io',
+      ),
+    };
+  }
   get s3() {
     return {
       audioBucket: this.configService.get<string>('AUDIO_STORAGE_S3_BUCKET'),

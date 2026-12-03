@@ -40,6 +40,15 @@ import { WhatsAppRateLimitService } from './service/whatsapp-rate-limit.service'
 import { WhatsAppRetentionService } from './service/whatsapp-retention.service';
 import { WhatsAppSchedulerRegistrationService } from './service/whatsapp-scheduler-registration.service';
 import { WHATSAPP_PROVIDER } from './type/whatsapp-provider.interface';
+import { GupshupWhatsAppProvider } from './provider/gupshup-whatsapp.provider';
+import { WhatsAppProviderRouter } from './provider/whatsapp-provider.router';
+import { GupshupPartnerClient } from './provider/gupshup-partner.client';
+import { WaSetupService } from './setup/wa-setup.service';
+import {
+  WaSetupAdminController,
+  WaSetupController,
+} from './setup/wa-setup.controller';
+import { NotificationModule } from '../notification/notification.module';
 import { WhatsAppConnectorType } from './service/whatsapp-connector-type.service';
 import { WaSharedStoreWriter } from './shared-store/wa-shared-store.writer';
 import { ChatbotModule } from '../chatbot/chatbot.module';
@@ -110,6 +119,8 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     LlmAgentModule,
     KnowledgeBaseModule,
     ChatbotModule,
+    // WA-G: "Ask Ally to do it for me" tells the team on Slack.
+    NotificationModule,
   ],
   controllers: [
     WhatsAppWebhookController,
@@ -122,6 +133,9 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     ContactsController,
     OutboundController,
     CampaignsController,
+    // WA-G: the guided setup, and Ally admins' view of it.
+    WaSetupController,
+    WaSetupAdminController,
   ],
   providers: [
     // WA-A §3: delivery status per outgoing message.
@@ -164,17 +178,25 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     WhatsAppInboundConsumer,
     WhatsAppInboundDlqConsumer,
     MetaWhatsAppProvider,
+    // WA-G: Gupshup numbers, and the router that picks Meta or Gupshup per number.
+    GupshupWhatsAppProvider,
+    GupshupPartnerClient,
+    WhatsAppProviderRouter,
+    WaSetupService,
     {
       provide: WHATSAPP_PROVIDER,
-      // A factory rather than a plain class binding, so selecting a provider later is a branch here
-      // instead of a change at every injection site. Meta is the only implementation today; an
-      // unknown name falls back to it rather than leaving the token unbound, which would stop the
-      // whole module from instantiating over a settings typo.
-      useFactory: (config: AppConfigService, meta: MetaWhatsAppProvider) => {
+      // A factory rather than a plain class binding, so selecting a provider is a branch here
+      // instead of a change at every injection site. WA-G: the router chooses per number, from the
+      // number's own credentials; a number with no provider set (every Meta number, and the env
+      // platform number) goes to Meta exactly as before.
+      useFactory: (
+        config: AppConfigService,
+        router: WhatsAppProviderRouter,
+      ) => {
         void config;
-        return meta;
+        return router;
       },
-      inject: [AppConfigService, MetaWhatsAppProvider],
+      inject: [AppConfigService, WhatsAppProviderRouter],
     },
   ],
   // The assistant home's quick replies (chunk 20d-2) go through the same service.

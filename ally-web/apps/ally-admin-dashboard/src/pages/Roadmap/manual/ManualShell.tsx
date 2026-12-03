@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { Chat, Close, Menu, Search, Settings } from "@carbon/icons-react";
+import { Chat, Close, Launch, Menu, Search, Settings } from "@carbon/icons-react";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { ReactReduxContext } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -19,6 +19,7 @@ import "../../../components/v2/core/tokens.css";
 import "./manual.css";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
 import { BottomSheet } from "../components/BottomSheet";
+import { CONCEPTS_WIKI_URL } from "../components/ConceptsLink";
 import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
 import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
@@ -295,9 +296,21 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
               {copy.map}
             </button>
           </div>
+          {/* Core concepts is the Developer Wiki's page, so it opens in a new tab. */}
+          <a
+            href={CONCEPTS_WIKI_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${toolbarButton} ml-1 no-underline`}
+            aria-label={en.roadmapV2Tools.concepts.button}
+            title={en.roadmapV2Tools.concepts.tooltip}
+          >
+            <Launch size={16} aria-hidden />
+            {!compact && en.roadmapV2Tools.concepts.button}
+          </a>
           <button
             type="button"
-            className={`${toolbarButton} ml-1`}
+            className={toolbarButton}
             aria-pressed={split}
             aria-label={copy.askAria}
             title={copy.askAria}

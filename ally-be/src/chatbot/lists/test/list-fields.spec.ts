@@ -4,6 +4,7 @@ import {
   maskValue,
   normaliseOptions,
   normaliseValue,
+  phoneE164,
 } from '../list-fields';
 import { ListRefusalException } from '../list-refusals';
 
@@ -111,5 +112,21 @@ describe('list fields (chunk 5a)', () => {
     ).toBe('INR 1500');
     expect(maskValue('4111111111111234')).toBe('••••1234');
     expect(maskValue('123')).toBe('••••');
+  });
+});
+
+/** FX1 P11 (TF2): one list held "9822011223" from the web and "+919800000201" from WhatsApp. */
+describe('phone numbers in one format (E.164)', () => {
+  it.each([
+    ['9822011223', true, '+919822011223'],
+    ['98220 11223', true, '+919822011223'],
+    ['020 4100 7788', true, '+912041007788'],
+    ['919800000201', true, '+919800000201'],
+    ['+919800000201', true, '+919800000201'],
+    ['0044 20 7946 0958', true, '+442079460958'],
+    ['2079460958', false, '2079460958'],
+    ['1098', true, '1098'],
+  ])('%s (India: %s) → %s', (given, india, stored) => {
+    expect(phoneE164(given as string, india as boolean)).toBe(stored);
   });
 });

@@ -41,7 +41,7 @@ export const RoadmapNewIdeaPage: React.FC = () => {
   return (
     <MotionConfig reducedMotion={reduced ? "always" : "user"}>
       <motion.div
-        className="flex h-full min-h-0 flex-col overflow-y-auto bg-white"
+        className="flex h-full min-h-0 flex-col overflow-hidden bg-white"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={motionTransition("fast", "productive", reduced)}

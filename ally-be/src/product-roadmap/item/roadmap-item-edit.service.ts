@@ -30,7 +30,7 @@ import { PatchRoadmapItemDto } from './roadmap-item.dto';
 import { RoadmapItemLookupService } from './roadmap-item-lookup.service';
 import { RoadmapItemReadService } from './roadmap-item-read.service';
 import { bodyOf, joinDescription, titleOf } from './roadmap-item-query.util';
-import type { ItemCan, ItemDetail, PersonRef } from './roadmap-item.types';
+import type { ItemCan, ItemDetail } from './roadmap-item.types';
 
 type EditField = 'title' | 'goal' | 'summary' | 'lead' | 'month' | 'size';
 
@@ -54,7 +54,7 @@ const FIELD_WORDS: Record<EditField, string> = {
 
 /**
  * The Roadmap v2 writes that belong to the read model (§4.11, §4.12): inline
- * edits, the Owner's star and "I opened it". Each inline edit is checked
+ * edits, the manual stage and "I opened it". Each inline edit is checked
  * field by field against the same `can.edit*` the idea page shows, goes
  * through the board's own write path (RoadmapOpportunityService.update, so the
  * vector index, goal assessment and board broadcast behave exactly as a
@@ -218,41 +218,6 @@ export class RoadmapItemEditService {
     // Your own edit is not news to you.
     await this.inbox.markSeen(userId, ref.id);
     return this.reader.detail(userId, code);
-  }
-
-  /** The Owner's star (D16): any Owner, shown with who gave it. */
-  async setStar(
-    userId: number,
-    code: string,
-    starred: boolean,
-  ): Promise<{ starred: boolean; starredBy: PersonRef | null }> {
-    const before = await this.reader.detail(userId, code);
-    if (!before.can.star) {
-      throw new ForbiddenException(
-        (await this.roles.roleOf(userId)) === 'owner'
-          ? 'This idea can no longer be starred.'
-          : 'Only an Owner can star an idea.',
-      );
-    }
-    const ref = await this.lookup.get(code);
-    await this.dataSource.query(
-      `UPDATE "roadmap_opportunities"
-          SET "directorStarred" = $2,
-              "starredByUserId" = $3,
-              "updatedBy" = $4,
-              "updatedAt" = now()
-        WHERE id = $1`,
-      [ref.id, starred, starred ? userId : null, userId],
-    );
-    this.notifications.emit({
-      kind: 'ITEM_CHANGED',
-      actorId: userId,
-      code: ref.code,
-      fields: ['starred'],
-    });
-    await this.inbox.markSeen(userId, ref.id);
-    const after = await this.reader.detail(userId, code);
-    return { starred: after.starred, starredBy: after.starredBy ?? null };
   }
 
   /**

@@ -51,6 +51,8 @@ interface TemplateRow {
   id: string;
   waba_id: string;
   meta_template_id: string | null;
+  /** WA-G: Gupshup's own id for the template (edits go by it); null on Meta numbers. */
+  provider_template_id?: string | null;
   name: string;
   language: string;
   category: 'UTILITY' | 'MARKETING';
@@ -134,13 +136,18 @@ export class MessageTemplatesService {
     for (const raw of listed) {
       const t = fromMetaTemplate(raw);
       if (!t.content.name || !t.content.language) continue;
+      // WA-G: a Gupshup number's list also gives Gupshup's own id; Meta's never does (null).
+      const providerTemplateId =
+        (raw as { provider_template_id?: string }).provider_template_id ?? null;
       await this.dataSource.query(
         `INSERT INTO wa_message_templates
            (waba_id, business_number_id, meta_template_id, name, language, category, status,
-            rejected_reason, content, last_synced_at, status_changed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now())
+            rejected_reason, content, last_synced_at, status_changed_at, provider_template_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now(), $10)
          ON CONFLICT (waba_id, name, language) DO UPDATE SET
            meta_template_id = EXCLUDED.meta_template_id,
+           provider_template_id = COALESCE(EXCLUDED.provider_template_id,
+                                           wa_message_templates.provider_template_id),
            category = EXCLUDED.category,
            rejected_reason = EXCLUDED.rejected_reason,
            content = EXCLUDED.content,
@@ -159,6 +166,7 @@ export class MessageTemplatesService {
           t.status,
           t.rejectedReason,
           JSON.stringify(t.content),
+          providerTemplateId,
         ],
       );
       synced += 1;
@@ -253,11 +261,13 @@ export class MessageTemplatesService {
         : this.get(number.wabaId, id);
     }
     if (contentChanged || input.submit) {
-      if (!row.meta_template_id || !this.provider.editTemplate) {
+      // WA-G: a Gupshup template is edited by Gupshup's id; a Meta one by Meta's, as before.
+      const editId = row.provider_template_id ?? row.meta_template_id;
+      if (!editId || !this.provider.editTemplate) {
         return this.submit(chatbotId, id);
       }
       await this.provider.editTemplate(
-        row.meta_template_id,
+        editId,
         { category: content.category, components: toMetaComponents(content) },
         number.creds,
       );
@@ -281,10 +291,21 @@ export class MessageTemplatesService {
       toMetaCreate(row.content) as unknown as Record<string, unknown>,
       number.creds,
     );
-    await this.dataSource.query(
-      `UPDATE wa_message_templates SET meta_template_id = $2, "updatedAt" = now() WHERE id = $1`,
-      [id, created.id],
-    );
+    if (created.providerTemplateId) {
+      // WA-G (Gupshup): Gupshup's id now, Meta's once Meta gives one (until then the status
+      // webhook matches by name and language).
+      await this.dataSource.query(
+        `UPDATE wa_message_templates
+            SET meta_template_id = $2, provider_template_id = $3, "updatedAt" = now()
+          WHERE id = $1`,
+        [id, created.id || null, created.providerTemplateId],
+      );
+    } else {
+      await this.dataSource.query(
+        `UPDATE wa_message_templates SET meta_template_id = $2, "updatedAt" = now() WHERE id = $1`,
+        [id, created.id],
+      );
+    }
     const status = created.status
       ? (fromMetaTemplate({ status: created.status }).status as TemplateStatus)
       : 'pending';

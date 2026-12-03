@@ -195,11 +195,6 @@ export interface RoadmapOpportunity {
    */
   compositeScore: number;
   /**
-   * The Prod Director's star. NON-NULL ONLY FOR THE DIRECTOR — null for everyone else, which is
-   * what keeps the icon invisible to them. The star still lifts their rank.
-   */
-  directorStarred?: boolean | null;
-  /**
    * DISTINCT admins backing this, across all periods. BREADTH, where priorityScore is
    * INTENSITY — one admin spending 40 votes and forty spending one each are the same total and
    * very different signals. Everyone who can vote is already a platform admin, so a distinct
@@ -438,16 +433,12 @@ export interface RoadmapRankWeights {
   votersWeight: number;
   effortWeight: number;
   goalImpactWeight: number;
-  /** The Prod Director's star as a factor: starred scores 100, unstarred 0. */
-  starWeight: number;
   /**
    * Picks from the daily email's pairs: how often people chose this idea over the others it was
    * paired with, 0-100 (50 until it has picks). Absent from an API that predates the pairs, and
    * the editor then leaves its row out.
    */
   preferenceWeight?: number;
-  /** The platform admin acting as Prod Director, or null. */
-  prodDirectorUserId?: number | null;
 }
 
 export type RoadmapRankFactorKey =
@@ -455,14 +446,7 @@ export type RoadmapRankFactorKey =
   | "votersWeight"
   | "effortWeight"
   | "goalImpactWeight"
-  | "starWeight"
   | "preferenceWeight";
-
-export interface RoadmapProdDirector {
-  userId: number | null;
-  /** Every platform admin — the only people who can be picked. */
-  candidates: { id: number; name: string; email: string }[];
-}
 
 /** One stored verdict, for the drawer breakdown. Machine-derived and read-only by design. */
 export interface RoadmapGoalImpactVerdict {

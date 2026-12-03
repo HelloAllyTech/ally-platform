@@ -147,7 +147,7 @@ export class RoadmapOpportunityService {
       rank: await this.strategyGoalService.getRankContext(),
     });
     return {
-      items: await this.toResponseList(result.items, userId),
+      items: await this.toResponseList(result.items),
       count: result.count,
       maxScore: result.maxScore,
       // The client must never derive the period itself — see SetAllocationDto.
@@ -163,7 +163,7 @@ export class RoadmapOpportunityService {
       await this.strategyGoalService.getRankContext(),
     );
     if (!row) throw new NotFoundException(`Opportunity ${id} not found`);
-    return (await this.toResponseList([row], userId))[0];
+    return (await this.toResponseList([row]))[0];
   }
 
   /**
@@ -673,16 +673,12 @@ export class RoadmapOpportunityService {
    */
   async toResponseList(
     rows: RoadmapOpportunityRow[],
-    viewerId?: number,
   ): Promise<OpportunityResponseDto[]> {
     // Both resolved ONCE for the whole page, not per row: the goal count is the same for every
     // opportunity in a response, and fetching it per row would issue a query per card.
-    const [users, goalsTotal, viewerIsDirector] = await Promise.all([
+    const [users, goalsTotal] = await Promise.all([
       this.resolveUsers(rows.map((r) => r.createdBy)),
       this.strategyGoalService.countGoals(),
-      viewerId === undefined
-        ? Promise.resolve(false)
-        : this.strategyGoalService.isProdDirector(viewerId),
     ]);
     return rows.map((row) => ({
       id: row.id,
@@ -722,8 +718,6 @@ export class RoadmapOpportunityService {
       // 63.33333333333333.
       compositeScore: Math.round(Number(row.compositeScore ?? 0) * 10) / 10,
       voterCount: Number(row.voterCount ?? 0),
-      // Only the Prod Director ever sees the flag; null for everyone else (and for the broadcast).
-      directorStarred: viewerIsDirector ? row.directorStarred === true : null,
       goalsHelped: Number(row.goalsHelped ?? 0),
       goalsAssessed: Number(row.goalsAssessed ?? 0),
       goalsTotal,

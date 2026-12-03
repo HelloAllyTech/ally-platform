@@ -14,8 +14,9 @@ import { useUser } from "@hooks";
 import { AllowanceNotice } from "./AllowanceNotice";
 import { ChecksPanel } from "./ChecksPanel";
 import { DraftConflict } from "./DraftConflict";
-import { DraftConversation, TurnError } from "./DraftConversation";
-import { agoText, dueSoon, errorCode, markFirstSubmit, newlyMet } from "./draftUtils";
+import { DraftAnswerBox, DraftConversation, TurnError } from "./DraftConversation";
+import { DraftHeader, draftTitleOf } from "./DraftHeader";
+import { agoText, errorCode, markFirstSubmit, newlyMet } from "./draftUtils";
 import { HighlightedTextBox } from "./HighlightedTextBox";
 import { IdeaAgentFindings } from "./IdeaAgentFindings";
 import { QualityPanel } from "./QualityPanel";
@@ -38,9 +39,9 @@ import {
   useSplitRoadmapDraftMutation,
   useSubmitRoadmapDraftMutation,
 } from "../../../api/roadmapV2Flow";
-import { displayCode } from "../../../constants/ideaCode";
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
 import { BottomSheet } from "../components/BottomSheet";
+import { DockedColumn } from "../components/ComposerDock";
 import { DictationButton } from "../components/DictationButton";
 import { RoadmapDialog } from "../components/RoadmapDialog";
 import { RoadmapDropdown } from "../components/RoadmapDropdown";
@@ -66,23 +67,32 @@ interface DraftViewProps {
   breakpoint: RoadmapBreakpoint;
   headingRef?: React.Ref<HTMLHeadingElement>;
   initialText?: string;
+  /**
+   * Where the page moves once the first words have made the draft and its code. Left out, it is the
+   * draft's own page; My drafts passes its own list-and-pane address, so a new draft stays in the
+   * pane beside the list.
+   */
+  createdTo?: (code: string) => string;
 }
 
 /**
- * New idea's page (§4.2, D3, D9): the same page the idea keeps for life, in its Draft state. A
- * dashed outline and "Draft · only you can see this" until it's submitted (§4.13). The text box
- * autosaves to the device and then the server; Check my idea ticks what the words already meet,
- * quoting them; the 🎤 turns speech into editable text; Submit unlocks once every check is met.
+ * New idea's page (§4.2, D3, D9): the same card the idea keeps for life, in its Draft state. Its
+ * header is the submitted card's banner (code, title, tracker, the structured fields), and under it
+ * the page lays out like a chat: the conversation, checks and findings scroll, and the box you
+ * write in is docked at the bottom and never moves (2026-12-03). The text box autosaves to the
+ * device and then the server; Check my idea ticks what the words already meet, quoting them; the 🎤
+ * turns speech into editable text (off until pressed); Submit unlocks once every check is met.
  *
- * Widths (§4.17): a phone gets one column with a count pill ("3 of 8") that opens the checks sheet and a
- * sticky Submit; a tablet puts the checks in a side column; laptop and desktop are as the plan's
- * sketch.
+ * Widths (§4.17): a phone gets one column with a count pill ("3 of 8") that opens the checks sheet,
+ * and the dock carries the mic and a Submit under the box; a tablet puts the checks in a side
+ * column; laptop and desktop are as the plan's sketch.
  */
 export const DraftView: React.FC<DraftViewProps> = ({
   code,
   breakpoint,
   headingRef,
   initialText,
+  createdTo,
 }) => {
   const {
     data: draft,
@@ -124,6 +134,7 @@ export const DraftView: React.FC<DraftViewProps> = ({
       breakpoint={breakpoint}
       headingRef={headingRef}
       initialText={initialText}
+      createdTo={createdTo}
     />
   );
 };
@@ -134,6 +145,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
   breakpoint,
   headingRef,
   initialText,
+  createdTo,
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.draft;
@@ -170,7 +182,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     onCreated: created => {
       jobs.complete("capture_idea", { itemId: created.code });
       // The draft has its code: the page moves to it, keeping the caret where it was.
-      navigate(ROUTES.ROADMAP_IDEA(created.code), {
+      navigate((createdTo ?? ROUTES.ROADMAP_IDEA)(created.code), {
         replace: true,
         state: { caret: textRef.current?.selectionStart ?? undefined },
       });
@@ -184,7 +196,8 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     if (typeof caretFromNew === "number") {
       el.focus();
       el.setSelectionRange(caretFromNew, caretFromNew);
-    } else if (!code) {
+    } else if (!code || (!!draft && !draft.text.trim())) {
+      // A new page, or a draft with nothing written yet (Start new draft): ready to type.
       el.focus();
     }
     // Only on arrival.
@@ -480,18 +493,25 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         {copy.textLabel}
       </label>
       <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1 rounded border border-transparent focus-within:border-primary-600">
-          <HighlightedTextBox
-            id={`roadmap-draft-text-${code ?? "new"}`}
-            textareaRef={textRef}
-            value={autosave.text}
-            onChange={autosave.setText}
-            glow={glow}
-            minRows={isPhone ? 6 : 3}
-            readOnly={readOnly}
-            placeholder={copy.textPlaceholder}
-            aria-describedby={`roadmap-draft-help-${code ?? "new"}`}
-          />
+        <div
+          className={`min-w-0 flex-1 rounded border focus-within:border-primary-600 ${
+            readOnly ? "border-transparent" : "border-border-light bg-white"
+          }`}
+        >
+          {/* Long words scroll inside the box, so the dock never grows past a third of the card. */}
+          <div className={readOnly ? undefined : "max-h-[34vh] overflow-y-auto"}>
+            <HighlightedTextBox
+              id={`roadmap-draft-text-${code ?? "new"}`}
+              textareaRef={textRef}
+              value={autosave.text}
+              onChange={autosave.setText}
+              glow={glow}
+              minRows={readOnly ? 3 : 2}
+              readOnly={readOnly}
+              placeholder={copy.textPlaceholder}
+              aria-describedby={`roadmap-draft-help-${code ?? "new"}`}
+            />
+          </div>
         </div>
         {!readOnly && !isPhone && (
           <DictationButton
@@ -505,7 +525,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         id={`roadmap-draft-help-${code ?? "new"}`}
         className="m-0 flex justify-between gap-2 text-xs text-typography-secondary"
       >
-        <span>{copy.textHelp}</span>
+        <span className={isPhone ? "sr-only" : undefined}>{copy.textHelp}</span>
         {/* The one limit, shared with the capture box and with what Submit files. */}
         <span className="shrink-0 tabular-nums">
           {copy.textCount(autosave.text.length, textMax)}
@@ -514,7 +534,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     </div>
   );
 
-  const goalRow = (
+  const goalField = (
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-64 max-w-full">
         <RoadmapDropdown
@@ -583,16 +603,15 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
 
   const conversation = (
     <DraftConversation
-      code={code}
       messages={draft?.conversation ?? []}
       pending={outbox.pending}
       running={running}
       turnError={turnError}
       onRetryTurn={() => void check()}
       onRetrySend={outbox.retry}
-      onAnswer={text => outbox.enqueue({ kind: "draftAnswer", text })}
       onCheck={() => void check()}
-      readOnly={readOnly || !code}
+      // Nothing to check until something is written.
+      readOnly={readOnly || !code || !autosave.text.trim()}
       glowMessageId={glowMessage}
       large={isPhone}
     />
@@ -625,79 +644,150 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     />
   );
 
+  // One composer, docked: the idea's words, and — once the idea agent has asked something — a
+  // switch to reply to it. Both stay mounted, so nothing typed in one is lost by looking at the other.
+  const talked = (draft?.conversation?.length ?? 0) > 0;
+  const lastTurn = draft?.conversation?.[draft.conversation.length - 1];
+  const awaitingReply = !!lastTurn && lastTurn.from === "agent";
+  const [dockMode, setDockMode] = useState<"idea" | "reply">(awaitingReply ? "reply" : "idea");
+  const lastTurnId = lastTurn?.id;
+  useEffect(() => {
+    // A new question from the agent brings the reply box up; you can still switch back.
+    if (awaitingReply) setDockMode("reply");
+    // Only when the last turn itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastTurnId]);
+  const showReply = talked && dockMode === "reply";
+
+  const dockTabs = talked ? (
+    <div role="tablist" aria-label={copy.dockLabel} className="flex gap-1">
+      {(
+        [
+          ["idea", copy.dockIdea],
+          ["reply", copy.dockReply],
+        ] as const
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={dockMode === key}
+          onClick={() => setDockMode(key)}
+          className={`rounded-full px-3 py-1 text-xs ${
+            dockMode === key
+              ? "bg-primary-600 font-semibold text-white"
+              : "bg-neutral-100 text-typography-secondary hover:bg-neutral-200"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  const phoneActions = isPhone ? (
+    <div className="flex items-center gap-3">
+      <DictationButton
+        code={code}
+        large
+        boxLabel={copy.textLabel}
+        onText={words => typeInText(autosave.text, words, autosave.setText, reduced)}
+      />
+      {complete ? (
+        <Button
+          kind="primary"
+          size="lg"
+          className="flex-1 max-w-none"
+          onClick={() => openSubmit(false)}
+        >
+          {copy.submit}
+        </Button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setChecksSheet(true)}
+          className="min-h-12 flex-1 rounded border border-border-light text-sm"
+        >
+          {submitBlockedReason}
+        </button>
+      )}
+    </div>
+  ) : null;
+
+  // Someone else's draft, or an archived one, reads here: there is nothing to type into.
+  const dock =
+    readOnly || sealed ? null : (
+      <div className="flex flex-col gap-2">
+        {dockTabs}
+        <div hidden={showReply}>{textBox}</div>
+        {talked && (
+          <div hidden={!showReply}>
+            <DraftAnswerBox
+              code={code}
+              large={isPhone}
+              onAnswer={text => outbox.enqueue({ kind: "draftAnswer", text })}
+            />
+          </div>
+        )}
+        {phoneActions}
+      </div>
+    );
+
+  const headerActions = (
+    <>
+      {savedLine}
+      {isPhone && draft && (
+        <button
+          type="button"
+          onClick={() => setChecksSheet(true)}
+          className="inline-flex min-h-11 items-center rounded-full border border-border-light px-3 text-sm tabular-nums"
+          aria-label={`${copy.showChecks}: ${copy.checksCountLong(met, total)}`}
+        >
+          {copy.checksCount(met, total)}
+        </button>
+      )}
+      {/* The author hands it to someone in the team at once; nobody else sees this. */}
+      {code && draft && (
+        <TransferMenu
+          subject="draft"
+          code={code}
+          title={draft.title}
+          holderId={draft.author?.id ?? null}
+          pending={pendingTransfer}
+          currentUserId={viewer?.id}
+        />
+      )}
+      {/* Discarding is the author's alone: the server refuses anyone else. */}
+      {!notMine && (
+        <OverflowMenu
+          aria-label={copy.moreActions}
+          iconDescription={copy.moreActions}
+          flipped
+          size={touch ? "lg" : "sm"}
+        >
+          <OverflowMenuItem itemText={copy.discard} isDelete onClick={() => setDiscardOpen(true)} />
+        </OverflowMenu>
+      )}
+    </>
+  );
+
   return (
     <motion.div
-      className={`relative m-2 flex min-h-0 flex-col rounded-lg border-2 ${
-        sealed ? "border-solid border-border-light" : "border-dashed border-neutral-300"
-      } ${isPhone ? "pb-28" : ""}`}
+      className="relative flex h-full min-h-0 flex-1 flex-col"
+      animate={{ opacity: sealed ? 0.6 : 1 }}
       transition={motionTransition("slow", "expressive", reduced)}
       aria-label={copy.pageLabel}
     >
-      <AnimatePresence initial={false}>
-        {!sealed && (
-          <motion.header
-            key="banner"
-            className="flex items-center justify-between gap-2 border-b border-dashed border-neutral-300 px-4 py-2"
-            exit={
-              reduced ? { opacity: 0 } : { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }
-            }
-            transition={motionTransition("slow", "expressive", reduced)}
-          >
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-              className="m-0 flex items-center gap-2 text-sm font-semibold text-typography-primary outline-none"
-            >
-              <span aria-hidden>◌</span>
-              {copy.privateBanner}
-              {code && (
-                <span className="text-xs font-normal tabular-nums text-typography-secondary">
-                  {displayCode(code)}
-                </span>
-              )}
-            </h1>
-            <div className="flex items-center gap-2">
-              {savedLine}
-              {isPhone && draft && (
-                <button
-                  type="button"
-                  onClick={() => setChecksSheet(true)}
-                  className="inline-flex min-h-11 items-center rounded-full border border-border-light px-3 text-sm tabular-nums"
-                  aria-label={`${copy.showChecks}: ${copy.checksCountLong(met, total)}`}
-                >
-                  {copy.checksCount(met, total)}
-                </button>
-              )}
-              {/* The author hands it to someone in the team at once; nobody else sees this. */}
-              {code && draft && (
-                <TransferMenu
-                  subject="draft"
-                  code={code}
-                  title={draft.title}
-                  holderId={draft.author?.id ?? null}
-                  pending={pendingTransfer}
-                  currentUserId={viewer?.id}
-                />
-              )}
-              {/* Discarding is the author's alone: the server refuses anyone else. */}
-              {!notMine && (
-                <OverflowMenu
-                  aria-label={copy.moreActions}
-                  iconDescription={copy.moreActions}
-                  flipped
-                  size={touch ? "lg" : "sm"}
-                >
-                  <OverflowMenuItem
-                    itemText={copy.discard}
-                    isDelete
-                    onClick={() => setDiscardOpen(true)}
-                  />
-                </OverflowMenu>
-              )}
-            </div>
-          </motion.header>
-        )}
-      </AnimatePresence>
+      <DraftHeader
+        code={code}
+        title={draftTitleOf(autosave.text)}
+        headingRef={headingRef}
+        actions={headerActions}
+        goal={goalField}
+        author={draft?.author}
+        createdAt={draft?.createdAt}
+        status={copy.privateBanner}
+      />
 
       {notMine && !draft?.archivedAt && (
         <div
@@ -727,7 +817,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           )}
         </div>
       )}
-      {/* Your draft: a request someone sent you (to take it, or to hand it to you) waits here. */}
+      {/* // Your draft: an older hand-over someone sent you waits here. */}
       {!notMine && pendingTransfer && (
         <div
           className="flex flex-wrap items-center gap-3 border-b border-warning-200 bg-warning-50 px-4 py-2 text-sm"
@@ -735,11 +825,6 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         >
           <TransferPending pending={pendingTransfer} currentUserId={viewer?.id} />
         </div>
-      )}
-      {!readOnly && draft?.archiveAt && dueSoon(draft.archiveAt) && (
-        <p className="m-0 bg-warning-50 px-4 py-2 text-sm text-typography-primary" role="status">
-          {copy.archiveSoon(shortDate(draft.archiveAt))}
-        </p>
       )}
       {autosave.conflict && (
         <DraftConflict
@@ -754,75 +839,52 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         </p>
       )}
 
-      <div className="flex flex-col gap-4 px-4 py-3">
-        {splitFromNote}
-        {textBox}
-        {goalRow}
-        {splitCard}
-        {submitChoice}
-      </div>
-
-      {isPhone ? (
-        <div className="flex flex-col gap-4 border-t border-border-light px-4 py-3">
-          {conversation}
-          {similar}
-          {findings}
+      <DockedColumn
+        dock={dock}
+        dockLabel={copy.dockLabel}
+        dockStyle={
+          isPhone
+            ? {
+                paddingBottom: `calc(0.75rem + env(safe-area-inset-bottom) + ${keyboardInset}px)`,
+              }
+            : undefined
+        }
+      >
+        <div className="flex flex-col gap-4 px-4 py-3">
+          {splitFromNote}
+          {/* Not yours to edit (someone else's, or archived): the words read here, not in a box. */}
+          {readOnly && textBox}
+          {splitCard}
+          {submitChoice}
         </div>
-      ) : (
-        <div
-          className={`grid gap-4 border-t border-border-light px-4 py-3 ${
-            breakpoint === "tablet"
-              ? "grid-cols-[1fr_minmax(240px,320px)]"
-              : "grid-cols-[1fr_minmax(280px,360px)]"
-          }`}
-        >
-          <div className="flex min-w-0 flex-col gap-4">
+
+        {isPhone ? (
+          <div className="flex flex-col gap-4 border-t border-border-light px-4 py-3">
             {conversation}
-            {allowance}
             {similar}
             {findings}
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
-            {checksPanel}
-            {qualityPanel}
+        ) : (
+          <div
+            className={`grid gap-4 border-t border-border-light px-4 py-3 ${
+              breakpoint === "tablet"
+                ? "grid-cols-[1fr_minmax(240px,320px)]"
+                : "grid-cols-[1fr_minmax(280px,360px)]"
+            }`}
+          >
+            <div className="flex min-w-0 flex-col gap-4">
+              {conversation}
+              {allowance}
+              {similar}
+              {findings}
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              {checksPanel}
+              {qualityPanel}
+            </div>
           </div>
-        </div>
-      )}
-
-      {isPhone && !readOnly && (
-        <div
-          className="fixed inset-x-0 z-[20] flex items-center gap-3 border-t border-border-light bg-white px-4 py-2"
-          style={{
-            bottom: keyboardInset,
-            paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))",
-          }}
-        >
-          <DictationButton
-            code={code}
-            large
-            boxLabel={copy.textLabel}
-            onText={words => typeInText(autosave.text, words, autosave.setText, reduced)}
-          />
-          {complete ? (
-            <Button
-              kind="primary"
-              size="lg"
-              className="flex-1 max-w-none"
-              onClick={() => openSubmit(false)}
-            >
-              {copy.submit}
-            </Button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setChecksSheet(true)}
-              className="min-h-12 flex-1 rounded border border-border-light text-sm"
-            >
-              {submitBlockedReason}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </DockedColumn>
 
       {isPhone && (
         <BottomSheet

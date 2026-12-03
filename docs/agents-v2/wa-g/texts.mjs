@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// WA-G: writes TEXTS-WA-G.md and ally-web's copy/waG.ts from one source, so the texts approved
+// and the texts shipped are the same words. The screens' texts are the `T` object in
+// mock/setup.html (approved 3 Dec 2026 with the changes listed below); the few texts the built
+// screens need beyond the mock are `ADDED` here, listed separately for approval.
+//
+//   node docs/agents-v2/wa-g/texts.mjs        (from the repo root)
+import { execFileSync } from 'child_process';
+import { readFileSync, writeFileSync } from 'fs';
+
+const html = readFileSync('docs/agents-v2/wa-g/mock/setup.html', 'utf8');
+const start = html.indexOf('const T = {');
+const src = html.slice(start + 'const T = '.length, html.indexOf('\n};', start) + 2);
+const T = Function(`return (${src});`)();
+
+/** Texts the built screens need that the mock didn't show (loading, errors, the admin view). */
+const ADDED = {
+  screens: {
+    resumeTitle: 'Setting up WhatsApp',
+    resume: 'Continue setting up',
+    loading: 'Loading…',
+    loadFailed: "Couldn't load the setup.",
+    retry: 'Try again',
+    saveFailed: "Couldn't save that. Check your connection and try again.",
+    ownAppRejected: "Meta didn't accept these details: {detail}",
+    askAllyFailed: "Couldn't send it to Ally. Try again in a moment.",
+    connectedTitle: 'Connected',
+    yourNumber: 'your number',
+    close: 'Close',
+    cancelKeep: 'Keep going',
+    cancelStop: 'Stop',
+    openMeta: 'Open in a new tab',
+    callTimes: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+  },
+  admin: {
+    setupsTitle: 'WhatsApp setups',
+    setupsHint: 'Every number being connected, and what each is waiting for.',
+    empty: 'No setups in progress.',
+    loadFailed: "Couldn't load the setups.",
+    columns: {
+      assistant: 'Assistant',
+      route: 'Route',
+      waitingOn: 'Waiting for',
+      since: 'Since',
+      status: 'Status',
+    },
+    routes: { gupshup: 'Through Gupshup', meta_own_app: 'Own Meta app', ask_ally: 'Ally sets it up' },
+    statuses: { started: 'Started', waiting: 'Waiting', connected: 'Connected', cancelled: 'Stopped' },
+    askedAlly: 'Asked Ally: call {number}, {time}.',
+    note: 'Note: {note}',
+    lastError: 'Last problem: {error}',
+    nothingWaiting: 'Nothing',
+    provider: { meta: 'Meta', gupshup: 'Gupshup' },
+    wallet: 'Gupshup wallet',
+    walletShow: 'Show balance',
+    walletBalance: '{currency} {balance}',
+    walletUnavailable: "Gupshup didn't answer.",
+  },
+};
+
+const CHANGES = [
+  '`q1.options.business_app.more`: added "Open the WhatsApp Business app at least once every 13 days, or the connection stops." Kept the app version (2.24.17 or later) and "can\'t get a green tick". Dropped "the account at least 3 months old" and "the profile photo can\'t be changed": Meta\'s own documentation doesn\'t say either (only Gupshup\'s does). Sources below.',
+  '"Ask Ally" checklist: "The Ally team is on it. We\'ll call you, usually within one working day." (`checklist.allyTeam`) shows once, above the list; the rows show only their state and time.',
+  'Payment row: "Not needed now." (`checklist.reasons.not_needed_now`) until the number is connected; then, on the Gupshup route, "Included through Ally. Nothing to add." (`checklist.reasons.through_ally`, replacing "Ally\'s WhatsApp account pays for these. Nothing to add."). It is never Done before the number is connected (`setup-steps.ts`).',
+  '"Saved. You can leave and come back." shows once, in the header; not again under the checklist.',
+  'No Skip on question 1 (`common.skip` removed).',
+  'Step counter: "Step 1 of 3" on question 1, "Step 2 of 3" on question 2, "Step 3 of 3" on each route\'s own screens (Connect with Meta, your own Meta app, Ask Ally); none from the checklist on.',
+];
+
+const SECTIONS = {
+  common: 'On every screen',
+  start: 'Share → WhatsApp, before starting',
+  q1: 'Question 1: the number',
+  q2: 'Question 2: how to connect',
+  connect: 'Ally sets it up (Gupshup): Connect with Meta',
+  ownApp: 'I have my own Meta app',
+  askAlly: 'Ask Ally to do it for me',
+  checklist: 'The live checklist',
+  test: 'Test it',
+  done: "It's connected",
+  errors: 'When something goes wrong (by error code from ally-be)',
+};
+
+const rowsOf = (obj, path, out = []) => {
+  for (const [k, v] of Object.entries(obj)) {
+    const p = path ? `${path}.${k}` : k;
+    if (typeof v === 'string') out.push([p, v]);
+    else if (Array.isArray(v)) v.forEach((x, i) => out.push([`${p}[${i + 1}]`, x]));
+    else rowsOf(v, p, out);
+  }
+  return out;
+};
+const cell = s => s.replace(/\|/g, '\\|');
+const be = readFileSync('ally-be/src/whatsapp/wa-g-copy.ts', 'utf8');
+const line4003 = /4003:\s*\n?\s*("([^"]*)"|'([^']*)')/.exec(be);
+
+let md = `# WA-G: new fixed texts
+
+Every fixed text WA-G adds, in one place (brief stop 3). **Approved by Shehbaz on 3 Dec 2026**, with the six changes in "Changes at approval", which are applied below. Generated by \`docs/agents-v2/wa-g/texts.mjs\` from the same source as the code, so they match it word for word:
+
+- \`docs/agents-v2/wa-g/mock/setup.html\` (the \`T\` object) → \`ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/waG.ts\` (\`WA_G\`): the guided setup.
+- \`ADDED\` in the generator → \`WA_G_ADDED\` in the same file: what the built screens need beyond the mock (loading, errors, and Ally admins' view). **Section ${Object.keys(SECTIONS).length + 2}: added in the build, not yet approved.**
+- \`ally-be/src/whatsapp/wa-g-copy.ts\`: the one backend line (a failed send's reason in the Inbox).
+
+English only: the setup is in the admin dashboard, which is English. Nothing here is sent to people on WhatsApp.
+
+Words in \`{braces}\` are filled in: \`{number}\` the number being connected, \`{detail}\` Meta's own reason, \`{n}\`/\`{total}\` the step.
+
+Not here: Meta's and WA-A's failure reasons (unchanged), and WA-B's template screen ("Get from Meta" → "Get from WhatsApp" is proposed in WA-G-FINDINGS §4 but not changed).
+
+`;
+let n = 1;
+for (const [key, title] of Object.entries(SECTIONS)) {
+  md += `## ${n++}. ${title}\n\n| Key | Text | Status |\n|---|---|---|\n`;
+  for (const [k, v] of rowsOf(T[key], key)) md += `| \`${k}\` | ${cell(v)} | Approved |\n`;
+  md += '\n';
+}
+md += `## ${n++}. The Inbox: why a send failed (ally-be)\n\nShown on a message Gupshup refused before Meta saw it. Meta's codes keep WA-A's approved lines; this is read only when Meta's list has none.\n\n| Constant | Text | Status |\n|---|---|---|\n| \`GUPSHUP_FAILED_SEND_REASONS[4003]\` | ${cell(line4003[2] ?? line4003[3])} | Approved |\n\n`;
+md += `## ${n++}. Added in the build (not yet approved)\n\nThe screens needed these beyond the mock. \`screens\` are the guided setup's states; \`admin\` is Ally admins' view (brief §3, staff only).\n\n| Key | Text | Status |\n|---|---|---|\n`;
+for (const [k, v] of rowsOf(ADDED, '')) md += `| \`${k}\` | ${cell(v)} | Draft |\n`;
+md += `\n## ${n++}. Changes at approval (3 Dec 2026)\n\n${CHANGES.map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\n`;
+md += `## ${n++}. Sources for the coexistence lines\n\n- **Version 2.24.17 or later:** Meta, "Onboard WhatsApp Business app users", Requirements: "The business customer must use WhatsApp Business app version 2.24.17 or higher." (developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users)\n- **Every 13 days:** the same page lists the disconnection reason \`PRIMARY_INACTIVITY\`, "primary device inactive for approximately 14 days". 13 days keeps a day in hand.\n- **No green tick:** Gupshup's Coexistence page ("Official Business Accounts (OBA) are not supported"); Meta's page doesn't mention it. Kept at approval.\n- **Dropped:** "at least 3 months old" and "the profile photo can't be changed" appear only on Gupshup's page, not Meta's.\n`;
+writeFileSync('docs/agents-v2/TEXTS-WA-G.md', md);
+
+const ts = `/**
+ * WA-G: the guided WhatsApp setup's texts (Share → On WhatsApp → Connect), and Ally admins' view.
+ * GENERATED by docs/agents-v2/wa-g/texts.mjs from the approved mock; edit the mock, not this file.
+ *
+ * COPY: WA_G approved 3 Dec 2026 (TEXTS-WA-G.md); WA_G_ADDED drafts, awaiting approval.
+ */
+/* eslint-disable */
+export const WA_G = ${JSON.stringify(T, null, 2)} as const;
+
+export const WA_G_ADDED = ${JSON.stringify(ADDED, null, 2)} as const;
+`;
+writeFileSync('ally-web/apps/ally-admin-dashboard/src/pages/AssistantHome/copy/waG.ts', ts);
+// ally-web's formatting, so CI's format check passes on the generated file.
+execFileSync('npx', ['prettier', '--write', 'apps/ally-admin-dashboard/src/pages/AssistantHome/copy/waG.ts'], {
+  cwd: 'ally-web',
+  stdio: 'ignore',
+});
+console.log('wrote TEXTS-WA-G.md and copy/waG.ts');

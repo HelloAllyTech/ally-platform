@@ -29,6 +29,8 @@ vi.mock("../../Analytics/chartKit", () => ({ Sparkline: () => null }));
 // eslint-disable-next-line import/first
 import { HOME } from "../copy";
 // eslint-disable-next-line import/first
+import { UX3_COPY } from "../copy/ux3";
+// eslint-disable-next-line import/first
 import { Scorecard } from "../sections/Scorecard";
 
 const t = HOME.scorecard;
@@ -171,5 +173,22 @@ describe("Scorecard", () => {
     expect(screen.queryByText(t.answerIt)).toBeNull();
     expect(screen.queryByText(t.correct)).toBeNull();
     expect(screen.getByText("“Do you take insurance?”")).toBeTruthy();
+  });
+
+  it("puts the small-number note under the real counts, never above them (FX1 U19)", () => {
+    h.data.current = { ...VIEW, thisWeek: week({ conversations: 4, declined: 4, handedOver: 2 }) };
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} />);
+    const note = screen.getByTestId("scorecard-few");
+    const counts = document.querySelector(".ally-score__stats")!;
+    expect(note.textContent).toBe(UX3_COPY.thisWeek.few);
+    // The counts come first in the page; the note follows them.
+    expect(counts.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("before it's on, the empty week says to turn it on, never to share the link (FX1 U20)", () => {
+    h.data.current = { ...VIEW, thisWeek: week({ conversations: 0 }) };
+    render(<Scorecard botId="b1" canEdit go={vi.fn()} notOn />);
+    expect(screen.getByText(UX3_COPY.notOnYet.empty)).toBeTruthy();
+    expect(screen.queryByText(/Share your link/)).toBeNull();
   });
 });

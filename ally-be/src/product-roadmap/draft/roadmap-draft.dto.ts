@@ -23,11 +23,28 @@ import { SELF_CHECK_FIELD_MAX } from './roadmap-draft.util';
 const IDEMPOTENCY = { min: 8, max: 80 };
 
 export class CreateRoadmapDraftDto {
-  @ApiProperty({ maxLength: ROADMAP_LIMITS.DESCRIPTION_MAX })
+  @ApiPropertyOptional({
+    maxLength: ROADMAP_LIMITS.DESCRIPTION_MAX,
+    description: 'The idea so far. Required unless `blank` is true.',
+  })
+  // A blank draft needs no text, but any text that comes with it is still checked: a number or an
+  // array must be a 400, not a 500 further down.
+  @ValidateIf(
+    (o: CreateRoadmapDraftDto) =>
+      !o.blank || (o.text !== undefined && o.text !== ''),
+  )
   @IsString()
   @MinLength(1)
   @MaxLength(ROADMAP_LIMITS.DESCRIPTION_MAX)
-  text!: string;
+  text?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Start an empty draft: its card and code exist at once and the words come after (My drafts, Start new draft).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  blank?: boolean;
 
   @ApiPropertyOptional({ description: 'roadmap_product_goals id' })
   @IsOptional()

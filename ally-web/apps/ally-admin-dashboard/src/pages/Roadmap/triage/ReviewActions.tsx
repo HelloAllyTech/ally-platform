@@ -9,7 +9,6 @@ import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
 import { ClosePlanDialog } from "./ClosePlanDialog";
-import { DeclineDialog } from "./DeclineDialog";
 import { LeadPicker } from "./LeadPicker";
 import { useReviewActions } from "./useReviewActions";
 import {
@@ -27,7 +26,6 @@ import { planningStartedWhileWaiting, startPlanningToast } from "../utils/startP
  * The idea page's primary action for the Owner's steps and the builder's last one (lifecycle
  * 2026-11-18): Start planning (accepts an idea still waiting), Close plan, Pick a builder once the
  * plan is closed (with Reopen plan beside it), and Mark released for the builder or an Owner.
- * Decline sits beside the Owner's steps: an Owner can decline at any point before Released.
  * Also two that only show on a declined idea: Reopen for an Owner (§4.6), and New idea pre-filled
  * with the author's own text, for the author alone (§4.7).
  *
@@ -87,51 +85,13 @@ export const hasIdeaFlowAction = (item: RoadmapItemDetail): boolean => {
   return item.shownStage === "declined" && (!!item.can?.reopen || isDeclinedAuthor(item));
 };
 
-/**
- * Decline, for an Owner, at any point before Released (lifecycle 2026-11-18): beside the Owner's
- * own steps, and beside the builder's once the idea is Building.
- */
-export const DeclineButton: React.FC<{ item: RoadmapItemDetail; fullWidth?: boolean }> = ({
-  item,
-  fullWidth,
-}) => {
-  const breakpoint = useRoadmapBreakpoint();
-  const sheet = breakpoint === "phone" || breakpoint === "tablet";
-  const actions = useReviewActions();
-  const [open, setOpen] = useState(false);
-  if (!item.can?.decline) return null;
-  return (
-    <>
-      {/* Quiet beside the next step: one obvious action per header [FP-1022]. */}
-      <Button
-        kind="ghost"
-        size={fullWidth ? "lg" : "md"}
-        className={fullWidth ? "flex-1 max-w-none" : ""}
-        onClick={() => setOpen(true)}
-      >
-        {en.roadmapV2.review.decline}
-      </Button>
-      <DeclineDialog
-        open={open}
-        targets={[{ code: item.code, title: item.title, goalName: item.goal?.name }]}
-        onClose={() => setOpen(false)}
-        onDecline={reasons => actions.decline(item.code, reasons[item.code])}
-        sheet={sheet}
-      />
-    </>
-  );
-};
-
-/** An Owner's step, with Decline beside it while the idea can still be declined. */
+/** An Owner's step: the next move, with its secondary beside it. Decline is not here (2026-12-03). */
 const OwnerStep: React.FC<{
   item: RoadmapItemDetail;
   fullWidth?: boolean;
   children: React.ReactNode;
-}> = ({ item, fullWidth, children }) => (
-  <div className={`flex items-center gap-2 ${fullWidth ? "w-full" : ""}`}>
-    <DeclineButton item={item} fullWidth={fullWidth} />
-    {children}
-  </div>
+}> = ({ fullWidth, children }) => (
+  <div className={`flex items-center gap-2 ${fullWidth ? "w-full" : ""}`}>{children}</div>
 );
 
 /** Pick a builder: only once the plan is closed. Reopen plan sits beside it until one is picked. */

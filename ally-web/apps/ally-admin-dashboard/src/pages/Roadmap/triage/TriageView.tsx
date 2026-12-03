@@ -17,13 +17,13 @@ import { triageExit, undoLastReview, useReviewActions } from "./useReviewActions
 import { displayCode } from "../../../constants/ideaCode";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
 import { IdeaView } from "../components/IdeaView";
-import { LeadChip } from "../components/LeadChip";
+import { LeadControl } from "../components/LeadControl";
 import { StageMenu } from "../components/StageMenu";
-import { TransferMenu, TransferPending } from "../components/TransferControls";
 import { RoadmapBreakpoint, hasReadingPane } from "../hooks/useRoadmapBreakpoint";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import { shortDate } from "../utils/copy";
 import { isTypingTarget } from "../utils/keyboard";
+import { showsRank } from "../utils/stageStrip";
 
 /** Waiting more than this many working days turns the age amber (§4.6). */
 export const AMBER_AFTER_WORKING_DAYS = 5;
@@ -402,7 +402,7 @@ const TriageRow: React.FC<{
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-2">
-              {typeof row.queueRank === "number" && (
+              {typeof row.queueRank === "number" && showsRank(row) && (
                 <span
                   className="shrink-0 text-xs font-semibold tabular-nums text-primary-700"
                   title={en.roadmapV2.row.rankHelp(row.queueRank)}
@@ -423,7 +423,6 @@ const TriageRow: React.FC<{
                   {en.roadmapV2.card.score(row.score)}
                 </span>
               )}
-              <LeadChip row={row} />
               {/* PM Agent suggestions land here unreviewed: say who filed it, as the Queue row does. */}
               {(row.source === "pm_agent" || row.source === "debrief") && (
                 <Tag
@@ -470,18 +469,11 @@ const TriageRow: React.FC<{
           onKeyDown={event => event.stopPropagation()}
           onPointerDownCapture={event => event.stopPropagation()}
         >
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-start justify-end gap-2">
+            {/* Who leads it, and handing it over: here and nowhere else on the row. */}
+            <LeadControl row={row} currentUserId={currentUserId} />
             <StageMenu row={row} />
-            <TransferMenu
-              subject="card"
-              code={row.code}
-              title={row.title}
-              holderId={row.lead?.id ?? null}
-              pending={row.pendingTransfer}
-              currentUserId={currentUserId}
-            />
           </div>
-          <TransferPending pending={row.pendingTransfer} currentUserId={currentUserId} />
         </div>
       </div>
     </motion.li>

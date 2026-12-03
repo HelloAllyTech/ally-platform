@@ -242,6 +242,8 @@ export function offerFor(
   related: RelatedWords = {},
   /** Q4 B13: the person a booking for someone else is for, said back in the question. */
   forPerson?: string,
+  /** FX1 N9: the day and time of the entry a move or cancel changes ("from Wed 9 Dec"). */
+  relatedBefore: RelatedWords = {},
 ): { key: string; questions: OfferQuestions } {
   const a = describe(list, after, related);
   if (forPerson) a.person = forPerson;
@@ -265,7 +267,8 @@ export function offerFor(
       .sort(([x], [y]) => x.localeCompare(y)),
   ]);
   if (kind === 'update' && before) {
-    const b = describe(list, before);
+    const b = describe(list, before, relatedBefore);
+    const named = entryName(list, b, booking);
     if (a.status && ENDS.test(a.status) && !(b.status && ENDS.test(b.status))) {
       // TF1 round 2 (Saathi B-4): a callback request is named as one, with its day and time
       // ("Shall I cancel your evening on 9800000007?" before).
@@ -279,6 +282,20 @@ export function offerFor(
           },
         };
       }
+      // FX1 N9: the entry by what it is and when ("Shall I withdraw your old-age pension
+      // application for Kamla Devi Yadav?"), never "your 9415022334, … on Kamla Devi Yadav".
+      if (named) {
+        const withdraw =
+          headlineFor(list, 'create', booking) === 'application' ||
+          /question/i.test(`${list.key} ${list.name}`);
+        return {
+          key,
+          questions: {
+            en: `Shall I ${withdraw ? 'withdraw' : 'cancel'} your ${named.en}${named.whenEn}?`,
+            hi: `क्या मैं ${[named.whenHi.trim(), named.mineHi, named.hi].filter(Boolean).join(' ')} ${withdraw ? 'वापस ले लूँ' : 'रद्द कर दूँ'}?`,
+          },
+        };
+      }
       return {
         key,
         questions: {
@@ -288,6 +305,17 @@ export function offerFor(
       };
     }
     const sameDetails = said(a, '') === said(b, '');
+    // FX1 N9: a move names the entry and both times ("Shall I move your Calm Minds circle booking
+    // from Wed 9 Dec, 5:00 pm to Wed 2 Dec, 5:00 pm?").
+    if (named && b.when && a.when && b.when !== a.when) {
+      return {
+        key,
+        questions: {
+          en: `Shall I move your ${named.en} from ${b.when} to ${a.when}?`,
+          hi: `क्या मैं ${[named.mineHi, named.hi].filter(Boolean).join(' ')} ${b.when} से बदलकर ${a.when} कर दूँ?`,
+        },
+      };
+    }
     return {
       key,
       questions: sameDetails
@@ -391,8 +419,14 @@ function askedByKind(
     )?.value;
   const service = fieldLike(SERVICE_FIELD);
   const placeValue = fieldLike(PLACE_FIELD) ?? a.where;
+  // FX1 re-check: an application is for the name on it ("my mother, Kamla Devi Yadav"), not
+  // always the person in the chat.
+  const forName = titleIsPersonName(list, a.title) ? a.title : a.person;
   const rest = [a.title, ...a.details]
-    .filter((x) => x && x !== a.person && x !== phone && x !== placeValue)
+    .filter(
+      (x) =>
+        x && x !== a.person && x !== forName && x !== phone && x !== placeValue,
+    )
     .join(', ');
   // "at Malviya Nagar", not "at Malviya Nagar centre" (the approved N-11 wording).
   const place = placeValue ? shortPlace(placeValue) : placeValue;
@@ -402,13 +436,93 @@ function askedByKind(
   // COPY: needs approval (TF1 round 2)
   return {
     en:
-      `Shall I send ${a.person ? 'an' : 'your'} application` +
+      `Shall I send ${forName ? 'an' : 'your'} application` +
       `${named ? ` for ${named}` : ''}${place ? ` at ${place}` : ''}` +
-      `${a.person ? ` for ${a.person}` : ''}${tel}?`,
+      `${forName ? ` for ${forName}` : ''}${tel}?`,
     hi:
-      `क्या मैं ${a.person ? `${a.person} के लिए ` : ''}${place ? `${place} में ` : ''}` +
-      `${namedHi ? `${namedHi} का ` : ''}${a.person ? '' : 'आपका '}आवेदन भेज दूँ${tel}?`,
+      `क्या मैं ${forName ? `${forName} के लिए ` : ''}${place ? `${place} में ` : ''}` +
+      `${namedHi ? `${namedHi} का ` : ''}${forName ? '' : 'आपका '}आवेदन भेज दूँ${tel}?`,
   };
+}
+
+/**
+ * FX1 N9 (TF2; TF1's open question 1): an entry named by what it is, for whom, and when, as a
+ * change or cancel names it: "old-age pension application for Kamla Devi Yadav", "Calm Minds circle
+ * booking" with " on Wed 9 Dec, 5:00 pm", "question “Is there a dress code?”". Null for a list
+ * that is none of these: the question then says it as before.
+ */
+export function entryName(
+  list: ListDefinitionView,
+  d: Described,
+  booking: boolean,
+): {
+  en: string;
+  hi: string;
+  /** "आपका" or "आपकी", as the Hindi noun takes it (बुकिंग is feminine). */
+  mineHi: string;
+  whenEn: string;
+  whenHi: string;
+} | null {
+  const kind = headlineFor(list, 'create', booking || Boolean(d.when));
+  const forWho = d.person ? ` for ${d.person}` : '';
+  const forWhoHi = d.person ? `${d.person} के लिए ` : '';
+  if (kind === 'application') {
+    const service = d.fields.find(
+      (f) =>
+        f.type !== ListFieldType.NUMBER &&
+        SERVICE_FIELD.test(`${f.key} ${f.label}`),
+    )?.value;
+    // An application's title is the name of who it's for, which may not be the person in the
+    // chat (FX1 re-check: "for my mother, Kamla Devi Yadav" read "for Shabnam Ali"). Said once.
+    const who = titleIsPersonName(list, d.title) ? d.title : d.person;
+    return {
+      en: `${service ? `${shortService(service)} ` : ''}application${who ? ` for ${who}` : ''}`,
+      // "{name} के लिए {service} का आपका आवेदन": "आपका" sits with the noun.
+      hi: `${who ? `${who} के लिए ` : ''}${service ? `${shortService(service, false)} का ` : ''}आपका आवेदन`,
+      mineHi: '',
+      whenEn: '',
+      whenHi: '',
+    };
+  }
+  if (/question/i.test(`${list.key} ${list.name}`)) {
+    // Questions for the team: the question itself, once ("…volunteers??" before).
+    const asked = d.title.trim().replace(/([?？])[?？]+$/, '$1');
+    if (!asked) return null;
+    return {
+      en: `question “${asked}”`,
+      hi: `सवाल “${asked}”`,
+      mineHi: 'आपका',
+      whenEn: '',
+      whenHi: '',
+    };
+  }
+  if (kind === 'booked' || kind === 'registered') {
+    // An appointment's title is its slot's time, which "on {when}" already says: its service
+    // names it instead ("Eye checkup booking").
+    const name =
+      d.when && d.when.includes(d.title) ? (d.details[0] ?? '') : d.title;
+    const noun = kind === 'booked' ? 'booking' : 'registration';
+    const nounHi = kind === 'booked' ? 'बुकिंग' : 'रजिस्ट्रेशन';
+    return {
+      en: `${name ? `${name} ` : ''}${noun}${forWho}`,
+      hi: `${forWhoHi}${name ? `${name} की ` : ''}${nounHi}`,
+      mineHi: kind === 'booked' ? 'आपकी' : 'आपका',
+      whenEn: d.when ? ` on ${d.when}` : '',
+      whenHi: d.when ? `${d.when} की ` : '',
+    };
+  }
+  return null;
+}
+
+/** Whether an entry's title is a person's name: its title field is a name ("Name"), as on Applications. */
+function titleIsPersonName(list: ListDefinitionView, title: string): boolean {
+  const field = list.fields.find((f) => f.key === list.settings?.title_field);
+  return (
+    field?.type === ListFieldType.TEXT &&
+    /name/i.test(`${field.key} ${field.label}`) &&
+    isRealName(title) &&
+    !/\d/.test(title)
+  );
 }
 
 /** "Malviya Nagar centre" → "Malviya Nagar"; a name that is only "Centre" stays as it is. */

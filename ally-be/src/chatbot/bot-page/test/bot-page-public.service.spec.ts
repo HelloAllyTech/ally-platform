@@ -282,9 +282,10 @@ describe('BotPagePublicService', () => {
       expect(JSON.stringify(view)).not.toMatch(
         /bot-1|page-1|systemPrompt|retrieval/,
       );
-      // R6: the link always; no platform numbers when the builder set none.
+      // FX1 N31 (3 Dec, replacing R6 on stop screens): an assistant in India (no time zone set)
+      // gives 112 and Tele-MANAS first, then the builder's confirmed numbers; always the link.
       expect(view.crisis).toEqual({
-        numbers: null,
+        numbers: '112, Tele-MANAS 14416',
         helplineUrl: 'https://findahelpline.com',
         // UX2 stop 2: not a helpline (no Mental health pack), so the compact line.
         compact: true,
@@ -502,10 +503,29 @@ describe('BotPagePublicService', () => {
   });
 
   describe('admit (refusals before anything is stored)', () => {
-    it('refuses a visitor whose email was taken off the list since', async () => {
+    it('FX2 M2: lets a signed-in visitor taken off the list through, marked removed, so the engine runs the crisis check', async () => {
       const h = harness();
       h.setVisitor({ verifiedAt: new Date() });
       h.pageAccess.eligibility.mockResolvedValue({ eligible: false });
+      const admitted = await h.service.admit(
+        'sunrise',
+        'I feel like ending my life',
+        h.req,
+        h.res,
+      );
+      expect(admitted.ready).toMatchObject({
+        removed: true,
+        eligibility: { eligible: false },
+      });
+    });
+
+    it('still refuses a removed visitor who never proved who they are here', async () => {
+      const h = harness();
+      h.setVisitor({ verifiedAt: new Date() });
+      h.pageAccess.eligibility.mockResolvedValue({ eligible: false });
+      (h.service as any).conversations.contactByIdentity.mockResolvedValue(
+        null,
+      );
       expect(
         await errorCodeOf(h.service.admit('sunrise', 'hi', h.req, h.res)),
       ).toBe(ErrorCode.BOT_PAGE_NOT_ON_LIST);
@@ -687,6 +707,32 @@ describe('BotPagePublicService', () => {
         text: 'Can I remember?',
         handledBy: WaHandledBy.TEMPLATE,
       });
+    });
+
+    it('a notice that memory is on is told, with no Yes / No chips (FX1 N27)', async () => {
+      const h = harness(BotPageAccess.PUBLIC);
+      const privacy = {
+        beforeTurn: jest.fn().mockResolvedValue(null),
+        memoryLine: jest.fn().mockResolvedValue({
+          text: 'I remember what you tell me, so you don’t have to repeat it.',
+          asks: false,
+        }),
+        consentQuestion: jest.fn(),
+        nameNotice: jest.fn().mockResolvedValue(null),
+      };
+      Object.assign(h.service, { privacy });
+      Object.assign(h.engine, {
+        isCrisisKeyword: jest.fn().mockResolvedValue(false),
+      });
+      h.conversations.recentHistory.mockResolvedValue([
+        { role: 'user', content: 'how much?' },
+        { role: 'assistant', content: 'It is free.' },
+        { role: 'user', content: 'and when?' },
+      ]);
+      const final = await answer(h);
+      expect(final.consent?.text).toMatch(/I remember/);
+      expect(final.consent?.yes).toBeUndefined();
+      expect(final.consent?.no).toBeUndefined();
     });
 
     it('stores no reply while a team member holds the chat (chunk 11a)', async () => {

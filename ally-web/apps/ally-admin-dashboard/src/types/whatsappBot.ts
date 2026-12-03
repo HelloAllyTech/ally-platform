@@ -315,7 +315,9 @@ export interface WaBusinessNumber {
   wabaId: string;
   displayPhoneNumber: string | null;
   verifiedName: string | null;
-  source: "manual" | "embedded_signup";
+  source: "manual" | "embedded_signup" | "gupshup";
+  /** WA-G: which provider the number is on (absent from older servers: Meta). */
+  provider?: "meta" | "gupshup";
   status: WaBusinessNumberStatus;
   lastCheckedAt: string | null;
   lastError: string | null;

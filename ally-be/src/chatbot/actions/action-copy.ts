@@ -96,6 +96,36 @@ export const CALLBACK_CANCELLED_LINE: Record<ReplyLanguage, string> = {
 };
 
 /**
+ * FX1 N9 (TF2: "Done: Kamla Devi Yadav is cancelled."): a cancel by tap says what was cancelled,
+ * by what the list is for. `{what}` is the entry's day and time, else its title.
+ */
+// COPY: approved 3 Dec (FX1 N9)
+export const CANCELLED_LINE: Record<
+  ReplyLanguage,
+  Partial<Record<CardHeadline, string>>
+> = {
+  en: {
+    application: 'Done: your application for {what} is withdrawn.',
+    booked: 'Done: your booking for {what} is cancelled.',
+    registered: 'Done: your registration for {what} is cancelled.',
+    sent: 'Done: your question “{what}” is withdrawn.',
+  },
+  hi: {
+    application: 'हो गया: {what} के लिए आपका आवेदन वापस ले लिया गया है।',
+    booked: 'हो गया: {what} की आपकी बुकिंग रद्द कर दी गई है।',
+    registered: 'हो गया: {what} का आपका रजिस्ट्रेशन रद्द कर दिया गया है।',
+    sent: 'हो गया: आपका सवाल “{what}” वापस ले लिया गया है।',
+  },
+  'hi-latn': {
+    application:
+      'Ho gaya: {what} ke liye aapki application wapas le li gayi hai.',
+    booked: 'Ho gaya: {what} ki aapki booking cancel ho gayi hai.',
+    registered: 'Ho gaya: {what} ka aapka registration cancel ho gaya hai.',
+    sent: 'Ho gaya: aapka sawaal “{what}” wapas le liya gaya hai.',
+  },
+};
+
+/**
  * The one line after a write done by tap, by what the list is for (Q4 G5's headlines). `{what}`
  * is the entry's day and time, with its place when it has one ("Sun 29 Nov at 11:00, Bandra West").
  */
@@ -199,6 +229,10 @@ export const TAP_REPLY: Record<
     refusedPlain: string;
     /** "Keep it" on a cancel card. */
     kept: string;
+    /** FX1 N7: the place filled up before the tap; the places still free follow as chips. */
+    full: string;
+    /** FX1 N7: the place filled up, and nothing else has a place. */
+    fullNone: string;
   }
 > = {
   en: {
@@ -212,6 +246,9 @@ export const TAP_REPLY: Record<
     refusedPlain:
       "That couldn't be saved. Please type what you would like to do.",
     kept: 'No change: it stays as it is.',
+    // COPY: approved 3 Dec (FX1 N7)
+    full: 'Sorry, that one is now full. These still have places:',
+    fullNone: 'Sorry, that one is now full.',
   },
   hi: {
     taken: 'यह समय अभी-अभी भर गया। ये दूसरे खाली समय हैं:',
@@ -223,6 +260,9 @@ export const TAP_REPLY: Record<
     refused: 'यह सेव नहीं हो सका: {reason}',
     refusedPlain: 'यह सेव नहीं हो सका। कृपया लिखें कि आप क्या करना चाहते हैं।',
     kept: 'कोई बदलाव नहीं: यह जैसा है वैसा ही रहेगा।',
+    // COPY: approved 3 Dec (FX1 N7)
+    full: 'माफ़ कीजिए, यह अब भर गया है। इनमें अभी जगह है:',
+    fullNone: 'माफ़ कीजिए, यह अब भर गया है।',
   },
   'hi-latn': {
     taken: 'Yeh time abhi-abhi bhar gaya. Yeh doosre khaali time hain:',
@@ -235,6 +275,9 @@ export const TAP_REPLY: Record<
     refusedPlain:
       'Yeh save nahi ho saka. Kripya likhein ki aap kya karna chahte hain.',
     kept: 'Koi badlav nahi: yeh jaisa hai waisa hi rahega.',
+    // COPY: approved 3 Dec (FX1 N7)
+    full: 'Maaf kijiye, yeh ab bhar gaya hai. Inmein abhi jagah hai:',
+    fullNone: 'Maaf kijiye, yeh ab bhar gaya hai.',
   },
 };
 

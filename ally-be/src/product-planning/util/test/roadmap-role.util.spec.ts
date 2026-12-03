@@ -169,7 +169,7 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
       expect(other.vote || other.comment || other.answer || other.submit).toBe(
         false,
       );
-      expect(other.close || other.star || other.watch).toBe(false);
+      expect(other.close || other.watch).toBe(false);
     }
     expect(can('idea', author, { shownStage: 'draft' })).toMatchObject({
       submit: true,
@@ -314,14 +314,13 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
       ).toBe(false);
     });
 
-    it('never declines, closes, reviews, assigns or stars', () => {
+    it('never declines, closes, reviews or assigns', () => {
       const caps = can('builder', stranger, { shownStage: 'submitted' });
       expect(caps).toMatchObject({
         close: false,
         decline: false,
         review: false,
         pickLead: false,
-        star: false,
         configure: false,
         pinView: false,
       });
@@ -549,11 +548,16 @@ describe('capabilitiesFor (§3.1 matrix)', () => {
       ).toBe(false);
     });
 
-    it('stars, pins views and configures', () => {
+    it('pins views and configures', () => {
       expect(can('owner', stranger, { shownStage: 'submitted' })).toMatchObject(
-        { star: true, pinView: true, configure: true },
+        { pinView: true, configure: true },
       );
-      expect(can('owner', stranger, { shownStage: 'draft' }).star).toBe(false);
+    });
+
+    it('carries no star capability (removed 2026-12-03)', () => {
+      expect(
+        can('owner', stranger, { shownStage: 'submitted' }),
+      ).not.toHaveProperty('star');
     });
   });
 

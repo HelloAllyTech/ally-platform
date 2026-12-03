@@ -149,8 +149,6 @@ export interface ItemRow {
   /** When the idea was first created (ISO): the opportunity row's `createdAt`. */
   createdAt: string;
   votedByMe: boolean;
-  starred: boolean;
-  starredBy?: PersonRef;
   unread: boolean;
   whyHere?: WhyHere;
   goal?: { id: string; name: string };

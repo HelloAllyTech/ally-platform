@@ -355,4 +355,65 @@ describePg('Chatbot team (Postgres)', () => {
       response: { errorCode: 'invite_platform_admin' },
     });
   });
+
+  // FX2 M1 (TF3): an id-based team change adds only who the owner could have invited.
+  describe('adding by user id (FX2 M1)', () => {
+    const asOwner = async () => {
+      await ds.query(
+        `INSERT INTO chatbot_members (chatbot_id, user_id, role, roles) VALUES ($1, $2, 'owner', ARRAY['owner'])`,
+        [bot, ids.asha],
+      );
+      actingUser = ids.asha;
+    };
+    const owner = { userId: 0, roles: [ChatbotMemberRole.OWNER] };
+    const team = () =>
+      ds.query(
+        `SELECT user_id FROM chatbot_members WHERE chatbot_id = $1 ORDER BY user_id`,
+        [bot],
+      );
+    const cannotAdd = {
+      response: {
+        errorCode: 'cannot_add',
+        message:
+          "Some of those people can't be added here. Invite them by email instead.",
+      },
+    };
+
+    it.each([
+      ['Ally staff', () => ids.staff],
+      ['someone in another organisation', () => ids.meena],
+      ['an id nobody has', () => 2_000_000_000],
+    ])(
+      'refuses %s with the one neutral answer, and adds nobody',
+      async (_, id) => {
+        await asOwner();
+        await expect(
+          members().set(bot, [
+            { ...owner, userId: ids.asha },
+            { userId: id(), roles: [ChatbotMemberRole.VIEWER] },
+          ]),
+        ).rejects.toMatchObject(cannotAdd);
+        expect(
+          (await team()).map((r: { user_id: number }) => r.user_id),
+        ).toEqual([ids.asha]);
+      },
+    );
+
+    it('adds someone in the same organisation, and keeps existing members as they were', async () => {
+      await asOwner();
+      // Meena joined by an accepted invite (another organisation): changing her role still works.
+      await ds.query(
+        `INSERT INTO chatbot_members (chatbot_id, user_id, role, roles) VALUES ($1, $2, 'viewer', ARRAY['viewer'])`,
+        [bot, ids.meena],
+      );
+      const view = await members().set(bot, [
+        { ...owner, userId: ids.asha },
+        { userId: ids.ravi, roles: [ChatbotMemberRole.EDITOR] },
+        { userId: ids.meena, roles: [ChatbotMemberRole.EDITOR] },
+      ]);
+      expect(view.map((v) => v.userId).sort()).toEqual(
+        [ids.asha, ids.ravi, ids.meena].sort(),
+      );
+    });
+  });
 });

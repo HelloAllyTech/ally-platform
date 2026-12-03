@@ -74,7 +74,7 @@ describe('ChatbotEngineService: the crisis check reads earlier messages', () => 
     expect(decision.body).toBe(INDIA_GENERAL_CRISIS_TEXT);
   });
 
-  it('refuse: a sender the bot is not for gets no classifier call (R1: keyword check only)', async () => {
+  it('refuse: a sender the bot is not for gets the classifier, with the conversation (FX2 M2)', async () => {
     const h = setup();
     await h.engine.respond(
       stored({
@@ -85,7 +85,9 @@ describe('ChatbotEngineService: the crisis check reads earlier messages', () => 
       }),
     );
     expect(h.aiService.answerKnowledgeQuestion).not.toHaveBeenCalled();
-    expect(h.aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
+    // With history: judged with the conversation and on its own, as on an open turn.
+    expect(h.aiService.checkWhatsAppCrisis).toHaveBeenCalledTimes(2);
+    expect(sent(h.aiService)).toHaveProperty('history');
   });
 
   it('a held chat: the latest message alone, and a crisis still gets the crisis reply at once', async () => {

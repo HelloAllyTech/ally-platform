@@ -54,6 +54,19 @@ const NOT_A_NAME_AFTER_IM = new Set(
 );
 const DESCRIBING = /(?:ing|ed|less|ful|ous|ive|ish)$/;
 
+/**
+ * FX1 N6 (TF2, Jeevan Dhara): an introduction that opens a longer message ("Hi, I'm Neha Sharma. I
+ * want to donate blood.", "I am Vikram Singh and I'd like to volunteer"). The first turn was a clarify, so
+ * the model's `remember` never ran and the WhatsApp profile name stayed. Only a name written with
+ * capitals, ended by a full stop, "!" or "and", so "I'm stuck. Help" is never a name (and, as before,
+ * "Hi, I'm Asha, are you open now?" isn't either).
+ */
+const INTRO_LEAD = new RegExp(
+  String.raw`^\s*(?:(?:hi+|hey+|hello+|hiya|namaste|namaskar|good (?:morning|afternoon|evening))(?:\s+(?:ji|there|team))?[\s,.!-]*)?(?:i'?m|i am|im)\s+${NAME}(?=\s*[.!]|\s+and\b)`,
+  'iu',
+);
+const CAPITALISED = /^\p{Lu}/u;
+
 export function nameFromIntro(text: string | null | undefined): string | null {
   const said = (text ?? '').trim();
   if (!said || said.length > 300) return null;
@@ -70,6 +83,17 @@ export function nameFromIntro(text: string | null | undefined): string | null {
         .map((w) => (/^[a-z]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w))
         .join(' ');
     }
+  }
+  const lead = INTRO_LEAD.exec(said);
+  if (lead) {
+    const words = lead[1].trim().split(/\s+/);
+    const named = words.every(
+      (w) =>
+        CAPITALISED.test(w) &&
+        !NOT_A_NAME_AFTER_IM.has(w.toLowerCase()) &&
+        !DESCRIBING.test(w.toLowerCase()),
+    );
+    if (named) return words.join(' ');
   }
   for (const pattern of PATTERNS) {
     const match = pattern.exec(said);

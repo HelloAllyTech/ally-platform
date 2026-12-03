@@ -68,6 +68,7 @@ export const CREDITS_COPY = {
     tasks: {
       customer_reply: "Replies to customers",
       crisis_check: "Safety checks",
+      crisis_check_blocked: "Safety checks",
       memory_check: "Memory",
       summary: "Summaries",
       setup: "Setting up",

@@ -48,6 +48,11 @@ export interface InboundWhatsAppMedia {
   caption?: string;
   /** A voice note recorded in WhatsApp, not an audio file. */
   voice?: boolean;
+  /**
+   * WA-G: where Gupshup keeps the file (its file manager), sent beside the id on a v3 event.
+   * Meta never sends one: a Meta file is fetched by its id.
+   */
+  url?: string;
 }
 
 /**
@@ -197,9 +202,20 @@ export function whatsappInteractiveFits(m: WhatsAppInteractive): boolean {
  */
 export interface WaNumberCredentials {
   phoneNumberId?: string;
+  /** Meta: the access token. Gupshup: the app's token. */
   accessToken?: string;
   businessAccountId?: string;
+  /**
+   * WA-G: which provider sends for this number. Absent means Meta, so the env platform number and
+   * every number connected before WA-G go exactly where they went before.
+   */
+  provider?: WaProviderName;
+  /** WA-G: the Gupshup app the number lives on (Gupshup numbers only). */
+  appId?: string;
 }
+
+/** WA-G: the providers a number can be connected through. */
+export type WaProviderName = 'meta' | 'gupshup';
 
 /**
  * The seam between the pipeline and whichever WhatsApp provider is in use.
@@ -278,7 +294,18 @@ export interface WhatsAppProvider {
     mediaId: string,
     creds?: WaNumberCredentials,
     maxBytes?: number,
+    /** WA-G: the file's URL when the event carried one (Gupshup). Meta ignores it. */
+    url?: string,
   ): Promise<{ data: Buffer; mimeType: string; sizeBytes: number }>;
+
+  /**
+   * WA-G: upload a file and get the provider's media id, for a send by id when a link can't be
+   * used (Gupshup only today).
+   */
+  uploadMedia?(
+    file: { data: Buffer; mimeType: string; filename?: string },
+    creds?: WaNumberCredentials,
+  ): Promise<{ mediaId: string }>;
 
   /**
    * Mark an inbound message read and show "typing…" while the answer is prepared.
@@ -316,13 +343,20 @@ export interface WhatsAppProvider {
   /** WA-B §1: every template on the number's business account, with its status (Meta only). */
   listTemplates?(creds?: WaNumberCredentials): Promise<unknown[]>;
 
-  /** WA-B §1: submit a new template for review. Resolves with Meta's id and status. */
+  /**
+   * WA-B §1: submit a new template for review. Resolves with Meta's id and status. WA-G: a
+   * provider with its own template ids (Gupshup) also gives `providerTemplateId`, and `id` is
+   * empty until Meta has given the template an id of its own.
+   */
   createTemplate?(
     payload: Record<string, unknown>,
     creds?: WaNumberCredentials,
-  ): Promise<{ id: string; status?: string }>;
+  ): Promise<{ id: string; status?: string; providerTemplateId?: string }>;
 
-  /** WA-B §1: change a template's content (Meta reviews it again). */
+  /**
+   * WA-B §1: change a template's content (Meta reviews it again). WA-G: the id is the provider's
+   * own template id where it has one (Gupshup), else Meta's.
+   */
   editTemplate?(
     metaTemplateId: string,
     payload: Record<string, unknown>,

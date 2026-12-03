@@ -1,10 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
-import { CarbonToggle, SkeletonText, Tooltip } from "@ally-ui-mono/ui-shared";
-import { TooltipIcon } from "@assets";
+import { SkeletonText } from "@ally-ui-mono/ui-shared";
 import { ChatMessage } from "@components/builder";
 import { en } from "@constants";
 import type {
@@ -16,6 +15,7 @@ import type {
 } from "@types";
 
 import { CodeText } from "./CodeChip";
+import { DockedColumn } from "./ComposerDock";
 import { useSendRoadmapPlanMessageMutation } from "../../../api/roadmapPlanning";
 import { mapServerMessagesToFeed } from "../../../hooks/useBuilderStream";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
@@ -60,14 +60,6 @@ export const agentNameForTurn = (
   if (!Number.isNaN(at) && !Number.isNaN(built) && at >= built) return names.build;
   if (turn.planStart >= 0) return turn.index >= turn.planStart ? names.plan : names.idea;
   return agentNameFor(stage);
-};
-
-/** One line for an agent turn while Show agent work is off. */
-export const summariseAgentTurn = (message: BuilderChatMessage): string => {
-  const text = (message.content ?? "").replace(/\s+/g, " ").trim();
-  if (text) return text.length > 140 ? `${text.slice(0, 137)}…` : text;
-  const notes = Array.isArray(message.toolNotes) ? message.toolNotes : [];
-  return en.roadmapV2.idea.agentStepSummary(Math.max(1, notes.length));
 };
 
 /** A dated phase marker; the divider draws outward from its label (§4.18). */
@@ -125,14 +117,14 @@ interface ConversationProps {
   messages?: BuilderServerMessage[];
   isLoading: boolean;
   isError: boolean;
-  showAgentWork: boolean;
-  onShowAgentWorkChange: (on: boolean) => void;
+  /** Above the feed, scrolling with it (the shipped card). */
+  top?: React.ReactNode;
 }
 
 /**
  * The conversation (§4.5): the one session from first word to release, with phase markers, each
- * human turn's name and role, and one-line agent summaries until Show agent work is on (each › also
- * expands one step in place). Built from Builder's own transcript pieces: the server rows go
+ * human turn's name and role, and every agent step in full (the "Show agent work" switch was
+ * dropped 2026-12-03: it is always on). Built from Builder's own transcript pieces: the server rows go
  * through `mapServerMessagesToFeed` and agent turns render with `ChatMessage`.
  *
  * P3b (§4.5a): each agent question is a card with its own answer box, answers from several people
@@ -140,18 +132,18 @@ interface ConversationProps {
  * comment box with @mentions sits under it (on a phone it's the 💬 sheet instead). Answers and
  * comments arrive in the transcript as `metadata.planPost` rows; they render as those cards, never
  * as the lead's own messages.
+ *
+ * Laid out like a chat (2026-12-03): the feed scrolls, and the planner's box and the comment box are
+ * docked at the bottom and never move. A phone has no room for a dock; its page scrolls as a whole.
  */
 export const Conversation: React.FC<ConversationProps> = ({
   item,
   messages,
   isLoading,
   isError,
-  showAgentWork,
-  onShowAgentWorkChange,
+  top,
 }) => {
   const copy = en.roadmapV2.idea;
-  const reduced = useReducedMotionPreference();
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
 
   const serverMessages = useMemo(
     () => (Array.isArray(messages) ? messages : []).filter(m => !isPlanPost(m)),
@@ -241,14 +233,6 @@ export const Conversation: React.FC<ConversationProps> = ({
     }
   };
 
-  const toggleStep = (id: string) =>
-    setExpanded(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
   // The same human is the same name all the way down: a turn whose writer isn't in `people` is still
   // the author or the builder when the id says so, and a turn with no writer in the idea interview is
   // the author's own words, never "Someone".
@@ -296,87 +280,27 @@ export const Conversation: React.FC<ConversationProps> = ({
         />
       );
     }
-    // A brief still waiting on the planner stays open: it is a question, not agent work.
-    const awaitingBrief = Boolean(message.brief && !message.answeredBrief);
-    const open = showAgentWork || awaitingBrief || expanded.has(message.id);
     return (
       <li key={message.id} className="py-1.5">
-        {open ? (
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-typography-secondary">{agentName}</span>
-            <ChatMessage
-              message={message}
-              index={index}
-              onAnswer={noop}
-              onAnswerBrief={(response, summary) => void answerBrief(response, summary)}
-              disabled
-              briefDisabled={!canAnswerBrief}
-            />
-            {!showAgentWork && (
-              <button
-                type="button"
-                onClick={() => toggleStep(message.id)}
-                aria-expanded="true"
-                className="self-start text-xs text-primary-700 hover:underline"
-              >
-                {copy.collapseStep}
-              </button>
-            )}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => toggleStep(message.id)}
-            aria-expanded="false"
-            aria-label={`${summariseAgentTurn(message)}. ${copy.expandStep}`}
-            className="flex w-full min-w-0 items-baseline gap-2 rounded px-1 py-1 text-left text-sm hover:bg-neutral-50"
-          >
-            <span className="shrink-0 text-xs font-semibold text-typography-secondary">
-              {agentName}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-typography-primary">
-              {summariseAgentTurn(message)}
-            </span>
-            <motion.span
-              aria-hidden
-              className="shrink-0 text-typography-secondary"
-              animate={{ rotate: 0 }}
-              transition={motionTransition("moderate", "productive", reduced)}
-            >
-              ›
-            </motion.span>
-          </button>
-        )}
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-semibold text-typography-secondary">{agentName}</span>
+          <ChatMessage
+            message={message}
+            index={index}
+            onAnswer={noop}
+            onAnswerBrief={(response, summary) => void answerBrief(response, summary)}
+            disabled
+            briefDisabled={!canAnswerBrief}
+          />
+        </div>
       </li>
     );
   };
 
-  return (
-    <section aria-label={copy.conversation} className="flex min-h-0 flex-col">
+  const feedBlock = (
+    <>
       <div className="flex items-center justify-between gap-2 pb-2">
         <h2 className="text-sm font-semibold text-typography-primary">{copy.conversation}</h2>
-        <div className="flex items-center gap-1">
-          <CarbonToggle
-            id={`roadmap-agent-work-${item.code}`}
-            size="sm"
-            labelText={copy.showAgentWork}
-            hideLabel={false}
-            labelA=""
-            labelB=""
-            toggled={showAgentWork}
-            onToggle={(on: boolean) => onShowAgentWorkChange(on)}
-            className="[&_.cds--toggle\_\_label-text]:text-xs"
-          />
-          <Tooltip label={copy.showAgentWorkHelp} align="bottom">
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center"
-              aria-label={copy.showAgentWorkHelp}
-            >
-              <TooltipIcon />
-            </button>
-          </Tooltip>
-        </div>
       </div>
 
       <ol className="m-0 list-none p-0" aria-live="polite">
@@ -424,14 +348,38 @@ export const Conversation: React.FC<ConversationProps> = ({
           <PhaseMarker label={currentMarker} />
         )}
       </ol>
-      <div className="pt-3 empty:hidden">
-        <PlanComposer item={item} messages={messages} />
-      </div>
-      {!isPhone && (
-        <div className="pt-3">
-          <CommentBox item={item} session={session} />
+    </>
+  );
+
+  // A phone has no room for a dock: its page scrolls as a whole and the planner's box follows the feed.
+  if (isPhone) {
+    return (
+      <section aria-label={copy.conversation} className="flex min-h-0 flex-col">
+        {top}
+        {feedBlock}
+        <div className="pt-3 empty:hidden">
+          <PlanComposer item={item} messages={messages} />
         </div>
-      )}
+      </section>
+    );
+  }
+
+  return (
+    <section aria-label={copy.conversation} className="flex min-h-0 flex-1 flex-col">
+      <DockedColumn
+        className="px-4 py-3"
+        // Both boxes render nothing for someone who can't use them; an empty dock is not drawn.
+        dock={
+          <>
+            <PlanComposer item={item} messages={messages} />
+            <CommentBox item={item} session={session} />
+          </>
+        }
+        dockClassName="flex flex-col gap-3 empty:hidden"
+      >
+        {top}
+        {feedBlock}
+      </DockedColumn>
     </section>
   );
 };

@@ -10,6 +10,7 @@ import { en } from "@constants";
 import { Chatbot, WaBusinessNumber } from "@types";
 
 import { ChannelList, ConnectWhatsAppFlow, useWaNumbers } from "./NumberTab";
+import { SetupsAdmin } from "./SetupsAdmin";
 import { Card, errorMessage, LoadError } from "./shared";
 
 const t = en.whatsappBot.bots.connectors;
@@ -71,6 +72,8 @@ export const AllConnectorsTab: React.FC<{ bots: Chatbot[]; onCreateAgent: () => 
   return (
     <div className="flex flex-col gap-6 max-w-4xl">
       {dialog}
+      {/* WA-G §3: every WhatsApp setup and what it waits for; the Gupshup wallet. */}
+      <SetupsAdmin numbers={numbers} />
       <Card
         title={t.allTitle}
         subtitle={t.allIntro}

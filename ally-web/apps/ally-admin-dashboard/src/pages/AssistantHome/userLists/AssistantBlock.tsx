@@ -7,7 +7,7 @@ import { Segmented } from "@components/v2";
 import type { ListAbility, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
-import { bookedList, fillable, shortTitle } from "./format";
+import { bookedList, fillable, formatDate, shortTitle } from "./format";
 
 const t = () => HOME.userLists;
 
@@ -28,14 +28,24 @@ export const assistantSummary = (list: UserList): string => {
 };
 
 /** What the assistant might say for each action, from this list (chunk 5b). */
+/** FX1 N33 (TF2): an example time a week from today at 11:00, never a date already past. */
+export const exampleTime = (now = new Date()): string => {
+  const next = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const ymd = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(
+    next.getDate(),
+  ).padStart(2, "0")}`;
+  return `${formatDate(ymd, now)}, 11:00`;
+};
+
 export const examplesFor = (
   list: UserList,
   lists: UserList[],
   sample?: string,
+  now = new Date(),
 ): Record<Action, string> => {
   const a = t().assistant;
   const booked = bookedList(list, lists);
-  const title = sample ? shortTitle(list, sample) : "Thu 19 Nov, 11:00";
+  const title = sample ? shortTitle(list, sample) : exampleTime(now);
   return {
     find:
       list.settings.title_field && /starts|at$|date|time/.test(list.settings.title_field)

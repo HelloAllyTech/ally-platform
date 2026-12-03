@@ -63,7 +63,24 @@ def contact_details(text: str) -> List[str]:
     links = _URL.findall(without_emails)
     without_links = _URL.sub(" ", without_emails)
     without_amounts = _AMOUNT.sub(" ", without_links)
-    return [*emails, *links, *_PHONE.findall(without_amounts)]
+    without_dates = _without_dated_years(without_amounts)
+    return [*emails, *links, *_PHONE.findall(without_dates)]
+
+
+#: A year written as part of a date ("Sat 5 Dec 2026", "December 2026", "5/12/2026"),
+#: never a phone number (FX1 N10: "2026" in each booking's date counted as an
+#: unsourced phone, and WhatsApp recall sent "Your bookings are:" with nothing
+#: under it).
+_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+_DATED_YEAR = re.compile(
+    rf"(\b{_MONTH},?\s+)(?:19|20)\d\d\b"
+    r"|(\b\d{1,2}[/.-]\d{1,2}[/.-])(?:19|20)\d\d\b",
+    re.IGNORECASE,
+)
+
+
+def _without_dated_years(text: str) -> str:
+    return _DATED_YEAR.sub(lambda m: f"{m.group(1) or m.group(2)} ", text)
 
 
 def without_contact_details(text: str) -> str:
@@ -209,7 +226,7 @@ _SOURCES_BLOCK = re.compile(
 #: "(देखें: 18)", the Tamil "(ப்ரசங்கங்கள்: 9, 11, 13)".
 _MARKER_WORDS = (
     r"(?:cite|cites|cited|citations?|sources?|passages?|refs?|references?|see"
-    r"|पैसज|पैसेज|पैसेजेस|संदर्भ|सन्दर्भ|देखें|सूत्र|स्रोत|स्त्रोत"
+    r"|पैसज|पैसेज|पैसेजेस|पासेज|पासेजेस|संदर्भ|सन्दर्भ|देखें|सूत्र|स्रोत|स्त्रोत"
     r"|ப்ரசங்கங்கள்|பத்திகள்|ஆதாரம்)"
 )
 #: A bracket's label that says its numbers point at passages ("pages that list
@@ -217,7 +234,7 @@ _MARKER_WORDS = (
 #: a fact and stays.
 _POINTER_LABEL = (
     r"(?=[^()\n:]*(?:\b(?:pages?|passages?|cit\w*|sources?|refs?|references?)\b"
-    r"|पेज|पैसज|पैसेज|संदर्भ|सन्दर्भ|सूत्र|स्रोत))"
+    r"|पेज|पैसज|पैसेज|पासेज|संदर्भ|सन्दर्भ|सूत्र|स्रोत))"
 )
 _NUMBER_LIST = r"\d{1,2}(?!\d)(?:\s*(?:,|and|&|और|–|-)\s*\d{1,2}(?!\d))*"
 #: Where passage numbers are read back from a reply (FX1 N1 recovery): a worded
@@ -226,9 +243,11 @@ _NUMBER_LIST = r"\d{1,2}(?!\d)(?:\s*(?:,|and|&|और|–|-)\s*\d{1,2}(?!\d))*"
 #: a list's own numbering.
 _MARKER_GROUPS = [
     re.compile(
-        r"[(\[【]\s*"
+        r"[(\[【]\s*" + _MARKER_WORDS
+        # FX1 C6 (o2-f09): two marker words, "(संदर्भ: पासेज 10, 13, 15)".
+        + r"\s*:?\s*(?:"
         + _MARKER_WORDS
-        + r"\s*:?\s*("
+        + r"\s*:?\s*)?("
         + _NUMBER_LIST
         + r")\s*\.?\s*[)\]】]",
         re.IGNORECASE,
@@ -281,9 +300,11 @@ def marker_numbers(text: str) -> List[int]:
 _EARLY = [
     # "(cite 2)", "(cite 11, 12)", "(पैसज: 4, 11)", "【2】", "(Passages 1, 2.)".
     re.compile(
-        r"\s*[(\[【]\s*"
+        r"\s*[(\[【]\s*" + _MARKER_WORDS
+        # FX1 C6 (o2-f09): two marker words, "(संदर्भ: पासेज 10, 13, 15)".
+        + r"\s*:?\s*(?:"
         + _MARKER_WORDS
-        + r"\s*:?\s*"
+        + r"\s*:?\s*)?"
         + _NUMBER_LIST
         + r"\s*\.?\s*[)\]】]",
         re.IGNORECASE,
@@ -296,6 +317,13 @@ _EARLY = [
         + r"[^()\n:]{1,60}:\s*"
         + _NUMBER_LIST
         + r"\s*\.?\s*\)",
+        re.IGNORECASE,
+    ),
+    # FX1 re-check (WhatsApp, Shiksha Setu): a one-word source label at a step's end,
+    # "…secret. (policy)", "…2211. (contact)".
+    re.compile(
+        r"\s*\((?:policy|policies|contact|handbook|guide|guides|faq|faqs)\)"
+        r"(?=[ \t]*(?:\n|$))",
         re.IGNORECASE,
     ),
     # "(source cited)", "(product eligibility cited)", "(citations below)".

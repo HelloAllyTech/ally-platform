@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { useBindConnectorMutation, useCheckWaNumberMutation } from "@api";
+import { useBindConnectorMutation, useCheckWaNumberMutation, useGetWaSetupQuery } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { WaBusinessNumberStatus } from "@types";
@@ -10,8 +10,10 @@ import { ConnectWhatsAppFlow, useWaNumbers } from "../../WhatsAppBot/NumberTab";
 import { HOME, fill } from "../copy";
 import { when } from "../dates";
 import { LoadFailed } from "./AccessLists";
+import { WA_G_ADDED } from "../copy/waG";
 import { InlineConfirm, ListError, ListRow, ListRows, ListSkeleton } from "../ui/List";
 import { Sheet } from "../ui/Sheet";
+import { WhatsAppSetup } from "./whatsapp/WhatsAppSetup";
 
 const t = HOME.lists;
 
@@ -37,6 +39,14 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
   const [bind, { isLoading: moving }] = useBindConnectorMutation();
   const [check] = useCheckWaNumberMutation();
   const [connecting, setConnecting] = useState(false);
+  // WA-G: Connect opens the guided setup; an unfinished one is offered to carry on with.
+  const [settingUp, setSettingUp] = useState(false);
+  const { data: setupData } = useGetWaSetupQuery(bot.id, { skip: !canManage });
+  const openSetup =
+    setupData?.setup &&
+    (setupData.setup.status === "started" || setupData.setup.status === "waiting")
+      ? setupData.setup
+      : null;
   const [stopping, setStopping] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -142,16 +152,35 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
           {t.numbers.empty} {!canManage && t.numbers.ownerOnly}
         </p>
       )}
-      {canManage && (
+      {canManage && openSetup && (
+        <div className="ally-home__list-block" data-testid="wa-setup-resume">
+          <p className="ally-small">{WA_G_ADDED.screens.resumeTitle}</p>
+          <div>
+            <Button
+              variant={ButtonVariant.TERTIARY}
+              type="button"
+              onClick={() => setSettingUp(true)}
+            >
+              {WA_G_ADDED.screens.resume}
+            </Button>
+          </div>
+        </div>
+      )}
+      {canManage && !openSetup && (
         <div>
-          <Button
-            variant={ButtonVariant.TERTIARY}
-            type="button"
-            onClick={() => setConnecting(true)}
-          >
+          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setSettingUp(true)}>
             {t.numbers.connect}
           </Button>
         </div>
+      )}
+      {settingUp && (
+        <Sheet
+          label={WA_G_ADDED.screens.resumeTitle}
+          onClose={() => setSettingUp(false)}
+          testId="wa-setup-sheet"
+        >
+          <WhatsAppSetup botId={bot.id} onClose={() => setSettingUp(false)} />
+        </Sheet>
       )}
       <ListError error={error} />
       {connecting && (

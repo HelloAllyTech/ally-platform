@@ -1,0 +1,39 @@
+{
+  "status": "success",
+  "templates": [
+    {
+      "appId": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+      "category": "UTILITY",
+      "containerMeta": "{\"appId\": \"07c7c72d-20e3-4ff9-a5a1-000000000001\", \"data\": \"Hi {{1}}, a reminder of your visit on {{2}}.\", \"header\": \"Reminder\", \"footer\": \"Reply STOP to opt out\", \"buttons\": [{\"type\": \"QUICK_REPLY\", \"text\": \"Confirm\"}, {\"type\": \"QUICK_REPLY\", \"text\": \"Cancel\"}], \"sampleText\": \"Hi Asha, a reminder of your visit on Tue 2 Dec, 10:00.\", \"enableSample\": true}",
+      "createdOn": 1764140000000,
+      "data": "Hi {{1}}, a reminder of your visit on {{2}}.\nReply STOP to opt out",
+      "elementName": "appointment_reminder",
+      "externalId": "1100458124470144",
+      "id": "00b8d1ed-7af6-4734-a7a1-e3062f21d7df",
+      "languageCode": "en",
+      "languagePolicy": "deterministic",
+      "meta": "{\"example\": \"Hi Asha, a reminder of your visit on Tue 2 Dec, 10:00.\"}",
+      "modifiedOn": 1764140000000,
+      "namespace": "18cfa544_9c62_4dcd_b8f3_b3785d8c917c",
+      "status": "APPROVED",
+      "templateType": "TEXT",
+      "wabaId": "116676371511027"
+    },
+    {
+      "appId": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+      "category": "MARKETING",
+      "containerMeta": "{\"appId\": \"07c7c72d-20e3-4ff9-a5a1-000000000001\", \"data\": \"New: evening classes from {{1}}.\", \"sampleText\": \"New: evening classes from Monday.\"}",
+      "createdOn": 1764140000000,
+      "data": "New: evening classes from {{1}}.",
+      "elementName": "evening_classes",
+      "id": "e8e837c2-a3a8-4845-958f-ec7febb54aec",
+      "languageCode": "en",
+      "meta": "{\"example\": \"New: evening classes from Monday.\"}",
+      "modifiedOn": 1764140000000,
+      "reason": "Invalid Format",
+      "status": "REJECTED",
+      "templateType": "TEXT",
+      "wabaId": "116676371511027"
+    }
+  ]
+}

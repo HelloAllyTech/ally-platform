@@ -1,0 +1,16 @@
+{
+  "status": "success",
+  "template": {
+    "appId": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+    "category": "UTILITY",
+    "containerMeta": "{\"appId\": \"07c7c72d-20e3-4ff9-a5a1-000000000001\", \"data\": \"Hi {{1}}, your booking for {{2}} is confirmed.\", \"sampleText\": \"Hi Asha, your booking for Tue 2 Dec, 10:00 is confirmed.\"}",
+    "createdOn": 1764140000000,
+    "data": "Hi {{1}}, your booking for {{2}} is confirmed.",
+    "elementName": "booking_confirmed",
+    "id": "5da48971-6181-4c45-8de0-c786a93328e7",
+    "languageCode": "en",
+    "languagePolicy": "deterministic",
+    "status": "PENDING",
+    "templateType": "TEXT"
+  }
+}
