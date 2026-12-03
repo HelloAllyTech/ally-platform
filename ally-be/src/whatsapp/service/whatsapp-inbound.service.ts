@@ -336,6 +336,7 @@ export class WhatsAppInboundService {
           inbound,
           inboundId,
           chatbotId: chatbot.id,
+          creatorUserId: chatbot.createdBy ?? null,
           conversationId: conversation.id,
           creds: number.creds ?? null,
           locale: contact.locale,

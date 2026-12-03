@@ -144,6 +144,19 @@ Also from the plan:
 - The email was already there: `CreditWarningService` writes to the creator at 50%, 80% and 95% of an assistant's set-aside budget (once per threshold per top-up).
 - New: a banner on the creator's assistants list (`pages/Credits/LowBudgetBanner.tsx`), from `GET v1/me/credits` with no new endpoint. It names each live assistant that is used up or under a fifth left (the same line co-owners see as "Running low"), what's left and the free balance, and links to its budget (T45). Anyone who isn't the payer gets 403 from that route and sees nothing. Test: `lowBudgetBanner.test.tsx`.
 
+### Seats at deploy (Stop 3, answer 1)
+
+- `npm run build && npm run billing:seats-fx2 -- --dry-run`, then without `--dry-run` (`src/billing/backfill/seats-fx2-deploy.ts`). Run it **before** switching credits on. For every live or paused assistant on a plan that needs seats: frees the seats of people no longer on it (R2), gives its included seats if it never got them, then adds one extra seat noted "FX2 deploy" for each person on it still without one, and seats them. Lapsed seats are listed, not changed. It prints assistant, creator, seats before → after and what changes; a second run changes nothing.
+- On the TF3 data the dry run lists 4 assistants and 3 extra seats (Jeevan Dhara: 5 → 8, one freed).
+- It runs from `dist/` because `src/database/data-source.ts` loads the built entities; the older `billing:backfill` (ts-node) fails the same way (`No metadata for "Subscription"`). Not changed here; noted for whoever runs it.
+- Test: `seats-fx2-deploy.pg.spec.ts` (dry run writes nothing; extras noted and seated, idempotent; frees before adding; drafts and seat-free plans untouched).
+
+### M23: voice notes and document reading are recorded as themselves
+
+- **Voice notes.** ally-be calls the transcription inside a WhatsApp usage context (`voice_note:<inbound id>`, kind `voice_note`, the assistant's budget pays, never refused for money: the transcript is what the crisis check reads). ally-ai emits the audio minutes for whichever provider heard it (Sarvam `saarika`, or Whisper as the fallback). Before, neither emitted anything. Sarvam needs a per-minute price in Ally admin → Models, or its events are recorded as unpriced and alerted (M5's rule).
+- **Document reading.** A batch of an uploaded document's pages (`document:` sources) is recorded as `document_reading`, not `site_reading`; the endpoint is the same, so the kind comes from the context (as `template_index` does).
+- Migration `1993100000000-AddVoiceNoteAndDocumentReadingUsageKinds`; labels T46. Tests: `usage-context.spec.ts`, `whatsapp-inbound-media.spec.ts`, `bot-draft-session.service.spec.ts`, ally-ai `test_voice_notes.py`.
+
 ## Appendix: M1 audit query
 
 ```sql

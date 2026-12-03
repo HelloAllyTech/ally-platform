@@ -107,3 +107,9 @@ R1 removes the Try it button (and the `?tryIt=1` link) for viewers and responder
 
 The email at 50%, 80% and 95% of an assistant's budget already goes to the creator (`CreditWarningService`, unchanged).
 
+### M23: two new usage kinds
+
+| # | Where | Who sees it | Text |
+|---|---|---|---|
+| T46 | Costs (Ally admin) and Credits (the creator), the names of the two new kinds | Ally staff; the creator | Costs: "Document reading", "Voice note transcription". Credits: "Reading your documents", "Voice notes" (under Setting up and Conversations in the chart). |
+

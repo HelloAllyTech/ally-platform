@@ -75,6 +75,8 @@ export const CREDITS_COPY = {
       summary: "Summaries",
       setup: "Setting up",
       site_reading: "Reading your website",
+      document_reading: "Reading your documents",
+      voice_note: "Voice notes",
       indexing: "Indexing knowledge",
       checkup: "Check-up",
       judge: "Judging answers",

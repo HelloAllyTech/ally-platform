@@ -57,12 +57,16 @@ export enum UsageKind {
   SUMMARY = 'summary',
   SETUP = 'setup',
   SITE_READING = 'site_reading',
+  /** FX2 M23: details read from an uploaded document in setup (was recorded as site reading). */
+  DOCUMENT_READING = 'document_reading',
   INDEXING = 'indexing',
   CHECKUP = 'checkup',
   JUDGE = 'judge',
   CHANGE_BY_CHAT = 'change_by_chat',
   TRY_IT = 'try_it',
   INSTRUCTIONS = 'instructions',
+  /** FX2 M23: a WhatsApp voice note's transcription; paid like the reply it becomes. */
+  VOICE_NOTE = 'voice_note',
   WHATSAPP = 'whatsapp',
   OTHER = 'other',
   /**

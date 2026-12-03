@@ -60,6 +60,7 @@ const KIND_GROUP: Record<string, keyof typeof C.spend.kinds> = {
   judge: "testing",
   setup: "setup",
   site_reading: "setup",
+  document_reading: "setup",
   indexing: "setup",
   change_by_chat: "setup",
   instructions: "setup",
@@ -67,6 +68,7 @@ const KIND_GROUP: Record<string, keyof typeof C.spend.kinds> = {
   memory_check: "conversations",
   summary: "conversations",
   whatsapp: "conversations",
+  voice_note: "conversations",
   crisis_check: "safety",
   crisis_check_blocked: "safety",
 };

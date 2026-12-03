@@ -96,6 +96,8 @@ export const ENDPOINT_USAGE_KIND: Record<string, UsageKind | 'run'> = {
   'api/v1/agent/instructions': UsageKind.INSTRUCTIONS,
   'api/v1/builder/step/stream': UsageKind.SETUP,
   'api/v1/builder/extract': UsageKind.SITE_READING,
+  // FX2 M23: a voice note's speech-to-text, recorded and paid like the reply it becomes.
+  'api/v1/voice-notes/transcribe': UsageKind.VOICE_NOTE,
   'api/v1/builder/setup-answers': UsageKind.SETUP,
   'api/v1/builder/rows': UsageKind.SETUP,
   'api/v1/builder/change': UsageKind.CHANGE_BY_CHAT,
@@ -123,6 +125,13 @@ export function usageKindFor(endpoint: string): UsageKind | null {
   // FX2 M2: a blocked turn's crisis classifier, on its own line in Costs.
   if (kind === UsageKind.CRISIS_CHECK && context?.blockedTurn) {
     return UsageKind.CRISIS_CHECK_BLOCKED;
+  }
+  // FX2 M23: reading an uploaded document goes through the site reader, under its own kind.
+  if (
+    kind === UsageKind.SITE_READING &&
+    context?.runKind === UsageKind.DOCUMENT_READING
+  ) {
+    return UsageKind.DOCUMENT_READING;
   }
   // Stage 3 (R4): indexing a template's knowledge is Ally's cost, recorded as its own kind.
   if (

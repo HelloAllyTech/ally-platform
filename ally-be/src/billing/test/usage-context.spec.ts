@@ -29,6 +29,7 @@ const METERED = [
   ENDPOINTS.CHECKUP_GRADE,
   ENDPOINTS.KNOWLEDGE_CHUNK_BULK_UPSERT,
   ENDPOINTS.KNOWLEDGE_CHUNK_SEARCH,
+  ENDPOINTS.VOICE_NOTE_TRANSCRIBE,
 ];
 
 const ctx = {
@@ -67,6 +68,38 @@ describe('usage headers', () => {
       );
       expect(header(ENDPOINTS.AGENT_MEMORY_CHECK).kind).toBe('memory_check');
     });
+  });
+
+  it('FX2 M23: a voice note is its own kind, and an uploaded document isn’t site reading', () => {
+    usageContext.run(
+      {
+        ...ctx,
+        channel: UsageChannel.WHATSAPP,
+        runKind: UsageKind.VOICE_NOTE,
+      },
+      () => {
+        expect(header(ENDPOINTS.VOICE_NOTE_TRANSCRIBE)).toMatchObject({
+          kind: 'voice_note',
+          channel: 'whatsapp',
+        });
+      },
+    );
+    usageContext.run(
+      {
+        ...ctx,
+        channel: UsageChannel.OWNER,
+        runKind: UsageKind.DOCUMENT_READING,
+      },
+      () => {
+        expect(header(ENDPOINTS.BUILDER_EXTRACT).kind).toBe('document_reading');
+      },
+    );
+    usageContext.run(
+      { ...ctx, channel: UsageChannel.OWNER, runKind: UsageKind.SITE_READING },
+      () => {
+        expect(header(ENDPOINTS.BUILDER_EXTRACT).kind).toBe('site_reading');
+      },
+    );
   });
 
   it('keeps the query string out of the match (a corpus on bulk-upsert)', () => {

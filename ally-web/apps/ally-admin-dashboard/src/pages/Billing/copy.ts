@@ -266,6 +266,8 @@ export const BILLING = {
       summary: "Summary",
       setup: "Setup",
       site_reading: "Site reading",
+      document_reading: "Document reading",
+      voice_note: "Voice note transcription",
       indexing: "Indexing",
       checkup: "Checkup",
       judge: "Judge",

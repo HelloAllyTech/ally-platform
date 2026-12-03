@@ -1,4 +1,5 @@
 import { packRequest } from '../safety-pack/safety-packs';
+import { usageContext } from '../../billing/context/usage-context';
 import { ConflictException } from '@nestjs/common';
 import type {
   BuilderStepResponse,
@@ -428,6 +429,32 @@ describe('BotDraftSessionService as the crawl’s learner', () => {
     await h.session.learnFrom('draft-1', [page]);
     row = h.store.row();
     expect(row.draftConfig.name).toBe('Sunrise Mind Clinic');
+  });
+
+  it('FX2 M23: reading an uploaded document is recorded as document reading, a site as site reading', async () => {
+    const h = harness({ learned: { facts: [], dropped: 0 } });
+    const kinds: unknown[] = [];
+    h.ai.extractOnboardingFacts.mockImplementation(async () => {
+      kinds.push(usageContext.current()?.runKind);
+      return { facts: [], dropped: 0, findings: [] };
+    });
+    await h.session.learnFrom('draft-1', [
+      {
+        url: 'document:doc-1#page=1',
+        title: 'Brochure, page 1',
+        status: 'read',
+        text: 'Open 9 to 5.',
+      },
+    ]);
+    await h.session.learnFrom('draft-1', [
+      {
+        url: 'https://sunrise.example/contact',
+        title: 'Contact',
+        status: 'read',
+        text: 'Open 9 to 5.',
+      },
+    ]);
+    expect(kinds).toEqual(['document_reading', 'site_reading']);
   });
 
   it('marks a description’s details as the owner’s', async () => {

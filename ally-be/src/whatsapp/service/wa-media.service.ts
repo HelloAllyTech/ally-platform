@@ -1,4 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { usageContext } from 'src/billing/context/usage-context';
+import { UsageChannel, UsageKind } from 'src/billing/enum/billing.enum';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { AiService } from '../../ai/service/ai.service';
@@ -71,6 +73,8 @@ export class WaMediaService {
     inboundId: string;
     chatbotId: string;
     conversationId: string;
+    /** FX2 M23: who pays for a voice note's transcription (the assistant's budget). */
+    creatorUserId?: number | null;
     creds: WaNumberCredentials | null;
     locale?: string | null;
     /**
@@ -238,7 +242,13 @@ export class WaMediaService {
   }
 
   private async transcribe(
-    input: { inboundId: string; locale?: string | null; earlier?: string },
+    input: {
+      inboundId: string;
+      chatbotId?: string;
+      creatorUserId?: number | null;
+      locale?: string | null;
+      earlier?: string;
+    },
     attachment: WaAttachment,
     file: Buffer | null,
   ): Promise<MediaOutcome> {
@@ -254,9 +264,17 @@ export class WaMediaService {
     };
     if (!file) return failed('download_failed');
     try {
-      const result = await this.ai.transcribeVoiceNote(
-        file,
-        attachment.mimeType,
+      // FX2 M23: recorded and paid like the customer reply it becomes (the assistant's budget),
+      // never refused for money: the transcript is what the crisis check reads.
+      const result = await usageContext.run(
+        {
+          runId: `voice_note:${input.inboundId}`,
+          channel: UsageChannel.WHATSAPP,
+          runKind: UsageKind.VOICE_NOTE,
+          chatbotId: input.chatbotId ?? null,
+          creatorUserId: input.creatorUserId ?? null,
+        },
+        () => this.ai.transcribeVoiceNote(file, attachment.mimeType),
       );
       attachment.durationSec = result.duration_sec ?? null;
       if (result.status === 'too_long') return failed('too_long');

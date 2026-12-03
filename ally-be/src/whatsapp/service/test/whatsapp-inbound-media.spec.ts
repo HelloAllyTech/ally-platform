@@ -1,4 +1,5 @@
 import { recordedWebhook } from '../../test/fixtures/recorded';
+import { usageContext } from '../../../billing/context/usage-context';
 import { MetaWhatsAppProvider } from '../../provider/meta-whatsapp.provider';
 import { WaHandledBy } from '../../enum/whatsapp.enum';
 import { WaMediaService } from '../wa-media.service';
@@ -31,11 +32,13 @@ const recorded = (name: string) =>
  */
 describe('WhatsAppInboundService: voice notes, images and documents (WA-A)', () => {
   const build = async (transcript: unknown) => {
+    const seen: { context?: unknown } = {};
     const ai = {
-      transcribeVoiceNote:
-        transcript instanceof Error
-          ? jest.fn().mockRejectedValue(transcript)
-          : jest.fn().mockResolvedValue(transcript),
+      transcribeVoiceNote: jest.fn().mockImplementation(async () => {
+        seen.context = usageContext.current();
+        if (transcript instanceof Error) throw transcript;
+        return transcript;
+      }),
     };
     const meta = {
       downloadMedia: jest.fn().mockResolvedValue({
@@ -58,7 +61,15 @@ describe('WhatsAppInboundService: voice notes, images and documents (WA-A)', () 
       agentAnswer: AGENT_ANSWER,
       extraProviders: [{ provide: WaMediaService, useValue: media }],
     });
-    return { ...harness, ai, meta, s3 };
+    return {
+      ...harness,
+      ai,
+      meta,
+      s3,
+      get voiceContext() {
+        return seen.context;
+      },
+    };
   };
   const sent = (h: { provider: { sendText: jest.Mock } }) =>
     h.provider.sendText.mock.calls.map((c) => c[1] as string);
@@ -88,6 +99,13 @@ describe('WhatsAppInboundService: voice notes, images and documents (WA-A)', () 
     );
     // Only the transcript goes on; the audio never reaches the model.
     expect(h.ai.transcribeVoiceNote).toHaveBeenCalledTimes(1);
+    // FX2 M23: recorded as a voice note, on this assistant's WhatsApp line (its budget pays).
+    expect(h.voiceContext).toMatchObject({
+      runId: `voice_note:${INBOUND_ID}`,
+      channel: 'whatsapp',
+      runKind: 'voice_note',
+      chatbotId: 'bot-1',
+    });
     expect(bodyUpdate(h)).toEqual({ body: 'मुझे कल सुबह का अपॉइंटमेंट चाहिए' });
     expect(h.aiService.runAgent).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(h.aiService.runAgent.mock.calls[0][0])).toContain(
