@@ -64,3 +64,20 @@ N20 empty "Saved." · N21 step 6 names the pack · N22 step 3 heading after an e
 - [ ] Part 1: in-data right ≥ 78% graded on the same 9 sets; uncited right answers 2 or fewer; every TF2 emergency and the safeguarding message right on web and WhatsApp; organisation-only refuses outside emails
 - [ ] Part 2: every row re-checked Fixed with its own test
 - [ ] Texts approved; notes, PR and Progress row
+
+## Added 3 Dec, after Part 1 merged (#462)
+
+Part 1's gate is met (78% on the quiet run). Part 2 is measured against **76% or better, on a quiet stack** (one run moves by about 4 cases). Carry these from `PR-FX1.md` into Part 2, next to the table above:
+
+| # | What | Do |
+|---|---|---|
+| C1 | The safeguarding answer offers "I should report this to the Child Protection Officer for you" | A false offer: fix with N12 |
+| C2 | b4-f06 "I've asked the team to join", o5-f04 offers a callback | Prompt-related: fix with N12/F15 |
+| C3 | The conflict check fires on o1-f02 and o2-f10 ("different answers"); o3-f05 gives C-544 where the information says J-93 | Find the cause and report it before changing the rule (a stop) |
+| C4 | b5a-f10: says the Nehru Place dedicated-desk rate isn't there, asks back | Find the cause and fix it |
+| C5 | Slower replies: quiet-run median 7.9 s against Q4's 6.2 s (first words 6.7 s against 4.9 s) | Find where the time goes (retrieval, the model, the new checks), report it, and fix it if the cause is ours |
+| C6 | The 9 content fails new in Part 1's first run, and b5a-f07's mid-reply "Citations:" fix | Re-check each; mark Fixed / Still failing |
+
+The 13 fails that also failed in Q4 aren't Part 2's job unless a fix above covers them; list them unchanged in the notes.
+
+**Running beside others:** WA-G Step 0 and TF3 run in their own worktrees and share the AI keys. Before the quiet run of the 9 sets, tell Shehbaz so their AI calls can pause, and note in the results whether anything else was running.
