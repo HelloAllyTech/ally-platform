@@ -77,9 +77,15 @@ describe('ChatbotEngineService: stage 5 wiring', () => {
     return { engine, turn, documents };
   };
 
-  it('two sources with different phone numbers: "not sure", and a conflict for the owner', async () => {
+  // FX1 C3 (approved 3 Dec): a real conflict on what was asked is no longer declined ("not sure"):
+  // the reply gives both, with where each comes from, and the owner still gets the conflict.
+  it('two sources with different phone numbers: both given with their sources, and a conflict for the owner', async () => {
     const h = setup(
-      { ...ANSWER, citations: [cite(1, 'doc-a'), cite(2, 'doc-b')] },
+      {
+        ...ANSWER,
+        answer: 'Call us on 98765 43210.',
+        citations: [cite(1, 'doc-a'), cite(2, 'doc-b')],
+      },
       {
         chunks: [
           {
@@ -96,7 +102,14 @@ describe('ChatbotEngineService: stage 5 wiring', () => {
       },
     );
     const decision = await h.engine.respond(h.turn);
-    expect(decision.body).toBe(CONFLICT_NOT_SURE_COPY.en);
+    // doc-a's citation is the organisation's own (FX1 Part 1's fact sources).
+    expect(decision.body).toBe(
+      'Call us on 98765 43210.\n\n“Bot” says 98765 43210; “Doc doc-b” says 91234 56789. ' +
+        `Please check with ${h.turn.chatbot.name} which is right.` +
+        '\n\nSources:\n— Bot\n— Doc doc-b, p. 1',
+    );
+    expect(decision.body).not.toBe(CONFLICT_NOT_SURE_COPY.en);
+    expect(decision.handledBy).toBe(WaHandledBy.RAG);
     expect(decision.conflict).toMatchObject({
       conflict: true,
       reason: 'phone',

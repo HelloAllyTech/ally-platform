@@ -214,6 +214,24 @@ def offers_create(definitions: Optional[List[Mapping[str, Any]]]) -> bool:
     return any((d or {}).get("kind") == "create" for d in definitions or [])
 
 
+def may_book(definitions: Optional[List[Mapping[str, Any]]]) -> bool:
+    """Whether this run may book (FX1 N12): a create tool on a list that isn't only
+    for taking details or applications. A create on Callback requests, Leads,
+    Applications or Questions for the team saves an entry; it doesn't book a place.
+    A create with no playbook (an older request) still counts, as before."""
+
+    def books(d: Mapping[str, Any]) -> bool:
+        if d.get("kind") != "create":
+            return False
+        if d.get("playbook") == "booking":
+            return True
+        if d.get("playbook") in ("details", "orders"):
+            return False
+        return not (d.get("takes_details") or d.get("passes_on"))
+
+    return any(books(d or {}) for d in definitions or [])
+
+
 def offers_change(definitions: Optional[List[Mapping[str, Any]]]) -> bool:
     """Whether this run can change or withdraw an entry (TF1 round 2, Sahyog N-8):
     any update tool, which ally-be sends only when the list's Change ability allows."""

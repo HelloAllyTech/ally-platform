@@ -7,7 +7,7 @@ import { SHARED_STORE_ENTITIES } from '../wa-shared-store.data-source';
  *
  * They run only when `CHATBOT_STORE_TEST_DB` is a connection URL to a scratch database migrated to
  * the latest schema, and are skipped otherwise (as in CI). The database is TRUNCATED between tests,
- * so its name must end in `_test`, `_fresh`, `_wab` or `_wac` (WA-B's and WA-C's scratch databases); anything else is
+ * so its name must end in `_test`, `_fresh`, `_wab`, `_wac` or `_wag` (WA-B's, WA-C's and WA-G's scratch databases); anything else is
  * refused. CHUNK-12-NOTES.md says how to make one.
  */
 const URL = process.env.CHATBOT_STORE_TEST_DB;
@@ -23,10 +23,10 @@ export async function openTestDataSource(
   > = [],
 ): Promise<DataSource> {
   const name = new globalThis.URL(URL!).pathname.replace(/^\//, '');
-  if (!/(_test|_fresh|_wab|_wac)$/.test(name)) {
+  if (!/(_test|_fresh|_wab|_wac|_wag)$/.test(name)) {
     throw new Error(
       `Refusing to run against "${name}": these specs truncate tables, so the database name ` +
-        `must end in _test, _fresh, _wab or _wac.`,
+        `must end in _test, _fresh, _wab, _wac or _wag.`,
     );
   }
   const dataSource = new DataSource({

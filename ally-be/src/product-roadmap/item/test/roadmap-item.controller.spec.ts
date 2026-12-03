@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { RoadmapWatchLevel } from 'src/product-planning/enum/product-planning.enum';
 import { RoadmapItemController } from '../roadmap-item.controller';
 
@@ -37,7 +38,6 @@ function build(opts: { role?: string } = {}) {
   const editor = {
     patch: jest.fn(async () => ({ code: ITEM.code })),
     markRead: jest.fn(async () => undefined),
-    setStar: jest.fn(async () => ({ starred: true, starredBy: null })),
   };
   const needsYou = {
     summary: jest.fn(async () => ({
@@ -79,24 +79,43 @@ describe('RoadmapItemController', () => {
     await controller.list(user, {
       view: 'leading',
       stage: 'planning,building,nonsense',
-      starred: '1',
       sort: 'votes',
     });
     expect(reader.list).toHaveBeenCalledWith(5, {
       view: 'leading',
-      filters: { ideaStage: ['planning', 'building'], starred: true },
+      filters: { ideaStage: ['planning', 'building'] },
       sort: 'votes',
       offset: 0,
       limit: 50,
     });
   });
 
-  it('routes star and unstar to the same write', async () => {
-    const { controller, editor } = build();
-    await controller.star('OPP-388', user);
-    await controller.unstar('OPP-388', user);
-    expect(editor.setStar).toHaveBeenNthCalledWith(1, 5, 'OPP-388', true);
-    expect(editor.setStar).toHaveBeenNthCalledWith(2, 5, 'OPP-388', false);
+  it('ignores a starred filter from an older client instead of rejecting it', async () => {
+    // The Owner star was removed on 2026-12-03; a cached admin bundle may still send the flag.
+    const { controller, reader } = build();
+    await controller.list(user, { view: 'leading', starred: '1' });
+    expect(reader.list).toHaveBeenCalledWith(5, {
+      view: 'leading',
+      filters: {},
+      sort: expect.any(String),
+      offset: 0,
+      limit: 50,
+    });
+  });
+
+  it('has no star or unstar route any more', () => {
+    const proto = RoadmapItemController.prototype as unknown as Record<
+      string,
+      unknown
+    >;
+    const paths = Object.getOwnPropertyNames(proto)
+      .filter((name) => typeof proto[name] === 'function')
+      .map((name) =>
+        String(Reflect.getMetadata(PATH_METADATA, proto[name] as object)),
+      );
+    expect(paths.some((path) => /(^|\/)star$/.test(path))).toBe(false);
+    expect(proto.star).toBeUndefined();
+    expect(proto.unstar).toBeUndefined();
   });
 
   it('returns the role with its global switches', async () => {

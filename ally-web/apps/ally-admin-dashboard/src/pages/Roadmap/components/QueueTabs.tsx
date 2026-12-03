@@ -34,8 +34,8 @@ export interface QueueTab {
 
 interface QueueTabsProps {
   /**
-   * Fixed first tabs that never move or drag: My drafts, a page of its own
-   * (`useQueueLeadTabs`).
+   * Fixed first tabs that never move or drag: My drafts, then Prioritize (when you can vote), each
+   * a page of its own (`useQueueLeadTabs`).
    */
   leads?: QueueTab[];
   tabs: QueueTab[];

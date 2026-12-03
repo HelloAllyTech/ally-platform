@@ -23,7 +23,7 @@ import {
 } from "../utils/queueState";
 
 describe("the default views", () => {
-  it("are To build, Building, Released, Not pursuing, Archived, then All last — no Needs you tab", () => {
+  it("are To build, Building, Released, Not pursuing, Archived, All, then My To Do — no Needs you tab", () => {
     expect(DEFAULT_VIEW_IDS).toEqual([
       "todo",
       "building",
@@ -31,8 +31,10 @@ describe("the default views", () => {
       "declined",
       "archived",
       "all",
+      "my-todo",
     ]);
     expect(en.roadmapV2.views.todo).toBe("To build");
+    expect(en.roadmapV2.views["my-todo"]).toBe("My To Do");
     expect(DEFAULT_VIEW_IDS.map(id => en.roadmapV2.views[id])).not.toContain("Needs you");
   });
 
@@ -43,6 +45,33 @@ describe("the default views", () => {
     expect(DEFAULT_VIEWS.building.filters).toEqual({ stage: ["building"] });
     expect(DEFAULT_VIEWS.released.filters).toEqual({ stage: ["released"] });
     expect(DEFAULT_VIEWS.declined.filters).toEqual({ stage: ["not_pursuing"] });
+  });
+
+  it("My To Do is the ideas I lead that are still in play, never Released, Not pursuing or Archived", () => {
+    expect(DEFAULT_VIEWS["my-todo"].filters).toEqual({
+      ledByMe: true,
+      stage: ["drafted", "planning", "planned", "building"],
+    });
+    const stages = DEFAULT_VIEWS["my-todo"].filters.stage ?? [];
+    for (const out of ["released", "not_pursuing", "archived"]) expect(stages).not.toContain(out);
+    // It is an ordinary default view: a link, a remembered view and the API query all read it.
+    expect(readView("my-todo")).toEqual({ view: "my-todo", filters: {} });
+    expect(toItemsQuery({ view: "my-todo", filters: {} })).toMatchObject({
+      view: "all",
+      ledByMe: "1",
+      stage: "building,drafted,planned,planning",
+      sort: "rank",
+    });
+  });
+
+  it("My To Do keeps its lead and stages under whatever the person adds", () => {
+    expect(
+      effectiveFilters({ view: "my-todo", filters: { goal: ["g1"], stage: ["released"] } }),
+    ).toEqual({
+      goal: ["g1"],
+      ledByMe: true,
+      stage: ["drafted", "planning", "planned", "building"],
+    });
   });
 
   it("each open on the sort that fits it", () => {
@@ -88,6 +117,25 @@ describe("tab order", () => {
     expect(orderViews(tabs, ["all", "building", "todo"])).toEqual(["building", "todo", "all"]);
   });
 
+  it("closes the row with All and then My To Do, wherever a saved order put them", () => {
+    const tabs = ["todo", "building", "my-view", "all", "my-todo"];
+    expect(orderViews(tabs, ["my-todo", "all", "my-view", "todo"])).toEqual([
+      "my-view",
+      "todo",
+      "building",
+      "all",
+      "my-todo",
+    ]);
+    // A saved order that never heard of My To Do still gets it, last.
+    expect(orderViews(tabs, ["building", "todo", "all"])).toEqual([
+      "building",
+      "todo",
+      "my-view",
+      "all",
+      "my-todo",
+    ]);
+  });
+
   it("drops a saved Needs you from an order made while that tab existed", () => {
     const tabs = ["todo", "my-view", "all"];
     expect(orderViews(tabs, ["needs-you", "my-view", "all"])).toEqual(["my-view", "todo", "all"]);
@@ -99,12 +147,12 @@ describe("filter encoding", () => {
     expect(
       filtersToParams({
         stage: ["planning", "building", "planning"],
-        starred: true,
+        openQuestion: true,
         votedByMe: false,
         month: "2026-12",
         q: "  hindi ",
       }),
-    ).toEqual({ q: "hindi", stage: "building,planning", starred: "1", month: "2026-12" });
+    ).toEqual({ q: "hindi", stage: "building,planning", openQuestion: "1", month: "2026-12" });
   });
 
   it("round-trips through the URL", () => {
@@ -122,15 +170,15 @@ describe("filter encoding", () => {
   });
 
   it("counts and chips each value, and removes one chip at a time", () => {
-    const filters = { stage: ["planning", "building"], starred: true };
+    const filters = { stage: ["planning", "building"], openQuestion: true };
     expect(activeFilterCount(filters)).toBe(3);
     const chips = filterChips(filters);
     expect(chips).toEqual([
       { key: "stage", value: "building" },
       { key: "stage", value: "planning" },
-      { key: "starred" },
+      { key: "openQuestion" },
     ]);
-    expect(removeChip(filters, chips[0])).toEqual({ stage: ["planning"], starred: true });
+    expect(removeChip(filters, chips[0])).toEqual({ stage: ["planning"], openQuestion: true });
     expect(removeChip(filters, chips[2])).toEqual({ stage: ["building", "planning"] });
   });
 });

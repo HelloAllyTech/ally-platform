@@ -65,6 +65,7 @@ describe("resolveRouteMeta", () => {
   it.each([
     ROUTES.ROADMAP,
     ROUTES.ROADMAP_DRAFTS,
+    ROUTES.ROADMAP_VOTING,
     ROUTES.ROADMAP_NEW_IDEA,
     ROUTES.ROADMAP_IDEA("OPP-1"),
     ROUTES.ROADMAP_BUGS,

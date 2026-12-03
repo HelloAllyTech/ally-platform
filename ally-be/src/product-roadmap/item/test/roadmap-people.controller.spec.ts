@@ -8,23 +8,20 @@ function build() {
     get: jest.fn(async () => ({})),
     set: jest.fn(async () => ({})),
   };
-  const preferences = {
-    get: jest.fn(async () => ({ weeklyDigest: false })),
-    set: jest.fn(async () => ({ weeklyDigest: true })),
-  };
-  const controller = new RoadmapPeopleController(
-    roleAdmin as never,
-    preferences as never,
-  );
-  return { controller, roleAdmin, preferences };
+  const controller = new RoadmapPeopleController(roleAdmin as never);
+  return { controller, roleAdmin };
 }
 
 describe('RoadmapPeopleController', () => {
   it('passes the caller through', async () => {
-    const { controller, roleAdmin, preferences } = build();
+    const { controller, roleAdmin } = build();
     await controller.setRole(2, { role: 'owner' }, user);
-    await controller.setMyPreferences({ weeklyDigest: true }, user);
     expect(roleAdmin.set).toHaveBeenCalledWith(5, 2, 'owner');
-    expect(preferences.set).toHaveBeenCalledWith(5, { weeklyDigest: true });
+  });
+
+  it('has no preferences endpoints: the weekly ideas email they held is gone', () => {
+    const { controller } = build();
+    expect(controller).not.toHaveProperty('myPreferences');
+    expect(controller).not.toHaveProperty('setMyPreferences');
   });
 });

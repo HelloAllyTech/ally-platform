@@ -67,7 +67,7 @@ export const ReportBugModal: React.FC<ReportBugModalProps> = ({ onClose, onSeeRe
         });
         onClose();
       }}
-      labels={{ title: "Report a bug" }}
+      labels={{ title: "Report a bug", submit: "Submit bug report" }}
     />
   );
 };

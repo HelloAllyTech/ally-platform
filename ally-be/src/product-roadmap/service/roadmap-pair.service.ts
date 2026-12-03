@@ -5,7 +5,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, IsNull } from 'typeorm';
 
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
@@ -22,6 +22,9 @@ import {
   PairIdeaDto,
   PairPickOutcome,
   PairPickResponseDto,
+  PairSkipResponseDto,
+  VotingPairDto,
+  VotingPairResponseDto,
 } from '../dto/roadmap-pair.dto';
 import { RoadmapOpportunity } from '../entity/roadmap-opportunity.entity';
 import { RoadmapPairPick } from '../entity/roadmap-pair-pick.entity';
@@ -144,7 +147,8 @@ export class RoadmapPairService implements OnModuleInit {
    */
   async pairsFor(userId: number, now: Date = new Date()): Promise<DailyPair[]> {
     const dayKey = toBusinessDateString(now);
-    let rows = await this.rowsFor(userId, dayKey);
+    // Only the email's own pairs: the Voting tab's extra ones never join an email.
+    let rows = await this.rowsFor(userId, dayKey, 'email');
     if (rows.length === 0) {
       const pool = await this.openIdeas();
       if (pool.length < 2) return [];
@@ -172,7 +176,7 @@ export class RoadmapPairService implements OnModuleInit {
         // Two pods building the same person's email at once: the first one's pairs win.
         .orIgnore()
         .execute();
-      rows = await this.rowsFor(userId, dayKey);
+      rows = await this.rowsFor(userId, dayKey, 'email');
     }
 
     const ideas = await this.ideasById(
@@ -227,9 +231,10 @@ export class RoadmapPairService implements OnModuleInit {
       outcome = 'unchanged';
     } else {
       outcome = row.chosenOpportunityId ? 'changed' : 'recorded';
+      // A pick replaces a skip: a pair is never both (CHECK).
       await repo.update(
         { id: row.id },
-        { chosenOpportunityId: opportunityId, pickedAt: now },
+        { chosenOpportunityId: opportunityId, pickedAt: now, skippedAt: null },
       );
       // The pick is saved whatever happens here; a failed refit is redone tonight.
       try {
@@ -243,8 +248,9 @@ export class RoadmapPairService implements OnModuleInit {
       }
     }
 
+    // "Pair 2 of 3" counts the email's pairs, not the ones the Voting tab made after them.
     const pairsThatDay = await repo.count({
-      where: { userId, dayKey: row.dayKey },
+      where: { userId, dayKey: row.dayKey, origin: 'email' },
     });
     return {
       pickId: row.id,
@@ -257,6 +263,177 @@ export class RoadmapPairService implements OnModuleInit {
     };
   }
 
+  // ── The Voting tab ─────────────────────────────────────────────────────────
+
+  /**
+   * The pair this person answers now on Roadmap → Voting: today's first unanswered pair from the
+   * daily email, else a new one made on the spot, so the tab is never empty while two ideas are
+   * open for votes. Stable until answered or skipped: a reload shows the same pair.
+   */
+  async nextPair(
+    userId: number,
+    now: Date = new Date(),
+    count: number = 1,
+  ): Promise<VotingPairResponseDto> {
+    const dayKey = toBusinessDateString(now);
+    const wanted = Math.min(
+      ROADMAP_PAIRS.BOARD_MAX,
+      Math.max(1, Math.trunc(Number(count)) || 1),
+    );
+    // Make today's email pairs first (a no-op once they exist), so the tab opens on the very
+    // pairs the email carries and the extra ones always come after them.
+    await this.pairsFor(userId, now);
+    const pool = await this.openIdeas();
+    const open = new Set(pool.map((candidate) => candidate.id));
+
+    const first = await this.waitingPairs(userId, dayKey, open);
+    const done = first.done;
+    let waiting = distinctPairs(first.pairs);
+    if (waiting.length < wanted) {
+      // Top the board up, one pair at a time, never putting an idea on it twice: the ideas on
+      // the pairs already waiting are left out of the pool the new ones are drawn from.
+      let fresh = pool.filter(
+        (candidate) =>
+          !waiting.some(
+            (pair) => pair.a.id === candidate.id || pair.b.id === candidate.id,
+          ),
+      );
+      let made = 0;
+      for (let i = waiting.length; i < wanted && fresh.length >= 2; i++) {
+        const ids = await this.makeVotingPair(userId, dayKey, fresh, done);
+        if (!ids) break;
+        made++;
+        fresh = fresh.filter((candidate) => !ids.includes(candidate.id));
+      }
+      // Two requests at once make the same slot and the first insert wins; both read it back here.
+      if (made > 0) {
+        waiting = distinctPairs(
+          (await this.waitingPairs(userId, dayKey, open)).pairs,
+        );
+      }
+    }
+    const pairs = waiting.slice(0, wanted);
+    return {
+      pair: pairs[0] ?? null,
+      pairs,
+      answeredToday: await this.answeredToday(userId, dayKey),
+    };
+  }
+
+  /**
+   * "I can't choose": pass on a pair. Records nothing about the ideas (a skip is not a vote), only
+   * that this person has dealt with the pair, so the tab moves on and does not show it again.
+   * Only for the person the pair was sent to. A pair already picked or skipped stays as it is.
+   */
+  async skip(userId: number, pickId: string): Promise<PairSkipResponseDto> {
+    const repo = this.dataSource.getRepository(RoadmapPairPick);
+    const row = await repo.findOne({ where: { id: pickId } });
+    if (!row) throw new NotFoundException('This pair no longer exists.');
+    if (row.userId !== userId) {
+      throw new ForbiddenException(
+        "This pair was sent to someone else, so it can't count as your skip.",
+      );
+    }
+    // Conditional, so a pick that lands between the read and the write is never overwritten (and
+    // the pick-or-skip CHECK is never tripped).
+    const result = await repo.update(
+      { id: row.id, chosenOpportunityId: IsNull(), skippedAt: IsNull() },
+      { skippedAt: new Date() },
+    );
+    return {
+      pickId: row.id,
+      outcome: (result.affected ?? 0) > 0 ? 'skipped' : 'unchanged',
+    };
+  }
+
+  /** Today's pairs this person has not answered or skipped and can still vote on, in slot order. */
+  private async waitingPairs(
+    userId: number,
+    dayKey: string,
+    open: Set<string>,
+  ): Promise<{ pairs: VotingPairDto[]; done: Set<string> }> {
+    const rows = await this.rowsFor(userId, dayKey);
+    // The pairs already answered or skipped today, so a top-up never brings one back.
+    const done = new Set(
+      rows
+        .filter((row) => row.chosenOpportunityId || row.skippedAt)
+        .map((row) => pairKey(row.opportunityAId, row.opportunityBId)),
+    );
+    const waiting = rows.filter(
+      (row) =>
+        !row.chosenOpportunityId &&
+        !row.skippedAt &&
+        open.has(row.opportunityAId) &&
+        open.has(row.opportunityBId),
+    );
+    if (waiting.length === 0) return { pairs: [], done };
+    const ideas = await this.ideasById(
+      waiting.flatMap((row) => [row.opportunityAId, row.opportunityBId]),
+    );
+    const pairs: VotingPairDto[] = [];
+    for (const row of waiting) {
+      const a = ideas.get(row.opportunityAId);
+      const b = ideas.get(row.opportunityBId);
+      if (a && b) pairs.push({ pickId: row.id, a, b });
+    }
+    return { pairs, done };
+  }
+
+  /**
+   * Add one more pair to today for this person, after whatever they already have, by the same
+   * rules as the email's (closest ideas, fewest comparisons first, no pair repeated while unseen
+   * ones remain). The two idea ids, or null when there is nothing to pair.
+   */
+  private async makeVotingPair(
+    userId: number,
+    dayKey: string,
+    pool: PairCandidate[],
+    done: Set<string>,
+  ): Promise<[string, string] | null> {
+    if (pool.length < 2) return null;
+    const [pair] = choosePairs({
+      candidates: pool,
+      count: 1,
+      seenPairs: await this.seenPairs(userId),
+      random: Math.random,
+    });
+    if (!pair) return null;
+    // choosePairs falls back to seen pairs once unseen ones run out. Today's answered or skipped
+    // pair must never come back that way ("not shown again"), so a small pool reads "all caught up".
+    if (done.has(pairKey(pair[0], pair[1]))) return null;
+    const [{ top }] = await this.dataSource.query<{ top: string | number }[]>(
+      `SELECT COALESCE(MAX(slot), 0) AS top
+         FROM roadmap_pair_picks WHERE "userId" = $1 AND "dayKey" = $2`,
+      [userId, dayKey],
+    );
+    await this.dataSource
+      .createQueryBuilder()
+      .insert()
+      .into(RoadmapPairPick)
+      .values({
+        userId,
+        dayKey,
+        slot: Number(top) + 1,
+        opportunityAId: pair[0],
+        opportunityBId: pair[1],
+        origin: 'voting',
+      })
+      .orIgnore()
+      .execute();
+    return pair;
+  }
+
+  /** Pairs this person has picked or skipped today, wherever they answered (email or tab). */
+  private async answeredToday(userId: number, dayKey: string): Promise<number> {
+    const [row] = await this.dataSource.query<{ n: string | number }[]>(
+      `SELECT COUNT(*) AS n FROM roadmap_pair_picks
+        WHERE "userId" = $1 AND "dayKey" = $2
+          AND ("chosenOpportunityId" IS NOT NULL OR "skippedAt" IS NOT NULL)`,
+      [userId, dayKey],
+    );
+    return Number(row?.n ?? 0);
+  }
+
   // ── Scores ─────────────────────────────────────────────────────────────────
 
   /**
@@ -265,30 +442,32 @@ export class RoadmapPairService implements OnModuleInit {
    * Returns how many ideas were scored.
    */
   async recompute(now: Date = new Date()): Promise<number> {
-    const rows = await this.dataSource.query<
-      {
-        chosen: string;
-        a: string;
-        b: string;
-        pickedAt: Date | string;
-      }[]
-    >(
-      `SELECT "chosenOpportunityId" AS chosen, "opportunityAId" AS a,
-              "opportunityBId" AS b, "pickedAt"
-         FROM roadmap_pair_picks
-        WHERE "chosenOpportunityId" IS NOT NULL`,
-    );
-    const fits = fitPreferences(
-      rows.map((row) => ({
-        winner: row.chosen,
-        loser: row.chosen === row.a ? row.b : row.a,
-        ageDays: (now.getTime() - new Date(row.pickedAt).getTime()) / DAY_MS,
-      })),
-    );
-
+    let scored = 0;
     await this.dataSource.transaction(async (manager) => {
       await manager.query(
         `SELECT pg_advisory_xact_lock(hashtext('roadmap_preference_scores'))`,
+      );
+      // Read the picks only after the lock is held: a refit that waited for another must see the
+      // pick that one just saved, or its write would erase it until the next refit.
+      const rows = await manager.query<
+        {
+          chosen: string;
+          a: string;
+          b: string;
+          pickedAt: Date | string;
+        }[]
+      >(
+        `SELECT "chosenOpportunityId" AS chosen, "opportunityAId" AS a,
+                "opportunityBId" AS b, "pickedAt"
+           FROM roadmap_pair_picks
+          WHERE "chosenOpportunityId" IS NOT NULL`,
+      );
+      const fits = fitPreferences(
+        rows.map((row) => ({
+          winner: row.chosen,
+          loser: row.chosen === row.a ? row.b : row.a,
+          ageDays: (now.getTime() - new Date(row.pickedAt).getTime()) / DAY_MS,
+        })),
       );
       await manager.query(`DELETE FROM roadmap_preference_scores`);
       const values = [...fits.values()].map((fit) => ({
@@ -306,8 +485,9 @@ export class RoadmapPairService implements OnModuleInit {
           .values(values.slice(i, i + 500))
           .execute();
       }
+      scored = fits.size;
     });
-    return fits.size;
+    return scored;
   }
 
   // ── The email's stats ──────────────────────────────────────────────────────
@@ -324,7 +504,11 @@ export class RoadmapPairService implements OnModuleInit {
       { userId: number; sent: string | number; picked: string | number }[]
     >(
       `SELECT "userId",
-              COUNT(*) AS sent,
+              COUNT(*) FILTER (
+                WHERE origin = 'email'
+                   OR "chosenOpportunityId" IS NOT NULL
+                   OR "skippedAt" IS NOT NULL
+              ) AS sent,
               COUNT("chosenOpportunityId") AS picked
          FROM roadmap_pair_picks
         WHERE "dayKey" LIKE $1
@@ -348,9 +532,13 @@ export class RoadmapPairService implements OnModuleInit {
     );
   }
 
-  private rowsFor(userId: number, dayKey: string): Promise<RoadmapPairPick[]> {
+  private rowsFor(
+    userId: number,
+    dayKey: string,
+    origin?: RoadmapPairPick['origin'],
+  ): Promise<RoadmapPairPick[]> {
     return this.dataSource.getRepository(RoadmapPairPick).find({
-      where: { userId, dayKey },
+      where: { userId, dayKey, ...(origin ? { origin } : {}) },
       order: { slot: 'ASC' },
     });
   }
@@ -443,3 +631,20 @@ export class RoadmapPairService implements OnModuleInit {
     );
   }
 }
+
+/**
+ * The pairs in order, minus any that shares an idea with an earlier one kept: no idea sits on two
+ * rows of one board. The email's pairs can share ideas when few are open; the dropped one comes
+ * back once the earlier one is answered.
+ */
+const distinctPairs = (pairs: VotingPairDto[]): VotingPairDto[] => {
+  const used = new Set<string>();
+  const kept: VotingPairDto[] = [];
+  for (const pair of pairs) {
+    if (used.has(pair.a.id) || used.has(pair.b.id)) continue;
+    used.add(pair.a.id);
+    used.add(pair.b.id);
+    kept.push(pair);
+  }
+  return kept;
+};

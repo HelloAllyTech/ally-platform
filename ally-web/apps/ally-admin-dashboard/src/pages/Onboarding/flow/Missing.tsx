@@ -23,6 +23,15 @@ const shown = (value: unknown): string =>
         ? "No"
         : String(value ?? "");
 
+/** "Mon–Sat 10–6." in "We found: {value}. Right?" read "..": one full stop (FX1 N22). */
+const withoutEndStop = (value: string) => value.replace(/[.\s]+$/, "");
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
+
+/** A setup question that asks them to give their documents ("Upload your policies…"). */
+export const asksForDocuments = (ask: string) =>
+  /^\s*(upload|add|share)\b.*\b(document|policies|guides?|handbook|files?|pdf)/i.test(ask);
+
 const empty = (value: unknown) =>
   value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
 
@@ -40,7 +49,10 @@ export const MissingScreen: React.FC<{
   onBack: () => void;
   onDone: () => void;
 }> = ({ flow, draftId, template, onBack, onDone }) => {
-  const questions = template.setup;
+  // FX1 N23 (TF2, Shiksha Setu): "Upload your policies and guides" isn't asked right after they
+  // gave a document.
+  const gaveDocuments = flow.items.some(i => !i.key.startsWith("site:") && i.state !== "failed");
+  const questions = template.setup.filter(q => !(gaveDocuments && asksForDocuments(q.ask)));
   const [getAnswers] = useGetUseCaseAnswersMutation();
   const [install, { isLoading: installing }] = useApplyDraftTemplateMutation();
   // Questions show at once ("while it reads"); answers found in what was read fill them in as
@@ -48,6 +60,9 @@ export const MissingScreen: React.FC<{
   const [found, setFound] = useState<Map<string, FoundSetupAnswer>>(new Map());
   const [problem, setProblem] = useState<string | null>(null);
   const looked = useRef(false);
+  // FX1 N13: the answers call has come back (or failed). Until then a question with no answer
+  // says "Still looking…", never "We couldn't find this" (it said so ~25 s before they arrived).
+  const [answered, setAnswered] = useState(false);
 
   // Facts come in before a document finishes indexing: once they've stopped arriving for a few
   // seconds, what was read is enough to look the answers up (once).
@@ -66,7 +81,8 @@ export const MissingScreen: React.FC<{
       .unwrap()
       .then(out => setFound(new Map(out.answers.map(a => [a.key, a]))))
       // Nothing found reads as "ask everything": never a dead end.
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setAnswered(true));
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kept = (flow.state.answers ?? {}) as TemplateAnswers;
@@ -83,7 +99,26 @@ export const MissingScreen: React.FC<{
   useEffect(() => {
     if (source && empty(value)) setValue(source.value as TemplateAnswers[string]);
   }, [source]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lookingUp = flow.facts === 0 ? flow.reading : !looked.current || !ready;
+  // Nothing was learned and nothing is being read: no lookup will come, so it's not found.
+  const noLookup = flow.facts === 0 && !flow.reading;
+  const lookingUp = !answered && !noLookup;
+
+  // FX1 N14: what they type is kept as they type it, so Back and a reload never lose it (it was
+  // saved on Continue only). An answer found and left as it is stays found.
+  const saveTimer = useRef<number | undefined>(undefined);
+  const keep = (answer: TemplateAnswers[string] | undefined) => {
+    if (!q) return;
+    const next = { ...((flow.state.answers ?? {}) as TemplateAnswers) };
+    if (empty(answer)) delete next[q.key];
+    else next[q.key] = answer as TemplateAnswers[string];
+    void flow.update({ answers: next });
+  };
+  const typed = (answer: TemplateAnswers[string] | undefined) => {
+    setValue(answer);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => keep(answer), 600);
+  };
+  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
 
   const finish = async (answers: TemplateAnswers) => {
     setProblem(null);
@@ -120,8 +155,15 @@ export const MissingScreen: React.FC<{
   };
 
   const back = () => {
-    if (index > 0) void flow.update({ question: index - 1 });
-    else onBack();
+    window.clearTimeout(saveTimer.current);
+    // Anything typed and not yet saved goes with them (FX1 N14).
+    const edited = q && !empty(value) && !same(value, kept[q.key]) && !same(value, source?.value);
+    const answers = edited ? { ...kept, [q.key]: value as TemplateAnswers[string] } : kept;
+    if (index > 0) void flow.update({ answers, question: index - 1 });
+    else {
+      if (edited) void flow.update({ answers });
+      onBack();
+    }
   };
 
   const reading = (
@@ -152,7 +194,9 @@ export const MissingScreen: React.FC<{
     );
   }
 
-  const isFound = Boolean(source) && !(q.key in kept);
+  // FX1 N22: once they change a found answer, it's theirs: no "We found… Right?" over it.
+  const changed = Boolean(source) && !same(value, source?.value);
+  const isFound = Boolean(source) && !(q.key in kept) && !changed;
   return (
     <section className="ally-flow__screen" data-testid="flow-missing">
       {reading}
@@ -160,14 +204,14 @@ export const MissingScreen: React.FC<{
       <p className="ally-flow__counter">
         {fill(C.counter, { n: index + 1, total: questions.length })}
       </p>
-      {source ? (
+      {source && !changed ? (
         <div className="ally-flow__found" data-testid="flow-found">
-          <strong>{fill(C.found, { value: shown(source.value) })}</strong>
+          <strong>{fill(C.found, { value: withoutEndStop(shown(source.value)) })}</strong>
           {source.sources[0] && (
             <span className="ally-small">{fill(C.from, { source: source.sources[0].title })}</span>
           )}
         </div>
-      ) : (
+      ) : source ? null : (
         <p className="ally-small ally-flow__notfound">{lookingUp ? C.reading : C.notFound}</p>
       )}
       <div className="ally-flow__question" key={q.key}>
@@ -178,7 +222,7 @@ export const MissingScreen: React.FC<{
           choices={q.choices}
           value={value}
           hideSkipNote
-          onChange={setValue}
+          onChange={typed}
         />
       </div>
       {problem && (

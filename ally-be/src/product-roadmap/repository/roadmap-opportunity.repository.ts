@@ -78,13 +78,32 @@ export interface RankContext {
     votersWeight: number;
     effortWeight: number;
     goalImpactWeight: number;
-    /** Optional: absent = the star factor is off (older callers and fixtures). */
-    starWeight?: number;
     /** Optional: absent = the daily pairs' preference factor is off (older callers and fixtures). */
     preferenceWeight?: number;
   };
   bases: { maxScore: number; maxVoters: number; totalGoals: number };
 }
+
+/**
+ * The composite's divisor: the sum of the live factor weights, which keeps the score on 0-100
+ * whatever the admin types.
+ *
+ * NEVER ZERO. The service refuses an all-zero set, but the table's CHECK used to count the
+ * (now removed) star weight too, so a row saved back then can hold zero on every remaining
+ * factor, and a zero divisor would fail every board load. With every weight zero the numerator is
+ * zero as well, so dividing by 1 instead scores every idea 0 and the order falls back to the
+ * newest-first tiebreak. Any non-zero set is untouched, and because the divisor is the same for
+ * every idea, dropping a factor from the sum rescales scores without reordering any two ideas.
+ */
+const rankWeightTotal = (weights: RankContext['weights']): number => {
+  const total =
+    weights.votesWeight +
+    weights.votersWeight +
+    weights.effortWeight +
+    weights.goalImpactWeight +
+    (weights.preferenceWeight ?? 0);
+  return total > 0 ? total : 1;
+};
 
 export interface ListOpportunitiesOptions {
   /** Caller's Ally users.id — scopes the myVotes projection. */
@@ -194,7 +213,6 @@ interface RankPlaceholders {
   wVoters: string;
   wEffort: string;
   wGoal: string;
-  wStar: string;
   wPref: string;
   maxScore: string;
   maxVoters: string;
@@ -208,7 +226,6 @@ const NAMED_RANK_PLACEHOLDERS: RankPlaceholders = {
   wVoters: 'CAST(:wVoters AS numeric)',
   wEffort: 'CAST(:wEffort AS numeric)',
   wGoal: 'CAST(:wGoal AS numeric)',
-  wStar: 'CAST(:wStar AS numeric)',
   wPref: 'CAST(:wPref AS numeric)',
   maxScore: 'CAST(:maxScore AS numeric)',
   maxVoters: 'CAST(:maxVoters AS numeric)',
@@ -272,7 +289,6 @@ const queueRankSql = (p: RankPlaceholders): string => `(
              + ${p.wGoal}   * (CASE WHEN ${p.totalGoals} > 0
                                     THEN COALESCE(qg.helped, 0)::numeric / ${p.totalGoals} * 100
                                     ELSE 0 END)
-             + ${p.wStar}   * (CASE WHEN q."directorStarred" THEN 100 ELSE 0 END)
              + ${p.wPref}   * COALESCE(qp.score, ${PREFERENCE_NEUTRAL_SQL})::numeric
            ) / ${p.weightTotal}) DESC,
            q."createdAt" DESC, q.id ASC
@@ -334,8 +350,8 @@ END)`;
  * yet, or one with no strategy goals defined. A zero base contributes 0 rather than dividing by
  * zero, so the rank degrades to whichever factors DO have data instead of failing the query.
  *
- * :weightTotal is the sum of the four weights, so the result stays on 0-100 whatever the admin
- * types. The migration's CHECK guarantees it is never zero.
+ * :weightTotal is the sum of the live weights (rankWeightTotal), so the result stays on 0-100
+ * whatever the admin types. It is never zero: rankWeightTotal falls back to 1 for an all-zero set.
  */
 const COMPOSITE_SCORE_SQL = `((
     CAST(:wVotes AS numeric)  * (CASE WHEN CAST(:maxScore AS numeric)  > 0
@@ -348,7 +364,6 @@ const COMPOSITE_SCORE_SQL = `((
   + CAST(:wGoal AS numeric)   * (CASE WHEN CAST(:totalGoals AS numeric) > 0
                      THEN COALESCE(gimp.helped, 0)::numeric / CAST(:totalGoals AS numeric) * 100
                      ELSE 0 END)
-  + CAST(:wStar AS numeric)   * (CASE WHEN opp."directorStarred" THEN 100 ELSE 0 END)
   + CAST(:wPref AS numeric)   * COALESCE(pref.score, ${PREFERENCE_NEUTRAL_SQL})::numeric
 ) / CAST(:weightTotal AS numeric))`;
 
@@ -489,13 +504,7 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
     rank: RankContext,
   ): Promise<RoadmapOpportunityRow | null> {
     const { weights, bases } = rank;
-    const weightTotal =
-      weights.votesWeight +
-      weights.votersWeight +
-      weights.effortWeight +
-      weights.goalImpactWeight +
-      (weights.starWeight ?? 0) +
-      (weights.preferenceWeight ?? 0);
+    const weightTotal = rankWeightTotal(weights);
 
     // The composite is spelled out again here rather than shared with COMPOSITE_SCORE_SQL: this
     // path is positional-parameter raw SQL and that one is a named-parameter query-builder
@@ -517,8 +526,7 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
                 + CAST($7 AS numeric) * (CASE WHEN CAST($10 AS numeric) > 0
                              THEN COALESCE(gimp.helped, 0)::numeric / CAST($10 AS numeric) * 100
                              ELSE 0 END)
-                + CAST($12 AS numeric) * (CASE WHEN opp."directorStarred" THEN 100 ELSE 0 END)
-                + CAST($13 AS numeric) * COALESCE(pref.score, ${PREFERENCE_NEUTRAL_SQL})::numeric
+                + CAST($12 AS numeric) * COALESCE(pref.score, ${PREFERENCE_NEUTRAL_SQL})::numeric
               ) / CAST($11 AS numeric))                                                       AS "compositeScore",
               COALESCE((SELECT a.votes FROM roadmap_allocations a
                          WHERE a."opportunityId" = opp.id
@@ -560,8 +568,7 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
            wVoters: 'CAST($5 AS numeric)',
            wEffort: 'CAST($6 AS numeric)',
            wGoal: 'CAST($7 AS numeric)',
-           wStar: 'CAST($12 AS numeric)',
-           wPref: 'CAST($13 AS numeric)',
+           wPref: 'CAST($12 AS numeric)',
            maxScore: 'CAST($8 AS numeric)',
            maxVoters: 'CAST($9 AS numeric)',
            totalGoals: 'CAST($10 AS numeric)',
@@ -580,7 +587,6 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
         bases.maxVoters,
         bases.totalGoals,
         weightTotal,
-        weights.starWeight ?? 0,
         weights.preferenceWeight ?? 0,
       ],
     );
@@ -664,15 +670,8 @@ export class RoadmapOpportunityRepository extends Repository<RoadmapOpportunity>
           wVoters: rank.weights.votersWeight,
           wEffort: rank.weights.effortWeight,
           wGoal: rank.weights.goalImpactWeight,
-          wStar: rank.weights.starWeight ?? 0,
           wPref: rank.weights.preferenceWeight ?? 0,
-          weightTotal:
-            rank.weights.votesWeight +
-            rank.weights.votersWeight +
-            rank.weights.effortWeight +
-            rank.weights.goalImpactWeight +
-            (rank.weights.starWeight ?? 0) +
-            (rank.weights.preferenceWeight ?? 0),
+          weightTotal: rankWeightTotal(rank.weights),
           maxScore: rank.bases.maxScore,
           maxVoters: rank.bases.maxVoters,
           totalGoals: rank.bases.totalGoals,

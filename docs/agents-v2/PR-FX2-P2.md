@@ -2,7 +2,7 @@
 
 Parts 2 and 3 of `chunk-fx2.md`, with the Stop 3 answers (3 Dec). Every finding from `REPORT-TF3.md` is marked Fixed, Still failing or Won't fix in `CHUNK-FX2-NOTES.md` ("Results"). Every new or changed text is in `TEXTS-FX2.md` (T5–T54).
 
-**This branch also carries Part 1** (M1, M2), which is its own PR, #465. Review Part 2 from `cde309d8f` on, or merge #465 first.
+Part 1 (M1, M2) was #465, now merged; this branch is up to date with master, so the diff is Parts 2–3 only.
 
 ## Decisions built
 
@@ -42,9 +42,9 @@ Parts 2 and 3 of `chunk-fx2.md`, with the Stop 3 answers (3 Dec). Every finding 
 
 | Migration | What it does |
 |---|---|
-| `1992900000000-CreditToolsReverseSuspendRenew` | grant owner note and reversal link, account suspension, renewals |
-| `1993000000000-AddLedgerDriftAlertKind` | the `ledger_drift` alert kind |
-| `1993100000000-AddVoiceNoteAndDocumentReadingUsageKinds` | two usage kinds (CHECK constraint only) |
+| `1993100000000-CreditToolsReverseSuspendRenew` | grant owner note and reversal link, account suspension, renewals |
+| `1993200000000-AddLedgerDriftAlertKind` | the `ledger_drift` alert kind |
+| `1993300000000-AddVoiceNoteAndDocumentReadingUsageKinds` | two usage kinds (CHECK constraint only) |
 
 All three are additive; each `down` folds new rows back first.
 

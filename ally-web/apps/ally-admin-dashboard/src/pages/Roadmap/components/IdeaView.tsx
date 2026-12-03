@@ -28,7 +28,7 @@ import type { RoadmapItemDetail } from "@types";
 import { BottomSheet } from "./BottomSheet";
 import { Conversation } from "./Conversation";
 import { IdeaBannerControls } from "./IdeaBannerControls";
-import { CopyLinkButton, IdeaStar, IdeaTitle, IdeaVotes, PrimaryAction } from "./IdeaControls";
+import { CopyLinkButton, IdeaScore, IdeaTitle, PrimaryAction } from "./IdeaControls";
 import { IdeaOrigin } from "./IdeaOrigin";
 import { IdeaPanelContent } from "./IdeaPanels";
 import { BANNER_TONE, HeaderTracker, OpportunityHeader } from "./OpportunityHeader";
@@ -52,10 +52,8 @@ import {
   IDEA_PANEL_TABS,
   IdeaPanelTab,
   ideaStageOf,
-  ideaStageWord,
   panelTabForStage,
   peopleLine,
-  statusLine,
 } from "../utils/copy";
 import {
   PANEL_WIDTH,
@@ -64,6 +62,7 @@ import {
   readPref,
   writePref,
 } from "../utils/prefs";
+import { stageWordOf } from "../utils/stageStrip";
 
 export type IdeaViewMode = "pane" | "page";
 
@@ -186,14 +185,6 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.code, authorId, user?.id]);
 
-  const [showAgentWork, setShowAgentWork] = useState<boolean>(() =>
-    readPref(ROADMAP_PREF_KEYS.showAgentWork, false),
-  );
-  const onShowAgentWork = (on: boolean) => {
-    setShowAgentWork(on);
-    writePref(ROADMAP_PREF_KEYS.showAgentWork, on);
-  };
-
   // The panel opens on the tab matching the stage, for each idea.
   const [tab, setTab] = useState<IdeaPanelTab>("summary");
   const tabFor = useRef<string | null>(null);
@@ -295,10 +286,6 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
   }
 
   const isPhone = breakpoint === "phone";
-  const status = statusLine(item);
-  // The desktop header names the builder once: in the Builder control when it can be changed, else
-  // in the people line. The status line beside the stepper leaves the name out either way.
-  const headerStatus = statusLine(item, { omitLead: true });
   const people = peopleLine(item);
 
   const tabbedPanel = (
@@ -333,18 +320,15 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
     </CarbonTabs>
   );
 
+  // The feed scrolls and the boxes you type in are docked under it (Conversation lays that out).
   const conversation = (
-    <>
-      <ShippedCard item={item} currentUserId={user?.id} />
-      <Conversation
-        item={item}
-        messages={session?.messages}
-        isLoading={!!sessionId && sessionLoading}
-        isError={!!sessionId && sessionError}
-        showAgentWork={showAgentWork}
-        onShowAgentWorkChange={onShowAgentWork}
-      />
-    </>
+    <Conversation
+      item={item}
+      messages={session?.messages}
+      isLoading={!!sessionId && sessionLoading}
+      isError={!!sessionId && sessionError}
+      top={<ShippedCard item={item} currentUserId={user?.id} />}
+    />
   );
 
   const primary = (
@@ -362,7 +346,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
 
   // ── header ──────────────────────────────────────────────────────────────────────────────────
   const header = isPhone ? (
-    <PhoneHeader item={item} collapsed={collapsed} headingRef={headingRef} status={status} />
+    <PhoneHeader item={item} collapsed={collapsed} headingRef={headingRef} />
   ) : (
     <OpportunityHeader
       item={item}
@@ -371,8 +355,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
       controls={<IdeaBannerControls item={item} />}
       actions={
         <>
-          <IdeaVotes item={item} />
-          <IdeaStar item={item} />
+          <IdeaScore item={item} />
           <CopyLinkButton code={item.code} />
           {mode === "pane" && onOpenFull && (
             <RoadmapIconButton label={copy.openFullPage} onClick={onOpenFull}>
@@ -392,7 +375,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
         </>
       }
     >
-      <HeaderTracker item={item} status={headerStatus} />
+      <HeaderTracker item={item} />
       <FirstSubmitNote code={item.code} />
       <IdeaOrigin item={item} />
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -453,13 +436,13 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
             </button>
           ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {shown === "conversation" ? (
-            conversation
-          ) : (
+        {shown === "conversation" ? (
+          <div className="flex min-h-0 flex-1 flex-col">{conversation}</div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             <IdeaPanelContent tab={shown} item={item} session={session} />
-          )}
-        </div>
+          </div>
+        )}
       </motion.div>
     );
   }
@@ -555,7 +538,7 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
       <div className="flex min-h-0 flex-1">
         <motion.div
           layout={reduced ? false : "size"}
-          className="min-w-0 flex-1 overflow-y-auto px-4 py-3"
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           {conversation}
         </motion.div>
@@ -625,16 +608,15 @@ export const IdeaView: React.FC<IdeaViewProps> = ({
 };
 
 /**
- * The phone header (§4.17): ‹ Queue, votes, star, ⋯; code and title; a 5-segment tracker with the
+ * The phone header (§4.17): ‹ Queue, score, ⋯; code and title; a 5-segment tracker with the
  * stage word. As you scroll, the title moves into the top bar (in full, wrapped) and the tracker
  * thins to a line.
  */
 const PhoneHeader: React.FC<{
   item: RoadmapItemDetail;
   collapsed: boolean;
-  status: string;
   headingRef?: React.Ref<HTMLHeadingElement>;
-}> = ({ item, collapsed, status, headingRef }) => {
+}> = ({ item, collapsed, headingRef }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
   return (
@@ -656,7 +638,7 @@ const PhoneHeader: React.FC<{
             wrapped — never cut to one line (2026-11-19). */}
         <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center py-1">
           <span className="text-xs tabular-nums leading-tight text-typography-secondary">
-            {displayCode(item.code)} · {ideaStageWord(item)}
+            {displayCode(item.code)} · {stageWordOf(item)}
           </span>
           {collapsed && (
             <span className="break-words text-sm font-semibold leading-snug text-typography-primary">
@@ -664,7 +646,6 @@ const PhoneHeader: React.FC<{
             </span>
           )}
         </div>
-        <IdeaStar item={item} compact />
         <CopyLinkButton code={item.code} compact />
       </div>
       <div className="flex flex-col gap-2 px-4 pb-3 pt-2">
@@ -684,13 +665,8 @@ const PhoneHeader: React.FC<{
           />
         </motion.div>
         <Tracker stage={ideaStageOf(item)} compact />
-        <p className="m-0 text-sm text-typography-secondary">
-          {ideaStageWord(item)} · {status}
-        </p>
         <IdeaBannerControls item={item} />
-        <div className="flex items-center gap-2">
-          <IdeaVotes item={item} />
-        </div>
+        <IdeaScore item={item} />
       </div>
     </header>
   );

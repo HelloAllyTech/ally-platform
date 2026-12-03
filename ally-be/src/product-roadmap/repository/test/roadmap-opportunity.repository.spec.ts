@@ -1,5 +1,8 @@
 import { DataSource } from 'typeorm';
-import { RoadmapOpportunityRepository } from '../roadmap-opportunity.repository';
+import {
+  RankContext,
+  RoadmapOpportunityRepository,
+} from '../roadmap-opportunity.repository';
 
 /**
  * findOneWithScore backs create(), update() and the GET-by-id deep link. It must project
@@ -42,7 +45,7 @@ describe('RoadmapOpportunityRepository.findOneWithScore', () => {
     const repository = new RoadmapOpportunityRepository(dataSource);
     await repository.findOneWithScore('opp-1', 7, '2026-08', {
       ...TEST_RANK,
-      weights: { ...TEST_RANK.weights, starWeight: 2, preferenceWeight: 3 },
+      weights: { ...TEST_RANK.weights, preferenceWeight: 3 },
     });
 
     const [sql, params] = query.mock.calls[0];
@@ -51,9 +54,9 @@ describe('RoadmapOpportunityRepository.findOneWithScore', () => {
     expect(sql).toMatch(/LEFT JOIN roadmap_preference_scores qp/);
     expect(sql).toMatch(/COALESCE\(pref\.score, 50\)/);
     expect(sql).toMatch(/COALESCE\(qp\.score, 50\)/);
-    // $11 is the weight total, now including the preference weight; $13 is that weight.
-    expect(params[10]).toBe(1 + 1 + 1 + 1 + 2 + 3);
-    expect(params[12]).toBe(3);
+    // $11 is the weight total, now including the preference weight; $12 is that weight.
+    expect(params[10]).toBe(1 + 1 + 1 + 1 + 3);
+    expect(params[11]).toBe(3);
   });
 
   it('leaves the preference factor out for callers that send no preference weight', async () => {
@@ -68,7 +71,154 @@ describe('RoadmapOpportunityRepository.findOneWithScore', () => {
 
     const [, params] = query.mock.calls[0];
     expect(params[10]).toBe(4);
-    expect(params[12]).toBe(0);
+    expect(params[11]).toBe(0);
+  });
+});
+
+/**
+ * The Owner star was removed on 2026-12-03. The composite rank is built in three places — the
+ * queue rank SQL, COMPOSITE_SCORE_SQL (named parameters, the list query) and findOneWithScore
+ * (positional parameters) — and each must now be a function of the live factors only.
+ *
+ * A unit test cannot run the SQL, so "an idea scores the same whether or not it is starred" is
+ * asserted the only way it can hold from here: the score expression never names the starred
+ * column, and every placeholder it uses is supplied. The positional path is the dangerous one —
+ * dropping $12 without renumbering $13 would leave a parameter hole Postgres rejects at run time.
+ */
+describe('composite rank without the Owner star', () => {
+  const makeRepository = () => {
+    const query = jest.fn().mockResolvedValue([{ id: 'opp-1' }]);
+    const dataSource = {
+      createEntityManager: jest.fn(),
+      query,
+    } as unknown as DataSource;
+    return { repository: new RoadmapOpportunityRepository(dataSource), query };
+  };
+
+  /** Every SQL fragment and named parameter the list query's projection hands to the builder. */
+  const namedProjection = (rank: RankContext) => {
+    const { repository } = makeRepository();
+    const sql: string[] = [];
+    const params: Record<string, unknown> = {};
+    const qb: Record<string, unknown> = {};
+    const record =
+      (...slots: number[]) =>
+      (...args: unknown[]) => {
+        for (const slot of slots) {
+          if (typeof args[slot] === 'string') sql.push(args[slot] as string);
+        }
+        for (const arg of args) {
+          if (arg && typeof arg === 'object') Object.assign(params, arg);
+        }
+        return qb;
+      };
+    qb.select = record(0);
+    qb.addSelect = record(0);
+    qb.where = record(0);
+    qb.andWhere = record(0);
+    qb.leftJoin = record(0, 2);
+    qb.setParameters = record();
+    qb.setParameter = (key: string, value: unknown) => {
+      params[key] = value;
+      return qb;
+    };
+    (repository as unknown as Record<string, unknown>).createQueryBuilder =
+      () => qb;
+    (
+      repository as unknown as {
+        projectedQuery: (u: number, p: string, r: unknown) => unknown;
+      }
+    ).projectedQuery(7, '2026-08', rank);
+    return { sql: sql.join('\n'), params };
+  };
+
+  it('never names the starred column or the star weight in the list query', () => {
+    const { sql, params } = namedProjection(TEST_RANK);
+
+    expect(sql).not.toMatch(/directorStarred/);
+    expect(sql).not.toMatch(/wStar/);
+    expect(params).not.toHaveProperty('wStar');
+    // Every named placeholder the SQL uses is supplied: no parameter hole. (`::` casts excluded.)
+    const used = [...sql.matchAll(/(?<!:):([A-Za-z]\w*)/g)].map((m) => m[1]);
+    expect(used.length).toBeGreaterThan(0);
+    for (const name of new Set(used)) expect(params).toHaveProperty(name);
+  });
+
+  it('never names the starred column in the single-idea read, and its $n parameters line up', async () => {
+    const { repository, query } = makeRepository();
+    await repository.findOneWithScore('opp-1', 7, '2026-08', {
+      ...TEST_RANK,
+      weights: { ...TEST_RANK.weights, preferenceWeight: 3 },
+    });
+
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).not.toMatch(/directorStarred/);
+    expect(sql).not.toMatch(/starWeight/);
+    const positions = [...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1]));
+    // $1..$n each used, none beyond the parameters supplied, none skipped.
+    expect(Math.max(...positions)).toBe(params.length);
+    for (let n = 1; n <= params.length; n++) expect(positions).toContain(n);
+  });
+
+  it('ignores a star weight an older caller still passes: it neither enters the total nor a parameter', async () => {
+    const { repository, query } = makeRepository();
+    const withStar = {
+      ...TEST_RANK,
+      weights: { ...TEST_RANK.weights, preferenceWeight: 2, starWeight: 9 },
+    } as RankContext;
+    await repository.findOneWithScore('opp-1', 7, '2026-08', withStar);
+    await repository.findOneWithScore('opp-1', 7, '2026-08', {
+      ...TEST_RANK,
+      weights: { ...TEST_RANK.weights, preferenceWeight: 2 },
+    });
+
+    const [, starred] = query.mock.calls[0] as [string, unknown[]];
+    const [, plain] = query.mock.calls[1] as [string, unknown[]];
+    // Same parameters whether or not a star weight rode along, so an idea's score cannot depend
+    // on one; the divisor is the five live weights only.
+    expect(starred).toEqual(plain);
+    expect(starred[10]).toBe(1 + 1 + 1 + 1 + 2);
+    expect(starred).not.toContain(9);
+  });
+
+  it('keeps the divisor off zero when every live weight is zero', async () => {
+    // A row saved before the star was removed can hold zeros on every remaining factor, because
+    // the table's CHECK also counted the star weight. Dividing by 0 would fail every board load.
+    const { repository, query } = makeRepository();
+    await repository.findOneWithScore('opp-1', 7, '2026-08', {
+      ...TEST_RANK,
+      weights: {
+        votesWeight: 0,
+        votersWeight: 0,
+        effortWeight: 0,
+        goalImpactWeight: 0,
+        preferenceWeight: 0,
+      },
+    });
+    const [, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(params[10]).toBe(1);
+
+    const { params: named } = namedProjection({
+      ...TEST_RANK,
+      weights: {
+        votesWeight: 0,
+        votersWeight: 0,
+        effortWeight: 0,
+        goalImpactWeight: 0,
+      },
+    });
+    expect(named.weightTotal).toBe(1);
+  });
+
+  it('divides by the same total for every idea, so removing the star term cannot reorder unstarred ideas', () => {
+    // Score = (Σ wᵢ·fᵢ) / total. The total is one number per request, so dropping a term from it
+    // rescales every idea's score by the same factor and leaves their order as it was.
+    const { params } = namedProjection({
+      ...TEST_RANK,
+      weights: { ...TEST_RANK.weights, preferenceWeight: 2 },
+    });
+    expect(params.weightTotal).toBe(1 + 1 + 1 + 1 + 2);
+    expect(params.wPref).toBe(2);
   });
 });
 

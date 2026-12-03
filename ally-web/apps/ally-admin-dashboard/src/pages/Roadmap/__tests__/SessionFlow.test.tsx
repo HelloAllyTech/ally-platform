@@ -55,7 +55,6 @@ const item = (
   lead: { id: 2, name: "Priya", role: "builder" },
   votes: 3,
   votedByMe: false,
-  starred: false,
   unread: false,
   updatedAt: "2026-11-10T00:00:00Z",
   stageSince: "2026-11-06T00:00:00Z",

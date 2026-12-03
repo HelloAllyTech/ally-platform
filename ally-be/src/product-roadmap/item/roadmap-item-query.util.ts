@@ -100,7 +100,6 @@ export interface ItemFilters {
   service?: string[];
   /** Where the idea came from: staff, consumer, pm_agent, debrief, migrated_builder_session (US-51). */
   source?: string[];
-  starred?: boolean;
   openQuestion?: boolean;
   votedByMe?: boolean;
   /** About the person asking, so the read model applies them (matchesFilters cannot): */
@@ -135,7 +134,6 @@ export interface ItemQueryFacts {
   source?: string;
   leadId: number | null;
   services: string[];
-  starred: boolean;
   openQuestion: boolean;
   votedByMe: boolean;
   plannedMonth: string | null;
@@ -206,7 +204,6 @@ export function parseItemQuery(raw: RawQuery): ItemQuery {
     source: nonEmpty(
       oneOf(Object.values(RoadmapOpportunitySource), raw.source),
     ),
-    starred: flag(raw.starred),
     openQuestion: flag(raw.openQuestion),
     votedByMe: flag(raw.votedByMe),
     ledByMe: flag(raw.ledByMe),
@@ -262,7 +259,6 @@ export function matchesFilters(row: ItemQueryFacts, f: ItemFilters): boolean {
   if (f.service && !row.services.some((s) => f.service!.includes(s)))
     return false;
   if (f.source && !f.source.includes(row.source ?? 'staff')) return false;
-  if (f.starred && !row.starred) return false;
   if (f.openQuestion && !row.openQuestion) return false;
   if (f.votedByMe && !row.votedByMe) return false;
   if (f.month && row.plannedMonth !== f.month) return false;

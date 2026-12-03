@@ -58,11 +58,6 @@ describe('ProductUpdateDigestService', () => {
   };
   let recipients: { effective: jest.Mock };
   let roadmapVoting: { getRoadmapVoting: jest.Mock };
-  let roadmapFeed: {
-    recipients: jest.Mock;
-    ideasThisWeek: jest.Mock;
-    markSent: jest.Mock;
-  };
   let pairs: {
     eligibleStaff: jest.Mock;
     pairsFor: jest.Mock;
@@ -137,11 +132,6 @@ describe('ProductUpdateDigestService', () => {
         computedAt: IN_DIGEST_HOUR.toISOString(),
       }),
     };
-    roadmapFeed = {
-      recipients: jest.fn().mockResolvedValue([]),
-      ideasThisWeek: jest.fn().mockResolvedValue([]),
-      markSent: jest.fn().mockResolvedValue(undefined),
-    };
     pairs = {
       eligibleStaff: jest.fn().mockResolvedValue([]),
       pairsFor: jest.fn().mockResolvedValue([]),
@@ -155,7 +145,6 @@ describe('ProductUpdateDigestService', () => {
       config as unknown as AppConfigService,
       redis as unknown as RedisService,
       roadmapVoting as unknown as RoadmapVotingAnalyticsService,
-      roadmapFeed as never,
       recipients as never,
       pairs as never,
     );
@@ -511,99 +500,5 @@ describe('ProductUpdateDigestService', () => {
     expect(escapeHtml(`<b onclick="x">Tom & Jerry's</b>`)).toBe(
       '&lt;b onclick=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/b&gt;',
     );
-  });
-  describe('Your ideas this week (Roadmap v2)', () => {
-    // Monday 5 Oct 2026, 18:30 IST.
-    const MONDAY = new Date('2026-10-05T13:00:00Z');
-    const ravi = { userId: 7, email: 'ravi@example.com', name: 'Ravi Kumar' };
-    const news = {
-      code: 'OPP-0388',
-      title: 'Streak reminders <b>',
-      stage: 'shipped',
-      shippedAt: '2026-10-02T09:00:00.000Z',
-      reviewed: null,
-      comments: 2,
-      planUpdates: 0,
-    };
-
-    it('sends only on Monday in the digest hour, in production', async () => {
-      expect(await service.sendWeeklyIdeasIfDue(IN_DIGEST_HOUR)).toBe(
-        'not-due',
-      );
-      config.productUpdates.digestAllowed = false;
-      expect(await service.sendWeeklyIdeasIfDue(MONDAY)).toBe('not-production');
-      config.productUpdates.digestAllowed = true;
-      expect(sesService.sendEmail).not.toHaveBeenCalled();
-    });
-
-    it('emails each person who opted in about their own ideas, and stamps it', async () => {
-      roadmapFeed.recipients.mockResolvedValue([ravi]);
-      roadmapFeed.ideasThisWeek.mockResolvedValue([news]);
-
-      expect(await service.sendWeeklyIdeasIfDue(MONDAY)).toEqual({
-        sent: 1,
-        skipped: 0,
-        failed: 0,
-      });
-      // Nobody who has had one in the last six days.
-      expect(roadmapFeed.recipients).toHaveBeenCalledWith(
-        new Date(MONDAY.getTime() - 6 * 24 * 60 * 60 * 1000),
-      );
-      expect(roadmapFeed.ideasThisWeek).toHaveBeenCalledWith(
-        7,
-        new Date(MONDAY.getTime() - 7 * 24 * 60 * 60 * 1000),
-      );
-      const mail = sesService.sendEmail.mock.calls[0][0];
-      expect(mail.to).toEqual(['ravi@example.com']);
-      expect(mail.subject).toBe(
-        'Your ideas this week · Mon 5 Oct — 1 shipped!',
-      );
-      expect(mail.body).toContain('Hi Ravi');
-      expect(mail.body).toContain(
-        'https://admin.example.com/roadmap/i/OPP-0388',
-      );
-      expect(mail.body).toContain('Shipped on 2 Oct!');
-      expect(mail.body).toContain('2 new comments');
-      expect(mail.body).toContain('Streak reminders &lt;b&gt;');
-      expect(roadmapFeed.markSent).toHaveBeenCalledWith(7, MONDAY);
-    });
-
-    it('sends nothing to someone whose ideas had a quiet week', async () => {
-      roadmapFeed.recipients.mockResolvedValue([ravi]);
-      roadmapFeed.ideasThisWeek.mockResolvedValue([]);
-
-      expect(await service.sendWeeklyIdeasIfDue(MONDAY)).toEqual({
-        sent: 0,
-        skipped: 1,
-        failed: 0,
-      });
-      expect(sesService.sendEmail).not.toHaveBeenCalled();
-      expect(roadmapFeed.markSent).not.toHaveBeenCalled();
-    });
-
-    it('runs once a Monday across pods', async () => {
-      redis.acquireLock.mockResolvedValueOnce(false);
-      expect(await service.sendWeeklyIdeasIfDue(MONDAY)).toBe('already-sent');
-      expect(roadmapFeed.recipients).not.toHaveBeenCalled();
-    });
-
-    it('one failed email does not stop the rest', async () => {
-      roadmapFeed.recipients.mockResolvedValue([
-        ravi,
-        { ...ravi, userId: 8, email: 'asha@example.com', name: 'Asha' },
-      ]);
-      roadmapFeed.ideasThisWeek.mockResolvedValue([news]);
-      sesService.sendEmail
-        .mockRejectedValueOnce(new Error('throttled'))
-        .mockResolvedValueOnce(true);
-
-      expect(await service.sendWeeklyIdeasIfDue(MONDAY)).toEqual({
-        sent: 1,
-        skipped: 0,
-        failed: 1,
-      });
-      expect(roadmapFeed.markSent).toHaveBeenCalledTimes(1);
-      expect(roadmapFeed.markSent).toHaveBeenCalledWith(8, MONDAY);
-    });
   });
 });

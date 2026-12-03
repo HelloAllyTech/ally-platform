@@ -358,6 +358,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
                       variant={ButtonVariant.TEXT}
                       size="sm"
                       type="button"
+                      aria-label={fill(C.removeFileNamed, { name: row.title })}
                       onClick={() => void documents.change({ op: "remove", id: row.key })}
                     >
                       {C.removeFile}

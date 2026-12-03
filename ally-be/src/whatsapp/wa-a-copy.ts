@@ -1,3 +1,4 @@
+import { GUPSHUP_FAILED_SEND_REASONS } from './wa-g-copy';
 import type { ReplyLanguage } from '../chatbot/engine/reply-language';
 
 /**
@@ -86,7 +87,50 @@ export const FAILED_SEND_REASONS: Record<number, string> = {
 export const FAILED_SEND_FALLBACK =
   "WhatsApp couldn't send it. Try again, and contact Ally if it keeps failing.";
 
-/** The plain-words reason for a failed send: by Meta's code, else the fallback. */
+/**
+ * The plain-words reason for a failed send: by Meta's code, else (WA-G) by Gupshup's own code,
+ * else the fallback. Meta's lines always win, so no Meta number's reason changes.
+ */
 export function failedSendReason(code: number | null | undefined): string {
-  return (code != null && FAILED_SEND_REASONS[code]) || FAILED_SEND_FALLBACK;
+  return (
+    (code != null &&
+      (FAILED_SEND_REASONS[code] || GUPSHUP_FAILED_SEND_REASONS[code])) ||
+    FAILED_SEND_FALLBACK
+  );
+}
+
+/**
+ * FX1 N8 (TF2, Mann Saathi): a photo or file with a caption is answered from the caption, after
+ * this line, so the reply never reads as if it had seen the picture ("Yes — Mann Saathi is at…").
+ */
+// COPY: approved 3 Dec (FX1 N8)
+export const NOT_SEEN_LEAD: Record<
+  'photo' | 'file',
+  Record<ReplyLanguage, string>
+> = {
+  photo: {
+    en: "I can't see photos yet.",
+    hi: 'मैं अभी फ़ोटो नहीं देख सकता।',
+    'hi-latn': 'Main abhi photo nahi dekh sakta.',
+  },
+  file: {
+    en: "I can't read files yet.",
+    hi: 'मैं अभी फ़ाइलें नहीं पढ़ सकता।',
+    'hi-latn': 'Main abhi files nahi padh sakta.',
+  },
+};
+
+/** A reply's opening "Yes —", "No,", "Haan," (about a photo it couldn't see): taken off. */
+const SEEN_OPENING =
+  /^\s*(?:yes|yeah|yep|no|nope|correct|right|that's right|that is right|haan|haa|ji haan|nahi|हाँ|जी हाँ|नहीं)(?![\p{L}\p{M}])\s*[—–,:.!-]*\s*/iu;
+
+/** FX1 N8: the reply to a captioned photo or file: the fixed line, then the answer to the words. */
+export function withNotSeenLead(
+  body: string,
+  unseen: 'photo' | 'file',
+  language: ReplyLanguage,
+): string {
+  const rest = (body ?? '').replace(SEEN_OPENING, '').trim();
+  const answer = rest ? rest[0].toUpperCase() + rest.slice(1) : '';
+  return [NOT_SEEN_LEAD[unseen][language], answer].filter(Boolean).join(' ');
 }

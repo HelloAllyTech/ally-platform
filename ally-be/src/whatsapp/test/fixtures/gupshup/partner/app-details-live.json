@@ -1,0 +1,24 @@
+{
+  "status": "success",
+  "appDetails": {
+    "createdOn": 1764140000000,
+    "customerId": "4000000050",
+    "disableOptinPrefUrl": true,
+    "embedAllowed": true,
+    "federated": false,
+    "id": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+    "languageCode": "en_US",
+    "live": true,
+    "liveTs": 1764150000000,
+    "modifiedOn": 1764150000000,
+    "name": "Ally0000000000000001",
+    "phone": "9178******05",
+    "provider": "GUPSHUP",
+    "stopped": false,
+    "storageRegion": "FBC",
+    "templateMessaging": true,
+    "type": "apicallbackpost",
+    "version": 2
+  },
+  "app": "true"
+}

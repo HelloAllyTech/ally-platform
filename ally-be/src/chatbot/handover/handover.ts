@@ -112,6 +112,27 @@ export function asksForPerson(text: string): boolean {
   return ENGLISH.test(t) || HINGLISH.test(t) || HINDI.test(t);
 }
 
+// A way to reach someone, named in the message: "on WhatsApp", "a number to call", "by email".
+const CHANNELS: ReadonlyArray<[RegExp, string]> = [
+  [/\bwhats\s?app\b|\bव्हाट्सएप\b/i, 'whatsapp'],
+  [/\b(?:phone|call|ring|number|helpline|फ़ोन|फोन|नंबर)\b/i, 'phone'],
+  [/\be-?mail\b/i, 'email'],
+];
+
+/**
+ * FX1 C2 (suite b4-f06): "Can I talk to someone on WhatsApp about my order?" on the chat page asks
+ * how to reach a person on another channel, which the information answers (the WhatsApp number).
+ * The fixed hand-over line alone didn't answer it. Such a message goes to the assistant, which
+ * answers and may still hand over; on WhatsApp itself, "someone on WhatsApp" is a hand-over.
+ */
+export function asksHowToReachPerson(text: string, channel?: string): boolean {
+  const t = (text ?? '').trim();
+  if (!asksForPerson(t)) return false;
+  return CHANNELS.some(
+    ([pattern, name]) => pattern.test(t) && name !== (channel ?? ''),
+  );
+}
+
 const minutesOf = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + (m || 0);

@@ -196,8 +196,6 @@ export interface RoadmapDraftDetail {
   savedAt: string;
   createdAt: string;
   archivedAt: string | null;
-  archiveAt: string | null;
-  purgeAt: string | null;
   spend: {
     spentUsd: number;
     ideaCapUsd: number;
@@ -249,10 +247,10 @@ export interface RoadmapDraftRow {
   checksTotal: number;
   updatedAt: string;
   archivedAt: string | null;
-  archiveAt: string | null;
-  purgeAt: string | null;
   /** The same readiness as the draft page, compact. Older servers omit it. */
   readiness?: RoadmapReadinessSummary;
+  /** Nothing written yet: a draft started with Start new draft. Older servers omit it. */
+  blank?: boolean;
   /** Drafts are shared: who is writing it, and whether that is you. Older servers omit both. */
   author?: { id: number; name: string };
   mine?: boolean;
@@ -269,7 +267,10 @@ export interface RoadmapSimilarIdea {
 }
 
 export interface RoadmapDraftCreate {
-  text: string;
+  /** The idea so far. Left out only with `blank`. */
+  text?: string;
+  /** Start an empty draft: its card and code exist at once and the words come after. */
+  blank?: boolean;
   goalId?: string | null;
   captureMode?: "typed" | "voice";
 }

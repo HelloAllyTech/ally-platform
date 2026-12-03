@@ -195,7 +195,6 @@ interface ItemCore extends ItemQueryFacts {
     planStageAt: string | null;
     declineReason: string | null;
     notAgentChecked?: boolean;
-    starredById: number | null;
     voterCount: number;
     goalsHelped: number;
     goalsAssessed: number;
@@ -550,7 +549,6 @@ export class RoadmapItemReadService {
           voters: core.opp.voterCount,
           goalsHelped: core.opp.goalsHelped,
           goalsAssessed: core.opp.goalsAssessed,
-          starred: core.starred,
           rating: brief?.assessment?.rating ?? null,
         },
         images: core.opp.referenceImages,
@@ -1221,7 +1219,7 @@ export class RoadmapItemReadService {
       `SELECT o.id,
               o."reviewState", o."reviewedBy", o."reviewedAt", o."declineReason",
               o."stageOverride",
-              o."notAgentChecked", o."starredByUserId", o."planStageAt" AS "oppPlanStageAt",
+              o."notAgentChecked", o."planStageAt" AS "oppPlanStageAt",
               g.id AS "goalId", g.name AS "goalName",
               s.id AS "sessionId", s.kind AS "sessionKind", s.status AS "sessionStatus",
               s.visibility AS "sessionVisibility", s."createdBy" AS "sessionCreatedBy",
@@ -1459,7 +1457,6 @@ export class RoadmapItemReadService {
         votes: Math.round(num(row.priorityScore) * 10) / 10,
         declineReason: (f.declineReason as string | null) ?? null,
         notAgentChecked: f.notAgentChecked === true,
-        starredById: f.starredByUserId == null ? null : num(f.starredByUserId),
         voterCount: num(row.voterCount),
         goalsHelped: num(row.goalsHelped),
         goalsAssessed: num(row.goalsAssessed),
@@ -1566,7 +1563,6 @@ export class RoadmapItemReadService {
         authorId,
         leadId,
         services,
-        starred: !!row.directorStarred,
         openQuestion: planning.openQuestions > 0,
         votedByMe,
         plannedMonth: row.plannedMonth ?? null,
@@ -1782,7 +1778,6 @@ export class RoadmapItemReadService {
       if (c.leadId) ids.add(c.leadId);
       const planningBy = planHolderOf(c.session, c.plannerId);
       if (planningBy) ids.add(planningBy);
-      if (c.starred && c.opp.starredById) ids.add(c.opp.starredById);
       if (c.whyHere?.kind === 'mention' && c.whyHere.by.id) {
         ids.add(c.whyHere.by.id);
       }
@@ -1847,10 +1842,6 @@ export class RoadmapItemReadService {
         score: c.queueRank === null ? null : (c.rankScore ?? null),
         createdAt: c.createdAt,
         votedByMe: c.votedByMe,
-        starred: c.starred,
-        ...(c.starred && c.opp.starredById
-          ? { starredBy: person(c.opp.starredById, 'owner') }
-          : {}),
         unread: c.unread,
         ...(whyHere ? { whyHere } : {}),
         ...(c.goalId && c.goalName
@@ -1899,9 +1890,6 @@ export class RoadmapItemReadService {
     if (c.acceptedById) entries.push([c.acceptedById, undefined]);
     if (c.leadId) entries.push([c.leadId, 'lead']);
     if (c.opp.reviewedBy) entries.push([c.opp.reviewedBy, 'owner']);
-    if (c.starred && c.opp.starredById) {
-      entries.push([c.opp.starredById, 'owner']);
-    }
     const parts = c.stage.statusParts;
     // "Brief sent to Claude Code by …" (planning) and "Building in Claude Code" both name the sender.
     if (

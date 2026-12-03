@@ -43,6 +43,7 @@ import {
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -56,6 +57,8 @@ import {
   Users,
   Ally,
   DockToRight,
+  Pin,
+  PinFilled,
   Logout,
   HappyEmoji,
   ManageAccounts,
@@ -73,8 +76,6 @@ import { UserModal } from "@components";
 // neighbour and several suites mock it wholesale.
 import { AgentAvatar } from "@components/agent-avatar";
 import { ColorModeToggle } from "@components/color-mode-toggle/ColorModeToggle";
-import { useCommandPalette } from "@components/command-palette/CommandPaletteContext";
-import { IdeaCaptureLauncher } from "@components/idea-capture/IdeaCapture";
 import { NotificationBell } from "@components/notification-bell/NotificationBell";
 import { ReduceMotionMenuItem } from "@components/reduce-motion/ReduceMotionMenuItem";
 import type { NavigationItem } from "@components/types";
@@ -83,8 +84,10 @@ import { useClickOutside, useUser } from "@hooks";
 import { isNavItemActive } from "@utils/navigation";
 
 import { BuilderNavBadge } from "./BuilderNavBadge";
+import { isNavSearchSlashClaimed, isTextEntry } from "./navSearchShortcut";
 import { PlanMenuItem } from "./PlanMenuItem";
 import { PmAgentNavBadge } from "./PmAgentNavBadge";
+import { ReportBugButton } from "./ReportBugButton";
 import { RoadmapNavBadge } from "./RoadmapNavBadge";
 import { SortableNavItem } from "./SortableNavItem";
 import { FeatureToggleKey } from "../../constants/featureToggles";
@@ -195,9 +198,42 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     (isHoverExpandEnabled ? (isPinned && !isRouteForceCollapsed) || isHovered : isExpanded);
   const [openSettings, setOpenSettings] = useState(false);
   const [navSearch, setNavSearch] = useState("");
-  const palette = useCommandPalette();
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const navSearchRef = useRef<HTMLInputElement>(null);
+  // "/" from anywhere jumps to the menu search. A collapsed sidebar opens first, so the focus has to
+  // wait for the box to exist; and when "/" is what opened it, it closes again once you leave it.
+  const searchFocusPending = useRef(false);
+  const openedBySlash = useRef(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented || event.isComposing || isMobileViewport) return;
+      if (isNavSearchSlashClaimed() || isTextEntry(event.target)) return;
+      // Also keeps the browser's own quick-find from opening on the same key.
+      event.preventDefault();
+      if (showExpanded) {
+        navSearchRef.current?.focus();
+        navSearchRef.current?.select();
+        return;
+      }
+      searchFocusPending.current = true;
+      openedBySlash.current = true;
+      if (isHoverExpandEnabled) setIsHovered(true);
+      else setIsExpanded(true);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [showExpanded, isHoverExpandEnabled, isMobileViewport]);
+
+  useEffect(() => {
+    if (showExpanded && searchFocusPending.current) {
+      searchFocusPending.current = false;
+      navSearchRef.current?.focus();
+    }
+  }, [showExpanded]);
 
   useClickOutside(containerRef, () => setIsUserMenuOpen(false));
 
@@ -434,11 +470,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
             <Search size={16} />
           </span>
           <input
+            ref={navSearchRef}
             type="text"
             value={navSearch}
             onChange={e => setNavSearch(e.target.value)}
-            placeholder={en.common.searchMenu}
+            onKeyDown={e => {
+              if (e.key !== "Escape") return;
+              setNavSearch("");
+              e.currentTarget.blur();
+            }}
+            onBlur={() => {
+              if (!openedBySlash.current) return;
+              openedBySlash.current = false;
+              if (isHoverExpandEnabled && !sidebarRef.current?.matches(":hover")) {
+                setIsHovered(false);
+              }
+            }}
+            placeholder={en.common.searchMenuPlaceholder}
             aria-label={en.common.searchMenu}
+            aria-keyshortcuts="/"
             className="w-full rounded-none border-0 border-b border-border-dark bg-secondary-50 pl-9 pr-8 py-2 text-sm text-typography-900 placeholder-typography-placeholder outline-none focus:border-b-2 focus:border-primary-500"
           />
           {navSearch.length > 0 && (
@@ -492,7 +542,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   );
 
   /*
-    The app-wide quick actions — "Say an idea" and the light/dark switch — live in the primary
+    The app-wide quick actions — notifications, the light/dark switch and Report a bug — live in the primary
     nav rather than a bar of their own, so the shell has one navigation, not two. A row when the
     sidebar is expanded, a column under the nav icons when it is collapsed to a rail.
   */
@@ -503,19 +553,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         showExpanded ? "flex-row px-2" : "flex-col"
       }`}
     >
-      <button
-        type="button"
-        onClick={palette.open}
-        aria-label={en.nav.palette.open}
-        title={en.nav.palette.open}
-        data-testid="sidebar-palette-button"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-md text-typography-700 hover:bg-background-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
-      >
-        <Search size={20} aria-hidden />
-      </button>
       <NotificationBell placement="above" />
-      <IdeaCaptureLauncher />
       <ColorModeToggle />
+      <ReportBugButton />
     </div>
   );
 
@@ -607,20 +647,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           </div>
         )}
       </div>
-      <UserModal
-        isOpen={openSettings}
-        onClose={() => setOpenSettings(false)}
-        title={en.auth.profileSettings}
-        imageUpload
-        fields={profileSettings}
-        details={user}
-        uploadTitle={en.auth.profileImage}
-        handleClick={uploadProfile}
-        formMethods={profileSettingsForm}
-        uploadId={USER_MODAL_FIELDS_IDS.PROFILE}
-        uploadButtonName={imageUploaded ? en.userManagement.changeImage : en.auth.uploadImage}
-        uploadImageUrl={getProfileUrl}
-      />
+      {/*
+        In <body>, not in the sidebar: the sidebar carries a transform (translate-x-0), which makes
+        it the containing block for `fixed` descendants, so an in-tree overlay is only as wide as
+        the sidebar and the dialog centres on it and runs off the left edge of the screen.
+      */}
+      {createPortal(
+        <UserModal
+          isOpen={openSettings}
+          onClose={() => setOpenSettings(false)}
+          title={en.auth.profileSettings}
+          imageUpload
+          fields={profileSettings}
+          details={user}
+          uploadTitle={en.auth.profileImage}
+          handleClick={uploadProfile}
+          formMethods={profileSettingsForm}
+          uploadId={USER_MODAL_FIELDS_IDS.PROFILE}
+          uploadButtonName={imageUploaded ? en.userManagement.changeImage : en.auth.uploadImage}
+          uploadImageUrl={getProfileUrl}
+        />,
+        document.body,
+      )}
     </>
   );
 
@@ -637,6 +685,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       <div className={`hidden md:block ${isOverlay ? "w-24" : "w-0"}`} />
       <div
         id="admin-nav-sidebar"
+        ref={sidebarRef}
         data-testid="admin-sidebar"
         onMouseEnter={() => isHoverExpandEnabled && setIsHovered(true)}
         onMouseLeave={() => isHoverExpandEnabled && setIsHovered(false)}
@@ -656,9 +705,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
               showExpanded
                 ? "px-5 mx-2"
                 : "absolute z-10 top-0 bg-white mx-2 px-[20px] py-[15px] opacity-0 hover:opacity-100"
-            } hover:bg-background-secondary hover:rounded-md my-2 ${
-              isHoverExpandEnabled && isPinned ? "text-primary-600" : ""
-            }`}
+            } my-2 ${isHoverExpandEnabled && isPinned ? "text-primary-600" : ""}`}
             title={
               isHoverExpandEnabled
                 ? isPinned
@@ -669,7 +716,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                   : "Expand sidebar"
             }
           >
-            <DockToRight />
+            {isHoverExpandEnabled ? isPinned ? <PinFilled /> : <Pin /> : <DockToRight />}
           </button>
           <button
             type="button"

@@ -45,9 +45,17 @@ _NOT_A_NAME = frozenset(
 #: Endings of describing words ("hopeless", "anxious", "helpful", "suicidal").
 _NOT_A_NAME_ENDINGS = ("ing", "ed", "less", "ful", "ous", "ive", "ish")
 
+#: FX1 N28 (TF2, Shiksha Setu): who they are after their name ("Hello, I am Tanvir
+#: Alam, father of a class 7 student."): still an introduction. Only a role word, and
+#: never a question.
+_ROLE = (
+    r"(?:\s*,\s*(?:a\s+|an\s+|the\s+)?(?:father|mother|parent|guardian|teacher|tutor|"
+    r"volunteer|student|donor|member|grandfather|grandmother|uncle|aunt|caregiver)\b"
+    r"[^?.!]{0,50})?"
+)
 _ONLY = re.compile(
     rf"^\s*(?:(?P<greet>{_GREETING})[\s,.!-]*)?"
-    rf"(?:(?:{_INTRO_LEAD})\s+{_NAME}{_INTRO_TAIL})?[\s,.!?:)(\-]*$",
+    rf"(?:(?:{_INTRO_LEAD})\s+{_NAME}{_INTRO_TAIL}{_ROLE})?[\s,.!?:)(\-]*$",
     re.IGNORECASE | re.UNICODE,
 )
 
@@ -55,7 +63,7 @@ _ONLY = re.compile(
 def is_greeting_or_intro(text: str) -> bool:
     """True when the whole message is a greeting, an introduction, or both."""
     said = (text or "").strip()
-    if not said or len(said) > 80:
+    if not said or len(said) > 130:
         return False
     match = _ONLY.match(said)
     if not match:

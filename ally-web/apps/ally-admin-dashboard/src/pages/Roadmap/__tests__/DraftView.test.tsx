@@ -100,8 +100,6 @@ const draft = (met: number, overrides: Partial<RoadmapDraftDetail> = {}): Roadma
   savedAt: new Date().toISOString(),
   createdAt: new Date().toISOString(),
   archivedAt: null,
-  archiveAt: null,
-  purgeAt: null,
   spend: { spentUsd: 0, ideaCapUsd: 1, wrapUp: false },
   ...overrides,
 });

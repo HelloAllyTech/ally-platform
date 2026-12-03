@@ -46,7 +46,7 @@ import {
   BotPageVerifyDto,
 } from '../dto/bot-page.dto';
 import { isFailedRun } from '../engine/agent-runtime';
-import { crisisHelplines } from '../engine/crisis-helplines';
+import { stopScreenNumbers } from '../engine/crisis-helplines';
 import { ChatbotEngineService } from '../engine/chatbot-engine.service';
 import type {
   ChatbotDecision,
@@ -299,7 +299,8 @@ export interface PublicFinal {
   /** TF1 round 2 (Saathi B-2): the name this reply saved, for "Your name: … · Remove". */
   name?: string;
   /** UX2 (§8): the memory consent question, as its own small card with two buttons. */
-  consent?: { messageId: string; text: string; yes: string; no: string };
+  /** FX1 N27: `yes` and `no` only on a question; a notice that memory is on has neither. */
+  consent?: { messageId: string; text: string; yes?: string; no?: string };
 }
 
 /** The bot page's refusals, mapped onto the repo's `ErrorCode` contract (see error-code.enum.ts). */
@@ -485,9 +486,13 @@ export class BotPagePublicService {
       language: pageLanguageOf(settings.language, available.chatbot),
       turnstileSiteKey:
         page.access === BotPageAccess.PUBLIC ? this.turnstile.siteKey : null,
-      // The builder's own numbers only (R6): never the platform's defaults. Q4 G7: confirmed ones.
+      // FX1 N31 (decided 3 Dec, replaces R6 here): the one stop-screen block. In India 112 and
+      // Tele-MANAS 14416 first, then the builder's confirmed numbers; elsewhere the builder's.
       crisis: {
-        numbers: crisisHelplines(available.chatbot.settings) || null,
+        numbers: stopScreenNumbers(
+          available.chatbot.settings as never,
+          isIndiaAssistant(available.chatbot.settings),
+        ),
         helplineUrl: CRISIS_LINK,
         // UX2 stop 2 (approved 28 Nov): a compact line for assistants without the Mental health
         // pack; helplines keep the full block. Never hidden either way.
@@ -1095,15 +1100,17 @@ export class BotPagePublicService {
     const written = (
       await this.conversations.recentHistory(conversation.id)
     ).filter((m) => m.role === 'user').length;
-    const consentQuestion =
-      written >= 2
-        ? await this.privacy?.consentQuestion({
-            chatbot,
-            contactId: contact.id,
-            decision,
-            text,
-          })
+    const memoryInput = { chatbot, contactId: contact.id, decision, text };
+    // A privacy service without `memoryLine` (an older mock) asks, as before.
+    const memoryLine =
+      written >= 2 && this.privacy
+        ? typeof this.privacy.memoryLine === 'function'
+          ? await this.privacy.memoryLine(memoryInput)
+          : await this.privacy
+              .consentQuestion(memoryInput)
+              .then((q) => (q ? { text: q, asks: true } : null))
         : null;
+    const consentQuestion = memoryLine?.text ?? null;
 
     const outbound = await this.conversations.appendMessage(conversation.id, {
       channel: ConversationChannel.WEB,
@@ -1197,7 +1204,10 @@ export class BotPagePublicService {
             })
           ).id,
           text: consentQuestion,
-          ...CONSENT_BUTTONS[replyLanguageOf(text, decision.language)],
+          // FX1 N27: a notice that memory is on is told, not asked: no Yes / No chips.
+          ...(memoryLine?.asks
+            ? CONSENT_BUTTONS[replyLanguageOf(text, decision.language)]
+            : {}),
         }
       : null;
 

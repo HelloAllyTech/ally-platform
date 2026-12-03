@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   ForbiddenException,
   Get,
   HttpCode,
@@ -47,7 +46,6 @@ import type {
   ItemDetail,
   ItemListResponse,
   ItemSearchResponse,
-  PersonRef,
 } from './roadmap-item.types';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
@@ -153,27 +151,6 @@ export class RoadmapItemController {
     @CurrentUser() user: TokenUser,
   ): Promise<void> {
     await this.editor.markRead(user.id, code);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
-  @Post('items/:code/star')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Owner: star an idea (D16)' })
-  async star(
-    @Param('code') code: string,
-    @CurrentUser() user: TokenUser,
-  ): Promise<{ starred: boolean; starredBy: PersonRef | null }> {
-    return this.editor.setStar(user.id, code, true);
-  }
-
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
-  @Delete('items/:code/star')
-  @ApiOperation({ summary: "Owner: take an idea's star away" })
-  async unstar(
-    @Param('code') code: string,
-    @CurrentUser() user: TokenUser,
-  ): Promise<{ starred: boolean; starredBy: PersonRef | null }> {
-    return this.editor.setStar(user.id, code, false);
   }
 
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)

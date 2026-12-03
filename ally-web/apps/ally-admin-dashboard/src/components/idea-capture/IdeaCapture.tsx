@@ -4,7 +4,13 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { ANALYTICS_EVENTS, ANALYTICS_PROPS, Tooltip, useAnalytics } from "@ally-ui-mono/ui-shared";
+import {
+  ANALYTICS_EVENTS,
+  ANALYTICS_PROPS,
+  Button,
+  Tooltip,
+  useAnalytics,
+} from "@ally-ui-mono/ui-shared";
 import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
 import { useSpeechCapture } from "@hooks/useSpeechCapture";
@@ -74,11 +80,18 @@ interface IdeaCaptureLauncherProps {
   size?: "md" | "lg";
   /** Extra classes for the trigger, e.g. to raise it above a bar. The icon never changes. */
   className?: string;
+  /**
+   * Show a labelled button ("Start new draft") instead of the icon, for a page whose whole job is
+   * drafts and where the icon is easy to miss. Only the face changes: it opens the same capture,
+   * which saves the same private draft, so there is still one way to start an idea.
+   */
+  label?: string;
 }
 
 export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
   size = "md",
   className = "",
+  label,
 }) => {
   const { permissions, features, user } = useUser();
   // One limit end to end (audit rec. 6): what this box accepts is exactly what a draft and Submit
@@ -582,6 +595,24 @@ export const IdeaCaptureLauncher: React.FC<IdeaCaptureLauncherProps> = ({
         document.body,
       )
     : null;
+
+  if (label) {
+    return (
+      <>
+        <Button
+          ref={buttonRef}
+          kind="primary"
+          size="sm"
+          onClick={open}
+          data-testid="idea-capture-button"
+          className={className}
+        >
+          {label}
+        </Button>
+        {overlay}
+      </>
+    );
+  }
 
   return (
     <>

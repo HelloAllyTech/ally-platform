@@ -33,8 +33,8 @@ from app.core.agent_runtime.tools import gateway_tools
 from app.core.agent_runtime.tools.lists import (
     books_into,
     looks_up_records,
+    may_book,
     offers_change,
-    offers_create,
     takes_details,
 )
 from app.core.agent_runtime.trace import Node, traced
@@ -141,7 +141,8 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             avoid_topics=(state["bot"].get("persona") or {}).get("avoid_topics") or (),
             purpose=(state["bot"].get("persona") or {}).get("purpose"),
             template=(state["bot"].get("persona") or {}).get("template"),
-            can_book=offers_create(state["bot"].get("gateway_definitions")),
+            # FX1 N12: a list that only takes details doesn't book.
+            can_book=may_book(state["bot"].get("gateway_definitions")),
             personal=_personal(state),
             looked_up=bool(finds),
             can_pass_on=can_pass_on(state["bot"]),

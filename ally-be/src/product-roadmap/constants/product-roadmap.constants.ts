@@ -613,4 +613,6 @@ export const ROADMAP_OWNER_EMAILS: readonly string[] = [
 export const ROADMAP_PAIRS = {
   PER_DAY: 3,
   PICK_WINDOW_DAYS: 14,
+  /** Most pairs the Prioritize board asks for at once (a laptop shows five rows). */
+  BOARD_MAX: 5,
 } as const;

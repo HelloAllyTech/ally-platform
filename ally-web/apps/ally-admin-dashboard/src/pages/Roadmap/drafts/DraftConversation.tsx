@@ -21,14 +21,12 @@ import type { RoadmapDraftMessage } from "../../../types/roadmapV2Flow";
 export type TurnError = "unavailable" | "ceiling" | "other" | null;
 
 interface DraftConversationProps {
-  code?: string;
   messages: RoadmapDraftMessage[];
   pending: PendingSend[];
   running: boolean;
   turnError: TurnError;
   onRetryTurn: () => void;
   onRetrySend: (key: string) => void;
-  onAnswer: (text: string) => void;
   onCheck: () => void;
   readOnly: boolean;
   /** An answer a check quoted: it glows like the quote in the idea box. */
@@ -69,19 +67,71 @@ export const ThinkingLine: React.FC<{ label?: (s: number) => string }> = ({ labe
 };
 
 /**
+ * The idea agent's reply box, docked at the bottom of the draft with the rest of what you type: the
+ * answer with 🎤, sent with the Send button or Ctrl/⌘+Enter. Answers show in the conversation at once
+ * (it lists what is still on its way), so nothing typed is lost.
+ */
+export const DraftAnswerBox: React.FC<{
+  code?: string;
+  onAnswer: (text: string) => void;
+  large?: boolean;
+}> = ({ code, onAnswer, large }) => {
+  const reduced = useReducedMotionPreference();
+  const copy = en.roadmapV2.draft;
+  const [answer, setAnswer] = useState("");
+  const send = () => {
+    const text = answer.trim();
+    if (!text) return;
+    onAnswer(text);
+    setAnswer("");
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <TextArea
+        id={`roadmap-draft-answer-${code ?? "new"}`}
+        labelText={copy.answerLabel}
+        hideLabel
+        value={answer}
+        rows={2}
+        placeholder={copy.answerPlaceholder}
+        onChange={event => setAnswer(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            send();
+          }
+        }}
+      />
+      <div className="flex items-center justify-end gap-2">
+        <DictationButton
+          code={code}
+          boxLabel={copy.answerLabel}
+          large={large}
+          onText={words => {
+            typeInText(answer, words, setAnswer, reduced);
+          }}
+        />
+        <Button kind="primary" size="sm" onClick={send} disabled={!answer.trim()}>
+          {copy.send}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+/**
  * The idea interview on the draft page (§4.2): the agent's questions and your answers, oldest
- * first; the answer box with 🎤. Answers show at once, "sending…" until the server has them, and
- * wait on the device offline (§4.17). A failed turn says so inline with Retry; nothing typed is lost.
+ * first. Answers show at once, "sending…" until the server has them, and wait on the device offline
+ * (§4.17). A failed turn says so inline with Retry; nothing typed is lost. The box you reply in is
+ * `DraftAnswerBox`, docked at the bottom of the card.
  */
 export const DraftConversation: React.FC<DraftConversationProps> = ({
-  code,
   messages,
   pending,
   running,
   turnError,
   onRetryTurn,
   onRetrySend,
-  onAnswer,
   onCheck,
   readOnly,
   glowMessageId,
@@ -89,17 +139,9 @@ export const DraftConversation: React.FC<DraftConversationProps> = ({
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.draft;
-  const [answer, setAnswer] = useState("");
   const list = Array.isArray(messages) ? messages : [];
   const sentKeys = new Set(list.map(m => m.idempotencyKey).filter(Boolean));
   const waiting = pending.filter(p => !sentKeys.has(p.idempotencyKey));
-
-  const send = () => {
-    const text = answer.trim();
-    if (!text) return;
-    onAnswer(text);
-    setAnswer("");
-  };
 
   return (
     <section aria-label={copy.conversation} className="flex flex-col gap-3">
@@ -198,38 +240,6 @@ export const DraftConversation: React.FC<DraftConversationProps> = ({
               {copy.retry}
             </Button>
           )}
-        </div>
-      )}
-      {list.length > 0 && !readOnly && (
-        <div className="flex flex-col gap-2">
-          <TextArea
-            id={`roadmap-draft-answer-${code ?? "new"}`}
-            labelText={copy.answerLabel}
-            hideLabel
-            value={answer}
-            rows={1}
-            placeholder={copy.answerPlaceholder}
-            onChange={event => setAnswer(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                send();
-              }
-            }}
-          />
-          <div className="flex items-center justify-end gap-2">
-            <DictationButton
-              code={code}
-              boxLabel={copy.answerLabel}
-              large={large}
-              onText={words => {
-                typeInText(answer, words, setAnswer, reduced);
-              }}
-            />
-            <Button kind="primary" size="sm" onClick={send} disabled={!answer.trim()}>
-              {copy.send}
-            </Button>
-          </div>
         </div>
       )}
     </section>

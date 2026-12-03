@@ -1,0 +1,12 @@
+{
+  "status": "success",
+  "token": {
+    "token": "sk_fakeapptoken0000000000000000001",
+    "authoriserId": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+    "requestorId": "1003",
+    "createdOn": 1764140000000,
+    "modifiedOn": 1764140000000,
+    "expiresOn": 0,
+    "active": true
+  }
+}

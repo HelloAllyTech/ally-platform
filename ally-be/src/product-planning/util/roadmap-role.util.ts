@@ -133,7 +133,6 @@ export interface RoadmapCapabilities {
   raiseCeiling: boolean;
   close: boolean;
   configure: boolean;
-  star: boolean;
   pinView: boolean;
   exportBrief: boolean;
   /** Decline at any point before Released (the Owner's call). */
@@ -191,7 +190,6 @@ export const NO_CAPABILITIES: RoadmapCapabilities = Object.freeze({
   raiseCeiling: false,
   close: false,
   configure: false,
-  star: false,
   pinView: false,
   exportBrief: false,
   decline: false,
@@ -352,7 +350,6 @@ export function capabilitiesFor(
     // stays for older clients.
     close: false,
     configure: owner,
-    star: live && owner,
     pinView: owner,
     exportBrief: builds && (stage === 'planning' || stage === 'building'),
     setBuildMode: builds && (stage === 'planning' || stage === 'building'),

@@ -8,7 +8,6 @@ import {
   RoadmapMeRole,
   RoadmapNeedsYouSummary,
   RoadmapSearchResponse,
-  RoadmapStarResponse,
   RoadmapWatchLevel,
   RoadmapWatchResponse,
 } from "@types";
@@ -36,7 +35,7 @@ const listTag = { type: TAG_TYPES.ROADMAP_V2_ITEMS, id: "LIST" } as const;
 const itemTag = (code: string) => ({ type: TAG_TYPES.ROADMAP_V2_ITEMS, id: code.toUpperCase() });
 
 /**
- * Roadmap v2's read model (P2 contract). Low-risk writes — mark read, watch, star — patch every
+ * Roadmap v2's read model (P2 contract). Low-risk writes — mark read, watch — patch every
  * cached copy first and undo on failure (§4.12). A patch only reaches an entry that already holds
  * data, so the components that show these values also keep their own local state; the patch is
  * the optimisation, not the mechanism.
@@ -166,36 +165,6 @@ export const roadmapV2API = baseAPI.injectEndpoints({
         }
       },
     }),
-
-    setRoadmapStar: builder.mutation<RoadmapStarResponse, { code: string; starred: boolean }>({
-      query: ({ code, starred }) => ({
-        url: ApiEndpoints.ROADMAP_V2.ITEM_STAR(code),
-        method: starred ? HttpMethod.POST : HttpMethod.DELETE,
-      }),
-      async onQueryStarted({ code, starred }, { dispatch, getState, queryFulfilled }) {
-        const undoRows = patchEveryCachedRow(dispatch, getState, code, row => {
-          row.starred = starred;
-        });
-        const undoItem = dispatch(
-          roadmapV2API.util.updateQueryData("getRoadmapItem", code, draft => {
-            draft.starred = starred;
-          }),
-        );
-        try {
-          const { data } = await queryFulfilled;
-          // Reconcile quietly: the server names who starred it.
-          dispatch(
-            roadmapV2API.util.updateQueryData("getRoadmapItem", code, draft => {
-              draft.starred = data.starred;
-              draft.starredBy = data.starredBy;
-            }),
-          );
-        } catch {
-          undoRows();
-          undoItem.undo();
-        }
-      },
-    }),
   }),
 });
 
@@ -237,5 +206,4 @@ export const {
   usePatchRoadmapItemMutation,
   useMarkRoadmapItemReadMutation,
   useSetRoadmapWatchMutation,
-  useSetRoadmapStarMutation,
 } = roadmapV2API;

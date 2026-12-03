@@ -1,0 +1,30 @@
+{
+  "object": "whatsapp_business_account",
+  "gs_app_id": "07c7c72d-20e3-4ff9-a5a1-000000000001",
+  "entry": [
+    {
+      "id": "116676371511027",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "917835039205",
+              "phone_number_id": "105523045970845"
+            },
+            "statuses": [
+              {
+                "gs_id": "7daeb742-f2dc-4c09-90e0-d879d20f7b98",
+                "recipient_id": "919876543210",
+                "status": "read",
+                "timestamp": "1764140202",
+                "id": "wamid.HBgMOTE5MTYzODA1ODczFQIAERgSMDQ4RjAA"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

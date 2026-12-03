@@ -2,52 +2,90 @@ import React from "react";
 
 import { Tick } from "@icons";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 
-import { Tag } from "@ally-ui-mono/ui-shared";
 import { en } from "@constants";
 import type { RoadmapIdeaStage } from "@types";
 
+import { StageBucket, stageForPick } from "./StageMenu";
+import { useSetRoadmapItemStageMutation } from "../../../api/roadmapV2Flow";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import { trackerModel } from "../utils/copy";
+import { StripStep, stageStrip } from "../utils/stageStrip";
+
+/** What the strip needs to set a card's stage by hand: the same pick the stage menu makes. */
+export interface TrackerEdit {
+  code: string;
+  /** The stage worked out from the facts, so picking it undoes a hand-set one. */
+  autoStage?: RoadmapIdeaStage;
+}
 
 interface TrackerProps {
   /** The one stage (US-01); `ideaStageOf(item)` gives it. */
   stage: RoadmapIdeaStage;
-  /** Phone: five thin segments and the stage word, not five labelled steps (§4.17). */
+  /** Phone: thin segments and the stage word, not labelled steps (§4.17). */
   compact?: boolean;
+  /** Given, each other stage is a button that sets the stage by hand, as the stage menu does. */
+  edit?: TrackerEdit;
 }
 
+const errorMessage = (error: unknown): string | undefined => {
+  const data = (error as { data?: { message?: unknown } } | undefined)?.data;
+  return typeof data?.message === "string" ? data.message : undefined;
+};
+
+/** One stage you can move the card to: the same call, and the same words, as the stage menu. */
+const StepButton: React.FC<{ step: StripStep; edit: TrackerEdit; children: React.ReactNode }> = ({
+  step,
+  edit,
+  children,
+}) => {
+  const copy = en.roadmapV2;
+  const [save, { isLoading }] = useSetRoadmapItemStageMutation();
+  return (
+    <button
+      type="button"
+      disabled={isLoading}
+      aria-label={copy.stageStrip.moveTo(step.label)}
+      title={copy.stageStrip.moveTo(step.label)}
+      className="inline-flex cursor-pointer items-center gap-1 rounded px-1 text-typography-secondary hover:bg-neutral-100 hover:text-typography-primary"
+      onClick={async () => {
+        try {
+          await save({
+            code: edit.code,
+            stage: stageForPick(step.stage as StageBucket, edit.autoStage),
+          }).unwrap();
+          toast.success(copy.stageMenu.saved(step.label));
+        } catch (error) {
+          toast.error(errorMessage(error) ?? copy.stageMenu.failed);
+        }
+      }}
+    >
+      {children}
+    </button>
+  );
+};
+
 /**
- * The worded tracker: Drafted · Planning · Planned · Building · Released (US-01, US-03). A list
- * with text, never dots alone ("Stage 3 of 5: Planned"), so a screen reader hears the same thing the
- * eye sees. Not pursuing replaces the tracker with a single labelled state; so does Rough idea.
+ * The card's stage strip: Draft · To build · Building · Released, then Not pursuing and Archived as
+ * the other ways it can end. These are the hand-set stages (the stage menu's choices, and the
+ * Queue's tabs), so a card says its stage the same way everywhere. A list with text, never dots
+ * alone ("Stage 3 of 6: Building"), so a screen reader hears what the eye sees. Given `edit`, each
+ * stage but the current one moves the card there by hand.
  *
  * Motion: the connector fills left to right and the current dot scales in from 80% (§4.18
  * "Tracker advances"). Reduced motion lands on the same filled state with a fade.
  */
-export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false }) => {
+export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false, edit }) => {
   const reduced = useReducedMotionPreference();
-  const model = trackerModel(stage);
   const copy = en.roadmapV2;
-
-  if (model.kind === "terminal") {
-    return (
-      // A div, not a p: the Carbon Tag draws a div, which a paragraph cannot hold.
-      <div className="m-0" role="group" aria-label={copy.trackerLabel}>
-        <Tag type={model.stage === "not_pursuing" ? "red" : "gray"} size="sm" className="!m-0">
-          {model.label}
-        </Tag>
-      </div>
-    );
-  }
-
-  const total = model.steps.length;
+  const steps = stageStrip(stage);
+  const total = steps.length;
 
   if (compact) {
     return (
       <div className="flex items-center gap-2">
         <ol className="flex flex-1 gap-1" aria-label={copy.trackerLabel}>
-          {model.steps.map((step, index) => (
+          {steps.map((step, index) => (
             <li
               key={step.stage}
               className={`h-1.5 flex-1 rounded-full ${
@@ -68,32 +106,10 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false }) => {
 
   return (
     <ol className="flex flex-wrap items-center gap-y-1 text-xs" aria-label={copy.trackerLabel}>
-      {model.steps.map((step, index) => (
-        <li key={step.stage} className="flex items-center">
-          {index > 0 && (
-            <span
-              className="relative mx-1.5 block h-0.5 w-5 overflow-hidden rounded bg-neutral-200 sm:w-8"
-              aria-hidden
-            >
-              {step.state !== "todo" && (
-                <motion.span
-                  className="absolute inset-0 origin-left bg-primary-600"
-                  initial={reduced ? { opacity: 0 } : { scaleX: 0 }}
-                  animate={reduced ? { opacity: 1 } : { scaleX: 1 }}
-                  transition={motionTransition("slow", "expressive", reduced)}
-                />
-              )}
-            </span>
-          )}
-          <span
-            className={`inline-flex items-center gap-1 ${
-              step.state === "current"
-                ? "font-semibold text-typography-primary"
-                : step.state === "done"
-                  ? "text-typography-primary"
-                  : "text-typography-secondary"
-            }`}
-          >
+      {steps.map((step, index) => {
+        const previous = steps[index - 1];
+        const body = (
+          <>
             {step.state === "done" && <Tick size={12} aria-hidden />}
             {step.state === "current" && (
               <motion.span
@@ -111,9 +127,53 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false }) => {
                 <span className="sr-only">{`, ${copy.trackerStepCurrent}`}</span>
               )}
             </span>
-          </span>
-        </li>
-      ))}
+          </>
+        );
+        const movable = !!edit && step.stage !== "draft" && step.state !== "current";
+        return (
+          <li key={step.stage} className="flex items-center">
+            {index > 0 &&
+              (step.exit ? (
+                // The endings sit apart from the road: a gap, then a thin rule before the first.
+                <span
+                  className={`block ${previous?.exit ? "mx-2" : "mx-3 h-4 w-px bg-border-light"}`}
+                  aria-hidden
+                />
+              ) : (
+                <span
+                  className="relative mx-1.5 block h-0.5 w-5 overflow-hidden rounded bg-neutral-200 sm:w-8"
+                  aria-hidden
+                >
+                  {step.state !== "todo" && (
+                    <motion.span
+                      className="absolute inset-0 origin-left bg-primary-600"
+                      initial={reduced ? { opacity: 0 } : { scaleX: 0 }}
+                      animate={reduced ? { opacity: 1 } : { scaleX: 1 }}
+                      transition={motionTransition("slow", "expressive", reduced)}
+                    />
+                  )}
+                </span>
+              ))}
+            {movable && edit ? (
+              <StepButton step={step} edit={edit}>
+                {body}
+              </StepButton>
+            ) : (
+              <span
+                className={`inline-flex items-center gap-1 ${
+                  step.state === "current"
+                    ? "font-semibold text-typography-primary"
+                    : step.state === "done"
+                      ? "text-typography-primary"
+                      : "text-typography-secondary"
+                }`}
+              >
+                {body}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 };

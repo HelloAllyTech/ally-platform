@@ -1,0 +1,14 @@
+{
+  "token": "fake-partner-token-for-tests",
+  "id": 1003,
+  "name": "Ally",
+  "terms_read": true,
+  "admin": true,
+  "email": "partner@example.com",
+  "billingType": "PREPAID",
+  "enableWallet": true,
+  "enableInrWallet": false,
+  "enableAppOnboarding": true,
+  "isTpp": false,
+  "onboardEnabled": false
+}

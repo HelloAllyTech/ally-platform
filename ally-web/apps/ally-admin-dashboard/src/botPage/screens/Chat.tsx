@@ -56,7 +56,7 @@ export interface ChatItem {
   /** TF1 round 2: it replaced the text streamed in its place, so it appears without rising in. */
   inPlace?: boolean;
   /** UX2 (§8): the memory consent question, its own small card with two buttons. */
-  consent?: { yes: string; no: string };
+  consent?: { yes?: string; no?: string };
 }
 
 /** The reply being written: what the agent is doing, and the checked text revealed so far. */
@@ -256,7 +256,8 @@ export function Chat({
                       <span className="ally-sr-only">{branding.assistantName}: </span>
                       {m.text}
                     </p>
-                    {m.id === lastAssistantId && (
+                    {/* FX1 N27: a notice ("memory is on") has no Yes / No to tap. */}
+                    {m.id === lastAssistantId && m.consent.yes && m.consent.no && (
                       <div className="bp-consent__actions">
                         {[m.consent.yes, m.consent.no].map(answer => (
                           <button

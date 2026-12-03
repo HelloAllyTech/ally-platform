@@ -6,7 +6,7 @@ import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
 import { hasFeature, hasPermissions } from "@utils";
 
 import { NewIdeaButton } from "./NewIdeaButton";
-import { RoadmapConceptsButton, RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
+import { RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
 import { RoadmapNavBadge as NeedsYouCount } from "../../../components/sidebar/RoadmapNavBadge";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
 import { useRoadmapRole } from "../RoadmapGate";
@@ -113,8 +113,9 @@ const fadeMask = ({ left, right }: { left: boolean; right: boolean }): string | 
     : undefined;
 
 /**
- * The Roadmap's top menu, the same on every page: the title, then Queue · Bugs · User Interviews …
- * and one menu icon that holds Agent, Settings and Measures (and the help items). It sticks to the
+ * The Roadmap's top menu, the same on every page: the title, then Queue · Bugs · Product updates ·
+ * Product Manual and one menu icon that holds Agent, Settings, Measures and User Interviews (and
+ * the help items). A page opened from the menu takes a tab of its own while you are on it. It sticks to the
  * top, so the tabs never move as you go from one page to another; what each page has sits
  * underneath. When the tabs don't fit, they scroll sideways in their own strip (`useTabStrip`).
  *
@@ -140,6 +141,8 @@ export const RoadmapTopNav: React.FC<{
   const canSeeManual = hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL);
   const copy = en.roadmapV2;
   const active = tabFor(pathname);
+  // My drafts has its own "Start new draft" button on the page, so the header's bulb steps aside.
+  const onDrafts = pathname.startsWith(ROUTES.ROADMAP_DRAFTS);
   const roleTab =
     active === "agent" || active === "settings" || active === "measures" ? active : null;
   const { ref: stripRef, edges: stripEdges } = useTabStrip(active);
@@ -186,7 +189,6 @@ export const RoadmapTopNav: React.FC<{
               >
                 {tab("queue", copy.mobile.queue, ROUTES.ROADMAP, <NeedsYouCount />)}
                 {tab("bugs", copy.mobile.bugs, ROUTES.ROADMAP_BUGS)}
-                {tab("interviews", en.nav.items.userInterviews, ROUTES.USER_INTERVIEWS)}
                 {canSeeUpdates &&
                   tab(
                     "updates",
@@ -200,12 +202,18 @@ export const RoadmapTopNav: React.FC<{
                 {/* The PM Agent's page, from the ⋯ menu: a tab of its own while you are on it. */}
                 {active === "suggested" &&
                   tab("suggested", en.pmAgent.tabLabel, ROUTES.ROADMAP_SUGGESTED)}
+                {/* User Interviews lives in the ⋯ menu too (2026-12-03), and the same goes for it. */}
+                {active === "interviews" &&
+                  tab("interviews", en.nav.items.userInterviews, ROUTES.USER_INTERVIEWS)}
               </div>
               {/* Outside the strip, so the menu is always reachable and its popup is never clipped. */}
               <span className="flex shrink-0 items-center pl-1">
                 <RoadmapMoreMenu
                   role={role}
-                  active={roleTab ?? (active === "suggested" ? "suggested" : undefined)}
+                  active={
+                    roleTab ??
+                    (active === "suggested" || active === "interviews" ? active : undefined)
+                  }
                   showShortcuts={active === "queue"}
                 />
               </span>
@@ -214,8 +222,7 @@ export const RoadmapTopNav: React.FC<{
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {!phone && <RoadmapConceptsButton />}
-        {!phone && withNewIdea && <NewIdeaButton />}
+        {!phone && withNewIdea && <NewIdeaButton withIdea={!onDrafts} />}
         {phone && phoneTrailing}
       </div>
     </header>

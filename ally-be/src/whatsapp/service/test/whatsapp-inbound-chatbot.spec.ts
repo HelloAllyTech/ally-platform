@@ -949,6 +949,27 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       );
     });
 
+    it('the first reply carries one notice line: no memory line or name notice yet (FX1 N26)', async () => {
+      connectorService.chatbotFor.mockResolvedValue({
+        ...ACME_BOT,
+        accessMode: ChatbotAccessMode.ANYONE,
+      });
+      contact = { ...contact, messageCount: 0 };
+      privacy.consentQuestion.mockResolvedValue('I remember what you tell me.');
+      privacy.nameNotice.mockResolvedValue({
+        name: 'Neha',
+        notice: "I'll call you Neha.",
+      });
+
+      await onNumber();
+
+      expect(sentBody()).not.toMatch(/I remember|call you Neha/);
+      expect(sentBody()).toMatch(/You are chatting with an AI assistant/);
+      expect(privacy.consentQuestion).not.toHaveBeenCalled();
+      // The name is still kept; only its notice waits.
+      expect(privacy.nameNotice).toHaveBeenCalled();
+    });
+
     it('answers a hello with the bot’s own welcome, not the shared greeting as well', async () => {
       connectorService.chatbotFor.mockResolvedValue({
         ...ACME_BOT,

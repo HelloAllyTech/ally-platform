@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { StarSolid } from "@icons";
 import { AnimatePresence, PanInfo, motion, useAnimationControls } from "framer-motion";
 
 import { Tag } from "@ally-ui-mono/ui-shared";
@@ -8,9 +7,9 @@ import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
 import { LeadChip } from "./LeadChip";
+import { LeadControl } from "./LeadControl";
 import { STAGE_TAG } from "./OpportunityHeader";
 import { StageMenu } from "./StageMenu";
-import { TransferMenu, TransferPending } from "./TransferControls";
 import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
@@ -19,6 +18,7 @@ import {
   useReducedMotionPreference,
 } from "../../../motion";
 import { ideaStageOf, shortDate, stageWord, whyHereLine } from "../utils/copy";
+import { showsRank } from "../utils/stageStrip";
 
 export interface QueueRowActions {
   onOpen: (code: string) => void;
@@ -51,7 +51,7 @@ const PREFETCH_DELAY_MS = 150;
 
 /**
  * One row of the Queue (§4.3): code, title, stage word and the one line saying why it's here, votes
- * and star on the right. Bold with a dot = changed since you last opened it, and the open button's
+ * on the right. Bold with a dot = changed since you last opened it, and the open button's
  * name says "Unread" too, so the state is never carried by weight alone.
  *
  * On touch, a swipe left only REVEALS Mark read; it is also in the row's ⋯ menu (§4.17). (Swipe
@@ -192,7 +192,7 @@ export const QueueRow: React.FC<QueueRowProps> = ({
         dragDirectionLock
         onDragStart={cancelLongPress}
         onDragEnd={onDragEnd}
-        className={`relative flex items-stretch bg-white ${touch ? "min-h-[72px]" : "min-h-12"}`}
+        className={`relative flex flex-wrap items-stretch bg-white ${touch ? "min-h-[72px]" : "min-h-12"}`}
       >
         {/* The selected background tints in from the left (§4.18 "Select a row"). */}
         <AnimatePresence>
@@ -245,12 +245,14 @@ export const QueueRow: React.FC<QueueRowProps> = ({
           onTouchStart={startLongPress}
           onTouchEnd={cancelLongPress}
           onTouchMove={cancelLongPress}
-          className="relative min-w-0 flex-1 py-3 pr-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
+          // The text asks for 14rem before it will share the line: in a narrow list (the reading pane
+          // is open) the stage menu drops under the text instead of squeezing the title to a sliver.
+          className="relative min-w-0 flex-[1_1_14rem] py-3 pr-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600"
         >
           {/* Line 1: where it stands. Line 2: the title, in full up to two lines. Line 3: what it is
               about and who has it, so a row can be read before it is opened. */}
-          <span className="flex min-w-0 items-center gap-2">
-            {typeof row.queueRank === "number" && (
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            {typeof row.queueRank === "number" && showsRank(row) && (
               <span
                 className="shrink-0 text-xs font-semibold tabular-nums text-primary-700"
                 title={copy.row.rankHelp(row.queueRank)}
@@ -277,7 +279,9 @@ export const QueueRow: React.FC<QueueRowProps> = ({
                 {stageWord(ideaStageOf(row))}
               </Tag>
             )}
-            <LeadChip row={row} />
+            {/* The lead shows in one place too: the lead control beside the stage menu, or this
+                tag without it. */}
+            {!canEditStage && <LeadChip row={row} />}
             {(row.source === "pm_agent" || row.source === "debrief") && (
               <Tag
                 type="cyan"
@@ -290,17 +294,10 @@ export const QueueRow: React.FC<QueueRowProps> = ({
                   : en.roadmapV2.origin.debrief}
               </Tag>
             )}
-            {row.starred && (
-              <span
-                title={row.starredBy ? copy.people.starredBy(row.starredBy.name) : copy.row.starred}
-              >
-                <StarSolid size={14} className="text-warning-500" aria-hidden />
-                <span className="sr-only">{copy.row.starred}</span>
-              </span>
-            )}
           </span>
           <span
-            className={`mt-1 line-clamp-2 block break-words text-base leading-snug ${
+            // No `block` here: it overrides line-clamp's own display and the title never truncated.
+            className={`mt-1 line-clamp-2 break-words text-base leading-snug ${
               row.unread ? "font-semibold text-typography-primary" : "text-typography-primary"
             }`}
             title={row.title}
@@ -324,23 +321,14 @@ export const QueueRow: React.FC<QueueRowProps> = ({
         {/* A sibling of the open button, never inside it: a menu inside a button can't be used. */}
         {canEditStage && (
           <div
-            className="relative flex shrink-0 flex-col items-end gap-1 pr-3 pt-2.5"
+            className="relative ml-auto flex shrink-0 flex-col items-end gap-1 py-2 pr-3"
             onPointerDownCapture={event => event.stopPropagation()}
           >
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-start justify-end gap-2">
+              {/* Who leads it, and claiming or handing it over: here and nowhere else on the row. */}
+              <LeadControl row={row} currentUserId={currentUserId} />
               <StageMenu row={row} />
-              {/* Hand the card's builder over, or claim it: a request its recipient accepts. */}
-              <TransferMenu
-                subject="card"
-                code={row.code}
-                title={row.title}
-                holderId={row.lead?.id ?? null}
-                holderName={row.lead?.name}
-                pending={row.pendingTransfer}
-                currentUserId={currentUserId}
-              />
             </div>
-            <TransferPending pending={row.pendingTransfer} currentUserId={currentUserId} />
           </div>
         )}
       </motion.div>

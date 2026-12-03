@@ -1,4 +1,11 @@
 import { WaStatusService } from '../service/wa-status.service';
+import { GupshupWhatsAppProvider } from '../provider/gupshup-whatsapp.provider';
+import { SetupRow, WaSetupService } from '../setup/wa-setup.service';
+import {
+  gupshupAppIdOf,
+  normaliseGupshupBody,
+  parseGupshupSetupEvents,
+} from '../util/gupshup-webhook';
 import { MessageTemplatesService } from '../outbound/templates/message-templates.service';
 import { CampaignsService } from '../campaigns/campaigns.service';
 import { WhatsAppPricingService } from 'src/billing/service/whatsapp-pricing.service';
@@ -63,6 +70,9 @@ export class WhatsAppWebhookController {
     @Optional() private readonly templates?: MessageTemplatesService,
     // WA-C: a quality flag or account warning pauses that account's running campaigns.
     @Optional() private readonly campaigns?: CampaignsService,
+    // WA-G: Gupshup numbers' webhooks, and the guided setup they report to.
+    @Optional() private readonly gupshup?: GupshupWhatsAppProvider,
+    @Optional() private readonly setups?: WaSetupService,
   ) {}
 
   /**
@@ -218,5 +228,114 @@ export class WhatsAppWebhookController {
         }`,
       );
     }
+  }
+
+  /**
+   * WA-G: delivery for a number connected through Gupshup (or a Gupshup setup still waiting for
+   * its number). Gupshup signs nothing, so three checks come before anything in the body is used:
+   * the URL's key names the number, the secret header we set on its subscription must match (403
+   * otherwise, like a bad Meta signature), and the body's `gs_app_id` must be that number's app.
+   *
+   * Then the body is made to look like Meta's (`normaliseGupshupBody`: Gupshup's message id where
+   * the existing code looks for a status's id) and goes through exactly what the Meta routes do:
+   * the four recorders after the response, and the same queue for messages. Gupshup's own checks
+   * (`platform-event`, `set-callback`) are acknowledged and dropped.
+   */
+  @Post('gupshup/:webhookKey')
+  @HttpCode(HttpStatus.OK)
+  async receiveGupshup(
+    @Param('webhookKey') webhookKey: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const target = await this.gupshupTarget(webhookKey).catch(() => null);
+    if (!target || !this.gupshup?.verifyRequest(req, target.secret)) {
+      res.status(HttpStatus.FORBIDDEN).send();
+      return;
+    }
+    const bodyApp = gupshupAppIdOf(req.body);
+    if (bodyApp && target.appId && bodyApp !== target.appId) {
+      // Authenticated, but about another app: answered (a retry would say the same) and ignored.
+      res.status(HttpStatus.OK).send();
+      this.logger.warn(
+        `Ignoring a Gupshup callback for another app on the webhook of ${target.label}`,
+      );
+      return;
+    }
+
+    res.status(HttpStatus.OK).send();
+    const body = normaliseGupshupBody(req.body);
+    if (target.appId) {
+      void this.setups
+        ?.recordGupshupEvents(target.appId, req.body)
+        .catch(() => undefined);
+    }
+    if (target.number) {
+      void this.pricing?.recordStatuses(body);
+      void this.statuses?.record(body);
+      void this.templates?.recordStatusUpdates(body).catch(() => undefined);
+      void this.campaigns?.recordQuality(body).catch(() => undefined);
+    }
+
+    try {
+      const messages = this.gupshup.parseInbound(body);
+      if (!messages.length) return;
+      let phoneNumberId = target.number?.phoneNumberId ?? null;
+      if (!target.number && target.setup) {
+        // A setup's first message names Meta's phone number id: the number is connected now,
+        // and this message answered like any other.
+        const seen = parseGupshupSetupEvents(req.body).find(
+          (e) => e.kind === 'number',
+        );
+        if (!seen || seen.kind !== 'number' || !this.setups) return;
+        await this.setups.connectFromMessage(target.setup, seen);
+        phoneNumberId = seen.phoneNumberId;
+      }
+      for (const message of messages) {
+        if (message.phoneNumberId !== phoneNumberId) {
+          this.logger.warn(
+            `Ignoring a message to phone number id ${message.phoneNumberId} on the webhook of ${target.label}`,
+          );
+          continue;
+        }
+        await this.inboundProducer.enqueue(message);
+      }
+    } catch (error) {
+      this.logger.error(
+        `Failed to enqueue an inbound Gupshup message for ${target.label}: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+    }
+  }
+
+  /** The Gupshup number (or open setup) a webhook key belongs to, with its secret. */
+  private async gupshupTarget(webhookKey: string): Promise<{
+    number: { phoneNumberId: string } | null;
+    setup: SetupRow | null;
+    secret: string | undefined;
+    appId: string | null;
+    label: string;
+  } | null> {
+    const number = await this.numberService.findByWebhookKey(webhookKey);
+    if (number) {
+      if (number.provider !== 'gupshup') return null;
+      return {
+        number: { phoneNumberId: number.phoneNumberId },
+        setup: null,
+        secret: await this.numberService.webhookSecretFor(number),
+        appId: number.gupshupAppId ?? null,
+        label: `WhatsApp number ${number.id}`,
+      };
+    }
+    const setup = await this.setups?.findByWebhookKey(webhookKey);
+    if (!setup) return null;
+    return {
+      number: null,
+      setup,
+      secret: await this.setups!.secretFor(setup),
+      appId: setup.gupshup_app_id,
+      label: `WhatsApp setup ${setup.id}`,
+    };
   }
 }

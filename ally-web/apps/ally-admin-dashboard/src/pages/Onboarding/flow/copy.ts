@@ -51,7 +51,8 @@ export const FLOW_COPY = {
     found: "We found: {value}. Right?",
     from: "From “{source}”",
     notFound: "We couldn't find this. Skip it if it doesn't apply.",
-    reading: "Still reading. If it finds the answer, it fills it in here.",
+    // FX1 N13 (the brief's wording): shown until the answers call has come back.
+    reading: "Still looking…",
     counter: "{n} of {total}",
     right: "That's right",
     next: "Continue",
@@ -79,6 +80,8 @@ export const FLOW_COPY = {
     send: "Ask",
     asking: "Thinking…",
     says: "Your website says",
+    // FX1 N15: when what it answered from is a document they gave.
+    saysDocument: "Your document says",
     answers: "It answers, with its source",
     source: "{title}, page {page}",
     good: "Looks good",

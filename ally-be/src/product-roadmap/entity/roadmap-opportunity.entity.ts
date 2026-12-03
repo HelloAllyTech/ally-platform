@@ -266,16 +266,14 @@ export class RoadmapOpportunity extends BaseWithoutTenantEntity {
   effort?: RoadmapOpportunityEffort | null;
 
   /**
-   * The Prod Director's priority flag. Feeds the composite rank through roadmap_rank_weights.
-   * starWeight. NEVER serialised to anyone but the director — see toResponseList.
+   * The Owner's star on an idea. No longer used since 2026-12-03; a later migration may drop it.
+   * Nothing reads or writes it: the star feature was removed and the rank ignores it.
    */
   @Column({ type: 'boolean', default: false })
   directorStarred!: boolean;
 
   /**
-   * Who starred it (D16: any Owner can star, and the star shows who gave it). Backfilled from
-   * the Prod Director for every existing star, and kept in step with `directorStarred` by the
-   * director-star route until cutover. The rank still reads `directorStarred`.
+   * Who starred it. No longer used since 2026-12-03; a later migration may drop it.
    */
   @Column({ type: 'int', nullable: true })
   starredByUserId?: number | null;

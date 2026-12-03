@@ -41,6 +41,23 @@ const DATETIME =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9]{7,15}$/;
+
+/**
+ * FX1 P11 (TF2: "9822011223" typed on the web and "+919800000201" from WhatsApp in one list): a
+ * phone number as E.164 where its country is certain. On an India assistant a bare 10-digit mobile
+ * ("9822011223") or a 0-prefixed number ("020 4100 7788") gets +91; "91…" with 12 digits and "00…"
+ * get their "+". Anything else is kept as given (its country isn't known).
+ */
+export function phoneE164(phone: string, india: boolean): string {
+  const p = phone.replace(/[\s().-]/g, '');
+  if (p.startsWith('+')) return p;
+  if (p.startsWith('00') && p.length >= 10) return `+${p.slice(2)}`;
+  if (!india) return p;
+  if (/^[6-9]\d{9}$/.test(p)) return `+91${p}`;
+  if (/^0\d{10}$/.test(p)) return `+91${p.slice(1)}`;
+  if (/^91[6-9]\d{9}$/.test(p)) return `+${p}`;
+  return p;
+}
 const MAX_TEXT = 1_000;
 const MAX_LONG_TEXT = 10_000;
 
