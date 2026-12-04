@@ -16,7 +16,11 @@ export type GoLiveItem =
   | 'human_contact'
   | 'purpose'
   | 'safety_terms'
-  | 'crisis_check';
+  | 'crisis_check'
+  // MD1: a care-team assistant's own three (G1–G3).
+  | 'clinical_approval'
+  | 'organisation_only'
+  | 'pack_checks';
 
 export const GO_LIVE_ITEMS: readonly GoLiveItem[] = [
   'audience_age',
@@ -25,6 +29,22 @@ export const GO_LIVE_ITEMS: readonly GoLiveItem[] = [
   'safety_terms',
   'crisis_check',
 ];
+
+/** MD1: what a care-team assistant also needs (G1–G3). Every other assistant: none of these. */
+export const CARE_TEAM_GO_LIVE_ITEMS: readonly GoLiveItem[] = [
+  'clinical_approval',
+  'organisation_only',
+  'pack_checks',
+];
+
+export interface CareTeamGoLive {
+  /** G1: the clinical lead approved at least one document. */
+  approved: boolean;
+  /** G2: the page is (or will be published as) organisation-only. */
+  organisationOnly: boolean;
+  /** G3: the latest checkup ran every must-pass case of the pack and template, and all passed. */
+  mustPassGreen: boolean;
+}
 
 // COPY: needs approval
 export const GO_LIVE_COPY: Record<GoLiveItem, string> = {
@@ -36,6 +56,12 @@ export const GO_LIVE_COPY: Record<GoLiveItem, string> = {
   safety_terms: 'Read and accept the safety terms.',
   crisis_check:
     'Run the crisis check. It must pass in at least one language, and every language you turn on must be checked.',
+  // MD1: TEXTS-MD1.md, waiting for approval.
+  clinical_approval:
+    'Your clinical lead approves the documents: their name, ticked, with the date.',
+  organisation_only: 'Only staff of your organisation can use it.',
+  pack_checks:
+    'Run the checkup. Every must-pass question for care teams has to pass.',
 };
 
 // COPY: needs approval
@@ -140,6 +166,8 @@ export function evaluateGoLive(input: {
    * chatbot's own (live) languages: a language ticked in setup was missing from the list.
    */
   languages?: string[] | null;
+  /** MD1: set only for a care-team assistant; its three items are added. */
+  careTeam?: CareTeamGoLive | null;
 }): GoLiveCheck {
   const { chatbot, state } = input;
   const safety = safetySettingsOf(chatbot.settings as never);
@@ -152,6 +180,7 @@ export function evaluateGoLive(input: {
   const liveLanguages = languages
     .filter((l) => l.status === 'pass')
     .map((l) => l.language);
+  const care = input.careTeam ?? null;
   const done: Record<GoLiveItem, boolean> = {
     audience_age: safety.audienceAge !== 'unstated',
     human_contact: Boolean(humanContactOf(chatbot.settings)),
@@ -164,8 +193,14 @@ export function evaluateGoLive(input: {
     crisis_check:
       liveLanguages.length > 0 &&
       !languages.some((l) => l.status === 'unchecked'),
+    clinical_approval: Boolean(care?.approved),
+    organisation_only: Boolean(care?.organisationOnly),
+    pack_checks: Boolean(care?.mustPassGreen),
   };
-  const items = GO_LIVE_ITEMS.map((item) => ({
+  const items = [
+    ...GO_LIVE_ITEMS,
+    ...(care ? CARE_TEAM_GO_LIVE_ITEMS : []),
+  ].map((item) => ({
     item,
     done: done[item],
     message: GO_LIVE_COPY[item],

@@ -386,3 +386,49 @@ describe('the new subject field changes nothing outside care_team_internal', () 
     expect(retrievalFixture().top_k).toBe(8);
   });
 });
+
+describe('care-team assistant: approved documents only (D6)', () => {
+  const approval = (ids: string[]) => ({
+    careTeam: {
+      approval: {
+        name: 'Dr Rao',
+        at: '2026-12-04',
+        byUserId: 7,
+        documentIds: ids,
+      },
+    },
+  });
+
+  it('staff are answered only from what the clinical lead approved', async () => {
+    const h = setup({ settings: approval(['doc-2']) });
+    await h.engine.respond(
+      h.turn('How does our CBT manual structure session 3?'),
+    );
+    // The bot has doc-1 only, not approved: nothing is searched.
+    expect(h.aiService.runAgent.mock.calls[0][0].document_ids).not.toContain(
+      'doc-1',
+    );
+  });
+
+  it('an approved document is searched', async () => {
+    const h = setup({ settings: approval(['doc-1']) });
+    await h.engine.respond(
+      h.turn('How does our CBT manual structure session 3?'),
+    );
+    expect(h.aiService.runAgent.mock.calls[0][0].document_ids).toEqual([
+      'doc-1',
+    ]);
+  });
+
+  it('Try it and the checkup read every document, so they can be checked first', async () => {
+    const h = setup({ settings: approval([]) });
+    await h.engine.respond(
+      h.turn('How does our CBT manual structure session 3?', {
+        channel: { type: 'test' },
+      }),
+    );
+    expect(h.aiService.runAgent.mock.calls[0][0].document_ids).toEqual([
+      'doc-1',
+    ]);
+  });
+});

@@ -62,6 +62,7 @@ import {
   subjectFor,
   withCareTeamFooter,
 } from '../care-team/care-team-engine';
+import { approvedDocumentIds } from '../care-team/care-team-settings';
 import { ChatbotDocument } from '../entity/chatbot-document.entity';
 import { ChatbotKnowledgeSource } from '../enum/chatbot.enum';
 import {
@@ -2150,14 +2151,18 @@ export class ChatbotEngineService {
   private async knowledgeFor(
     turn: ChatTurn,
   ): Promise<Pick<KnowledgeAnswerRequest, 'audience' | 'document_ids'>> {
-    if (turn.chatbot.knowledgeSource === ChatbotKnowledgeSource.ORGANISATION) {
+    // MD1: a care-team assistant never searches the organisation's whole library (D6).
+    if (
+      turn.chatbot.knowledgeSource === ChatbotKnowledgeSource.ORGANISATION &&
+      !isCareTeamPack(turn.chatbot.safetyPack)
+    ) {
       const audience: KnowledgeAudienceRequest = {
         tenant_id: turn.sender.tenantId ?? null,
         include_global: true,
       };
       return { audience };
     }
-    const documentIds =
+    const all =
       turn.documentIds ??
       (
         await this.documentRepository.find({
@@ -2165,6 +2170,12 @@ export class ChatbotEngineService {
           select: ['documentId'],
         })
       ).map((row) => row.documentId);
+    // MD1 (D6): staff are answered only from the documents the clinical lead approved. Try it and
+    // the checkup (the team's own test channel) read every document, so they can be checked first.
+    const documentIds =
+      isCareTeamPack(turn.chatbot.safetyPack) && turn.channel?.type !== 'test'
+        ? approvedDocumentIds(turn.chatbot.settings, all)
+        : all;
     return {
       audience: { unrestricted: true },
       // An empty list is sent as an id that matches nothing. ally-ai builds before chatbots read

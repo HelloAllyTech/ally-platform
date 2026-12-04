@@ -240,7 +240,19 @@ export class ChatbotSettingsService {
             .map((k) => [k, chatbot.settings![k]]),
         )
       : {};
-    const settings = cleanOverride({ ...kept, ...rest, ...helpline });
+    // MD1: `careTeam` is written only by the care-team routes; a settings save keeps what's stored.
+    const { careTeam: _sent, ...sent } = rest as typeof rest & {
+      careTeam?: unknown;
+    };
+    void _sent;
+    const settings = cleanOverride({
+      ...kept,
+      ...sent,
+      ...helpline,
+      ...(chatbot.settings?.careTeam
+        ? { careTeam: chatbot.settings.careTeam }
+        : {}),
+    });
     await this.chatbotRepository.update(
       { id: chatbot.id },
       { settings, updatedBy: userId },

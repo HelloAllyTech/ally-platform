@@ -1,3 +1,4 @@
+import { CARE_TEAM_PACK } from '../care-team/care-team';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
@@ -161,12 +162,39 @@ export class BotPageAccessService {
           ],
         );
       const user = rows[0];
-      return user
-        ? { eligible: true, userId: Number(user.id), tenantId: user.tenant_id }
-        : { eligible: false };
+      if (!user) return { eligible: false };
+      // MD1 (P1): a care-team assistant is for the staff invited by name, inside the organisation:
+      // the email must also be on its "Who can use it" list.
+      if (!(await this.careTeamInvites(page.id, normalised))) {
+        return { eligible: false };
+      }
+      return {
+        eligible: true,
+        userId: Number(user.id),
+        tenantId: user.tenant_id,
+      };
     }
 
     return { eligible: true };
+  }
+
+  /**
+   * MD1 (P1): true unless the page is a care-team assistant's and `email` isn't on its list.
+   * Every other page: true, with no extra read.
+   */
+  private async careTeamInvites(
+    pageId: string,
+    email: string,
+  ): Promise<boolean> {
+    const [row] = ((await this.dataSource.query(
+      `SELECT b.safety_pack AS "safetyPack",
+              EXISTS (SELECT 1 FROM chatbot_audience au
+                       WHERE au.chatbot_id = b.id AND au.kind = $2 AND au.value = $3) AS listed
+         FROM chatbot_pages p JOIN chatbots b ON b.id = p.chatbot_id
+        WHERE p.id = $1 AND b.safety_pack = $4`,
+      [pageId, ChatbotAudienceKind.EMAIL, email, CARE_TEAM_PACK],
+    )) ?? []) as { safetyPack: string; listed: boolean }[];
+    return !row || row.safetyPack !== CARE_TEAM_PACK || row.listed === true;
   }
 
   static normaliseValue(kind: BotPageAccessKind, raw: string): string {

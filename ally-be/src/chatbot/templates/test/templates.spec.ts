@@ -386,7 +386,8 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('lists every template once by id', () => {
-    expect(new Map(byId(TEMPLATES)).size).toBe(17);
+    // MD1: 17 and the care-team assistant.
+    expect(new Map(byId(TEMPLATES)).size).toBe(18);
   });
 });
 

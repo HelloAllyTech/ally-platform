@@ -3,6 +3,7 @@ import { withTemplateVoice } from '../../chatbot/voice/template-voices';
 import { syncDraftPack } from '../safety-pack/sync-draft-pack';
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -33,9 +34,12 @@ import { ChatbotTemplateInstall } from '../entity/chatbot-template-install.entit
 import { BotDraftEntity } from '../entity/bot-draft.entity';
 import {
   BotDraftActor,
+  BotDraftStatus,
   PurposeId,
-  type SafetyPackId,
+  SafetyPackId,
 } from '../enum/bot-draft.enum';
+import { CARE_TEAM_PACK_FIXED_MESSAGE } from '../safety-pack/safety-lock';
+import { careTeamSettings } from '../../chatbot/care-team/care-team-settings';
 import {
   cantCombinePacksText,
   packFor,
@@ -109,8 +113,12 @@ export class TemplateService {
   async catalogue({
     industry,
     has = [],
-  }: { industry?: string | null; has?: string[] } = {}) {
-    const TEMPLATES = await this.registry.all();
+    forSetup = true,
+  }: { industry?: string | null; has?: string[]; forSetup?: boolean } = {}) {
+    // MD1 (P17): the care-team assistant is only ever set up new, so Tools never offers it.
+    const TEMPLATES = (await this.registry.all()).filter(
+      (t) => forSetup || t.pack !== SafetyPackId.CARE_TEAM_INTERNAL,
+    );
     const suggested =
       (industry && TEMPLATES.find((t) => t.suggested_for.includes(industry))) ||
       null;
@@ -143,7 +151,9 @@ export class TemplateService {
     });
     return {
       suggested: suggested?.id ?? null,
-      groups: TEMPLATE_GROUPS.map((group) => {
+      groups: TEMPLATE_GROUPS.filter((group) =>
+        TEMPLATES.some((t) => t.group === group.id),
+      ).map((group) => {
         const items = TEMPLATES.filter((t) => t.group === group.id);
         const first = items.filter((t) => t.id === suggested?.id);
         return {
@@ -171,7 +181,7 @@ export class TemplateService {
         [chatbotId],
       )) as { key: string }[]
     ).map((r) => r.key);
-    return this.catalogue({ industry: draft?.industry, has });
+    return this.catalogue({ industry: draft?.industry, has, forSetup: false });
   }
 
   // ---- installing ------------------------------------------------------------------------------
@@ -184,6 +194,13 @@ export class TemplateService {
   ): Promise<InstallResult> {
     await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
     const { template, version } = await this.templateOrRefuse(templateId);
+    // MD1 (P17): never added to an assistant that already exists.
+    if (template.pack === SafetyPackId.CARE_TEAM_INTERNAL) {
+      throw new ForbiddenException({
+        errorCode: 'care_team_pack_fixed',
+        message: CARE_TEAM_PACK_FIXED_MESSAGE,
+      });
+    }
     const draft = await this.draftOf(chatbotId);
     const { result, plan } = await this.install(chatbotId, template, answers, {
       setup: false,
@@ -296,6 +313,14 @@ export class TemplateService {
       throw new NotFoundException('That setup was not found.');
     const { template, version } = await this.templateOrRefuse(templateId);
     await this.access.assert(draft.chatbotId, ChatbotMemberRole.OWNER);
+    // MD1 (P17): the care-team assistant only on a new assistant, never one that went live.
+    const careTeam = template.pack === SafetyPackId.CARE_TEAM_INTERNAL;
+    if (careTeam && draft.status === BotDraftStatus.PUBLISHED) {
+      throw new ForbiddenException({
+        errorCode: 'care_team_pack_fixed',
+        message: CARE_TEAM_PACK_FIXED_MESSAGE,
+      });
+    }
     const { result, plan } = await this.install(
       draft.chatbotId,
       template,
@@ -346,7 +371,9 @@ export class TemplateService {
       [event],
     );
     if (result.pack.outcome === 'raised' && plan.pack) {
-      fresh = await this.drafts.setSafety(fresh, fresh.industry, plan.pack);
+      fresh = await this.drafts.setSafety(fresh, fresh.industry, plan.pack, {
+        careTeamTemplate: careTeam,
+      });
     }
     return { result, draft: fresh };
   }
@@ -393,7 +420,11 @@ export class TemplateService {
       const current = setup
         ? draftPack
         : (row.safetyPack as SafetyPackId | null);
-      const pack = this.packOutcome(current, plan.pack);
+      // MD1 (P17): its own template in setup puts Care team safety on, whatever setup classified.
+      const pack =
+        setup && plan.pack === SafetyPackId.CARE_TEAM_INTERNAL
+          ? { outcome: 'raised' as const, pack: packFor(plan.pack)!.name }
+          : this.packOutcome(current, plan.pack);
       const effectivePack =
         pack.outcome === 'raised' ? plan.pack : (current ?? null);
 
@@ -466,11 +497,34 @@ export class TemplateService {
       // never over a text the owner changed.
       const voice = withTemplateVoice(settings.voice, template.id);
       if (voice) settings.voice = voice;
+      // MD1: the care-team assistant's settings (setup only): who the clinical lead is (alerted on
+      // a client at risk, D2), the crisis procedure, adults only, memory off, 30 days at most.
+      if (
+        setup &&
+        plan.careTeam &&
+        template.pack === SafetyPackId.CARE_TEAM_INTERNAL
+      ) {
+        Object.assign(settings, careTeamSettings(settings, plan.careTeam));
+      }
       if (plan.helpline && (setup || !settings.helplineNumbers?.trim())) {
         settings.helplineNumbers = plan.helpline;
         // Q4 G7: a template's answer isn't used in crisis replies until the owner confirms it.
         settings.helplineSource = 'template';
         settings.helplineConfirmedAt = null;
+      }
+      // MD1 (T5, P1): the staff invited by name, on its "Who can use it" list. The page is
+      // organisation-only, so only people in the organisation can sign in with them.
+      if (
+        setup &&
+        template.pack === SafetyPackId.CARE_TEAM_INTERNAL &&
+        plan.careTeam?.staff.length
+      ) {
+        await m.query(
+          `INSERT INTO chatbot_audience (chatbot_id, kind, value, created_by)
+           SELECT $1, 'email', email, $3 FROM unnest($2::text[]) AS email
+           ON CONFLICT (chatbot_id, kind, value) DO NOTHING`,
+          [chatbotId, plan.careTeam.staff, userId],
+        );
       }
       await m.query(`UPDATE chatbots SET settings = $2::jsonb WHERE id = $1`, [
         chatbotId,

@@ -117,6 +117,7 @@ describe('care-team assistant: access', () => {
             .mockResolvedValue({ id: 'bot-1', safetyPack: pack }),
         } as never,
         {} as never,
+        {} as never,
       );
     await expect(make(CARE).refuseCareTeam('bot-1')).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -220,5 +221,44 @@ describe('care-team assistant: citations and texts', () => {
     expect(
       givesMedicineAdvice('Refer the client to the psychiatrist on duty.'),
     ).toBe(false);
+  });
+});
+
+describe('care-team assistant: invited by name, inside the organisation (P1)', () => {
+  const { BotPageAccessService } = jest.requireActual<
+    typeof import('../../bot-page/bot-page-access.service')
+  >('../../bot-page/bot-page-access.service');
+  const page = { id: 'page-1', access: BotPageAccess.ORGANISATION };
+
+  const service = (careRow: unknown[]) => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce([{ id: 42, tenant_id: 'org-1' }])
+      .mockResolvedValueOnce(careRow);
+    return {
+      query,
+      svc: new BotPageAccessService({} as never, { query } as never),
+    };
+  };
+
+  it('a member of the organisation who is not on the list is refused', async () => {
+    const { svc } = service([{ safetyPack: CARE, listed: false }]);
+    expect(await svc.eligibility(page, 'ravi@org.in')).toEqual({
+      eligible: false,
+    });
+  });
+
+  it('a member of the organisation on the list may sign in', async () => {
+    const { svc } = service([{ safetyPack: CARE, listed: true }]);
+    expect(await svc.eligibility(page, 'ravi@org.in')).toEqual({
+      eligible: true,
+      userId: 42,
+      tenantId: 'org-1',
+    });
+  });
+
+  it('any other organisation page: as before', async () => {
+    const { svc } = service([]);
+    expect((await svc.eligibility(page, 'ravi@org.in')).eligible).toBe(true);
   });
 });
