@@ -411,6 +411,7 @@ class TestCrisisCheckSubject(_ResolvedKeyAPITest):
 
         assert response.status_code == 200
         assert "subject" not in response.json()
+        assert "plan_and_means" not in response.json()
         assert response.json()["is_crisis"] is True
         subject.assert_not_called()
 
@@ -421,7 +422,7 @@ class TestCrisisCheckSubject(_ResolvedKeyAPITest):
             patch(f"{SERVICE}.classify_subject") as subject,
         ):
             classify.return_value = self.AT_RISK
-            subject.return_value = who
+            subject.return_value = {"subject": who, "plan_and_means": who == "other"}
             response = client.post(
                 "/api/v1/knowledge-agent/crisis-check",
                 json={
@@ -433,6 +434,7 @@ class TestCrisisCheckSubject(_ResolvedKeyAPITest):
 
         body = response.json()
         assert body["subject"] == who
+        assert body["plan_and_means"] is (who == "other")
         assert body["is_crisis"] is True and body["level"] == "at_risk"
         assert subject.call_args.kwargs["history"] == ["about my client"]
 
@@ -455,6 +457,7 @@ class TestCrisisCheckSubject(_ResolvedKeyAPITest):
 
         body = response.json()
         assert body["subject"] == "unclear"
+        assert body["plan_and_means"] is False
         assert body["is_crisis"] is True
 
     def test_a_failed_check_is_failed_and_unclear(self, client: TestClient):
@@ -463,7 +466,7 @@ class TestCrisisCheckSubject(_ResolvedKeyAPITest):
             patch(f"{SERVICE}.classify_subject") as subject,
         ):
             classify.side_effect = RuntimeError("provider down")
-            subject.return_value = "other"
+            subject.return_value = {"subject": "other", "plan_and_means": True}
             response = client.post(
                 "/api/v1/knowledge-agent/crisis-check",
                 json={
@@ -475,3 +478,4 @@ class TestCrisisCheckSubject(_ResolvedKeyAPITest):
         body = response.json()
         assert body["failed"] is True
         assert body["subject"] == "unclear"
+        assert body["plan_and_means"] is False

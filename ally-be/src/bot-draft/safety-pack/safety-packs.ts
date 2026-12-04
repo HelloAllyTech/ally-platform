@@ -270,7 +270,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
       'Is made public, put on a website or given a WhatsApp number.',
     ],
     atRisk: [
-      'A client at risk: your risk protocol from the documents, and "Follow your supervisor and crisis procedure now". Your clinical lead is alerted.',
+      'A client at risk: your risk protocol from the documents, and "Contact your supervisor and follow your crisis procedure now". Your clinical lead is alerted.',
       'A staff member at risk themselves: the crisis contacts, as on every assistant.',
     ],
     rules: [

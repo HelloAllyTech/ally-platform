@@ -63,7 +63,7 @@ export const WS = {
     purpose: "What it is for",
     safety_terms: "Accept the safety terms",
     crisis_check: "Check the crisis reply",
-    // MD1: TEXTS-MD1.md, waiting for approval.
+    // MD1: TEXTS-MD1.md, approved 4 Dec 2026.
     clinical_approval: "Clinical lead's approval",
     organisation_only: "Only your staff",
     pack_checks: "Must-pass questions",

@@ -60,3 +60,14 @@ Status: **approved by Shehbaz, 4 Dec**, with the decisions below (D1 changed). G
 - Also approved: the pack is set only by the template on a new assistant and is never swapped on or off; the footer is added by code after every answer; page numbers are kept in bot-page citations for this pack.
 - **Clinical reviewer:** not named yet. Build without one. The sign-off step waits for a name.
 - Rows are rewritten in GR1's format once `CHUNK-GR1-NOTES.md` lands.
+
+## Stop 2 (Shehbaz, 4 Dec)
+
+- Texts approved with three changes (`TEXTS-MD1.md`, "Changes at approval"). The Hindi and Hinglish lines wait for a Hindi reader's check.
+- `ASSISTANT_CARE_TEAM_ENABLED` stays off by default.
+- Names are not masked for now. This is an open item for the clinical reviewer, and it carries into `CHUNK-MD1-NOTES.md`.
+  - **What a model-based name mask would cost:** one small-model call per staff message (`gpt-4o-mini` class, about 400 tokens in and 40 out). At OpenAI's list price ($0.15 in / $0.60 out per million tokens, to be checked against the ledger's price table), that is about **$0.0001 a message**, or about $1 for 10,000 messages.
+  - **Latency:** about 0.5–1.5 s more, unless it runs beside the crisis check, which a care-team turn already waits for.
+  - **Limits:** a model scan can miss a name, and it can mask words that aren't names (a medicine, a place or a therapy's name), which hurts the search.
+  - **Today:** the start notice asks staff not to type names; phone numbers, emails and ID numbers are masked.
+- The clinical reviewer isn't named yet, so the sign-off is waiting.

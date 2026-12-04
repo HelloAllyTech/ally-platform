@@ -12,7 +12,7 @@ import { ChatbotAccessService } from '../service/chatbot-access.service';
 import { isCareTeamPack } from './care-team';
 import { careTeamOf, type CareTeamSettings } from './care-team-settings';
 
-/** MD1: TEXTS-MD1.md, waiting for approval. */
+/** MD1: TEXTS-MD1.md, approved 4 Dec 2026. */
 export const CARE_TEAM_ROUTE_COPY = {
   notCareTeam: 'This isn’t a care team assistant.',
   nameNeeded: 'Write the clinical lead’s name.',

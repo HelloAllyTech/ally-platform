@@ -471,6 +471,11 @@ export interface CrisisCheckResponse {
    * (`clientRiskOf`); anything but `other` keeps the normal crisis reply.
    */
   subject?: 'self' | 'other' | 'unclear';
+  /**
+   * MD1 (Stop 2): the person at risk has a stated plan and the means, only with `ask_subject`. On a
+   * care-team assistant a client with both gets the emergency line too.
+   */
+  plan_and_means?: boolean;
   provider?: string;
   model?: string;
 }

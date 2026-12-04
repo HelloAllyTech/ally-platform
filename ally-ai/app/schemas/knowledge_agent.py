@@ -314,6 +314,9 @@ class CrisisCheckResponse(BaseModel):
     #: MD1 (D1): who is at risk, only when `ask_subject` was sent; left out otherwise,
     #: so every other caller gets exactly the old response.
     subject: Optional[Literal["self", "other", "unclear"]] = None
+    #: MD1 (Stop 2): the person at risk has a stated plan and the means. Only with
+    #: `ask_subject`; on a care-team assistant a client then gets the emergency line.
+    plan_and_means: Optional[bool] = None
     signal: str = ""
     confidence: float = 0.0
     failed: bool = False
