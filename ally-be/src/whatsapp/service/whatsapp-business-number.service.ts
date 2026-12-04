@@ -23,13 +23,26 @@ import {
   WaBusinessNumberStatus,
 } from '../enum/whatsapp.enum';
 import {
+  GupshupOwnAuthKind,
   WaNumberCredentials,
+  WaProviderName,
   WHATSAPP_PROVIDER,
   WhatsAppConnectionCheck,
   WhatsAppProvider,
+  isGupshupProvider,
 } from '../type/whatsapp-provider.interface';
 import { GupshupPartnerClient } from '../provider/gupshup-partner.client';
+import {
+  GupshupOwnAuthService,
+  GupshupOwnHolder,
+} from '../provider/gupshup-own-auth.service';
+import { GupshupSelfServeClient } from '../provider/gupshup-self-serve.client';
+import { SlackService } from 'src/notification/service/slack.service';
+import { WA_G2_COPY } from '../wa-g2-copy';
 import { WhatsAppCredentialCipherService } from './whatsapp-credential-cipher.service';
+
+/** WA-G2: Ally admins hear about a Customer Secret this long before it expires. */
+export const GUPSHUP_SECRET_WARN_MS = 14 * 24 * 60 * 60 * 1000;
 
 const CREDS_CACHE_TTL_MS = 60_000;
 
@@ -61,8 +74,12 @@ export interface WaBusinessNumberView {
   displayPhoneNumber: string | null;
   verifiedName: string | null;
   source: WaBusinessNumberSource;
-  /** WA-G: which provider the number is on. */
-  provider: 'meta' | 'gupshup';
+  /** WA-G: which provider the number is on (WA-G2: 'gupshup_own'). */
+  provider: WaProviderName;
+  /** WA-G2: how Ally signs in to their own Gupshup account (never the key itself). */
+  gupshupAuth: GupshupOwnAuthKind | null;
+  /** WA-G2: when that Customer Secret expires. */
+  gupshupSecretExpiresAt: Date | null;
   status: WaBusinessNumberStatus;
   lastCheckedAt: Date | null;
   lastError: string | null;
@@ -117,6 +134,11 @@ export class WhatsAppBusinessNumberService {
     private readonly config: AppConfigService,
     // WA-G: removes a Gupshup number's webhook subscription when it is disconnected.
     @Optional() private readonly gupshup?: GupshupPartnerClient,
+    // WA-G2: an organisation's own Gupshup account (its key or Customer Secret).
+    @Optional() private readonly ownAuth?: GupshupOwnAuthService,
+    @Optional() private readonly selfServe?: GupshupSelfServeClient,
+    // WA-G2: tells Ally admins a Customer Secret is about to expire.
+    @Optional() private readonly slack?: SlackService,
   ) {}
 
   // ───────────────────────────────────────────────────────────── message path
@@ -208,6 +230,19 @@ export class WhatsAppBusinessNumberService {
     });
   }
 
+  /**
+   * WA-G2: Gupshup sent our secret header to an own-account number for the first time: from now
+   * on its webhook requires it.
+   */
+  async markWebhookHeaderSeen(id: string): Promise<void> {
+    await this.numberRepository
+      .createQueryBuilder()
+      .update(WaBusinessNumber)
+      .set({ webhookHeaderSeenAt: () => 'now()' })
+      .where('id = :id AND webhook_header_seen_at IS NULL', { id })
+      .execute();
+  }
+
   async appSecretFor(row: WaBusinessNumber): Promise<string | undefined> {
     return row.appSecretEnc
       ? this.cipher.decrypt(row.appSecretEnc, 'app secret')
@@ -232,6 +267,23 @@ export class WhatsAppBusinessNumberService {
   }
 
   private async toResolved(row: WaBusinessNumber): Promise<ResolvedWaNumber> {
+    if (row.provider === 'gupshup_own') {
+      // WA-G2: the key as it is, or today's token from the Customer Secret.
+      const auth = await this.ownAuthFor(row);
+      return {
+        id: row.id,
+        tenantId: row.tenantId ?? null,
+        connectorId: row.connectorId ?? null,
+        creds: {
+          phoneNumberId: row.phoneNumberId,
+          businessAccountId: row.wabaId,
+          accessToken: auth.value,
+          provider: 'gupshup_own',
+          appId: row.gupshupAppId ?? undefined,
+          gupshupAuth: auth.kind,
+        },
+      };
+    }
     return {
       id: row.id,
       tenantId: row.tenantId ?? null,
@@ -314,6 +366,18 @@ export class WhatsAppBusinessNumberService {
     displayPhoneNumber: string | null;
     verifiedName: string | null;
     createdBy: number;
+    /** WA-G2: Ally's own subscription on the app, so a disconnect removes only that one. */
+    subscriptionId?: string | null;
+    /**
+     * WA-G2: a number on the organisation's own account. `appTokenEnc` is then their API key or
+     * Customer Secret, encrypted.
+     */
+    own?: {
+      auth: GupshupOwnAuthKind;
+      secretExpiresAt: Date | null;
+      tokenEnc: string | null;
+      tokenExpiresAt: Date | null;
+    } | null;
   }): Promise<WaBusinessNumber> {
     const claimed = await this.numberRepository.findOne({
       where: { phoneNumberId: input.phoneNumberId, deletedAt: IsNull() },
@@ -337,9 +401,14 @@ export class WhatsAppBusinessNumberService {
         verifiedName: input.verifiedName,
         accessTokenEnc: input.appTokenEnc,
         appSecretEnc: null,
-        provider: 'gupshup',
+        provider: input.own ? 'gupshup_own' : 'gupshup',
         gupshupAppId: input.gupshupAppId,
         webhookSecretEnc: input.webhookSecretEnc,
+        gupshupSubscriptionId: input.subscriptionId ?? null,
+        gupshupAuth: input.own?.auth ?? null,
+        gupshupSecretExpiresAt: input.own?.secretExpiresAt ?? null,
+        gupshupTokenEnc: input.own?.tokenEnc ?? null,
+        gupshupTokenExpiresAt: input.own?.tokenExpiresAt ?? null,
         webhookKey: input.webhookKey,
         // Unused on Gupshup (no handshake), but the column is required.
         verifyToken: randomBytes(24).toString('hex'),
@@ -352,7 +421,7 @@ export class WhatsAppBusinessNumberService {
       }),
     );
     this.logger.info(
-      `WhatsApp number ${row.id} connected through Gupshup as connector ${connector.id} ` +
+      `WhatsApp number ${row.id} connected through Gupshup${input.own ? " (the organisation's own account)" : ''} as connector ${connector.id} ` +
         `for chatbot ${input.chatbotId}`,
     );
     return row;
@@ -587,14 +656,17 @@ export class WhatsAppBusinessNumberService {
 
   /** The row stays (soft-deleted) so the log can still say which number a thread came in on. */
   private async wipe(row: WaBusinessNumber): Promise<void> {
-    if (row.provider === 'gupshup') await this.unsubscribeGupshup(row);
+    if (isGupshupProvider(row.provider)) await this.unsubscribeGupshup(row);
     await this.numberRepository.update(
       { id: row.id },
       {
         accessTokenEnc: '',
         appSecretEnc: null,
-        // WA-G: without its secret, a Gupshup number's webhook refuses everything.
-        ...(row.provider === 'gupshup' ? { webhookSecretEnc: null } : {}),
+        // WA-G: without its secret, a Gupshup number's webhook refuses everything. WA-G2: the
+        // minted token goes too; an own-account number's URL key dies with the soft delete.
+        ...(isGupshupProvider(row.provider)
+          ? { webhookSecretEnc: null, gupshupTokenEnc: null }
+          : {}),
         updatedBy: Number(ExecutionManager.getUserId() ?? 0),
       },
     );
@@ -606,15 +678,41 @@ export class WhatsAppBusinessNumberService {
   /**
    * WA-G: stop Gupshup calling us for a disconnected number. Best effort: the secret is wiped
    * either way, so anything Gupshup still sends is refused.
+   *
+   * WA-G2: only Ally's own subscription, by its id. The app may also feed the organisation's
+   * other systems (a CRM, another bot), so its other subscriptions are never touched. A number
+   * with no recorded id (connected before WA-G2) removes nothing and says so: Ally removes it by
+   * hand in Gupshup.
    */
   private async unsubscribeGupshup(row: WaBusinessNumber): Promise<void> {
-    if (!this.gupshup || !row.gupshupAppId || !row.accessTokenEnc) return;
+    if (!row.gupshupAppId || !row.accessTokenEnc) return;
+    if (!row.gupshupSubscriptionId) {
+      this.logger.warn(
+        `Gupshup subscription not removed for WhatsApp number ${row.id}: its id was never ` +
+          `recorded. Remove Ally's webhook on app ${row.gupshupAppId} by hand.`,
+      );
+      return;
+    }
     try {
+      if (row.provider === 'gupshup_own') {
+        if (!this.selfServe) return;
+        await this.selfServe.deleteSubscription(
+          row.gupshupAppId,
+          await this.ownAuthFor(row),
+          row.gupshupSubscriptionId,
+        );
+        return;
+      }
+      if (!this.gupshup) return;
       const token = await this.cipher.decrypt(
         row.accessTokenEnc,
         'access token',
       );
-      await this.gupshup.deleteSubscriptions(row.gupshupAppId, token);
+      await this.gupshup.deleteSubscription(
+        row.gupshupAppId,
+        token,
+        row.gupshupSubscriptionId,
+      );
     } catch (error) {
       this.logger.warn(
         `Gupshup subscription not removed for WhatsApp number ${row.id}: ${
@@ -622,6 +720,133 @@ export class WhatsAppBusinessNumberService {
         }`,
       );
     }
+  }
+
+  /**
+   * WA-G2: the owner replaces the key or Customer Secret of a number on their own Gupshup account
+   * (a new secret before the old one expires, or the move off API keys before 31 March 2027).
+   * Checked with Gupshup first; nothing changes if Gupshup refuses it.
+   */
+  async replaceGupshupCredential(
+    id: string,
+    input: {
+      kind: GupshupOwnAuthKind;
+      value: string;
+      expiresOn?: string | null;
+    },
+  ): Promise<WaBusinessNumberView> {
+    const row = (await this.access.isPlatformAdmin())
+      ? await this.numberRepository.findOne({
+          where: { id, deletedAt: IsNull() },
+        })
+      : await this.getInScope(id, ChatbotMemberRole.OWNER);
+    if (!row) throw new NotFoundException('WhatsApp number not found');
+    if (row.provider !== 'gupshup_own' || !row.gupshupAppId || !this.ownAuth) {
+      throw new BadRequestException({ errorCode: 'gupshup_own_not_own' });
+    }
+    const expiresAt = secretExpiry(input.kind, input.expiresOn);
+    const { minted } = await this.ownAuth.verify(
+      row.gupshupAppId,
+      input.kind,
+      input.value,
+    );
+    await this.numberRepository.update(
+      { id: row.id },
+      {
+        accessTokenEnc: await this.cipher.encrypt(input.value),
+        gupshupAuth: input.kind,
+        gupshupSecretExpiresAt: expiresAt,
+        gupshupSecretAlert: null,
+        gupshupTokenEnc: minted
+          ? await this.cipher.encrypt(minted.token)
+          : null,
+        gupshupTokenExpiresAt: minted?.expiresAt ?? null,
+        lastError: null,
+        updatedBy: Number(ExecutionManager.getUserId() ?? 0),
+      },
+    );
+    this.credsCache.delete(row.id);
+    this.logger.info(
+      `WhatsApp number ${row.id}: Gupshup ${input.kind === 'customer_secret' ? 'Customer Secret' : 'API key'} replaced`,
+    );
+    return this.view(row.id);
+  }
+
+  /**
+   * WA-G2: tell Ally admins (Slack) about Customer Secrets that expire within 14 days, and again
+   * when one has expired. Each alert goes once per secret (`gupshupSecretAlert`; replacing the
+   * secret clears it). Run daily. Returns how many alerts went out.
+   */
+  async alertGupshupSecretExpiry(now = new Date()): Promise<number> {
+    const rows: {
+      id: string;
+      display_phone_number: string | null;
+      gupshup_secret_expires_at: Date;
+      gupshup_secret_alert: string | null;
+      chatbot_name: string | null;
+    }[] = await this.numberRepository.query(
+      `SELECT n.id, n.display_phone_number, n.gupshup_secret_expires_at,
+              n.gupshup_secret_alert, b.name AS chatbot_name
+         FROM wa_business_numbers n
+         LEFT JOIN connectors c ON c.id = n.connector_id
+         LEFT JOIN chatbots b ON b.id = c.chatbot_id
+        WHERE n."deletedAt" IS NULL
+          AND n.provider = 'gupshup_own'
+          AND n.gupshup_auth = 'customer_secret'
+          AND n.gupshup_secret_expires_at IS NOT NULL
+          AND n.gupshup_secret_expires_at <= $1
+          AND n.gupshup_secret_alert IS DISTINCT FROM 'expired'`,
+      [new Date(now.getTime() + GUPSHUP_SECRET_WARN_MS)],
+    );
+    let sent = 0;
+    for (const row of rows) {
+      const expired = new Date(row.gupshup_secret_expires_at) <= now;
+      const alert = expired ? 'expired' : 'expiring';
+      if (row.gupshup_secret_alert === alert) continue;
+      const text = (
+        expired ? WA_G2_COPY.secretExpired : WA_G2_COPY.secretExpiring
+      )
+        .replace('{assistant}', row.chatbot_name ?? 'an assistant')
+        .replace('{number}', row.display_phone_number ?? row.id)
+        .replace(
+          '{date}',
+          new Date(row.gupshup_secret_expires_at).toISOString().slice(0, 10),
+        );
+      try {
+        await this.slack?.sendMessage(text);
+        await this.numberRepository.update(
+          { id: row.id },
+          { gupshupSecretAlert: alert },
+        );
+        sent += 1;
+      } catch (error) {
+        this.logger.warn(
+          `Gupshup secret alert not sent for WhatsApp number ${row.id}: ${
+            error instanceof Error ? error.message : 'unknown error'
+          }`,
+        );
+      }
+    }
+    return sent;
+  }
+
+  /** WA-G2: how an own-account number's calls are signed (a minted token for a secret). */
+  private async ownAuthFor(row: WaBusinessNumber) {
+    if (!this.ownAuth || !row.gupshupAppId || !row.gupshupAuth) {
+      throw new Error(
+        "This WhatsApp number's Gupshup account isn't set up (no app or credential).",
+      );
+    }
+    const holder: GupshupOwnHolder = {
+      table: 'wa_business_numbers',
+      id: row.id,
+      appId: row.gupshupAppId,
+      kind: row.gupshupAuth,
+      credentialEnc: row.accessTokenEnc,
+      tokenEnc: row.gupshupTokenEnc ?? null,
+      tokenExpiresAt: row.gupshupTokenExpiresAt ?? null,
+    };
+    return this.ownAuth.authFor(holder);
   }
 
   private async checkWith(
@@ -731,6 +956,8 @@ export class WhatsAppBusinessNumberService {
       verifiedName: row.verifiedName ?? null,
       source: row.source,
       provider: row.provider ?? 'meta',
+      gupshupAuth: row.gupshupAuth ?? null,
+      gupshupSecretExpiresAt: row.gupshupSecretExpiresAt ?? null,
       status: row.status,
       lastCheckedAt: row.lastCheckedAt ?? null,
       lastError: row.lastError ?? null,
@@ -743,4 +970,29 @@ export class WhatsAppBusinessNumberService {
       createdAt: row.createdAt,
     };
   }
+}
+
+/**
+ * WA-G2: a Customer Secret's expiry date, as the owner typed it (YYYY-MM-DD, the end of that day
+ * in UTC). Required for a secret and after today; ignored for an API key.
+ */
+export function secretExpiry(
+  kind: GupshupOwnAuthKind,
+  expiresOn: string | null | undefined,
+  now = new Date(),
+): Date | null {
+  if (kind !== 'customer_secret') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(
+    String(expiresOn ?? '').trim(),
+  );
+  const date = match
+    ? new Date(Date.UTC(+match[1], +match[2] - 1, +match[3], 23, 59, 59))
+    : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    throw new BadRequestException({ errorCode: 'gupshup_own_expiry' });
+  }
+  if (date.getTime() <= now.getTime()) {
+    throw new BadRequestException({ errorCode: 'gupshup_own_expiry_past' });
+  }
+  return date;
 }

@@ -56,6 +56,12 @@ export const OPT_IN_SWITCHES = {
    * until Gupshup approves Ally's Meta Solution ID; Gupshup numbers already connected keep working.
    */
   gupshupSetup: 'ASSISTANT_GUPSHUP_SETUP_ENABLED',
+  /**
+   * WA-G2: the "I already use Gupshup" route (an organisation's own Gupshup account). Off until
+   * SF1, the WhatsApp safety floor, is deployed: these numbers already have real people on them.
+   * Numbers already connected this way keep working when it is turned off.
+   */
+  gupshupOwnSetup: 'ASSISTANT_GUPSHUP_OWN_SETUP_ENABLED',
 } as const;
 
 export function optInSwitchOn(

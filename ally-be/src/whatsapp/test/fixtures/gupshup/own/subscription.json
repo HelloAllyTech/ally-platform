@@ -1,0 +1,15 @@
+{
+  "status": "success",
+  "subscription": {
+    "active": true,
+    "appId": "07c7c72d-20e3-4ff9-a5a1-000000000002",
+    "createdOn": 1764840000000,
+    "id": "9031",
+    "mode": 1015,
+    "modifiedOn": 1764840000000,
+    "showOnUI": false,
+    "tag": "ally-1a2b3c4d",
+    "url": "https://api.example.test/api/v1/webhook/whatsapp/gupshup/KEY",
+    "version": 3
+  }
+}

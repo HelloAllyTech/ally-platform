@@ -1,0 +1,25 @@
+{
+  "status": "success",
+  "subscriptions": [
+    {
+      "active": true,
+      "appId": "07c7c72d-20e3-4ff9-a5a1-000000000002",
+      "id": "77",
+      "mode": 79,
+      "showOnUI": true,
+      "tag": "crm",
+      "url": "https://crm.example-clinic.in/hooks/gupshup?token=abc",
+      "version": 2
+    },
+    {
+      "active": true,
+      "appId": "07c7c72d-20e3-4ff9-a5a1-000000000002",
+      "id": "9031",
+      "mode": 1015,
+      "showOnUI": false,
+      "tag": "ally-1a2b3c4d",
+      "url": "https://api.example.test/api/v1/webhook/whatsapp/gupshup/KEY",
+      "version": 3
+    }
+  ]
+}

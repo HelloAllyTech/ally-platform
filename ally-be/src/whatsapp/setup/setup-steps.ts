@@ -8,8 +8,16 @@
  */
 import { GupshupSetupEvent } from '../util/gupshup-webhook';
 
-/** The three ways to connect (WA-G §2, question 2). */
-export const SETUP_ROUTES = ['gupshup', 'meta_own_app', 'ask_ally'] as const;
+/**
+ * The ways to connect (WA-G §2, question 2). WA-G2: 'gupshup_own', a number that already works
+ * through the organisation's own Gupshup account.
+ */
+export const SETUP_ROUTES = [
+  'gupshup',
+  'gupshup_own',
+  'meta_own_app',
+  'ask_ally',
+] as const;
 export type SetupRoute = (typeof SETUP_ROUTES)[number];
 
 /** The checklist, in the order it is shown. */
@@ -45,7 +53,10 @@ export type StepReason =
   | 'add_payment_method' // needs you: add a payment method in Meta Business
   | 'own_app_details' // needs you: enter your Meta app's details
   | 'ally_team' // waiting: the Ally team is setting it up
-  | 'gupshup_error'; // waiting: Gupshup didn't answer; Ally is told and tries again
+  | 'gupshup_error' // waiting: Gupshup didn't answer; Ally is told and tries again
+  | 'own_gupshup_details' // needs you: enter your Gupshup app's details (WA-G2)
+  | 'already_live' // done: already working in your Gupshup account (WA-G2)
+  | 'paid_by_gupshup'; // done: paid from your Gupshup wallet, as now (WA-G2)
 
 export interface StepStatus {
   state: StepState;
@@ -104,6 +115,16 @@ export function initialSteps(route: SetupRoute | null, now: Date): SetupSteps {
       payment,
     };
   }
+  if (route === 'gupshup_own') {
+    return {
+      business: step(at, 'needs_you', 'own_gupshup_details'),
+      number: notYet,
+      display_name: notYet,
+      assistant: notYet,
+      templates: notYet,
+      payment,
+    };
+  }
   if (route === 'meta_own_app') {
     return {
       business: step(at, 'needs_you', 'own_app_details'),
@@ -140,6 +161,36 @@ export function ownAppConnected(steps: SetupSteps, now: Date): SetupSteps {
   }
   if (next.templates.state === 'not_yet') {
     next = set(next, 'templates', step(at, 'needs_you', 'templates_none'));
+  }
+  return next;
+}
+
+/**
+ * WA-G2: the organisation's own Gupshup app is linked (Ally's webhook added, or pasted by the
+ * owner). The number already works in their account, so the business, the number and its name
+ * are done; templates are done if the account already has an approved one. The assistant
+ * answers once the test message arrives.
+ */
+export function gupshupOwnLinked(
+  steps: SetupSteps,
+  now: Date,
+  hasApprovedTemplate: boolean,
+): SetupSteps {
+  const at = now.toISOString();
+  let next = set(steps, 'business', step(at, 'done', 'already_live'));
+  next = set(next, 'number', step(at, 'done', 'already_live'));
+  next = set(next, 'display_name', step(at, 'done', 'already_live'));
+  if (next.assistant.state !== 'done') {
+    next = set(next, 'assistant', step(at, 'needs_you', 'test_message'));
+  }
+  if (next.templates.state !== 'done') {
+    next = set(
+      next,
+      'templates',
+      hasApprovedTemplate
+        ? step(at, 'done')
+        : step(at, 'needs_you', 'templates_none'),
+    );
   }
   return next;
 }
@@ -269,9 +320,11 @@ export function numberConnected(
       'payment',
       route === 'gupshup'
         ? step(at, 'done', 'through_ally')
-        : route === 'meta_own_app'
-          ? step(at, 'needs_you', 'add_payment_method')
-          : step(at, 'waiting', 'ally_team'),
+        : route === 'gupshup_own'
+          ? step(at, 'done', 'paid_by_gupshup')
+          : route === 'meta_own_app'
+            ? step(at, 'needs_you', 'add_payment_method')
+            : step(at, 'waiting', 'ally_team'),
     );
   }
   // A message can only reach a live number, so these are done too even if Gupshup's live event

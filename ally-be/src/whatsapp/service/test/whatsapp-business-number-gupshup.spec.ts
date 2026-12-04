@@ -23,12 +23,13 @@ describe('WA-G WhatsAppBusinessNumberService and Gupshup numbers', () => {
     provider: 'gupshup',
     gupshupAppId: 'app-1',
     webhookSecretEnc: 'enc:secret',
+    gupshupSubscriptionId: 'sub-ally',
     connectorId: null,
   };
 
   let numberRepository: Record<string, jest.Mock>;
   let connectors: Record<string, jest.Mock>;
-  let gupshup: { deleteSubscriptions: jest.Mock };
+  let gupshup: { deleteSubscription: jest.Mock };
   let service: WhatsAppBusinessNumberService;
   const cipher = {
     decrypt: jest.fn(async (stored: string) => stored.replace(/^enc:/, '')),
@@ -45,7 +46,7 @@ describe('WA-G WhatsAppBusinessNumberService and Gupshup numbers', () => {
       softDelete: jest.fn(async () => undefined),
     };
     connectors = { create: jest.fn(async () => ({ id: 'connector-9' })) };
-    gupshup = { deleteSubscriptions: jest.fn(async () => undefined) };
+    gupshup = { deleteSubscription: jest.fn(async () => undefined) };
     service = new WhatsAppBusinessNumberService(
       numberRepository as never,
       {} as never,
@@ -136,7 +137,12 @@ describe('WA-G WhatsAppBusinessNumberService and Gupshup numbers', () => {
   it('a disconnect stops Gupshup calling and wipes the token and secret', async () => {
     numberRepository.findOne.mockResolvedValueOnce(GUPSHUP_ROW);
     await service.disconnect('num-gs');
-    expect(gupshup.deleteSubscriptions).toHaveBeenCalledWith('app-1', 'sk_app');
+    // WA-G2: Ally's own subscription only, by its id.
+    expect(gupshup.deleteSubscription).toHaveBeenCalledWith(
+      'app-1',
+      'sk_app',
+      'sub-ally',
+    );
     expect(numberRepository.update).toHaveBeenCalledWith(
       { id: 'num-gs' },
       expect.objectContaining({
@@ -150,8 +156,18 @@ describe('WA-G WhatsAppBusinessNumberService and Gupshup numbers', () => {
 
   it('wipes even when Gupshup cannot be reached', async () => {
     numberRepository.findOne.mockResolvedValueOnce(GUPSHUP_ROW);
-    gupshup.deleteSubscriptions.mockRejectedValueOnce(new Error('timeout'));
+    gupshup.deleteSubscription.mockRejectedValueOnce(new Error('timeout'));
     await service.disconnect('num-gs');
+    expect(numberRepository.softDelete).toHaveBeenCalledWith({ id: 'num-gs' });
+  });
+
+  it('WA-G2: a number with no recorded subscription id removes nothing on the app, and still wipes', async () => {
+    numberRepository.findOne.mockResolvedValueOnce({
+      ...GUPSHUP_ROW,
+      gupshupSubscriptionId: null,
+    });
+    await service.disconnect('num-gs');
+    expect(gupshup.deleteSubscription).not.toHaveBeenCalled();
     expect(numberRepository.softDelete).toHaveBeenCalledWith({ id: 'num-gs' });
   });
 
@@ -161,7 +177,7 @@ describe('WA-G WhatsAppBusinessNumberService and Gupshup numbers', () => {
       connectorId: null,
     });
     await service.disconnect('num-meta');
-    expect(gupshup.deleteSubscriptions).not.toHaveBeenCalled();
+    expect(gupshup.deleteSubscription).not.toHaveBeenCalled();
     expect(numberRepository.update).toHaveBeenCalledWith(
       { id: 'num-meta' },
       expect.not.objectContaining({ webhookSecretEnc: null }),

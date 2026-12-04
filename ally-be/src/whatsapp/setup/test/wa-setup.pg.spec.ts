@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { CryptoService } from 'src/common/service/crypto.service';
 import { CreateWaMessageTemplates1991000000000 } from 'src/database/migrations/1991000000000-CreateWaMessageTemplates';
 import { WhatsAppNumberProvider1992800000000 } from 'src/database/migrations/1992800000000-WhatsAppNumberProvider';
+import { WhatsAppGupshupOwn1993720000000 } from 'src/database/migrations/1993720000000-WhatsAppGupshupOwn';
 import { recordedWebhook } from '../../test/fixtures/recorded';
 import { WhatsAppCredentialCipherService } from '../../service/whatsapp-credential-cipher.service';
 import {
@@ -34,6 +35,8 @@ describePg('WA-G guided setup (Postgres)', () => {
   const chatbotId = randomUUID();
 
   const migration = new WhatsAppNumberProvider1992800000000();
+  // WA-G2's columns on the same tables (Ally's subscription id, the own-account route).
+  const ownMigration = new WhatsAppGupshupOwn1993720000000();
 
   beforeAll(async () => {
     ds = await openTestDataSource();
@@ -76,6 +79,8 @@ describePg('WA-G guided setup (Postgres)', () => {
     );
     await migration.up(runner);
     await migration.up(runner); // twice: every step is IF NOT EXISTS
+    await ownMigration.up(runner);
+    await ownMigration.up(runner); // WA-G2's is re-runnable too
     await runner.release();
   });
 
@@ -117,7 +122,7 @@ describePg('WA-G guided setup (Postgres)', () => {
       embedLink: jest.fn(async () => ({
         link: 'https://partner.gupshup.io/embed/FAKE',
       })),
-      deleteSubscriptions: jest.fn(async () => undefined),
+      deleteSubscription: jest.fn(async () => undefined),
       wabaInfo: jest.fn(async () => ({
         wabaId: '116676371511027',
         phone: '917835039205',
@@ -197,6 +202,7 @@ describePg('WA-G guided setup (Postgres)', () => {
 
     it('goes down and up again cleanly', async () => {
       const runner = ds.createQueryRunner();
+      await ownMigration.down(runner);
       await migration.down(runner);
       const cols = await ds.query(
         `SELECT column_name FROM information_schema.columns
@@ -204,6 +210,7 @@ describePg('WA-G guided setup (Postgres)', () => {
       );
       expect(cols).toEqual([]);
       await migration.up(runner);
+      await ownMigration.up(runner);
       await runner.release();
     });
   });
@@ -361,6 +368,18 @@ describePg('WA-G guided setup (Postgres)', () => {
       expect(stored.status).toBe('waiting');
     });
 
+    it("keeps Ally's subscription id, and stopping removes that one only (WA-G2)", async () => {
+      await service.openGupshupSignup(chatbotId);
+      expect((await row()).gupshup_subscription_id).toBe('8166');
+      await service.cancel(chatbotId);
+      expect(gupshup.deleteSubscription).toHaveBeenCalledTimes(1);
+      expect(gupshup.deleteSubscription).toHaveBeenCalledWith(
+        APP,
+        APP_TOKEN,
+        '8166',
+      );
+    });
+
     it('opening it again reuses the app, the token and the subscription, and the same link', async () => {
       await service.openGupshupSignup(chatbotId);
       await service.openGupshupSignup(chatbotId);
@@ -475,6 +494,9 @@ describePg('WA-G guided setup (Postgres)', () => {
         displayPhoneNumber: '917835039205',
         verifiedName: 'Sukoon Clinic',
         createdBy: 0,
+        // WA-G2: Ally's own subscription goes with the number, so a disconnect removes only it.
+        subscriptionId: '8166',
+        own: null,
       });
       expect(stored.business_number_id).toBe(numberId);
       expect(stored.status).toBe('connected');

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsIn,
   IsObject,
   IsOptional,
@@ -83,4 +84,53 @@ export class AskAllyDto {
   @IsString()
   @MaxLength(1000)
   note?: string;
+}
+
+/**
+ * WA-G2: an organisation's own Gupshup account, as the owner types it on "Check with Gupshup"
+ * (and on "Replace the Gupshup key", without the app id). The key or secret is stored encrypted
+ * and never returned or logged.
+ */
+export class GupshupOwnCredentialDto {
+  @ApiProperty({ enum: ['customer_secret', 'api_key'] })
+  @IsIn(['customer_secret', 'api_key'])
+  kind!: 'customer_secret' | 'api_key';
+
+  @ApiProperty({ description: 'The API key or Customer Secret. Write-only.' })
+  @IsString()
+  @MinLength(6)
+  @MaxLength(4096)
+  value!: string;
+
+  /** A Customer Secret's expiry date as Gupshup shows it (YYYY-MM-DD). */
+  @ApiPropertyOptional({ example: '2027-02-28' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  expiresOn?: string;
+}
+
+export class GupshupOwnCheckDto extends GupshupOwnCredentialDto {
+  @ApiProperty({ example: '1a2b3c4d-5e6f-4a1b-9c8d-7e6f5a4b3c2d' })
+  @IsString()
+  @Matches(/^\s*[A-Za-z0-9-]{8,64}\s*$/)
+  appId!: string;
+}
+
+/** §3: remove one of the app's other webhooks, only with the owner's explicit yes. */
+export class GupshupOwnRemoveWebhookDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(64)
+  subscriptionId!: string;
+
+  @ApiProperty({ description: 'Must be true: the owner said yes to this one.' })
+  @IsBoolean()
+  confirm!: boolean;
+}
+
+/** §3: "Connect", once the owner confirms nothing else answers this number. */
+export class GupshupOwnConnectDto {
+  @ApiProperty({ description: 'Must be true.' })
+  @IsBoolean()
+  otherSystemOff!: boolean;
 }

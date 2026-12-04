@@ -15,6 +15,19 @@ import { ExecutionManager } from 'src/common/execution/execution-manager';
 import { LoggerService } from 'src/logger/logger.service';
 import { SlackService } from 'src/notification/service/slack.service';
 import { GupshupPartnerClient } from '../provider/gupshup-partner.client';
+import {
+  GupshupOwnAuthService,
+  GupshupOwnHolder,
+} from '../provider/gupshup-own-auth.service';
+import {
+  GupshupOwnAuth,
+  GupshupSelfServeClient,
+  isUnsupported,
+} from '../provider/gupshup-self-serve.client';
+import { ConsentLedgerService } from '../outbound/contacts/consent-ledger.service';
+import { lastFourOf } from '../util/wa-address';
+import { GupshupOwnAuthKind } from '../type/whatsapp-provider.interface';
+import { secretExpiry } from '../service/whatsapp-business-number.service';
 import { WhatsAppBusinessNumberService } from '../service/whatsapp-business-number.service';
 import { WhatsAppCredentialCipherService } from '../service/whatsapp-credential-cipher.service';
 import {
@@ -28,6 +41,7 @@ import {
   SetupStatus,
   SetupSteps,
   applySetupEvent,
+  gupshupOwnLinked,
   gupshupTrouble,
   initialSteps,
   numberConnected,
@@ -63,8 +77,23 @@ export interface SetupRow {
   last_event_at: Date | null;
   last_error: string | null;
   created_by: number | null;
+  /** WA-G2 (`gupshup_own`): how Ally signs in; the key or secret is in `app_token_enc`. */
+  gupshup_auth?: GupshupOwnAuthKind | null;
+  gupshup_secret_expires_at?: Date | null;
+  gupshup_token_enc?: string | null;
+  gupshup_token_expires_at?: Date | null;
+  /** WA-G2: Ally's own subscription on the app (both Gupshup routes). */
+  gupshup_subscription_id?: string | null;
+  /** WA-G2: 'api' (Ally added its webhook) or 'manual' (the owner pasted it). */
+  subscribe_mode?: 'api' | 'manual' | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** WA-G2: another webhook on the client's app, as the owner's screen names it (its host only). */
+export interface GupshupOwnOtherWebhook {
+  id: string;
+  place: string;
 }
 
 /** Ally admins' view of a setup (brief §3). */
@@ -100,6 +129,17 @@ export interface SetupView {
   displayPhoneNumber: string | null;
   verifiedName: string | null;
   businessNumberId: string | null;
+  /**
+   * WA-G2: where an own-Gupshup setup is, for resuming. Never the key, the app id or the URL
+   * (the URL's key is a secret; "Connect" gives it to the owner again when they need it).
+   */
+  gupshupOwn: {
+    checked: boolean;
+    auth: GupshupOwnAuthKind | null;
+    secretExpiresAt: Date | null;
+    subscribeMode: 'api' | 'manual' | null;
+    business: string | null;
+  } | null;
   startedAt: Date;
   updatedAt: Date;
 }
@@ -129,7 +169,20 @@ export class WaSetupService {
     @Optional() private readonly config?: ConfigService,
     // "Ask Ally to do it for me" tells the Ally team.
     @Optional() private readonly slack?: SlackService,
+    // WA-G2: an organisation's own Gupshup account.
+    @Optional() private readonly ownAuth?: GupshupOwnAuthService,
+    @Optional() private readonly selfServe?: GupshupSelfServeClient,
+    // WA-G2: the people the business blocked in Gupshup are opted out here too.
+    @Optional() private readonly ledger?: ConsentLedgerService,
   ) {}
+
+  /** WA-G2: whether "I already use Gupshup" may be offered (off until SF1 is deployed). */
+  gupshupOwnAvailable(): boolean {
+    return (
+      optInSwitchOn(this.config, OPT_IN_SWITCHES.gupshupOwnSetup) &&
+      Boolean(this.ownAuth && this.selfServe)
+    );
+  }
 
   /** Whether "Ally sets it up for me, through Gupshup" may be offered. */
   gupshupAvailable(): boolean {
@@ -341,6 +394,9 @@ export class WaSetupService {
     if (route === 'gupshup' && !this.gupshupAvailable()) {
       throw new BadRequestException({ errorCode: 'setup_gupshup_off' });
     }
+    if (route === 'gupshup_own' && !this.gupshupOwnAvailable()) {
+      throw new BadRequestException({ errorCode: 'setup_gupshup_own_off' });
+    }
     const now = new Date();
     const open = await this.open(chatbotId);
     if (open && (route === null || open.route === route)) {
@@ -351,7 +407,7 @@ export class WaSetupService {
     if (open) {
       // A setup that switches to Gupshup needs the webhook secret it didn't need before.
       const secretEnc =
-        route === 'gupshup' && !open.webhook_secret_enc
+        isGupshupRoute(route) && !open.webhook_secret_enc
           ? await this.cipher.encrypt(randomBytes(32).toString('base64url'))
           : null;
       await this.dataSource.query(
@@ -371,10 +427,9 @@ export class WaSetupService {
       );
       return this.view((await this.byId(open.id))!);
     }
-    const secretEnc =
-      route === 'gupshup'
-        ? await this.cipher.encrypt(randomBytes(32).toString('base64url'))
-        : null;
+    const secretEnc = isGupshupRoute(route)
+      ? await this.cipher.encrypt(randomBytes(32).toString('base64url'))
+      : null;
     // The status follows the steps: an "Ask Ally" setup is waiting from the start.
     const rows: SetupRow[] = await this.dataSource.query(
       `INSERT INTO wa_number_setups
@@ -425,19 +480,282 @@ export class WaSetupService {
       `UPDATE wa_number_setups SET status = 'cancelled', "updatedAt" = now() WHERE id = $1`,
       [open.id],
     );
-    if (open.gupshup_app_id && open.app_token_enc) {
+    // WA-G2: only Ally's own subscription, by its id; the app's others are never touched.
+    if (
+      open.gupshup_app_id &&
+      open.app_token_enc &&
+      open.gupshup_subscription_id
+    ) {
       try {
-        const token = await this.cipher.decrypt(
-          open.app_token_enc,
-          'app token',
-        );
-        await this.gupshup.deleteSubscriptions(open.gupshup_app_id, token);
+        if (open.route === 'gupshup_own') {
+          await this.selfServe?.deleteSubscription(
+            open.gupshup_app_id,
+            await this.ownAuthOf(open),
+            open.gupshup_subscription_id,
+          );
+        } else {
+          const token = await this.cipher.decrypt(
+            open.app_token_enc,
+            'app token',
+          );
+          await this.gupshup.deleteSubscription(
+            open.gupshup_app_id,
+            token,
+            open.gupshup_subscription_id,
+          );
+        }
       } catch (error) {
         this.logger.warn(
           `Gupshup subscription not removed for setup ${open.id}: ${this.message(error)}`,
         );
       }
     }
+  }
+
+  /**
+   * WA-G2, "Check with Gupshup": the app id and the key or Customer Secret the owner typed, tried
+   * on Gupshup, and kept (encrypted) only when Gupshup accepts them. Gives back the number and
+   * names Gupshup has for the app, for "Is this the right number?". A refusal is a 400 with the
+   * screen's code (`gupshup_own_wrong_key`, `…_wrong_app`, `…_unreachable`, `…_taken`).
+   */
+  async checkGupshupOwn(
+    chatbotId: string,
+    input: {
+      appId: string;
+      kind: GupshupOwnAuthKind;
+      value: string;
+      expiresOn?: string | null;
+    },
+  ): Promise<{
+    setup: SetupView;
+    found: {
+      number: string | null;
+      name: string | null;
+      business: string | null;
+    };
+  }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
+    const row = await this.openOwn(chatbotId);
+    const appId = String(input.appId ?? '').trim();
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(appId)) {
+      throw new BadRequestException({ errorCode: 'gupshup_own_wrong_app' });
+    }
+    const expiresAt = secretExpiry(input.kind, input.expiresOn);
+    const [taken]: { id: string }[] = await this.dataSource.query(
+      `SELECT id FROM wa_business_numbers
+        WHERE gupshup_app_id = $1 AND "deletedAt" IS NULL
+       UNION ALL
+       SELECT id FROM wa_number_setups
+        WHERE gupshup_app_id = $1 AND id <> $2 AND status IN ('started', 'waiting')
+       LIMIT 1`,
+      [appId, row.id],
+    );
+    if (taken) {
+      throw new BadRequestException({ errorCode: 'gupshup_own_taken' });
+    }
+    const { minted, profile } = await this.ownAuth!.verify(
+      appId,
+      input.kind,
+      input.value,
+    );
+    await this.update(row.id, {
+      gupshup_app_id: appId,
+      app_token_enc: await this.cipher.encrypt(input.value),
+      gupshup_auth: input.kind,
+      gupshup_secret_expires_at: expiresAt,
+      gupshup_token_enc: minted
+        ? await this.cipher.encrypt(minted.token)
+        : null,
+      gupshup_token_expires_at: minted?.expiresAt ?? null,
+      // A new app means Ally's webhook isn't on it yet.
+      gupshup_subscription_id:
+        row.gupshup_app_id === appId ? row.gupshup_subscription_id : null,
+      subscribe_mode: row.gupshup_app_id === appId ? row.subscribe_mode : null,
+      subscribed_at: row.gupshup_app_id === appId ? row.subscribed_at : null,
+      waba_id: profile.wabaId,
+      display_phone_number: profile.phone ? profile.phone.slice(0, 32) : null,
+      verified_name: profile.wabaName,
+      last_error: null,
+    });
+    await this.saveAnswers(row.id, {
+      gupshupOwn: { business: profile.businessName },
+    });
+    return {
+      setup: this.view((await this.byId(row.id))!),
+      found: {
+        number: profile.phone,
+        name: profile.wabaName,
+        business: profile.businessName,
+      },
+    };
+  }
+
+  /**
+   * WA-G2 (§3): every other webhook on the client's app, by host, so the owner can see what else
+   * answers this number. Null when Gupshup won't list them for a self-serve account: the screen
+   * then asks the owner to check in Gupshup.
+   */
+  async gupshupOwnWebhooks(
+    chatbotId: string,
+  ): Promise<{ others: GupshupOwnOtherWebhook[] | null }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
+    const row = await this.openOwn(chatbotId, true);
+    try {
+      const all = await this.selfServe!.listSubscriptions(
+        row.gupshup_app_id!,
+        await this.ownAuthOf(row),
+      );
+      const ours = this.gupshupOwnCallbackUrl(row.webhook_key);
+      return {
+        others: all
+          .filter(
+            (sub) => sub.id !== row.gupshup_subscription_id && sub.url !== ours,
+          )
+          .map((sub) => ({ id: sub.id, place: hostOf(sub.url) })),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Gupshup webhooks not listed for setup ${row.id}: ${this.message(error)}`,
+      );
+      return { others: null };
+    }
+  }
+
+  /**
+   * WA-G2 (§3): stop one of the app's OTHER webhooks, after the owner's explicit yes. Only an id
+   * Gupshup lists for this app, and never Ally's own; one at a time, by its id.
+   */
+  async removeGupshupOwnWebhook(
+    chatbotId: string,
+    input: { subscriptionId: string; confirm: boolean },
+  ): Promise<{ others: GupshupOwnOtherWebhook[] | null }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
+    if (input.confirm !== true) {
+      throw new BadRequestException({
+        errorCode: 'gupshup_own_remove_confirm',
+      });
+    }
+    const row = await this.openOwn(chatbotId, true);
+    const listed = await this.gupshupOwnWebhooks(chatbotId);
+    const target = listed.others?.find((o) => o.id === input.subscriptionId);
+    if (!target) {
+      throw new BadRequestException({
+        errorCode: 'gupshup_own_remove_unknown',
+      });
+    }
+    try {
+      await this.selfServe!.deleteSubscription(
+        row.gupshup_app_id!,
+        await this.ownAuthOf(row),
+        target.id,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Gupshup webhook ${target.id} not removed for setup ${row.id}: ${this.message(error)}`,
+      );
+      throw new BadRequestException({ errorCode: 'gupshup_own_remove_failed' });
+    }
+    const removed = Array.isArray(
+      (row.answers?.gupshupOwn as { removed?: unknown } | undefined)?.removed,
+    )
+      ? ((row.answers.gupshupOwn as { removed: unknown[] })
+          .removed as unknown[])
+      : [];
+    await this.saveAnswers(row.id, {
+      gupshupOwn: {
+        ...((row.answers?.gupshupOwn as object) ?? {}),
+        removed: [
+          ...removed,
+          { id: target.id, place: target.place, at: new Date().toISOString() },
+        ],
+      },
+    });
+    this.logger.info(
+      `Setup ${row.id}: the owner removed webhook ${target.id} (${target.place}) from their Gupshup app`,
+    );
+    return this.gupshupOwnWebhooks(chatbotId);
+  }
+
+  /**
+   * WA-G2, "Connect": the owner confirmed nothing else answers this number (§3). Ally adds its own
+   * v3 webhook to the app (once), or, when Gupshup won't let it, gives back the URL for the owner
+   * to paste into Gupshup's dashboard. The number is connected when its first message arrives.
+   * The URL carries the number's unguessable key, so it goes only to the owner, only here.
+   */
+  async connectGupshupOwn(
+    chatbotId: string,
+    input: { otherSystemOff: boolean },
+  ): Promise<{
+    setup: SetupView;
+    mode: 'api' | 'manual';
+    callbackUrl: string | null;
+  }> {
+    await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
+    if (input.otherSystemOff !== true) {
+      throw new BadRequestException({ errorCode: 'gupshup_own_confirm' });
+    }
+    let row = await this.openOwn(chatbotId, true);
+    const url = this.gupshupOwnCallbackUrl(row.webhook_key);
+    const now = new Date();
+    const auth = await this.ownAuthOf(row);
+    let mode: 'api' | 'manual' = row.subscribe_mode ?? 'api';
+    if (!row.subscribed_at) {
+      try {
+        const secret = await this.cipher.decrypt(
+          row.webhook_secret_enc ?? '',
+          'webhook secret',
+        );
+        const { subscriptionId } = await this.selfServe!.subscribeV3(
+          row.gupshup_app_id!,
+          auth,
+          { url, tag: `ally-${row.id.slice(0, 8)}`, secret },
+        );
+        mode = 'api';
+        await this.update(row.id, {
+          gupshup_subscription_id: subscriptionId,
+          subscribe_mode: 'api',
+          subscribed_at: now,
+        });
+      } catch (error) {
+        if (!isUnsupported(error)) {
+          this.logger.error(
+            `Gupshup webhook not added for setup ${row.id}: ${this.message(error)}`,
+          );
+          throw new BadRequestException({
+            errorCode: 'gupshup_own_unreachable',
+          });
+        }
+        // Gupshup has no self-serve subscription call for this account: the owner pastes it.
+        mode = 'manual';
+        await this.update(row.id, {
+          subscribe_mode: 'manual',
+          subscribed_at: now,
+        });
+      }
+    }
+    const approved = await this.selfServe!.hasApprovedTemplate(
+      row.gupshup_app_id!,
+      auth,
+    ).catch(() => false);
+    row = (await this.byId(row.id))!;
+    await this.saveSteps(
+      row,
+      gupshupOwnLinked(this.stepsOf(row, now), now, approved),
+      {
+        last_error: null,
+      },
+    );
+    await this.saveAnswers(row.id, {
+      gupshupOwn: {
+        ...((row.answers?.gupshupOwn as object) ?? {}),
+        otherSystemOffAt: now.toISOString(),
+      },
+    });
+    return {
+      setup: this.view((await this.byId(row.id))!),
+      mode,
+      callbackUrl: mode === 'manual' ? url : null,
+    };
   }
 
   /**
@@ -480,12 +798,20 @@ export class WaSetupService {
           row.webhook_secret_enc ?? '',
           'webhook secret',
         );
-        await this.gupshup.subscribeV3(appId, appToken, {
-          url: this.callbackUrl(row.webhook_key),
-          tag: `ally-${row.id.slice(0, 8)}`,
-          secret,
+        const { subscriptionId } = await this.gupshup.subscribeV3(
+          appId,
+          appToken,
+          {
+            url: this.callbackUrl(row.webhook_key),
+            tag: `ally-${row.id.slice(0, 8)}`,
+            secret,
+          },
+        );
+        // WA-G2: kept, so a disconnect removes this subscription and no other.
+        await this.update(row.id, {
+          subscribed_at: now,
+          gupshup_subscription_id: subscriptionId,
         });
-        await this.update(row.id, { subscribed_at: now });
       }
       const expired =
         !row.embed_link_at ||
@@ -531,7 +857,8 @@ export class WaSetupService {
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(webhookKey)) return null;
     const rows: SetupRow[] = await this.dataSource.query(
       `SELECT * FROM wa_number_setups
-        WHERE webhook_key = $1 AND route = 'gupshup' AND status IN ('started', 'waiting')`,
+        WHERE webhook_key = $1 AND route IN ('gupshup', 'gupshup_own')
+          AND status IN ('started', 'waiting')`,
       [webhookKey],
     );
     return rows[0] ?? null;
@@ -563,7 +890,11 @@ export class WaSetupService {
     if (!row) return;
     const now = new Date();
     let steps = this.stepsOf(row, now);
-    const wentLive = events.some((e) => e.kind === 'live') && !row.waba_id;
+    // Ally's partner account only: an own account's number is live already (WA-G2).
+    const wentLive =
+      row.route === 'gupshup' &&
+      events.some((e) => e.kind === 'live') &&
+      !row.waba_id;
     for (const event of events) steps = applySetupEvent(steps, event, now);
     await this.saveSteps(row, steps, { last_event_at: now });
     if (wentLive) await this.afterLive(row);
@@ -594,6 +925,14 @@ export class WaSetupService {
         'This setup is not ready to connect a number.',
       );
     }
+    const own = row.route === 'gupshup_own';
+    if (own && !row.gupshup_auth) {
+      throw new ConflictException(
+        'This setup is not ready to connect a number.',
+      );
+    }
+    // The token may have been renewed since the setup row was read.
+    const fresh = own ? ((await this.byId(row.id)) ?? row) : row;
     const number = await this.numbers.connectGupshup({
       chatbotId: row.chatbot_id,
       phoneNumberId: seen.phoneNumberId,
@@ -605,7 +944,24 @@ export class WaSetupService {
       displayPhoneNumber: row.display_phone_number ?? seen.displayPhoneNumber,
       verifiedName: row.verified_name,
       createdBy: row.created_by ?? 0,
+      subscriptionId: row.gupshup_subscription_id ?? null,
+      own: own
+        ? {
+            auth: row.gupshup_auth!,
+            secretExpiresAt: row.gupshup_secret_expires_at ?? null,
+            tokenEnc: fresh.gupshup_token_enc ?? null,
+            tokenExpiresAt: fresh.gupshup_token_expires_at ?? null,
+          }
+        : null,
     });
+    if (own) {
+      // Not awaited: the first message is answered without waiting on Gupshup's list.
+      void this.importBlocked(fresh, number.id).catch((error) =>
+        this.logger.warn(
+          `Gupshup blocked list not imported for number ${number.id}: ${this.message(error)}`,
+        ),
+      );
+    }
     const now = new Date();
     await this.saveSteps(
       row,
@@ -642,6 +998,83 @@ export class WaSetupService {
         `Gupshup account details not read for setup ${row.id}: ${this.message(error)}`,
       );
     }
+  }
+
+  /**
+   * WA-G2: the people the business blocked on this number in Gupshup, opted out here (WA-B's
+   * ledger), so no reminder or campaign ever reaches them. Returns how many were new.
+   */
+  async importBlocked(row: SetupRow, numberId: string): Promise<number> {
+    if (!this.selfServe || !row.gupshup_app_id) return 0;
+    const phones = await this.selfServe.blockedPhones(
+      row.gupshup_app_id,
+      await this.ownAuthOf(row),
+    );
+    let added = 0;
+    for (const phone of [...new Set(phones)]) {
+      const [contact]: { id: string; inserted: boolean }[] =
+        await this.dataSource.query(
+          `INSERT INTO wa_contacts
+             (phone_e164, phone_last4, business_number_id, consent_status, opted_out_at,
+              first_seen_at, last_seen_at)
+           VALUES ($1, $2, $3, 'opted_out', now(), now(), now())
+           ON CONFLICT (phone_e164, business_number_id)
+             WHERE business_number_id IS NOT NULL
+           DO UPDATE SET consent_status = 'opted_out',
+                         opted_out_at = COALESCE(wa_contacts.opted_out_at, now())
+           RETURNING id, (xmax = 0) AS inserted`,
+          [phone, lastFourOf(phone), numberId],
+        );
+      if (!contact) continue;
+      if (contact.inserted) added += 1;
+      await this.ledger
+        ?.recordKeyword(contact.id, 'opt_out')
+        .catch(() => undefined);
+    }
+    if (phones.length) {
+      this.logger.info(
+        `WhatsApp number ${numberId}: ${phones.length} people blocked in Gupshup kept opted out`,
+      );
+    }
+    return added;
+  }
+
+  /** WA-G2: the open own-Gupshup setup, which must be past "Check with Gupshup" if `checked`. */
+  private async openOwn(chatbotId: string, checked = false): Promise<SetupRow> {
+    const row = await this.open(chatbotId);
+    if (!row || row.route !== 'gupshup_own') {
+      throw new BadRequestException({ errorCode: 'setup_none' });
+    }
+    if (!this.ownAuth || !this.selfServe) {
+      throw new BadRequestException({ errorCode: 'setup_gupshup_own_off' });
+    }
+    if (
+      checked &&
+      (!row.gupshup_app_id || !row.app_token_enc || !row.gupshup_auth)
+    ) {
+      throw new BadRequestException({ errorCode: 'gupshup_own_not_checked' });
+    }
+    return row;
+  }
+
+  /** WA-G2: how a setup's calls to the client's account are signed. */
+  private async ownAuthOf(row: SetupRow): Promise<GupshupOwnAuth> {
+    const holder: GupshupOwnHolder = {
+      table: 'wa_number_setups',
+      id: row.id,
+      appId: row.gupshup_app_id!,
+      kind: row.gupshup_auth!,
+      credentialEnc: row.app_token_enc!,
+      tokenEnc: row.gupshup_token_enc ?? null,
+      tokenExpiresAt: row.gupshup_token_expires_at ?? null,
+    };
+    if (!this.ownAuth) throw new Error('Gupshup self-serve is not available');
+    return this.ownAuth.authFor(holder);
+  }
+
+  /** WA-G2: the same webhook route as WA-G's; the URL's key names the number. */
+  private gupshupOwnCallbackUrl(webhookKey: string): string {
+    return this.callbackUrl(webhookKey);
   }
 
   private callbackUrl(webhookKey: string): string {
@@ -735,6 +1168,18 @@ export class WaSetupService {
       displayPhoneNumber: row.display_phone_number,
       verifiedName: row.verified_name,
       businessNumberId: row.business_number_id,
+      gupshupOwn:
+        row.route === 'gupshup_own'
+          ? {
+              checked: Boolean(row.gupshup_app_id && row.gupshup_auth),
+              auth: row.gupshup_auth ?? null,
+              secretExpiresAt: row.gupshup_secret_expires_at ?? null,
+              subscribeMode: row.subscribe_mode ?? null,
+              business:
+                ((row.answers?.gupshupOwn as { business?: string } | undefined)
+                  ?.business as string | undefined) ?? null,
+            }
+          : null,
       startedAt: row.createdAt,
       updatedAt: row.updatedAt,
     };
@@ -751,4 +1196,18 @@ export class WaSetupService {
  */
 export function appNameFor(row: Pick<SetupRow, 'id'>): string {
   return `Ally${row.id.replace(/[^A-Za-z0-9]/g, '')}`.slice(0, 40);
+}
+
+/** WA-G2: both Gupshup routes need a webhook secret. */
+function isGupshupRoute(route: SetupRoute | null): boolean {
+  return route === 'gupshup' || route === 'gupshup_own';
+}
+
+/** WA-G2: a webhook's address as the owner sees it: its host only (never a path or key). */
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).host || 'an address';
+  } catch {
+    return 'an address';
+  }
 }
