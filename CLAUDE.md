@@ -285,3 +285,7 @@ Always (from `CONTEXT.md`):
 ## Bug Hunter v2
 
 Before any Bug Hunter v2 work, **always read `docs/bug-hunter/CONTEXT.md` and the current chunk brief first.**
+
+## Strategy Agent
+
+Before any Strategy Agent work, **always read `docs/strategy-agent/CONTEXT.md` and the current chunk brief first.**
