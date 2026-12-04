@@ -2,7 +2,7 @@
 
 Read this file, then `spec.md`, then the current chunk brief, before any Strategy Agent work.
 
-**Current chunk: 01 — `docs/strategy-agent/chunks/chunk-01.md`** (nothing built yet)
+**Current chunk: none.** Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md` for what shipped, what is left and the open questions.
 
 ## What we are building
 
