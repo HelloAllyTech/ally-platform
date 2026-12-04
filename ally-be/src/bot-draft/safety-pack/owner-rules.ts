@@ -17,7 +17,6 @@ export const MIN_OFF_REASON = 10;
 export const OWNER_TEXT_MAX = 200;
 export const REWORD_MAX = 300;
 export const MAX_ADDED_RULES = 20;
-export const MAX_RULE_EXAMPLES = 6;
 
 export type RuleOverride =
   | { state: 'off'; reason: string; at: string; by: number | null }

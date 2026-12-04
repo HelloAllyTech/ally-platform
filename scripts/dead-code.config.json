@@ -9,6 +9,7 @@
       "gate": true,
       "ignore_decorators": [
         "@router.*",
+        "@builder_router.*",
         "@app.*",
         "@field_validator",
         "@model_validator",
@@ -93,6 +94,10 @@
       "path": "ally-be/src/whatsapp/outbound/outbound.types.ts",
       "name": "ContactQuery",
       "why": "WA-B's contract for WA-C (campaign audiences), which may only change additively; WA-C is its first user."
+    },
+    {
+      "path": "ally-be/src/bot-draft/safety-pack/test/capture-golden.ts",
+      "why": "GR1: run by hand (ts-node) only to re-record pack-rules.golden.json after an approved behaviour change; nothing imports it."
     }
   ]
 }
