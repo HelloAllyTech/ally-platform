@@ -6,7 +6,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
 import { randomUUID } from 'crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
@@ -105,7 +108,14 @@ export class TemplateService {
     private readonly drafts: BotDraftService,
     private readonly publish: BotDraftPublishService,
     private readonly registry: TemplateRegistryService,
+    // MD1: the care-team template is offered only with ASSISTANT_CARE_TEAM_ENABLED on.
+    @Optional() private readonly config?: ConfigService,
   ) {}
+
+  /** MD1: whether the care-team template may be offered and installed (stop 3, the sign-off). */
+  private careTeamOn(): boolean {
+    return optInSwitchOn(this.config, OPT_IN_SWITCHES.careTeam);
+  }
 
   // ---- the catalogue ---------------------------------------------------------------------------
 
@@ -117,7 +127,9 @@ export class TemplateService {
   }: { industry?: string | null; has?: string[]; forSetup?: boolean } = {}) {
     // MD1 (P17): the care-team assistant is only ever set up new, so Tools never offers it.
     const TEMPLATES = (await this.registry.all()).filter(
-      (t) => forSetup || t.pack !== SafetyPackId.CARE_TEAM_INTERNAL,
+      (t) =>
+        t.pack !== SafetyPackId.CARE_TEAM_INTERNAL ||
+        (forSetup && this.careTeamOn()),
     );
     const suggested =
       (industry && TEMPLATES.find((t) => t.suggested_for.includes(industry))) ||
@@ -315,6 +327,9 @@ export class TemplateService {
     await this.access.assert(draft.chatbotId, ChatbotMemberRole.OWNER);
     // MD1 (P17): the care-team assistant only on a new assistant, never one that went live.
     const careTeam = template.pack === SafetyPackId.CARE_TEAM_INTERNAL;
+    if (careTeam && !this.careTeamOn()) {
+      throw new NotFoundException('That template was not found.');
+    }
     if (careTeam && draft.status === BotDraftStatus.PUBLISHED) {
       throw new ForbiddenException({
         errorCode: 'care_team_pack_fixed',
