@@ -212,10 +212,29 @@ export interface WaNumberCredentials {
   provider?: WaProviderName;
   /** WA-G: the Gupshup app the number lives on (Gupshup numbers only). */
   appId?: string;
+  /**
+   * WA-G2 (`gupshup_own`): how `accessToken` is sent. 'api_key': the account's static key, in
+   * Gupshup's `apikey` header; 'bearer': a token minted from the Customer Secret.
+   */
+  gupshupAuth?: 'api_key' | 'bearer';
 }
 
-/** WA-G: the providers a number can be connected through. */
-export type WaProviderName = 'meta' | 'gupshup';
+/**
+ * WA-G: the providers a number can be connected through. WA-G2: 'gupshup_own' is Gupshup on the
+ * organisation's own account (self-serve API, their key and wallet); 'gupshup' is Ally's partner
+ * account.
+ */
+export type WaProviderName = 'meta' | 'gupshup' | 'gupshup_own';
+
+/** WA-G2: what the owner gave Ally for their own Gupshup account. */
+export type GupshupOwnAuthKind = 'api_key' | 'customer_secret';
+
+/** WA-G2: both Gupshup routes go to the same provider. */
+export function isGupshupProvider(
+  provider: WaProviderName | null | undefined,
+): provider is 'gupshup' | 'gupshup_own' {
+  return provider === 'gupshup' || provider === 'gupshup_own';
+}
 
 /**
  * The seam between the pipeline and whichever WhatsApp provider is in use.

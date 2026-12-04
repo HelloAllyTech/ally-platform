@@ -55,8 +55,31 @@ function isGupshupFileUrl(url: string): boolean {
   }
 }
 
+/** WA-G2: a self-serve call Ally can't make for an organisation's own account. */
+const OWN_ACCOUNT_TEMPLATES =
+  "Templates for this number are made and changed in the organisation's own Gupshup account.";
+
+/**
+ * Where one number's calls go. WA-G's partner API (Ally's partner account, the app's token in
+ * `Authorization`), or WA-G2's self-serve API (the organisation's own account: its API key in
+ * `apikey`, or a token minted from its Customer Secret as `Bearer`).
+ */
+interface GupshupRoute {
+  own: boolean;
+  appId: string;
+  base: string;
+  headers: Record<string, string>;
+  /** The credential, for redaction from any error. */
+  secret: string;
+}
+
 /**
  * WA-G: WhatsApp through Gupshup, a Meta Solution Partner, on its v3 "passthrough" API.
+ *
+ * WA-G2: the same class serves numbers on an organisation's OWN Gupshup account
+ * (`creds.provider === 'gupshup_own'`): the same Meta-format sends to the self-serve API
+ * (`/wa/app/{appId}/v3/msg` on `api.gupshup.io`), their templates listed but never made here, and
+ * the same webhook. Only the base URL, the paths and how the credential is sent differ (`route`).
  *
  * Sends are Meta's own message JSON (the shared `meta-payloads.ts`) posted to
  * `/partner/app/{appId}/v3/message` with the app's token, and webhooks arrive in Meta's shape, so
@@ -158,21 +181,22 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     maxBytes = MAX_MEDIA_DOWNLOAD_BYTES,
     url?: string,
   ): Promise<{ data: Buffer; mimeType: string; sizeBytes: number }> {
-    const { appId, accessToken } = this.app(creds);
+    const route = this.route(creds);
+    const app = encodeURIComponent(route.appId);
     const target =
       url && isGupshupFileUrl(url)
         ? url
-        : `${this.base()}/partner/app/${encodeURIComponent(appId)}/media/${encodeURIComponent(mediaId)}`;
+        : `${route.base}${route.own ? `/wa/app/${app}` : `/partner/app/${app}`}/media/${encodeURIComponent(mediaId)}`;
     let response: { data: ArrayBuffer; headers?: Record<string, unknown> };
     try {
       response = await axios.get<ArrayBuffer>(target, {
-        headers: { Authorization: accessToken },
+        headers: route.headers,
         responseType: 'arraybuffer',
         maxContentLength: maxBytes,
         timeout: 15_000,
       });
     } catch (error) {
-      throw new GupshupError('the media download', error);
+      throw new GupshupError('the media download', error, [route.secret]);
     }
     const data = Buffer.from(response.data);
     if (data.length > maxBytes) {
@@ -191,7 +215,11 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     file: { data: Buffer; mimeType: string; filename?: string },
     creds?: WaNumberCredentials,
   ): Promise<{ mediaId: string }> {
-    const { appId, accessToken } = this.app(creds);
+    const route = this.route(creds);
+    if (route.own) {
+      // Gupshup documents no self-serve upload; sends go by link (WA-A's signed links).
+      throw new Error("Gupshup's self-serve API has no file upload.");
+    }
     const form = new FormData();
     form.append(
       'file',
@@ -201,8 +229,8 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     form.append('file_type', file.mimeType);
     const data = await this.call<{ mediaId?: string }>(
       'post',
-      `/partner/app/${encodeURIComponent(appId)}/media`,
-      accessToken,
+      `/partner/app/${encodeURIComponent(route.appId)}/media`,
+      route,
       'the media upload',
       form,
       { timeout: 30_000 },
@@ -220,13 +248,18 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
   async listTemplates(
     creds?: WaNumberCredentials,
   ): Promise<GupshupListedTemplate[]> {
-    const { appId, accessToken } = this.app(creds);
+    const route = this.route(creds);
+    const app = encodeURIComponent(route.appId);
     const out: GupshupListedTemplate[] = [];
-    for (let page = 1; page <= TEMPLATE_PAGES; page++) {
+    // The partner list's pages start at 1; the self-serve list's at 0 (WA-G2).
+    const first = route.own ? 0 : 1;
+    for (let page = first; page < first + TEMPLATE_PAGES; page++) {
       const data = await this.call<{ templates?: GupshupTemplate[] }>(
         'get',
-        `/partner/app/${encodeURIComponent(appId)}/template/list`,
-        accessToken,
+        route.own
+          ? `/wa/app/${app}/template`
+          : `/partner/app/${app}/template/list`,
+        route,
         'the template list',
         undefined,
         { params: { pageNo: page, pageSize: TEMPLATE_PAGE_SIZE } },
@@ -246,7 +279,8 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     payload: Record<string, unknown>,
     creds?: WaNumberCredentials,
   ): Promise<{ id: string; status?: string; providerTemplateId?: string }> {
-    const { appId, accessToken } = this.app(creds);
+    const route = this.route(creds);
+    if (route.own) throw new Error(OWN_ACCOUNT_TEMPLATES);
     const create = payload as {
       name: string;
       language: string;
@@ -255,8 +289,8 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     };
     const data = await this.call<{ template?: GupshupTemplate }>(
       'post',
-      `/partner/app/${encodeURIComponent(appId)}/templates`,
-      accessToken,
+      `/partner/app/${encodeURIComponent(route.appId)}/templates`,
+      route,
       'the template',
       new URLSearchParams(toGupshupTemplateForm(create)),
     );
@@ -277,15 +311,16 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     payload: Record<string, unknown>,
     creds?: WaNumberCredentials,
   ): Promise<void> {
-    const { appId, accessToken } = this.app(creds);
+    const route = this.route(creds);
+    if (route.own) throw new Error(OWN_ACCOUNT_TEMPLATES);
     const edit = payload as {
       category: string;
       components: MetaTemplateComponent[];
     };
     await this.call(
       'put',
-      `/partner/app/${encodeURIComponent(appId)}/templates/${encodeURIComponent(templateId)}`,
-      accessToken,
+      `/partner/app/${encodeURIComponent(route.appId)}/templates/${encodeURIComponent(templateId)}`,
+      route,
       'the template change',
       new URLSearchParams(toGupshupTemplateForm(edit)),
     );
@@ -295,10 +330,9 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
   async checkConnection(
     creds?: WaNumberCredentials,
   ): Promise<WhatsAppConnectionCheck> {
-    let appId: string;
-    let accessToken: string;
+    let route: GupshupRoute;
     try {
-      ({ appId, accessToken } = this.app(creds));
+      route = this.route(creds);
     } catch (error) {
       return {
         ok: false,
@@ -306,13 +340,14 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
         subscribedApps: null,
       };
     }
+    if (route.own) return this.checkOwn(route);
     try {
       const data = await this.call<{
         wabaInfo?: Record<string, string | undefined>;
       }>(
         'get',
-        `/partner/app/${encodeURIComponent(appId)}/waba/info`,
-        accessToken,
+        `/partner/app/${encodeURIComponent(route.appId)}/waba/info`,
+        route,
         'the account lookup',
       );
       const info = data?.wabaInfo ?? {};
@@ -346,11 +381,15 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     content: Record<string, unknown>,
     creds?: WaNumberCredentials,
   ): Promise<{ providerMessageId: string }> {
-    const { appId, accessToken } = this.app(creds);
-    const data = await this.call<{ messages?: { id?: string }[] }>(
+    const route = this.route(creds);
+    const app = encodeURIComponent(route.appId);
+    const data = await this.call<{
+      messages?: { id?: string }[];
+      messageId?: string;
+    }>(
       'post',
-      `/partner/app/${encodeURIComponent(appId)}/v3/message`,
-      accessToken,
+      route.own ? `/wa/app/${app}/v3/msg` : `/partner/app/${app}/v3/message`,
+      route,
       'the send',
       metaMessageBody(to, content),
       // As Meta's: well under the inbound consumer's SQS visibility timeout.
@@ -358,7 +397,8 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
     );
     // Gupshup's own message id: the statuses that follow carry it as `gs_id`, which the webhook
     // puts where the existing code looks (`normaliseGupshupBody`).
-    const providerMessageId = data?.messages?.[0]?.id;
+    // The self-serve v3 answer is assumed Meta's shape; Gupshup's own `messageId` is read too.
+    const providerMessageId = data?.messages?.[0]?.id ?? data?.messageId;
     if (!providerMessageId) {
       throw new Error('Gupshup accepted the send but returned no message id');
     }
@@ -368,17 +408,17 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
   private async call<T>(
     method: 'get' | 'post' | 'put',
     path: string,
-    token: string,
+    route: GupshupRoute,
     action: string,
     body?: unknown,
     options: AxiosRequestConfig = {},
   ): Promise<T> {
-    const url = `${this.base()}${path}`;
+    const url = `${route.base}${path}`;
     const config: AxiosRequestConfig = {
       timeout: 10_000,
       ...options,
       headers: {
-        Authorization: token,
+        ...route.headers,
         ...(body instanceof URLSearchParams
           ? { 'Content-Type': 'application/x-www-form-urlencoded' }
           : body instanceof FormData || body === undefined
@@ -395,27 +435,82 @@ export class GupshupWhatsAppProvider implements WhatsAppProvider {
             : await axios.post<T>(url, body ?? {}, config);
       return response.data;
     } catch (error) {
-      throw new GupshupError(action, error);
+      throw new GupshupError(action, error, [route.secret]);
     }
   }
 
-  /** The app and its token. A Gupshup number without both can't do anything. */
-  private app(creds?: WaNumberCredentials): {
-    appId: string;
-    accessToken: string;
-  } {
+  /**
+   * WA-G2: an own account's check. Its number and name (`business/profile`); a refused key or an
+   * unknown app is "not ok" with Gupshup's words (redacted).
+   */
+  private async checkOwn(
+    route: GupshupRoute,
+  ): Promise<WhatsAppConnectionCheck> {
+    try {
+      const data = await this.call<Record<string, unknown>>(
+        'get',
+        `/wa/app/${encodeURIComponent(route.appId)}/business/profile`,
+        route,
+        'the account lookup',
+      );
+      const p = {
+        ...((data?.profile as Record<string, unknown>) ?? {}),
+        ...(data ?? {}),
+      };
+      const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+      return {
+        ok: true,
+        phoneNumber: {
+          displayPhoneNumber: text(p.phoneNumber) ?? text(p.phone),
+          verifiedName: text(p.wabaName),
+        },
+        subscribedApps: null,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Gupshup could not be reached',
+        subscribedApps: null,
+      };
+    }
+  }
+
+  /**
+   * Where a number's calls go, and how they're signed. A Gupshup number without an app and a
+   * credential can't do anything.
+   */
+  private route(creds?: WaNumberCredentials): GupshupRoute {
     if (!creds?.appId || !creds.accessToken) {
       throw new Error(
         'This WhatsApp number is not connected through Gupshup (no app or token).',
       );
     }
-    return { appId: creds.appId, accessToken: creds.accessToken };
-  }
-
-  private base(): string {
-    return (
-      this.config.gupshup.baseUrl ?? 'https://partner.gupshup.io'
-    ).replace(/\/$/, '');
+    if (creds.provider === 'gupshup_own') {
+      return {
+        own: true,
+        appId: creds.appId,
+        base: (
+          this.config.gupshup.selfServeBaseUrl ?? 'https://api.gupshup.io'
+        ).replace(/\/$/, ''),
+        headers:
+          creds.gupshupAuth === 'bearer'
+            ? { Authorization: `Bearer ${creds.accessToken}` }
+            : { apikey: creds.accessToken },
+        secret: creds.accessToken,
+      };
+    }
+    return {
+      own: false,
+      appId: creds.appId,
+      base: (
+        this.config.gupshup.baseUrl ?? 'https://partner.gupshup.io'
+      ).replace(/\/$/, ''),
+      headers: { Authorization: creds.accessToken },
+      secret: creds.accessToken,
+    };
   }
 }
 

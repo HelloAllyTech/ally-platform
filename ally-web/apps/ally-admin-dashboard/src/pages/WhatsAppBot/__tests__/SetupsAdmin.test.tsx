@@ -58,6 +58,24 @@ const SETUPS = [
     askAlly: null,
     lastError: "Gupshup rejected the new app (HTTP 500): boom",
   },
+  {
+    id: "s3",
+    chatbotId: "bot-3",
+    chatbotName: "Asha Physio",
+    route: "gupshup_own",
+    status: "waiting",
+    screen: "checklist",
+    answers: {},
+    steps: {},
+    displayPhoneNumber: "+91 91234 56789",
+    verifiedName: null,
+    businessNumberId: null,
+    startedAt: "2026-12-04T09:00:00.000Z",
+    updatedAt: "2026-12-04T09:00:00.000Z",
+    waitingOn: null,
+    askAlly: null,
+    lastError: null,
+  },
 ];
 const readWallet = vi.fn();
 let walletData: unknown = undefined;
@@ -89,6 +107,8 @@ describe("SetupsAdmin", () => {
       screen.getByText("Asked Ally: call +91 78350 39205, Morning. Note: Ask for Dr Mehta"),
     ).toBeTruthy();
     expect(screen.getByText("Through Gupshup")).toBeTruthy();
+    // WA-G2: a number on the organisation's own Gupshup account.
+    expect(screen.getByText("Own Gupshup account")).toBeTruthy();
     expect(screen.getByText("Display name approved · Needs you")).toBeTruthy();
     expect(screen.getByText(/Last problem: Gupshup rejected the new app/)).toBeTruthy();
     // No Gupshup number: no wallet.

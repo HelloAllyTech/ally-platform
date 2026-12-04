@@ -29,6 +29,7 @@ import {
 import { WhatsAppBusinessNumberService } from '../service/whatsapp-business-number.service';
 import { WhatsAppConnectionCheck } from '../type/whatsapp-provider.interface';
 import { AssistantScope } from '../../chatbot/access/chatbot-role.decorator';
+import { GupshupOwnCredentialDto } from '../dto/setup.dto';
 
 /**
  * WhatsApp numbers — the WhatsApp connector type's own routes (connect, check, subscribe).
@@ -120,6 +121,30 @@ export class WhatsAppBusinessNumberController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<WaBusinessNumberResponseDto> {
     return this.service.subscribe(id);
+  }
+
+  @Post(':id/gupshup-key')
+  @AssistantScope('service')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, {
+    permissions: [PERMISSIONS.EDIT_WHATSAPP_BOT],
+  })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Replace the key or Customer Secret of a number on the organisation's own Gupshup account",
+    description:
+      'WA-G2. Checked with Gupshup first; nothing changes if Gupshup refuses it. Owners only.',
+  })
+  @ApiResponse({ status: 200, type: WaBusinessNumberResponseDto })
+  replaceGupshupKey(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: GupshupOwnCredentialDto,
+  ): Promise<WaBusinessNumberResponseDto> {
+    return this.service.replaceGupshupCredential(id, {
+      kind: body.kind,
+      value: body.value.trim(),
+      expiresOn: body.expiresOn,
+    });
   }
 
   @Delete(':id')

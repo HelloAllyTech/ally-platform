@@ -26,13 +26,21 @@ import {
 import { ChatbotMemberRole } from 'src/chatbot/enum/chatbot.enum';
 import {
   AskAllyDto,
+  GupshupOwnCheckDto,
+  GupshupOwnConnectDto,
+  GupshupOwnRemoveWebhookDto,
   GupshupSignupDto,
   SetupOwnAppDto,
   SetupProgressDto,
   StartSetupDto,
 } from '../dto/setup.dto';
 import { WhatsAppBusinessNumberService } from '../service/whatsapp-business-number.service';
-import { SetupAdminView, SetupView, WaSetupService } from './wa-setup.service';
+import {
+  GupshupOwnOtherWebhook,
+  SetupAdminView,
+  SetupView,
+  WaSetupService,
+} from './wa-setup.service';
 
 /**
  * WA-G §2: the guided WhatsApp setup (Share → On WhatsApp → Connect). Anyone on the assistant
@@ -54,12 +62,15 @@ export class WaSetupController {
     summary:
       'The setup in progress (or the last one), and which routes are open',
   })
-  async current(
-    @Param('id', ParseUUIDPipe) chatbotId: string,
-  ): Promise<{ setup: SetupView | null; gupshupAvailable: boolean }> {
+  async current(@Param('id', ParseUUIDPipe) chatbotId: string): Promise<{
+    setup: SetupView | null;
+    gupshupAvailable: boolean;
+    gupshupOwnAvailable: boolean;
+  }> {
     return {
       setup: await this.setups.current(chatbotId),
       gupshupAvailable: this.setups.gupshupAvailable(),
+      gupshupOwnAvailable: this.setups.gupshupOwnAvailable(),
     };
   }
 
@@ -111,6 +122,75 @@ export class WaSetupController {
     verifyToken: string | null;
   }> {
     return this.setups.connectOwnApp(chatbotId, body);
+  }
+
+  @Post('gupshup-own/check')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
+  @ApiOperation({
+    summary:
+      '"I already use Gupshup": check the app and key with Gupshup, and keep them',
+  })
+  gupshupOwnCheck(
+    @Param('id', ParseUUIDPipe) chatbotId: string,
+    @Body() body: GupshupOwnCheckDto,
+  ): Promise<{
+    setup: SetupView;
+    found: {
+      number: string | null;
+      name: string | null;
+      business: string | null;
+    };
+  }> {
+    return this.setups.checkGupshupOwn(chatbotId, {
+      appId: body.appId.trim(),
+      kind: body.kind,
+      value: body.value.trim(),
+      expiresOn: body.expiresOn,
+    });
+  }
+
+  @Get('gupshup-own/webhooks')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
+  @ApiOperation({
+    summary:
+      "The client's app's other webhooks (null when Gupshup won't list them)",
+  })
+  gupshupOwnWebhooks(
+    @Param('id', ParseUUIDPipe) chatbotId: string,
+  ): Promise<{ others: GupshupOwnOtherWebhook[] | null }> {
+    return this.setups.gupshupOwnWebhooks(chatbotId);
+  }
+
+  @Post('gupshup-own/webhooks/remove')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
+  @ApiOperation({
+    summary: "Remove one of the app's other webhooks, with the owner's yes",
+  })
+  gupshupOwnRemoveWebhook(
+    @Param('id', ParseUUIDPipe) chatbotId: string,
+    @Body() body: GupshupOwnRemoveWebhookDto,
+  ): Promise<{ others: GupshupOwnOtherWebhook[] | null }> {
+    return this.setups.removeGupshupOwnWebhook(chatbotId, body);
+  }
+
+  @Post('gupshup-own/connect')
+  @ChatbotRole(ChatbotMemberRole.EDITOR, 'id')
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
+  @ApiOperation({
+    summary: "Add Ally's webhook to the client's app, or give the URL to paste",
+  })
+  gupshupOwnConnect(
+    @Param('id', ParseUUIDPipe) chatbotId: string,
+    @Body() body: GupshupOwnConnectDto,
+  ): Promise<{
+    setup: SetupView;
+    mode: 'api' | 'manual';
+    callbackUrl: string | null;
+  }> {
+    return this.setups.connectGupshupOwn(chatbotId, body);
   }
 
   @Post('ask-ally')

@@ -83,9 +83,15 @@ export class WaBusinessNumberResponseDto {
   @ApiPropertyOptional({ nullable: true }) verifiedName!: string | null;
   @ApiProperty({ enum: WaBusinessNumberSource })
   source!: WaBusinessNumberSource;
-  /** WA-G: which provider the number is on. */
-  @ApiProperty({ enum: ['meta', 'gupshup'] })
-  provider!: 'meta' | 'gupshup';
+  /** WA-G: which provider the number is on (WA-G2: 'gupshup_own', the organisation's own account). */
+  @ApiProperty({ enum: ['meta', 'gupshup', 'gupshup_own'] })
+  provider!: 'meta' | 'gupshup' | 'gupshup_own';
+  /** WA-G2: how Ally signs in to the organisation's own Gupshup account. Never the key itself. */
+  @ApiPropertyOptional({ nullable: true, enum: ['api_key', 'customer_secret'] })
+  gupshupAuth!: 'api_key' | 'customer_secret' | null;
+  /** WA-G2: when that Customer Secret expires. */
+  @ApiPropertyOptional({ nullable: true })
+  gupshupSecretExpiresAt!: Date | null;
   @ApiProperty({ enum: WaBusinessNumberStatus })
   status!: WaBusinessNumberStatus;
   @ApiPropertyOptional({ nullable: true }) lastCheckedAt!: Date | null;

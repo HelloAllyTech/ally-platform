@@ -171,11 +171,18 @@ export class GupshupPartnerClient {
     };
   }
 
-  /** Remove every webhook subscription on the app (a disconnect). */
-  async deleteSubscriptions(appId: string, appToken: string): Promise<void> {
+  /**
+   * Remove ONE webhook subscription, by its id (a disconnect, or a setup stopped). WA-G2: never
+   * the app's whole list, which may also feed the organisation's other systems.
+   */
+  async deleteSubscription(
+    appId: string,
+    appToken: string,
+    subscriptionId: string,
+  ): Promise<void> {
     await this.request(
       'delete',
-      `/partner/app/${encodeURIComponent(appId)}/subscription`,
+      `/partner/app/${encodeURIComponent(appId)}/subscription/${encodeURIComponent(subscriptionId)}`,
       'the webhook removal',
       undefined,
       { headers: { Authorization: appToken } },

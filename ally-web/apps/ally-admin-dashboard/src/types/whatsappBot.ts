@@ -316,8 +316,15 @@ export interface WaBusinessNumber {
   displayPhoneNumber: string | null;
   verifiedName: string | null;
   source: "manual" | "embedded_signup" | "gupshup";
-  /** WA-G: which provider the number is on (absent from older servers: Meta). */
-  provider?: "meta" | "gupshup";
+  /**
+   * WA-G: which provider the number is on (absent from older servers: Meta). WA-G2:
+   * "gupshup_own", the organisation's own Gupshup account.
+   */
+  provider?: "meta" | "gupshup" | "gupshup_own";
+  /** WA-G2: how Ally signs in to their own Gupshup account (never the key itself). */
+  gupshupAuth?: "api_key" | "customer_secret" | null;
+  /** WA-G2: when that Customer Secret expires. */
+  gupshupSecretExpiresAt?: string | null;
   status: WaBusinessNumberStatus;
   lastCheckedAt: string | null;
   lastError: string | null;

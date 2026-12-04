@@ -1,0 +1,9 @@
+{
+  "data": [
+    { "messaging_product": "whatsapp", "wa_id": "919811122233" },
+    { "messaging_product": "whatsapp", "wa_id": "919844455566" }
+  ],
+  "paging": {
+    "cursors": { "after": "", "before": "" }
+  }
+}

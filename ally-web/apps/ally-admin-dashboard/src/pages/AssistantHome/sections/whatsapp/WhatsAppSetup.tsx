@@ -16,11 +16,19 @@ import { Button } from "@components/button";
 import { Input } from "@components/input/Input";
 import { ButtonVariant } from "@components/types";
 
+import {
+  GUPSHUP_OWN_SCREENS,
+  GupshupOwnScreen,
+  GupshupOwnSetupScreen,
+  emptyGupshupOwnDraft,
+  gupshupOwnError,
+} from "./GupshupOwnSetup";
 import { Qr } from "../../../Onboarding/Screens";
 import { useWaNumbers } from "../../../WhatsAppBot/NumberTab";
 import { copyToClipboard } from "../../../WhatsAppBot/shared";
 import { fill } from "../../copy";
 import { WA_G, WA_G_ADDED } from "../../copy/waG";
+import { WA_G2 } from "../../copy/waG2";
 import { InlineConfirm } from "../../ui/List";
 
 import "./waSetup.css";
@@ -37,6 +45,8 @@ export const SETUP_SCREENS = [
   "own",
   "webhook",
   "ask",
+  // WA-G2: "I already use Gupshup".
+  ...GUPSHUP_OWN_SCREENS,
   "checklist",
   "test",
   "done",
@@ -51,21 +61,36 @@ const PROGRESS: Record<Screen, number> = {
   own: 45,
   webhook: 55,
   ask: 45,
+  "gs-app": 40,
+  "gs-key": 45,
+  "gs-found": 50,
+  "gs-current": 55,
+  "gs-paste": 60,
   checklist: 70,
   test: 85,
   done: 100,
 };
-/** "Step n of 3" up to each route's own screens; none from the checklist on (approved 3 Dec). */
-const STEP_OF: Partial<Record<Screen, number>> = {
-  q1: 1,
-  q2: 2,
-  connect: 3,
-  own: 3,
-  webhook: 3,
-  ask: 3,
+/**
+ * "Step n of 3" up to each route's own screens; none from the checklist on (approved 3 Dec).
+ * WA-G2: "I already use Gupshup" counts across its route: questions 1 and 2, then its four
+ * screens (the paste screen finishes Connect), "of 6" (approved 4 Dec).
+ */
+const STEP_OF: Partial<Record<Screen, { n: number; total: number }>> = {
+  q1: { n: 1, total: 3 },
+  q2: { n: 2, total: 3 },
+  connect: { n: 3, total: 3 },
+  own: { n: 3, total: 3 },
+  webhook: { n: 3, total: 3 },
+  ask: { n: 3, total: 3 },
+  "gs-app": { n: 3, total: 6 },
+  "gs-key": { n: 4, total: 6 },
+  "gs-found": { n: 5, total: 6 },
+  "gs-current": { n: 6, total: 6 },
+  "gs-paste": { n: 6, total: 6 },
 };
 const ROUTE_SCREEN: Record<SetupRoute, Screen> = {
   gupshup: "connect",
+  gupshup_own: "gs-app",
   meta_own_app: "own",
   ask_ally: "ask",
 };
@@ -93,11 +118,22 @@ const isOpen = (s: WaSetup | null | undefined) =>
   Boolean(s && (s.status === "started" || s.status === "waiting"));
 const isScreen = (s: unknown): s is Screen =>
   typeof s === "string" && (SETUP_SCREENS as readonly string[]).includes(s);
+const isGupshupOwnScreen = (s: Screen | null): s is GupshupOwnScreen =>
+  (GUPSHUP_OWN_SCREENS as readonly string[]).includes(s ?? "");
 
 /** Where to carry on: the screen saved on the server, else what its state implies. */
 export function resumeScreen(setup: WaSetup | null | undefined): Screen {
   if (!setup) return "start";
   if (setup.status === "connected") return "done";
+  if (setup.route === "gupshup_own") {
+    // The key is never kept in the page: a setup left before "Check with Gupshup" starts its
+    // two questions again; after it, carry on from what Gupshup said.
+    const own = setup.gupshupOwn;
+    if (!own?.checked) return "gs-app";
+    // Ally's webhook is on the app: the checklist. Not yet, or pasted by the owner: "Connect"
+    // again, which gives the address back when it was pasted.
+    return own.subscribeMode === "api" ? "checklist" : "gs-current";
+  }
   if (isScreen(setup.screen)) return setup.screen;
   return setup.route ? "checklist" : "q1";
 }
@@ -129,6 +165,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   });
   const setup = data?.setup ?? null;
   const gupshupOpen = data?.gupshupAvailable ?? false;
+  const gupshupOwnOpen = data?.gupshupOwnAvailable ?? false;
   const { data: numbers = [] } = useWaNumbers(botId);
 
   const [start] = useStartWaSetupMutation();
@@ -149,6 +186,8 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   const [error, setError] = useState<string | null>(null);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  // WA-G2: what the owner typed on "I already use Gupshup" (the key only until it is checked).
+  const [gsDraft, setGsDraft] = useState(emptyGupshupOwnDraft);
   const qrRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -174,6 +213,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
 
   /** Go to a screen and save it (and the answers) for resuming. */
   const go = (next: Screen, answers?: Record<string, unknown>) => {
+    setCopied(null);
     setError(null);
     setScreen(next);
     if (isOpen(setup) || answers) {
@@ -191,6 +231,11 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       own: "q2",
       webhook: "own",
       ask: "q2",
+      "gs-app": "q2",
+      "gs-key": "gs-app",
+      "gs-found": "gs-key",
+      "gs-current": "gs-found",
+      "gs-paste": "gs-current",
       test: "checklist",
       done: "checklist",
     };
@@ -217,7 +262,11 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       await start({ id: botId, route, answers: q1 ? { q1 } : undefined }).unwrap();
       go(ROUTE_SCREEN[route]);
     } catch (err) {
-      setError(errorCode(err) === "setup_gupshup_off" ? T.errors.setup_gupshup_off : A.saveFailed);
+      setError(
+        errorCode(err) === "setup_gupshup_off"
+          ? T.errors.setup_gupshup_off
+          : gupshupOwnError(err, A.saveFailed),
+      );
     }
   };
 
@@ -314,7 +363,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   // ─────────────────────────────────────────── screens
 
   const counter = (s: Screen, eyebrow: string) =>
-    STEP_OF[s] ? `${eyebrow} · ${fill(T.common.stepOf, { n: STEP_OF[s]!, total: 3 })}` : eyebrow;
+    STEP_OF[s] ? `${eyebrow} · ${fill(T.common.stepOf, STEP_OF[s]!)}` : eyebrow;
 
   const heading = (text: string) => (
     <h1 ref={headingRef} tabIndex={-1}>
@@ -406,7 +455,8 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
 
   const renderQ2 = () => {
     const card = (key: SetupRoute) => {
-      const o = T.q2.options[key];
+      // WA-G2: the fourth route's texts are WA-G2's; the other three are WA-G's.
+      const o = key === "gupshup_own" ? WA_G2.q2.gupshup_own : T.q2.options[key];
       const closed = key === "gupshup" && !gupshupOpen;
       return (
         <Button
@@ -436,14 +486,16 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         </Button>
       );
     };
+    // WA-G2: "I already use Gupshup" only while it is open; the closed partner route goes last.
+    const own: SetupRoute[] = gupshupOwnOpen ? ["gupshup_own"] : [];
     const order: SetupRoute[] = gupshupOpen
-      ? ["gupshup", "ask_ally", "meta_own_app"]
-      : ["ask_ally", "gupshup", "meta_own_app"];
+      ? ["gupshup", "ask_ally", ...own, "meta_own_app"]
+      : ["ask_ally", ...own, "meta_own_app", "gupshup"];
     return (
       <>
         <p className="wa-setup__eyebrow">{counter("q2", T.q2.eyebrow)}</p>
         {heading(T.q2.title)}
-        <p className="wa-setup__sub">{T.q2.sub}</p>
+        <p className="wa-setup__sub">{gupshupOwnOpen ? WA_G2.q2.sub : T.q2.sub}</p>
         <div className="wa-setup__opts" role="group" aria-label={T.q2.title}>
           {order.map(card)}
         </div>
@@ -640,6 +692,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       setFieldIndex(0);
       return go("own");
     }
+    if (reason === "own_gupshup_details") return go("gs-app");
     if (reason === "templates_none" || reason === "template_rejected") {
       onClose();
       navigate({ search: "?section=channels&part=templates" });
@@ -667,15 +720,25 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
           {STEP_KEYS.map(key => {
             const st = setup.steps[key];
             const reason = st.reason as keyof typeof c.reasons | undefined;
+            // WA-G2's reasons (an own Gupshup account) are in its own texts.
+            const own2 = WA_G2.checklist;
+            const text =
+              reason && reason in own2.reasons
+                ? own2.reasons[reason as keyof typeof own2.reasons]
+                : reason
+                  ? c.reasons[reason]
+                  : undefined;
             // "Ask Ally": the team line is said once, above; the rows show only state and time.
             const why =
-              reason && reason !== "ally_team" && c.reasons[reason]
-                ? fill(c.reasons[reason], { detail: st.detail ?? "" })
+              reason && reason !== "ally_team" && text
+                ? fill(text, { detail: st.detail ?? "" })
                 : null;
             const action =
-              st.state === "needs_you" && reason && reason in c.doIt
-                ? c.doIt[reason as keyof typeof c.doIt]
-                : null;
+              st.state === "needs_you" && reason && reason in own2.doIt
+                ? own2.doIt[reason as keyof typeof own2.doIt]
+                : st.state === "needs_you" && reason && reason in c.doIt
+                  ? c.doIt[reason as keyof typeof c.doIt]
+                  : null;
             return (
               <li key={key} className={`st-${st.state}`} data-testid={`wa-setup-step-${key}`}>
                 <span className="wa-setup__icon" aria-hidden="true">
@@ -828,6 +891,27 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     );
   };
 
+  const ownFrame = {
+    botId,
+    go: (next: string, answers?: Record<string, unknown>) => go(next as Screen, answers),
+    heading,
+    actions,
+    primary,
+    setError,
+    copy,
+    copied,
+    eyebrow: (text: string) => (screen ? counter(screen, text) : text),
+  };
+  const renderOwnGupshup = () =>
+    isGupshupOwnScreen(screen) ? (
+      <GupshupOwnSetupScreen
+        screen={screen}
+        frame={ownFrame}
+        draft={gsDraft}
+        setDraft={setGsDraft}
+      />
+    ) : null;
+
   const views: Record<Screen, () => React.ReactNode> = {
     start: renderStart,
     q1: renderQ1,
@@ -836,6 +920,11 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     own: renderOwn,
     webhook: renderWebhook,
     ask: renderAsk,
+    "gs-app": renderOwnGupshup,
+    "gs-key": renderOwnGupshup,
+    "gs-found": renderOwnGupshup,
+    "gs-current": renderOwnGupshup,
+    "gs-paste": renderOwnGupshup,
     checklist: renderChecklist,
     test: renderTest,
     done: renderDone,

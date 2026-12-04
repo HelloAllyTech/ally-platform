@@ -4,6 +4,7 @@ import {
   SETUP_STEPS,
   SetupSteps,
   applySetupEvent,
+  gupshupOwnLinked,
   gupshupTrouble,
   initialSteps,
   numberConnected,
@@ -197,5 +198,52 @@ describe('WA-G setup checklist', () => {
     expect(
       statusOf(numberConnected(initialSteps('gupshup', T0), T1), true),
     ).toBe('cancelled');
+  });
+
+  describe('WA-G2: an own Gupshup account', () => {
+    it("starts on the app's details", () => {
+      expect(initialSteps('gupshup_own', T0).business).toMatchObject({
+        state: 'needs_you',
+        reason: 'own_gupshup_details',
+      });
+    });
+
+    it('once linked, the live number is done and only the test message is left', () => {
+      const linked = gupshupOwnLinked(
+        initialSteps('gupshup_own', T0),
+        T1,
+        true,
+      );
+      expect(linked.business).toMatchObject({
+        state: 'done',
+        reason: 'already_live',
+      });
+      expect(linked.number.state).toBe('done');
+      expect(linked.display_name.state).toBe('done');
+      expect(linked.assistant).toMatchObject({
+        state: 'needs_you',
+        reason: 'test_message',
+      });
+      expect(linked.templates.state).toBe('done');
+      expect(linked.payment.reason).toBe('not_needed_now');
+      expect(statusOf(linked)).toBe('waiting');
+      expect(
+        gupshupOwnLinked(initialSteps('gupshup_own', T0), T1, false).templates,
+      ).toMatchObject({ state: 'needs_you', reason: 'templates_none' });
+    });
+
+    it('connected, its messages are paid from their own Gupshup wallet', () => {
+      const linked = gupshupOwnLinked(
+        initialSteps('gupshup_own', T0),
+        T1,
+        true,
+      );
+      const done = numberConnected(linked, T1, 'gupshup_own');
+      expect(done.payment).toMatchObject({
+        state: 'done',
+        reason: 'paid_by_gupshup',
+      });
+      expect(statusOf(done)).toBe('connected');
+    });
   });
 });

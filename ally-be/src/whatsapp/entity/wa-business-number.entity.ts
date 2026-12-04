@@ -10,7 +10,10 @@ import {
   WaBusinessNumberSource,
   WaBusinessNumberStatus,
 } from '../enum/whatsapp.enum';
-import { WaProviderName } from '../type/whatsapp-provider.interface';
+import {
+  GupshupOwnAuthKind,
+  WaProviderName,
+} from '../type/whatsapp-provider.interface';
 
 /**
  * One organisation's own WhatsApp Business number.
@@ -92,7 +95,8 @@ export class WaBusinessNumber extends BaseWithoutTenantEntity {
 
   /**
    * WA-G: which provider the number is on. Every number before WA-G is 'meta'; a Gupshup number
-   * sends through its Gupshup app (`gupshupAppId`) with its app token in `accessTokenEnc`.
+   * sends through its Gupshup app (`gupshupAppId`) with its app token in `accessTokenEnc`. WA-G2:
+   * 'gupshup_own' is a number on the organisation's own Gupshup account (`gupshupAuth`).
    */
   @Column({ type: 'varchar', length: 16, default: 'meta' })
   provider!: WaProviderName;
@@ -111,6 +115,61 @@ export class WaBusinessNumber extends BaseWithoutTenantEntity {
    */
   @Column({ type: 'text', name: 'webhook_secret_enc', nullable: true })
   webhookSecretEnc?: string | null;
+
+  /**
+   * WA-G2: how Ally signs in to the organisation's own Gupshup account (`gupshup_own` only): its
+   * static API key, or its Customer Secret, which mints 24-hour tokens. Either is in
+   * `accessTokenEnc`, encrypted; a minted token is cached in `gupshupTokenEnc`.
+   */
+  @Column({ type: 'varchar', length: 16, name: 'gupshup_auth', nullable: true })
+  gupshupAuth?: GupshupOwnAuthKind | null;
+
+  /** WA-G2: when the Customer Secret expires, as the owner typed it from Gupshup. */
+  @Column({
+    type: 'timestamp',
+    name: 'gupshup_secret_expires_at',
+    nullable: true,
+  })
+  gupshupSecretExpiresAt?: Date | null;
+
+  /** WA-G2: which expiry alert Ally admins were sent ('expiring', 'expired'), so each goes once. */
+  @Column({
+    type: 'varchar',
+    length: 16,
+    name: 'gupshup_secret_alert',
+    nullable: true,
+  })
+  gupshupSecretAlert?: string | null;
+
+  /** WA-G2: the token minted from the Customer Secret, encrypted, and when it stops working. */
+  @Column({ type: 'text', name: 'gupshup_token_enc', nullable: true })
+  gupshupTokenEnc?: string | null;
+
+  @Column({
+    type: 'timestamp',
+    name: 'gupshup_token_expires_at',
+    nullable: true,
+  })
+  gupshupTokenExpiresAt?: Date | null;
+
+  /**
+   * WA-G2: Ally's own webhook subscription on the Gupshup app (both Gupshup routes). A disconnect
+   * removes this one only: the app may also feed the organisation's other systems.
+   */
+  @Column({
+    type: 'varchar',
+    length: 64,
+    name: 'gupshup_subscription_id',
+    nullable: true,
+  })
+  gupshupSubscriptionId?: string | null;
+
+  /**
+   * WA-G2 (`gupshup_own`): the first time Gupshup sent our secret header. From then on the header
+   * is required; until then the URL's unguessable key is the secret.
+   */
+  @Column({ type: 'timestamp', name: 'webhook_header_seen_at', nullable: true })
+  webhookHeaderSeenAt?: Date | null;
 
   /** Shown to the admin to paste into Meta, so it is stored readable rather than encrypted. */
   @Column({ type: 'varchar', length: 64, name: 'verify_token' })

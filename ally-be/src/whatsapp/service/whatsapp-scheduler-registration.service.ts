@@ -1,10 +1,14 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
 import { WhatsAppRetentionService } from './whatsapp-retention.service';
+import { WhatsAppBusinessNumberService } from './whatsapp-business-number.service';
 
 @Injectable()
 export class WhatsAppSchedulerRegistrationService implements OnModuleInit {
-  constructor(private readonly retentionService: WhatsAppRetentionService) {}
+  constructor(
+    private readonly retentionService: WhatsAppRetentionService,
+    private readonly numbers: WhatsAppBusinessNumberService,
+  ) {}
 
   onModuleInit(): void {
     // Hourly, not daily. The runner's only long interval is monthly, and a monthly retention sweep
@@ -16,6 +20,15 @@ export class WhatsAppSchedulerRegistrationService implements OnModuleInit {
     // replicas; and blanking is idempotent, so even if it did, the second pass would be a no-op.
     scheduledTaskRegistry.register('hourly', 'whatsapp-retention-sweep', () =>
       this.retentionService.runRetentionSweep(),
+    );
+    // WA-G2: Ally admins hear 14 days before an organisation's Gupshup Customer Secret expires,
+    // and again when it has. Daily: the dates are days, and each alert goes once.
+    scheduledTaskRegistry.register(
+      'daily',
+      'whatsapp-gupshup-secret-expiry',
+      async () => {
+        await this.numbers.alertGupshupSecretExpiry();
+      },
     );
   }
 }

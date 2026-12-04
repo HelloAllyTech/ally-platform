@@ -43,6 +43,8 @@ import { WHATSAPP_PROVIDER } from './type/whatsapp-provider.interface';
 import { GupshupWhatsAppProvider } from './provider/gupshup-whatsapp.provider';
 import { WhatsAppProviderRouter } from './provider/whatsapp-provider.router';
 import { GupshupPartnerClient } from './provider/gupshup-partner.client';
+import { GupshupSelfServeClient } from './provider/gupshup-self-serve.client';
+import { GupshupOwnAuthService } from './provider/gupshup-own-auth.service';
 import { WaSetupService } from './setup/wa-setup.service';
 import {
   WaSetupAdminController,
@@ -181,6 +183,9 @@ import { LlmAgentModule } from '../llm-agent/llm-agent.module';
     // WA-G: Gupshup numbers, and the router that picks Meta or Gupshup per number.
     GupshupWhatsAppProvider,
     GupshupPartnerClient,
+    // WA-G2: an organisation's own Gupshup account.
+    GupshupSelfServeClient,
+    GupshupOwnAuthService,
     WhatsAppProviderRouter,
     WaSetupService,
     {

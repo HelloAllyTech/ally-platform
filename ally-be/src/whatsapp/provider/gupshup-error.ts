@@ -12,7 +12,8 @@
 export class GupshupError extends Error {
   readonly response?: { status: number };
 
-  constructor(action: string, error: unknown) {
+  /** WA-G2: `secrets` are exact values (a self-serve API key looks like nothing else) to redact. */
+  constructor(action: string, error: unknown, secrets: string[] = []) {
     const res = (
       error as {
         response?: {
@@ -34,7 +35,7 @@ export class GupshupError extends Error {
     super(
       `Gupshup rejected ${action}` +
         (res?.status ? ` (HTTP ${res.status})` : '') +
-        `: ${redactSecrets(String(said).slice(0, 300))}`,
+        `: ${redactSecrets(redactExact(String(said), secrets).slice(0, 300))}`,
     );
     this.name = 'GupshupError';
     if (typeof res?.status === 'number') this.response = { status: res.status };
@@ -49,4 +50,14 @@ export function redactSecrets(text: string): string {
       /\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)?/g,
       'eyJ…[redacted]',
     );
+}
+
+/** WA-G2: the exact values given, wherever they appear (before any cut, so none is half-kept). */
+export function redactExact(text: string, secrets: string[]): string {
+  let out = text;
+  for (const secret of secrets) {
+    if (secret && secret.length >= 6)
+      out = out.split(secret).join('[redacted]');
+  }
+  return out;
 }

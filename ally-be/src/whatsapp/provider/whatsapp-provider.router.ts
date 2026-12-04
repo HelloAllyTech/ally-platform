@@ -8,6 +8,7 @@ import {
   WhatsAppMedia,
   WhatsAppProvider,
   WhatsAppTemplateSend,
+  isGupshupProvider,
 } from '../type/whatsapp-provider.interface';
 import { GupshupWhatsAppProvider } from './gupshup-whatsapp.provider';
 import { MetaWhatsAppProvider } from './meta-whatsapp.provider';
@@ -35,7 +36,8 @@ export class WhatsAppProviderRouter implements WhatsAppProvider {
 
   /** The provider a number's calls go to. */
   for(creds?: WaNumberCredentials): WhatsAppProvider {
-    return creds?.provider === 'gupshup' ? this.gupshup : this.meta;
+    // WA-G2: an organisation's own Gupshup account goes to the same provider as Ally's.
+    return isGupshupProvider(creds?.provider) ? this.gupshup : this.meta;
   }
 
   verifyWebhookChallenge(

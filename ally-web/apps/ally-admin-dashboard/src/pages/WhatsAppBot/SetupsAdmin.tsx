@@ -8,6 +8,7 @@ import type { WaBusinessNumber } from "@types";
 import { Card, LoadError } from "./shared";
 import { fill } from "../AssistantHome/copy";
 import { WA_G, WA_G_ADDED } from "../AssistantHome/copy/waG";
+import { WA_G2_ADDED } from "../AssistantHome/copy/waG2";
 
 const t = WA_G_ADDED.admin;
 
@@ -102,7 +103,13 @@ export const SetupsAdmin: React.FC<{ numbers: WaBusinessNumber[] }> = ({ numbers
                         </div>
                       )}
                     </td>
-                    <td className="py-2 pr-3">{s.route ? t.routes[s.route] : "–"}</td>
+                    <td className="py-2 pr-3">
+                      {s.route === "gupshup_own"
+                        ? WA_G2_ADDED.admin.route
+                        : s.route
+                          ? t.routes[s.route]
+                          : "–"}
+                    </td>
                     <td className="py-2 pr-3">
                       {step ? (
                         <>

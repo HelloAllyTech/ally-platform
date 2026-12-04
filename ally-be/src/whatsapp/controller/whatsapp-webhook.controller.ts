@@ -1,5 +1,8 @@
 import { WaStatusService } from '../service/wa-status.service';
-import { GupshupWhatsAppProvider } from '../provider/gupshup-whatsapp.provider';
+import {
+  GUPSHUP_SECRET_HEADER,
+  GupshupWhatsAppProvider,
+} from '../provider/gupshup-whatsapp.provider';
 import { SetupRow, WaSetupService } from '../setup/wa-setup.service';
 import {
   gupshupAppIdOf,
@@ -31,7 +34,22 @@ import {
   InboundWhatsAppMessage,
   WHATSAPP_PROVIDER,
   WhatsAppProvider,
+  isGupshupProvider,
 } from '../type/whatsapp-provider.interface';
+
+/** WA-G: the Gupshup number, or open setup, a webhook URL belongs to. */
+interface GupshupTarget {
+  number: { phoneNumberId: string } | null;
+  numberId: string | null;
+  setup: SetupRow | null;
+  secret: string | undefined;
+  appId: string | null;
+  /** WA-G2: on the organisation's own Gupshup account. */
+  own: boolean;
+  /** WA-G2: Gupshup has sent our header before, so it must come every time. */
+  headerRequired: boolean;
+  label: string;
+}
 
 /**
  * The provider's webhook. Public by necessity, authenticated by signature.
@@ -240,6 +258,13 @@ export class WhatsAppWebhookController {
    * the existing code looks for a status's id) and goes through exactly what the Meta routes do:
    * the four recorders after the response, and the same queue for messages. Gupshup's own checks
    * (`platform-event`, `set-callback`) are acknowledged and dropped.
+   *
+   * WA-G2: a number on the organisation's OWN Gupshup account (`gupshup_own`) uses this route
+   * too. Its subscription may carry no header (Gupshup's self-serve API doesn't document one, or
+   * the owner pasted the URL into Gupshup), so the URL's unguessable key is its secret; a header
+   * that is present must be right, and once Gupshup has sent it, it is required. The body's app
+   * must be present and the number's. No WhatsApp fee is recorded: the organisation's own Gupshup
+   * wallet pays.
    */
   @Post('gupshup/:webhookKey')
   @HttpCode(HttpStatus.OK)
@@ -249,11 +274,19 @@ export class WhatsAppWebhookController {
     @Res() res: Response,
   ): Promise<void> {
     const target = await this.gupshupTarget(webhookKey).catch(() => null);
-    if (!target || !this.gupshup?.verifyRequest(req, target.secret)) {
+    if (!this.gupshup || !target || !this.gupshupAuthentic(req, target)) {
       res.status(HttpStatus.FORBIDDEN).send();
       return;
     }
     const bodyApp = gupshupAppIdOf(req.body);
+    if (target.own && !bodyApp) {
+      // An own account's callbacks are only trusted with the app named (WA-G2).
+      res.status(HttpStatus.OK).send();
+      this.logger.warn(
+        `Ignoring a Gupshup callback with no app on the webhook of ${target.label}`,
+      );
+      return;
+    }
     if (bodyApp && target.appId && bodyApp !== target.appId) {
       // Authenticated, but about another app: answered (a retry would say the same) and ignored.
       res.status(HttpStatus.OK).send();
@@ -271,7 +304,8 @@ export class WhatsAppWebhookController {
         .catch(() => undefined);
     }
     if (target.number) {
-      void this.pricing?.recordStatuses(body);
+      // WA-G2: an own account's messages are paid from its own Gupshup wallet, not by Ally.
+      if (!target.own) void this.pricing?.recordStatuses(body);
       void this.statuses?.record(body);
       void this.templates?.recordStatusUpdates(body).catch(() => undefined);
       void this.campaigns?.recordQuality(body).catch(() => undefined);
@@ -309,22 +343,41 @@ export class WhatsAppWebhookController {
     }
   }
 
+  /**
+   * Whether a Gupshup callback is authentic. Ally's partner route: our secret header, always.
+   * WA-G2, an own account: a header that is present must be right (and, the first time, is
+   * remembered, so from then on it is required); with none, the URL's key stands as the secret.
+   */
+  private gupshupAuthentic(req: Request, target: GupshupTarget): boolean {
+    if (!this.gupshup) return false;
+    if (!target.own || target.headerRequired) {
+      return this.gupshup.verifyRequest(req, target.secret);
+    }
+    if (req.headers[GUPSHUP_SECRET_HEADER] === undefined) return true;
+    if (!this.gupshup.verifyRequest(req, target.secret)) return false;
+    if (target.numberId) {
+      void this.numberService
+        .markWebhookHeaderSeen(target.numberId)
+        .catch(() => undefined);
+    }
+    return true;
+  }
+
   /** The Gupshup number (or open setup) a webhook key belongs to, with its secret. */
-  private async gupshupTarget(webhookKey: string): Promise<{
-    number: { phoneNumberId: string } | null;
-    setup: SetupRow | null;
-    secret: string | undefined;
-    appId: string | null;
-    label: string;
-  } | null> {
+  private async gupshupTarget(
+    webhookKey: string,
+  ): Promise<GupshupTarget | null> {
     const number = await this.numberService.findByWebhookKey(webhookKey);
     if (number) {
-      if (number.provider !== 'gupshup') return null;
+      if (!isGupshupProvider(number.provider)) return null;
       return {
         number: { phoneNumberId: number.phoneNumberId },
+        numberId: number.id,
         setup: null,
         secret: await this.numberService.webhookSecretFor(number),
         appId: number.gupshupAppId ?? null,
+        own: number.provider === 'gupshup_own',
+        headerRequired: Boolean(number.webhookHeaderSeenAt),
         label: `WhatsApp number ${number.id}`,
       };
     }
@@ -332,9 +385,12 @@ export class WhatsAppWebhookController {
     if (!setup) return null;
     return {
       number: null,
+      numberId: null,
       setup,
       secret: await this.setups!.secretFor(setup),
       appId: setup.gupshup_app_id,
+      own: setup.route === 'gupshup_own',
+      headerRequired: false,
       label: `WhatsApp setup ${setup.id}`,
     };
   }

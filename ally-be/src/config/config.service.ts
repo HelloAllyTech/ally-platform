@@ -589,6 +589,11 @@ export class AppConfigService {
         'GUPSHUP_PARTNER_BASE_URL',
         'https://partner.gupshup.io',
       ),
+      /** WA-G2: Gupshup's self-serve API, for organisations' own accounts. */
+      selfServeBaseUrl: this.configService.get<string>(
+        'GUPSHUP_SELF_SERVE_BASE_URL',
+        'https://api.gupshup.io',
+      ),
     };
   }
   get s3() {

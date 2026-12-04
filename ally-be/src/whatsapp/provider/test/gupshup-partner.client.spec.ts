@@ -190,11 +190,12 @@ describe('WA-G GupshupPartnerClient', () => {
       expect(GUPSHUP_SUBSCRIPTION_MODES).not.toContain('BILLING');
     });
 
-    it('removes every subscription on a disconnect', async () => {
+    it('removes ONE subscription, by its id, never the whole list (WA-G2)', async () => {
       mockedAxios.delete.mockResolvedValueOnce({ data: { status: 'success' } });
-      await client.deleteSubscriptions(APP, APP_TOKEN);
+      await client.deleteSubscription(APP, APP_TOKEN, '8166');
+      expect(mockedAxios.delete).toHaveBeenCalledTimes(1);
       expect(mockedAxios.delete).toHaveBeenCalledWith(
-        `${BASE}/partner/app/${APP}/subscription`,
+        `${BASE}/partner/app/${APP}/subscription/8166`,
         expect.objectContaining({ headers: { Authorization: APP_TOKEN } }),
       );
     });

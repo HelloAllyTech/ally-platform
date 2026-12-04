@@ -13,7 +13,9 @@ import { LoadFailed } from "./AccessLists";
 import { WA_G_ADDED } from "../copy/waG";
 import { InlineConfirm, ListError, ListRow, ListRows, ListSkeleton } from "../ui/List";
 import { Sheet } from "../ui/Sheet";
+import { ReplaceGupshupKey, gupshupSecretWarning } from "./whatsapp/GupshupOwnSetup";
 import { WhatsAppSetup } from "./whatsapp/WhatsAppSetup";
+import { WA_G2 } from "../copy/waG2";
 
 const t = HOME.lists;
 
@@ -48,6 +50,8 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
       ? setupData.setup
       : null;
   const [stopping, setStopping] = useState<string | null>(null);
+  // WA-G2: the number whose Gupshup key is being replaced.
+  const [replacing, setReplacing] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +90,11 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
         <ListRows label={HOME.share.numbers}>
           {numbers.map(number => {
             const name = number.displayPhoneNumber ?? number.phoneNumberId;
+            // WA-G2: a number on the organisation's own Gupshup account.
+            const ownGupshup = number.provider === "gupshup_own";
+            const expiring = ownGupshup
+              ? gupshupSecretWarning(number.gupshupSecretExpiresAt)
+              : null;
             return (
               <ListRow
                 key={number.id}
@@ -131,6 +140,17 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
                           {t.numbers.check}
                         </Button>
                       )}
+                      {ownGupshup && (
+                        <Button
+                          variant={ButtonVariant.TERTIARY}
+                          size="sm"
+                          type="button"
+                          aria-expanded={replacing === number.id}
+                          onClick={() => setReplacing(r => (r === number.id ? null : number.id))}
+                        >
+                          {WA_G2.replace.action}
+                        </Button>
+                      )}
                       <Button
                         variant={ButtonVariant.TEXT}
                         size="sm"
@@ -143,7 +163,20 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
                     </>
                   ))
                 }
-              />
+              >
+                {expiring && (
+                  <div
+                    className="ally-note ally-note--warn"
+                    role="status"
+                    data-testid={`wa-gupshup-expiry-${number.id}`}
+                  >
+                    {expiring}
+                  </div>
+                )}
+                {canManage && ownGupshup && replacing === number.id && (
+                  <ReplaceGupshupKey numberId={number.id} onDone={() => void refetch()} />
+                )}
+              </ListRow>
             );
           })}
         </ListRows>
