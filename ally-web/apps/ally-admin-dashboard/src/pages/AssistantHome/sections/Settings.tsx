@@ -15,6 +15,7 @@ import { HelplineConfirm, SafetySection } from "./Safety";
 import { TeamGroups } from "./Share";
 import { StaffAccess } from "./StaffAccess";
 import { SafetyTermsAgree } from "../../Onboarding/create/GoLive";
+import { isCareTeam } from "../careTeam";
 import { STRUCTURE } from "../copy/structure";
 import { DuplicateChatbot } from "../safety/DuplicateChatbot";
 import { SafetyPrivacy } from "../safety/SafetyPrivacy";
@@ -95,7 +96,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       <SafetySection {...props} />
       {/* TF1 S4: the helpline number a template wrote, waiting for the owner's confirm. */}
       <HelplineConfirm botId={props.bot.id} canEdit={props.canEdit} />
-      <SafetyPrivacy botId={bot.id} canEdit={canEdit} />
+      <SafetyPrivacy botId={bot.id} canEdit={canEdit} careTeam={isCareTeam(props.home)} />
       <SettingsTerms botId={bot.id} canEdit={canEdit} />
       {bot.connectors.length > 0 && (
         <Group title={s.repliesTitle} hint={s.repliesHint} testId="settings-quick-replies">

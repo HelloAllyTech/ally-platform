@@ -3,20 +3,22 @@ import React from "react";
 import { useGetBotPageQuery } from "@api";
 
 import { HOME } from "../copy";
-import { STRUCTURE } from "../copy/structure";
-import { SectionHead } from "../fields";
 import { CustomDomain } from "./CustomDomain";
 import { LinkQr } from "./LinkQr";
 import { PageSection } from "./Page";
 import { ShareGroups } from "./Share";
-import { WhoMayChat } from "./WhoMayChat";
-import { WidgetSites } from "./WidgetSites";
-import { WA_B } from "../copy/waB";
-import { WA_C } from "../copy/waC";
-import { Parts } from "../ui/Parts";
-import { BuiltInPanel } from "../userLists/ListsSection";
+import { isCareTeam } from "../careTeam";
 import { CampaignsPart } from "./whatsapp/CampaignsPart";
 import { ContactsPart } from "./whatsapp/ContactsPart";
+import { WhoMayChat } from "./WhoMayChat";
+import { WidgetSites } from "./WidgetSites";
+import { MD1 } from "../copy/md1";
+import { STRUCTURE } from "../copy/structure";
+import { WA_B } from "../copy/waB";
+import { WA_C } from "../copy/waC";
+import { Group, SectionHead } from "../fields";
+import { Parts } from "../ui/Parts";
+import { BuiltInPanel } from "../userLists/ListsSection";
 import { TemplatesPart } from "./whatsapp/TemplatesPart";
 
 import type { SectionProps } from "./props";
@@ -34,7 +36,8 @@ export const ChannelsSection: React.FC<
   SectionProps & { part?: ChannelsPart; onPart?: (part: ChannelsPart) => void }
 > = ({ part = "reach", onPart, ...props }) => (
   <>
-    {onPart && (
+    {/* MD1: a care-team assistant has no WhatsApp, so no templates, contacts or campaigns. */}
+    {onPart && !isCareTeam(props.home) && (
       <Parts
         parts={["reach", "templates", "contacts", "campaigns"] as const}
         value={part}
@@ -44,7 +47,9 @@ export const ChannelsSection: React.FC<
       />
     )}
     <div id={`part-panel-${part}`} role="tabpanel" aria-labelledby={`part-tab-${part}`}>
-      {part === "templates" ? (
+      {isCareTeam(props.home) ? (
+        <Reach {...props} />
+      ) : part === "templates" ? (
         <TemplatesPart
           botId={props.bot.id}
           canEdit={props.canEdit}
@@ -64,6 +69,7 @@ export const ChannelsSection: React.FC<
 /** Where people reach the assistant: the stack Channels was before WA-B's parts. */
 const Reach: React.FC<SectionProps> = props => {
   const { data: page } = useGetBotPageQuery(props.bot.id);
+  const careTeam = isCareTeam(props.home);
   return (
     <div className="ally-home__stack" data-testid="channels">
       <div>
@@ -74,15 +80,23 @@ const Reach: React.FC<SectionProps> = props => {
         />
         <LinkQr page={page} botId={props.bot.id} canEdit={props.canEdit} />
       </div>
+      {/* MD1: a care-team assistant has no web address, bubble or WhatsApp: it says so instead. */}
+      {careTeam && (
+        <Group title={MD1.internalOnly.title} testId="care-team-internal-only">
+          <p className="ally-body">{MD1.internalOnly.body}</p>
+        </Group>
+      )}
       {/* Stage 7: the page's own web address, and where the website widget has loaded. */}
-      <CustomDomain botId={props.bot.id} canEdit={props.canEdit} />
+      {!careTeam && <CustomDomain botId={props.bot.id} canEdit={props.canEdit} />}
       <PageSection {...props} />
-      <ShareGroups {...props} />
-      <WidgetSites
-        botId={props.bot.id}
-        canEdit={props.canEdit}
-        pageAccess={props.home?.fields?.pageAccess?.value}
-      />
+      {!careTeam && <ShareGroups {...props} />}
+      {!careTeam && (
+        <WidgetSites
+          botId={props.bot.id}
+          canEdit={props.canEdit}
+          pageAccess={props.home?.fields?.pageAccess?.value}
+        />
+      )}
       <WhoMayChat {...props} />
       <BuiltInPanel
         tool="@pages"

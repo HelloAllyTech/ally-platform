@@ -1,6 +1,7 @@
 /** Use-case templates (Agents v2, T1), as ally-be's `TemplateService` sends them. */
 
-export type TemplateGroupId = "organisations" | "businesses";
+/** MD1: `care_teams` holds the care-team assistant, in setup only. */
+export type TemplateGroupId = "organisations" | "businesses" | "care_teams";
 
 export interface TemplateSetupQuestion {
   key: string;

@@ -151,7 +151,8 @@ export const TemplateSetup: React.FC<{
 const Card: React.FC<{ card: TemplateCard; onChoose: () => void }> = ({ card, onChoose }) => {
   // Organisation templates name their motif in `icon`; business ones carry an emoji there,
   // so their motif is keyed by template id.
-  const artKey = card.group === "organisations" ? card.icon : card.id;
+  // MD1: the care-team assistant (its own group) names a motif in `icon` too.
+  const artKey = card.group === "businesses" ? card.id : card.icon;
   const drawn = hasMotif(artKey);
   const tone = TONES[artKey] ?? BUSINESS_TONES[artKey];
   const lists = card.lists.map(l => l.name).join(", ");
