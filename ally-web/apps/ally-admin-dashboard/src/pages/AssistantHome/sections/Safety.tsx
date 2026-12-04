@@ -8,12 +8,14 @@ import { SafetyCard } from "@components/v2";
 import type { HomeSafety, RuleChange, SafetyRule } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
+import { isCareTeam } from "../careTeam";
 import { HOME } from "../copy";
 import { TF1_COPY } from "../copy/tf1";
 import { UX3_COPY } from "../copy/ux3";
 import { Group, LinesField, SectionHead, TextField } from "../fields";
 import { useSafetySettings } from "../safety/useSafetySettings";
 import { useHomeField } from "../useHomeField";
+import { CareTeamPanel } from "./CareTeamPanel";
 
 import type { SectionProps } from "./props";
 
@@ -312,6 +314,8 @@ export const SafetySection: React.FC<SectionProps> = ({ bot, home, canEdit, canM
       {canManage && (home.safety.choices?.length ?? 0) > 0 && (
         <PackChooser botId={bot.id} safety={home.safety} />
       )}
+      {/* MD1: a care-team assistant's clinical lead, approval and crisis procedure. */}
+      {isCareTeam(home) && <CareTeamPanel botId={bot.id} canManage={canManage} />}
 
       <Group title={t.ownRules} hint={t.ownRulesHint} testId="safety-own-rules">
         {own.length > 0 && (

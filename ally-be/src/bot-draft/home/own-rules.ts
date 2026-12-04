@@ -1,3 +1,4 @@
+import { SafetyPackId } from '../enum/bot-draft.enum';
 import type { PackChange } from '../../chatbot/entity/chatbot.entity';
 import { SafetyLockedError } from '../safety-pack/safety-lock';
 import { packFor, SAFETY_PACKS } from '../safety-pack/safety-packs';
@@ -52,9 +53,15 @@ export function safetyView(
 ): SafetyView {
   const pack = packFor(packId);
   return {
+    // MD1 (P17): Care team safety is never a choice, and a care-team assistant has none.
     choices: Object.values(SAFETY_PACKS)
       // Pharmacy shares Medical's name for owners; it stays reachable only through setup.
       .filter((p) => p.id !== 'pharmacy')
+      .filter(
+        (p) =>
+          p.id !== SafetyPackId.CARE_TEAM_INTERNAL &&
+          pack?.id !== SafetyPackId.CARE_TEAM_INTERNAL,
+      )
       .map((p) => ({
         id: p.id,
         name: p.name,

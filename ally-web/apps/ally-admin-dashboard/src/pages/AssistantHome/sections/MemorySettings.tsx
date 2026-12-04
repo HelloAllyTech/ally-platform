@@ -3,7 +3,9 @@ import React from "react";
 import { Switch } from "@components/v2";
 import type { AssistantHomeView, MemorySettings as Settings } from "@types";
 
+import { isCareTeam } from "../careTeam";
 import { HOME, fill } from "../copy";
+import { MD1 } from "../copy/md1";
 import { LinesField } from "../fields";
 import { useHomeField, type HomeField } from "../useHomeField";
 
@@ -26,8 +28,15 @@ export const MemorySettings: React.FC<{
   home: AssistantHomeView;
   canEdit: boolean;
 }> = props =>
-  // An ally-be from before 8a doesn't send the field: then there's nothing to switch.
-  props.home.fields.memory ? <MemoryCard {...props} /> : null;
+  // MD1: a care-team assistant never remembers people: one line, no switch.
+  isCareTeam(props.home) ? (
+    <section className="ally-card ally-how__memory" id="how-memory" data-testid="how-memory">
+      <p className="ally-body">{MD1.memory}</p>
+    </section>
+  ) : // An ally-be from before 8a doesn't send the field: then there's nothing to switch.
+  props.home.fields.memory ? (
+    <MemoryCard {...props} />
+  ) : null;
 
 const MemoryCard: React.FC<{
   botId: string;

@@ -130,16 +130,18 @@ export function Sources({ citations, copy }: { citations: PublicCitation[]; copy
       <p className="ally-sr-only">{copy.chat.sources}</p>
       <ul className="bp-sources">
         {citations.map(c => (
-          <li key={c.title}>
+          <li key={`${c.title}${c.pages ?? ""}`}>
             {c.url ? (
               <a className="bp-source" href={c.url} target="_blank" rel="noopener noreferrer">
                 <DocIcon />
                 {c.title}
+                {c.pages ? `, ${c.pages}` : ""}
               </a>
             ) : (
               <span className="bp-source">
                 <DocIcon />
                 {c.title}
+                {c.pages ? `, ${c.pages}` : ""}
               </span>
             )}
           </li>

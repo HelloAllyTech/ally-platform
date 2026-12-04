@@ -129,6 +129,8 @@ export interface PublicShare {
 export interface PublicCitation {
   title: string;
   url: string | null;
+  /** MD1: "p. 4" or "pp. 4-5", on a care-team assistant only. */
+  pages?: string;
 }
 
 export interface PublicMessage {

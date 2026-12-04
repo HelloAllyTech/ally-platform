@@ -1999,7 +1999,8 @@ export const TEMPLATES: UseCaseTemplate[] = [
     one_liner:
       'Answers your counsellors’ and care staff’s questions from your own protocols and manuals.',
     for: 'Counsellors, therapists and care coordinators in your organisation. Never clients.',
-    icon: 'care',
+    // The sign-in page's "training" motif: staff answered from their own guides.
+    icon: 'training',
     purpose: ANSWER,
     pack: SafetyPackId.CARE_TEAM_INTERNAL,
     hand_over: false,
