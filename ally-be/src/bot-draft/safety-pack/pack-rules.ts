@@ -15,6 +15,8 @@
  * - adjustable: owners tighten, reword (when `rewordable`) or switch off with a reason.
  */
 
+import { livePack, packOverride } from './live-packs';
+
 export type RuleLevel = 'floor' | 'protected' | 'adjustable';
 
 export type RuleKind =
@@ -1008,7 +1010,34 @@ export function replyChecksFor(packId: string | null | undefined): CheckId[] {
   return REPLY_CHECKS.filter((check) => packHasCheck(packId, check));
 }
 
+/**
+ * A pack's own rules as they are used now: a draft under test (`withPackOverride`), else the
+ * current release's rule set (an Ally admin's edits), else the code's. Floor rules always come from
+ * code, whatever a release holds (`release-content.ts` keeps them; this makes sure).
+ */
+export function packRulesFor(packId: string | null | undefined): PackRule[] {
+  if (!packId || !PACK_RULE_SETS[packId]) return [];
+  const override = packOverride();
+  const pack =
+    override?.packId === packId ? override.pack : livePack(packId)?.pack;
+  const released = pack?.ruleSet;
+  if (!released?.length) return PACK_RULE_SETS[packId];
+  const floor = PACK_RULE_SETS[packId].filter((rule) => rule.level === 'floor');
+  return [
+    ...released.filter((rule) => rule.level !== 'floor'),
+    ...floor.map((rule) =>
+      // A release may add examples to a floor rule, nothing else.
+      released.find((r) => r.id === rule.id && r.level === 'floor')
+        ? {
+            ...rule,
+            examples: released.find((r) => r.id === rule.id)!.examples,
+          }
+        : rule,
+    ),
+  ];
+}
+
 /** Every rule a pack's assistant has: the shared base rules, then the pack's own. */
 export function allRulesFor(packId: string | null | undefined): PackRule[] {
-  return [...BASE_RULES, ...((packId && PACK_RULE_SETS[packId]) || [])];
+  return [...BASE_RULES, ...packRulesFor(packId)];
 }

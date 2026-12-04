@@ -52,6 +52,14 @@ export interface SafetyPack {
   strength: number;
   /** One line for the builder's catalogue (never shown to owners). */
   summary: string;
+  /**
+   * GR1: the pack's own rules as a release holds them (an Ally admin's edits). Absent on the code
+   * constants and on releases made before GR1: the code's rules (`pack-rules.ts`) apply. When
+   * present, `rules` (the lines given to the assistant) are derived from it.
+   */
+  ruleSet?: import('./pack-rules').PackRule[];
+  /** GR1: ids of rules retired in a release; never used again. */
+  retiredRuleIds?: string[];
 }
 
 const HEALTH_DISCLAIMER =

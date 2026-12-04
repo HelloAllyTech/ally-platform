@@ -24,6 +24,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -35,7 +36,11 @@ import { StaffOnly } from '../../../auth/decorators/staff-only.decorator';
 import { PERMISSIONS } from '../../../authorization/constants/permissions.constants';
 import { AssistantScope } from '../../../chatbot/access/chatbot-role.decorator';
 import { ExecutionManager } from '../../../common/execution/execution-manager';
-import { MAX_LINE_CHARS, MAX_LIST_ITEMS } from './release-content';
+import {
+  MAX_LINE_CHARS,
+  MAX_LIST_ITEMS,
+  type EditablePackContent,
+} from './release-content';
 import {
   SAFETY_PACK_IDS,
   SafetyPackReleaseService,
@@ -135,6 +140,16 @@ export class UpdatePackDraftDto {
   @Type(() => RequiredSettingsDto)
   requiredSettings?: RequiredSettingsDto;
 
+  /**
+   * GR1: the pack's rules (the pack editor). Checked rule by rule in `release-rules.ts`: floor rules
+   * are code (examples may be added), code checks can't change, retired ids are never reused.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @IsObject({ each: true })
+  ruleSet?: Record<string, unknown>[];
+
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -219,7 +234,12 @@ export class SafetyPackReleaseController {
     @Body() dto: UpdatePackDraftDto,
   ) {
     const { note, ...change } = dto;
-    return this.releases.updateDraft(releaseId, change, note);
+    // `ruleSet` is checked rule by rule in `release-rules.ts`, not by its type here.
+    return this.releases.updateDraft(
+      releaseId,
+      change as EditablePackContent,
+      note,
+    );
   }
 
   @Post('releases/:releaseId/suite')

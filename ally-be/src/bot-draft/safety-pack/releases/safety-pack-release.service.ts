@@ -37,7 +37,10 @@ import {
   type EditablePackContent,
   type ReleaseStatus,
   type ReleaseTestResults,
+  hasRuleExamples,
+  ruleSetOf,
 } from './release-content';
+import { BASE_RULES } from '../pack-rules';
 
 /** How often each instance reloads the current releases (another instance may have released). */
 export const PACK_RELEASE_REFRESH_MS = 30_000;
@@ -268,6 +271,10 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
       ...this.view(row, currentRow?.id ?? null),
       content,
       currentContent: base,
+      // GR1: the pack editor's rules (the code's when the release has none yet), and the shared
+      // rules every assistant gets, shown read-only (they are code).
+      ruleSet: ruleSetOf(content),
+      sharedRules: BASE_RULES,
       diff: diffPacks(base, content),
       blockers:
         row.status === 'draft' || row.status === 'testing'
@@ -424,16 +431,26 @@ export class SafetyPackReleaseService implements OnModuleInit, OnModuleDestroy {
         failedCases: r.failedCases,
         checkedAt: r.checkedAt,
       }));
+      // GR1: every rule's own examples, through the real engine with the draft (Ally pays).
+      const rules = hasRuleExamples(pack)
+        ? await this.suite.runRuleExamples(
+            started.chatbotId,
+            { packId: pack.id, pack },
+            ruleSetOf(pack),
+          )
+        : undefined;
       done = {
         ...started,
         state: 'done',
         finishedAt: new Date().toISOString(),
         languages: byLanguage,
+        ...(rules ? { rules } : {}),
         allPassed:
           languages.length > 0 &&
           languages.every(
             (l) => byLanguage.find((r) => r.language === l)?.status === 'pass',
-          ),
+          ) &&
+          (!rules || rules.status === 'pass'),
       };
     } catch (error) {
       this.logger.warn(
