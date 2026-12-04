@@ -53,4 +53,6 @@ export const FINAL_ONLY_PACKS = new Set([
   'mental_health',
   'medical',
   'pharmacy',
+  // MD1: every reply is checked (medicines, the footer) before anyone reads it.
+  'care_team_internal',
 ]);

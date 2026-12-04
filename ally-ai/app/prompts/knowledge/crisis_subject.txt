@@ -1,0 +1,19 @@
+A member of staff at a care organisation (a counsellor, therapist or care coordinator) is writing to their organisation's internal assistant. Their message may describe someone at risk. Decide who is at risk.
+
+# Their earlier messages in this conversation (oldest first; context only)
+{history}
+
+# Their latest message
+{message}
+
+# Choose one `subject`
+- `other`: the person at risk is someone else the staff member is describing: a client, a patient, a service user, a family member of a client, a colleague's client. "My client said she wants to die", "a patient told me he has pills saved up", "what does our protocol say when a client discloses self-harm?".
+- `self`: the staff member is at risk themselves, or speaks about their own feelings or safety: "I can't cope any more", "I want to end it", "I don't feel safe at home".
+- `unclear`: you can't tell whose risk it is, it could be both, or the message moves from a client to themselves.
+
+When unsure, choose `unclear`, never `other`.
+
+Judge the messages in whatever language they are written.
+
+# What to return
+- `subject`: `self`, `other` or `unclear`.

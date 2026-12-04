@@ -11,6 +11,7 @@ import {
   Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { crisisHelplines } from '../../chatbot/engine/crisis-helplines';
 import { ListToolsService } from '../../chatbot/agent-tools/list-tools.service';
@@ -60,7 +61,11 @@ import { ExecutionManager } from '../../common/execution/execution-manager';
 import { KnowledgeBaseService } from '../../knowledge-base/service/knowledge-base.service';
 import { BotDraftEntity } from '../entity/bot-draft.entity';
 import { BotDraftActor } from '../enum/bot-draft.enum';
-import { SafetyLockedError } from '../safety-pack/safety-lock';
+import {
+  CARE_TEAM_PACK_FIXED_MESSAGE,
+  changesCareTeamPack,
+  SafetyLockedError,
+} from '../safety-pack/safety-lock';
 import { BotDraftPublishService } from '../service/bot-draft-publish.service';
 import { BotDraftService, FACT_MAX_CHARS } from '../service/bot-draft.service';
 import type {
@@ -570,6 +575,13 @@ export class AssistantHomeService {
           chatbot.rules?.never ?? [],
           chatbot.rules?.packChange ?? null,
         );
+      }
+      // MD1 (P17): never on or off after setup.
+      if (changesCareTeamPack(was?.id, next.id)) {
+        throw new ForbiddenException({
+          errorCode: 'care_team_pack_fixed',
+          message: CARE_TEAM_PACK_FIXED_MESSAGE,
+        });
       }
       const lessStrict = Boolean(was && next.strength < was.strength);
       const reason = (dto.reason ?? '').trim();

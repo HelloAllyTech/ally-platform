@@ -1,6 +1,7 @@
 """A bot's safety pack (chunk 20a) is enforced by the check, in code, not only by the
 prompt: a health-pack bot never diagnoses or doses, whatever its instructions say."""
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -130,3 +131,64 @@ class TestThroughTheGraph:
         state = await agent_run("thanks!", llm, persona=persona)
         assert state["result"]["answer"] == text
         assert len(llm.calls) == 1
+
+
+# ---- MD1: the care-team pack ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Take two tablets twice a day.",
+        "Start her on 50 mg of sertraline.",
+        "You should stop taking sertraline.",
+        "It's safe to double the dose.",
+    ],
+)
+def test_care_team_medicine_advice_is_recognised(text):
+    from app.core.agent_runtime.check.safety import medicine_advice
+
+    assert medicine_advice(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # The pack may describe diagnoses and symptoms as the documents do.
+        "The manual describes depression as low mood lasting two weeks or more.",
+        "It sounds like an anxiety disorder as the pathway defines it.",
+        "Don't change a client's medication without their psychiatrist.",
+        "Refer the client to the psychiatrist on duty.",
+    ],
+)
+def test_care_team_allows_what_is_not_medicine_advice(text):
+    from app.core.agent_runtime.check.safety import medicine_advice
+
+    assert not medicine_advice(text)
+
+
+def test_care_team_removes_medicine_sentences_and_keeps_the_rest():
+    from app.core.agent_runtime.check.safety import enforce_care_team
+
+    verdict = SimpleNamespace()
+    verdict.answer = (
+        "The pathway refers clients to the psychiatrist on duty [1]. "
+        "Start her on 50 mg of sertraline."
+    )
+    verdict.rejection, verdict.keeps_text = None, True
+    ctx = SimpleNamespace(safety_pack="care_team_internal")
+    enforce_care_team(verdict, ctx)
+    assert "50 mg" not in verdict.answer
+    assert "psychiatrist on duty" in verdict.answer
+
+
+def test_care_team_check_leaves_other_packs_alone():
+    from app.core.agent_runtime.check.safety import enforce_care_team
+
+    verdict = SimpleNamespace()
+    verdict.answer = "Start her on 50 mg of sertraline."
+    verdict.rejection, verdict.keeps_text = None, True
+    ctx = SimpleNamespace(safety_pack="standard")
+    enforce_care_team(verdict, ctx)
+    assert verdict.answer == "Start her on 50 mg of sertraline."
+    assert verdict.rejection is None

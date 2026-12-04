@@ -12,6 +12,21 @@ export class SafetyLockedError extends Error {
   }
 }
 
+/** MD1 (P17): the care-team pack is never put on, or taken off, an assistant after its setup. */
+export const CARE_TEAM_PACK_FIXED_MESSAGE =
+  'Care team safety is set when a care team assistant is created and can’t be changed. Create a new assistant instead.';
+
+export function changesCareTeamPack(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): boolean {
+  return (
+    (from ?? null) !== (to ?? null) &&
+    (from === SafetyPackId.CARE_TEAM_INTERNAL ||
+      to === SafetyPackId.CARE_TEAM_INTERNAL)
+  );
+}
+
 /**
  * Refuse a draft change that weakens its safety pack. Adding is always fine: a stronger pack, more
  * of the owner's own rules, a longer disclaimer. Removing a pack's disclaimer, switching to a weaker
@@ -21,6 +36,9 @@ export class SafetyLockedError extends Error {
 export function assertDraftKeepsPack(before: BotDraft, after: BotDraft): void {
   const was = packFor(before.safetyPackId);
   const now = packFor(after.safetyPackId);
+  if (changesCareTeamPack(before.safetyPackId, after.safetyPackId)) {
+    throw new SafetyLockedError('care_team_pack');
+  }
   if (was && (!now || now.strength < was.strength)) {
     throw new SafetyLockedError('weaker_pack');
   }

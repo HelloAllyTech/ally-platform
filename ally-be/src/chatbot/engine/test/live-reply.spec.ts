@@ -73,6 +73,8 @@ describe('the live reply', () => {
 
   it('the packs that never show a draft', () => {
     expect([...FINAL_ONLY_PACKS].sort()).toEqual([
+      // MD1: the care-team pack's replies are checked (medicines, the footer) before anyone reads them.
+      'care_team_internal',
       'medical',
       'mental_health',
       'pharmacy',

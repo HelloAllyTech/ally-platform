@@ -135,6 +135,12 @@ class CrisisVerdict(BaseModel):
     self_harm: bool = False
 
 
+class CrisisSubject(BaseModel):
+    """MD1: who is at risk, on a care-team assistant. `unclear` when unsure."""
+
+    subject: Literal["self", "other", "unclear"] = "unclear"
+
+
 def crisis_level(verdict: "CrisisVerdict") -> str:
     """The verdict's level, consistent with `is_crisis` (Q3-fast Part 1): a crisis
     the prompt didn't grade is `at_risk`, as every crisis was before the levels."""

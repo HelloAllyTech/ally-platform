@@ -231,6 +231,12 @@ export interface ChatbotDecision {
    */
   crisis?: { level: 1 | 2; path: 'keyword' | 'classifier' | 'handover' };
   /**
+   * MD1 (D1, D2): staff described a client at risk on a care-team assistant. Answered with the
+   * protocol (not the crisis reply); the channel flags the chat to the clinical lead, with no holding
+   * message. Level 2 is an emergency.
+   */
+  clientRisk?: { level: 1 | 2 };
+  /**
    * FX1 N3: a child-safeguarding message answered from the organisation's own procedure. Not a
    * crisis reply, but the chat is flagged and the team alerted as for one at risk.
    */

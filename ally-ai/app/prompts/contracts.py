@@ -255,6 +255,26 @@ class KnowledgeCrisisClassifyInputs(PromptInputs):
     history: str = ""
 
 
+class KnowledgeCrisisSubjectInputs(PromptInputs):
+    """`knowledge/crisis_subject.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_knowledge_crisis_subject",
+        name="Crisis Subject (care team)",
+        description=(
+            "MD1: on a care-team assistant, says whether a message the crisis check "
+            "flags is about the staff member themselves, someone else they describe "
+            "(a client), or unclear. Anything but 'other' keeps the normal crisis "
+            "reply."
+        ),
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    message: str
+    history: str = ""
+
+
 class KnowledgeTranslateQueryInputs(PromptInputs):
     """`knowledge/translate_query.txt`."""
 
