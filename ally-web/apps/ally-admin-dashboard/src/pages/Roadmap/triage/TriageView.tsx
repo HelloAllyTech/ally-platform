@@ -46,7 +46,7 @@ interface TriageViewProps {
   onOverlay?: (open: boolean) => void;
   /** Present while the server has more of the Backlog than has been loaded. */
   onLoadMore?: () => void;
-  /** The viewer, to tell a hand-over or claim they must answer from one they sent. */
+  /** The viewer, to tell an older hand-over they must answer from one they sent. */
   currentUserId?: number;
 }
 
@@ -470,7 +470,7 @@ const TriageRow: React.FC<{
           onPointerDownCapture={event => event.stopPropagation()}
         >
           <div className="flex flex-wrap items-start justify-end gap-2">
-            {/* Who leads it, and claiming or handing it over: here and nowhere else on the row. */}
+            {/* Who leads it, and handing it over: here and nowhere else on the row. */}
             <LeadControl row={row} currentUserId={currentUserId} />
             <StageMenu row={row} />
           </div>

@@ -499,7 +499,7 @@ export const ApiEndpoints = {
     DRAFT_RESTORE: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/restore`,
     /** The author puts their own draft away; nothing archives a draft on a timer. */
     DRAFT_ARCHIVE: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/archive`,
-    /** Ask to move a card's builder / a draft's author: a hand-over or a claim, accepted by the recipient. */
+    /** Ask to move a card's builder / a draft's author: a hand-over, by its holder, at once. */
     ITEM_TRANSFER: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/transfer`,
     DRAFT_TRANSFER: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/transfer`,
     TRANSFERS: "/v1/roadmap/transfers",

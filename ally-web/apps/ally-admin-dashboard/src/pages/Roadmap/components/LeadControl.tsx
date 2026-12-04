@@ -8,8 +8,8 @@ import { TransferMenu, TransferPending } from "./TransferControls";
 
 /**
  * Who leads the card, and every way to change that, in one place: the name, and beside it the ⋯
- * menu to claim it or hand it over (each a request its recipient accepts), with a request still
- * waiting said plainly underneath. It sits in the card's action strip, next to the stage menu, and
+ * menu, which only the card's builder sees, to hand it over at once (nobody can claim), with an
+ * older request still waiting said plainly underneath. It sits in the card's action strip, next to the stage menu, and
  * nowhere else on the row: the "Led by" tag and the ⋯ that used to sit apart are gone (2026-12-03).
  * Shown to whoever may set the stage by hand (Idea role and up); everyone else keeps the read-only
  * "Led by" tag.
@@ -43,13 +43,12 @@ export const LeadControl: React.FC<{
         className="inline-flex min-h-8 min-w-0 items-center gap-1 rounded border border-border-light bg-white pl-3 text-sm text-typography-primary"
       >
         <span className="min-w-0 max-w-[14rem] truncate">{label}</span>
-        {/* Hand the card's lead over, or claim it: a request its recipient accepts. */}
+        {/* Only the card's builder sees the hand-over menu. */}
         <TransferMenu
           subject="card"
           code={row.code}
           title={row.title}
           holderId={row.lead?.id ?? null}
-          holderName={row.lead?.name}
           pending={row.pendingTransfer}
           currentUserId={currentUserId}
         />

@@ -29,7 +29,7 @@ export interface QueueRowActions {
   onPrefetch?: (code: string) => void;
   /** The viewer may set a card's stage by hand (Idea role and up): the card shows a stage menu. */
   canEditStage?: boolean;
-  /** The viewer, to tell a request they must answer from one they sent (hand-overs and claims). */
+  /** The viewer, to tell a request they must answer from one they sent (older hand-overs). */
   currentUserId?: number;
 }
 
@@ -325,7 +325,7 @@ export const QueueRow: React.FC<QueueRowProps> = ({
             onPointerDownCapture={event => event.stopPropagation()}
           >
             <div className="flex flex-wrap items-start justify-end gap-2">
-              {/* Who leads it, and claiming or handing it over: here and nowhere else on the row. */}
+              {/* Who leads it, and handing it over: here and nowhere else on the row. */}
               <LeadControl row={row} currentUserId={currentUserId} />
               <StageMenu row={row} />
             </div>

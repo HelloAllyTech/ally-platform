@@ -454,7 +454,7 @@ export const RoadmapQueuePage: React.FC = () => {
           </motion.span>
         </div>
       )}
-      {/* Hand-overs and claims waiting for you to accept, above every view. */}
+      {/* Older hand-overs waiting for you to accept, above every view. */}
       <TransferInbox subject="card" />
       {needsYouView && <NeedsYouAgents agents={needsYou.agents} />}
       <QueueList

@@ -201,14 +201,14 @@ export const RoadmapDraftsPage: React.FC = () => {
         {/* Drafts is the first tab of the Queue's tab row; the other tabs go back to the Queue. */}
         <QueueTabRow active={DRAFTS_TAB_ID} scroll={touch} toolbar={toolbar} />
 
-        {/* Drafts are shared and claimed: say so above the list, every time. */}
+        {/* Drafts are shared, one author each: say so above the list, every time. */}
         <p
           role="note"
           className="m-0 border-b border-primary-200 bg-primary-50 px-4 py-2 text-sm text-typography-900"
         >
           {copy.drafts.intro}
         </p>
-        {/* Hand-overs and claims of drafts waiting for you to accept. */}
+        {/* Older hand-overs of drafts still waiting for you to accept. */}
         <TransferInbox subject="draft" />
 
         {withPane ? (

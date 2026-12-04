@@ -29,7 +29,6 @@ import {
   submitChoiceProblem,
   toSubmitChoice,
 } from "./SubmitChoice";
-import { useRequestRoadmapTransferMutation } from "../../../api/roadmapTransfers";
 import {
   useAddRoadmapDraftToMutation,
   useDiscardRoadmapDraftMutation,
@@ -155,27 +154,12 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
   const dispatch = useDispatch();
   const isPhone = breakpoint === "phone";
   const touch = isPhone || breakpoint === "tablet";
-  // Drafts are shared, but only their author works on one: someone else's reads until claimed.
+  // Drafts are shared, but only their author works on one: someone else's reads until its author hands it over.
   const notMine = draft?.mine === false;
   const readOnly = !!draft?.archivedAt || notMine;
-  // Claiming is a request: the current author accepts it before the draft changes hands.
-  const [requestTransfer, { isLoading: claiming }] = useRequestRoadmapTransferMutation();
+  // Only the author hands a draft over, so someone else's has no action here.
   const { user: viewer } = useUser();
   const pendingTransfer = draft?.pendingTransfer;
-  const doClaim = async () => {
-    if (!code) return;
-    try {
-      const result = await requestTransfer({ subject: "draft", code, kind: "claim" }).unwrap();
-      toast.success(
-        result.status === "accepted"
-          ? copy.claimed
-          : en.roadmapV2.transfer.claimSent(result.recipient?.name ?? draft?.author?.name ?? ""),
-      );
-    } catch (error) {
-      const message = (error as { data?: { message?: unknown } } | undefined)?.data?.message;
-      toast.error(typeof message === "string" ? message : copy.claimFailed);
-    }
-  };
 
   const textRef = useRef<HTMLTextAreaElement>(null);
   const caretFromNew = (location.state as { caret?: number } | null)?.caret;
@@ -763,14 +747,13 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           {copy.checksCount(met, total)}
         </button>
       )}
-      {/* Hand it to someone in the team (they accept), or cancel a request you sent. */}
+      {/* The author hands it to someone in the team at once; nobody else sees this. */}
       {code && draft && (
         <TransferMenu
           subject="draft"
           code={code}
           title={draft.title}
           holderId={draft.author?.id ?? null}
-          holderName={draft.author?.name}
           pending={pendingTransfer}
           currentUserId={viewer?.id}
         />
@@ -813,15 +796,9 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           role="status"
         >
           <span className="min-w-0 flex-1">
-            {copy.byAuthor(draft?.author?.name ?? "")} {copy.claimHelp}
+            {copy.byAuthor(draft?.author?.name ?? "")} {copy.handoverHelp}
           </span>
-          {pendingTransfer ? (
-            <TransferPending pending={pendingTransfer} currentUserId={viewer?.id} />
-          ) : (
-            <Button kind="primary" size="sm" disabled={claiming} onClick={() => void doClaim()}>
-              {copy.claim}
-            </Button>
-          )}
+          <TransferPending pending={pendingTransfer} currentUserId={viewer?.id} />
         </div>
       )}
       {readOnly && draft?.archivedAt && (
@@ -841,7 +818,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           )}
         </div>
       )}
-      {/* Your draft: a request someone sent you (to take it, or to hand it to you) waits here. */}
+      {/* // Your draft: an older hand-over someone sent you waits here. */}
       {!notMine && pendingTransfer && (
         <div
           className="flex flex-wrap items-center gap-3 border-b border-warning-200 bg-warning-50 px-4 py-2 text-sm"

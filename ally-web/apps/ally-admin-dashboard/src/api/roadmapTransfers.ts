@@ -5,10 +5,10 @@ import { baseAPI } from "./baseApi";
 import type { RoadmapTransfer } from "../types/roadmapV2";
 
 /**
- * Hand-overs and claims (2026-12-02): anyone with the Idea role or above may ask to move a card's
- * builder or a draft's author to someone else, at any stage. Each is a request the recipient
- * accepts — the person it goes to for a hand-over, the current holder for a claim. Every decision
- * refreshes the lists, the drafts and the requests inbox (Roadmap v2's one tag type, own ids).
+ * Hand-overs (2026-12-03): a card's builder or a draft's author hands it to someone else at any
+ * stage, and it changes hands at once. Only the holder can; there is no claim. Older requests still
+ * waiting are accepted, declined or cancelled. Every change refreshes the lists, the drafts and the
+ * requests inbox (Roadmap v2's one tag type, own ids).
  */
 const T = TAG_TYPES.ROADMAP_V2_ITEMS;
 const listTag = { type: T, id: "LIST" } as const;
@@ -19,9 +19,12 @@ const subjectTag = (t: Pick<RoadmapTransfer, "subject" | "code">) => ({
   id: t.subject === "draft" ? `DRAFT:${t.code.toUpperCase()}` : t.code.toUpperCase(),
 });
 
-export type TransferRequest =
-  | { subject: "card" | "draft"; code: string; kind: "handover"; toUserId: number }
-  | { subject: "card" | "draft"; code: string; kind: "claim" };
+export type TransferRequest = {
+  subject: "card" | "draft";
+  code: string;
+  kind: "handover";
+  toUserId: number;
+};
 
 export interface RoadmapPerson {
   id: number;

@@ -86,7 +86,7 @@ export const DraftList: React.FC<DraftListProps> = ({
               <button
                 type="button"
                 onClick={() => onOpen(row.code)}
-                // Someone else's draft opens read-only, with Claim authorship on its page.
+                // Someone else's draft opens read-only, until its author hands it over.
                 aria-label={mine ? copy.continueLabel(title) : copy.openLabel(title)}
                 className="flex min-w-0 flex-1 flex-col gap-0.5 bg-transparent py-2 pl-5 text-left"
               >
@@ -154,7 +154,6 @@ export const DraftList: React.FC<DraftListProps> = ({
                   code={row.code}
                   title={title}
                   holderId={row.author?.id ?? null}
-                  holderName={row.author?.name}
                   pending={row.pendingTransfer}
                   currentUserId={user?.id}
                 />

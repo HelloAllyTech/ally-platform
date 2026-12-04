@@ -9869,33 +9869,28 @@ export const en = {
       created: (date: string) => `Created ${date}`,
     },
     /**
-     * Hand-overs and claims (2026-12-02): anyone can hand a card (its builder) or a draft (its
-     * author) to anyone in the team, or claim it, at any stage; the recipient must accept.
+     * Hand-overs (2026-12-03): only a card's builder or a draft's author can hand it to anyone in
+     * the team, at any stage, and it changes hands at once. There is no claim.
      */
     transfer: {
-      menu: (title: string) => `Hand over or claim ${title}`,
-      claim: "Claim",
+      menu: (title: string) => `Hand over ${title}`,
       handover: "Hand over…",
       cancel: "Cancel request",
       pickerTitle: "Hand over to",
       pickerLabel: "Person",
       pickerPlaceholder: "Choose someone in the team",
-      send: "Send request",
-      claimSent: (holder: string) => `Asked ${holder} to hand it to you.`,
-      claimedNow: "It's yours now.",
-      handoverSent: (to: string) => `Asked ${to} to take it.`,
+      send: "Hand over",
+      handoverSent: (to: string) => `Handed over to ${to}.`,
       accepted: "Accepted.",
       declined: "Declined.",
       cancelled: "Request cancelled.",
       failed: "Couldn't send that. Try again.",
       decideFailed: "Couldn't do that. Try again.",
       pendingHandover: (to: string) => `Hand-over to ${to} waiting`,
-      pendingClaim: (by: string) => `${by} asked to take it`,
       accept: "Accept",
       decline: "Decline",
       inboxTitle: (n: number) => `${n} request${n === 1 ? "" : "s"} waiting for you`,
       inboxHandover: (by: string, title: string) => `${by} wants to hand you “${title}”.`,
-      inboxClaim: (by: string, title: string) => `${by} asks to take over “${title}”.`,
     },
     /** Who leads an idea, on every card: the builder once assigned, else whoever holds the planning. */
     leadChip: {
@@ -9905,7 +9900,7 @@ export const en = {
       builderHelp: "The builder assigned to this idea leads it.",
       planningHelp: "No builder yet: this person holds the planning and leads it for now.",
       noneHelp: "Nobody leads this idea yet: it needs a planner or a builder.",
-      /** A finished idea with no builder: nobody needs to lead it, but it can still be claimed. */
+      /** A finished idea with no builder: nobody needs to lead it, but it can still be handed to someone. */
       noLeadNeeded: "No lead",
       controlLabel: "Lead of this card",
     },
@@ -10239,13 +10234,10 @@ export const en = {
       textPlaceholder: "What's the problem, and who has it? One sentence is enough to start.",
       textHelp:
         "Everything saves as you type. Everyone on the Roadmap can read this draft; you see the title and summary before anything is filed.",
-      /** Someone else's draft: read-only until you take it over. One author at a time. */
+      /** Someone else's draft: read-only until its author hands it over. One author at a time. */
       byAuthor: (name: string) => `Written by ${name || "someone else"}.`,
-      claimHelp:
-        "To work on it, claim authorship: the current author accepts, then it's yours. One person works on a draft at a time.",
-      claim: "Claim authorship",
-      claimed: "You're the author now. Finish it and submit it for voting.",
-      claimFailed: "Couldn't claim this draft. Try again.",
+      handoverHelp:
+        "You can read it. Only its author can hand it to you, and then it's yours to finish. One person works on a draft at a time.",
       goal: "Goal",
       goalRequired: "(required)",
       goalNone: "No goal yet",
@@ -10461,9 +10453,9 @@ export const en = {
       title: "My drafts",
       /** The first tab of the Queue's tab row (it opens this page). */
       tab: "Drafts",
-      tabHelp: "Everyone's drafts. Claim one to finish it and submit it for voting.",
+      tabHelp: "Everyone's drafts. Only a draft's author finishes it and submits it for voting.",
       intro:
-        "Drafts are shared: everyone on the Roadmap can see them. One person works on a draft at a time — claim authorship to finish someone's draft and submit it for voting.",
+        "Drafts are shared: everyone on the Roadmap can see them. One person works on a draft at a time, its author, and only they can hand it to someone else.",
       by: (name: string) => `by ${name || "someone"}`,
       mineLabel: "by you",
       open: "Open",
