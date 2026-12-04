@@ -1393,6 +1393,90 @@ export const PM_AGENT_LESSONS = definePrompt(
   },
 );
 
+const strategyAgentPrompt = (
+  name: string,
+  title: string,
+  description: string,
+) =>
+  definePrompt(
+    `strategy_agent_${name}`,
+    {},
+    {
+      name: `Strategy Agent: ${title}`,
+      description,
+      category: 'Strategy Agent',
+      runtimes: ['ally-be'],
+    },
+  );
+
+/** src/prompts/strategy_agent/interpreter.txt */
+export const STRATEGY_AGENT_INTERPRETER = strategyAgentPrompt(
+  'interpreter',
+  'Interpreter',
+  "System prompt for the Strategy Agent's fast pass: turns the owner's newest answers into changes " +
+    "to the strategy model (decided elements carry the owner's confidence), lists stale questions and " +
+    'proposes at most two follow-ups, through submit_interpretation. Fenced inputs are data.',
+);
+
+/** src/prompts/strategy_agent/researcher.txt */
+export const STRATEGY_AGENT_RESEARCHER = strategyAgentPrompt(
+  'researcher',
+  'Researcher',
+  "System prompt for the Strategy Agent's research sub-agent: a bounded, read-only tool loop over the " +
+    'Product Manual, code, wiki, roadmap, analytics, business numbers, interview summaries, UX ' +
+    'friction, roleplay themes and principles, ending with submit_evidence. Never records personal data.',
+);
+
+/** src/prompts/strategy_agent/web_researcher.txt */
+export const STRATEGY_AGENT_WEB_RESEARCHER = strategyAgentPrompt(
+  'web_researcher',
+  'Web researcher',
+  "System prompt for the Strategy Agent's market research sub-agent: the provider's web search on an " +
+    'Anthropic model, about the market, competitors, buyers and regulation, ending with submit_evidence.',
+);
+
+/** src/prompts/strategy_agent/writer.txt */
+export const STRATEGY_AGENT_WRITER = strategyAgentPrompt(
+  'writer',
+  'Writer',
+  "System prompt for the Strategy Agent's strategist: revises the structured strategy model from the " +
+    "owner's answers, edits, comments, open issues and evidence (submit_revision). It may not change " +
+    'the meaning of a decided element; conflicts come back as reopen items the owner is asked about.',
+);
+
+/** src/prompts/strategy_agent/critic.txt */
+export const STRATEGY_AGENT_CRITIC = strategyAgentPrompt(
+  'critic',
+  'Critic',
+  "System prompt for the Strategy Agent's critic, run on a different provider from the writer: scores " +
+    'the strategy 0-100 against a nine-item rubric and lists issues for the owner (submit_review).',
+);
+
+/** src/prompts/strategy_agent/questions.txt */
+export const STRATEGY_AGENT_QUESTIONS = strategyAgentPrompt(
+  'questions',
+  'Question designer',
+  "System prompt for the Strategy Agent's question designer: drafts candidate cards (format, options " +
+    'with consequences, why, scores for impact, owner-only, readiness and effort) for the feed, which ' +
+    'code then pre-checks against research and ranks (submit_questions).',
+);
+
+/** src/prompts/strategy_agent/drift.txt */
+export const STRATEGY_AGENT_DRIFT = strategyAgentPrompt(
+  'drift',
+  'Drift check',
+  "System prompt for the Strategy Agent's weekly drift check: compares the strategy with fresh " +
+    'evidence and the roadmap and lists drift items with evidence (submit_drift).',
+);
+
+/** src/prompts/strategy_agent/themes.txt */
+export const STRATEGY_AGENT_THEMES = strategyAgentPrompt(
+  'themes',
+  'Roleplay themes',
+  'Extracts de-identified themes (with session and organisation counts) from sampled counsellor ' +
+    'training roleplays, for the strategy (submit_themes). Themes below the minimum counts are dropped by code.',
+);
+
 /** Every contract, by prompt code. */
 /** src/prompts/agent_template_translation.txt */
 export const AGENT_TEMPLATE_TRANSLATION = definePrompt(

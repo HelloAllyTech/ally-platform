@@ -197,6 +197,11 @@ export enum LlmTask {
   // IST month), so chat and weekly spend share one cap.
   PRODUCT_MANUAL_CHAT = 'product_manual_chat',
   PRODUCT_MANUAL_AGENT = 'product_manual_agent',
+  // Strategy Agent (src/strategy-agent, docs/strategy-agent/spec.md): every model call the agent
+  // makes (interpreter, researchers, writer, critic, question selector, drift, lessons, digest,
+  // roleplay themes). One label because the agent's monthly spending limit is read from llm_usage
+  // rows carrying it (StrategyAgentBudgetService, IST month); `metadata.aiTaskId` tells the roles apart.
+  STRATEGY_AGENT = 'strategy_agent',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own

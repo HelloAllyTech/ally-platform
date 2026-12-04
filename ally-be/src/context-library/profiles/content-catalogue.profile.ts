@@ -91,6 +91,7 @@ export const CONTENT_CATALOGUE_PROFILE: CollectionProfile = {
     ClUseCase.BUILDER_BUILD,
     ClUseCase.BUG_HUNTER,
     ClUseCase.ROADMAP_COPILOT,
+    ClUseCase.STRATEGY_AGENT,
     ClUseCase.CHARACTER_INTERVIEW,
     ClUseCase.ALLY_GUIDE,
     ClUseCase.DEBRIEF,

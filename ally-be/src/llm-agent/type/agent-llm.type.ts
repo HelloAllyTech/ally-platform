@@ -80,6 +80,17 @@ export interface AgentToolDefinition {
 }
 
 /** How much the model thinks, where the provider exposes a dial for it. */
+/**
+ * A tool the provider runs itself (e.g. Anthropic's web search, `{ type: 'web_search_20250305',
+ * name: 'web_search', max_uses: 5 }`). Passed through verbatim; only adapters that support server
+ * tools send them (today: Anthropic). Results come back as provider blocks, not tool_use.
+ */
+export interface AgentServerTool {
+  type: string;
+  name: string;
+  [key: string]: unknown;
+}
+
 export type AgentEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 /**
@@ -248,6 +259,8 @@ export interface AgentStreamRequest {
    * with thinking on, so there "forced" still means "the only tool offered".
    */
   toolChoice?: 'auto' | 'none' | 'required';
+  /** Provider-run tools (Anthropic only); other adapters ignore them. */
+  serverTools?: AgentServerTool[];
   /**
    * Gemini 2.x's thinking budget in tokens; 0 turns thinking off where the
    * model allows it, for a reply whose first words must be fast and whose
