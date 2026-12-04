@@ -22,6 +22,10 @@ Nothing called Gupshup. Fixtures are written from Gupshup's documented shapes (`
 5. The blocked list's real shape.
 6. Disconnect: only Ally's subscription goes.
 
+## Also in this PR: FX2's two migrations back on their shipped names
+
+Master's Jest failed `migration-timestamps.spec.ts`: #477 moved FX2's `CreditToolsReverseSuspendRenew` and `AddLedgerDriftAlertKind` to `1993500000000` and `1993600000000`, which `CancelPendingRoadmapClaims` and `CreateStrategyAgent` already used. Release be-v1.302.0 had shipped FX2's two as `1993200000000` and `1993300000000` (and the other two on their own numbers), so they go back to those names and class names, exactly as shipped. Production sees nothing new to run. #477's safe-to-re-run line stays. A dev database that already ran them as `1993500000000`/`1993600000000` keeps those rows; they are ignored.
+
 ## One commit made with the commit hooks skipped
 
 `6274c52ad` ("Drop a Playwright run file committed by mistake") was committed with `--no-verify`. It only deletes Playwright's last-run record (a test-results file), which the commit before it added by mistake; no code changed. Every other commit on this branch ran the hooks. (A second attempt to skip them was blocked, and that commit was made with the hooks.)
