@@ -1,7 +1,7 @@
 import React from "react";
 
 import { configureStore } from "@reduxjs/toolkit";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,6 +17,28 @@ const h = vi.hoisted(() => ({
   settings: { current: undefined as unknown },
   versions: [] as unknown[],
   markSeen: vi.fn(),
+  targets: {
+    total: 0,
+    sorted: 0,
+    researched: 0,
+    focusCount: 0,
+    focusResearched: 0,
+    segments: { orgType: [], region: [], sizeBand: [], trainsCounsellors: [] },
+    focus: null,
+    recommendation: null,
+    research: {
+      available: true,
+      share: 0.25,
+      capUsd: 50,
+      spentUsd: 0,
+      leftUsd: 50,
+      blockedReason: null,
+    },
+    activeRun: null,
+    lastRun: null,
+    lastImport: null,
+    canSeeContacts: false,
+  },
   mutation: () => [vi.fn(() => ({ unwrap: () => Promise.resolve({}) })), { isLoading: false }],
 }));
 
@@ -56,6 +78,17 @@ vi.mock("@api", () => ({
   useGetStrategyAgentBudgetQuery: () => ({ data: undefined }),
   useGetStrategyAgentRunsQuery: () => ({ data: [], isLoading: false, isError: false }),
   useGetLlmModelsQuery: () => ({ data: [] }),
+  useGetStrategyTargetsSummaryQuery: () => ({
+    data: h.targets,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useGetStrategyTargetsQuery: () => ({ data: undefined, isLoading: false, isError: false }),
+  useImportStrategyTargetsMutation: h.mutation,
+  useSetStrategyTargetsFocusMutation: h.mutation,
+  useResearchStrategyTargetsMutation: h.mutation,
+  useRemoveStrategyTargetsMutation: h.mutation,
 }));
 vi.mock("../../../../hooks/useStrategyAgentSocket", () => ({ useStrategyAgentSocket: vi.fn() }));
 vi.mock("../../components/RoadmapAreaHeader", () => ({ RoadmapAreaHeader: () => null }));
@@ -84,8 +117,8 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
     h.markSeen.mockClear();
   });
 
-  it("gives the owner all three views and everyone else the strategy alone", () => {
-    expect(viewsFor(true)).toEqual(["questions", "strategy", "settings"]);
+  it("gives the owner all four views and everyone else the strategy alone", () => {
+    expect(viewsFor(true)).toEqual(["questions", "strategy", "targets", "settings"]);
     expect(viewsFor(false)).toEqual(["strategy"]);
   });
 
@@ -107,6 +140,9 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
 
   it("keeps a reader on the strategy even when the URL asks for an owner's view", () => {
     h.me.current = { canRead: true, isOwner: false };
+    renderPage("/roadmap/strategy?view=targets");
+    expect(screen.queryByText(copy.targets.emptyTitle)).toBeNull();
+    cleanup();
     renderPage("/roadmap/strategy?view=settings");
     expect(screen.queryByText(copy.settings.spendingLimit)).toBeNull();
     expect(screen.getByText(copy.document.readOnly)).toBeInTheDocument();
@@ -125,9 +161,17 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
       expect.objectContaining({ skip: false, pollingInterval: 30_000 }),
     );
 
+    fireEvent.click(screen.getByRole("tab", { name: copy.views.targets }));
+    expect(screen.getByRole("heading", { name: copy.targets.emptyTitle })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("tab", { name: copy.views.settings }));
     expect(screen.getByText(copy.settings.models)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: copy.settings.save })).toBeInTheDocument();
+    // 25% of the $200 monthly limit goes to researching target organisations.
+    expect(screen.getByLabelText(copy.settings.researchShare)).toHaveValue(25);
+    expect(
+      screen.getByText(copy.settings.researchShareHelper("$50.00", "$200.00")),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: copy.views.strategy }));
     expect(screen.getByRole("heading", { name: "Aspiration" })).toBeInTheDocument();

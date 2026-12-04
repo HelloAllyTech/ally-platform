@@ -237,6 +237,8 @@ export interface StrategySettings {
   digestHourIst: number;
   recheckDays: number;
   paused: boolean;
+  /** 0–0.5: the share of the monthly limit target research may use. */
+  targetResearchShare: number;
   roles: Array<{ role: string; label: string; defaultTier: "fast" | "reasoning" }>;
 }
 
@@ -253,4 +255,163 @@ export interface StrategyRun {
   startedAt: string | null;
   finishedAt: string | null;
   createdAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Target organisations (chunk 12, api.md "Target organisations")
+
+export type StrategyTargetOrgType =
+  | "crisis_line"
+  | "counselling"
+  | "peer_support"
+  | "community"
+  | "training"
+  | "advocacy"
+  | "research"
+  | "funder"
+  | "network"
+  | "other";
+
+export type StrategyTargetRegion =
+  | "africa"
+  | "south_asia"
+  | "asia_pacific"
+  | "europe"
+  | "latin_america"
+  | "middle_east"
+  | "north_america"
+  | "global"
+  | "unknown";
+
+export type StrategyTargetSize = "small" | "medium" | "large" | "unknown";
+
+export type StrategyTargetTrains = "yes" | "no" | "unknown";
+
+/** A segment of the list. Unset fields match every organisation. */
+export interface StrategyTargetFocus {
+  orgType?: StrategyTargetOrgType;
+  region?: StrategyTargetRegion;
+  trainsCounsellors?: StrategyTargetTrains;
+}
+
+export interface StrategyTargetRecommendation extends StrategyTargetFocus {
+  reason: string;
+  count: number;
+  at: string;
+}
+
+export type StrategyTargetDimension = "orgType" | "region" | "sizeBand" | "trainsCounsellors";
+
+export interface StrategyTargetImportSummary {
+  id: string;
+  fileName: string;
+  rowCount: number;
+  addedCount: number;
+  mergedCount: number;
+  skippedCount: number;
+  keptColumns: string[];
+  droppedColumns: string[];
+  createdAt: string;
+}
+
+/** `GET /v1/strategy-agent/targets/summary`. */
+export interface StrategyTargetsSummary {
+  total: number;
+  sorted: number;
+  researched: number;
+  focusCount: number;
+  focusResearched: number;
+  segments: Record<StrategyTargetDimension, Array<{ key: string; count: number }>>;
+  focus: StrategyTargetFocus | null;
+  recommendation: StrategyTargetRecommendation | null;
+  research: {
+    available: boolean;
+    share: number;
+    capUsd: number;
+    spentUsd: number;
+    leftUsd: number;
+    blockedReason: string | null;
+  };
+  activeRun: {
+    id: string;
+    kind: "targets_sort" | "targets_research";
+    status: "pending" | "running";
+    startedAt: string | null;
+  } | null;
+  lastRun: {
+    id: string;
+    kind: string;
+    status: string;
+    finishedAt: string | null;
+    error: string | null;
+  } | null;
+  lastImport: StrategyTargetImportSummary | null;
+  canSeeContacts: boolean;
+}
+
+export type StrategyTargetResearchStatus = "done" | "not_found" | "failed";
+
+export interface StrategyTargetSource {
+  title: string;
+  url: string;
+}
+
+export interface StrategyTargetOrg {
+  id: string;
+  name: string;
+  website: string | null;
+  country: string | null;
+  orgType: StrategyTargetOrgType | null;
+  region: StrategyTargetRegion | null;
+  sizeBand: StrategyTargetSize | null;
+  trainsCounsellors: StrategyTargetTrains | null;
+  sortNote: string | null;
+  fitScore: number | null;
+  fitNote: string | null;
+  fitSources: StrategyTargetSource[];
+  researchStatus: StrategyTargetResearchStatus | null;
+  researchedAt: string | null;
+  inFocus: boolean;
+  /** null when the viewer cannot see Contacts. */
+  knownContact: boolean | null;
+}
+
+/** `GET /v1/strategy-agent/targets` query. Unset filters match every organisation. */
+export interface StrategyTargetsQuery {
+  orgType?: StrategyTargetOrgType;
+  region?: StrategyTargetRegion;
+  sizeBand?: StrategyTargetSize;
+  trainsCounsellors?: StrategyTargetTrains;
+  researched?: "yes" | "no";
+  inFocus?: boolean;
+  q?: string;
+  sort?: "fit" | "name";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface StrategyTargetsPage {
+  items: StrategyTargetOrg[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** `POST /v1/strategy-agent/targets/import` response. */
+export interface StrategyTargetsImportResult {
+  dryRun: boolean;
+  importId: string | null;
+  rowCount: number;
+  added: number;
+  merged: number;
+  skipped: number;
+  columns: {
+    name: string;
+    website: string | null;
+    country: string | null;
+    kept: string[];
+    dropped: string[];
+  };
+  sortQueued: boolean;
+  reason: string | null;
 }

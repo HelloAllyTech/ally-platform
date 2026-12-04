@@ -12,22 +12,23 @@ import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { QuestionsView } from "./components/QuestionsView";
 import { SettingsView } from "./components/SettingsView";
 import { StrategyView } from "./components/StrategyView";
+import { TargetsView } from "./components/targets/TargetsView";
 import { copy } from "./copy";
 import { useStrategyAccess } from "./hooks/useStrategyAccess";
 
 export const STATE_POLL_MS = 30_000;
 
-const ALL_VIEWS = ["questions", "strategy", "settings"] as const;
+const ALL_VIEWS = ["questions", "strategy", "targets", "settings"] as const;
 export type StrategyPageView = (typeof ALL_VIEWS)[number];
 
-/** The owner gets all three views (Questions first); everyone else reads the strategy. */
+/** The owner gets every view (Questions first); everyone else reads the strategy. */
 export const viewsFor = (isOwner: boolean): StrategyPageView[] =>
   isOwner ? [...ALL_VIEWS] : ["strategy"];
 
 /**
  * `/roadmap/strategy` (spec §12): the strategy agent's tab. Anyone with Roadmap access reads the
- * document; the owner (`GET /me` → `isOwner`) also answers the 10 questions and changes the
- * settings. The view sits in `?view=`. Live updates come over the `/strategy-agent` socket, and the
+ * document; the owner (`GET /me` → `isOwner`) also answers the 10 questions, keeps the list of
+ * target organisations (chunk 12) and changes the settings. The view sits in `?view=`. Live updates come over the `/strategy-agent` socket, and the
  * owner's state is also polled every 30 s.
  */
 export const RoadmapStrategyPage: React.FC = () => {
@@ -71,6 +72,8 @@ export const RoadmapStrategyPage: React.FC = () => {
         onOpenSettings={() => setView("settings")}
       />
     );
+  } else if (view === "targets") {
+    body = <TargetsView />;
   } else if (view === "settings") {
     body = <SettingsView state={state} />;
   } else {
