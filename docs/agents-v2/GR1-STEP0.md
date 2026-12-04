@@ -1,6 +1,6 @@
 # GR1 Step 0: every safety rule today, and the plan (4 Dec 2026)
 
-> Stop 1 of `chunk-gr1.md`. Status: **waiting for approval.**
+> Stop 1 of `chunk-gr1.md`. Status: **approved 4 Dec**, with answers: three levels (Protected = any rule that prevents medical, financial or legal harm); owners' rule changes go through Publish changes and the fail-closed check, pack changes stay as today; page name "Safety rules"; rule examples run on every release, with the cost in the notes. The design review lives in the claude.ai project, not the repo.
 > Read from the code at master `c647a1697`. The design review the brief names ("Ally Assistants Design.md") is not in the repo or anywhere under the workspace, so the code was the only source; noted as a mismatch.
 
 ## Where a pack's behaviour lives today
