@@ -19,6 +19,44 @@ export const isCareTeamPack = (pack: string | null | undefined): boolean =>
 /** P15: the longest a care-team chat is kept (D4). An owner may shorten it, never lengthen it. */
 export const CARE_TEAM_MAX_RETENTION_DAYS = 30;
 
+/** P15: the retention a sweep uses: never longer than 30 days on a care-team assistant. */
+export function retentionDaysFor(
+  pack: string | null | undefined,
+  days: number,
+): number {
+  return isCareTeamPack(pack)
+    ? Math.min(days, CARE_TEAM_MAX_RETENTION_DAYS)
+    : days;
+}
+
+/** P14, P15: what a care-team assistant's settings may never be. Null when allowed. */
+export function careTeamSettingsRefusal(
+  pack: string | null | undefined,
+  overrides:
+    | { memory?: { on?: unknown } | null; retentionDays?: unknown }
+    | null
+    | undefined,
+): { errorCode: string; message: string } | null {
+  if (!isCareTeamPack(pack) || !overrides) return null;
+  if (overrides.memory?.on === true) {
+    return {
+      errorCode: 'care_team_memory_off',
+      message:
+        'A care team assistant never remembers people, so memory stays off.',
+    };
+  }
+  if (
+    typeof overrides.retentionDays === 'number' &&
+    overrides.retentionDays > CARE_TEAM_MAX_RETENTION_DAYS
+  ) {
+    return {
+      errorCode: 'care_team_retention',
+      message: `A care team assistant keeps chats for ${CARE_TEAM_MAX_RETENTION_DAYS} days at most.`,
+    };
+  }
+  return null;
+}
+
 // ── texts (TEXTS-MD1.md) ─────────────────────────────────────────────────────────────────────
 
 /** P10: the line every answer ends with, added in code. */

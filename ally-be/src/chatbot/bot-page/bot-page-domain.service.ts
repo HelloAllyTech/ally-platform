@@ -1,3 +1,4 @@
+import { assertCareTeamNoDomain } from '../care-team/care-team-access';
 import {
   BadRequestException,
   ConflictException,
@@ -141,6 +142,12 @@ export class BotPageDomainService implements OnModuleInit {
   }
 
   async add(chatbotId: string, raw: string): Promise<DomainView> {
+    // MD1 (P2): a care-team assistant never gets its own web address.
+    const [bot] = ((await this.domains.manager?.query(
+      `SELECT safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    )) ?? []) as { safetyPack: string | null }[];
+    assertCareTeamNoDomain(bot?.safetyPack);
     const host = this.normaliseHost(raw);
     const taken = await this.domains.findOne({
       where: { host: Raw((alias) => `lower(${alias}) = :host`, { host }) },

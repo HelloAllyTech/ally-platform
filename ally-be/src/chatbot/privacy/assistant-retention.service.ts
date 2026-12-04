@@ -10,6 +10,7 @@ import {
 } from '../../whatsapp/media/wa-attachment';
 import { LoggerService } from '../../logger/logger.service';
 import { safetySettingsOf } from '../safety/safety-settings';
+import { retentionDaysFor } from '../care-team/care-team';
 import { SWITCHES, switchOn } from '../safety/switches';
 import {
   ERASED_PREFIX,
@@ -177,8 +178,12 @@ export class AssistantRetentionService {
   /** [$1 ids, $2 cutoffs, $3 now, $4 erased, $5 orphan cutoff, $6 prefix] */
   private async params(now: Date): Promise<unknown[]> {
     const bots = (await this.dataSource.query(
-      `SELECT id, settings FROM chatbots`,
-    )) as { id: string; settings: Record<string, unknown> | null }[];
+      `SELECT id, settings, safety_pack AS "safetyPack" FROM chatbots`,
+    )) as {
+      id: string;
+      settings: Record<string, unknown> | null;
+      safetyPack?: string | null;
+    }[];
     const day = 86_400_000;
     return [
       bots.map((b) => b.id),
@@ -186,7 +191,12 @@ export class AssistantRetentionService {
         (b) =>
           new Date(
             now.getTime() -
-              safetySettingsOf(b.settings as never).retentionDays * day,
+              // MD1 (P15): never longer than 30 days on a care-team assistant.
+              retentionDaysFor(
+                b.safetyPack,
+                safetySettingsOf(b.settings as never).retentionDays,
+              ) *
+                day,
           ),
       ),
       now,
