@@ -120,14 +120,19 @@ const HandoverDialog: React.FC<{
   const { data } = useGetRoadmapPeopleQuery(undefined, { skip: !open });
   const [request, { isLoading }] = useRequestRoadmapTransferMutation();
   const [toUserId, setToUserId] = useState("");
-  const options = useMemo(
-    () =>
-      (data?.people ?? [])
-        .filter(p => !excludeIds.includes(p.id))
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map(p => ({ value: String(p.id), label: p.name })),
-    [data, excludeIds],
-  );
+  const options = useMemo(() => {
+    const people = (data?.people ?? []).filter(p => !excludeIds.includes(p.id));
+    // Two people can share a name (two accounts, one person): add the email, or the id as a last
+    // resort, only where names collide, so the list stays clean for everyone else.
+    const count = new Map<string, number>();
+    people.forEach(p => count.set(p.name, (count.get(p.name) ?? 0) + 1));
+    return people
+      .map(p => ({
+        value: String(p.id),
+        label: (count.get(p.name) ?? 0) > 1 ? `${p.name} · ${p.email || `#${p.id}`}` : p.name,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [data, excludeIds]);
   const send = async () => {
     const id = Number(toUserId);
     if (!id) return;
@@ -148,16 +153,18 @@ const HandoverDialog: React.FC<{
       primaryText={copy.send}
       primaryDisabled={!toUserId || isLoading}
       onPrimary={() => void send()}
-      secondaryText={en.roadmapV2.draft.submitCancel}
-      closeLabel={en.roadmapV2.draft.submitCancel}
+      secondaryText={copy.pickerCancel}
+      closeLabel={copy.pickerCancel}
       sheet={breakpoint === "phone" || breakpoint === "tablet"}
     >
       <RoadmapDropdown
         id={`handover-${code}`}
         labelText={copy.pickerLabel}
-        options={[{ value: "", label: copy.pickerPlaceholder }, ...options]}
+        placeholder={copy.pickerPlaceholder}
+        options={options}
         value={toUserId}
         onChange={setToUserId}
+        autoAlign
       />
     </RoadmapDialog>
   );
