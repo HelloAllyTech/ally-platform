@@ -445,3 +445,45 @@ describe("review toasts and copy use the stage word, not Declined", () => {
     expect(en.roadmapV2Tools.moved.landed.drafts).toBe("Drafts");
   });
 });
+
+describe("people choose between pairs on Prioritize; they do not vote on cards (2026-12-04)", () => {
+  const sentences = (group: object): string[] =>
+    Object.values(group).filter((value): value is string => typeof value === "string");
+
+  it("the rank and score tooltips name the Prioritize picks and the four other things that rank an idea", () => {
+    for (const text of [en.roadmapV2.row.rankHelp(3), en.roadmapV2.card.scoreHelp]) {
+      expect(text).toMatch(/Prioritize/);
+      expect(text).toMatch(/votes/);
+      expect(text).toMatch(/backed/);
+      expect(text).toMatch(/effort/);
+      expect(text).toMatch(/goals/);
+    }
+  });
+
+  it("a queue row, the Prioritize page and the User Interviews intro never tell anyone to vote", () => {
+    const texts = [
+      ...sentences(en.roadmapV2.row),
+      ...sentences(en.roadmapVoting),
+      en.roadmapV2.row.rankHelp(1),
+      en.roadmapV2Tools.interviews.intro,
+    ];
+    for (const text of texts) expect(text).not.toMatch(/\bvot(e|ed|ing)\b/i);
+  });
+
+  it("an empty Prioritize says what a pair needs, in the stage words", () => {
+    expect(en.roadmapVoting.empty).toMatch(/Prioritize needs at least two ideas/);
+    expect(en.roadmapVoting.empty).not.toMatch(/vote/i);
+  });
+
+  it("the User Interviews intro points at what people choose on Prioritize", () => {
+    expect(en.roadmapV2Tools.interviews.intro).toMatch(/Prioritize/);
+    expect(en.roadmapV2Tools.interviews.intro).not.toMatch(/Votes say what/);
+  });
+
+  it("'Why it ranks here' says the votes are already on the idea, and that Prioritize picks count too", () => {
+    expect(en.roadmapIdeaToPlan.whyRanks.votes(1, 1)).toBe("1 vote already on it, from 1 person");
+    expect(en.roadmapIdeaToPlan.whyRanks.picksNote).toBe(
+      "Also counts what people choose on Prioritize.",
+    );
+  });
+});

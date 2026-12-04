@@ -31,7 +31,7 @@ import { IdeaBannerControls } from "./IdeaBannerControls";
 import { CopyLinkButton, IdeaScore, IdeaTitle, PrimaryAction } from "./IdeaControls";
 import { IdeaOrigin } from "./IdeaOrigin";
 import { IdeaPanelContent } from "./IdeaPanels";
-import { BANNER_TONE, HeaderTracker, OpportunityHeader } from "./OpportunityHeader";
+import { BANNER_TONE, HeaderTracker, OpportunityHeader, useTrackerEdit } from "./OpportunityHeader";
 import { PeopleChips } from "./PeopleChips";
 import { PlanInterviewBar } from "./PlanInterviewBar";
 import { RoadmapIconButton } from "./RoadmapIconButton";
@@ -619,6 +619,7 @@ const PhoneHeader: React.FC<{
 }> = ({ item, collapsed, headingRef }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2;
+  const trackerEdit = useTrackerEdit(item);
   return (
     <header className="flex flex-col">
       <div
@@ -664,7 +665,7 @@ const PhoneHeader: React.FC<{
             className="text-xl font-semibold text-typography-primary"
           />
         </motion.div>
-        <Tracker stage={ideaStageOf(item)} compact />
+        <Tracker stage={ideaStageOf(item)} compact edit={trackerEdit} />
         <IdeaBannerControls item={item} />
         <IdeaScore item={item} />
       </div>

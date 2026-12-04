@@ -396,6 +396,10 @@ html.dark.cds--g100 {
   --cds-border-interactive: #4a7dcf;
   --cds-icon-interactive: #ffffff;
   --cds-support-info: #7ea2dd;
+  /* Outlined ("tertiary") buttons draw their label and border in navy too: 2.2:1 on #161616. */
+  --cds-button-tertiary: #7ea2dd;
+  --cds-button-tertiary-hover: #aec5ea;
+  --cds-button-tertiary-active: #d7e2f4;
 }
 
 /* Custom SVGs (the "Ally" wordmark and other brand marks) hard-code brand navy, which almost

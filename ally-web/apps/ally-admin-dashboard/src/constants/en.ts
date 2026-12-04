@@ -9833,7 +9833,8 @@ export const en = {
     },
     interviews: {
       title: "User Interviews",
-      intro: "What people told us, and why. Votes say what; these notes say why.",
+      intro:
+        "What people told us, and why. What people choose on Prioritize says what; these notes say why.",
     },
     slide: {
       hint: "Slide all the way to confirm",
@@ -9872,7 +9873,7 @@ export const en = {
     card: {
       score: (n: number) => `Score ${n}`,
       scoreHelp:
-        "The ranking score that orders the queue: votes, how widely backed and goals helped.",
+        "The ranking score that orders the queue. It blends what people choose on Prioritize, the votes an idea already has, how many people backed it, its effort and the goals it helps.",
       created: (date: string) => `Created ${date}`,
     },
     /**
@@ -10063,23 +10064,16 @@ export const en = {
       open: (code: string, title: string) => `Open ${displayCode(code)}: ${title}`,
       openUnread: (code: string, title: string) => `Open ${displayCode(code)}: ${title}. Unread`,
       actions: (code: string) => `Actions for ${displayCode(code)}`,
-      votesLocked: "Voting is open only before an idea is built. The votes it has stay.",
-      // US-16: the vote control follows the server's capability.
-      votesClosed: "Votes are open until a builder is assigned. The votes it has stay.",
-      votesWithdrawOnly: "Nobody will build this idea, so you can take your votes back.",
       rankLabel: (n: number) => `Rank ${n}`,
       rankHelp: (n: number) =>
-        `Rank ${n} of every idea that isn't released yet. The order is votes, voters, effort and goals helped.`,
+        `Rank ${n} of every idea that isn't released yet. The order blends what people choose on Prioritize, the votes an idea already has, how many people backed it, effort and goals helped.`,
       votes: (count: number) => (count === 1 ? "1 vote" : `${count} votes`),
-      votedByMe: "You voted",
       rank: (n: number) => `Rank ${n} in the queue`,
       markRead: "Mark read",
       watch: "Watch",
       snooze: "Snooze",
       copyLink: "Copy link",
       openRow: "Open",
-      vote: "Vote",
-      voteFailed: "Couldn't save your vote. Refresh to see your current balance.",
     },
     filter: {
       button: "Filter",
@@ -10276,7 +10270,7 @@ export const en = {
         "You can't save ideas with your current access, so this draft was not saved. Ask an Owner for the Idea role on the Roadmap.",
       cannotFile: {
         title: "You can't write ideas yet",
-        body: "Writing an idea needs the Idea role on the Roadmap. Ask an Owner to give it to you. You can still read and vote on ideas.",
+        body: "Writing an idea needs the Idea role on the Roadmap. Ask an Owner to give it to you. You can still read ideas and choose between them on Prioritize.",
         back: "Back to the queue",
       },
       archived: (date: string) => `Archived ${date}. Restore it to keep working on it.`,
@@ -10396,7 +10390,7 @@ export const en = {
       split: {
         title: "This is bigger than one idea",
         intro: (n: number) =>
-          `The idea agent split it into ${n} ideas that can each be built and voted on on their own. Each starts as its own draft that already passes the checks.`,
+          `The idea agent split it into ${n} ideas that can each be built and prioritized on their own. Each starts as its own draft that already passes the checks.`,
         sliceSize: (effort: string) => `Size ${effort.toUpperCase()}`,
         button: (n: number) => `Split into ${n} ideas`,
         splitting: "Splitting…",
@@ -10460,7 +10454,7 @@ export const en = {
       title: "My drafts",
       /** The first tab of the Queue's tab row (it opens this page). */
       tab: "Drafts",
-      tabHelp: "Everyone's drafts. Only a draft's author finishes it and submits it for voting.",
+      tabHelp: "Everyone's drafts. Only a draft's author finishes it and submits it for review.",
       intro:
         "Drafts are shared: everyone on the Roadmap can see them. One person works on a draft at a time, its author, and only they can hand it to someone else.",
       by: (name: string) => `by ${name || "someone"}`,
@@ -10990,7 +10984,6 @@ export const en = {
       continuePlanning: "Continue planning",
       openFull: "Open the full page",
       back: "Back to the queue",
-      vote: "Vote",
       comment: "Comment",
     },
     quickOpen: {
@@ -11150,8 +11143,10 @@ export const en = {
     whyRanks: {
       rank: (n: number) => `#${n} before building`,
       votes: (votes: number, voters: number) =>
-        `${votes} ${votes === 1 ? "vote" : "votes"} from ${voters} ${voters === 1 ? "person" : "people"}`,
+        `${votes} ${votes === 1 ? "vote" : "votes"} already on it, from ${voters} ${voters === 1 ? "person" : "people"}`,
       goals: (helped: number, assessed: number) => `helps ${helped} of ${assessed} goals`,
+      /** The line lists the facts the card carries; what people choose on Prioritize counts too. */
+      picksNote: "Also counts what people choose on Prioritize.",
     },
     waits: {
       title: "Waits after review",
@@ -11226,7 +11221,7 @@ export const en = {
     saving: "Saving…",
     loading: "Finding your next pair…",
     empty:
-      "There's no pair to compare right now. Voting needs at least two ideas that are still open for votes.",
+      "There's no pair to compare right now. Prioritize needs at least two ideas that are still waiting to be built.",
     loadFailed: "The next pair didn't load.",
     pickFailed: "Your choice couldn't be saved.",
     skipFailed: "This pair couldn't be skipped.",
@@ -11529,20 +11524,21 @@ export const en = {
     recipients: {
       title: "Daily email recipients",
       description:
-        "The daily product updates email goes out Monday to Friday when there is something to report. Staff who can vote on the Roadmap get it without being listed here. Add anyone else who should get it.",
+        "The daily product updates email goes out Monday to Friday when there is something to report. Staff who can use Prioritize on the Roadmap get it without being listed here. Add anyone else who should get it.",
       emailLabel: "Email address",
       emailPlaceholder: "name@company.com",
       add: "Add",
       remove: (email: string) => `Remove ${email}`,
       added: (email: string) => `${email} will get the daily email.`,
       removed: (email: string) =>
-        `${email} is off the list. If they can vote on the Roadmap, they still get the daily email.`,
+        `${email} is off the list. If they can use Prioritize on the Roadmap, they still get the daily email.`,
       invalid: "Enter a valid email address.",
       addFailed: "Could not add this address. Try again.",
       removeFailed: "Could not remove this address. Try again.",
       loading: "Loading…",
       loadFailed: "Could not load the recipient list.",
-      empty: "No one is on the list. Staff who can vote on the Roadmap still get the daily email.",
+      empty:
+        "No one is on the list. Staff who can use Prioritize on the Roadmap still get the daily email.",
     },
     toasts: {
       runStarted: "Run started",

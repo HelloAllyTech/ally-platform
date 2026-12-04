@@ -9,6 +9,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
 
+## [2026-12-04] update | `platform/concepts.md` (Roadmap card): people choose between pairs on Prioritize and no longer vote on a card, so the card says so; votes an idea already has still count in its rank. The card's stage strip is tappable on a phone too (44 px segments, same call as the laptop strip).
+
 ## [2026-12-04] update | Strategy Agent target organisations: `platform/concepts.md` card (the owner's list of organisations Ally wants as clients, sorted into segments, the focus segment researched for fit within a share of the monthly limit). Still Dark behind `strategy_agent`.
 
 ## [2026-12-04] create | Strategy Agent: new `platform/concepts.md` card (Dark, `strategy_agent` toggle) and `repos/ally-be.md` entries (`strategy-agent/` module, `/strategy-agent` gateway). It replaces the Vision & strategy page under Roadmap settings.

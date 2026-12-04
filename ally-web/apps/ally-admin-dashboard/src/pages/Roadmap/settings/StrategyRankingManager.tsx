@@ -46,12 +46,12 @@ const FACTORS: {
   {
     key: "goalImpactWeight",
     label: "Strategy goal coverage",
-    hint: "Share of strategy goals it advances, assessed by AI. Raise to follow the strategy over the vote.",
+    hint: "Share of strategy goals it advances, assessed by AI. Raise to follow the strategy over the team's picks and votes.",
   },
   {
     key: "preferenceWeight",
     label: "Picks",
-    hint: "How often people picked this idea over the one it was paired with in the daily email. An idea with no picks yet sits in the middle. Raise to follow the team's picks.",
+    hint: "How often people picked this idea over the one it was paired with, on Prioritize or in the daily email. An idea with no picks yet sits in the middle. Raise to follow the team's picks.",
   },
 ];
 
@@ -258,8 +258,8 @@ export const StrategyRankingManager: React.FC = () => {
           // The empty state has to say what it COSTS to stay empty, or the coverage column on
           // every card reads as a bug rather than as an unanswered question.
           <p className="text-typography-secondary text-sm">
-            No strategy goals yet. Until you add some, ranking uses votes, admins backing, and
-            effort only.
+            No strategy goals yet. Until you add some, ranking uses picks, votes, admins backing,
+            and effort only.
           </p>
         ) : (
           <ul className="flex flex-col">
