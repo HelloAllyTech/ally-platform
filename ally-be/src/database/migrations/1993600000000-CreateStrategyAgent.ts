@@ -18,8 +18,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Strategy text lives only in these tables (the repo is public). Hand-written SQL.
  */
-export class CreateStrategyAgent1993300000000 implements MigrationInterface {
-  name = 'CreateStrategyAgent1993300000000';
+export class CreateStrategyAgent1993600000000 implements MigrationInterface {
+  name = 'CreateStrategyAgent1993600000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
