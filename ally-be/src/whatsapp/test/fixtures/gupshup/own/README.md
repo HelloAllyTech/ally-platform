@@ -20,4 +20,4 @@ WA-G-FINDINGS ("WA-G2 decisions") lists it under "To verify live".
 | `blocklist.json` | `GET /wa/app/{appId}/user/blocklist` | reference/get-list-of-blocked-users (no sample; Meta's block-list shape) |
 
 Webhooks for these numbers are Gupshup's v3 (Meta) events with `gs_app_id`, the same as the
-partner route's: the tests use `../text.json`, `../voice-note.json` and the rest.
+partner route's: the tests use `ally-be/src/whatsapp/test/fixtures/gupshup/text.json`, `ally-be/src/whatsapp/test/fixtures/gupshup/voice-note.json` and the rest.
