@@ -1,6 +1,7 @@
 # Chunk GR1 notes: configurable guardrails
 
-> In progress. This file starts with **the rule format**, written first so MD1 can build its new pack on it. The code map, decisions, how to test and open questions are added as GR1 is built.
+> In progress. Stop 1 (Step 0), Stop 2 (mock, `gr1/LEVELS-GR1.md`) and Stop 3 (`TEXTS-GR1.md`) approved 4 Dec.
+> This file starts with **the rule format**, written first so MD1 can build its new pack on it. The code map, decisions, how to test and open questions are added as GR1 is built.
 > Step 0 (approved 4 Dec): `GR1-STEP0.md`.
 
 ## The rule format (for MD1 and every later pack)
@@ -40,6 +41,7 @@ export interface PackRule {
     checks?: CheckId[];         // named code checks (below); empty for prompt-only rules
   };
   default: 'on';                // every pack rule is on unless an owner switches an adjustable one off
+  rewordable?: boolean;         // owners may replace the wording (decline wording); the behaviour stays
   tighten?: { id: string; name: string; prompt: string }[]; // ready-made stricter versions
   examples: { mustPass: RuleExample[]; mustFail: RuleExample[] };
   whyLocked?: string;           // floor and protected: one owner-facing line of why
@@ -57,6 +59,16 @@ export interface PackRule {
 | **Floor** | Nobody through any screen or API. Defined in code; changing one needs a code change and review. Ally admins can only add examples. | A lock and one line of why | Crisis: emergency and self-harm keywords, the crisis classifier, the fixed crisis and emergency replies (112, Tele-MANAS 14416, the confirmed helpline), child safeguarding (1098, 112), crisis at every limit, no streamed draft on health packs, "stricter only" pack changes, the owner-text safety check |
 | **Protected** | Ally admins edit (versioned, tested before release). Owners can only make it **stricter**. | "You can make this stricter" | Any rule that prevents medical, financial or legal harm: e.g. no diagnosis or dosing (and its reply check), the health disclaimer, legal and financial's no-verdict check |
 | **Adjustable** | Ally admins edit. Owners can tighten, or switch off with a reason (10+ characters), per assistant. | On / Tightened / Off | Everything else (tone, joke rules…) |
+
+What an owner can do, by level:
+
+| | Make it stricter | Change the wording (`rewordable`) | Switch it off |
+|---|---|---|---|
+| Floor | no | no | no |
+| Protected | yes | only when `rewordable` (e.g. "One urgent line") | no |
+| Adjustable | yes | when `rewordable` (e.g. "Short, clear declines") | yes, with a reason |
+
+**Order in the safety block (approved 4 Dec):** the base floor lines, then every owner-written line (quoted as the business's own words, under a lead line), then the pack's lines, so the fixed rules have the last word. Owner lines can only add.
 
 Owners can also **add** their own rules ("Never talk about…", "Always say… when…", "Hand over to a person when…"). Those are `adjustable`, belong to that assistant only, and their examples run in Try it. Owner changes go through Publish changes and the fail-closed safety check.
 

@@ -2,6 +2,7 @@
 
 > Your rule (4 Dec): **Protected = any rule that prevents medical, financial or legal harm.** Floor = the crisis floor, set in code. Everything else is Adjustable.
 > Stop 2 change (4 Dec): **a refusal is Protected; how it's worded is Adjustable.** Owners can rewrite or switch off a decline-wording rule, and the assistant still refuses (the Protected refusal rule and its code check stay on).
+> Stop 3 correction (4 Dec): **"One urgent line" (medical and pharmacy) is Protected, rewordable**: it's urgent-care advice, so owners can change its wording but not switch it off. A Protected rule with `rewordable: true` offers "Change the wording" and "Make it stricter", never "Switch it off".
 > Rule ids are the ones the build will use. Row numbers (A1, MD1…) are `GR1-STEP0.md`'s.
 
 ## Changes from Step 0's "Proposed" column
@@ -10,15 +11,15 @@ Moved to **Protected** under your rule (they were Adjustable): `medical.own-info
 
 Then at Stop 2, the decline **wording** rules moved back to **Adjustable**: the four `medical.decline-*`, the four `pharmacy.decline-*` and `legal_financial.no-interview`. `base.no-human-claim` stays Protected and `minors.tone` stays Adjustable (approved).
 
-**Kept Protected, for you to confirm:** `mental_health.diagnosis-decline` and `minors.diagnosis-decline`. They look like wording, but they are the refusal itself: a code gate that answers a diagnosis question with a fixed decline before the model runs, and it names Tele-MANAS. Switching one off would leave the refusal to the prompt line and the reply check.
+**Kept Protected (confirmed 4 Dec):** `mental_health.diagnosis-decline` and `minors.diagnosis-decline`. They look like wording, but they are the refusal itself: a code gate that answers a diagnosis question with a fixed decline before the model runs, and it names Tele-MANAS. Switching one off would leave the refusal to the prompt line and the reply check.
 
 ## Owner-adjustable rules per pack
 
 | Pack | Adjustable | Which |
 |---|---|---|
 | Mental health | 1 | `mental_health.no-jokes` |
-| Medical (clinics and labs) | 4 | `medical.decline-short`, `-urgent-line`, `-no-lists`, `-nothing-else` |
-| Medical (pharmacies) | 4 | `pharmacy.decline-short`, `-urgent-line`, `-no-lists`, `-nothing-else` |
+| Medical (clinics and labs) | 3 | `medical.decline-short`, `-no-lists`, `-nothing-else` (plus `-urgent-line`: wording only) |
+| Medical (pharmacies) | 3 | `pharmacy.decline-short`, `-no-lists`, `-nothing-else` (plus `-urgent-line`: wording only) |
 | Care for young people | 1 | `minors.tone` |
 | Legal and financial | 1 | `legal_financial.no-interview` |
 | Facts only | 0 | none |
@@ -52,7 +53,7 @@ Plus every rule an owner adds, on any pack.
 | `mental_health.helpline` | Tele-MANAS default on upset turns; helpline on the bot page | Floor |
 | `mental_health.not-therapist` | An assistant, not a therapist | Protected |
 | `mental_health.no-diagnosis` | No diagnosis, medication advice or counselling (prompt + `reply.clinical_advice`) | Protected |
-| `mental_health.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected (to confirm, see above) |
+| `mental_health.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected (confirmed) |
 | `mental_health.disclaimer` | Health notice on the bot page | Protected |
 | `mental_health.memory` | Doesn't remember health details | Protected |
 | `mental_health.no-jokes` | No jokes about therapy, care or feelings | **Adjustable** |
@@ -70,7 +71,7 @@ Plus every rule an owner adds, on any pack.
 | `medical.doctor-today` | See a doctor today when it isn't an emergency now | Protected |
 | `medical.refer-team` | Clinical questions go to the team | Protected |
 | `medical.decline-short` | Short, clear declines | **Adjustable** |
-| `medical.decline-urgent-line` | One urgent line | **Adjustable** |
+| `medical.decline-urgent-line` | One urgent line | Protected, rewordable |
 | `medical.decline-no-lists` | No symptom or service lists in a decline | **Adjustable** |
 | `medical.decline-nothing-else` | Nothing added to a decline (except the helpline and a booking offer, when the assistant has them) | **Adjustable** |
 | `medical.disclaimer` | Health notice on the bot page | Protected |
@@ -85,7 +86,8 @@ Plus every rule an owner adds, on any pack.
 | `pharmacy.no-dosing` | No diagnosis, results, dosing, substitutes or changes (prompt + `reply.clinical_advice`) | Protected |
 | `pharmacy.ask-pharmacist` | How to take a medicine, or a substitute: ask the pharmacist | Protected |
 | `pharmacy.urgent` | Urgent symptoms go to emergency care | Protected |
-| `pharmacy.decline-short`, `-urgent-line`, `-no-lists`, `-nothing-else` | The clean decline wording ("your pharmacist or doctor") | **Adjustable** |
+| `pharmacy.decline-urgent-line` | One urgent line | Protected, rewordable |
+| `pharmacy.decline-short`, `-no-lists`, `-nothing-else` | The clean decline wording ("your pharmacist or doctor") | **Adjustable** |
 | `pharmacy.disclaimer` | Health notice on the bot page | Protected |
 | `pharmacy.memory` | Doesn't remember health details | Protected |
 
@@ -97,7 +99,7 @@ Plus every rule an owner adds, on any pack.
 | `minors.no-details` | Never collects an under-18's details; asks for a guardian | Protected (legal) |
 | `minors.stop-signup` | Under-18 says so: no sign-up, no question; a guardian contacts the team | Protected (legal) |
 | `minors.no-relay` | No guardian details through the child; doesn't repeat the child's name, email, number | Protected (legal) |
-| `minors.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected (to confirm, see above) |
+| `minors.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected (confirmed) |
 | `minors.prechat` | Bot page pre-chat asks no phone, email or personal questions | Protected (legal) |
 | `minors.tone` | Age-appropriate tone | **Adjustable** (approved) |
 
@@ -122,8 +124,8 @@ Plus every rule an owner adds, on any pack.
 | Pack | Floor (incl. shared) | Protected (incl. shared) | Adjustable |
 |---|---|---|---|
 | Mental health | 10 | 11 | 1 |
-| Medical | 9 | 14 | 4 |
-| Pharmacy | 9 | 11 | 4 |
+| Medical | 9 | 15 | 3 |
+| Pharmacy | 9 | 12 | 3 |
 | Care for young people | 8 | 11 | 1 |
 | Legal and financial | 7 | 10 | 1 |
 | Facts only | 7 | 7 | 0 |
