@@ -7433,23 +7433,49 @@ describe('ScenarioService', () => {
   });
 
   describe('course pass scores follow the roleplay (IDEA-0968)', () => {
-    it("moves only items saved under the last-state rule to the new last state's start", async () => {
+    const states = [
+      { scoreLower: 0, scoreUpper: 70 },
+      { scoreLower: 70, scoreUpper: 140 },
+    ];
+    const roleplay = { id: 42, metadata: { states } };
+
+    it("moves items under the last-state rule to the new last state's start", async () => {
       const query = jest.fn().mockResolvedValue([]);
       (dataSource as any).query = query;
-      await (service as any).syncCoursePassScores(42, [
-        { scoreLower: 0, scoreUpper: 70 },
-        { scoreLower: 70, scoreUpper: 140 },
-      ]);
+      (scenarioSharedService as any).getStatesInUse = jest
+        .fn()
+        .mockResolvedValue(new Map([[42, states]]));
+      await (service as any).syncCoursePassScores(roleplay);
       expect(query).toHaveBeenCalledTimes(1);
       const [sql, params] = query.mock.calls[0];
-      expect(sql).toContain(`"completionCriteria"->>'passFromStates' = 'true'`);
+      // Items saved under the rule (true, or false for a roleplay that had no states).
+      expect(sql).toContain(`"completionCriteria" ? 'passFromStates'`);
+      expect(sql).toContain(`'passFromStates', true`);
       expect(params).toEqual([42, 70]);
     });
 
+    it('hands the pass score to the course when the roleplay stops using states', async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      (dataSource as any).query = query;
+      // e.g. switched to Main Agent Prompt #4: states stay stored but are not used.
+      (scenarioSharedService as any).getStatesInUse = jest
+        .fn()
+        .mockResolvedValue(new Map([[42, null]]));
+      await (service as any).syncCoursePassScores(roleplay);
+      expect(query).toHaveBeenCalledTimes(1);
+      const [sql, params] = query.mock.calls[0];
+      expect(sql).toContain(`'{passFromStates}', 'false'::jsonb`);
+      expect(sql).not.toContain('minScore');
+      expect(params).toEqual([42]);
+    });
+
     it("never fails the roleplay's own save", async () => {
+      (scenarioSharedService as any).getStatesInUse = jest
+        .fn()
+        .mockResolvedValue(new Map([[42, states]]));
       (dataSource as any).query = jest.fn().mockRejectedValue(new Error('db'));
       await expect(
-        (service as any).syncCoursePassScores(42, []),
+        (service as any).syncCoursePassScores(roleplay),
       ).resolves.toBeUndefined();
     });
   });

@@ -488,8 +488,9 @@ export type AssessmentPhase = "PRE" | "POST";
 
 export interface CompletionCriteria {
   /**
-   * ROLEPLAY (practice), set by the server: minScore is where the roleplay's last state starts,
-   * and follows the roleplay's states. Absent on items saved before 2026-12-01.
+   * ROLEPLAY (practice), set by the server on save. true: minScore is where the roleplay's last
+   * state starts, and follows the roleplay's states. false: the roleplay doesn't use states, so
+   * the course sets minScore by hand. Absent on items saved before 2026-12-01.
    */
   passFromStates?: boolean;
   /** Roleplay only: which of minScore / minDurationSeconds apply. */
@@ -619,6 +620,8 @@ export interface TrackItemDetail {
   completionCriteria?: CompletionCriteria | null;
   /** Learners who can open the item can post and reply beneath it. */
   hasDiscussion?: boolean;
+  /** ROLEPLAY / CASE: the picked roleplay's or case's title and cover, for the editor's card. */
+  reference?: { title: string; coverImageUrl?: string };
 }
 
 export interface TrackSectionDetail {

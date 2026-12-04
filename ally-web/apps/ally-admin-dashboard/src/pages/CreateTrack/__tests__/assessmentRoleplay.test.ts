@@ -269,3 +269,45 @@ describe("live-edit change detection", () => {
     );
   });
 });
+
+describe("picked roleplay and case cards on load", () => {
+  it("fills each card's title and cover from the saved course", () => {
+    const form = deserializeTrack({
+      id: "t1",
+      title: "T",
+      sections: [
+        {
+          id: "s1",
+          title: "S",
+          order: 1,
+          items: [
+            {
+              id: "i1",
+              type: TrackItemType.ROLEPLAY,
+              order: 1,
+              title: "Role",
+              scenarioId: 494,
+              reference: {
+                title: "Conduct AUDIT screening with Amit",
+                coverImageUrl: "https://img/amit.png",
+              },
+            },
+            {
+              id: "i2",
+              type: TrackItemType.CASE,
+              order: 2,
+              title: "Case",
+              caseId: "c1",
+              reference: { title: "A case" },
+            },
+          ],
+        },
+      ],
+    } as unknown as TrackDetail);
+    const [roleplayItem, caseItem] = form.sections[0].items;
+    expect(roleplayItem.refTitle).toBe("Conduct AUDIT screening with Amit");
+    expect(roleplayItem.refCoverImageUrl).toBe("https://img/amit.png");
+    expect(caseItem.refTitle).toBe("A case");
+    expect(caseItem.refCoverImageUrl).toBe("");
+  });
+});

@@ -356,7 +356,34 @@ const RoleplayGateFields: FC<RoleplayGateFieldsProps> = ({
         </div>
       )}
 
-      {type === "PRACTICE" && showScore && (
+      {type === "PRACTICE" && showScore && criteria.passFromStates === false && (
+        // A roleplay that doesn't use states (e.g. Main Agent Prompt #4) has no last state to
+        // reach, so the course sets its pass score by hand.
+        <div className="flex flex-col gap-1" data-testid="roleplay-pass-score">
+          <label htmlFor={`${base}.minScore`} className={fieldLabel}>
+            Minimum score (0 or above, optional)
+          </label>
+          <Controller
+            control={control}
+            name={`${base}.minScore`}
+            render={({ field }) => (
+              <input
+                id={`${base}.minScore`}
+                type="number"
+                min={0}
+                disabled={disabled}
+                className={numberInput}
+                value={field.value ?? ""}
+                onChange={event => field.onChange(toNumber(event.target.value))}
+                onWheel={event => event.currentTarget.blur()}
+              />
+            )}
+          />
+          <span className="text-xs text-typography-500">{ROLEPLAY_PASS.noStatesHelp}</span>
+        </div>
+      )}
+
+      {type === "PRACTICE" && showScore && criteria.passFromStates !== false && (
         // A course roleplay is passed by reaching the roleplay's last state: the score is set
         // from the roleplay's states when the course is saved, not typed here.
         <div className="flex flex-col gap-1" data-testid="roleplay-pass-rule">
@@ -617,7 +644,9 @@ const ROLEPLAY_PASS = {
       : score === 0
         ? "No pass score: this roleplay has no states, so any attempt counts"
         : `Reach the roleplay's last state (score ${score})`,
-  help: "Set from the roleplay's states, and updated when they change. Change the roleplay's states to change it.",
+  help: "Set from the roleplay's states, and updated when they change. Change the roleplay's states to change it. If the roleplay doesn't use states, you set the score here after saving.",
+  noStatesHelp:
+    "This roleplay doesn't use states, so there is no last state to reach: set the score the learner needs here. Leave blank to let any attempt count.",
 };
 
 export const CompletionRuleFields: FC<CompletionRuleFieldsProps> = ({

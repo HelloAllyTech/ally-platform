@@ -1,4 +1,4 @@
-import { lastStatePassScore } from '../util/roleplay-pass-score.util';
+import { lastStateStart } from '../util/roleplay-pass-score.util';
 import { BranchingScenarioContent } from '../type/branching.type';
 import {
   BadRequestException,
@@ -228,7 +228,64 @@ export class TrackService {
         track.createdBy,
       );
     }
-    return this.trackSharedService.getTrackWithStructure(id);
+    const structure = await this.trackSharedService.getTrackWithStructure(id);
+    return this.withReferenceLabels(structure);
+  }
+
+  /**
+   * Adds each roleplay and case item's `reference` (the picked roleplay's or case's title and
+   * cover) so the editor can show what an item points at when a saved course loads, not only
+   * right after picking it.
+   */
+  private async withReferenceLabels(
+    track: TrackWithStructure,
+  ): Promise<TrackWithStructure> {
+    const items = track.sections.flatMap((s) => s.items);
+    const scenarioIds = [
+      ...new Set(
+        items
+          .filter((i) => i.type === TrackItemType.ROLEPLAY && i.scenarioId)
+          .map((i) => i.scenarioId!),
+      ),
+    ];
+    const caseIds = [
+      ...new Set(
+        items
+          .filter((i) => i.type === TrackItemType.CASE && i.caseId)
+          .map((i) => i.caseId!),
+      ),
+    ];
+    if (!scenarioIds.length && !caseIds.length) return track;
+    const [scenarios, cases] = await Promise.all([
+      scenarioIds.length
+        ? this.scenarioSharedService.getScenarioByIds(scenarioIds)
+        : Promise.resolve([]),
+      this.caseSharedService.getCaseLabelsByIds(caseIds),
+    ]);
+    const label = (row: {
+      title?: string | null;
+      coverImageUrl?: string | null;
+    }) => ({
+      title: row.title ?? '',
+      coverImageUrl: row.coverImageUrl ?? '',
+    });
+    const scenarioLabels = new Map(scenarios.map((s) => [s.id, label(s)]));
+    const caseLabels = new Map(cases.map((c) => [c.id, label(c)]));
+    return {
+      ...track,
+      sections: track.sections.map((section) => ({
+        ...section,
+        items: section.items.map((item) => {
+          const reference =
+            item.type === TrackItemType.ROLEPLAY && item.scenarioId
+              ? scenarioLabels.get(item.scenarioId)
+              : item.type === TrackItemType.CASE && item.caseId
+                ? caseLabels.get(item.caseId)
+                : undefined;
+          return reference ? { ...item, reference } : item;
+        }),
+      })),
+    };
   }
 
   /**
@@ -808,9 +865,10 @@ export class TrackService {
 
   /**
    * A course roleplay is passed when the learner reaches the roleplay's last state: every
-   * practice roleplay item's pass score is set from its roleplay's states on each save (0 without
-   * states, so no score gate), and marked so it follows them when they change. Assessments keep
-   * their own optional pass mark.
+   * practice roleplay item's pass score is set from its roleplay's states on each save, and
+   * marked so it follows them when they change. A roleplay that doesn't use states has no state
+   * to reach: its item is marked `passFromStates: false` and keeps the pass score the trainer
+   * typed. Assessments keep their own optional pass mark.
    */
   private async applyRoleplayPassScores(
     sections: UpsertTrackSectionDto[],
@@ -822,9 +880,8 @@ export class TrackService {
     const scenarios = await this.scenarioSharedService.getScenarioByIds([
       ...new Set(items.map((i) => i.scenarioId!)),
     ]);
-    const statesById = new Map(
-      scenarios.map((s) => [s.id, (s.metadata as any)?.states]),
-    );
+    const statesById =
+      await this.scenarioSharedService.getStatesInUse(scenarios);
     for (const item of items) {
       // An assessment keeps its own optional pass mark (it pauses the learner for a trainer).
       if (item.completionCriteria?.assessmentMode) {
@@ -833,11 +890,15 @@ export class TrackService {
         }
         continue;
       }
-      item.completionCriteria = {
-        ...(item.completionCriteria ?? {}),
-        minScore: lastStatePassScore(statesById.get(item.scenarioId!)),
-        passFromStates: true,
-      };
+      const start = lastStateStart(statesById.get(item.scenarioId!));
+      item.completionCriteria =
+        start === null
+          ? { ...(item.completionCriteria ?? {}), passFromStates: false }
+          : {
+              ...(item.completionCriteria ?? {}),
+              minScore: start,
+              passFromStates: true,
+            };
     }
   }
 

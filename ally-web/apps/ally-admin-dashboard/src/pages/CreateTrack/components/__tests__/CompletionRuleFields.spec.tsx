@@ -114,6 +114,20 @@ describe("CompletionRuleFields — roleplay completion requirement", () => {
     expect(score()?.textContent).toContain("No pass score");
   });
 
+  it("lets the course set the pass score for a roleplay that doesn't use states", () => {
+    render(
+      <Harness
+        criteria={{ completionLogic: "SCORE_AND_DURATION", minScore: 40, passFromStates: false }}
+      />,
+    );
+    expect(score()).toBeNull();
+    const input = screen.getByLabelText("Minimum score (0 or above, optional)") as HTMLInputElement;
+    expect(input.value).toBe("40");
+    expect(screen.getByTestId("roleplay-pass-score").textContent).toContain("doesn't use states");
+    fireEvent.change(input, { target: { value: "75" } });
+    expect(input.value).toBe("75");
+  });
+
   it("says the pass score is set on save for an item saved before the rule", () => {
     render(<Harness criteria={{ completionLogic: "SCORE", minScore: 60 }} />);
     expect(score()?.textContent).toContain("set when you save");

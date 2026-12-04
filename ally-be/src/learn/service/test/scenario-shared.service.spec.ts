@@ -405,6 +405,52 @@ describe('ScenarioSharedService', () => {
     });
   });
 
+  describe('getStatesInUse', () => {
+    const states = [{ scoreLower: 0, scoreUpper: 70 }];
+    const prompts = [
+      {
+        promptCode: 'stage_director',
+        availableVariables: ['state_x_guidelines'],
+      },
+      { promptCode: 'minimal', availableVariables: ['role_instructions'] },
+      {
+        promptCode: 'ally_ai_learn_system_main_agent_prompt',
+        availableVariables: ['role_instructions'],
+      },
+    ];
+
+    it("keeps states only where the roleplay's main prompt uses them", async () => {
+      (promptSharedService as any).getPromptsByOptions = jest
+        .fn()
+        .mockResolvedValue(prompts);
+      const result = await service.getStatesInUse([
+        {
+          id: 1,
+          metadata: { selectedMainPromptCode: 'stage_director', states },
+        },
+        // Main Agent Prompt #4-style: stored states the prompt never reads.
+        { id: 2, metadata: { selectedMainPromptCode: 'minimal', states } },
+        // No selection runs the default prompt.
+        { id: 3, metadata: { states } },
+        { id: 4, metadata: { selectedMainPromptCode: 'stage_director' } },
+      ] as any);
+      expect(result.get(1)).toEqual(states);
+      expect(result.get(2)).toBeNull();
+      expect(result.get(3)).toBeNull();
+      expect(result.get(4)).toBeNull();
+    });
+
+    it('keeps stored states when the prompt is unknown', async () => {
+      (promptSharedService as any).getPromptsByOptions = jest
+        .fn()
+        .mockResolvedValue([]);
+      const result = await service.getStatesInUse([
+        { id: 5, metadata: { selectedMainPromptCode: 'gone', states } },
+      ] as any);
+      expect(result.get(5)).toEqual(states);
+    });
+  });
+
   describe('getScenarioSessionById', () => {
     it('should return scenario session when found', async () => {
       scenarioSessionRepository.findOne.mockResolvedValue(mockScenarioSession);

@@ -1,4 +1,4 @@
-import { lastStatePassScore } from 'src/track/util/roleplay-pass-score.util';
+import { lastStateStart } from 'src/track/util/roleplay-pass-score.util';
 import { ImageAssetService } from 'src/image-studio/service/image-asset.service';
 import {
   BadRequestException,
@@ -239,6 +239,7 @@ import {
 import { BehaviorInstructionDto } from '../dto/behavior-instruction.dto';
 import { BehaviorInstructionCategory } from '../enum/behavior-instruction.enum';
 import { ScenarioBehaviorInstruction } from '../entity/scenario-behavior-instruction.entity';
+import { promptReferencesStates } from '../util/prompt-uses-states.util';
 
 @Injectable()
 export class ScenarioService {
@@ -1256,32 +1257,12 @@ export class ScenarioService {
     }
   }
 
-  /**
-   * Body-driven check: does the variant's auto-reconciled
-   * `availableVariables` list include `state_x_guidelines`? Falls back
-   * to the legacy `hasStates` flag only when the list is empty / null
-   * (i.e. the row predates auto-reconcile and has never been re-saved).
-   *
-   * Shared by pruneStatesIfPromptNotStateful and validateStatesPairing
-   * so both decisions agree on whether a variant "uses states" today.
-   */
+  /** See promptReferencesStates (shared with the course pass rule). */
   private promptReferencesStates(prompt: {
     availableVariables?: unknown;
     hasStates?: boolean | null;
   }): boolean {
-    const list = Array.isArray(prompt.availableVariables)
-      ? (prompt.availableVariables as Array<
-          string | { name?: string; label?: string; required?: boolean }
-        >)
-      : [];
-    if (list.length > 0) {
-      return list.some((entry) => {
-        const name = typeof entry === 'string' ? entry : entry?.name;
-        return name === 'state_x_guidelines';
-      });
-    }
-    // Empty / missing list → legacy row; honor the flag.
-    return Boolean(prompt.hasStates);
+    return promptReferencesStates(prompt);
   }
 
   private async validateTriggerWarnings(triggerWarningIds: string[]) {
@@ -1705,28 +1686,49 @@ export class ScenarioService {
 
   /**
    * A course roleplay is passed when the learner reaches the roleplay's last state. Items saved
-   * under that rule (`passFromStates`) take the new last state's start; items saved before keep
-   * the score their course set. Never fails the roleplay's own save.
+   * under that rule (`passFromStates` set) follow the roleplay: with states they take the last
+   * state's start (`passFromStates: true`); a roleplay that no longer uses states has none to
+   * reach, so its items switch to a pass score set in the course (`passFromStates: false`,
+   * keeping the last score). Items saved before the rule keep the score their course set.
+   * Never fails the roleplay's own save.
    */
   private async syncCoursePassScores(
-    scenarioId: number,
-    states: unknown,
+    scenario: Pick<Scenarios, 'id' | 'metadata'>,
     manager?: EntityManager,
   ): Promise<void> {
     try {
-      await (manager ?? this.dataSource).query(
+      const statesInUse = await this.scenarioSharedService.getStatesInUse([
+        scenario,
+      ]);
+      const start = lastStateStart(statesInUse.get(scenario.id));
+      const db = manager ?? this.dataSource;
+      if (start === null) {
+        await db.query(
+          `UPDATE "track_items"
+              SET "completionCriteria" = jsonb_set("completionCriteria", '{passFromStates}', 'false'::jsonb)
+            WHERE "scenarioId" = $1
+              AND "type" = 'ROLEPLAY'
+              AND "completionCriteria"->>'passFromStates' = 'true'
+              AND COALESCE("completionCriteria"->>'assessmentMode', 'false') <> 'true'`,
+          [scenario.id],
+        );
+        return;
+      }
+      await db.query(
         `UPDATE "track_items"
-            SET "completionCriteria" = jsonb_set("completionCriteria", '{minScore}', to_jsonb($2::int))
+            SET "completionCriteria" = "completionCriteria"
+                || jsonb_build_object('minScore', $2::int, 'passFromStates', true)
           WHERE "scenarioId" = $1
             AND "type" = 'ROLEPLAY'
-            AND "completionCriteria"->>'passFromStates' = 'true'
+            AND "completionCriteria" ? 'passFromStates'
             AND COALESCE("completionCriteria"->>'assessmentMode', 'false') <> 'true'
-            AND ("completionCriteria"->>'minScore')::numeric IS DISTINCT FROM $2::numeric`,
-        [scenarioId, lastStatePassScore(states)],
+            AND (("completionCriteria"->>'minScore')::numeric IS DISTINCT FROM $2::numeric
+                 OR "completionCriteria"->>'passFromStates' <> 'true')`,
+        [scenario.id, start],
       );
     } catch (error) {
       this.logger.warn(
-        `Course pass scores for roleplay ${scenarioId} not updated: ${
+        `Course pass scores for roleplay ${scenario.id} not updated: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -1947,8 +1949,16 @@ export class ScenarioService {
 
       // Course roleplay items whose pass score follows this roleplay's states (the last state's
       // start, set when their course was saved) move with them.
-      if (success && updateScenarioDto.states !== undefined) {
-        await this.syncCoursePassScores(id, updateScenarioDto.states, manager);
+      // A prompt switch can turn states on or off even when the states themselves weren't sent.
+      if (
+        success &&
+        (updateScenarioDto.states !== undefined ||
+          updateScenarioDto.selectedMainPromptCode !== undefined)
+      ) {
+        const saved = await (manager
+          ? manager.getRepository(Scenarios).findOne({ where: { id } })
+          : this.scenariosRepository.findOne({ where: { id } }));
+        if (saved) await this.syncCoursePassScores(saved, manager);
       }
 
       if (
