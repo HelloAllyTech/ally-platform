@@ -151,6 +151,11 @@ export enum FeatureToggleKey {
   // migration 1982000000000; the agent itself ships switched off.
   PM_AGENT = 'pm_agent',
 
+  // Strategy Agent (docs/strategy-agent/spec.md): the owner's question feed, document edits,
+  // settings and budget. Platform-only and granted to one person (the owner); reading the
+  // strategy document needs only a Roadmap role. Ships Dark: no backfill, no default.
+  STRATEGY_AGENT = 'strategy_agent',
+
   // Course Copilot: the agent that interviews a trainer and builds a whole
   // DRAFT course (Track 2.0) from the answers, then edits it on request.
   COURSE_COPILOT = 'course_copilot',
@@ -553,6 +558,16 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     // every key added after the role-collapse cutover.
     legacyGrants: SUPER_ADMIN_TIER,
     // Reads every organisation's aggregates and ships platform-wide changes.
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.STRATEGY_AGENT,
+    label: 'Strategy Agent',
+    description:
+      "Answer the strategy agent's questions, edit and comment on Ally's product strategy, and set its spending limit and models. Grant it to one person: the strategy's owner.",
+    // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
+    legacyGrants: SDA_ONLY,
+    // Reads every organisation's aggregates and writes the platform-wide strategy.
     platformOnly: true,
   },
   {

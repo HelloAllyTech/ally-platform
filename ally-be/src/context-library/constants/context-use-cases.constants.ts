@@ -86,6 +86,19 @@ export const CONTEXT_USE_CASES: Record<ClUseCase, UseCaseSpec> = {
     ],
     defaultLimit: 8,
   },
+  // Strategy Agent (docs/strategy-agent/spec.md §5.1): Ally's first principles and product
+  // outcomes, platform-wide. No organisation-scoped collection is granted.
+  [ClUseCase.STRATEGY_AGENT]: {
+    id: ClUseCase.STRATEGY_AGENT,
+    label: 'Strategy Agent',
+    audience: ClAudienceRule.PLATFORM,
+    querySensitive: false,
+    defaultCollections: [
+      ClCollectionId.FIRST_PRINCIPLES,
+      ClCollectionId.PRODUCT_OUTCOMES,
+    ],
+    defaultLimit: 8,
+  },
   [ClUseCase.COURSE_COPILOT]: {
     id: ClUseCase.COURSE_COPILOT,
     label: 'Course Copilot',

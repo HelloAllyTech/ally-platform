@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -34,7 +34,6 @@ import { RoadmapDropdown } from "./components/RoadmapDropdown";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { ProductGoalsManager } from "./settings/ProductGoalsManager";
 import { RoadmapBuildersManager } from "./settings/RoadmapBuildersManager";
-import { StrategyContextManager } from "./settings/StrategyContextManager";
 import { StrategyRankingManager } from "./settings/StrategyRankingManager";
 import { shortDate } from "./utils/copy";
 import { canSeeSettings } from "./utils/redirects";
@@ -353,7 +352,15 @@ export const RoadmapSettingsPage: React.FC = () => {
           <Group id="settings-roadmap" title={copy.groups.roadmap} help={copy.groupHelp.roadmap}>
             <Accordion>
               <AccordionItem title={copy.roadmapSections.strategy}>
-                <StrategyContextManager />
+                <p className="m-0 text-sm text-typography-700">
+                  {copy.roadmapSections.strategyMoved}
+                </p>
+                <Link
+                  to={ROUTES.ROADMAP_STRATEGY}
+                  className="mt-2 inline-block text-sm font-medium underline"
+                >
+                  {copy.roadmapSections.strategyOpen}
+                </Link>
               </AccordionItem>
               <AccordionItem title={copy.roadmapSections.goals}>
                 <ProductGoalsManager goals={goals ?? []} isLoading={goalsLoading} />

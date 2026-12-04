@@ -1285,6 +1285,35 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'strategy-agent',
+    name: 'Strategy Agent (product strategy document)',
+    whatItIs:
+      "An agent that writes, scores and revises Ally's one product strategy document from a feed " +
+      'of 10 questions its owner answers, with research tools, a critic on another provider, ' +
+      'durable runs and a monthly budget. The roadmap copilot and the PM Agent read its latest ' +
+      'version.',
+    reuseWhen:
+      "A request needs Ally's product strategy (vision, focus, goals, trade-offs) as context, " +
+      'wants to ask the owner a strategic question, or wants a feed of questions that improve a ' +
+      'document as they are answered.',
+    extendVia:
+      'RoadmapStrategyContextService.renderForCopilot to read the strategy; new research tools in ' +
+      'StrategyToolsService, behind the data fence.',
+    modules: [
+      'ally-be:src/strategy-agent',
+      'ally-web:apps/ally-admin-dashboard/src/pages/Roadmap/strategy',
+    ],
+    docs: ['ally-be:DATA_SCHEMA.md'],
+    adminRoute: '/roadmap/strategy',
+    keywords: [
+      'strategy',
+      'product strategy',
+      'vision',
+      'strategy agent',
+      'strategic question',
+    ],
+  },
+  {
     id: 'resources-directory',
     name: 'Resources directory',
     whatItIs:

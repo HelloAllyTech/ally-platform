@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 
 import { GlobalSettings } from 'src/settings/entity/global-settings.entity';
 import { User } from 'src/user/entity/user.entity';
+import { renderStrategySummary } from 'src/strategy-agent/engine/strategy-render';
+import type { StrategyModelSnapshot } from 'src/strategy-agent/type/strategy-agent.type';
 
 import { ROADMAP_STRATEGY_CONTEXT_SETTING } from '../constants/product-roadmap.constants';
 import {
@@ -34,6 +36,7 @@ export class RoadmapStrategyContextService {
     private readonly settingsRepository: Repository<GlobalSettings>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    private readonly dataSource?: DataSource,
   ) {}
 
   async get(): Promise<RoadmapStrategyContextDto> {
@@ -106,6 +109,11 @@ export class RoadmapStrategyContextService {
    * silence as permission.
    */
   async renderForCopilot(): Promise<string> {
+    // The Strategy Agent's document replaces this page once it has published one (Roadmap →
+    // Strategy, docs/strategy-agent/spec.md §13). Read straight from its table so this module
+    // need not import the agent's.
+    const agent = await this.strategyAgentSummary();
+    if (agent) return agent;
     const page = await this.get();
     const section = (title: string, body: string) =>
       `### ${title}\n${body.trim() || '(not written yet)'}`;
@@ -116,5 +124,25 @@ export class RoadmapStrategyContextService {
       section('Explicit non-goals', page.nonGoals),
       section('How we measure success', page.metrics),
     ].join('\n\n');
+  }
+
+  /** The latest Strategy Agent version as a summary, or null before it has one. */
+  private async strategyAgentSummary(): Promise<string | null> {
+    if (!this.dataSource) return null;
+    try {
+      const rows: Array<{ model: StrategyModelSnapshot; version: number }> =
+        await this.dataSource.query(
+          `SELECT model, version FROM strategy_document_versions ORDER BY version DESC LIMIT 1`,
+        );
+      if (!rows[0]?.model?.sections) return null;
+      const summary = renderStrategySummary(rows[0].model);
+      if (!summary) return null;
+      return [
+        `The product strategy (version ${rows[0].version}, maintained by the Strategy Agent with the owner; statements marked unconfirmed are hypotheses):`,
+        summary,
+      ].join('\n\n');
+    } catch {
+      return null;
+    }
   }
 }

@@ -131,6 +131,7 @@ export enum ClUseCase {
   BUILDER_BUILD = 'builder_build',
   BUG_HUNTER = 'bug_hunter',
   ROADMAP_COPILOT = 'roadmap_copilot',
+  STRATEGY_AGENT = 'strategy_agent',
   COURSE_COPILOT = 'course_copilot',
   CHARACTER_INTERVIEW = 'character_interview',
   ALLY_GUIDE = 'ally_guide',

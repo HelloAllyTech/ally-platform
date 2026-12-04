@@ -134,8 +134,15 @@ export class AnthropicAgentProvider implements IAgentLlmProvider {
         !jsonTool
           ? { tool_choice: { type: request.toolChoice } }
           : {}),
-        ...(request.tools?.length
-          ? { tools: anthropicTools(request.tools, request.eagerToolInput) }
+        ...(request.tools?.length || request.serverTools?.length
+          ? {
+              tools: [
+                ...(request.tools?.length
+                  ? anthropicTools(request.tools, request.eagerToolInput)
+                  : []),
+                ...(request.serverTools ?? []),
+              ],
+            }
           : {}),
         ...(request.effort || request.outputSchema
           ? {

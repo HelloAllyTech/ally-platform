@@ -1435,6 +1435,38 @@ Retry works; a sweeper deletes anything left).
 
 ---
 
+### 3.29 Strategy Agent (`strategy-agent`)
+
+The agent that writes, scores and revises Ally's product strategy from the owner's answers to a feed of
+10 questions ([API contract](../docs/strategy-agent/api.md); [design
+context](../docs/strategy-agent/CONTEXT.md)). Hand-written SQL, migration
+`1993300000000-CreateStrategyAgent`, camelCase columns, every enum a varchar with a CHECK. **Not
+multi-tenant**: one strategy for all of Ally, so no table here carries a `tenant_id`. **Strategy text
+lives only in these tables** (the repo and wiki are public). The owner is whoever holds the
+platform-only `strategy_agent` toggle; Roadmap readers can read the document.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `strategy_agent_settings` | `id` (CHECK `= 1`), `monthlyBudgetUsd` (numeric(10,2), seeded 200, CHECK ≥ 0), `models` (jsonb, the owner's model per role), `answersPerDeepPass`, `nightlyHourIst`, `driftWeekday`, `digestWeekday`, `digestHourIst`, `recheckDays`, `paused`, `answersSinceDeepPass`, `ownerUserId`, `discoveryCompletedAt`, `lastNightlyDate` / `lastDriftDate` / `lastDigestDate` (the scheduler's once-per-date claims), `ownerSeenVersion`, `updatedBy` | Singleton. `ownerUserId` is set by the scheduler from `admin_feature_toggles` as soon as someone holds the toggle, so discovery starts before the tab is opened. |
+| `strategy_sections` | `key` (UNIQUE), `title`, `purpose`, `position`, `status` (CHECK `active`/`retired`) | The document's shape. The agent adds and retires sections; nothing is seeded. |
+| `strategy_elements` | `id` (uuid), `sectionKey`, `statement`, `status` (CHECK `unknown`/`hypothesis`/`decided`), `confidence` (CHECK 0–1), `sources` (jsonb: answer, edit and evidence ids), `position`, `lastReviewedAt`, `recheckAfter`, `retiredAt` | One statement each. **Only the owner decides:** an agent change to a `decided` element is refused and becomes a reopen question instead. |
+| `strategy_document_versions` | `version` (UNIQUE), `model` (jsonb snapshot of sections + elements), `markdown`, `score` (CHECK 0–100, nullable), `changeSummary` (jsonb), `runId` | Append-only; every publish writes one. The roadmap copilot and the PM Agent read the latest one (`RoadmapStrategyContextService.renderForCopilot`), falling back to the old Vision & strategy page until a first version exists. |
+| `strategy_evidence` | `id` (uuid), `sourceType`, `sourceRef`, `claim`, `excerpt`, `confidence`, `observedAt`, `staleAfter`, `runId`, `supersededAt` | What the researchers found, fence-scrubbed before it is stored. Questions, answers and elements cite these ids. |
+| `strategy_questions` | `id` (uuid), `text`, `why`, `topic`, `affects` (jsonb section keys), `format` (CHECK 7 formats), `formatConfig`, `options` (jsonb), `evidenceIds`, `originKind`, `originRef`, `status` (CHECK `bench`/`live`/`answered`/`skipped`/`not_sure`/`superseded`), `slot`, `score`, `scoreBreakdown`, `runId`, `liveAt`, `closedAt`, `supersededReason` | The feed. CHECK: `live` ⇔ `slot` 1–10. **Partial UNIQUE `uq_strategy_questions_live_slot`** — one live card per slot; answering and refilling the slot happen in one transaction. |
+| `strategy_answers` | `questionId` (FK RESTRICT, **UNIQUE**), `kind` (CHECK `answer`/`not_sure`/`skip`), `choice` (jsonb), `freeText`, `confidence`, `snapshot` (the card as shown), `processedAt`, `createdBy` | The append-only decision log. `processedAt` NULL = waiting for a fast pass. |
+| `strategy_edits` | `kind` (CHECK `edit`/`comment`), `sectionKey`, `elementId`, `body`, `previous`, `processedAt`, `createdBy` | The owner's direct edits (applied at once, as decisions) and comments (read by the next deep pass). |
+| `strategy_issues` | `criterion`, `severity` (CHECK `low`/`medium`/`high`), `summary`, `elementIds`, `evidenceIds`, `status` (CHECK `open`/`resolved`/`dismissed`), `resolvedBy`, `runId`, `resolvedAt` | The critic's findings and drift (`criterion = 'drift'`). High-severity issues and drift are the Roadmap tab's badge. |
+| `strategy_runs` | `id` (uuid), `kind` (CHECK `discovery`/`fast`/`deep`/`drift`/`lessons`/`digest`/`themes`), `trigger`, `status` (CHECK `pending`/`running`/`done`/`failed`/`abandoned`/`budget`), `input`, `checkpoint` (jsonb), `reservedUsd`, `spentUsd`, `externalSpentUsd`, `resumes`, `error`, `startedAt`, `heartbeatAt`, `finishedAt` | Durable runs. **Partial UNIQUE `uq_strategy_runs_one_heavy`** — at most one pending or running discovery/deep/drift. A run with a stale `heartbeatAt` is resumed from `checkpoint` (a few times) or abandoned. Each drain lane holds Postgres advisory lock `(STRATEGY_RUNTIME.ADVISORY_LOCK_KEY, lane)`. |
+| `strategy_run_steps` | `runId` (FK CASCADE), `name`, `status`, `log` (jsonb), `costUsd`, `error`, `finishedAt` | The run's audit trail. |
+| `strategy_agent_memory` | `statement`, `scope`, `scopeValue`, `weight` (CHECK 0.5–1.5), `support`, `consistency`, `status` (CHECK `proposed`/`active`/`expired`), `expiresAt` | Lessons about how the owner likes to be asked, computed by code from answers and skips (no model call). They weight the question ranking. |
+| `strategy_roleplay_themes` | `theme`, `description`, `sessionCount`, `orgCount` (CHECK `sessionCount ≥ 10 AND orgCount ≥ 3`), `windowStart`, `windowEnd`, `runId` | De-identified roleplay themes: counts only, no session, user or organisation id. The CHECK is the privacy floor; the weekly job drops any theme below it. |
+
+**Spend** is the `llm_usage` rows with `task = 'strategy_agent'` since the start of the IST month plus
+`strategy_runs.externalSpentUsd` (analytics questions and web searches, which bill outside
+`llm_usage`). Each run reserves its cap before it starts (`StrategyRunLedger`).
+
+---
+
 ## 4. Weaviate (vector DB — `ally-ai`)
 
 Defined in `ally-ai/app/core/vector_db/constants.py`; migrations in `ally-ai/app/migrations/`.
@@ -1519,6 +1551,7 @@ stores share a key rather than matching on content); `Conversation.chat_id` ↔ 
 | Which admin tabs/features a platform admin can see                                                          | `admin_feature_toggles`                                                                                                                                                                                                                                                                                          |
 | A contact the team tracks, its conversation log, or who looks after the relationship | `crm_contacts` (`relationship_manager_id`) + `crm_contact_logs` |
 | The PM Agent's cards, their audit trail, or why an accepted card is stuck                                   | `pm_agent_cards` + `pm_agent_card_events`; filing is `pm_agent_outbox` (`lastError`) and `pm_agent_cards.needsYouReason` / `roadmapFiling`; where it landed is `roadmap_opportunities` by `roadmapOpportunityId` |
+| The Strategy Agent's document, its question feed, or why a run stopped | `strategy_document_versions` (latest = highest `version`), `strategy_questions` (`status = 'live'`), `strategy_runs` (`error`, `status`) + `strategy_run_steps` |
 | A training simulation run + its score                                                                       | `scenario_sessions` (+ `_details`, `_messages`, `_events`, `_feedbacks`)                                                                                                                                                                                                                                         |
 | Whether a roleplay ran as a voice call or a text chat, and who may use text chat                            | `scenario_sessions.interactionMode`; the org switch is a `preference` row `TEXT_CHAT_ROLEPLAY_ENABLED`, the per-scenario offer is `scenarios.metadata.textChatEnabled`                                                                                                                                           |
 | Per-turn AI latency / performance                                                                           | `scenario_session_turn_metrics`                                                                                                                                                                                                                                                                                  |
