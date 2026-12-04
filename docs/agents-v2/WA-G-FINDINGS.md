@@ -413,3 +413,31 @@ Per number: app name, whether it's live and a coexistence app, what else receive
 ### Sources (read 4 Dec 2026)
 
 `docs.gupshup.io`: `docs/cats`, `docs/set-webhookcallback-url`, `docs/webhooks-2`, `docs/what-is-a-webhook`, `docs/subscriptions-and-notifications`, `reference/send-mm-lite-messages-v3`, `reference/get-all-templates-for-an-app`, `llms.txt`. `partner-docs.gupshup.io`: `docs/linking-gupshupai-apps-with-partner`, `docs/set-callback-url-1`, `docs/commissions`, `reference/setsubscription-api-v3`, `reference/get_partner-app-appid-subscription`, `reference/delete_partner-app-appid-subscription-subscriptionid`, `llms.txt`. `support.gupshup.io`: "Username / Business Scoped User ID".
+
+### WA-G2 decisions (approved 4 Dec 2026) and the self-serve subscription API
+
+**Decided:** the client's own key is the route now (`gupshup_own`); linking waits for Ally's partner account and is a later upgrade (notes only). Both credentials are supported: the static API key, and the Customer Secret, which mints 24-hour tokens refreshed before expiry; Ally admins are alerted 14 days before the secret expires. §3: the owner confirms their other system is off; Ally removes another subscription only on an explicit yes, by its id. Disconnect removes only Ally's own subscription, by id, on both Gupshup routes.
+
+**The self-serve subscription API exists, but only half of it is documented.** `docs.gupshup.io/reference/addsubscriptionforapp` (hidden from Gupshup's index, `noindex`):
+
+- `POST https://api.gupshup.io/wa/app/{appId}/subscription`, header `apikey`, form fields `url`, `tag`, `version` (2 or 3), `modes`, `doCheck` ("check if the subscription URL already exists"). Modes: NONE, SENT, DELIVERED, READ, DELETED, OTHERS, COPY, MESSAGE, TEMPLATE, ACCOUNT, BILLING (no FAILED: the self-serve docs say Enqueued and Failed need no subscription).
+- It calls itself a **secondary** subscription: "The events delivered on the primary callback URL is also forwarded to this secondary subscription." So the dashboard's callback and Ally's both get every event (§3 as decided).
+- **No `meta` field** (the partner API's custom header). Ally sends it anyway; whether Gupshup honours it is checked live.
+- **List and delete are not documented** for self-serve. Built as the partner API's paths on the self-serve base (`GET /wa/app/{appId}/subscription`, `DELETE /wa/app/{appId}/subscription/{id}`); if either answers 404, the screen says it can't see (or remove) other webhooks and the owner checks in Gupshup.
+- If the create call itself fails (404, 405, 401 with a valid key), the setup falls back to the URL to paste into Gupshup's dashboard (`T.paste`).
+
+**Webhook authentication for `gupshup_own`:** the path's webhook key (24 random bytes) is the secret, as decided. The body's `gs_app_id` must be the number's app (required, not optional as on the partner route) and each message's `phone_number_id` the number's. If a callback ever arrives with Ally's secret header, the number records it and from then on requires it (Gupshup honours `meta` → the partner route's protection, automatically).
+
+**Other self-serve calls used** (all `https://api.gupshup.io`, `apikey: <key>` or `Authorization: Bearer <token>`):
+
+| Need | Call | Documented |
+|---|---|---|
+| Send (text, interactive, media, template) | `POST /wa/app/{appId}/v3/msg`, Meta JSON | Support article ("applies to both regular Cloud API and MM Lite V3"); response shape assumed Meta's `messages[0].id`, with `messageId` accepted too |
+| Templates | `GET /wa/app/{appId}/template` | Yes (`get-all-templates-for-an-app`) |
+| The number and name | `GET /wa/app/{appId}/business/profile` (fields listed: `phoneNumber`, `wabaName`, `wabaId`, `businessName`; the page's sample shows other fields) | Partly |
+| Business name | `GET /wa/app/{appId}/business` | Yes |
+| Blocked people | `GET /wa/app/{appId}/user/blocklist?limit=100&after=` | Yes; imported as opt-outs when the number connects |
+| A file sent to the number | the event's `url` on `*.gupshup.io` with the auth header; else `GET /wa/app/{appId}/media/{id}` | URL yes; by-id not documented |
+| Customer App Token | `POST /wa/app/{appId}/auth/app-token`, header `X-Customer-Secret`, → `{token, expiresAt}` | Yes (`docs/cats`) |
+
+**To verify live** (first client number, recorded into fixtures): the v3 send's response; whether `meta` headers reach us; list and delete subscriptions; `business/profile`'s real fields; the CAT on each call above (the CAT guide says "your API calls the normal way"); a v3 event's `gs_app_id` and `url` on media; a Failed status arriving without a FAILED mode.
