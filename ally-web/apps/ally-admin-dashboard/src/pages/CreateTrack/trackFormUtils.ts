@@ -1495,6 +1495,8 @@ export const deserializeTrack = (detail: TrackDetail): TrackFormValues => ({
           switch (item.type) {
             case TrackItemType.ROLEPLAY:
               formItem.scenarioId = item.scenarioId ?? null;
+              formItem.refTitle = item.reference?.title ?? "";
+              formItem.refCoverImageUrl = item.reference?.coverImageUrl ?? "";
               // The roleplay type is derived from the criteria (see getRoleplayType).
               // An assessment always reads SCORE and shows results unless told not to.
               if (getRoleplayType(formItem.completionCriteria) === "ASSESSMENT") {
@@ -1504,6 +1506,8 @@ export const deserializeTrack = (detail: TrackDetail): TrackFormValues => ({
               break;
             case TrackItemType.CASE:
               formItem.caseId = item.caseId ?? null;
+              formItem.refTitle = item.reference?.title ?? "";
+              formItem.refCoverImageUrl = item.reference?.coverImageUrl ?? "";
               break;
             case TrackItemType.ARTICLE: {
               // Copied, never patched in place: `detail` is the RTK Query

@@ -79,6 +79,8 @@ import { htmlToPlainText } from 'src/common/util/sanitize-html.util';
 import { ScenarioSessionRecordingRepository } from '../repository/scenario-session-recording.repository';
 import { ScenarioSessionRecording } from '../entity/scenario-session-recording.entity';
 import { SettingsService } from 'src/settings/service/settings.service';
+import { DEFAULT_MAIN_AGENT_PROMPT_CODE } from 'src/analytics/util/main-prompt-version.util';
+import { promptReferencesStates } from '../util/prompt-uses-states.util';
 import { ScenarioInteractionMode } from '../enum/scenario-interaction-mode.enum';
 
 /**
@@ -165,6 +167,44 @@ export class ScenarioSharedService {
       id: In(scenarioIds),
       ...(filters?.status && { status: In([filters.status]) }),
     });
+  }
+
+  /**
+   * The states each roleplay actually plays: its stored `metadata.states` when its main prompt
+   * (selected, or the default) uses states, otherwise null. A roleplay switched to a prompt
+   * without states keeps its old states in metadata, hidden from the editor and unused at
+   * runtime, so stored states alone can't say whether it has states. An unknown prompt keeps
+   * the stored states, as the save path's pruning does.
+   */
+  async getStatesInUse(
+    scenarios: Array<Pick<Scenarios, 'id' | 'metadata'>>,
+  ): Promise<Map<number, unknown[] | null>> {
+    const codeOf = (s: Pick<Scenarios, 'metadata'>): string =>
+      ((s.metadata as any)?.selectedMainPromptCode as string | undefined) ||
+      DEFAULT_MAIN_AGENT_PROMPT_CODE;
+    const codes = [...new Set(scenarios.map(codeOf))];
+    const prompts = codes.length
+      ? await this.promptSharedService.getPromptsByOptions({
+          promptCode: codes,
+        })
+      : [];
+    const usesStates = new Map<string, boolean>();
+    for (const prompt of prompts ?? []) {
+      const code = prompt.promptCode;
+      if (typeof code === 'string') {
+        usesStates.set(code, promptReferencesStates(prompt));
+      }
+    }
+    const result = new Map<number, unknown[] | null>();
+    for (const scenario of scenarios) {
+      const states = (scenario.metadata as any)?.states;
+      const stored = Array.isArray(states) && states.length ? states : null;
+      result.set(
+        scenario.id,
+        usesStates.get(codeOf(scenario)) === false ? null : stored,
+      );
+    }
+    return result;
   }
 
   async getScenarioWithTriggerWarningsByIds(

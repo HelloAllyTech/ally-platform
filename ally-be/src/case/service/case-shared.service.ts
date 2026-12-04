@@ -167,6 +167,17 @@ export class CaseSharedService {
     });
   }
 
+  /** Title and cover of the given cases, any status (for labelling references). */
+  async getCaseLabelsByIds(
+    caseIds: string[],
+  ): Promise<Array<{ id: string; title: string; coverImageUrl?: string }>> {
+    if (!caseIds.length) return [];
+    return this.caseRepository.find({
+      where: { id: In(caseIds) },
+      select: ['id', 'title', 'coverImageUrl'],
+    });
+  }
+
   async getCaseItemByScenarioId(scenarioId: number) {
     return this.caseItemRepository.findOne({ where: { scenarioId } });
   }

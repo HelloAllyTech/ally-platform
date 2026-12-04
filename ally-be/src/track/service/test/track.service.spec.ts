@@ -45,10 +45,12 @@ const mockTrackSharedService = {
 
 const mockScenarioSharedService = {
   getScenarioByIds: jest.fn(),
+  getStatesInUse: jest.fn(),
 };
 
 const mockCaseSharedService = {
   getActiveCaseById: jest.fn(),
+  getCaseLabelsByIds: jest.fn().mockResolvedValue([]),
 };
 
 const mockTenantService = {
@@ -182,21 +184,57 @@ describe('TrackService', () => {
     });
   });
 
-  describe('roleplay pass scores (IDEA-0968)', () => {
-    it("sets each roleplay item's pass score to its roleplay's last state, 0 without states", async () => {
-      mockScenarioSharedService.getScenarioByIds.mockResolvedValueOnce([
-        {
-          id: 7,
-          metadata: {
-            states: [
-              { scoreLower: -100, scoreUpper: 0 },
-              { scoreLower: 0, scoreUpper: 70 },
-              { scoreLower: 70, scoreUpper: 140 },
+  describe('getTrackById reference labels', () => {
+    it("adds each roleplay and case item's title and cover", async () => {
+      mockTrackRepository.findOne.mockResolvedValueOnce(null);
+      mockTrackSharedService.getTrackWithStructure.mockResolvedValueOnce({
+        id: 't1',
+        sections: [
+          {
+            id: 's1',
+            items: [
+              { id: 'i1', type: TrackItemType.ROLEPLAY, scenarioId: 494 },
+              { id: 'i2', type: TrackItemType.CASE, caseId: 'c1' },
+              { id: 'i3', type: TrackItemType.ARTICLE },
             ],
           },
+        ],
+      });
+      mockScenarioSharedService.getScenarioByIds.mockResolvedValueOnce([
+        {
+          id: 494,
+          title: 'Conduct AUDIT screening with Amit',
+          coverImageUrl: 'https://img/amit.png',
         },
-        { id: 8, metadata: {} },
       ]);
+      mockCaseSharedService.getCaseLabelsByIds.mockResolvedValueOnce([
+        { id: 'c1', title: 'A case', coverImageUrl: null },
+      ]);
+      const track: any = await service.getTrackById('t1');
+      const [roleplay, kase, article] = track.sections[0].items;
+      expect(roleplay.reference).toEqual({
+        title: 'Conduct AUDIT screening with Amit',
+        coverImageUrl: 'https://img/amit.png',
+      });
+      expect(kase.reference).toEqual({ title: 'A case', coverImageUrl: '' });
+      expect(article.reference).toBeUndefined();
+    });
+  });
+
+  describe('roleplay pass scores (IDEA-0968)', () => {
+    const states = [
+      { scoreLower: -100, scoreUpper: 0 },
+      { scoreLower: 0, scoreUpper: 70 },
+      { scoreLower: 70, scoreUpper: 140 },
+    ];
+
+    it("sets each roleplay item's pass score to its roleplay's last state", async () => {
+      mockScenarioSharedService.getScenarioByIds.mockResolvedValueOnce([
+        { id: 7, metadata: { states } },
+      ]);
+      mockScenarioSharedService.getStatesInUse.mockResolvedValueOnce(
+        new Map([[7, states]]),
+      );
       const sections: any[] = [
         {
           title: 'S',
@@ -207,7 +245,6 @@ describe('TrackService', () => {
               scenarioId: 7,
               completionCriteria: { minScore: 60, completionLogic: 'SCORE' },
             },
-            { type: TrackItemType.ROLEPLAY, scenarioId: 8 },
             {
               type: TrackItemType.ROLEPLAY,
               scenarioId: 7,
@@ -222,14 +259,51 @@ describe('TrackService', () => {
         completionLogic: 'SCORE',
         passFromStates: true,
       });
-      expect(sections[0].items[1].completionCriteria).toEqual({
-        minScore: 0,
-        passFromStates: true,
-      });
       // An assessment keeps its own pass mark.
-      expect(sections[0].items[2].completionCriteria).toEqual({
+      expect(sections[0].items[1].completionCriteria).toEqual({
         assessmentMode: true,
         minScore: 50,
+      });
+    });
+
+    it('lets the course set the pass score for a roleplay that does not use states', async () => {
+      // 8 has no states; 9 has stored states its prompt (e.g. Main Agent Prompt #4) never uses.
+      mockScenarioSharedService.getScenarioByIds.mockResolvedValueOnce([
+        { id: 8, metadata: {} },
+        { id: 9, metadata: { states } },
+      ]);
+      mockScenarioSharedService.getStatesInUse.mockResolvedValueOnce(
+        new Map([
+          [8, null],
+          [9, null],
+        ]),
+      );
+      const sections: any[] = [
+        {
+          title: 'S',
+          order: 1,
+          items: [
+            { type: TrackItemType.ROLEPLAY, scenarioId: 8 },
+            {
+              type: TrackItemType.ROLEPLAY,
+              scenarioId: 9,
+              completionCriteria: {
+                minScore: 40,
+                completionLogic: 'SCORE_AND_DURATION',
+                passFromStates: true,
+              },
+            },
+          ],
+        },
+      ];
+      await (service as any).applyRoleplayPassScores(sections);
+      expect(sections[0].items[0].completionCriteria).toEqual({
+        passFromStates: false,
+      });
+      expect(sections[0].items[1].completionCriteria).toEqual({
+        minScore: 40,
+        completionLogic: 'SCORE_AND_DURATION',
+        passFromStates: false,
       });
     });
   });

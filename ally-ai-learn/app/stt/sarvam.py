@@ -43,7 +43,34 @@ logger = get_logger(__name__)
 #  - On false trigger the cost is one short blip while a fresh WS opens
 #    — the next utterance still transcribes — so we bias toward sooner.
 SARVAM_STALE_THRESHOLD_S = 15.0
+#  - STALE_WHILE_SPEAKING_S: Sarvam sends no interim results, so between
+#    START_SPEECH and END_SPEECH there are no events at all. A learner who
+#    talks for 15s+ without a pause used to trip the watchdog mid-sentence;
+#    the reconnect dropped the unflushed audio, and the transcript kept only
+#    the part after it ("only the later part gets captured", user reports
+#    2026-12-04; 243 forced reconnects in prod in 7 days). The zombie state
+#    this guards against starts after END_SPEECH, so while Sarvam says the
+#    learner is speaking we allow a much longer silence before acting.
+SARVAM_STALE_WHILE_SPEAKING_S = 90.0
 SARVAM_WATCHDOG_INTERVAL_S = 3.0
+
+
+def _stale_threshold(speaking: bool) -> float:
+    """How long without a Sarvam event before the stream counts as stale."""
+    return SARVAM_STALE_WHILE_SPEAKING_S if speaking else SARVAM_STALE_THRESHOLD_S
+
+
+def _should_force_reconnect(
+    now: float, last_event: float, last_audio: float, speaking: bool
+) -> bool:
+    """The watchdog's decision: audio is flowing but Sarvam has gone quiet too long.
+
+    "Audio flowing" = a chunk was sent within the idle window. Avoids churning
+    the WS when the room is genuinely idle (participant muted), in which case
+    `_process_audio` isn't sending anything.
+    """
+    audio_flowing = (now - last_audio) < SARVAM_STALE_THRESHOLD_S
+    return audio_flowing and (now - last_event) > _stale_threshold(speaking)
 
 
 def _patch_sarvam_stt_url_builder() -> None:
@@ -250,14 +277,17 @@ def _patch_sarvam_stt_url_builder() -> None:
                     # false-triggering when the room is genuinely idle
                     # (e.g. participant muted) — in that case _process_audio
                     # isn't running and we shouldn't be churning the WS.
-                    audio_flowing = (now - last_audio) < SARVAM_STALE_THRESHOLD_S
-                    if event_gap > SARVAM_STALE_THRESHOLD_S and audio_flowing:
+                    # Mid-utterance (START_SPEECH seen, no END_SPEECH yet) Sarvam
+                    # is silent by design; reconnecting would drop the speech.
+                    speaking = bool(getattr(self, "_speaking", False))
+                    if _should_force_reconnect(now, last_event, last_audio, speaking):
                         logger.warning(
                             "[SARVAM_STT_WATCHDOG] stale stream — no Sarvam event "
-                            "for %.1fs while audio flowing (last chunk %.1fs ago); "
-                            "forcing reconnect",
+                            "for %.1fs while audio flowing (last chunk %.1fs ago, "
+                            "speaking=%s); forcing reconnect",
                             event_gap,
                             now - last_audio,
+                            speaking,
                         )
                         # Re-baseline so we don't re-fire before the new
                         # connection has a chance to produce events.
