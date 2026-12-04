@@ -314,3 +314,102 @@ The only change a Meta number sees is that `creds.provider` is `'meta'` and the 
 ## Sources (Gupshup partner docs, read 3 Dec 2026)
 
 `docs/`: what-is-sp-tp, get-solution-id-from-meta, onboarding-apis, introduction, commissions (wallet), generate-secret-and-token, partner-authentication-guide-universal-tokens-ut-overview, partner-rate-limits, webhook-key-points, set-callback-url-1, events (v3), pmp-events, platform-events-1, whatsapp-passthrough-apis-for-partners, media-management, gupshup-ip-allowlisting, co-existence-closed-beta-phase, api-to-enable-bsuid-flag-for-an-app, pricing, mark-message-as-readtyping-indicator. `reference/`: post_partner-account-login, get_partner-app-appid-token, post_partner-app, get_partner-app-appid-onboarding-embed-link, put_partner-app-appid-onboarding-contact, setsubscription-api-v3, post_partner-app-appid-v3-text-message, post_partner-app-appid-v3-message-14, post_partner-app-appid-templates-6, get_partner-app-appid-templates, gettemplatespaginated, put_partner-app-appid-templates-templateid-1, post_partner-app-appid-media-1, downloadmedia, get_partner-app-appid-wallet-balance, get_partner-app-appid-usage, mintuniversalapptoken. `changelog/`: november-2026, october-2026. All at `https://partner-docs.gupshup.io/<path>.md`.
+
+---
+
+## WA-G2 (4 Dec 2026): an organisation's own Gupshup account
+
+Step 0 for `chunk-wa-g2.md`, from Gupshup's self-serve docs (`docs.gupshup.io`), partner docs (`partner-docs.gupshup.io`) and support site, read 4 Dec. Nothing here has called Gupshup. This section **replaces** `WA-G2-FINDINGS.md` (an earlier draft, which missed the self-serve v3 send and partner linking) wherever they disagree; that file stays as the reference for v2 (Gupshup-format) events if we ever need them.
+
+### Summary
+
+- **There are two ways to reach an organisation's own Gupshup app, and the brief assumed a mix of them.** The v3 Meta-format send works with the account key (as the brief says). **The subscription API does not**: Gupshup documents `/subscription` only on the partner API, with a partner app token. With a self-serve key the webhook is set by hand in the gupshup.ai dashboard, with no custom header (so no secret).
+- **Recommended: link the client's app to Ally's partner account** (route A below). Gupshup supports it, it's how they want partners to reach existing apps, and once linked the app **is** a partner app: WA-G's provider, client, v3 subscription with our secret header, webhook, id mapping and templates work unchanged. The client never gives Ally an API key.
+- **It depends on one thing outside the code:** whether Ally's Gupshup partner account is open (WA-G: waiting on Meta's App Review and the Solution ID). Linking an existing app may not need the Solution ID (that gates the onboarding APIs: create app, embed link), but only Gupshup can say. **Ask them first.**
+- **Existing webhooks:** an app can have several subscriptions, and **each one receives every event its modes match**. Adding Ally's means two systems get (and may answer) every message. §3 of the brief takes its second branch, with a list we can show on route A.
+- **A hazard in WA-G's code for this route:** disconnect calls `DELETE /partner/app/{appId}/subscription`, which removes **every** subscription on the app. On a client's app that would cut off their other system. `gupshup_own` must delete only Ally's subscription, by id.
+
+### Route A: link the app to Ally's partner account (recommended)
+
+How linking works (partner docs, "Linking Gupshup.ai apps with Partner", updated 12 Nov 2026):
+
+| Method | Who does what | Notes |
+|---|---|---|
+| **Partner Linking Token** | Ally makes a token (Partner Portal → Settings → App Linking, or `getorregeneratelinkingtoken`), valid 30 days. The client pastes it in gupshup.ai → Link a Partner. Ally approves the request (Portal, or `listapplinkrequests` + `decideapplinkrequest`) | Gupshup's recommended way for new customers. The request carries the client's customer id, email and username, so Ally checks it's the expected organisation before approving |
+| **App Linking Token** | The client makes a token in gupshup.ai and gives it to Ally; Ally links with `linkappbysstoken` | Nothing but the one-time token changes hands |
+| ~~App ID + API key~~ | | Deprecated 5 Nov 2026 |
+| Partner ID | Client enters Ally's partner id | Works, but Gupshup recommends turning auto-approval off |
+
+New linking APIs take a partner token or Universal Token, **not** API keys. After a de-link, the client must wait up to 24 hours to link again.
+
+Once linked, everything is WA-G's (all `https://partner.gupshup.io`, the partner app token from `GET /partner/app/{appId}/token`):
+
+| Need | Call | In WA-G already |
+|---|---|---|
+| Send (text, interactive, media, template) | `POST /partner/app/{appId}/v3/message`, Meta JSON | `GupshupWhatsAppProvider` |
+| Subscriptions | `GET` / `POST` / `DELETE /partner/app/{appId}/subscription[/{id}]`; `meta` carries our `X-Gupshup-Webhook-Secret` header | create and delete-all; **list and delete-by-id are new** |
+| Templates | `GET /partner/app/{appId}/templates` (the client's own, already approved) | yes |
+| Media | `/partner/app/{appId}/media` upload and download | yes |
+| App details: number, name, live status | `GET /partner/app/{appId}/details`, `/waba/info` | yes |
+| Wallet | `/partner/app/{appId}/wallet/balance` | yes |
+
+**What differs from WA-G's partner route**, which is all WA-G2 builds on this route:
+1. **Setup:** "Link your Gupshup app" instead of create app + embed sign-up link. Then read details (Cloud API, live, number) and the existing subscriptions.
+2. **Subscriptions:** list them on the "what happens to your current setup" step; create Ally's alongside; on disconnect **delete only Ally's, by id** (store the id, which `subscribeV3` already returns).
+3. **Route value** `gupshup_own` on the number and setup, so the router, admin list and fee rule can tell it apart. The router sends it to the same `GupshupWhatsAppProvider`.
+4. **Fees:** depend on whose wallet pays after linking (ask Gupshup, below).
+
+**Auth:** once linked, the client can't make new Customer App Tokens; partner-linked apps use the partner's tokens (Universal Token from 31 Mar 2027, as WA-G already plans). Ally stores no client key.
+
+### Route B: the client's key, no linking (fallback)
+
+Base `https://api.gupshup.io`, header `apikey: <key>` (or `Authorization: Bearer <CAT>`):
+
+| Need | Call | Source |
+|---|---|---|
+| Send, Meta format | `POST /wa/app/{appId}/v3/msg`, JSON body as Meta's | Gupshup support, "Username / BSUID" ("applies to both regular Cloud API and MM Lite V3"); `reference/send-mm-lite-messages-v3` shows the same pattern |
+| Templates | `GET /wa/app/{appId}/template?pageNo&pageSize` | `reference/get-all-templates-for-an-app` |
+| Mark as read | `PUT /wa/app/{appId}/msg/{msgId}/read` | `reference/mark-message-as-read` |
+| Media | Inbound `url` on `filemanager.gupshup.io`; a self-serve v3 media upload is **not documented** | |
+| App details (number, status, Cloud or not) | **Not documented** for a self-serve key. Templates list is the only check that proves app id + key | |
+| Subscriptions | **Not documented.** The callback is set in gupshup.ai → app → Webhooks → Add Webhook. A support article says that screen lets you choose v2 (Gupshup format) or v3 (Meta format) | `docs/set-webhookcallback-url`, `docs/webhooks-2`, support "Username / BSUID" |
+| Webhook auth | **None we can set.** Gupshup offers its source IPs on request (devsupport@gupshup.io) | `docs/what-is-a-webhook` |
+
+**Tokens (confirmed):** static API keys (account and app level) stop working **31 Mar 2027**. The Customer Secret (one per account, up to 90 days, shown once) mints Customer App Tokens: `POST /wa/app/{appId}/auth/app-token` with `X-Customer-Secret`, returns `{token, expiresAt}`, 24 hours, up to 3 live per app; used as `Authorization: Bearer`. Rotating the secret kills every token on the account. Route B would have to store the secret (account-wide) and refresh tokens, from the start.
+
+Route B costs: a second base URL and auth in the provider, a hand-pasted webhook with no secret (anyone with the URL can post fake messages answered at the client's cost), no app-details check, and holding an account-wide credential. Possible, but strictly worse than A.
+
+### Existing webhooks (decides §3)
+
+- Partner subscriptions: each has a unique `tag`; an app can have several; **every subscription whose modes match receives the event**. So adding Ally's never silences the other system. Two systems would answer.
+- On route A, Ally can list them, so step 4 shows "This number already sends its messages to: <url host, tag>" and asks the owner to confirm the other system no longer answers this number. Ally deletes another subscription **only** after an explicit yes, by id; never the whole set.
+- Whether a webhook added in the gupshup.ai dashboard shows up in the partner `GET /subscription` list is **not documented** (the `showOnUI` flag suggests they share one list). Checked on the first live link; if it doesn't show, step 4 says so and asks the owner to check their dashboard.
+- **Opt-outs:** no documented API returns a self-serve app's opt-out or block list. We say so on step 4 and ask the owner to send their list if they keep one; WA-B's own opt-out ledger applies from the first message.
+
+### Cloud API and app settings
+
+- The v3 APIs and BSUID notes refer to Cloud API apps. On-premise apps are long gone from Gupshup (Meta retired on-premise in Oct 2025), so the check is "is the app live", from `/details`.
+- Coexistence apps (number also on the WhatsApp Business app) send Meta-format events with media ids; WA-G already handles them on the partner route.
+- No "callback billing" setting appears in either doc set for v3. Template messaging must be on (WA-G turns it on for apps it creates; for a linked app we read it and say so if it's off).
+
+### For Shehbaz to decide
+
+1. **Route A (linking) as the route**, with B only if Gupshup says linking needs the Solution ID and that's months away. (Recommended: A.)
+2. **The setup screens change accordingly:** "Your Gupshup app" becomes "Link your app to Ally" (paste Ally's Partner Linking Token in gupshup.ai, or give us an App Linking Token); no API key screen. Texts come in `TEXTS-WA-G2.md` after this is approved.
+3. **Stop 3:** the second branch of §3 (both receive; owner confirms their other system is off; we delete theirs only on an explicit yes, by id). And WA-G's delete-all becomes delete-by-id for `gupshup_own`.
+
+### To ask Gupshup (before building route A's setup)
+
+1. Can Ally's partner account link existing gupshup.ai apps **before** our Solution ID is approved?
+2. After linking, **whose wallet pays**: the client's own gupshup.ai wallet, or Ally's partner wallet? (Decides the fee rule: brief §2 assumes the client's.)
+3. After linking, do the client's **existing API keys and dashboard webhooks keep working**? The CAT guide says partner-linked apps can't mint new CATs and use Universal Tokens; if their other system uses the app's key, it may stop on 31 Mar 2027 or at linking.
+4. Do dashboard-added webhooks appear in `GET /partner/app/{appId}/subscription`?
+5. Does unlinking (if a client leaves) hand everything back unchanged?
+
+### To ask the client (no keys)
+
+Per number: app name, whether it's live and a coexistence app, what else receives its webhook today, which assistant it should use, and which templates they use. Then, once Gupshup answers: generate the linking request (or token) in gupshup.ai.
+
+### Sources (read 4 Dec 2026)
+
+`docs.gupshup.io`: `docs/cats`, `docs/set-webhookcallback-url`, `docs/webhooks-2`, `docs/what-is-a-webhook`, `docs/subscriptions-and-notifications`, `reference/send-mm-lite-messages-v3`, `reference/get-all-templates-for-an-app`, `llms.txt`. `partner-docs.gupshup.io`: `docs/linking-gupshupai-apps-with-partner`, `docs/set-callback-url-1`, `docs/commissions`, `reference/setsubscription-api-v3`, `reference/get_partner-app-appid-subscription`, `reference/delete_partner-app-appid-subscription-subscriptionid`, `llms.txt`. `support.gupshup.io`: "Username / Business Scoped User ID".

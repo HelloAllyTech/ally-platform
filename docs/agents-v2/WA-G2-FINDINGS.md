@@ -1,5 +1,7 @@
 # WA-G2 findings: connecting a business's own Gupshup numbers
 
+> **Superseded in part (4 Dec 2026, Step 0 review):** see the WA-G2 section of `WA-G-FINDINGS.md`. This draft missed that self-serve apps take Meta-format v3 sends (`/wa/app/{appId}/v3/msg`) and that an app can be linked to Ally's partner account, which makes WA-G's route work unchanged. Kept as the reference for Gupshup's v2 (Gupshup-format) events.
+
 Step 0 for WA-G2, written 4 Dec 2026, from Gupshup's self-serve docs (read 4 Dec; sources at the end) and the code merged in WA-G (#464). Nothing here has called Gupshup.
 
 ## Summary
