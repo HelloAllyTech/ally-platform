@@ -293,8 +293,10 @@ export class ChatbotSettingsService {
       waitBeforeNoOneAvailableMinutes,
       crisisResumeRule,
       archivedMessage,
-      // Stage 6: per-user dollar limits, read by the credits gate from the stored override.
+      // Stage 6: per-user dollar limits (unread since CR4; kept on old rows).
       userLimits,
+      // CR4: the pool % and per-visitor cap, read by the credits gate from the stored override.
+      creditSplit,
       // Stage 4: read from the stored override by the go-live gate.
       humanContact,
       ...plain

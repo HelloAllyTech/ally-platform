@@ -107,7 +107,6 @@ function harness(
     fakes.pageAccess as never,
     fakes.knowledge as never,
     fakes.chatbots as never,
-    undefined,
     over.goLive as never,
   );
   const publish = (dto: Record<string, unknown>) =>

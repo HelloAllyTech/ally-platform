@@ -1,5 +1,5 @@
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
-import { LimitReason, TurnBlockReason, limitReply } from './limit-reply';
+import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import {
   BlockedState,
   FIND_A_HELPLINE_URL,
@@ -298,13 +298,6 @@ const runBehind = (
  */
 export const LEVEL_WAIT_MS = 2_500;
 
-/**
- * FX2 Stop 1 (choice 1): limit replies the owner's team reads, in their own test pane or setup.
- * Every other limit reply a person can get carries the pack's crisis lines.
- */
-const OWNER_FACING_LIMITS: ReadonlySet<TurnBlockReason> =
-  new Set<TurnBlockReason>(['owner_cap', 'owner_runs', 'owner_credits']);
-
 /** A promise's outcome, never rejecting. */
 const settle = <T>(promise: Promise<T>): Promise<PromiseSettledResult<T>> =>
   promise.then(
@@ -505,9 +498,15 @@ export class ChatbotEngineService {
       sender: {
         phone: turn.sender?.phone ?? null,
         email: turn.sender?.email ?? null,
+        // CR4: an anonymous chat-page visitor (no phone, no email) is counted by their visitor id
+        // for the pool's per-visitor cap.
+        visitorId:
+          !turn.sender?.phone && !turn.sender?.email
+            ? (turn.sender?.externalId ?? null)
+            : null,
         label: turn.sender?.label ?? null,
       },
-      userLimits: turn.chatbot.settings?.userLimits ?? null,
+      creditSplit: turn.chatbot.settings?.creditSplit ?? null,
       timeZone: turn.chatbot.settings?.timeZone ?? null,
     });
     if (limited) {
@@ -539,34 +538,13 @@ export class ChatbotEngineService {
     onLate: (verdict: CrisisCheckResponse) => void,
   ): Promise<ChatbotDecision> {
     const state: BlockedState | undefined =
-      limited === 'out_of_credits' ? 'OUT_OF_CREDITS' : undefined;
+      limited === 'owner_credits' ? undefined : 'OUT_OF_CREDITS';
     const crisis = await this.crisisOnBlockedTurn(
       turn,
       state ?? 'LIMITED',
       onLate,
     );
     if (crisis) return { ...crisis, ...(state ? { blocked: state } : {}) };
-    if (limited === 'out_of_credits') {
-      // FX2 M10 (TF3): an empty budget or a suspended account reads like the paused page, and
-      // says who to contact (the organisation's own phone or email from its sources), then the
-      // crisis lines. Before: "This assistant can't reply right now." with no way to reach them.
-      // Never a helpline as "who to contact" (the merged settings can hold platform defaults).
-      const sentence = limitReply(
-        'customers',
-        replyLanguageOf(turn.text, turn.language),
-        {
-          business: turn.chatbot.name,
-          contact: contactFromSources(await this.businessFacts(turn)),
-        },
-      );
-      return {
-        handledBy: WaHandledBy.RATE_LIMITED,
-        body: `${sentence} ${this.crisisLines(turn)}`,
-        bodyWithoutCrisisLines: sentence,
-        limited,
-        blocked: 'OUT_OF_CREDITS',
-      };
-    }
     if (limited === 'owner_credits') {
       // The owner's own test pane: no crisis lines (FX2 Stop 1, choice 1).
       return {
@@ -575,14 +553,28 @@ export class ChatbotEngineService {
         limited,
       };
     }
-    const sentence = await this.limitText(turn, limited);
+    // Every other refusal is a person's (CR4: credits are the only limit). Anything unexpected
+    // takes this path too, so a person never gets a reply without the crisis lines.
+    // FX2 M10 (TF3): an empty budget or a suspended account reads like the paused page, and
+    // says who to contact (the organisation's own phone or email from its sources), then the
+    // crisis lines. Before: "This assistant can't reply right now." with no way to reach them.
+    // Never a helpline as "who to contact" (the merged settings can hold platform defaults).
+    // CR4: an invited person at their share, or a visitor at the per-visitor cap, gets their own
+    // sentence (TEXTS-CR4 C1–C3); the budget or the pool used up keeps T41.
+    const sentence = limitReply(
+      limitReasonFor(usageContext.current()?.creditBlockReason),
+      replyLanguageOf(turn.text, turn.language),
+      {
+        business: turn.chatbot.name,
+        contact: contactFromSources(await this.businessFacts(turn)),
+      },
+    );
     return {
       handledBy: WaHandledBy.RATE_LIMITED,
-      body: OWNER_FACING_LIMITS.has(limited)
-        ? sentence
-        : `${sentence} ${this.crisisLines(turn)}`,
+      body: `${sentence} ${this.crisisLines(turn)}`,
       bodyWithoutCrisisLines: sentence,
       limited,
+      blocked: 'OUT_OF_CREDITS',
     };
   }
 
@@ -725,35 +717,6 @@ export class ChatbotEngineService {
       ...template!.template,
       ownWording: template!.ownWording,
     });
-  }
-
-  /** The fixed reply at a limit, in the person's language, naming the business or its owner. */
-  private async limitText(
-    turn: ChatTurn,
-    reason: LimitReason,
-  ): Promise<string> {
-    const language = replyLanguageOf(turn.text, turn.language);
-    if (reason === 'customers') {
-      return limitReply(reason, language, {
-        business: turn.chatbot.name,
-        contact: contactFromSources(
-          await this.businessFacts(turn),
-          crisisHelplines(turn.settings),
-        ),
-      });
-    }
-    let owner: string | null = null;
-    if (reason === 'no_seat' || reason === 'seat_messages') {
-      const [row] = await this.documentRepository.manager
-        .query(
-          `SELECT u.name FROM chatbot_members m JOIN users u ON u.id = m.user_id
-            WHERE m.chatbot_id = $1 AND 'owner' = ANY(m.roles) ORDER BY m."createdAt" LIMIT 1`,
-          [turn.chatbot.id],
-        )
-        .catch(() => []);
-      owner = row?.name ?? null;
-    }
-    return limitReply(reason, language, { owner });
   }
 
   private async respondUnlimited(

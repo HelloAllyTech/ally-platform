@@ -4,16 +4,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AwsModule } from 'src/aws/aws.module';
 import { OwnerUsageInterceptor } from './context/owner-usage.interceptor';
 import { BillingAdminController } from './controller/billing-admin.controller';
-import { BillingUsersController } from './controller/billing-users.controller';
-import { BillingPlansController } from './controller/billing-plans.controller';
-import { MyPlanController } from './controller/my-plan.controller';
-import { PlanViewService } from './service/plan-view.service';
 import { TokenBalance } from './entity/token-balance.entity';
 import { TokenGrant } from './entity/token-grant.entity';
 import { SpendPeriod } from './entity/spend-period.entity';
-import { SpendCapService } from './service/spend-cap.service';
 import { LimitsService } from './service/limits.service';
-import { PlanService } from './service/plan.service';
 import { Plan } from './entity/plan.entity';
 import { Seat } from './entity/seat.entity';
 import { SeatType } from './entity/seat-type.entity';
@@ -42,6 +36,7 @@ import { CreditReservation } from './entity/credit-reservation.entity';
 import { EndPersonSpend } from './entity/end-person-spend.entity';
 import { EndPerson, EndPersonIdentity } from './entity/end-person.entity';
 import { CreditWarning } from './entity/credit-warning.entity';
+import { BudgetSplitSpend } from './entity/budget-split-spend.entity';
 import { LedgerService } from './service/ledger.service';
 import { EndPersonService } from './service/end-person.service';
 import { CreditWarningService } from './service/credit-warning.service';
@@ -58,8 +53,8 @@ import { MyCreditsController } from './controller/my-credits.controller';
 import { CreditsStaffController } from './controller/credits-staff.controller';
 
 /**
- * Agents v2 CR1: costs and models (Part A), plans and seats (Part C), and the spend cap that
- * replaced Part B's token allowances (their two tables remain, unread).
+ * Agents v2 CR1: costs and models; stage 6: credits. CR4 (4 Dec 2026): credits are the only limit.
+ * Plans, seats, the publish limit and the spend cap are gone; their tables remain, unread.
  *
  * Global: the engine, the SQS usage processor, the WhatsApp webhook and the setup services all
  * reach it, and importing it from each would tie those modules to each other.
@@ -77,6 +72,8 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
       CostSettings,
       CostAlert,
       BillingAudit,
+      // Unread since CR3 (tokens) and CR4 (spend periods, plans, seat types, subscriptions,
+      // seats, usage counters): the tables and their data stay (DATA_SCHEMA.md).
       TokenGrant,
       TokenBalance,
       SpendPeriod,
@@ -95,13 +92,12 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
       EndPerson,
       EndPersonIdentity,
       CreditWarning,
+      // CR4: the budget's split among invited people and the pool.
+      BudgetSplitSpend,
     ]),
   ],
   controllers: [
     BillingAdminController,
-    BillingUsersController,
-    BillingPlansController,
-    MyPlanController,
     CreditsAdminController,
     MyCreditsController,
     CreditsStaffController,
@@ -113,10 +109,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     CostReportService,
     CostAlertService,
     WhatsAppPricingService,
-    SpendCapService,
-    PlanService,
     LimitsService,
-    PlanViewService,
     LedgerService,
     CreditToolsService,
     EndPersonService,
@@ -137,10 +130,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     CostReportService,
     CostAlertService,
     WhatsAppPricingService,
-    SpendCapService,
-    PlanService,
     LimitsService,
-    PlanViewService,
     LedgerService,
     CreditToolsService,
     EndPersonService,

@@ -37,9 +37,9 @@ describe('MyCreditsController: who sees and moves money (FX2 D2/D4)', () => {
       budgetStatus: jest.fn().mockResolvedValue('running_low'),
       setBudget: jest.fn().mockResolvedValue({ clamped: false }),
       topUpBudget: jest.fn().mockResolvedValue({ clamped: false }),
-      setUserLimits: jest.fn().mockResolvedValue({}),
+      setSharing: jest.fn().mockResolvedValue({}),
+      isCreator: jest.fn(async (id: number) => id === CREATOR),
     };
-    const plans = { isCreator: jest.fn(async (id: number) => id === CREATOR) };
     const dataSource = {
       query: jest
         .fn()
@@ -49,10 +49,9 @@ describe('MyCreditsController: who sees and moves money (FX2 D2/D4)', () => {
     const controller = new MyCreditsController(
       ledger as never,
       moduleRef as never,
-      plans as never,
       dataSource as never,
     );
-    return { controller, ledger, plans };
+    return { controller, ledger };
   };
   const user = (id: number) => ({ id }) as never;
 
@@ -90,13 +89,9 @@ describe('MyCreditsController: who sees and moves money (FX2 D2/D4)', () => {
         c.setBudget(BOT, { setAsideUsd: 1 }, user(CO_OWNER)),
     ],
     [
-      'set per-person limits',
+      'set the sharing (pool and per-visitor cap)',
       (c: MyCreditsController) =>
-        c.setUserLimits(BOT, {} as never, user(CO_OWNER)),
-    ],
-    [
-      'read per-person limits',
-      (c: MyCreditsController) => c.userLimits(BOT, user(CO_OWNER)),
+        c.setSharing(BOT, { poolPercent: 50 }, user(CO_OWNER)),
     ],
   ])('a co-owner can’t %s: only the creator', async (_, act) => {
     const h = setup();
@@ -109,7 +104,7 @@ describe('MyCreditsController: who sees and moves money (FX2 D2/D4)', () => {
     });
     expect(h.ledger.topUpBudget).not.toHaveBeenCalled();
     expect(h.ledger.setBudget).not.toHaveBeenCalled();
-    expect(h.ledger.setUserLimits).not.toHaveBeenCalled();
+    expect(h.ledger.setSharing).not.toHaveBeenCalled();
   });
 
   it('an editor sees no budget at all', async () => {

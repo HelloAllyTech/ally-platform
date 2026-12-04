@@ -1,3 +1,4 @@
+import { LedgerService } from 'src/billing/service/ledger.service';
 import { WaSignInService } from './wa-sign-in.service';
 import { usageContext } from 'src/billing/context/usage-context';
 import { withFirstMessageParts } from '../engine/first-reply';
@@ -221,6 +222,11 @@ export interface PublicSession {
    * partitioned cookie (chunk 13). Held in the frame's memory, never stored.
    */
   visitorToken?: string;
+  /**
+   * CR4: a signed-in invited person's own share of the assistant's budget, as a percentage (never
+   * dollars; TEXTS-CR4 C5–C7). Null for visitors, the team, and an assistant with no budget.
+   */
+  share?: { pctLeft: number; usedUp: boolean; organisation: string } | null;
 }
 
 /** What the widget's loader draws the bubble from. No ids, nothing internal. */
@@ -434,6 +440,8 @@ export class BotPagePublicService {
     @Optional() private readonly parts?: ActionPartsService,
     // WA-C §4: signing in by a WhatsApp message on invite-only pages. Optional for older wiring.
     @Optional() private readonly waSignIn?: WaSignInService,
+    // CR4: an invited person's own share, shown on the page. Optional for older wiring.
+    @Optional() private readonly ledger?: LedgerService,
   ) {}
 
   async page(slug: string): Promise<AvailableBotPage> {
@@ -989,12 +997,12 @@ export class BotPagePublicService {
                 ? UsageChannel.BUBBLE
                 : UsageChannel.BOT_PAGE,
               runKind: UsageKind.CUSTOMER_REPLY,
-              // CR1: on an invite-only or organisation page the signed-in person holds a seat.
+              // A signed-in person on an invite-only or organisation page (CR4: no seats; their
+              // share or the pool is decided by the credits gate from who they are).
               audience:
                 available.page.access === BotPageAccess.PUBLIC
                   ? 'customer'
                   : 'seat',
-              seatEmail: ready.email ?? null,
             },
             () =>
               this.engine.respond(
@@ -1013,6 +1021,8 @@ export class BotPagePublicService {
                     externalId: ready.visitor.id,
                     label: `bot page visitor ${BotPageVisitorService.logTag(ready.visitor.id)}`,
                     email: ready.email,
+                    // CR4: someone invited by phone (signed in by WhatsApp) has a share too.
+                    phone: ready.phone ?? null,
                     userId: ready.eligibility.userId ?? null,
                     tenantId: ready.eligibility.tenantId ?? null,
                   },
@@ -1617,7 +1627,27 @@ export class BotPagePublicService {
           ? `•••• ${ready.phone.slice(-4)}`
           : null,
       ...(ready.phone ? { signedInName: ready.name ?? null } : {}),
+      share: await this.shareOf(available, ready),
     };
+  }
+
+  /** CR4: the signed-in person's share, or null (never throws: the page must still open). */
+  private async shareOf(
+    available: AvailableBotPage,
+    ready: ReadyVisitor,
+  ): Promise<PublicSession['share']> {
+    if (!this.ledger || (!ready.email && !ready.phone)) return null;
+    try {
+      const share = await this.ledger.shareFor(available.chatbot.id, {
+        email: ready.email,
+        phone: ready.phone ?? null,
+      });
+      return share
+        ? { ...share, organisation: available.chatbot.name?.trim() || '' }
+        : null;
+    } catch {
+      return null;
+    }
   }
 
   private async contactOf(

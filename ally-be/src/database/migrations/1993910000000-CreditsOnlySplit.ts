@@ -13,6 +13,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *   end person's id, or `pool`.
  * - `end_person_identities.kind` gains `visitor`: an anonymous chat-page visitor (the browser's
  *   visitor id), so the per-visitor cap has someone to count against.
+ * - `usage_events.splitBucket`: which bucket a budget-funded event was charged to, so the nightly
+ *   rebuild (and FX2's drift check) can set `budget_split_spend` from rows like every other counter.
  * - `credit_warnings.subject_type` gains `share`: the creator's one-line note when an invited
  *   person reaches their share, once per person per budget epoch.
  */
@@ -36,6 +38,9 @@ export class CreditsOnlySplit1993910000000 implements MigrationInterface {
     `);
     await queryRunner.query(
       `CREATE INDEX IF NOT EXISTS "idx_budget_split_spend_chatbot" ON "budget_split_spend" ("chatbot_id")`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "usage_events" ADD COLUMN IF NOT EXISTS "splitBucket" character varying(40)`,
     );
     await queryRunner.query(
       `ALTER TABLE "end_person_identities" DROP CONSTRAINT IF EXISTS "CHK_end_person_identities_kind"`,
@@ -69,6 +74,9 @@ export class CreditsOnlySplit1993910000000 implements MigrationInterface {
     );
     await queryRunner.query(
       `ALTER TABLE "end_person_identities" ADD CONSTRAINT "CHK_end_person_identities_kind" CHECK ("kind" IN ('phone', 'email'))`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "usage_events" DROP COLUMN IF EXISTS "splitBucket"`,
     );
     await queryRunner.query(`DROP TABLE IF EXISTS "budget_split_spend"`);
   }

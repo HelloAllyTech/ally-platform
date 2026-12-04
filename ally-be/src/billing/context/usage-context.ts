@@ -23,13 +23,11 @@ export interface UsageContext {
   /** The kind for the agent run itself: customer_reply, try_it or checkup. */
   runKind: UsageKind;
   /**
-   * Who is messaging, for the limits (CR1 Part C): an invited person on an invite-only or
-   * organisation bot page holds a seat; public visitors and WhatsApp are customers; Try it is the
-   * owner's team. Defaults from the channel.
+   * Who is messaging: a signed-in person on an invite-only or organisation bot page (`seat`, a
+   * CR1 name kept for the value; CR4 removed seats), a public visitor or WhatsApp customer, or the
+   * owner's team (Try it). Only `owner` changes who pays. Defaults from the channel.
    */
   audience?: 'customer' | 'seat' | 'owner';
-  /** The signed-in email on an invite or organisation bot page: whose seat it is. */
-  seatEmail?: string | null;
   /**
    * Stage 6: the account paying for this run, stamped when the run starts (by the credits gate),
    * and sent to ally-ai so every call it reports names its payer.

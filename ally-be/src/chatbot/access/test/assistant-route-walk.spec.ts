@@ -258,7 +258,7 @@ describe('Assistant routes: owners only (A1 route walk)', () => {
     );
   });
 
-  it('keeps the team, deleting, eval suites, the safety pack and seats to owners', () => {
+  it('keeps the team, deleting, eval suites and the safety pack to owners', () => {
     const owners = ALL.filter(
       (r) => roleOf(r)?.capability === ChatbotCapability.MANAGE_PEOPLE,
     )
@@ -293,8 +293,7 @@ describe('Assistant routes: owners only (A1 route walk)', () => {
       'PUT v1/chatbots/:id/safety-pack',
       // Stage 5: an owner stores a safety-text translation (unused until Ally reviews it).
       'PUT v1/chatbots/:id/safety-translations',
-      // CR1: only an owner gives, moves or frees a seat on their assistant.
-      'PUT v1/chatbots/:id/seats/:seatId/assignee',
+      // CR4: seats are gone (CR1's seat assignee route was owner-only).
     ]);
   });
 

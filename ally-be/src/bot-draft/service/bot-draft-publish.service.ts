@@ -1,6 +1,5 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
-import { PlanService } from 'src/billing/service/plan.service';
 import {
   CHATBOT_ACTIVITY,
   type ChatbotActivityEvent,
@@ -101,8 +100,6 @@ export class BotDraftPublishService {
     private readonly knowledge: KnowledgeBaseService,
     @InjectRepository(Chatbot)
     private readonly chatbots: Repository<Chatbot>,
-    // CR1: the plan's publish limit and the included seats (optional for existing specs).
-    @Optional() private readonly plans?: PlanService,
     // Stage 4: the go-live gate (D10), on publish like every other path. Optional for specs.
     @Optional() private readonly goLive?: GoLiveGateService,
     // Q4 B10: "Bring in customers" gets its Callback requests list on publish.
@@ -145,7 +142,6 @@ export class BotDraftPublishService {
     // written, then the plan's publish limit), refused before anything is written.
     const goLiveParts = {
       gate: this.goLive,
-      plans: this.plans,
       ledger: this.ledger,
       logger: this.logger,
     };

@@ -222,11 +222,11 @@ export class StrategyToolsService {
       {
         name: 'business_numbers',
         description:
-          'Revenue and cost figures: monthly AI and messaging costs, plan prices, subscribers and margins, cost per conversation.',
+          'Cost figures: monthly AI and messaging costs, cost per conversation. (Plans and seats were retired on 4 Dec 2026: credits are the only limit.)',
         input_schema: {
           type: 'object',
           properties: {
-            view: { type: 'string', enum: ['overview', 'plans', 'per_unit'] },
+            view: { type: 'string', enum: ['overview', 'per_unit'] },
           },
           required: ['view'],
         },
@@ -640,10 +640,13 @@ export class StrategyToolsService {
     const now = new Date();
     const period = { from: new Date(now.getTime() - 90 * 86_400_000), to: now };
     if (view === 'plans') {
-      const margins = await this.costs.planMargins(period);
+      // CR4: plans, seats and their prices are retired; credits are the only limit.
       return {
-        result: { ok: true, periodDays: 90, ...margins },
-        summary: 'Read plan prices and margins',
+        result: {
+          ok: true,
+          note: 'Plans and seats were retired on 4 Dec 2026: credits are the only limit, so there are no plan prices or margins.',
+        },
+        summary: 'Plans are retired',
       };
     }
     if (view === 'per_unit') {

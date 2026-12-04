@@ -6,6 +6,8 @@ import { normaliseEmail, normalisePhone } from '../util/credit-periods';
 export interface PersonKeys {
   phone?: string | null;
   email?: string | null;
+  /** CR4: an anonymous chat-page visitor's id, for the pool's per-visitor cap. */
+  visitorId?: string | null;
 }
 
 /**
@@ -26,6 +28,8 @@ export class EndPersonService {
     const email = normaliseEmail(keys.email);
     if (phone) out.push({ kind: 'phone', value: phone });
     if (email) out.push({ kind: 'email', value: email });
+    const visitor = keys.visitorId?.trim().slice(0, 254);
+    if (visitor && !out.length) out.push({ kind: 'visitor', value: visitor });
     return out;
   }
 

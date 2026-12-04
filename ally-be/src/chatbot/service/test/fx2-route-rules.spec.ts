@@ -114,13 +114,9 @@ describe('FX2 route rules', () => {
     });
   });
 
-  describe('R4: one go-live', () => {
+  describe('R4: one go-live (CR4: no publish limit, no seats)', () => {
     const parts = () => ({
       gate: { assertCanGoLive: jest.fn().mockResolvedValue({ ok: true }) },
-      plans: {
-        assertCanPublish: jest.fn().mockResolvedValue(undefined),
-        ensureIncludedSeats: jest.fn().mockResolvedValue([]),
-      },
       ledger: {
         ensureStartingBudget: jest
           .fn()
@@ -129,42 +125,39 @@ describe('FX2 route rules', () => {
       logger: { warn: jest.fn() },
     });
 
-    it('checks the gate and the publish limit before anything is written', async () => {
+    it('checks the go-live gate before anything is written', async () => {
       const p = parts();
       await assertMayGoLive(p as never, 'bot-1', { purpose: 'x' });
       expect(p.gate.assertCanGoLive).toHaveBeenCalledWith('bot-1', {
         purpose: 'x',
       });
-      expect(p.plans.assertCanPublish).toHaveBeenCalledWith('bot-1');
     });
 
-    it('a refused publish limit stops it', async () => {
+    it('a refused gate stops it', async () => {
       const p = parts();
-      p.plans.assertCanPublish.mockRejectedValue(new Error('limit'));
+      p.gate.assertCanGoLive.mockRejectedValue(new Error('gate'));
       await expect(assertMayGoLive(p as never, 'bot-1')).rejects.toThrow(
-        'limit',
+        'gate',
       );
     });
 
-    it('gives the seats and the starting budget after, and a failure of either is only logged', async () => {
+    it('sets the starting budget after, and a failure is only logged', async () => {
       const p = parts();
-      p.plans.ensureIncludedSeats.mockRejectedValue(new Error('seats down'));
       expect(await afterGoLive(p as never, 'bot-1', 9)).toEqual({
         setAsideUsd: 5,
         added: true,
       });
-      expect(p.plans.ensureIncludedSeats).toHaveBeenCalledWith(
-        'bot-1',
-        undefined,
-        9,
-      );
       expect(p.ledger.ensureStartingBudget).toHaveBeenCalledWith('bot-1', 9);
+      p.ledger.ensureStartingBudget.mockRejectedValue(new Error('down'));
+      expect(await afterGoLive(p as never, 'bot-1', 9)).toBeNull();
       expect(p.logger.warn).toHaveBeenCalledWith(
-        expect.stringContaining('Included seats not created'),
+        expect.stringContaining('Starting budget not set'),
       );
     });
   });
 
+  // CR4: removals still emit the event (the History and other listeners use it); billing no
+  // longer frees seats, and the split re-shares at once from the list itself.
   describe('R2: taking someone off tells billing to free their seat', () => {
     it('Who can use it', async () => {
       const emit = jest.fn();
