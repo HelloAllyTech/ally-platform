@@ -29,8 +29,6 @@
  * | GET  v1/chatbots/:id/images                             | BotImageController.list                   | setup         | Page images |
  * | GET  v1/chatbots/:id/page                               | BotPageAdminController.get                | setup         | Bot page settings |
  * | GET  v1/chatbots/:id/page/access                        | BotPageAdminController.listAccess         | conversations | Customers' emails and phones |
- * | GET  v1/chatbots/:id/seats                              | AssistantSeatsController.seats            | setup         | Team seats |
- * | GET  v1/chatbots/:id/publish-use                        | AssistantSeatsController.publishUse       | setup         | Plan use |
  * | GET  v1/inbox/chatbots/:chatbotId/conversations/:id     | InboxController.thread                    | conversations | A conversation (never marked read by staff) |
  * | GET  v1/inbox/chatbots/:chatbotId/contacts/:cid/memory  | InboxController.memoryOf                  | conversations | What it remembers about a person |
  * | GET  v1/inbox/conversations?chatbotId=                  | InboxController.list                      | conversations | Conversation list (list scope, see below) |
@@ -126,8 +124,6 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
     policy: C,
     what: 'Bot page access list',
   },
-  'AssistantSeatsController.seats': { policy: S, what: 'Seats' },
-  'AssistantSeatsController.publishUse': { policy: S, what: 'Plan use' },
   'InboxController.thread': { policy: C, what: 'A conversation' },
   'InboxController.memoryOf': { policy: C, what: "A person's memory" },
   'InboxController.list': { policy: C, what: 'Conversation list' },

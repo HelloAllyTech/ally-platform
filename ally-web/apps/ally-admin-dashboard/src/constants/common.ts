@@ -1285,32 +1285,14 @@ export const ApiEndpoints = {
     COSTS_SETTINGS: "/v1/admin/billing/costs/settings",
     FIXED_COSTS: "/v1/admin/billing/costs/fixed",
     FIXED_COST: (id: string) => `/v1/admin/billing/costs/fixed/${id}`,
-    COSTS_PLANS: "/v1/admin/billing/costs/plans",
-    // A user's spend and plan, plans and seat types, seats on any assistant.
-    USER_SPEND: (userId: number) => `/v1/admin/billing/users/${userId}/spend`,
-    USER_SPEND_CAP: (userId: number) => `/v1/admin/billing/users/${userId}/spend/cap`,
-    USER_PLAN: (userId: number) => `/v1/admin/billing/users/${userId}/plan`,
-    PLANS: "/v1/admin/billing/plans",
-    PLAN: (id: string) => `/v1/admin/billing/plans/${id}`,
-    SEAT_TYPES: "/v1/admin/billing/seat-types",
-    SEAT_TYPE: (id: string) => `/v1/admin/billing/seat-types/${id}`,
-    ASSISTANT_SEATS: (chatbotId: string) => `/v1/admin/billing/assistants/${chatbotId}/seats`,
-    SEAT: (seatId: string) => `/v1/admin/billing/seats/${seatId}`,
-  },
-  /** The owner's own plan, seats and publish count (CR1 Part C). Counts only, never dollars. */
-  PLAN_AND_USAGE: {
-    ME: "/v1/me/plan",
-    SEATS: (chatbotId: string) => `/v1/chatbots/${chatbotId}/seats`,
-    SEAT_ASSIGNEE: (chatbotId: string, seatId: string) =>
-      `/v1/chatbots/${chatbotId}/seats/${seatId}/assignee`,
-    PUBLISH_USE: (chatbotId: string) => `/v1/chatbots/${chatbotId}/publish-use`,
   },
   /** Credits (stage 6): the builder's own, each chatbot's budget, and Ally admin → Credits. */
   CREDITS: {
     ME: "/v1/me/credits",
     BUDGET: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget`,
     TOP_UP: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/budget/top-up`,
-    USER_LIMITS: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/user-limits`,
+    /** CR4: the pool and per-visitor cap (creator only). */
+    SHARING: (chatbotId: string) => `/v1/me/credits/chatbots/${chatbotId}/sharing`,
     ADMIN_ACCOUNTS: "/v1/admin/billing/credits/accounts",
     ADMIN_ACCOUNT: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}`,
     ADMIN_GRANTS: "/v1/admin/billing/credits/grants",
@@ -1667,11 +1649,7 @@ export const ROUTES = {
   BILLING_MODELS: "/billing/models",
   /** Ally admin → Costs: what every assistant costs Ally (CR1, `manage_costs`). */
   BILLING_COSTS: "/billing/costs",
-  /** Ally admin → Plans: plans, seat types and renewals due (CR1, `manage_costs`). */
-  BILLING_PLANS: "/billing/plans",
-  /** The owner's Plan and usage (CR1): any signed-in user, for themselves. Never dollars. */
-  MY_PLAN: "/account/plan",
-  /** The builder's Credits page (stage 6): "Plan and credits" in the corner menu opens it. */
+  /** The builder's Credits page (stage 6): "Credits" in the corner menu opens it. */
   MY_CREDITS: "/account/credits",
   /** Ally admin → Credits (stage 6, `manage_costs`). */
   BILLING_CREDITS: "/billing/credits",
@@ -1899,14 +1877,9 @@ export const TAG_TYPES = {
   BILLING_WHATSAPP_RATES: "billingWhatsAppRates",
   BILLING_COSTS: "billingCosts",
   BILLING_FIXED_COSTS: "billingFixedCosts",
-  BILLING_PLANS: "billingPlans",
-  BILLING_USER_SPEND: "billingUserSpend",
-  BILLING_USER_PLAN: "billingUserPlan",
-  MY_PLAN: "myPlan",
   CREDITS: "credits",
   DIRECTORY_ENTRIES: "directoryEntries",
   DIRECTORY_COLLECTIONS: "directoryCollections",
-  ASSISTANT_SEATS: "assistantSeats",
   CUSTOM_LOGINS: "customLogins",
   LLM_MODELS: "llmModels",
   SCENARIO_LANGUAGES: "scenarioLanguages",

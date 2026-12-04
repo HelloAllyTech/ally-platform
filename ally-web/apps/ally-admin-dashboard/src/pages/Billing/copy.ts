@@ -294,6 +294,7 @@ export const BILLING = {
         unpriced_model: "A model has no price",
         usage_feed_off: "Usage stopped arriving",
         token_drift: "Token counts drifted",
+        // Kept for alerts raised before CR4 removed seats.
         seat_renewal: "Seat renewal due",
       } as Record<string, string>,
     },
@@ -336,10 +337,6 @@ export const BILLING = {
       bad: "Each setting must be a number, zero or more (the multiplier 1 or more).",
       confirm: { title: "Save alert settings", body: "Save the new alert settings?" },
       toast: "Settings saved",
-    },
-    plans: {
-      title: "Plans",
-      body: "Cost per plan and per seat type, against what each earns, appears here once plans and their prices are set up (CR1 Part C).",
     },
   },
 };

@@ -18,7 +18,6 @@ import { STAGED_FIELDS } from '../../bot-draft/working-copy/staged-fields';
  *   row and its page.
  * - `chatbot`: columns on the chatbot (`ChatbotService.update`).
  * - `settings`: keys of the chatbot's settings override (`ChatbotSettingsService`).
- * - `ledger`: per-user dollar limits (`LedgerService.setUserLimits`).
  * - `pack`: the safety pack (`AssistantHomeService.changePack`).
  *
  * The inverse of a write is a write of the value it replaced, through the same service, at the
@@ -30,7 +29,6 @@ export type ConfigSource =
   | 'home'
   | 'chatbot'
   | 'settings'
-  | 'ledger'
   | 'pack';
 
 export type ConfigGroup =
@@ -295,19 +293,8 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     readOnly: 'Only Ally can change what an assistant may do.',
   }),
 
-  // ── billing ──
-  {
-    name: 'userLimits',
-    label: 'Spending limit per person',
-    group: 'settings',
-    source: 'ledger',
-    key: 'userLimits',
-    role: 'author',
-    confirm: false,
-    costRaising: true,
-    affectsAnswers: false,
-    hint: '{ dailyUsd, weeklyUsd, monthlyUsd }, null = no limit',
-  },
+  // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
+  // the pool and per-visitor cap are set on Budget and sharing by the creator only (D4).
 
   // ── safety pack ──
   {
@@ -408,7 +395,6 @@ export function costNoteFor(
         ? 'Reading more knowledge per answer makes each answer use a little more credit.'
         : null;
     }
-    case 'userLimits':
     case 'pageLimits': {
       const keys = [
         'dailyUsd',

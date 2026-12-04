@@ -21,9 +21,22 @@ import type { CreditFunding } from '../entity/credit-reservation.entity';
 import type { SpendPeriodKind } from '../entity/end-person-spend.entity';
 import { UsageEvent } from '../entity/usage-event.entity';
 import { ALLY_PAID_USAGE_KINDS, CostAlertKind } from '../enum/billing.enum';
-import { periodStartsFor } from '../util/credit-periods';
+import {
+  normaliseEmail,
+  normalisePhone,
+  periodStartsFor,
+} from '../util/credit-periods';
 import { microsToUsd, usdToMicros } from '../util/pricing.util';
 import { BillingAuditService } from './billing-audit.service';
+import {
+  CreditSplitSettings,
+  POOL_BUCKET,
+  SplitView,
+  isInvited,
+  participantsOf,
+  splitOf,
+  splitSettingsOf,
+} from './budget-split';
 import { UsageEventListener, UsageEventService } from './usage-event.service';
 
 /** Per-user dollar limits on one chatbot (chatbot setting `userLimits`); null or absent = none. */
@@ -43,6 +56,10 @@ export type CreditBlockReason =
   | 'person_daily'
   | 'person_weekly'
   | 'person_monthly'
+  /** CR4: an invited person has used their share of the budget. */
+  | 'person_share'
+  /** CR4: the part of the budget kept for everyone else (the pool) is used up. */
+  | 'pool_empty'
   /** The usage feed has stopped: spend could not be counted, so none is allowed. */
   | 'feed_off'
   /** The ledger could not be read and the grace ran out: fail closed. */
@@ -58,8 +75,14 @@ export interface ReserveInput {
   /** Who built it: pays for building when the chatbot has no budget yet. */
   creatorUserId?: number | null;
   endPersonId?: string | null;
+  /**
+   * Per-person dollar limits by period. CR4: only the pool's per-visitor cap is passed here, and it
+   * applies only when the person turns out to draw from the pool.
+   */
   userLimits?: UserLimits | null;
   timeZone?: string | null;
+  /** CR4: a customer turn on a budget: hold it against the person's share or the pool. */
+  split?: boolean;
   now?: Date;
 }
 
@@ -322,18 +345,16 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
   // ── switches and feed ───────────────────────────────────────────────
 
   /**
-   * The kill switches. A missing row means ON locally and OFF in production, so deploying this
-   * changes nothing live until the cutover runbook grants credits and switches enforcement on
-   * (stage 10). An unreadable row keeps the default.
+   * The kill switches. CR4 (decided 4 Dec): credits are the only limit, so they FAIL CLOSED. A
+   * missing row means ON in every environment, production included; only a row that says
+   * `enforcement: false` turns them off (and then nothing limits spending). An unreadable row keeps
+   * the default, ON.
    */
   async switches(): Promise<CreditsSwitches> {
     if (this.switchesCache && Date.now() - this.switchesCache.at < 30_000) {
       return this.switchesCache.value;
     }
-    let value: CreditsSwitches =
-      process.env.NODE_ENV === 'production'
-        ? { enforcement: false, warningEmails: false }
-        : DEFAULT_CREDITS_SWITCHES;
+    let value: CreditsSwitches = { ...DEFAULT_CREDITS_SWITCHES };
     try {
       const [row] = await this.dataSource.query(
         `SELECT value FROM global_settings WHERE name = $1 LIMIT 1`,
@@ -566,6 +587,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         }
 
         let budgetId: string | null = null;
+        let splitBucket: string | null = null;
         if (input.funding === 'budget') {
           const budget = input.chatbotId
             ? await this.openBudget(input.chatbotId, manager)
@@ -624,6 +646,15 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
             [budgetId, estimate],
           );
           if (!returned(held).length) throw new Refused('budget_empty');
+          if (input.split && input.chatbotId) {
+            splitBucket = await this.holdSplit(
+              manager,
+              budgetId,
+              input.chatbotId,
+              input.endPersonId ?? null,
+              estimate,
+            );
+          }
         } else {
           const held = await manager.query(
             `UPDATE billing_accounts
@@ -636,11 +667,21 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
           if (!returned(held).length) throw new Refused('free_balance_empty');
         }
 
-        const periods: Array<{ kind: SpendPeriodKind; start: string }> = [];
-        if (input.endPersonId && input.chatbotId && input.userLimits) {
+        const periods: Array<{
+          kind: SpendPeriodKind | 'split';
+          start: string;
+          budgetId?: string;
+        }> = [];
+        if (splitBucket && budgetId) {
+          periods.push({ kind: 'split', start: splitBucket, budgetId });
+        }
+        // CR4: the per-visitor cap is the pool's; someone with a share is never capped by it.
+        const capLimits =
+          !input.split || splitBucket === POOL_BUCKET ? input.userLimits : null;
+        if (input.endPersonId && input.chatbotId && capLimits) {
           const starts = periodStartsFor(now, input.timeZone);
           for (const kind of ['day', 'week', 'month'] as SpendPeriodKind[]) {
-            const limit = input.userLimits[LIMIT_KIND[kind]];
+            const limit = capLimits[LIMIT_KIND[kind]];
             if (limit === null || limit === undefined || !(Number(limit) >= 0))
               continue;
             await manager.query(
@@ -659,12 +700,12 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
             if (!returned(held).length) throw new Refused(PERSON_REASON[kind]);
             periods.push({ kind, start: starts[kind] });
           }
-          if (periods.length) {
-            await manager.query(
-              `UPDATE credit_reservations SET periods = $2 WHERE id = $1`,
-              [claimed.id, JSON.stringify(periods)],
-            );
-          }
+        }
+        if (periods.length) {
+          await manager.query(
+            `UPDATE credit_reservations SET periods = $2 WHERE id = $1`,
+            [claimed.id, JSON.stringify(periods)],
+          );
         }
         return {
           ok: true as const,
@@ -743,7 +784,16 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       for (const period of (res.periods ?? []) as Array<{
         kind: string;
         start: string;
+        budgetId?: string;
       }>) {
+        if (period.kind === 'split') {
+          await manager.query(
+            `UPDATE budget_split_spend SET reserved_micros = greatest(0, reserved_micros - $3), updated_at = now()
+              WHERE budget_id = $1 AND bucket = $2`,
+            [period.budgetId, period.start, leftover],
+          );
+          continue;
+        }
         await manager.query(
           `UPDATE end_person_spend SET reserved_micros = greatest(0, reserved_micros - $4), updated_at = now()
             WHERE end_person_id = $1 AND period_kind = $2 AND period_start = $3`,
@@ -815,11 +865,40 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     const endPersonId: string | null =
       res?.end_person_id ?? event.endPersonId ?? null;
 
+    // CR4: the share or the pool this budget spend counts against. The reservation names it; spend
+    // with none (a blocked turn's crisis check, never refused) goes to the person's share when they
+    // are invited, otherwise to the pool.
+    let splitBucket: string | null = null;
+    let splitHeld = false;
+    if (budgetId && event.chatbotId) {
+      const held = (
+        (res?.periods ?? []) as Array<{ kind: string; start: string }>
+      ).find((p) => p.kind === 'split');
+      if (held) {
+        splitBucket = held.start;
+        splitHeld = true;
+      } else {
+        const who = await participantsOf(manager, event.chatbotId).catch(
+          () => null,
+        );
+        splitBucket =
+          endPersonId && who?.invited.some((p) => p.personId === endPersonId)
+            ? endPersonId
+            : POOL_BUCKET;
+      }
+    }
+
     await manager.query(
       `UPDATE usage_events SET "payerAccountId" = $2, "endPersonId" = $3, funding = $4,
-              "chargedMicros" = coalesce("chargedMicros", "costMicros")
+              "chargedMicros" = coalesce("chargedMicros", "costMicros"), "splitBucket" = $5
         WHERE id = $1`,
-      [event.id, accountId, endPersonId, accountId ? funding : null],
+      [
+        event.id,
+        accountId,
+        endPersonId,
+        accountId ? funding : null,
+        splitBucket,
+      ],
     );
     if (!accountId || !(charge > 0)) return;
 
@@ -844,6 +923,23 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
           WHERE id = $1`,
         [budgetId, charge, take],
       );
+      if (splitBucket) {
+        await manager.query(
+          `INSERT INTO budget_split_spend (budget_id, bucket, chatbot_id, spent_micros)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (budget_id, bucket) DO UPDATE SET
+             spent_micros = budget_split_spend.spent_micros + EXCLUDED.spent_micros,
+             reserved_micros = greatest(0, budget_split_spend.reserved_micros - $5),
+             updated_at = now()`,
+          [
+            budgetId,
+            splitBucket,
+            event.chatbotId,
+            charge,
+            splitHeld ? take : 0,
+          ],
+        );
+      }
     } else {
       await manager.query(
         `UPDATE billing_accounts SET builder_spent_micros = builder_spent_micros + $2,
@@ -890,6 +986,79 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         }
       }
     });
+  }
+
+  /**
+   * CR4: hold a customer turn's estimate against the sender's share, or the pool when they aren't
+   * invited by name. Worked out inside the reservation's transaction, from the list as it is now.
+   * Refused with `person_share` or `pool_empty`. Returns the bucket held.
+   */
+  private async holdSplit(
+    manager: EntityManager,
+    budgetId: string,
+    chatbotId: string,
+    endPersonId: string | null,
+    estimate: number,
+  ): Promise<string> {
+    const [row] = await manager.query(
+      `SELECT b.set_aside_micros, b.spent_micros, c.settings
+         FROM chatbot_budgets b JOIN chatbots c ON c.id = b.chatbot_id WHERE b.id = $1`,
+      [budgetId],
+    );
+    const view = await splitOf(
+      manager,
+      {
+        id: budgetId,
+        chatbotId,
+        setAside: n(row?.set_aside_micros),
+        spent: n(row?.spent_micros),
+      },
+      splitSettingsOf(row?.settings),
+    );
+    const bucket = isInvited(view, endPersonId) ? endPersonId! : POOL_BUCKET;
+    const limit =
+      bucket === POOL_BUCKET ? view.poolLimitMicros : view.limits.get(bucket)!;
+    await manager.query(
+      `INSERT INTO budget_split_spend (budget_id, bucket, chatbot_id) VALUES ($1, $2, $3)
+       ON CONFLICT DO NOTHING`,
+      [budgetId, bucket, chatbotId],
+    );
+    const held = await manager.query(
+      `UPDATE budget_split_spend SET reserved_micros = reserved_micros + $3, updated_at = now()
+        WHERE budget_id = $1 AND bucket = $2 AND spent_micros + reserved_micros + $3 <= $4
+        RETURNING bucket`,
+      [budgetId, bucket, estimate, limit],
+    );
+    if (!returned(held).length) {
+      throw new Refused(bucket === POOL_BUCKET ? 'pool_empty' : 'person_share');
+    }
+    return bucket;
+  }
+
+  /** CR4: an open budget's split now (the creator's view and the chat page's share line). */
+  async splitView(chatbotId: string): Promise<{
+    view: SplitView;
+    budget: NonNullable<Awaited<ReturnType<LedgerService['openBudget']>>>;
+    settings: CreditSplitSettings;
+  } | null> {
+    const budget = await this.openBudget(chatbotId);
+    if (!budget) return null;
+    const [bot] = await this.dataSource.query(
+      `SELECT settings FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    );
+    const settings = splitSettingsOf(bot?.settings);
+    const view = await splitOf(
+      this.dataSource.manager,
+      {
+        id: budget.id,
+        chatbotId,
+        setAside: budget.setAside,
+        spent: budget.spent,
+      },
+      settings,
+    );
+    return { view, budget, settings };
   }
 
   private async timeZoneOf(
@@ -1379,11 +1548,35 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     );
     if (!account) throw new NotFoundException('No such account.');
     const budgets: Array<Record<string, any>> = await this.dataSource.query(
-      `SELECT b.chatbot_id, c.name, b.set_aside_micros, b.spent_micros, b.reserved_micros, b.archived_at
+      `SELECT b.id, b.chatbot_id, c.name, c.settings, b.set_aside_micros, b.spent_micros, b.reserved_micros, b.archived_at
          FROM chatbot_budgets b LEFT JOIN chatbots c ON c.id = b.chatbot_id
         WHERE b.account_id = $1 ORDER BY b.archived_at IS NULL DESC, b.created_at`,
       [accountId],
     );
+    // CR4 (TEXTS-CR4 B3): how each open budget is shared.
+    const sharing = new Map<
+      string,
+      { invitedCount: number; invitedPartUsd: number; poolUsd: number }
+    >();
+    for (const b of budgets.filter((row) => !row.archived_at)) {
+      const view = await splitOf(
+        this.dataSource.manager,
+        {
+          id: b.id,
+          chatbotId: b.chatbot_id,
+          setAside: n(b.set_aside_micros),
+          spent: n(b.spent_micros),
+        },
+        splitSettingsOf(b.settings),
+      ).catch(() => null);
+      if (view) {
+        sharing.set(b.id, {
+          invitedCount: view.invitedCount,
+          invitedPartUsd: usd(view.invitedPartMicros),
+          poolUsd: usd(view.poolLimitMicros),
+        });
+      }
+    }
     // Every charge this account paid: the builder's own work (Try it, checkups, likely questions,
     // setup, site reading; funding 'free') and its customers' turns (funding 'budget'). A draft's
     // work counts under the chatbot it builds once it has one.
@@ -1457,6 +1650,7 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
           ),
         ),
         archived: Boolean(b.archived_at),
+        ...(sharing.has(b.id) ? { sharing: sharing.get(b.id) } : {}),
       })),
       spendByTask: byTask.map((r) => ({
         task: r.key ?? 'other',
@@ -1499,14 +1693,9 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     return budgetStatusOf(budget.setAside, budget.spent, budget.reserved);
   }
 
-  /** A chatbot's budget panel. */
+  /** A chatbot's budget panel (its creator's view). */
   async budgetView(chatbotId: string) {
     const budget = await this.openBudget(chatbotId);
-    const [bot] = await this.dataSource.query(
-      `SELECT settings->'userLimits' AS limits FROM chatbots WHERE id = $1`,
-      [chatbotId],
-    );
-    const limits = (bot?.limits ?? {}) as UserLimits;
     const free = budget ? await this.freeBalanceOf(budget.accountId) : null;
     return {
       chatbotId,
@@ -1521,8 +1710,215 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
       ),
       freeBalanceUsd: free === null ? null : usd(free),
       reserveUsd: usd(CREDITS.FREE_BALANCE_RESERVE_MICROS),
-      userLimits: limitsInUsd(limits),
+      sharing: await this.sharingView(chatbotId),
     };
+  }
+
+  /**
+   * CR4: Budget and sharing, for the creator. Dollars for the totals and the share; people by name
+   * with a percentage only (TEXTS-CR4 B14).
+   */
+  async sharingView(chatbotId: string) {
+    const budget = await this.openBudget(chatbotId);
+    const [bot] = await this.dataSource.query(
+      `SELECT settings FROM chatbots WHERE id = $1`,
+      [chatbotId],
+    );
+    const settings = splitSettingsOf(bot?.settings);
+    const view = await splitOf(
+      this.dataSource.manager,
+      {
+        id: budget?.id ?? '00000000-0000-0000-0000-000000000000',
+        chatbotId,
+        setAside: budget?.setAside ?? 0,
+        spent: budget?.spent ?? 0,
+      },
+      settings,
+    );
+    const people = view.people
+      .map((p) => {
+        const used = view.used.get(p.bucket) ?? 0;
+        const limit = view.limits.get(p.bucket) ?? 0;
+        return {
+          name: p.label ?? '',
+          used,
+          pctUsed:
+            limit > 0
+              ? Math.min(100, Math.round((used / limit) * 1000) / 10)
+              : used > 0
+                ? 100
+                : 0,
+          usedUp: used > 0 && used >= limit,
+        };
+      })
+      .filter((p) => p.used > 0)
+      .sort((a, b) => b.pctUsed - a.pctUsed)
+      .map((p) => ({ name: p.name, pctUsed: p.pctUsed, usedUp: p.usedUp }));
+    let removedSpent = false;
+    if (budget) {
+      const takingPart = [POOL_BUCKET, ...view.people.map((p) => p.bucket)];
+      const [row] = await this.dataSource.query(
+        `SELECT 1 FROM budget_split_spend WHERE budget_id = $1 AND spent_micros > 0
+            AND NOT (bucket = ANY($2::text[])) LIMIT 1`,
+        [budget.id, takingPart],
+      );
+      removedSpent = Boolean(row);
+    }
+    return {
+      poolPercent: view.poolPercent,
+      poolPercentSet: view.poolPercentSet,
+      defaultReason: view.reason,
+      locked: view.locked,
+      visitorCapUsd:
+        settings.visitorCapMicros === null ||
+        settings.visitorCapMicros === undefined
+          ? null
+          : usd(settings.visitorCapMicros),
+      visitorCapPeriod: (settings.visitorCapPeriod ?? 'day') as 'day' | 'month',
+      invitedCount: view.invitedCount,
+      shareUsd: usd(view.equalShareMicros),
+      invitedPartUsd: usd(view.invitedPartMicros),
+      poolUsd: usd(view.poolLimitMicros),
+      poolUsedUsd: usd(view.poolUsedMicros),
+      totalUsedUsd: usd(budget?.spent ?? 0),
+      setAsideUsd: usd(budget?.setAside ?? 0),
+      people,
+      removedSpent,
+    };
+  }
+
+  /**
+   * CR4: the pool % and the per-visitor cap (`settings.creditSplit`). Null pool % means the
+   * default. The creator-only check is the controller's.
+   */
+  async setSharing(
+    chatbotId: string,
+    input: {
+      poolPercent?: number | null;
+      visitorCapUsd?: number | null;
+      visitorCapPeriod?: 'day' | 'month' | null;
+    },
+    actor: number | null,
+  ) {
+    const invalidPool = 'Enter a percentage from 0 to 100.';
+    const invalidCap = 'Enter $0 or more, or leave it empty for no limit.';
+    const empty = (v: unknown) => v === null || v === undefined || v === '';
+    let poolPercent: number | null = null;
+    if (!empty(input.poolPercent)) {
+      const v = Number(input.poolPercent);
+      if (!Number.isFinite(v) || v < 0 || v > 100)
+        throw new BadRequestException(invalidPool);
+      poolPercent = Math.round(v * 100) / 100;
+    }
+    let visitorCapMicros: number | null = null;
+    if (!empty(input.visitorCapUsd)) {
+      const v = Number(input.visitorCapUsd);
+      if (!Number.isFinite(v) || v < 0)
+        throw new BadRequestException(invalidCap);
+      visitorCapMicros = usdToMicros(v);
+    }
+    const period = input.visitorCapPeriod ?? 'day';
+    if (period !== 'day' && period !== 'month')
+      throw new BadRequestException(invalidCap);
+    const next: CreditSplitSettings = {
+      poolPercent,
+      visitorCapMicros,
+      visitorCapPeriod: period,
+    };
+    await this.dataSource.transaction(async (manager) => {
+      const [before] = await manager.query(
+        `SELECT settings->'creditSplit' AS split FROM chatbots WHERE id = $1 FOR UPDATE`,
+        [chatbotId],
+      );
+      await manager.query(
+        `UPDATE chatbots SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('creditSplit', $2::jsonb)
+          WHERE id = $1`,
+        [chatbotId, JSON.stringify(next)],
+      );
+      await this.audit?.record(
+        {
+          subjectType: 'chatbot_budget',
+          subjectId: chatbotId,
+          action: 'sharing',
+          before: (before?.split ?? {}) as Record<string, unknown>,
+          after: next as Record<string, unknown>,
+          note: 'pool and per-visitor cap set',
+          actorUserId: actor,
+        },
+        manager,
+      );
+    });
+    return this.sharingView(chatbotId);
+  }
+
+  /**
+   * CR4: an invited person's own share, for the chat page (TEXTS-CR4 C5–C7). Null for anyone
+   * without one (visitors, the team, an assistant with no budget). A percentage, never dollars.
+   */
+  async shareFor(
+    chatbotId: string,
+    sender: { email?: string | null; phone?: string | null },
+  ): Promise<{ pctLeft: number; usedUp: boolean } | null> {
+    const split = await this.splitView(chatbotId);
+    if (!split) return null;
+    const keys = [
+      ...(sender.phone
+        ? [['phone', normalisePhone(sender.phone)] as const]
+        : []),
+      ...(sender.email
+        ? [['email', normaliseEmail(sender.email)] as const]
+        : []),
+    ].filter(([, v]) => Boolean(v));
+    const bucket = split.view.people.find((p) =>
+      keys.some(([kind, value]) => p.bucket === `key:${kind}:${value}`),
+    )?.bucket;
+    let personBucket = bucket ?? null;
+    if (!personBucket) {
+      for (const [kind, value] of keys) {
+        const [row] = await this.dataSource.query(
+          `SELECT end_person_id FROM end_person_identities WHERE chatbot_id = $1 AND kind = $2 AND value = $3`,
+          [chatbotId, kind, value],
+        );
+        if (row && split.view.limits.has(row.end_person_id)) {
+          personBucket = row.end_person_id;
+          break;
+        }
+      }
+    }
+    if (!personBucket) return null;
+    const limit = split.view.limits.get(personBucket) ?? 0;
+    const used = split.view.used.get(personBucket) ?? 0;
+    if (!(limit > 0) || used >= limit) return { pctLeft: 0, usedUp: true };
+    const pct = Math.floor(((limit - used) / limit) * 10_000) / 100;
+    return { pctLeft: pct, usedUp: false };
+  }
+
+  /**
+   * CR4: an invited person reached their share. Marked once per person per budget epoch (a top-up
+   * re-arms it); `CreditWarningService` sends the creator one email a day per assistant with the
+   * names marked since its last one (TEXTS-CR4 E2).
+   */
+  async noteShareUsedUp(chatbotId: string, endPersonId: string): Promise<void> {
+    const budget = await this.openBudget(chatbotId);
+    if (!budget) return;
+    await this.dataSource.query(
+      `INSERT INTO credit_warnings (subject_type, subject_id, epoch, percent)
+       VALUES ('share', $1, $2, 100) ON CONFLICT DO NOTHING`,
+      [endPersonId, budget.epoch],
+    );
+  }
+
+  /** Users who have created an assistant, or custom logins with Chatbots on (FX2 D2's payers). */
+  async isCreator(userId: number): Promise<boolean> {
+    const [row] = await this.dataSource.query(
+      `SELECT EXISTS (SELECT 1 FROM chatbots WHERE created_by = $1)
+           OR EXISTS (SELECT 1 FROM user_groups ug JOIN groups g ON g.id = ug."groupId"
+                       JOIN admin_feature_toggles t ON t."userId" = ug."userId"
+                      WHERE ug."userId" = $1 AND g.name = 'ASSISTANT_OWNER'
+                        AND t."featureKey" = 'whatsapp_bot' AND t.enabled) AS creator`,
+      [userId],
+    );
+    return Boolean(row?.creator);
   }
 
   /** Ally admin: every account with its balance. */
@@ -1547,39 +1943,6 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
           n(a.reserved_micros),
       ),
     }));
-  }
-
-  /** Per-user dollar limits on a chatbot: stored on its settings (`userLimits`, micros). */
-  async setUserLimits(
-    chatbotId: string,
-    input: {
-      dailyUsd?: number | null;
-      weeklyUsd?: number | null;
-      monthlyUsd?: number | null;
-    },
-  ) {
-    const micros = (value: number | null | undefined) => {
-      if (value === null || value === undefined || (value as unknown) === '')
-        return null;
-      const v = Number(value);
-      if (!Number.isFinite(v) || v < 0) {
-        throw new BadRequestException(
-          'A limit is $0 or more, or empty for none.',
-        );
-      }
-      return usdToMicros(v);
-    };
-    const limits: UserLimits = {
-      dailyMicros: micros(input.dailyUsd),
-      weeklyMicros: micros(input.weeklyUsd),
-      monthlyMicros: micros(input.monthlyUsd),
-    };
-    await this.dataSource.query(
-      `UPDATE chatbots SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('userLimits', $2::jsonb)
-        WHERE id = $1`,
-      [chatbotId, JSON.stringify(limits)],
-    );
-    return limitsInUsd(limits);
   }
 
   // ── the nightly rebuild ─────────────────────────────────────────────
@@ -1656,6 +2019,26 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
         }
       }
     }
+    const splits: Array<Record<string, unknown>> = await manager.query(
+      `SELECT * FROM (${SPLIT_COMPUTED}) x WHERE spent <> spent_c OR reserved <> reserved_c`,
+    );
+    for (const sp of splits) {
+      for (const [field, stored, rows] of [
+        ['spent', sp.spent, sp.spent_c],
+        ['reserved', sp.reserved, sp.reserved_c],
+      ] as const) {
+        if (n(stored) !== n(rows)) {
+          out.push({
+            subject: 'split',
+            id: `${String(sp.budget_id)}/${String(sp.bucket)}`,
+            chatbotId: String(sp.chatbot_id),
+            field,
+            storedMicros: n(stored),
+            fromRowsMicros: n(rows),
+          });
+        }
+      }
+    }
     return out;
   }
 
@@ -1713,6 +2096,13 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
                                        AND r.funding = 'budget' AND r.state = 'reserved'), 0),
         updated_at = now()
       WHERE b.archived_at IS NULL`);
+    await manager.query(
+      `INSERT INTO budget_split_spend (budget_id, bucket, chatbot_id, spent_micros, reserved_micros)
+       SELECT budget_id, bucket, chatbot_id, spent_c, reserved_c FROM (${SPLIT_COMPUTED}) x
+        WHERE spent <> spent_c OR reserved <> reserved_c
+       ON CONFLICT (budget_id, bucket) DO UPDATE SET
+         spent_micros = EXCLUDED.spent_micros, reserved_micros = EXCLUDED.reserved_micros, updated_at = now()`,
+    );
     for (const [kind, trunc] of [
       ['day', 'day'],
       ['week', 'week'],
@@ -1733,6 +2123,33 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     }
   }
 }
+
+/** CR4: each open budget's split rows against what the events and live reservations add up to. */
+const SPLIT_COMPUTED = `
+  WITH open_budgets AS (SELECT id, chatbot_id, account_id, created_at FROM chatbot_budgets WHERE archived_at IS NULL),
+  ev AS (
+    SELECT b.id AS budget_id, b.chatbot_id, e."splitBucket" AS bucket, sum(coalesce(e."costMicros", e."chargedMicros")) AS spent
+      FROM open_budgets b JOIN usage_events e
+        ON e."chatbotId" = b.chatbot_id AND e."payerAccountId" = b.account_id AND e.funding = 'budget'
+       AND e."recordedAt" >= b.created_at AND e."splitBucket" IS NOT NULL
+     GROUP BY 1, 2, 3),
+  rs AS (
+    SELECT b.id AS budget_id, b.chatbot_id, p->>'start' AS bucket, sum(greatest(0, r.reserved_micros - r.consumed_micros)) AS reserved
+      FROM credit_reservations r CROSS JOIN LATERAL jsonb_array_elements(r.periods) p
+      JOIN open_budgets b ON b.id::text = p->>'budgetId'
+     WHERE r.state = 'reserved' AND p->>'kind' = 'split'
+     GROUP BY 1, 2, 3),
+  keys AS (
+    SELECT s.budget_id, s.chatbot_id, s.bucket FROM budget_split_spend s JOIN open_budgets b ON b.id = s.budget_id
+    UNION SELECT budget_id, chatbot_id, bucket FROM ev
+    UNION SELECT budget_id, chatbot_id, bucket FROM rs)
+  SELECT k.budget_id, k.chatbot_id, k.bucket,
+         coalesce(s.spent_micros, 0) AS spent, coalesce(ev.spent, 0) AS spent_c,
+         coalesce(s.reserved_micros, 0) AS reserved, coalesce(rs.reserved, 0) AS reserved_c
+    FROM keys k
+    LEFT JOIN budget_split_spend s ON s.budget_id = k.budget_id AND s.bucket = k.bucket
+    LEFT JOIN ev ON ev.budget_id = k.budget_id AND ev.bucket = k.bucket
+    LEFT JOIN rs ON rs.budget_id = k.budget_id AND rs.bucket = k.bucket`;
 
 /**
  * `ASSISTANT_CREDITS_BLOCK_ON_FEED_OFF`: `true`/`false` when set; otherwise on in production only.
@@ -1758,16 +2175,6 @@ function returned(result: unknown): unknown[] {
   return Array.isArray(result) ? result : [];
 }
 
-export function limitsInUsd(limits: UserLimits | null | undefined) {
-  const v = (m: number | null | undefined) =>
-    m === null || m === undefined ? null : microsToUsd(Number(m));
-  return {
-    dailyUsd: v(limits?.dailyMicros),
-    weeklyUsd: v(limits?.weeklyMicros),
-    monthlyUsd: v(limits?.monthlyMicros),
-  };
-}
-
 /** FX2 D4: Enough / Running low (under 20% of what is set aside left) / Used up. */
 export const BUDGET_LOW_FRACTION = 0.2;
 
@@ -1783,7 +2190,8 @@ export function budgetStatusOf(
 
 /** FX2 M6: a stored ledger counter that differs from what its rows add up to. */
 export interface LedgerDrift {
-  subject: 'account' | 'budget';
+  subject: 'account' | 'budget' | 'split';
+  /** For `split` (CR4): `<budget id>/<bucket>`. */
   id: string;
   ownerUserId?: number;
   chatbotId?: string;

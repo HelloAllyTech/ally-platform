@@ -1223,6 +1223,8 @@ drain holds Postgres advisory lock `(1982000, 1)`.
 
 ### 3.24 Costs, plans, seats and the spend cap (`billing`)
 
+> **CR4 (4 Dec 2026, migration `1993910000000-CreditsOnlySplit`): credits are the only limit.** Plans, seat types, subscriptions, seats, usage counters, customer activity, the spend cap (`spend_periods`) and the token tables below are **unused**: nothing reads or writes them any more, and their routes and screens are gone. The tables and their data are kept. Per-person dollar limits (`chatbots.settings.userLimits`) are also unread; `chatbots.settings.creditSplit` (`poolPercent`, `visitorCapMicros`, `visitorCapPeriod`) replaces them. See "Credits" below and `../docs/agents-v2/CHUNK-CR4-NOTES.md`.
+
 Agents v2 chunk CR1 (notes: `../docs/agents-v2/CHUNK-CR1-NOTES.md`). **Not multi-tenant**: these are Ally's own books, read by super admins (`manage_costs`) and, for plans and usage counts only, by an assistant's owners. Money is in **micros** (millionths of a US dollar) as `numeric(20,3)`; token prices are micros per 1,000,000 tokens. Every enum is a varchar with a CHECK. Migration `1985400000000-CreateBillingCosts` creates Part A's tables and seeds the starting prices, India's WhatsApp rates and the settings singleton.
 
 | Table | Key columns | Notes |
@@ -1245,7 +1247,7 @@ Agents v2 chunk CR1 (notes: `../docs/agents-v2/CHUNK-CR1-NOTES.md`). **Not multi
 | `token_grants` | `userId`, `amount` (> 0), `remaining` (≥ 0), `used`, `renewMonthly`, `renewDay` (1–28), `nextRenewalAt`, `expiresAt`, `status` (CHECK active/revoked/expired), `note`, `createdBy` | Retired. One allowance Ally assigned, as it stood when the spend cap replaced it. |
 | `token_balances` | `userId` (PK), `unlimited`, `overdraft` (≥ 0), `usedThisMonth`, `monthStart` | Retired. `unlimited` was carried over to `subscriptions.costCapOff` by `1985400000300-AddSpendCap`. |
 
-**Part C — plans and seats** (migration `1985400000200-CreatePlansAndSeats`; seeds Free, Pro, internal and Basic, Premium):
+**Part C — plans and seats** (migration `1985400000200-CreatePlansAndSeats`; seeds Free, Pro, internal and Basic, Premium). **Unused since CR4; data kept.**
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -1257,7 +1259,7 @@ Agents v2 chunk CR1 (notes: `../docs/agents-v2/CHUNK-CR1-NOTES.md`). **Not multi
 | `usage_counter_hits` | PK (`runId`, `kind`), `counterId` (FK CASCADE) | What made each count: a repeated message or request counts once. |
 | `customer_activity` | PK (`chatbotId`, `conversationKey`), `lastMessageAt` | A customer conversation is new after a 24-hour gap. Written only when the message may go ahead. |
 
-**Spend cap** (migration `1985400000300-AddSpendCap`; notes: `../docs/agents-v2/CHUNK-CR3-NOTES.md`). The most a creator's assistants may cost Ally in one plan period, in dollars. It is Ally's guard under the plan's own limits. Owners see it as their monthly usage allowance, in dollars (`v1/me/plan` → `monthlyUsage`).
+**Spend cap** (unused since CR4; data kept) (migration `1985400000300-AddSpendCap`; notes: `../docs/agents-v2/CHUNK-CR3-NOTES.md`). The most a creator's assistants may cost Ally in one plan period, in dollars. It is Ally's guard under the plan's own limits. Owners see it as their monthly usage allowance, in dollars (`v1/me/plan` → `monthlyUsage`).
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -1274,12 +1276,13 @@ Every builder starts at $0; Ally staff grant dollars. Free balance = granted −
 | `credit_renewals` | `account_id` (UNIQUE), `top_up_to_micros` (> 0), `day_of_month` (1–31), `next_run_on`, `last_run_on`, `active`, `note`, `created_by`, `stopped_at`, `stopped_by` | FX2 D3: one monthly top-up per account. On `next_run_on` the hourly job grants the difference up to `top_up_to_micros` (nothing when already there); a day past the month's end runs on its last day. Stopping keeps the row. |
 | `chatbot_budgets` | `account_id` (FK), `chatbot_id` (no FK), `set_aside_micros`, `spent_micros`, `reserved_micros`, `epoch`, `archived_at` | One open row per chatbot (partial UNIQUE on `chatbot_id` WHERE `archived_at IS NULL`). Lowering is clamped at spent; archiving clamps set-aside to spent (the rest returns to the free balance); a transfer archives the row and opens one on the receiving account. |
 | `credit_reservations` | `run_id` (UNIQUE), `account_id`, `chatbot_id`, `end_person_id`, `funding` (CHECK free/budget), `reserved_micros`, `consumed_micros`, `state` (CHECK reserved/settled/released), `periods` (jsonb), `expires_at` | Money held for one run before its model calls; the payer is stamped here when the run starts. Usage recorded for the run consumes it; the 5-minute sweep releases what an expired one did not use. |
-| `end_persons`, `end_person_identities` | person: `chatbot_id`, `display`; identity: `end_person_id` (FK CASCADE), `chatbot_id`, `kind` (CHECK phone/email), `value` (E.164 / lowercase), UNIQUE (`chatbot_id`, `kind`, `value`) | One person per chatbot however they reach it; per-user limits key on it. An identity is never merged into a second person. |
-| `end_person_spend` | PK (`end_person_id`, `period_kind` CHECK day/week/month, `period_start`), `chatbot_id`, `spent_micros`, `reserved_micros` | A person's spend per day, week (Monday) and month in the chatbot's time zone, against the chatbot's `settings.userLimits`. Rebuilt nightly for the last 40 days. |
-| `credit_warnings` | PK (`subject_type` CHECK account/budget, `subject_id`, `epoch`, `percent`) | The 50/80/95% warning emails, once per threshold per epoch. |
+| `end_persons`, `end_person_identities` | person: `chatbot_id`, `display`; identity: `end_person_id` (FK CASCADE), `chatbot_id`, `kind` (CHECK phone/email/visitor; `visitor` since CR4: an anonymous chat-page visitor's id, for the per-visitor cap), `value` (E.164 / lowercase), UNIQUE (`chatbot_id`, `kind`, `value`) | One person per chatbot however they reach it; per-user limits key on it. An identity is never merged into a second person. |
+| `end_person_spend` | PK (`end_person_id`, `period_kind` CHECK day/week/month, `period_start`), `chatbot_id`, `spent_micros`, `reserved_micros` | A person's spend per day, week (Monday) and month in the chatbot's time zone, against the pool's per-visitor cap (`settings.creditSplit`; CR4, which replaced `settings.userLimits`). Rebuilt nightly for the last 40 days. |
+| `credit_warnings` | PK (`subject_type` CHECK account/budget/share, `subject_id`, `epoch`, `percent`) | The 50/80/95/100% warning emails, once per threshold per epoch (100% since CR4). `share` (CR4): an invited person who used their share (`subject_id` = end person, `epoch` = the budget's), and the day's batched email to the creator (`subject_id` = `mail:<chatbot>`, `epoch` = day number). |
+| `budget_split_spend` | PK (`budget_id` FK CASCADE, `bucket`), `chatbot_id`, `spent_micros`, `reserved_micros` (≥ 0) | CR4: what each invited person (`bucket` = end person id) and the pool (`bucket` = `pool`) spent and holds from one budget row. Shares are worked out from these rows and the "Who can use it" list on every turn, never stored. Rebuilt nightly from `usage_events.splitBucket` and live reservations; FX2's drift check covers it (`subject` `split`). |
 | `credit_paused_jobs` | `kind`, `subject_id`, `account_id`, `owner_user_id`, `reason`, `payload` (jsonb) | Background AI work (site reading, indexing) paused at a zero free balance; resumed by the sweep once the account has credits. |
 
-`usage_events` gains `payerAccountId`, `endPersonId`, `task` (AI task registry id), `funding` (free/budget) and `chargedMicros` (what the ledger charged: the cost, or the pessimistic fallback for an unpriced model, whose `costMicros` stays NULL for `reprice`).
+`usage_events` gains `payerAccountId`, `endPersonId`, `task` (AI task registry id), `funding` (free/budget), `splitBucket` (CR4: the share or `pool` a budget charge counted against) and `chargedMicros` (what the ledger charged: the cost, or the pessimistic fallback for an unpriced model, whose `costMicros` stays NULL for `reprice`).
 
 #### Customer data, knowledge and sharing (stage 5, migration `1986900000000`)
 

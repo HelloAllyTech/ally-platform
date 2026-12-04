@@ -22,22 +22,17 @@ import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { ChatbotCapability } from 'src/chatbot/enum/chatbot.enum';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
-import {
-  SetBudgetDto,
-  TopUpBudgetDto,
-  UserLimitsDto,
-} from '../dto/credits.dto';
+import { SetBudgetDto, SharingDto, TopUpBudgetDto } from '../dto/credits.dto';
 import { LedgerService } from '../service/ledger.service';
-import { PlanService } from '../service/plan.service';
 import { MONEY_COPY } from '../constants/money.copy';
 
 /**
- * The builder's credits (stage 6, D1): their own Credits page, and each chatbot's budget panel
- * with its per-user limits.
+ * The builder's credits (stage 6, D1): their own Credits page, and each assistant's Budget and
+ * sharing (CR4: the budget split equally among invited people, the pool and its per-visitor cap).
  *
  * FX2 D2/D4 (decided 3 Dec): only the account that pays sees dollars and moves money.
  * - Plan and credits (`GET v1/me/credits`): creators (and anyone Ally already gave an account) only.
- * - A chatbot's budget in dollars, its top-up and its per-person dollar limits: its creator only.
+ * - A chatbot's budget in dollars, its top-up and its sharing: its creator only.
  * - Its other owners see the budget as Enough / Running low / Used up, with no amounts, and
  *   "Ask {creator} to add more." Editors, responders and viewers don't see the budget.
  * Every check is on the server; a non-member still gets 404 from `assertCan`.
@@ -51,7 +46,6 @@ export class MyCreditsController {
   constructor(
     private readonly ledger: LedgerService,
     private readonly moduleRef: ModuleRef,
-    private readonly plans: PlanService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -105,7 +99,7 @@ export class MyCreditsController {
   async mine(@CurrentUser() user: TokenUser) {
     // FX2 D2: only someone who pays sees this: a creator, or someone Ally gave an account.
     const payer =
-      (await this.plans.isCreator(user.id)) ||
+      (await this.ledger.isCreator(user.id)) ||
       Boolean(await this.ledger.findAccount(user.id));
     if (!payer) {
       throw new ForbiddenException({
@@ -184,28 +178,26 @@ export class MyCreditsController {
   }
 
   @ApiOperation({
-    summary: "This chatbot's per-user dollar limits. Creator only",
-  })
-  @Get('chatbots/:chatbotId/user-limits')
-  async userLimits(
-    @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
-    @CurrentUser() user: TokenUser,
-  ) {
-    await this.assertCreator(chatbotId, user.id);
-    return (await this.ledger.budgetView(chatbotId)).userLimits;
-  }
-
-  @ApiOperation({
     summary:
-      "Set this chatbot's per-user daily, weekly and monthly limits (null = none). Creator only",
+      "CR4: how this assistant's budget is shared: the pool % for everyone not invited by name (null = the default) and the per-visitor cap. Creator only",
   })
-  @Put('chatbots/:chatbotId/user-limits')
-  async setUserLimits(
+  @Put('chatbots/:chatbotId/sharing')
+  async setSharing(
     @Param('chatbotId', ParseUUIDPipe) chatbotId: string,
-    @Body() dto: UserLimitsDto,
+    @Body() dto: SharingDto,
     @CurrentUser() user: TokenUser,
   ) {
     await this.assertCreator(chatbotId, user.id);
-    return this.ledger.setUserLimits(chatbotId, dto);
+    return {
+      sharing: await this.ledger.setSharing(
+        chatbotId,
+        {
+          poolPercent: dto.poolPercent as number | null,
+          visitorCapUsd: dto.visitorCapUsd as number | null,
+          visitorCapPeriod: dto.visitorCapPeriod ?? null,
+        },
+        user.id,
+      ),
+    };
   }
 }

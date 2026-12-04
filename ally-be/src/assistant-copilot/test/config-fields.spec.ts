@@ -72,7 +72,6 @@ describe('config registry fields', () => {
       'accessMode',
       'crisisText',
       'knowledgeSource',
-      'userLimits',
       'pageLimits',
     ]) {
       expect([name, isOutsideStaged(configField(name)!)]).toEqual([
@@ -104,10 +103,12 @@ describe('config registry fields', () => {
       /more credit/,
     );
     expect(costNoteFor(retrieval, { topK: 8 }, { topK: 4 })).toBeNull();
-    const limits = configField('userLimits')!;
-    expect(costNoteFor(limits, { dailyUsd: 1 }, { dailyUsd: null })).toMatch(
-      /spend more/,
-    );
+    // CR4: per-person dollar limits are no longer a copilot field.
+    expect(configField('userLimits')).toBeNull();
+    const limits = configField('pageLimits')!;
+    expect(
+      costNoteFor(limits, { messagesPerDay: 10 }, { messagesPerDay: null }),
+    ).toMatch(/spend more/);
     expect(costNoteFor(configField('tone')!, 'a', 'b')).toBeNull();
   });
 });

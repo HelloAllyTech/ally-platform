@@ -43,8 +43,6 @@ vi.mock("@api", () => ({
   // not in this test's nav items, so nothing renders it today — stubbed anyway
   // so adding that tab to the list here doesn't fail on a missing mock export.
   useGetBugHunterNotificationsQuery: () => ({ data: undefined }),
-  // CR1: the account menu's Plan and usage item asks whether there is a plan to show.
-  useGetMyPlanQuery: () => ({ data: undefined }),
 }));
 
 import { CustomImage } from "@ally-ui-mono/ui-shared";
@@ -334,6 +332,14 @@ describe("Sidebar", () => {
 
     expect(logoutMock).toHaveBeenCalled();
     expect(navigateMock).toHaveBeenCalledWith("/login");
+  });
+
+  it("has no Plan and usage item in the account menu (CR4: credits are the only limit)", () => {
+    renderWithProvider(<Sidebar />);
+    fireEvent.click(screen.getByText("Alice"));
+    expect(screen.getByText("Logout")).toBeInTheDocument();
+    expect(screen.queryByTestId("menu-plan-and-usage")).not.toBeInTheDocument();
+    expect(screen.queryByText(/plan and usage/i)).not.toBeInTheDocument();
   });
 
   it("keeps the account menu open while tabbing inside it, and closes on Escape", () => {

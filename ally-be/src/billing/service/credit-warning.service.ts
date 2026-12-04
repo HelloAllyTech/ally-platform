@@ -4,7 +4,9 @@ import { SESService } from 'src/aws/service/ses.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { CREDITS } from '../constants/credits.constants';
 import { microsToUsd } from '../util/pricing.util';
+import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import { LedgerService, LedgerWatcher } from './ledger.service';
+import { participantsOf } from './budget-split';
 
 type Subject = { accountId?: string; budgetId?: string };
 
@@ -44,6 +46,83 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
 
   onModuleInit(): void {
     this.ledger.addWatcher(this);
+    scheduledTaskRegistry.register(
+      'hourly',
+      'credits-share-notes',
+      async () => {
+        await this.sendShareNotes();
+      },
+    );
+  }
+
+  /**
+   * CR4 (TEXTS-CR4 E2): the creator hears when invited people use up their share. At most one
+   * email a day per assistant, naming everyone marked since its last one. A person is marked once
+   * per budget epoch (`LedgerService.noteShareUsedUp`). The day's email is claimed with a
+   * `share` / `mail:<assistant>` row whose epoch is the day number, so two runs can't both send.
+   */
+  async sendShareNotes(now = new Date()): Promise<number> {
+    if (!(await this.ledger.switches()).warningEmails) return 0;
+    const rows: Array<{
+      chatbot_id: string;
+      person_id: string;
+      display: string | null;
+    }> = await this.dataSource.query(
+      `SELECT p.chatbot_id, p.id AS person_id, p.display
+           FROM credit_warnings w JOIN end_persons p ON p.id::text = w.subject_id
+          WHERE w.subject_type = 'share'
+            AND w.sent_at > coalesce((SELECT max(m.sent_at) FROM credit_warnings m
+                                       WHERE m.subject_type = 'share' AND m.subject_id = 'mail:' || p.chatbot_id), '-infinity')
+          ORDER BY w.sent_at`,
+    );
+    const byBot = new Map<
+      string,
+      Array<{ personId: string; display: string | null }>
+    >();
+    for (const r of rows) {
+      const list = byBot.get(r.chatbot_id) ?? [];
+      list.push({ personId: r.person_id, display: r.display });
+      byBot.set(r.chatbot_id, list);
+    }
+    const day = Math.floor(now.getTime() / 86_400_000);
+    let sent = 0;
+    for (const [chatbotId, people] of byBot) {
+      const [bot] = await this.dataSource.query(
+        `SELECT c.name, u.email FROM chatbots c
+           JOIN chatbot_budgets b ON b.chatbot_id = c.id AND b.archived_at IS NULL
+           JOIN billing_accounts a ON a.id = b.account_id
+           JOIN users u ON u.id = a.owner_user_id
+          WHERE c.id = $1`,
+        [chatbotId],
+      );
+      if (!bot?.email) continue;
+      const claimed = await this.dataSource.query(
+        `INSERT INTO credit_warnings (subject_type, subject_id, epoch, percent, sent_at)
+         VALUES ('share', $1, $2, 100, $3) ON CONFLICT DO NOTHING RETURNING epoch`,
+        [`mail:${chatbotId}`, day, now],
+      );
+      if (!claimed.length) continue; // today's email already went; these wait for tomorrow's
+      const who = await participantsOf(
+        this.dataSource.manager,
+        chatbotId,
+      ).catch(() => null);
+      const labels = new Map(
+        (who?.invited ?? []).map(
+          (p) => [p.personId, p.label] as [string | null, string | null],
+        ),
+      );
+      const names = people.map(
+        (p) => labels.get(p.personId) || p.display || 'Someone',
+      );
+      const name = bot.name ?? 'your assistant';
+      await this.send(
+        bot.email,
+        `Someone has used their share of "${name}"`,
+        `${joinNames(names)} used their share of "${name}". They now get a short notice instead of an answer. Adding credits to its budget gives everyone more.`,
+      );
+      sent += 1;
+    }
+    return sent;
   }
 
   afterSpend(subject: Subject): void {
@@ -104,6 +183,16 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
     if (!pct || !(await this.mark('budget', budgetId, Number(b.epoch), pct)))
       return false;
     const name = b.name ?? 'your assistant';
+    if (pct === 100) {
+      // CR4, TEXTS-CR4 E1 (approved 4 Dec).
+      return this.send(
+        b.email,
+        `"${name}" has used its budget`,
+        `"${name}" has used all of the budget you set aside for it ($${microsToUsd(Number(b.set_aside_micros)).toFixed(2)}). ` +
+          `People who message it now get a short notice with crisis information instead of an answer. ` +
+          `Add credits from your free balance in its Settings → Budget and sharing, or contact Ally for more credits.`,
+      );
+    }
     // COPY: needs approval
     return this.send(
       b.email,
@@ -150,4 +239,11 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
     });
     return true;
   }
+}
+
+/** "A", "A and B", "A, B and C". */
+export function joinNames(names: string[]): string {
+  const unique = [...new Set(names)];
+  if (unique.length <= 1) return unique[0] ?? 'Someone';
+  return `${unique.slice(0, -1).join(', ')} and ${unique[unique.length - 1]}`;
 }

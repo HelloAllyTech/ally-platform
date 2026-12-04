@@ -15,7 +15,7 @@ So the tab is organised by job, and the first screen says what needs doing.
 | ------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------- |
 | Overview           | What needs me today? Where do I go for X? | Attention cards (live), month so far, a shortcut per common job                    |
 | Builders & credits | Money builders hold                       | Accounts, grant or adjust, move a budget, starting-credits cutover                 |
-| Pricing & costs    | What it costs Ally, and what we charge    | Costs, Model prices, WhatsApp rates, Plans & seats                                 |
+| Pricing & costs    | What it costs Ally, and what we charge    | Costs, Model prices, WhatsApp rates                                                |
 | Safety             | How every chatbot handles risk            | Safety packs (draft, test, release, roll back)                                     |
 | Defaults & library | What every chatbot starts from            | Starting settings, Quick replies, Knowledge library, Templates, Channels & numbers |
 | Support            | Look inside a builder's chatbot           | Search, then open read-only (logged)                                               |

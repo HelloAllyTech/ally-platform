@@ -108,6 +108,10 @@ export class UsageEvent {
   @Column({ type: 'uuid', nullable: true })
   endPersonId!: string | null;
 
+  /** CR4: the share (an end person's id) or `pool` a budget-funded charge counted against. */
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  splitBucket!: string | null;
+
   /** Stage 6: the AI task registry id of the call (`chatbot-memory-check`, …), when known. */
   @Column({ type: 'varchar', length: 80, nullable: true })
   task!: string | null;

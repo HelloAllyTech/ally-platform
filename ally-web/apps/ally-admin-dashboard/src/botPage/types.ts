@@ -110,6 +110,20 @@ export interface PublicSession {
   signedInName?: string | null;
   /** In the website widget, only when its cookie check failed: held in memory (chunk 13). */
   visitorToken?: string;
+  /**
+   * CR4: a signed-in invited person's own share of the assistant's budget. Null (or absent on an
+   * older server) for visitors and public pages, who have no share.
+   */
+  share?: PublicShare | null;
+}
+
+/** CR4: what is left of an invited person's share. Never dollars. */
+export interface PublicShare {
+  /** Percent left, 0-100, with up to 2 decimals. */
+  pctLeft: number;
+  usedUp: boolean;
+  /** The business name, for "Please ask {organisation} to add more." */
+  organisation: string;
 }
 
 export interface PublicCitation {

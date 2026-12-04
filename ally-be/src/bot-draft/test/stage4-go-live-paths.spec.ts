@@ -55,7 +55,6 @@ describe.each(MISSING)('the go-live gate refuses without %s', (item) => {
       undefined,
       undefined,
       undefined,
-      undefined,
       goLive as never,
     );
     const error = await service
@@ -85,7 +84,6 @@ describe.each(MISSING)('the go-live gate refuses without %s', (item) => {
       {} as never,
       {} as never,
       chatbots as never,
-      undefined,
       goLive as never,
     );
     const error = await service
@@ -172,12 +170,12 @@ describe('the go-live gate is not asked when nothing goes live', () => {
   });
 });
 
-/** FX2 R4 (TF3): the page toggle skipped the publish limit, seats and the starting budget. */
-describe('the bot page toggle goes live like publishing (FX2 R4)', () => {
-  const build = (
-    plans: Record<string, jest.Mock>,
-    ledger: Record<string, jest.Mock>,
-  ) => {
+/**
+ * FX2 R4 (TF3): the page toggle goes live like publishing. CR4: there is no publish limit and no
+ * seats any more; going live sets the starting budget only.
+ */
+describe('the bot page toggle goes live like publishing (FX2 R4, CR4)', () => {
+  const build = (ledger: Record<string, jest.Mock>, goLiveOk = true) => {
     const dataSource = {
       transaction: jest.fn().mockResolvedValue({
         field: 'pageStatus',
@@ -199,10 +197,13 @@ describe('the bot page toggle goes live like publishing (FX2 R4)', () => {
       undefined,
       undefined,
       undefined,
-      { assertCanGoLive: jest.fn().mockResolvedValue({ ok: true }) } as never,
+      {
+        assertCanGoLive: goLiveOk
+          ? jest.fn().mockResolvedValue({ ok: true })
+          : jest.fn().mockRejectedValue(refusal()),
+      } as never,
       undefined,
       undefined,
-      plans as never,
       ledger as never,
     );
     return { service, dataSource };
@@ -214,49 +215,31 @@ describe('the bot page toggle goes live like publishing (FX2 R4)', () => {
       { record: false },
     );
 
-  it('refuses over the plan’s publish limit before writing', async () => {
-    const plans = {
-      assertCanPublish: jest.fn().mockRejectedValue(refusal()),
-      ensureIncludedSeats: jest.fn(),
-    };
+  it('the go-live gate still refuses before writing', async () => {
     const ledger = { ensureStartingBudget: jest.fn() };
-    const { service, dataSource } = build(plans, ledger);
+    const { service, dataSource } = build(ledger, false);
     await expect(turnOn(service)).rejects.toBeInstanceOf(ConflictException);
     expect(dataSource.transaction).not.toHaveBeenCalled();
     expect(ledger.ensureStartingBudget).not.toHaveBeenCalled();
   });
 
-  it('gives the included seats and the starting budget once live', async () => {
-    const plans = {
-      assertCanPublish: jest.fn().mockResolvedValue(undefined),
-      ensureIncludedSeats: jest.fn().mockResolvedValue([]),
-    };
+  it('sets the starting budget once live, with no publish limit or seats', async () => {
     const ledger = {
       ensureStartingBudget: jest.fn().mockResolvedValue(null),
     };
-    const { service } = build(plans, ledger);
+    const { service } = build(ledger);
     await turnOn(service);
-    expect(plans.ensureIncludedSeats).toHaveBeenCalledWith(
-      'bot-1',
-      undefined,
-      null,
-    );
     expect(ledger.ensureStartingBudget).toHaveBeenCalledWith('bot-1', null);
   });
 
   it('turning the page off asks none of it', async () => {
-    const plans = {
-      assertCanPublish: jest.fn(),
-      ensureIncludedSeats: jest.fn(),
-    };
     const ledger = { ensureStartingBudget: jest.fn() };
-    const { service } = build(plans, ledger);
+    const { service } = build(ledger);
     await service.saveField(
       'bot-1',
       { field: 'pageStatus', value: BotPageStatus.OFF, version: 'x' },
       { record: false },
     );
-    expect(plans.assertCanPublish).not.toHaveBeenCalled();
     expect(ledger.ensureStartingBudget).not.toHaveBeenCalled();
   });
 });

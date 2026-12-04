@@ -73,8 +73,6 @@ export const en = {
       // Ally admin → Models and → Costs (CR1): prices and what assistants cost Ally.
       billingModels: "Models",
       billingCosts: "Costs",
-      // Ally admin → Plans (CR1 Part C): plans, seat types and renewals due.
-      billingPlans: "Plans",
       billingCredits: "Credits",
       assistantsAdmin: "Assistants admin",
       voices: "Voices",
@@ -1850,10 +1848,8 @@ export const en = {
       about: "About",
       loading: "Loading…",
       tabsLabel: "Account sections",
-      // FX2 §6: two names that can't be confused. Credits is money; Plan is the plan,
-      // its publish limit and seats (usage isn't shown with credits on, D1).
+      // CR4 B1: one tab, "Credits" (the plan tab is gone: credits are the only limit).
       planAndCredits: "Credits",
-      seatsAndPlan: "Plan and seats",
       changeLog: "Change log",
       signedInAs: "Signed in as",
       /** The Change log tab: the public change log, narrowed to Ally Assistants. */
@@ -1901,8 +1897,7 @@ export const en = {
         roles: [
           {
             title: "Author",
-            blurb:
-              "Manages the team, seats, channels and removal, and can do everything an editor can.",
+            blurb: "Manages the team, channels and removal, and can do everything an editor can.",
           },
           {
             title: "Editor",

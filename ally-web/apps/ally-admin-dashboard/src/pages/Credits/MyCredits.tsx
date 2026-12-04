@@ -4,18 +4,17 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useGetMyCreditsQuery } from "@api";
-import type { CreditAccountView, MyCredits as MyCreditsView } from "@api";
+import type { CreditAccountView, CreditBudgetLine, MyCredits as MyCreditsView } from "@api";
 import { SimpleBarChart } from "@components/charts";
 import { ROUTES } from "@constants";
 
 import { CREDITS_COPY as C } from "./copy";
-import { money } from "./format";
+import { money, shortDay } from "./format";
 import { PALETTE, hBarOpts, timeBarOpts } from "../Analytics/chartKit";
-import { shortDay } from "../Plan/format";
 import { fill } from "../WhatsAppBot/shared";
 
 import "../AssistantHome/ui/scale.css";
-import "../Plan/plan.css";
+import "./credits.css";
 import "../WhatsAppBot/list-page.css";
 
 const Card: React.FC<{ title?: string; testId?: string; children: React.ReactNode }> = ({
@@ -240,11 +239,19 @@ export const ContactAlly: React.FC = () => {
   );
 };
 
+/** CR4 B3: how a budget is split between invited people and the pool. Nothing without the summary. */
+export const sharingLine = (sharing: CreditBudgetLine["sharing"]): string | null => {
+  if (!sharing) return null;
+  if (sharing.invitedCount <= 0) return C.budgets.nobodyInvited;
+  return fill(sharing.invitedCount === 1 ? C.budgets.sharedOne : C.budgets.shared, {
+    n: String(sharing.invitedCount),
+    invitedPart: money(sharing.invitedPartUsd),
+    poolPart: money(sharing.poolUsd),
+  });
+};
+
 /** The body, given the credits: also drawn by the tests. */
-export const MyCreditsBody: React.FC<{ credits: MyCreditsView; hidePlanLink?: boolean }> = ({
-  credits,
-  hidePlanLink = false,
-}) => {
+export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits }) => {
   const hasAccount = credits.accountId !== null;
   const empty = hasAccount && credits.freeBalanceUsd <= 0;
   const low = hasAccount && !empty && credits.freeBalanceUsd < credits.reserveUsd;
@@ -347,6 +354,15 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView; hidePlanLink?: bo
                   <td>
                     {b.name ?? C.spend.deleted}
                     {b.archived ? ` (${C.budgets.archived})` : ""}
+                    {sharingLine(b.sharing) && (
+                      <span
+                        className="ally-small"
+                        style={{ display: "block", margin: 0 }}
+                        data-testid="credits-budget-sharing"
+                      >
+                        {sharingLine(b.sharing)}
+                      </span>
+                    )}
                   </td>
                   <td align="right">{money(b.setAsideUsd)}</td>
                   <td align="right">{money(b.spentUsd)}</td>
@@ -369,20 +385,13 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView; hidePlanLink?: bo
       </Card>
 
       <GrantHistory grants={credits.grants} />
-      {!hidePlanLink && (
-        <p className="ally-small">
-          <Link to={ROUTES.MY_PLAN} data-testid="credits-plan-link">
-            {C.planLink}
-          </Link>
-        </p>
-      )}
     </div>
   );
 };
 
 /** The credits content with its loading and failed states, no page header: the page and the
  *  corner menu's drawer both draw it. */
-export const MyCreditsPanel: React.FC<{ hidePlanLink?: boolean }> = ({ hidePlanLink }) => {
+export const MyCreditsPanel: React.FC = () => {
   const { data, isLoading, isError, error } = useGetMyCreditsQuery();
   // FX2 D2: only the person who pays sees this page; anyone else is told so, with no amounts.
   const notPayer = (error as { status?: number } | undefined)?.status === 403;
@@ -399,12 +408,12 @@ export const MyCreditsPanel: React.FC<{ hidePlanLink?: boolean }> = ({ hidePlanL
           {C.loadFailed}
         </p>
       )}
-      {data && <MyCreditsBody credits={data} hidePlanLink={hidePlanLink} />}
+      {data && <MyCreditsBody credits={data} />}
     </>
   );
 };
 
-/** `/account/credits`: the same content as the corner menu's Plan and credits tab, as a page. */
+/** `/account/credits`: the same content as the corner menu's Credits tab, as a page. */
 export const MyCredits: React.FC = () => (
   <div className="ally-v2 ally-list-page" data-testid="my-credits-page">
     <header className="ally-list-page__head">

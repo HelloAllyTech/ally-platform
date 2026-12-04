@@ -14,7 +14,13 @@ import { Prechat } from "./screens/Prechat";
 import { surfaceProps } from "./theme";
 import { clearUnsent, dropUnsent, keepUnsent, withUnsent } from "./unsent";
 
-import type { BlockedState, PublicBotPage, PublicMessage, PublicSession } from "./types";
+import type {
+  BlockedState,
+  PublicBotPage,
+  PublicMessage,
+  PublicSession,
+  PublicShare,
+} from "./types";
 
 /** What loading the page found: the page, and where the visit picks up. */
 interface Loaded {
@@ -22,6 +28,7 @@ interface Loaded {
   stage: Stage;
   messages?: ChatItem[];
   signedInAs?: string | null;
+  share?: PublicShare | null;
   knownName?: string | null;
 }
 
@@ -104,6 +111,8 @@ export function BotPageApp({
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<string | null>(null);
   const [signedInAs, setSignedInAs] = useState<string | null>(null);
+  // CR4: an invited person's own share (C5-C7). Null for visitors and public pages.
+  const [share, setShare] = useState<PublicShare | null>(null);
   // TF1 round 2 (Saathi B-2): the name the assistant keeps for them, with Remove.
   const [knownName, setKnownName] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatItem[]>([]);
@@ -154,6 +163,7 @@ export function BotPageApp({
       if (session.state === "needs_email") return setStage({ kind: "email" });
       if (session.state === "needs_code") return; // the caller moves to the code screen
       setSignedInAs(session.signedInAs);
+      setShare(session.share ?? null);
       if (!session.intakeDone && current.prechat.length) return setStage({ kind: "prechat" });
       await openChat();
     },
@@ -201,6 +211,7 @@ export function BotPageApp({
             resumed.messages,
           ),
           signedInAs: session?.signedInAs ?? null,
+          share: session?.share ?? null,
           knownName: resumed.name ?? null,
         };
       }
@@ -214,6 +225,7 @@ export function BotPageApp({
     if (result.page) setPage(result.page);
     if (result.messages) setMessages(result.messages);
     if (result.signedInAs !== undefined) setSignedInAs(result.signedInAs);
+    if (result.share !== undefined) setShare(result.share);
     if (result.knownName !== undefined) setKnownName(result.knownName);
     setStage(result.stage);
   }, []);
@@ -500,6 +512,20 @@ export function BotPageApp({
       }
     })();
 
+  /**
+   * CR4: what is left of an invited person's share, read again after each finished reply. Only
+   * someone who has a share asks; a visitor's session never carries one.
+   */
+  const refreshShare = () => {
+    if (!share) return;
+    void api
+      .session(slug)
+      .then(next => {
+        if (next.state === "ready") setShare(next.share ?? null);
+      })
+      .catch(() => undefined);
+  };
+
   const send = (text: string, action?: string) => {
     const controller = new AbortController();
     abortRef.current?.abort();
@@ -594,6 +620,7 @@ export function BotPageApp({
               rateable: false,
             },
           ]);
+          refreshShare();
           return;
         }
         if (final.name) setKnownName(final.name);
@@ -625,6 +652,7 @@ export function BotPageApp({
               ]
             : []),
         ]);
+        refreshShare();
       } catch (err) {
         clearInterval(timer);
         // Aborted: the page has gone, or a newer message took over and owns the reply area
@@ -645,6 +673,7 @@ export function BotPageApp({
               rateable: false,
             },
           ]);
+          refreshShare();
           return;
         }
         if (notReached(err)) {
@@ -803,6 +832,7 @@ export function BotPageApp({
           busy={busy}
           error={error}
           signedInAs={signedInAs}
+          share={share}
           knownName={knownName}
           onForgetName={() =>
             void api

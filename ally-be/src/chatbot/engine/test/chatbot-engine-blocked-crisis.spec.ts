@@ -75,7 +75,7 @@ describe('ChatbotEngineService: crisis at every limit (FX2 M2)', () => {
     ['at zero budget', 'out_of_credits', {}],
     // A suspended account is refused by the ledger as `account_suspended`: the same blocked turn.
     ['at a suspended account', 'out_of_credits', {}],
-    ['with no seat', 'no_seat', {}],
+    ['with a used-up share', 'out_of_credits', {}],
     ['on a paused assistant', null, { paused: true }],
   ] as const)(
     '%s: the crisis reply, the chat marked and the team alerted; no agent',
@@ -129,14 +129,14 @@ describe('ChatbotEngineService: crisis at every limit (FX2 M2)', () => {
 
   it('times out at zero budget: the limit reply with the crisis lines, then a late at-risk verdict sends the crisis follow-up', async () => {
     const h = setup(null);
-    // A customer-facing limit (customers) so the reply carries the crisis lines and a sentence.
+    // A person's limit (out of credits) so the reply carries the crisis lines and a sentence.
     h.aiService.checkWhatsAppCrisis.mockImplementation(
       (_req: unknown, opts?: { onLate?: (v: unknown) => void }) => {
         setTimeout(() => opts?.onLate?.(AT_RISK), 30);
         return Promise.reject(upstreamTimeout());
       },
     );
-    (h.engine as any).limits.checkTurn.mockResolvedValue('customers');
+    (h.engine as any).limits.checkTurn.mockResolvedValue('out_of_credits');
     const decision = await h.engine.respond(h.turn());
     expect(decision.handledBy).toBe(WaHandledBy.RATE_LIMITED);
     expect(decision.body).toContain('https://findahelpline.com');
@@ -152,11 +152,11 @@ describe('ChatbotEngineService: crisis at every limit (FX2 M2)', () => {
   });
 
   it('a "not at risk" verdict sends the limit reply and no follow-up', async () => {
-    const h = setup('no_seat', { verdict: NOT_AT_RISK });
+    const h = setup('out_of_credits', { verdict: NOT_AT_RISK });
     const decision = await h.engine.respond(h.turn());
     expect(decision.handledBy).toBe(WaHandledBy.RATE_LIMITED);
     expect(decision.body).toMatch(
-      /^You don't have a seat on this assistant\. Ask Asha for a seat\. .*findahelpline/,
+      /^This assistant isn't available right now\. .*findahelpline/,
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(h.lateCrisis.flag).not.toHaveBeenCalled();

@@ -62,7 +62,12 @@ export class CreditReservation {
 
   /** The person-limit periods this reservation also holds money in. */
   @Column({ type: 'jsonb', default: () => "'[]'" })
-  periods!: Array<{ kind: 'day' | 'week' | 'month'; start: string }>;
+  periods!: Array<{
+    kind: 'day' | 'week' | 'month' | 'split';
+    /** A period's start; for `split` (CR4), the budget bucket: an end person's id or `pool`. */
+    start: string;
+    budgetId?: string;
+  }>;
 
   @Column({ type: 'timestamp', name: 'expires_at' })
   expiresAt!: Date;

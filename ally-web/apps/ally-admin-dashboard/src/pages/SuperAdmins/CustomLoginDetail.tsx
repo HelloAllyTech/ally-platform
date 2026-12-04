@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import { useSelector } from "react-redux";
 import { toast } from "sonner";
 
 import { useGetUserFeatureTogglesQuery, useSetUserFeatureTogglesMutation } from "@api";
@@ -10,27 +9,22 @@ import { ToggleSwitch } from "@components";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
-import type { RootState } from "@store";
 import type { UserFeatureToggle } from "@types";
-import { hasFeature } from "@utils/permissions";
 
 import { FeatureToggleKey } from "../../constants/featureToggles";
-import { UserBillingSections } from "../Billing/Users";
 
 const t = () => en.customLogins;
 
 /**
  * One custom login (CR1 Part B), opened in place from Users → Custom logins as an Ally admin's
- * page is: what they can use (each switch saves at once, Assistants first), then their Tokens and
- * Plan for holders of `manage_costs`.
+ * page is: what they can use (each switch saves at once, Assistants first). Their credits are in
+ * Assistants admin → Credits (CR4 removed the Plan and Spend sections).
  */
 export const CustomLoginDetail: React.FC<{
   login: CustomLogin;
   onBack: () => void;
   onRemove: () => void;
 }> = ({ login, onBack, onRemove }) => {
-  const features = useSelector((state: RootState) => state.user.features);
-  const canSeeCosts = hasFeature(features, FeatureToggleKey.MANAGE_COSTS);
   const { data, isLoading } = useGetUserFeatureTogglesQuery(login.id);
   const [save] = useSetUserFeatureTogglesMutation();
   const [toggles, setToggles] = useState<UserFeatureToggle[]>([]);
@@ -121,8 +115,6 @@ export const CustomLoginDetail: React.FC<{
             </div>
           )}
         </section>
-
-        {canSeeCosts && <UserBillingSections userId={login.id} name={name} />}
       </div>
     </div>
   );

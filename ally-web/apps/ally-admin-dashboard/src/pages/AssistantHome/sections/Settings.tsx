@@ -82,7 +82,7 @@ const SettingsTerms: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, c
 /**
  * Settings (stage 2): everything about how the assistant behaves and who runs it, by pure
  * relocation — Safety, Quick replies (carved out of Personality), How it works, Hand over and
- * Memory (the old tools), people and seats (from Share), what an archived chatbot says, and
+ * Memory (the old tools), people (from Share), what an archived chatbot says, and
  * removing it (from Overview).
  */
 export const SettingsSection: React.FC<SectionProps> = props => {

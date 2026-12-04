@@ -47,7 +47,6 @@ vi.mock("../panels/embedded", () => {
     CostsPanel: panel("costs panel"),
     ModelPricesPanel: panel("models panel"),
     WhatsAppRatesPanel: panel("whatsapp panel"),
-    PlansPanel: panel("plans panel"),
     SafetyPacksPanel: panel("packs panel"),
     StartingSettingsView: panel("settings panel"),
     QuickRepliesView: panel("replies panel"),
@@ -137,9 +136,16 @@ describe("AssistantsAdmin", () => {
   it("opens a section on its first view and switches views in the address", async () => {
     renderAt("/assistants-admin/pricing");
     expect(await screen.findByText("costs panel")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Plans & seats"));
-    expect(await screen.findByText("plans panel")).toBeInTheDocument();
-    expect(screen.getByTestId("where")).toHaveTextContent("/assistants-admin/pricing?view=plans");
+    fireEvent.click(screen.getByText("Model prices"));
+    expect(await screen.findByText("models panel")).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/assistants-admin/pricing?view=models");
+  });
+
+  it("has no Plans & seats view or task any more (CR4 A1: credits are the only limit)", async () => {
+    renderAt("/assistants-admin/pricing");
+    expect(await screen.findByText("costs panel")).toBeInTheDocument();
+    expect(screen.queryByText("Plans & seats")).toBeNull();
+    expect(screen.queryByText("Change a plan or add seats")).toBeNull();
   });
 
   it("opens a deep-linked view, and explains the view in a line", async () => {

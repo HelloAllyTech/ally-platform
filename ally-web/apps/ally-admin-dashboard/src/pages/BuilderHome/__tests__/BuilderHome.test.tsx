@@ -58,7 +58,7 @@ const archivedCalls = vi.fn();
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
   useGetChatbotsQuery: () => ({ data: mockList, isLoading: false, isError: false }),
-  useGetMyPlanQuery: () => ({ data: undefined }),
+  useGetMyCreditsQuery: () => ({ data: undefined }),
   // UX3 (U12, U14): each card's checklist count.
   useGetChecklistSummariesQuery: () => ({ data: mockSummaries }),
   // Book plan P6: the saved copilot is off here, so the 1280px floor stays.

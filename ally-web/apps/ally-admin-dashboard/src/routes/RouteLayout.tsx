@@ -119,7 +119,6 @@ const A = ROUTES.ASSISTANTS_ADMIN;
 const LEGACY_STAFF_PATHS: [string, string][] = [
   [ROUTES.BILLING_MODELS, `${A}/pricing?view=models`],
   [ROUTES.BILLING_COSTS, `${A}/pricing?view=costs`],
-  [ROUTES.BILLING_PLANS, `${A}/pricing?view=plans`],
   [ROUTES.BILLING_CREDITS, `${A}/credits`],
   [ROUTES.SAFETY_PACKS, `${A}/safety`],
   [ROUTES.ASSISTANT_DEFAULTS, `${A}/content`],
@@ -185,7 +184,7 @@ const Handbook = lazy(() =>
   import("../pages/Handbook/Handbook").then(module => ({ default: module.Handbook })),
 );
 
-// The owner's Plan and usage (CR1 Part C): any signed-in user, for themselves. Never dollars.
+// The builder's Credits (stage 6): any signed-in user, for themselves.
 const MyCredits = lazy(() =>
   import("../pages/Credits/MyCredits").then(module => ({ default: module.MyCredits })),
 );
@@ -195,9 +194,6 @@ const Learning = lazy(() =>
 );
 const AssistantsAdmin = lazy(() =>
   import("../pages/AssistantsAdmin").then(module => ({ default: module.AssistantsAdmin })),
-);
-const MyPlan = lazy(() =>
-  import("../pages/Plan/MyPlan").then(module => ({ default: module.MyPlan })),
 );
 
 // Public design-system gallery. Lazy-loaded (kept out of the eager @pages
@@ -549,14 +545,6 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout fullBleed>
                 <MyCredits />
-              </PrivateLayout>
-            }
-          />
-          <Route
-            path={ROUTES.MY_PLAN}
-            element={
-              <PrivateLayout fullBleed>
-                <MyPlan />
               </PrivateLayout>
             }
           />

@@ -292,10 +292,8 @@ const buildTable = (): RouteMetaEntry[] => {
       parent: ROUTES.WHATSAPP_BOT,
       fullBleed: true,
     },
-    // The owner's Plan and usage (CR1), from the account menu.
-    { path: ROUTES.MY_PLAN, title: "Plan and usage", section: "product", fullBleed: true },
-    // The builder's Credits (stage 6), from the corner menu's "Plan and credits".
-    { path: ROUTES.MY_CREDITS, title: "Plan and credits", section: "product", fullBleed: true },
+    // The builder's Credits (stage 6), from the corner menu's "Credits" (CR4 B1).
+    { path: ROUTES.MY_CREDITS, title: "Credits", section: "product", fullBleed: true },
     { path: ROUTES.ALLY_CONSOLE, title: i.allyConsole, section: "product" },
     // Settings & Logs
     { path: ROUTES.SETTINGS, title: i.settings, section: "settings-logs" },

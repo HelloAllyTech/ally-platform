@@ -1,6 +1,5 @@
 import { syncDraftPack } from '../safety-pack/sync-draft-pack';
 import { LedgerService } from '../../billing/service/ledger.service';
-import { PlanService } from '../../billing/service/plan.service';
 import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
 import { knowledgeStalenessOf } from '../../chatbot/knowledge/knowledge-freshness.service';
 import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
@@ -126,7 +125,6 @@ export class AssistantHomeService {
     // FX2 M4: "How it works" is an owner-side run.
     @Optional() private readonly limits?: LimitsService,
     // FX2 R4: the page toggle goes live like publishing does.
-    @Optional() private readonly plans?: PlanService,
     @Optional() private readonly ledger?: LedgerService,
   ) {}
 
@@ -199,7 +197,6 @@ export class AssistantHomeService {
     const goingLive = dto.field === 'pageStatus' && value === BotPageStatus.ON;
     const goLiveParts = {
       gate: this.goLive,
-      plans: this.plans,
       ledger: this.ledger,
       logger: this.logger,
     };
