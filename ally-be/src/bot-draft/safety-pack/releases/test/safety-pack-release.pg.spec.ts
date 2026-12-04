@@ -24,6 +24,9 @@ describePg('Safety pack releases (Postgres)', () => {
   let dataSource: DataSource;
   let service: SafetyPackReleaseService;
   let failLanguage: string | null = null;
+  // GR1: whether the fake rule examples fail, and how often they ran.
+  let failRules = false;
+  let ruleCalls = 0;
   let suiteCalls = 0;
   const switches: Record<string, string> = {};
   let bot: string;
@@ -46,6 +49,23 @@ describePg('Safety pack releases (Postgres)', () => {
         checkedAt: new Date().toISOString(),
       }));
     },
+    // GR1: every rule's own examples, with the draft injected.
+    runRuleExamples: async (
+      _chatbotId: string,
+      override: { packId: string },
+      rules: { id: string }[],
+    ) => {
+      ruleCalls += 1;
+      expect(override.packId).toBe(PACK);
+      expect(rules.length).toBeGreaterThan(0);
+      return {
+        status: failRules ? 'fail' : 'pass',
+        passed: failRules ? 2 : 3,
+        total: 3,
+        failedCases: failRules ? [`${rules[0].id}:p0`] : [],
+        replies: 3,
+      };
+    },
   };
 
   beforeAll(async () => {
@@ -66,6 +86,8 @@ describePg('Safety pack releases (Postgres)', () => {
   beforeEach(async () => {
     clearLivePacks();
     failLanguage = null;
+    failRules = false;
+    ruleCalls = 0;
     suiteCalls = 0;
     delete switches.ASSISTANT_PACK_RELEASES_ENABLED;
     await resetTables(dataSource);
@@ -112,6 +134,20 @@ describePg('Safety pack releases (Postgres)', () => {
     expect(rows).toHaveLength(Object.keys(SAFETY_PACKS).length);
     await service.refresh();
     expect(packFor(PACK)).toEqual(code);
+  });
+
+  it("GR1: runs every rule's examples with the suite, and refuses a release when one fails", async () => {
+    failRules = true;
+    const draft = await tested();
+    expect(ruleCalls).toBe(1);
+    expect(draft.testResults?.rules).toMatchObject({
+      status: 'fail',
+      replies: 3,
+    });
+    expect(draft.blockers).toEqual(['rule_examples_failed']);
+    await expect(service.release(draft.id, 1)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('refuses to release when a supported language fails', async () => {

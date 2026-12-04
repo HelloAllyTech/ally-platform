@@ -45,3 +45,23 @@ log entry (a log failure blocks the read), and owners see a "who looked" list. K
 Pack content moves from code into released data with versions and test results, a curator permission
 (`manage:safety-packs`), automatic application with an owner notice and one-click rollback. Kill switch
 `ASSISTANT_PACK_RELEASES_ENABLED`; off falls back to the code constants.
+
+## Safety packs as rules (GR1)
+
+Every pack is a list of rules (`ally-be/src/bot-draft/safety-pack/pack-rules.ts`): each has a plain-words
+name, the line given to the assistant, the code checks that enforce it, examples, and a level.
+
+- **Floor** (the crisis floor): set in code; no screen, API or release can change or switch it off.
+- **Protected** (prevents medical, legal or money harm): Ally admins edit it in the pack editor; owners can
+  only make it stricter (some decline wording can be reworded).
+- **Adjustable**: owners can also switch it off, with a reason.
+
+The engine's per-pack behaviour (no streamed draft, diagnosis decline, pregnancy keywords and so on) is
+read from the rules' check ids, and ally-ai receives the reply checks a pack names (`safety_checks`).
+
+Owners change rules on **Settings → Safety rules** (`GET/PATCH v1/chatbots/:id/safety-rules`), staged
+as the working-copy field `packRules`. Changes reach people only through Publish changes and its
+fail-closed safety check. Owner-written lines reach the assistant quoted as the business's own words,
+before the fixed lines. A pack release now also runs every rule's examples through the real engine, and
+a failing one blocks it. The rule format is in the Agents v2 GR1 notes (`docs/agents-v2/CHUNK-GR1-NOTES.md`
+in the monorepo).
