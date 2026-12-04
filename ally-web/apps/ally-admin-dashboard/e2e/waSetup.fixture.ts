@@ -11,7 +11,7 @@ type Step = { state: string; reason?: string; detail?: string; at: string };
 export type SetupState = {
   id: string;
   chatbotId: string;
-  route: "gupshup" | "meta_own_app" | "ask_ally" | null;
+  route: "gupshup" | "gupshup_own" | "meta_own_app" | "ask_ally" | null;
   status: "started" | "waiting" | "connected" | "cancelled";
   screen: string | null;
   answers: Record<string, unknown>;
@@ -19,6 +19,14 @@ export type SetupState = {
   displayPhoneNumber: string | null;
   verifiedName: string | null;
   businessNumberId: string | null;
+  /** WA-G2: where an own-Gupshup setup is. */
+  gupshupOwn?: {
+    checked: boolean;
+    auth: "api_key" | "customer_secret" | null;
+    secretExpiresAt: string | null;
+    subscribeMode: "api" | "manual" | null;
+    business: string | null;
+  } | null;
   startedAt: string;
   updatedAt: string;
 };
@@ -89,6 +97,31 @@ export const STEPS = {
     templates: s("not_yet"),
     payment: s("not_yet", "not_needed_now"),
   },
+  // WA-G2: an own Gupshup account, before and after Ally's webhook is on the app.
+  gupshup_own: {
+    business: s("needs_you", "own_gupshup_details"),
+    number: s("not_yet"),
+    display_name: s("not_yet"),
+    assistant: s("not_yet"),
+    templates: s("not_yet"),
+    payment: s("not_yet", "not_needed_now"),
+  },
+  gupshupOwnLinked: {
+    business: s("done", "already_live"),
+    number: s("done", "already_live"),
+    display_name: s("done", "already_live"),
+    assistant: s("needs_you", "test_message"),
+    templates: s("done"),
+    payment: s("not_yet", "not_needed_now"),
+  },
+  gupshupOwnConnected: {
+    business: s("done", "already_live"),
+    number: s("done", "already_live"),
+    display_name: s("done", "already_live"),
+    assistant: s("done"),
+    templates: s("done"),
+    payment: s("done", "paid_by_gupshup"),
+  },
   meta_own_app: {
     business: s("needs_you", "own_app_details"),
     number: s("not_yet"),
@@ -125,12 +158,18 @@ export async function mockWaSetup(
     gupshupAvailable?: boolean;
     ownAppError?: string;
     signupError?: boolean;
+    /** WA-G2: "I already use Gupshup" open, and what the fake Gupshup answers. */
+    gupshupOwnAvailable?: boolean;
+    gupshupOwnCheckError?: string;
+    gupshupOwnOthers?: { id: string; place: string }[] | null;
+    gupshupOwnSubscribe?: "api" | "manual";
   } = {},
 ) {
   await mockAssistantHome(page);
   const state = {
     setup: options.setup === undefined ? null : options.setup,
     gupshupAvailable: options.gupshupAvailable ?? false,
+    others: options.gupshupOwnOthers === undefined ? [] : options.gupshupOwnOthers,
     requests: [] as { method: string; path: string; body: unknown }[],
   };
   const base = `/chatbots/${BOT_ID}/whatsapp/setup`;
@@ -140,7 +179,11 @@ export async function mockWaSetup(
     const body = req.postDataJSON?.() ?? null;
     state.requests.push({ method: req.method(), path, body });
     if (path === base && req.method() === "GET") {
-      return json(route, { setup: state.setup, gupshupAvailable: state.gupshupAvailable });
+      return json(route, {
+        setup: state.setup,
+        gupshupAvailable: state.gupshupAvailable,
+        gupshupOwnAvailable: options.gupshupOwnAvailable ?? false,
+      });
     }
     if (path === base && req.method() === "POST") {
       const routeName = (body?.route ?? null) as SetupState["route"];
@@ -150,6 +193,16 @@ export async function mockWaSetup(
         state.setup = {
           ...state.setup,
           route: routeName,
+          gupshupOwn:
+            routeName === "gupshup_own"
+              ? {
+                  checked: false,
+                  auth: null,
+                  secretExpiresAt: null,
+                  subscribeMode: null,
+                  business: null,
+                }
+              : null,
           steps: structuredClone(steps) as Record<string, Step>,
           status: routeName === "ask_ally" ? "waiting" : "started",
         };
@@ -189,6 +242,55 @@ export async function mockWaSetup(
         setup: state.setup,
         callbackUrl: "https://api.ally.example/api/v1/webhook/whatsapp/q7FXk2",
         verifyToken: "3b9e0c41a",
+      });
+    }
+    if (path === `${base}/gupshup-own/check`) {
+      if (options.gupshupOwnCheckError) {
+        return json(route, { errorCode: options.gupshupOwnCheckError }, 400);
+      }
+      state.setup = {
+        ...state.setup!,
+        displayPhoneNumber: "917835039205",
+        verifiedName: "Sukoon Clinic",
+        gupshupOwn: {
+          checked: true,
+          auth: body?.kind ?? "api_key",
+          secretExpiresAt: body?.expiresOn ? `${body.expiresOn}T23:59:59.000Z` : null,
+          subscribeMode: null,
+          business: "Sukoon Health Pvt Ltd",
+        },
+      };
+      return json(route, {
+        setup: state.setup,
+        found: { number: "917835039205", name: "Sukoon Clinic", business: "Sukoon Health Pvt Ltd" },
+      });
+    }
+    if (path === `${base}/gupshup-own/webhooks`) {
+      return json(route, { others: state.others });
+    }
+    if (path === `${base}/gupshup-own/webhooks/remove`) {
+      if (body?.confirm !== true)
+        return json(route, { errorCode: "gupshup_own_remove_confirm" }, 400);
+      state.others = (state.others ?? []).filter(o => o.id !== body.subscriptionId);
+      return json(route, { others: state.others });
+    }
+    if (path === `${base}/gupshup-own/connect`) {
+      if (body?.otherSystemOff !== true)
+        return json(route, { errorCode: "gupshup_own_confirm" }, 400);
+      const mode = options.gupshupOwnSubscribe ?? "api";
+      state.setup = {
+        ...state.setup!,
+        steps: structuredClone(STEPS.gupshupOwnLinked) as Record<string, Step>,
+        status: "waiting",
+        gupshupOwn: { ...state.setup!.gupshupOwn!, subscribeMode: mode },
+      };
+      return json(route, {
+        setup: state.setup,
+        mode,
+        callbackUrl:
+          mode === "manual"
+            ? "https://api.ally.example/api/v1/webhook/whatsapp/gupshup/q7FXk2"
+            : null,
       });
     }
     if (path === `${base}/ask-ally`) {

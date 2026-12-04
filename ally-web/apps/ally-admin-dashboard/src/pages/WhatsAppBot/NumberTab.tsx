@@ -17,6 +17,7 @@ import { WaBusinessNumber, WaBusinessNumberStatus } from "@types";
 
 import { Card, CopyField, errorMessage, fill, StatusPill, timeAgo } from "./shared";
 import { WA_G_ADDED } from "../AssistantHome/copy/waG";
+import { WA_G2_ADDED } from "../AssistantHome/copy/waG2";
 
 const t = en.whatsappBot.number;
 const c = en.whatsappBot.connection;
@@ -115,7 +116,9 @@ const ChannelRow: React.FC<{
             <ChannelStatus number={number} />
             {/* WA-G: which provider the number is on. */}
             <span className="text-xs text-typography-600" data-testid="channel-provider">
-              {WA_G_ADDED.admin.provider[number.provider ?? "meta"]}
+              {number.provider === "gupshup_own"
+                ? WA_G2_ADDED.admin.provider
+                : WA_G_ADDED.admin.provider[number.provider ?? "meta"]}
             </span>
           </div>
           <span className="text-xs text-typography-500">

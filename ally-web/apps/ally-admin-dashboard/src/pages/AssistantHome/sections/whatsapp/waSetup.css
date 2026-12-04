@@ -507,3 +507,31 @@ html.dark .wa-setup {
   padding: 0;
   overflow-y: auto;
 }
+
+/* WA-G2: "I already use Gupshup". The owner's "nothing else answers" tick, as one large target. */
+.wa-setup__confirm {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 20px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.wa-setup__confirm input {
+  /* The shared Input is a text field by default; as a tick box it keeps only the box. */
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  margin-top: 3px;
+  flex: none;
+  accent-color: var(--ally-accent);
+}
+/* WA-G2: "Replace the Gupshup key", inside the numbers list rather than a full screen. */
+.wa-setup--inline {
+  min-height: 0;
+  background: transparent;
+  border-top: 1px solid var(--ally-line);
+  padding: 16px 0 8px;
+}

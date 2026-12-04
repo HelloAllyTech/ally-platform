@@ -2,8 +2,11 @@ import { HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
-/** WA-G: the guided WhatsApp setup's routes, steps and states (ally-be `setup-steps.ts`). */
-export type SetupRoute = "gupshup" | "meta_own_app" | "ask_ally";
+/**
+ * WA-G: the guided WhatsApp setup's routes, steps and states (ally-be `setup-steps.ts`). WA-G2:
+ * "gupshup_own", a number already working through the organisation's own Gupshup account.
+ */
+export type SetupRoute = "gupshup" | "gupshup_own" | "meta_own_app" | "ask_ally";
 export type SetupStep =
   | "business"
   | "number"
@@ -34,6 +37,14 @@ export interface WaSetup {
   displayPhoneNumber: string | null;
   verifiedName: string | null;
   businessNumberId: string | null;
+  /** WA-G2: where an own-Gupshup setup is, for resuming. Never the key, app id or URL. */
+  gupshupOwn?: {
+    checked: boolean;
+    auth: GupshupOwnAuthKind | null;
+    secretExpiresAt: string | null;
+    subscribeMode: "api" | "manual" | null;
+    business: string | null;
+  } | null;
   startedAt: string;
   updatedAt: string;
 }
@@ -52,13 +63,40 @@ export interface OwnAppDetails {
   appSecret: string;
 }
 
+/** WA-G2: what the owner gave Ally for their own Gupshup account. */
+export type GupshupOwnAuthKind = "customer_secret" | "api_key";
+
+/** WA-G2: "Check with Gupshup". The value is write-only: never returned, logged or stored here. */
+export interface GupshupOwnCredential {
+  kind: GupshupOwnAuthKind;
+  value: string;
+  /** A Customer Secret's expiry date, YYYY-MM-DD. */
+  expiresOn?: string;
+}
+
+/** WA-G2: what Gupshup says the app is. */
+export interface GupshupOwnFound {
+  number: string | null;
+  name: string | null;
+  business: string | null;
+}
+
+/** WA-G2: another webhook on the client's app, by host only. */
+export interface GupshupOwnWebhook {
+  id: string;
+  place: string;
+}
+
 const base = (id: string) => `/v1/chatbots/${id}/whatsapp/setup`;
 const tag = (id: string) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:wa-setup` }];
 
 /** WA-G: an assistant's WhatsApp setup, and Ally admins' list of every setup. */
 export const whatsappSetupApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    getWaSetup: builder.query<{ setup: WaSetup | null; gupshupAvailable: boolean }, string>({
+    getWaSetup: builder.query<
+      { setup: WaSetup | null; gupshupAvailable: boolean; gupshupOwnAvailable?: boolean },
+      string
+    >({
       query: id => ({ url: base(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => tag(id),
     }),
@@ -94,6 +132,50 @@ export const whatsappSetupApi = baseAPI.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `${base(id)}/own-app`, method: HttpMethod.POST, body }),
       invalidatesTags: (r, _e, { id }) => (r ? [...tag(id), TAG_TYPES.WHATSAPP_BOT_NUMBERS] : []),
     }),
+    checkGupshupOwn: builder.mutation<
+      { setup: WaSetup; found: GupshupOwnFound },
+      { id: string; appId: string } & GupshupOwnCredential
+    >({
+      query: ({ id, ...body }) => ({
+        url: `${base(id)}/gupshup-own/check`,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (r, _e, { id }) => (r ? tag(id) : []),
+    }),
+    getGupshupOwnWebhooks: builder.query<{ others: GupshupOwnWebhook[] | null }, string>({
+      query: id => ({ url: `${base(id)}/gupshup-own/webhooks`, method: HttpMethod.GET }),
+      keepUnusedDataFor: 0,
+    }),
+    removeGupshupOwnWebhook: builder.mutation<
+      { others: GupshupOwnWebhook[] | null },
+      { id: string; subscriptionId: string; confirm: true }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `${base(id)}/gupshup-own/webhooks/remove`,
+        method: HttpMethod.POST,
+        body,
+      }),
+    }),
+    connectGupshupOwn: builder.mutation<
+      { setup: WaSetup; mode: "api" | "manual"; callbackUrl: string | null },
+      { id: string; otherSystemOff: true }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `${base(id)}/gupshup-own/connect`,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: (r, _e, { id }) => (r ? tag(id) : []),
+    }),
+    replaceGupshupKey: builder.mutation<unknown, { numberId: string } & GupshupOwnCredential>({
+      query: ({ numberId, ...body }) => ({
+        url: `/v1/whatsapp/numbers/${numberId}/gupshup-key`,
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: [TAG_TYPES.WHATSAPP_BOT_NUMBERS],
+    }),
     askAllyWaSetup: builder.mutation<
       WaSetup,
       { id: string; number: string; callTime: string; note?: string }
@@ -128,6 +210,11 @@ export const {
   useConnectWaOwnAppMutation,
   useAskAllyWaSetupMutation,
   useCancelWaSetupMutation,
+  useCheckGupshupOwnMutation,
+  useGetGupshupOwnWebhooksQuery,
+  useRemoveGupshupOwnWebhookMutation,
+  useConnectGupshupOwnMutation,
+  useReplaceGupshupKeyMutation,
   useGetWaSetupsAdminQuery,
   useLazyGetGupshupWalletQuery,
 } = whatsappSetupApi;
