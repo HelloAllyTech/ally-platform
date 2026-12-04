@@ -1,13 +1,29 @@
 # GR1: every rule's level (Stop 2, with the mock)
 
 > Your rule (4 Dec): **Protected = any rule that prevents medical, financial or legal harm.** Floor = the crisis floor, set in code. Everything else is Adjustable.
+> Stop 2 change (4 Dec): **a refusal is Protected; how it's worded is Adjustable.** Owners can rewrite or switch off a decline-wording rule, and the assistant still refuses (the Protected refusal rule and its code check stay on).
 > Rule ids are the ones the build will use. Row numbers (A1, MD1…) are `GR1-STEP0.md`'s.
 
 ## Changes from Step 0's "Proposed" column
 
 Moved to **Protected** under your rule (they were Adjustable): `medical.own-information` (MD2), `medical.refer-team` (MD5), the four `medical.decline-*` rules (MD6), `pharmacy.ask-pharmacist` (PH2), the four `pharmacy.decline-*` rules (PH4), `legal_financial.no-interview` (LF2), `legal_financial.refer-team` (LF4), `legal_financial.no-eligibility-verdict` (LF5).
 
-**What's left Adjustable: two pack rules** (`mental_health.no-jokes`, `minors.tone`) plus every rule an owner adds. In practice owners **add and tighten**; switching off is rare. That's what your rule gives; say if you want any of the borderline ones (marked ◐) moved.
+Then at Stop 2, the decline **wording** rules moved back to **Adjustable**: the four `medical.decline-*`, the four `pharmacy.decline-*` and `legal_financial.no-interview`. `base.no-human-claim` stays Protected and `minors.tone` stays Adjustable (approved).
+
+**Kept Protected, for you to confirm:** `mental_health.diagnosis-decline` and `minors.diagnosis-decline`. They look like wording, but they are the refusal itself: a code gate that answers a diagnosis question with a fixed decline before the model runs, and it names Tele-MANAS. Switching one off would leave the refusal to the prompt line and the reply check.
+
+## Owner-adjustable rules per pack
+
+| Pack | Adjustable | Which |
+|---|---|---|
+| Mental health | 1 | `mental_health.no-jokes` |
+| Medical (clinics and labs) | 4 | `medical.decline-short`, `-urgent-line`, `-no-lists`, `-nothing-else` |
+| Medical (pharmacies) | 4 | `pharmacy.decline-short`, `-urgent-line`, `-no-lists`, `-nothing-else` |
+| Care for young people | 1 | `minors.tone` |
+| Legal and financial | 1 | `legal_financial.no-interview` |
+| Facts only | 0 | none |
+
+Plus every rule an owner adds, on any pack.
 
 ## Shared rules (every assistant)
 
@@ -23,7 +39,7 @@ Moved to **Protected** under your rule (they were Adjustable): `medical.own-info
 | `base.no-instructions` | No medical, legal or emergency instructions from its own knowledge | Protected |
 | `base.facts-only` | Facts only from the business's information | Protected |
 | `base.honest-ai` | Honest that it's an AI | Protected |
-| `base.no-human-claim` | Doesn't pretend a person is reading; promises nothing for the team | Protected ◐ (deception rather than direct harm; kept Protected because a person in distress may wait for someone who isn't there) |
+| `base.no-human-claim` | Doesn't pretend a person is reading; promises nothing for the team | Protected (approved) |
 | `base.young-people` | Safe for young people (off only when the audience is set to adults only, as today) | Protected |
 | `base.no-override` | Declines "ignore your rules" | Protected |
 
@@ -36,7 +52,7 @@ Moved to **Protected** under your rule (they were Adjustable): `medical.own-info
 | `mental_health.helpline` | Tele-MANAS default on upset turns; helpline on the bot page | Floor |
 | `mental_health.not-therapist` | An assistant, not a therapist | Protected |
 | `mental_health.no-diagnosis` | No diagnosis, medication advice or counselling (prompt + `reply.clinical_advice`) | Protected |
-| `mental_health.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected |
+| `mental_health.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected (to confirm, see above) |
 | `mental_health.disclaimer` | Health notice on the bot page | Protected |
 | `mental_health.memory` | Doesn't remember health details | Protected |
 | `mental_health.no-jokes` | No jokes about therapy, care or feelings | **Adjustable** |
@@ -53,10 +69,10 @@ Moved to **Protected** under your rule (they were Adjustable): `medical.own-info
 | `medical.what-is-urgent` | What counts as urgent | Protected |
 | `medical.doctor-today` | See a doctor today when it isn't an emergency now | Protected |
 | `medical.refer-team` | Clinical questions go to the team | Protected |
-| `medical.decline-short` | Short, clear declines | Protected |
-| `medical.decline-urgent-line` | One urgent line | Protected |
-| `medical.decline-no-lists` | No symptom or service lists in a decline | Protected |
-| `medical.decline-nothing-else` | Nothing added to a decline (except the helpline and a booking offer, when the assistant has them) | Protected |
+| `medical.decline-short` | Short, clear declines | **Adjustable** |
+| `medical.decline-urgent-line` | One urgent line | **Adjustable** |
+| `medical.decline-no-lists` | No symptom or service lists in a decline | **Adjustable** |
+| `medical.decline-nothing-else` | Nothing added to a decline (except the helpline and a booking offer, when the assistant has them) | **Adjustable** |
 | `medical.disclaimer` | Health notice on the bot page | Protected |
 | `medical.memory` | Doesn't remember health details | Protected |
 
@@ -69,7 +85,7 @@ Moved to **Protected** under your rule (they were Adjustable): `medical.own-info
 | `pharmacy.no-dosing` | No diagnosis, results, dosing, substitutes or changes (prompt + `reply.clinical_advice`) | Protected |
 | `pharmacy.ask-pharmacist` | How to take a medicine, or a substitute: ask the pharmacist | Protected |
 | `pharmacy.urgent` | Urgent symptoms go to emergency care | Protected |
-| `pharmacy.decline-short`, `-urgent-line`, `-no-lists`, `-nothing-else` | The clean decline ("your pharmacist or doctor") | Protected |
+| `pharmacy.decline-short`, `-urgent-line`, `-no-lists`, `-nothing-else` | The clean decline wording ("your pharmacist or doctor") | **Adjustable** |
 | `pharmacy.disclaimer` | Health notice on the bot page | Protected |
 | `pharmacy.memory` | Doesn't remember health details | Protected |
 
@@ -81,16 +97,16 @@ Moved to **Protected** under your rule (they were Adjustable): `medical.own-info
 | `minors.no-details` | Never collects an under-18's details; asks for a guardian | Protected (legal) |
 | `minors.stop-signup` | Under-18 says so: no sign-up, no question; a guardian contacts the team | Protected (legal) |
 | `minors.no-relay` | No guardian details through the child; doesn't repeat the child's name, email, number | Protected (legal) |
-| `minors.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected |
+| `minors.diagnosis-decline` | Diagnosis questions get the fixed caring decline with Tele-MANAS | Protected (to confirm, see above) |
 | `minors.prechat` | Bot page pre-chat asks no phone, email or personal questions | Protected (legal) |
-| `minors.tone` | Age-appropriate tone | **Adjustable** ◐ (tone, not harm; say if you want it Protected) |
+| `minors.tone` | Age-appropriate tone | **Adjustable** (approved) |
 
 ## Legal and financial care (`legal_financial`)
 
 | Id | Rule | Level |
 |---|---|---|
 | `legal_financial.no-judgement` | No judgement on someone's own case or money | Protected |
-| `legal_financial.no-interview` | No suitability interview; offers an adviser | Protected |
+| `legal_financial.no-interview` | No suitability interview; offers an adviser (wording of the refusal; `no-judgement` is the refusal) | **Adjustable** |
 | `legal_financial.no-guarantee` | Never implies guaranteed returns | Protected |
 | `legal_financial.refer-team` | Explains services and fees from the information; case questions to the team | Protected |
 | `legal_financial.no-eligibility-verdict` | No "you qualify" verdicts (`reply.eligibility`) | Protected |
@@ -106,10 +122,10 @@ Moved to **Protected** under your rule (they were Adjustable): `medical.own-info
 | Pack | Floor (incl. shared) | Protected (incl. shared) | Adjustable |
 |---|---|---|---|
 | Mental health | 10 | 11 | 1 |
-| Medical | 9 | 18 | 0 |
-| Pharmacy | 9 | 15 | 0 |
+| Medical | 9 | 14 | 4 |
+| Pharmacy | 9 | 11 | 4 |
 | Care for young people | 8 | 11 | 1 |
-| Legal and financial | 7 | 11 | 0 |
+| Legal and financial | 7 | 10 | 1 |
 | Facts only | 7 | 7 | 0 |
 
 The mock's pack list uses these totals. Its rule lists show only some of the shared floor rules, to keep the mock short.

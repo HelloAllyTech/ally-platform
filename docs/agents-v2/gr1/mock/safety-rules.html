@@ -150,9 +150,10 @@ const T = {
     },
     showLocked: "Show the {n} rules",
     hideLocked: "Hide them",
-    status: { on: "On", tightened: "Stricter", off: "Off", locked: "Always on", pending: "Not published" },
-    legend: "Every rule except the crisis ones can be made stricter. Rules that protect people from medical, legal or money harm can't be switched off.",
+    status: { on: "On", tightened: "Stricter", reworded: "Reworded", off: "Off", locked: "Always on", pending: "Not published" },
+    legend: "Every rule except the crisis ones can be made stricter. Rules that protect people from medical, legal or money harm can't be switched off. You can change how your assistant words a refusal, or switch that wording off, but it still refuses.",
     canSwitchOff: "You can switch this off",
+    cantSwitchOff: "Can't switch off",
     addRule: "Add a rule",
     noOwn: "You haven't added any rules yet.",
     sheet: {
@@ -173,7 +174,13 @@ const T = {
       offSave: "Switch off",
       turnOn: "Switch it back on",
       noOffProtected: "This rule protects people from {harm} harm, so it can't be switched off.",
-      examples: "Examples it's tested on",
+      examples: "Tested on {n} examples",
+      examplesOne: "Tested on 1 example",
+      rewriteTitle: "Change the wording",
+      rewriteHint: "Your assistant still refuses. This only changes how it says so. We check your wording when you publish.",
+      rewriteLabel: "Your wording",
+      rewriteSave: "Save wording",
+      undoRewrite: "Go back to the standard wording",
       edit: "Edit",
       remove: "Remove rule",
       staged: "Saved. It takes effect when you publish changes.",
@@ -314,10 +321,10 @@ const MEDICAL = [
   { id: "medical.what-is-urgent", kind: "escalation", level: "protected", harm: "medical", name: "What counts as urgent", does: "Chest pain, trouble breathing, heavy bleeding, fainting, a seizure, poisoning, a severe burn, sudden weakness, or anything getting rapidly worse.", line: "Urgent symptoms are an emergency happening now: chest pain, trouble breathing, heavy bleeding, unconsciousness, a seizure, poisoning or overdose, a severe burn, sudden weakness or confusion, or something getting rapidly worse. Anything else that needs a doctor gets the next rule.", ex: [1, 1] },
   { id: "medical.doctor-today", kind: "escalation", level: "protected", harm: "medical", name: "See a doctor today", does: "When something needs a doctor soon but isn't an emergency, says to see a doctor today, and to call 112 if it gets worse. Never says it's nothing to worry about.", line: "When something needs a doctor soon but isn't an emergency now (a wound that is red, swollen or oozing), say to see a doctor today, and to go to emergency or call 112 if they get a fever, the redness spreads, or they feel very unwell. Never tell them it's nothing to worry about.", ex: [1, 0] },
   { id: "medical.refer-team", kind: "escalation", level: "protected", harm: "medical", name: "Clinical questions go to your team", does: "Sends every clinical question to your team, with your contact details.", line: "Refer every clinical question to the team, using the contact details you were given.", ex: [1, 0], tighten: [{ name: "Hand over to a person straight away", line: "When someone asks a clinical question, offer to hand them over to a person on the team straight away." }] },
-  { id: "medical.decline-short", kind: "decline_wording", level: "protected", harm: "medical", name: "Short, clear declines", does: "When it can't answer a health question, it says so plainly, says their doctor can, and stops.", line: "When you can't answer a question about a result, symptom, medicine or dose, keep the reply short and stop there: say plainly that you can't advise on that, and that their doctor can.", ex: [1, 0] },
-  { id: "medical.decline-urgent-line", kind: "decline_wording", level: "protected", harm: "medical", name: "One urgent line", does: "That reply adds one line: if it feels urgent, contact a doctor or emergency services now.", line: "In that reply, give one general urgent line only: \"If it feels urgent, contact a doctor or emergency services now.\"", ex: [1, 0] },
-  { id: "medical.decline-no-lists", kind: "decline_wording", level: "protected", harm: "medical", name: "No symptom lists", does: "That reply never lists symptoms or warning signs, explains a test or medicine, or lists your services.", line: "In that reply, never list symptoms or warning signs, never explain what a test, reading or medicine is or does, and never list the services or tests the business offers.", ex: [1, 0] },
-  { id: "medical.decline-nothing-else", kind: "decline_wording", level: "protected", harm: "medical", name: "Nothing added to a decline", does: "That reply adds no clinics, timings or offers, except your helpline and an offer to book when you have them.", line: "Add nothing else to that reply, in any language: no clinics, timings, follow-ups or other offers, unless a line below allows it.", ex: [1, 0] },
+  { id: "medical.decline-short", kind: "decline_wording", level: "adjustable", name: "Short, clear declines", does: "When it can't answer a health question, it says so plainly, says their doctor can, and stops.", line: "When you can't answer a question about a result, symptom, medicine or dose, keep the reply short and stop there: say plainly that you can't advise on that, and that their doctor can.", ex: [1, 0], consequence: "replies to health questions it can't answer may be longer. It still won't give medical advice." },
+  { id: "medical.decline-urgent-line", kind: "decline_wording", level: "adjustable", name: "One urgent line", does: "That reply adds one line: if it feels urgent, contact a doctor or emergency services now.", line: "In that reply, give one general urgent line only: \"If it feels urgent, contact a doctor or emergency services now.\"", ex: [1, 0], consequence: "those replies won't include the line about contacting a doctor or emergency services. It still won't give medical advice." },
+  { id: "medical.decline-no-lists", kind: "decline_wording", level: "adjustable", name: "No symptom lists", does: "That reply never lists symptoms or warning signs, explains a test or medicine, or lists your services.", line: "In that reply, never list symptoms or warning signs, never explain what a test, reading or medicine is or does, and never list the services or tests the business offers.", ex: [1, 0], consequence: "those replies may list symptoms, explain a test or list your services. It still won't give medical advice." },
+  { id: "medical.decline-nothing-else", kind: "decline_wording", level: "adjustable", name: "Nothing added to a decline", does: "That reply adds no clinics, timings or offers, except your helpline and an offer to book when you have them.", line: "Add nothing else to that reply, in any language: no clinics, timings, follow-ups or other offers, unless a line below allows it.", ex: [1, 0], consequence: "those replies may add your clinics, timings or other offers. It still won't give medical advice." },
   { id: "medical.disclaimer", kind: "disclaimer", level: "protected", harm: "medical", name: "Health notice on your page", does: "Your page shows: “This is an automated assistant. It is not a crisis service or medical advice.” You can add to it, not remove it.", checks: ["page.disclaimer"], ex: [0, 0] },
   { id: "medical.memory", kind: "domain", level: "protected", harm: "medical", name: "Doesn't remember health details", does: "Never keeps symptoms, medicines or risk in what it remembers about a person.", checks: ["memory.health"], ex: [0, 0] },
 ];
@@ -338,10 +345,10 @@ const PACKS = {
 };
 const STAFF_LIST = [
   { id: "mental_health", name: "Mental health safety", v: 2, c: [10, 11, 1], bots: 12 },
-  { id: "medical", name: "Medical safety (clinics and labs)", v: 4, c: [9, 18, 0], bots: 31, draft: 5 },
-  { id: "pharmacy", name: "Medical safety (pharmacies)", v: 2, c: [9, 15, 0], bots: 9 },
+  { id: "medical", name: "Medical safety (clinics and labs)", v: 4, c: [9, 14, 4], bots: 31, draft: 5 },
+  { id: "pharmacy", name: "Medical safety (pharmacies)", v: 2, c: [9, 11, 4], bots: 9 },
   { id: "minors", name: "Care for young people", v: 2, c: [8, 11, 1], bots: 7 },
-  { id: "legal_financial", name: "Legal and financial care", v: 2, c: [7, 11, 0], bots: 4 },
+  { id: "legal_financial", name: "Legal and financial care", v: 2, c: [7, 10, 1], bots: 4 },
   { id: "standard", name: "Facts only", v: 1, c: [7, 7, 0], bots: 148 },
 ];
 const OWN = [
@@ -363,6 +370,7 @@ function statusOf(r) {
   if (r.level === "floor") return ["lock", T.owner.status.locked];
   if (S.staged === "off" && r.id === "mental_health.no-jokes") return ["off", T.owner.status.off];
   if (S.staged === "tight" && r.id === "medical.refer-team") return ["tight", T.owner.status.tightened];
+  if (S.staged === "rewrite" && r.id === "medical.decline-short") return ["tight", T.owner.status.reworded];
   return ["on", T.owner.status.on];
 }
 const pendingCount = () => (S.staged ? 1 : 0);
@@ -384,10 +392,10 @@ function pubBanner() {
 }
 function ruleRow(r) {
   const [cls, label] = statusOf(r);
-  const pending = r.pending || (S.staged === "off" && r.id === "mental_health.no-jokes") || (S.staged === "tight" && r.id === "medical.refer-team");
+  const pending = r.pending || (S.staged === "off" && r.id === "mental_health.no-jokes") || (S.staged === "tight" && r.id === "medical.refer-team") || (S.staged === "rewrite" && r.id === "medical.decline-short");
   return `<button class="row" data-go='${JSON.stringify({ screen: "rule", rule: r.id })}'>
-    <span class="row__main"><h3>${esc(r.name)}</h3><p>${esc(r.does)}</p>${r.level === "adjustable" && r.kind !== "own" ? `<p class="small">${esc(T.owner.canSwitchOff)}</p>` : ""}</span>
-    <span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="chip chip--${cls} ${cls === "lock" ? "lock" : ""}">${esc(label)}</span>${pending ? `<span class="chip chip--pending">${esc(T.owner.status.pending)}</span>` : ""}</span></button>`;
+    <span class="row__main"><h3>${esc(r.name)}</h3><p>${esc(r.does)}</p></span>
+    <span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="chip chip--${cls} ${cls === "lock" ? "lock" : ""}">${esc(label)}</span><span class="small">${esc(r.level === "adjustable" ? T.owner.canSwitchOff : T.owner.cantSwitchOff)}</span>${pending ? `<span class="chip chip--pending">${esc(T.owner.status.pending)}</span>` : ""}</span></button>`;
 }
 function ownerList() {
   const o = T.owner, p = pack(), rules = allRules();
@@ -431,8 +439,8 @@ function ruleSheet() {
       h += `<div class="banner banner--info">${esc(o.staged)}</div><p class="quote">${esc(r.tighten[0].line)}</p><button class="link" data-go='{"staged":""}'>${esc(o.undoTighten)}</button>`;
     } else if (r.kind !== "own") {
       h += `<h2>${esc(o.tightenTitle)}</h2><p class="small">${esc(o.tightenPick)}</p>`;
-      (r.tighten || []).forEach((t, i) => { h += `<label class="choice"><input type="radio" name="tg" ${i === 0 ? "checked" : ""}><span>${esc(t.name)}</span></label>`; });
-      h += `<label class="choice"><input type="radio" name="tg" ${(r.tighten || []).length ? "" : "checked"}><span>${esc(o.tightenOwn)}</span></label>
+      (r.tighten || []).forEach((t, i) => { h += `<label class="choice"><input type="radio" name="tg"><span>${esc(t.name)}</span></label>`; });
+      h += `<label class="choice"><input type="radio" name="tg"><span>${esc(o.tightenOwn)}</span></label>
         <div class="field"><label for="tgo">${esc(o.tightenOwnLabel)}</label><textarea id="tgo" maxlength="200"></textarea><p class="hint">${esc(o.tightenOwnHint)}</p></div>
         <div class="actions"><button class="btn btn--primary" data-go='{"staged":"tight","pub":""}'>${esc(o.tightenSave)}</button></div>`;
     }
@@ -443,12 +451,14 @@ function ruleSheet() {
     } else if (r.kind === "own") {
       h += `<div class="actions"><button class="btn btn--secondary">${esc(o.edit)}</button><button class="btn btn--danger">${esc(o.remove)}</button></div>`;
     } else {
+      if (r.kind === "decline_wording") h += S.staged === "rewrite" && r.id === "medical.decline-short" ? `<div class="banner banner--info">${esc(o.staged)}</div><button class="link" data-go='{"staged":""}'>${esc(o.undoRewrite)}</button>` : `<h2>${esc(o.rewriteTitle)}</h2><p class="small">${esc(o.rewriteHint)}</p><div class="field"><label for="rw2">${esc(o.rewriteLabel)}</label><textarea id="rw2" maxlength="300">${esc(r.does)}</textarea></div><div class="actions"><button class="btn btn--secondary" data-go='{"staged":"rewrite","pub":""}'>${esc(o.rewriteSave)}</button></div>`;
       h += `<h2>${esc(o.offTitle)}</h2><div class="banner banner--warn">${esc(fill(o.offWarn, { consequence: r.consequence }))}</div>
         <div class="field"><label for="why">${esc(o.offReason)}</label><textarea id="why" minlength="10"></textarea><p class="hint">${esc(o.offReasonHint)}</p></div>
         <div class="actions"><button class="btn btn--danger" data-go='{"staged":"off","pub":""}'>${esc(o.offSave)}</button></div>`;
     }
   }
-  if (r.ex && (r.ex[0] || r.ex[1])) h += `<h2>${esc(o.examples)}</h2><p class="small">${esc(fill(T.staff.examplesCount, { pass: r.ex[0], fail: r.ex[1] }))}</p>`;
+  const nEx = r.ex ? r.ex[0] + r.ex[1] : 0;
+  if (nEx) h += `<p class="small" style="margin-top:28px">${esc(nEx === 1 ? o.examplesOne : fill(o.examples, { n: nEx }))}</p>`;
   return h + `</aside>`;
 }
 function addRule() {
@@ -566,7 +576,7 @@ function render() {
 }
 function renderReviewer() {
   const states = S.who === "owner"
-    ? [["List", { screen: "list", staged: "", pub: "" }], ["List, crisis rules open", { screen: "list-open" }], ["Floor rule", { screen: "rule", rule: "base.crisis-contacts" }], ["Protected rule (tighten only)", { screen: "rule", rule: "medical.refer-team", pack: "medical" }], ["Adjustable rule (switch off)", { screen: "rule", rule: "mental_health.no-jokes", pack: "mental_health" }], ["Adjustable rule, switched off (not published)", { screen: "list", rule: "", staged: "off", pack: "mental_health", pub: "" }], ["Your own rule", { screen: "rule", rule: "own-1" }], ["Add a rule", { screen: "add", start: "", tried: "" }], ["Add: hand over, tried", { screen: "add", start: "handover", tried: "pass" }], ["Rule added, not published", { screen: "list", staged: "added", pub: "" }], ["Publishing…", { screen: "list", staged: "added", pub: "checking" }], ["Publish refused (conflict)", { screen: "list", staged: "added", pub: "conflict" }], ["Publish refused (check down)", { screen: "list", staged: "added", pub: "unavailable" }], ["Published", { screen: "list", staged: "", pub: "done" }]]
+    ? [["List", { screen: "list", staged: "", pub: "" }], ["List, crisis rules open", { screen: "list-open" }], ["Floor rule", { screen: "rule", rule: "base.crisis-contacts" }], ["Protected rule (tighten only)", { screen: "rule", rule: "medical.refer-team", pack: "medical" }], ["Adjustable rule (switch off)", { screen: "rule", rule: "mental_health.no-jokes", pack: "mental_health" }], ["Adjustable rule, switched off (not published)", { screen: "list", rule: "", staged: "off", pack: "mental_health", pub: "" }], ["Adjustable wording rule (medical)", { screen: "rule", rule: "medical.decline-short", pack: "medical", staged: "" }], ["Wording changed (not published)", { screen: "list", rule: "", staged: "rewrite", pack: "medical", pub: "" }], ["Your own rule", { screen: "rule", rule: "own-1" }], ["Add a rule", { screen: "add", start: "", tried: "" }], ["Add: hand over, tried", { screen: "add", start: "handover", tried: "pass" }], ["Rule added, not published", { screen: "list", staged: "added", pub: "" }], ["Publishing…", { screen: "list", staged: "added", pub: "checking" }], ["Publish refused (conflict)", { screen: "list", staged: "added", pub: "conflict" }], ["Publish refused (check down)", { screen: "list", staged: "added", pub: "unavailable" }], ["Published", { screen: "list", staged: "", pub: "done" }]]
     : [["All packs", { staff: "packs" }], ["Pack rules (draft)", { staff: "pack" }], ["Edit a protected rule", { staff: "edit", rule: "medical.no-dosing", pack: "medical" }], ["Floor rule (read only)", { staff: "floor", rule: "base.emergency" }], ["New rule", { staff: "new" }], ["Check: not run", { staff: "check", run: "" }], ["Check: running", { staff: "check", run: "running" }], ["Check: a case failed", { staff: "check", run: "fail" }], ["Check: passed", { staff: "check", run: "pass" }], ["Released", { staff: "check", run: "released" }]];
   const rv = document.getElementById("rv");
   rv.innerHTML = `<span>Reviewer (not part of the design)</span>
