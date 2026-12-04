@@ -124,7 +124,8 @@ describe('care-team approval (G1, D6)', () => {
   });
 
   const service = (pack: string | null, documents: unknown[] = []) => {
-    const query = jest.fn(async (sql: string) => {
+    const query = jest.fn(async (sql: string, _params?: unknown[]) => {
+      void _params;
       if (sql.includes('FROM chatbots WHERE id')) {
         return [{ settings: {}, safetyPack: pack }];
       }
@@ -149,7 +150,7 @@ describe('care-team approval (G1, D6)', () => {
     const write = query.mock.calls.find(([sql]) =>
       String(sql).startsWith('UPDATE chatbots'),
     )!;
-    const patch = JSON.parse(String(write[1][1]));
+    const patch = JSON.parse(String(write[1]?.[1]));
     expect(patch.approval).toEqual(
       expect.objectContaining({
         name: 'Dr Asha Rao',
@@ -217,5 +218,39 @@ describe('care-team go-live (G1–G3)', () => {
     expect(done).not.toContain('clinical_approval');
     expect(done).not.toContain('organisation_only');
     expect(done).not.toContain('pack_checks');
+  });
+});
+
+describe('care-team template: off until the clinical sign-off (ASSISTANT_CARE_TEAM_ENABLED)', () => {
+  const {
+    TemplateService,
+  } = require('../../../bot-draft/templates/template.service');
+  const make = (value: string | undefined) =>
+    new TemplateService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { all: jest.fn().mockResolvedValue(TEMPLATES) } as never,
+      { get: () => value } as never,
+    );
+  const ids = async (
+    svc: InstanceType<typeof TemplateService>,
+    forSetup: boolean,
+  ) =>
+    (await svc.catalogue({ forSetup })).groups.flatMap(
+      (g: { templates: { id: string }[] }) => g.templates.map((t) => t.id),
+    );
+
+  it('off (the default): setup never offers it', async () => {
+    expect(await ids(make(undefined), true)).not.toContain('care_team');
+  });
+
+  it('on: setup offers it, in its own group; Tools never does', async () => {
+    const svc = make('true');
+    expect(await ids(svc, true)).toContain('care_team');
+    expect(await ids(svc, false)).not.toContain('care_team');
   });
 });
