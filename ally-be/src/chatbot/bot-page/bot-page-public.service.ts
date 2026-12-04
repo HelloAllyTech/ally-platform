@@ -1,4 +1,6 @@
 import { LedgerService } from 'src/billing/service/ledger.service';
+import { isCareTeamPack } from '../care-team/care-team';
+import { maskPersonalData } from '../../knowledge-base/privacy/pii-scan';
 import { WaSignInService } from './wa-sign-in.service';
 import { usageContext } from 'src/billing/context/usage-context';
 import { withFirstMessageParts } from '../engine/first-reply';
@@ -250,6 +252,8 @@ const EMBED_TOKEN_HEADER = 'x-ally-embed-token';
 export interface PublicCitation {
   title: string;
   url: string | null;
+  /** MD1 (P6): "p. 4" or "pp. 4-5", on a care-team assistant only. */
+  pages?: string;
 }
 
 export interface PublicMessage {
@@ -786,7 +790,9 @@ export class BotPagePublicService {
             ? { sender: String(row.retrievalMeta?.sender_label ?? '') }
             : {}),
           text: row.text,
-          citations: publicCitations(row.citations),
+          citations: publicCitations(row.citations, {
+            pages: isCareTeamPack(available.chatbot.safetyPack),
+          }),
           createdAt: row.createdAt.toISOString(),
           rateable:
             row.role !== ConversationMessageRole.USER &&
@@ -962,7 +968,9 @@ export class BotPagePublicService {
       channel: ConversationChannel.WEB,
       direction: WaMessageDirection.INBOUND,
       role: ConversationMessageRole.USER,
-      text,
+      // MD1 (P16, D5): on a care-team assistant the stored message has its identifiers masked.
+      // The crisis keyword checks (admit, privacy, the engine) read `text`, the original.
+      text: isCareTeamPack(chatbot.safetyPack) ? maskPersonalData(text) : text,
       status: WaMessageStatus.PROCESSING,
     });
 
@@ -1262,7 +1270,9 @@ export class BotPagePublicService {
     }
     return {
       reply: decision.body,
-      citations: publicCitations(decision.citations),
+      citations: publicCitations(decision.citations, {
+        pages: isCareTeamPack(chatbot.safetyPack),
+      }),
       messageId: outbound.id,
       conversationId: conversation.id,
       rateable: RATEABLE.has(decision.handledBy),
@@ -1473,7 +1483,11 @@ export class BotPagePublicService {
    * needs sign-in). The page must still exist, so an unknown key stays a 404.
    */
   async framePolicy(key: string): Promise<{ frameAncestors: string }> {
-    await this.page(key);
+    const available = await this.page(key);
+    // MD1 (P3): a care-team assistant's page is never framed on another site.
+    if (isCareTeamPack(available.chatbot.safetyPack)) {
+      return { frameAncestors: "frame-ancestors 'none'" };
+    }
     return { frameAncestors: 'frame-ancestors *' };
   }
 
@@ -1501,7 +1515,9 @@ export class BotPagePublicService {
    * Whether the widget may open on this host. Stage 7: any http(s) page. The stored
    * `allowedDomains` are kept but no longer consulted.
    */
-  private hostOk(_available: AvailableBotPage, host: string): boolean {
+  private hostOk(available: AvailableBotPage, host: string): boolean {
+    // MD1 (P3): a care-team assistant has no website bubble, on any site.
+    if (isCareTeamPack(available.chatbot.safetyPack)) return false;
     return widgetSiteHost(host) !== null;
   }
 
@@ -1921,6 +1937,7 @@ function sourceOf(
 /** Sources a visitor may see: the document's title and its public link, once each. */
 export function publicCitations(
   citations: Record<string, unknown>[] | null | undefined,
+  { pages: withPages = false }: { pages?: boolean } = {},
 ): PublicCitation[] {
   const seen = new Set<string>();
   const out: PublicCitation[] = [];
@@ -1932,12 +1949,26 @@ export function publicCitations(
     const section = String(citation.section_path ?? '').trim();
     const title =
       citation.record_id && name && section ? `${name} · ${section}` : name;
-    if (!title || seen.has(title)) continue;
-    seen.add(title);
+    const pages = withPages ? pagesOf(citation) : '';
+    const key = pages ? `${title}\u0000${pages}` : title;
+    if (!title || seen.has(key)) continue;
+    seen.add(key);
     const url = String(citation.source_url ?? '');
-    out.push({ title, url: /^https?:\/\//.test(url) ? url : null });
+    out.push({
+      title,
+      url: /^https?:\/\//.test(url) ? url : null,
+      ...(pages ? { pages } : {}),
+    });
   }
   return out;
+}
+
+/** MD1 (P6): a citation's page, as WhatsApp writes it ("p. 4", "pp. 4-5"); empty without one. */
+function pagesOf(citation: Record<string, unknown>): string {
+  const from = Number(citation.page_from ?? 0);
+  const to = Number(citation.page_to ?? 0);
+  if (!Number.isInteger(from) || from < 1) return '';
+  return to && to !== from ? `pp. ${from}-${to}` : `p. ${from}`;
 }
 
 function maskEmail(email: string): string {

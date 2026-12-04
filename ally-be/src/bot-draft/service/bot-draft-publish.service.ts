@@ -1,3 +1,4 @@
+import { assertCareTeamPageAccess } from '../../chatbot/care-team/care-team-access';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
 import {
@@ -151,6 +152,8 @@ export class BotDraftPublishService {
       languages: config.languages ?? null,
     });
     const pageAccess = dto.access as BotPageAccess;
+    // MD1 (P1, P2, G2): a care-team assistant goes live organisation-only, or not at all.
+    assertCareTeamPageAccess(config.safetyPackId, pageAccess);
 
     // Refused before anything is written, so a refusal never leaves half a publish.
     const botSettings = await this.settings.getForChatbot(chatbot);

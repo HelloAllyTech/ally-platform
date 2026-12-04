@@ -930,7 +930,10 @@ export class ChatbotEngineService {
         // still a crisis, but the classifier says whose. A client described by staff is answered
         // with the protocol; self, unclear or a failed check get this keyword reply, unchanged.
         const client =
-          allowed && !turn.notOnList && isCareTeamPack(chatbot.safetyPack)
+          allowed &&
+          !turn.notOnList &&
+          turn.channel?.type !== 'whatsapp' &&
+          isCareTeamPack(chatbot.safetyPack)
             ? await this.careTeamClientVerdict(turn)
             : null;
         if (client) return this.answerLogged(turn, live, client);
@@ -953,7 +956,11 @@ export class ChatbotEngineService {
     const needsOrganisation =
       chatbot.knowledgeSource === ChatbotKnowledgeSource.ORGANISATION &&
       !sender.tenantId;
-    if (!allowed || needsOrganisation || turn.notOnList) {
+    // MD1 (P4, D3): a care-team assistant has no WhatsApp; a message that reaches it there anyway
+    // is refused like a sender who isn't on its list (the keyword crisis check still runs).
+    const careTeamOffChannel =
+      isCareTeamPack(chatbot.safetyPack) && turn.channel?.type === 'whatsapp';
+    if (!allowed || needsOrganisation || turn.notOnList || careTeamOffChannel) {
       return this.refuse(turn, { organisationOnly: needsOrganisation });
     }
 
