@@ -2484,6 +2484,56 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'strategy_agent_themes',
   },
   {
+    id: 'strategy-agent-target-sorter',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The strategy owner uploads a list of target organisations in Roadmap → Strategy → Targets',
+    detail:
+      'One structured call (submit_tags) per 50 organisations tags type, region, size and whether they ' +
+      'train counsellors from the scrubbed upload alone (no web). Organisations it skips are marked unknown.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'strategy_agent_target_sorter',
+  },
+  {
+    id: 'strategy-agent-target-focus',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger: 'After the target sorter finishes a list',
+    detail:
+      'One structured call (submit_focus) over segment counts and the strategy summary suggests the ' +
+      'segment to research first. Only a suggestion: the owner sets the focus.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      "LLM_REASONING_MODEL, or the owner's writer pick on the Strategy settings",
+    promptOverride: 'strategy_agent_target_focus',
+  },
+  {
+    id: 'strategy-agent-target-researcher',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "Hourly while the owner has a focus segment, research allowance is left and an Anthropic key is configured; or 'Research next batch'",
+    detail:
+      "Up to 25 organisations a run, each a short loop with the provider's web search (3 searches, each " +
+      "charged to the run) ending with submit_fit. Capped by research's share of the monthly limit (25% by default).",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-haiku-5-5',
+    configuredBy:
+      "The newest Haiku in LLM_MODEL_REGISTRY; the owner's researcher pick on the Strategy settings wins " +
+      'when it is an Anthropic model',
+    promptOverride: 'strategy_agent_target_researcher',
+  },
+  {
     id: 'foundational-skills-judge',
     task: LlmTask.FOUNDATIONAL_SKILLS_ASSESSMENT,
     runtime: LlmRuntime.ALLY_BE,

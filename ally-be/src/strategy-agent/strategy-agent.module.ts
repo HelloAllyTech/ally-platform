@@ -12,6 +12,7 @@ import { ProductManualModule } from 'src/product-manual/product-manual.module';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { StrategyAgentController } from './controller/strategy-agent.controller';
+import { StrategyTargetsController } from './controller/strategy-targets.controller';
 import { STRATEGY_AGENT_ENTITIES } from './entity';
 import { StrategyAgentGateway } from './gateway/strategy-agent.gateway';
 import { StrategyAccessService } from './service/strategy-access.service';
@@ -30,6 +31,7 @@ import { StrategyPassesService } from './service/strategy-passes.service';
 import { StrategyResearchService } from './service/strategy-research.service';
 import { StrategyRunService } from './service/strategy-run.service';
 import { StrategySchedulerService } from './service/strategy-scheduler.service';
+import { StrategyTargetsService } from './service/strategy-targets.service';
 import { StrategyViewService } from './service/strategy-view.service';
 import { StrategyToolsService } from './tools/strategy-tools.service';
 
@@ -58,7 +60,7 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
     // The weekly digest email.
     NotificationModule,
   ],
-  controllers: [StrategyAgentController],
+  controllers: [StrategyAgentController, StrategyTargetsController],
   providers: [
     StrategyAccessService,
     StrategyAgentSettingsService,
@@ -79,6 +81,7 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
     StrategyBackgroundService,
     StrategySchedulerService,
     StrategyViewService,
+    StrategyTargetsService,
   ],
   exports: [StrategyDocumentService, StrategyModelService],
 })

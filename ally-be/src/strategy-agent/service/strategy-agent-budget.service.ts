@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { computeServiceCostUsd } from 'src/analytics/constants/llm-pricing.constants';
 import {
   STRATEGY_BUDGET,
+  STRATEGY_TARGETS,
   STRATEGY_USAGE_PREFIX,
 } from '../constants/strategy-agent.constants';
 import {
@@ -144,6 +145,39 @@ export class StrategyAgentBudgetService {
     };
   }
 
+  /**
+   * Target research's own allowance for the month (chunk 12): its share of the monthly limit,
+   * less what research runs spent or still hold. It sits inside the monthly limit, never on top.
+   */
+  async targetResearch(now: Date = new Date()): Promise<{
+    share: number;
+    capUsd: number;
+    spentUsd: number;
+    leftUsd: number;
+  }> {
+    const settings = await this.settings.get();
+    const share = Math.min(
+      STRATEGY_TARGETS.MAX_RESEARCH_SHARE,
+      Math.max(0, Number(settings.targetResearchShare ?? 0)),
+    );
+    const capUsd = Number(
+      (Number(settings.monthlyBudgetUsd) * share).toFixed(2),
+    );
+    const rows: Array<{ used: string | null }> = await this.dataSource.query(
+      `SELECT COALESCE(SUM(GREATEST("reservedUsd", "spentUsd" + "externalSpentUsd")), 0) AS used
+         FROM "strategy_runs"
+        WHERE "kind" = $1 AND "createdAt" >= $2::timestamp`,
+      [StrategyRunKind.TARGETS_RESEARCH, istMonthStart(now)],
+    );
+    const spentUsd = Number(Number(rows?.[0]?.used ?? 0).toFixed(4));
+    return {
+      share,
+      capUsd,
+      spentUsd,
+      leftUsd: Number(Math.max(0, capUsd - spentUsd).toFixed(4)),
+    };
+  }
+
   /** Whether a job class may run now, and the cap a run of this kind may reserve. */
   async admit(
     job: StrategyJobClass,
@@ -151,13 +185,20 @@ export class StrategyAgentBudgetService {
   ): Promise<{ allowed: boolean; capUsd: number; level: StrategyBudgetLevel }> {
     const state = await this.state();
     const allowed = jobAllowed(state.level, job);
-    const capUsd = allowed
+    let capUsd = allowed
       ? runCapUsd(
           state.monthlyLimitUsd,
           state.committedUsd,
           STRATEGY_BUDGET.RUN_CAP_SHARE[kind] ?? 0.01,
         )
       : 0;
+    if (allowed && kind === StrategyRunKind.TARGETS_RESEARCH) {
+      const research = await this.targetResearch();
+      capUsd =
+        research.leftUsd >= STRATEGY_TARGETS.MIN_RESEARCH_LEFT_USD
+          ? Math.min(capUsd, research.leftUsd)
+          : 0;
+    }
     return { allowed: allowed && capUsd > 0, capUsd, level: state.level };
   }
 }

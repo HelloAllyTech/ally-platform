@@ -22,7 +22,12 @@ import {
   STRATEGY_BUDGET,
   STRATEGY_RUNTIME,
 } from '../constants/strategy-agent.constants';
+import {
+  StrategyTargetOrgType,
+  StrategyTargetRegion,
+} from '../enum/strategy-agent.enum';
 import { StrategyEvidenceService } from '../service/strategy-evidence.service';
+import { StrategyTargetsService } from '../service/strategy-targets.service';
 import { fenceScrub, fenceScrubDeep } from '../util/strategy-fence.util';
 
 /** The Context Library's principle tools, under the strategy agent's own use case. */
@@ -84,6 +89,7 @@ export class StrategyToolsService {
     private readonly costs: CostReportService,
     private readonly principles: ContextToolsService,
     private readonly evidence: StrategyEvidenceService,
+    private readonly targets: StrategyTargetsService,
   ) {}
 
   definitions(): AgentToolDefinition[] {
@@ -240,6 +246,34 @@ export class StrategyToolsService {
           'Search what the agent has already found (the evidence ledger), before researching again.',
         input_schema: q('A few words.'),
       },
+      {
+        name: 'target_orgs',
+        description:
+          "The owner's list of organisations Ally wants as clients: organisation names and tags only. " +
+          'view=segments counts them by type, region, size and whether they train counsellors, with the ' +
+          "owner's focus segment; view=top lists the best fits researched so far; view=search finds one by name.",
+        input_schema: {
+          type: 'object',
+          properties: {
+            view: { type: 'string', enum: ['segments', 'top', 'search'] },
+            query: {
+              type: 'string',
+              description: 'Part of a name (view=search).',
+            },
+            orgType: {
+              type: 'string',
+              enum: Object.values(StrategyTargetOrgType),
+              description: 'Only this type (view=top).',
+            },
+            region: {
+              type: 'string',
+              enum: Object.values(StrategyTargetRegion),
+              description: 'Only this region (view=top).',
+            },
+          },
+          required: ['view'],
+        },
+      },
     ];
   }
 
@@ -279,6 +313,10 @@ export class StrategyToolsService {
         return 'Reading roleplay themes';
       case 'evidence_search':
         return `Checking what is already known about ${q}`;
+      case 'target_orgs':
+        return input?.view === 'search'
+          ? `Looking for ${q} on the target list`
+          : 'Reading the target organisation list';
       default:
         return `Running ${name}`;
     }
@@ -483,6 +521,20 @@ export class StrategyToolsService {
       }
       case 'roleplay_themes':
         return this.roleplayThemes();
+      case 'target_orgs': {
+        const result = await this.targets.forAgent(str(input.view, 20), {
+          query: str(input.query, 100),
+          orgType: str(input.orgType, 20),
+          region: str(input.region, 20),
+        });
+        const list = (result as { organisations?: unknown[] }).organisations;
+        return {
+          result,
+          summary: list
+            ? count(list, 'organisation')
+            : `${(result as { onList?: number }).onList ?? 0} organisations on the list`,
+        };
+      }
       case 'evidence_search': {
         const rows = await this.evidence.search(str(input.query), 10);
         return {

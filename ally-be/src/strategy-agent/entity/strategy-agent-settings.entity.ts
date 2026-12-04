@@ -1,4 +1,8 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
+import type {
+  StrategyTargetFocus,
+  StrategyTargetRecommendation,
+} from '../type/strategy-agent.type';
 import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
 import type { StrategyModelChoices } from '../type/strategy-agent.type';
 
@@ -70,6 +74,18 @@ export class StrategyAgentSettings extends BaseWithoutTenantEntity {
   /** The latest document version the owner has seen, for "changed since you last looked". */
   @Column({ type: 'int', nullable: true })
   ownerSeenVersion?: number | null;
+
+  /** Target organisations (chunk 12): the share of the monthly limit research may use. */
+  @Column({ type: 'numeric', precision: 4, scale: 2, default: 0.25 })
+  targetResearchShare!: string;
+
+  /** The segment the owner chose to research first; null until they pick one. */
+  @Column({ type: 'jsonb', nullable: true })
+  targetFocus?: StrategyTargetFocus | null;
+
+  /** The agent's suggested first segment, with its reason, written after each sort. */
+  @Column({ type: 'jsonb', nullable: true })
+  targetRecommendation?: StrategyTargetRecommendation | null;
 
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
