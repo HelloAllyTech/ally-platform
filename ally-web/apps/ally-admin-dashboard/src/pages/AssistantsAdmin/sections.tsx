@@ -36,7 +36,6 @@ const ModelPrices = lazy(() =>
 const WhatsAppRates = lazy(() =>
   import("./panels/embedded").then(m => ({ default: m.WhatsAppRatesPanel })),
 );
-const Plans = lazy(() => import("./panels/embedded").then(m => ({ default: m.PlansPanel })));
 const Packs = lazy(() => import("./panels/embedded").then(m => ({ default: m.SafetyPacksPanel })));
 const StartingSettings = lazy(() =>
   import("./panels/embedded").then(m => ({ default: m.StartingSettingsView })),
@@ -85,7 +84,6 @@ export const buildSections = (): AdminSection[] => [
       { id: "costs", ...S.pricing.views.costs, Panel: Costs },
       { id: "models", ...S.pricing.views.models, Panel: ModelPrices },
       { id: "whatsapp", ...S.pricing.views.whatsapp, Panel: WhatsAppRates },
-      { id: "plans", ...S.pricing.views.plans, Panel: Plans },
     ],
   },
   {

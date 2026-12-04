@@ -23,6 +23,7 @@ import type {
   PublicBotPage,
   PublicCitation,
   PublicConfirmation,
+  PublicShare,
   PublicStep,
   ReplyParts,
   StatusCode,
@@ -79,6 +80,7 @@ export function Chat({
   busy = false,
   error,
   signedInAs,
+  share,
   knownName,
   onForgetName,
   returnedDraft,
@@ -98,6 +100,8 @@ export function Chat({
   busy?: boolean;
   error?: string | null;
   signedInAs?: string | null;
+  /** CR4: an invited person's own share (C5-C7); null for visitors, who have none. */
+  share?: PublicShare | null;
   /** TF1 round 2 (Saathi B-2): the name the assistant keeps for them, and Remove. */
   knownName?: string | null;
   onForgetName?(): void;
@@ -181,6 +185,7 @@ export function Chat({
       {signedInAs && (
         <p className="bp-signed-in">{fill(copy.chat.signedInAs, { email: signedInAs })}</p>
       )}
+      {share && <ShareLine share={share} copy={copy} />}
       {knownName && onForgetName && (
         <p className="bp-signed-in" data-testid="bp-known-name">
           {fill(copy.chat.yourName, { name: knownName })} ·{" "}
@@ -434,5 +439,47 @@ export function Chat({
         )}
       </form>
     </div>
+  );
+}
+
+/** Under this many percent left, the bar turns amber (TEXTS-CR4, decided 4 Dec). */
+const SHARE_LOW_PCT = 20;
+
+/**
+ * CR4 (C5-C7): an invited person's own share, small under the header, as a percentage with a thin
+ * bar beside it. Never dollars. Used up, the line becomes C1's sentence (without crisis lines: the
+ * reply that stopped them carried those).
+ */
+export function ShareLine({ share, copy }: { share: PublicShare; copy: BotPageCopy }) {
+  const t = copy.chat.share;
+  if (share.usedUp) {
+    return (
+      <p className="bp-signed-in bp-share" data-testid="bp-share" data-state="used-up">
+        {fill(t.usedUp, { organisation: share.organisation })}
+      </p>
+    );
+  }
+  const left = Math.min(100, Math.max(0, Number(share.pctLeft) || 0));
+  const text = left > 0 && left < 1 ? t.underOne : fill(t.left, { pct: Math.floor(left) });
+  const low = left < SHARE_LOW_PCT;
+  return (
+    <p className="bp-signed-in bp-share" data-testid="bp-share" data-state={low ? "low" : "ok"}>
+      <span
+        className="bp-share__bar"
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.floor(left)}
+        aria-valuetext={text}
+        aria-label={text}
+        data-testid="bp-share-bar"
+      >
+        <span
+          className={`bp-share__fill${low ? " bp-share__fill--low" : ""}`}
+          style={{ width: `${left}%` }}
+        />
+      </span>
+      <span data-testid="bp-share-text">{text}</span>
+    </p>
   );
 }

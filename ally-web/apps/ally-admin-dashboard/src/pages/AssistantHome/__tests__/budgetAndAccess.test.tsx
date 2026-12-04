@@ -6,13 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@constants";
 
 const h = vi.hoisted(() => ({
-  seats: undefined as unknown,
   page: undefined as unknown,
   budget: undefined as unknown,
   entries: [] as unknown[],
   topUp: vi.fn(),
   setBudget: vi.fn(),
-  limits: vi.fn(),
+  sharing: vi.fn(),
   add: vi.fn(),
   remove: vi.fn(),
   update: vi.fn(),
@@ -25,12 +24,11 @@ vi.mock("@api", async importOriginal => ({
   useGetChatbotBudgetQuery: () => ({ data: h.budget, isError: false }),
   useTopUpChatbotBudgetMutation: () => [h.topUp],
   useSetChatbotBudgetMutation: () => [h.setBudget],
-  useSetChatbotUserLimitsMutation: () => [h.limits],
+  useSetChatbotSharingMutation: () => [h.sharing, { isLoading: false }],
   useGetAccessListQuery: () => ({ data: h.entries, isError: false }),
   useAddAccessEntriesMutation: () => [h.add, { isLoading: false }],
   useRemoveAccessEntryMutation: () => [h.remove],
   useUpdateChatbotMutation: () => [h.update],
-  useGetAssistantSeatsQuery: () => ({ data: h.seats }),
   useGetBotPageQuery: () => ({ data: h.page }),
   // FX1 N4: the organisation-only switch saves the page's access through the home field.
   useSaveHomeFieldMutation: () => [() => ({ unwrap: () => Promise.resolve({}) })],
@@ -66,7 +64,28 @@ const BUDGET = {
   remainingUsd: 3,
   freeBalanceUsd: 8,
   reserveUsd: 5,
-  userLimits: { dailyUsd: 1, weeklyUsd: null, monthlyUsd: 10 },
+};
+
+/** CR4: $50 shared by 10 invited people (80%), 20% kept as the pool. */
+const SHARING = {
+  poolPercent: 20,
+  poolPercentSet: 20,
+  defaultReason: "mixed",
+  locked: false,
+  visitorCapUsd: 0.5,
+  visitorCapPeriod: "day",
+  invitedCount: 10,
+  shareUsd: 4,
+  invitedPartUsd: 40,
+  poolUsd: 10,
+  poolUsedUsd: 2.5,
+  totalUsedUsd: 9.25,
+  setAsideUsd: 50,
+  people: [
+    { name: "Asha Rao", pctUsed: 62.7, usedUp: false },
+    { name: "r***@example.com", pctUsed: 100, usedUp: true },
+  ],
+  removedSpent: false,
 };
 
 beforeEach(() => {
@@ -75,11 +94,10 @@ beforeEach(() => {
   );
   h.budget = BUDGET;
   h.entries = [];
-  h.seats = undefined;
   h.page = undefined;
 });
 
-describe("Budget and limits", () => {
+describe("Budget and sharing", () => {
   it("shows what is set aside, used, left and the free balance", () => {
     render(<BudgetLimits {...props()} />);
     expect(screen.getByTestId("budget-set-aside")).toHaveTextContent("$4.00");
@@ -145,20 +163,168 @@ describe("Budget and limits", () => {
     expect(h.topUp).not.toHaveBeenCalled();
   });
 
-  it("saves per-person limits, empty meaning none", async () => {
-    h.limits.mockReturnValue(ok());
+  it("is titled Budget and sharing and has no per-person limit any more (CR4)", () => {
     render(<BudgetLimits {...props()} />);
-    fireEvent.change(screen.getByLabelText("Per day ($)"), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText("Per week ($)"), { target: { value: "3.5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save limits" }));
-    await waitFor(() =>
-      expect(h.limits).toHaveBeenCalledWith({
-        id: "b1",
-        dailyUsd: null,
-        weeklyUsd: 3.5,
-        monthlyUsd: 10,
-      }),
-    );
+    expect(screen.getByText("Budget and sharing")).toBeInTheDocument();
+    expect(screen.queryByText("Limit per person")).toBeNull();
+    expect(screen.queryByLabelText("Per day ($)")).toBeNull();
+    // No sharing from an older server: nothing of it is drawn.
+    expect(screen.queryByTestId("budget-sharing")).toBeNull();
+    expect(screen.queryByTestId("budget-used-by")).toBeNull();
+  });
+
+  describe("sharing (CR4, creator)", () => {
+    beforeEach(() => {
+      h.budget = { ...BUDGET, setAsideUsd: 50, sharing: SHARING };
+    });
+
+    it("shows the pool, each invited person's share and the per-visitor cap", () => {
+      render(<BudgetLimits {...props()} />);
+      expect(screen.getByLabelText("Kept for everyone else (pool)")).toHaveValue("20");
+      expect(screen.getByTestId("sharing-share")).toHaveTextContent(
+        "Each invited person's share: $4.00 (10 people). It changes as soon as you add or remove someone.",
+      );
+      expect(screen.getByLabelText("Limit per visitor (optional)")).toHaveValue("0.5");
+      expect(screen.getByTestId("sharing-cap-period")).toHaveValue("day");
+      expect(screen.getByRole("option", { name: "a day" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "a month" })).toBeInTheDocument();
+      expect(screen.queryByTestId("sharing-locked")).toBeNull();
+      expect(screen.queryByTestId("sharing-list-only")).toBeNull();
+    });
+
+    it("lists people by name with a percentage, never dollars; totals in dollars", () => {
+      render(<BudgetLimits {...props()} />);
+      const rows = screen.getAllByTestId("used-by-person");
+      expect(rows.map(r => r.textContent)).toEqual(["Asha Rao62% used", "r***@example.comUsed up"]);
+      rows.forEach(r => expect(r.textContent).not.toMatch(/\$/));
+      expect(screen.getByTestId("used-by-pool")).toHaveTextContent(
+        "Everyone else (pool): $2.50 of $10.00",
+      );
+      expect(screen.getByTestId("used-by-total")).toHaveTextContent("Total used: $9.25 of $50.00");
+      expect(screen.queryByTestId("used-by-nobody")).toBeNull();
+      expect(screen.queryByTestId("used-by-removed")).toBeNull();
+    });
+
+    it("says nobody has used it yet, and notes a removed person's unspent share", () => {
+      h.budget = {
+        ...BUDGET,
+        sharing: { ...SHARING, people: [], poolUsedUsd: 0, totalUsedUsd: 0, removedSpent: true },
+      };
+      render(<BudgetLimits {...props()} />);
+      expect(screen.getByTestId("used-by-nobody")).toHaveTextContent("Nobody has used it yet.");
+      expect(screen.queryByTestId("used-by-people")).toBeNull();
+      expect(screen.getByTestId("used-by-removed")).toHaveTextContent(
+        "When someone is taken off the list, what they didn't use is shared among the people still on it.",
+      );
+    });
+
+    it("locks the pool at 100% when nobody is invited", () => {
+      h.budget = {
+        ...BUDGET,
+        sharing: {
+          ...SHARING,
+          locked: true,
+          poolPercent: 100,
+          poolPercentSet: null,
+          defaultReason: "nobody_invited",
+          invitedCount: 0,
+          shareUsd: 0,
+        },
+      };
+      render(<BudgetLimits {...props()} />);
+      const pool = screen.getByLabelText("Kept for everyone else (pool)");
+      expect(pool).toBeDisabled();
+      expect(pool).toHaveValue("100");
+      expect(screen.getByTestId("sharing-locked")).toHaveTextContent(
+        "Nobody is invited by name, so everyone draws from the whole budget.",
+      );
+      expect(screen.queryByTestId("sharing-share")).toBeNull();
+    });
+
+    it("explains a 0% default when the list is the only way in", () => {
+      h.budget = {
+        ...BUDGET,
+        sharing: { ...SHARING, poolPercent: 0, poolPercentSet: null, defaultReason: "list_only" },
+      };
+      render(<BudgetLimits {...props()} />);
+      expect(screen.getByTestId("sharing-list-only")).toHaveTextContent(
+        "Only the people you invited can reach this assistant",
+      );
+    });
+
+    it("saves the pool and cap, empty cap meaning no limit", async () => {
+      h.sharing.mockReturnValue(ok({ sharing: SHARING }));
+      render(<BudgetLimits {...props()} />);
+      fireEvent.change(screen.getByLabelText("Kept for everyone else (pool)"), {
+        target: { value: "30" },
+      });
+      fireEvent.change(screen.getByLabelText("Limit per visitor (optional)"), {
+        target: { value: "" },
+      });
+      fireEvent.change(screen.getByTestId("sharing-cap-period"), { target: { value: "month" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
+      await waitFor(() =>
+        expect(h.sharing).toHaveBeenCalledWith({
+          id: "b1",
+          poolPercent: 30,
+          visitorCapUsd: null,
+          visitorCapPeriod: "month",
+        }),
+      );
+      expect(await screen.findByTestId("sharing-note")).toHaveTextContent("Saved.");
+    });
+
+    it("keeps the default pool when the owner doesn't touch it", async () => {
+      h.budget = { ...BUDGET, sharing: { ...SHARING, poolPercentSet: null } };
+      h.sharing.mockReturnValue(ok({ sharing: SHARING }));
+      render(<BudgetLimits {...props()} />);
+      fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
+      await waitFor(() =>
+        expect(h.sharing).toHaveBeenCalledWith({
+          id: "b1",
+          poolPercent: null,
+          visitorCapUsd: 0.5,
+          visitorCapPeriod: "day",
+        }),
+      );
+    });
+
+    it("refuses a pool outside 0-100 or a negative cap before calling the server", () => {
+      render(<BudgetLimits {...props()} />);
+      const pool = screen.getByLabelText("Kept for everyone else (pool)");
+      fireEvent.change(pool, { target: { value: "120" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
+      expect(screen.getByTestId("sharing-note")).toHaveTextContent(
+        "Enter a percentage from 0 to 100.",
+      );
+      fireEvent.change(pool, { target: { value: "25" } });
+      fireEvent.change(screen.getByLabelText("Limit per visitor (optional)"), {
+        target: { value: "-1" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
+      expect(screen.getByTestId("sharing-note")).toHaveTextContent(
+        "Enter $0 or more, or leave it empty for no limit.",
+      );
+      expect(h.sharing).not.toHaveBeenCalled();
+    });
+
+    it("shows the server's own words when it refuses", async () => {
+      h.sharing.mockReturnValue({
+        unwrap: () =>
+          Promise.reject({
+            status: 403,
+            data: {
+              errorCode: "only_creator",
+              message: "Only Asha can change this assistant's budget.",
+            },
+          }),
+      });
+      render(<BudgetLimits {...props()} />);
+      fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
+      expect(await screen.findByTestId("sharing-note")).toHaveTextContent(
+        "Only Asha can change this assistant's budget.",
+      );
+    });
   });
 
   it("hides the controls from someone who can't manage", () => {
@@ -277,41 +443,20 @@ describe("Who may chat", () => {
     expect(h.add).not.toHaveBeenCalled();
   });
 
-  it("counts places where they get used, warns at the last one, and names who has none (UX2, P16)", () => {
+  it("says each invited person gets an equal share, with no seat or place lines (CR4 B19)", () => {
     h.entries = [
       { id: "e1", chatbotId: "b1", kind: "email", value: "asha@example.com", everMatched: false },
-      { id: "e2", chatbotId: "b1", kind: "email", value: "ravi@example.com", everMatched: false },
     ];
-    const seat = (id: string, assigneeEmail: string | null) => ({
-      id,
-      kind: "included",
-      status: "active",
-      assigneeEmail,
-    });
-    h.seats = {
-      seatsRequired: true,
-      seatsEnforced: true,
-      seats: [seat("s1", "asha@example.com"), seat("s2", null)],
-      people: [
-        { email: "asha@example.com", role: "invited", hasSeat: true },
-        { email: "ravi@example.com", role: "invited", hasSeat: false },
-      ],
-    };
     render(<WhoMayChat {...props()} />);
-    expect(screen.getByTestId("access-places")).toHaveTextContent(
-      "Places for invited people: 1 of 2 used",
+    expect(screen.getByTestId("access-share-note")).toHaveTextContent(
+      "Each person you invite gets an equal share of this assistant's budget.",
     );
-    expect(screen.getByTestId("access-last-place")).toHaveTextContent("This uses your last place");
-    expect(screen.getByTestId("access-no-seat")).toHaveTextContent(
-      "Can't chat yet: no place left · Ask Ally for more",
-    );
-    expect(screen.getByText("Can chat · send them the link")).toBeInTheDocument();
-  });
-
-  it("shows no places while they aren't checked", () => {
-    h.seats = { seatsRequired: true, seatsEnforced: false, seats: [], people: [] };
-    render(<WhoMayChat {...props()} />);
     expect(screen.queryByTestId("access-places")).toBeNull();
+    expect(screen.queryByTestId("access-last-place")).toBeNull();
+    expect(screen.queryByTestId("access-no-place")).toBeNull();
+    expect(screen.queryByTestId("access-no-seat")).toBeNull();
+    expect(screen.queryByText(/place|seat/i)).toBeNull();
+    expect(screen.getByText("Can chat · send them the link")).toBeInTheDocument();
   });
 
   it("puts Copy link and Share on WhatsApp next to the list, and points to the team", () => {

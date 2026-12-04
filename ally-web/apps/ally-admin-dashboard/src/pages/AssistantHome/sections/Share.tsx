@@ -7,7 +7,6 @@ import { useGetBotPageQuery, useGetInboxCountsQuery } from "@api";
 import { ROUTES } from "@constants";
 
 import { COPY } from "../../Onboarding/copy";
-import { PLAN } from "../../Plan/copy";
 import { fill, HOME } from "../copy";
 import { STRUCTURE } from "../copy/structure";
 import { Collapsed, Group, TextField } from "../fields";
@@ -15,7 +14,6 @@ import { useHomeField } from "../useHomeField";
 import { WhatsAppAudience } from "./AccessLists";
 import { HandoverSettingsGroup } from "./HandoverSettings";
 import { WhatsAppNumbers } from "./PeopleLists";
-import { AssistantSeats } from "./Seats";
 import { TeamList } from "./Team";
 import { WebsiteGroup } from "./Website";
 
@@ -29,7 +27,7 @@ const t = HOME.share;
 /**
  * Where people reach the assistant (Channels). Who may open the page is the single "Who may chat"
  * list (WhoMayChat); this holds the website widget and which numbers can message it on WhatsApp. WhatsApp's own messages and numbers sit in
- * its card. The team, seats and hand over moved to Settings (`TeamGroups`).
+ * its card. The team and hand over moved to Settings (`TeamGroups`).
  */
 export const ShareGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canManage }) => {
   const { data: page } = useGetBotPageQuery(bot.id);
@@ -111,7 +109,7 @@ export const ShareGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMan
 };
 
 /**
- * Hand over, the team that can change the assistant, and its seats (Settings since stage 2).
+ * Hand over and the team that can change the assistant (Settings since stage 2).
  */
 export const TeamGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canManage }) => {
   const failed = HOME.saving.failed;
@@ -133,12 +131,6 @@ export const TeamGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMana
           myUserId={myUserId}
           onLeft={() => navigate(ROUTES.WHATSAPP_BOT)}
         />
-      </Group>
-
-      {/* CR1 §C3: who holds this assistant's seats, and this month's counts. Never dollars. */}
-      {/* UX2: the hint is the block's own, and only while places are checked. */}
-      <Group title={PLAN.seats.title} testId="share-seats-group">
-        <AssistantSeats botId={bot.id} canManage={canManage} />
       </Group>
     </>
   );

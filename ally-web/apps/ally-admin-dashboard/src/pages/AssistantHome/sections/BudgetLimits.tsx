@@ -3,17 +3,24 @@ import React, { useState } from "react";
 import {
   useGetChatbotBudgetQuery,
   useSetChatbotBudgetMutation,
-  useSetChatbotUserLimitsMutation,
+  useSetChatbotSharingMutation,
   useTopUpChatbotBudgetMutation,
 } from "@api";
 import { isBudgetStatus } from "@api";
-import type { ChatbotBudget, ChatbotBudgetResult, ChatbotBudgetStatus } from "@api";
+import type {
+  BudgetSharing,
+  ChatbotBudget,
+  ChatbotBudgetResult,
+  ChatbotBudgetStatus,
+  VisitorCapPeriod,
+} from "@api";
 import { Button } from "@components/button";
 import { Input } from "@components/input";
 import { ButtonVariant } from "@components/types";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
 import { money, parseDollars } from "../../Credits/format";
+import { fill } from "../copy";
 import { Group } from "../fields";
 
 import type { SectionProps } from "./props";
@@ -23,12 +30,16 @@ export const FREE_BALANCE_RESERVE_USD = 5;
 
 type Note = { ok: boolean; text: string } | null;
 
-const limitText = (n: number | null | undefined) =>
+const amountText = (n: number | null | undefined) =>
   n === null || n === undefined ? "" : String(n);
 
 type BudgetData = ChatbotBudget;
 
-/** Settings -> Budget and limits (stage 6): what is set aside for customers, and per-person limits. */
+/**
+ * Settings -> Budget and sharing (stage 6, CR4): what is set aside for people's conversations, and
+ * how it is shared: an equal share for each invited person, the pool for everyone else with an
+ * optional per-visitor cap. People show by name with a percentage, never dollars each.
+ */
 export const BudgetLimits: React.FC<SectionProps> = props => {
   const { bot } = props;
   const { data, isError, error } = useGetChatbotBudgetQuery(bot.id);
@@ -53,9 +64,7 @@ export const BudgetLimits: React.FC<SectionProps> = props => {
   // FX2 D4: an owner who isn't the creator sees how it stands, with no amounts.
   if (isBudgetStatus(data)) return <BudgetStatusCard data={data} />;
   // Keyed by what the server holds, so the boxes start from it again whenever it changes.
-  return (
-    <BudgetForm key={JSON.stringify([data.setAsideUsd, data.userLimits])} {...props} data={data} />
-  );
+  return <BudgetForm key={String(data.setAsideUsd)} {...props} data={data} />;
 };
 
 /** FX2 D4: Enough / Running low / Used up and who to ask. Only the creator moves money. */
@@ -71,14 +80,13 @@ const BudgetStatusCard: React.FC<{ data: ChatbotBudgetStatus }> = ({ data }) => 
 const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canManage, data }) => {
   const [setBudget] = useSetChatbotBudgetMutation();
   const [topUp] = useTopUpChatbotBudgetMutation();
-  const [saveLimits] = useSetChatbotUserLimitsMutation();
   const [add, setAdd] = useState("");
   const [total, setTotal] = useState(String(data.setAsideUsd));
-  const [daily, setDaily] = useState(limitText(data.userLimits.dailyUsd));
-  const [weekly, setWeekly] = useState(limitText(data.userLimits.weeklyUsd));
-  const [monthly, setMonthly] = useState(limitText(data.userLimits.monthlyUsd));
   const [note, setNote] = useState<Note>(null);
-  const [limitNote, setLimitNote] = useState<Note>(null);
+  // Kept here, not in the sharing form: that form starts again from what the server holds after a
+  // save, and "Saved." should outlive it.
+  const [sharingNote, setSharingNote] = useState<Note>(null);
+  const sharing = data.sharing;
 
   const reserve = data.reserveUsd ?? FREE_BALANCE_RESERVE_USD;
   const free = data.freeBalanceUsd;
@@ -123,35 +131,6 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
       setNote({ ok: false, text: C.failed });
     }
   };
-
-  const doLimits = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const values = [daily, weekly, monthly].map(parseDollars);
-    if (values.some(v => v !== null && (Number.isNaN(v) || v < 0)))
-      return setLimitNote({ ok: false, text: C.limits.invalid });
-    try {
-      await saveLimits({
-        id: bot.id,
-        dailyUsd: values[0],
-        weeklyUsd: values[1],
-        monthlyUsd: values[2],
-      }).unwrap();
-      setLimitNote({ ok: true, text: C.saved });
-    } catch {
-      setLimitNote({ ok: false, text: C.failed });
-    }
-  };
-
-  const noteView = (n: Note, testId: string) =>
-    n && (
-      <p
-        className={n.ok ? "ally-field__hint" : "ally-error"}
-        role={n.ok ? "status" : "alert"}
-        data-testid={testId}
-      >
-        {n.text}
-      </p>
-    );
 
   return (
     <Group title={C.title} hint={C.hint} testId="settings-budget">
@@ -229,37 +208,224 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
             </Button>
           </form>
           {noteView(note, "budget-note")}
-
-          <form onSubmit={doLimits} noValidate data-testid="budget-limits">
-            <h4 className="ally-home__group-title">{C.limits.title}</h4>
-            <p className="ally-field__hint">{C.limits.hint}</p>
-            {(
-              [
-                ["daily", C.limits.daily, daily, setDaily],
-                ["weekly", C.limits.weekly, weekly, setWeekly],
-                ["monthly", C.limits.monthly, monthly, setMonthly],
-              ] as const
-            ).map(([key, label, value, set]) => (
-              <div key={key}>
-                <label className="ally-field__label" htmlFor={`limit-${key}-${bot.id}`}>
-                  {label}
-                </label>
-                <Input
-                  id={`limit-${key}-${bot.id}`}
-                  className="!w-full"
-                  inputMode="decimal"
-                  value={value}
-                  onChange={e => set(e.target.value)}
-                />
-              </div>
-            ))}
-            <Button variant={ButtonVariant.SECONDARY} type="submit">
-              {C.limits.action}
-            </Button>
-            {noteView(limitNote, "limits-note")}
-          </form>
         </>
       )}
+
+      {sharing && canManage && (
+        <SharingForm
+          key={JSON.stringify([
+            sharing.locked,
+            sharing.poolPercentSet,
+            sharing.poolPercent,
+            sharing.visitorCapUsd,
+            sharing.visitorCapPeriod,
+          ])}
+          botId={bot.id}
+          sharing={sharing}
+          note={sharingNote}
+          setNote={setSharingNote}
+        />
+      )}
+      {sharing && <WhoUsedHowMuch sharing={sharing} />}
     </Group>
+  );
+};
+
+const noteView = (n: Note, testId: string) =>
+  n && (
+    <p
+      className={n.ok ? "ally-field__hint" : "ally-error"}
+      role={n.ok ? "status" : "alert"}
+      data-testid={testId}
+    >
+      {n.text}
+    </p>
+  );
+
+/** The pool as the owner types it: a number from 0 to 100, or NaN. */
+export const parsePercent = (raw: string): number => {
+  const text = raw.trim().replace(/%$/, "").trim();
+  if (!/^\d+(\.\d+)?$/.test(text)) return Number.NaN;
+  const n = Number(text);
+  return n >= 0 && n <= 100 ? n : Number.NaN;
+};
+
+/** The server's own words for a refusal (400 with B13, 403 for anyone but the creator). */
+const serverMessage = (error: unknown): string | null => {
+  const message = (error as { data?: { message?: unknown } } | undefined)?.data?.message;
+  return typeof message === "string" && message ? message : null;
+};
+
+/** CR4 (B6-B13): the pool, each invited person's share and the per-visitor cap. Creator only. */
+const SharingForm: React.FC<{
+  botId: string;
+  sharing: BudgetSharing;
+  note: Note;
+  setNote: (note: Note) => void;
+}> = ({ botId, sharing, note, setNote }) => {
+  const [save, { isLoading: saving }] = useSetChatbotSharingMutation();
+  const startPool = String(sharing.locked ? 100 : (sharing.poolPercentSet ?? sharing.poolPercent));
+  const [pool, setPool] = useState(startPool);
+  const [cap, setCap] = useState(amountText(sharing.visitorCapUsd));
+  const [period, setPeriod] = useState<VisitorCapPeriod>(sharing.visitorCapPeriod);
+  const S = C.sharing;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    // Untouched, the owner's own value (or the default) stays as it is.
+    let poolPercent: number | null = sharing.poolPercentSet;
+    if (!sharing.locked && pool.trim() !== startPool) {
+      const parsed = parsePercent(pool);
+      if (Number.isNaN(parsed)) return setNote({ ok: false, text: S.invalidPool });
+      poolPercent = parsed;
+    }
+    if (sharing.locked) poolPercent = null;
+    const capUsd = parseDollars(cap);
+    if (capUsd !== null && (Number.isNaN(capUsd) || capUsd < 0))
+      return setNote({ ok: false, text: S.invalidCap });
+    try {
+      await save({
+        id: botId,
+        poolPercent,
+        visitorCapUsd: capUsd,
+        visitorCapPeriod: period,
+      }).unwrap();
+      setNote({ ok: true, text: S.saved });
+    } catch (error) {
+      setNote({ ok: false, text: serverMessage(error) ?? C.failed });
+    }
+  };
+
+  const poolId = `sharing-pool-${botId}`;
+  const capId = `sharing-cap-${botId}`;
+  const periodId = `sharing-period-${botId}`;
+  return (
+    <form onSubmit={submit} noValidate data-testid="budget-sharing">
+      <label className="ally-field__label" htmlFor={poolId}>
+        {S.pool}
+      </label>
+      <Input
+        id={poolId}
+        className="!w-full"
+        inputMode="decimal"
+        value={sharing.locked ? "100" : pool}
+        disabled={sharing.locked}
+        aria-describedby={`${poolId}-hint`}
+        onChange={e => setPool(e.target.value)}
+        data-testid="sharing-pool"
+      />
+      <p className="ally-field__hint" id={`${poolId}-hint`}>
+        {S.poolHint}
+      </p>
+      {sharing.locked && (
+        <p className="ally-field__hint" data-testid="sharing-locked">
+          {S.nobodyInvited}
+        </p>
+      )}
+      {!sharing.locked &&
+        sharing.defaultReason === "list_only" &&
+        sharing.poolPercentSet === null && (
+          <p className="ally-field__hint" data-testid="sharing-list-only">
+            {S.listOnly}
+          </p>
+        )}
+      {sharing.invitedCount > 0 && (
+        <p className="ally-field__hint" data-testid="sharing-share">
+          {fill(S.share, { share: money(sharing.shareUsd), n: sharing.invitedCount })}
+        </p>
+      )}
+
+      <label className="ally-field__label" htmlFor={capId}>
+        {S.cap}
+      </label>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <Input
+          id={capId}
+          className="!w-40"
+          inputMode="decimal"
+          placeholder="$"
+          value={cap}
+          aria-describedby={`${capId}-hint`}
+          onChange={e => setCap(e.target.value)}
+          data-testid="sharing-cap"
+        />
+        <label className="ally-sr-only" htmlFor={periodId}>
+          {S.capPeriod}
+        </label>
+        <select
+          id={periodId}
+          className="ally-input"
+          style={{ width: "auto" }}
+          value={period}
+          onChange={e => setPeriod(e.target.value as VisitorCapPeriod)}
+          data-testid="sharing-cap-period"
+        >
+          <option value="day">{S.periods.day}</option>
+          <option value="month">{S.periods.month}</option>
+        </select>
+      </div>
+      <p className="ally-field__hint" id={`${capId}-hint`}>
+        {S.capHint}
+      </p>
+      <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={saving}>
+        {S.action}
+      </Button>
+      {noteView(note, "sharing-note")}
+    </form>
+  );
+};
+
+/** CR4 (B14-B18): who has used how much. People by name with a percentage; totals in dollars. */
+const WhoUsedHowMuch: React.FC<{ sharing: BudgetSharing }> = ({ sharing }) => {
+  const U = C.used;
+  const nobody = sharing.people.length === 0 && sharing.totalUsedUsd <= 0;
+  return (
+    <div data-testid="budget-used-by">
+      <h4 className="ally-home__group-title">{U.title}</h4>
+      {nobody ? (
+        <p className="ally-field__hint" data-testid="used-by-nobody">
+          {U.nobody}
+        </p>
+      ) : (
+        <>
+          {sharing.people.length > 0 && (
+            <table className="ally-table" style={{ width: "100%" }} data-testid="used-by-people">
+              <thead>
+                <tr>
+                  <th align="left">{U.person}</th>
+                  <th align="left">{U.shareUsed}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sharing.people.map((person, index) => (
+                  <tr key={`${person.name}:${index}`} data-testid="used-by-person">
+                    <td>{person.name}</td>
+                    <td>
+                      {person.usedUp
+                        ? U.usedUp
+                        : fill(U.pct, { pct: Math.max(0, Math.floor(person.pctUsed)) })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="ally-body" data-testid="used-by-pool">
+            {fill(U.pool, { used: money(sharing.poolUsedUsd), pool: money(sharing.poolUsd) })}
+          </p>
+          <p className="ally-body" data-testid="used-by-total">
+            {fill(U.total, {
+              used: money(sharing.totalUsedUsd),
+              setAside: money(sharing.setAsideUsd),
+            })}
+          </p>
+        </>
+      )}
+      {sharing.removedSpent && (
+        <p className="ally-field__hint" data-testid="used-by-removed">
+          {U.removed}
+        </p>
+      )}
+    </div>
   );
 };

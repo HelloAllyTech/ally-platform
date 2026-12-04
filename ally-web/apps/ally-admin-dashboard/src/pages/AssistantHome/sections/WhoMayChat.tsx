@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import {
   useAddAccessEntriesMutation,
   useGetAccessListQuery,
-  useGetAssistantSeatsQuery,
   useGetBotPageQuery,
   useRemoveAccessEntryMutation,
   useUpdateChatbotMutation,
@@ -15,8 +14,6 @@ import { ButtonVariant } from "@components/types";
 import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";
-import { PLAN } from "../../Plan/copy";
-import { placeCounts } from "../../Plan/ui";
 import { copyToClipboard } from "../../WhatsAppBot/shared";
 import { TF1_COPY } from "../copy/tf1";
 import { WA_C } from "../copy/waC";
@@ -24,7 +21,6 @@ import { Group } from "../fields";
 import { InlineConfirm } from "../ui/List";
 import { useChecklistMark } from "../useChecklistMark";
 import { useHomeField } from "../useHomeField";
-import { placesOn } from "./Seats";
 
 import type { SectionProps } from "./props";
 
@@ -82,11 +78,6 @@ export const parseEntries = (
  */
 export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   const { data, isError } = useGetAccessListQuery(bot.id);
-  // UX2 (P16): places, counted where they get used; only while they're checked.
-  const { data: seats } = useGetAssistantSeatsQuery(bot.id);
-  const places = seats && Array.isArray(seats.seats) && placesOn(seats) ? seats : null;
-  const counts = places ? placeCounts(places.seats) : null;
-  const seated = new Set(places?.people.filter(p => p.hasSeat).map(p => p.email) ?? []);
   const { data: page } = useGetBotPageQuery(bot.id);
   const link = page?.saved ? page.link : null;
   const [copied, setCopied] = useState(false);
@@ -161,11 +152,6 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             <label className="ally-field__label" htmlFor={`access-add-${bot.id}`}>
               {WA_C.invite.label}
             </label>
-            {counts && (
-              <span className="ally-small" data-testid="access-places">
-                {PLAN.seats.summary(counts.used, counts.total)}
-              </span>
-            )}
           </div>
           <textarea
             id={`access-add-${bot.id}`}
@@ -176,16 +162,10 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             onChange={e => setText(e.target.value)}
           />
           <p className="ally-field__hint">{WA_C.invite.hint}</p>
-          {counts && counts.total - counts.used === 1 && (
-            <p className="ally-field__hint" data-testid="access-last-place">
-              {PLAN.seats.lastPlace}
-            </p>
-          )}
-          {counts && counts.total > 0 && counts.used >= counts.total && (
-            <p className="ally-field__hint" data-testid="access-no-place">
-              {PLAN.seats.full}
-            </p>
-          )}
+          {/* CR4 B19: the budget is split equally among the people invited here. */}
+          <p className="ally-field__hint" data-testid="access-share-note">
+            {C.shareNote}
+          </p>
           <Button variant={ButtonVariant.SECONDARY} type="submit" disabled={adding}>
             {C.add.action}
           </Button>
@@ -270,14 +250,9 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                   )}
                 </td>
                 <td>
-                  {/* Phone and email entries only: users and organisations have nothing to prove.
-                      UX2: never silently seatless; an email without a place says so. */}
+                  {/* Phone and email entries only: users and organisations have nothing to prove. */}
                   {entry.outsideOrganisation && pageAccess === "organisation" ? (
                     <span data-testid="access-outside">{C.list.outside}</span>
-                  ) : places && entry.kind === "email" && !seated.has(entry.value) ? (
-                    <span data-testid="access-no-seat">
-                      {PLAN.seats.noSeatBadge} · {PLAN.seats.askForMore}
-                    </span>
                   ) : entry.everMatched === undefined ? (
                     "—"
                   ) : entry.everMatched ? (

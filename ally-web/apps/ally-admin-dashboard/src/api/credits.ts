@@ -7,7 +7,8 @@ import { baseAPI } from "./baseApi";
  * micros) and the controllers `my-credits.controller.ts` and `credits-admin.controller.ts`.
  *
  * - The builder (any signed-in user, for themselves): their Credits page, each chatbot's budget and
- *   its per-user limits. No per-end-user breakdown is read or shown.
+ *   how it is shared (CR4: an equal share per invited person, the pool for everyone else). People
+ *   show by name with a percentage, never a dollar amount each.
  * - Ally staff (`manage_costs`, checked by ally-be): every account and its ledger, grants and
  *   adjustments, moving a budget between accounts, and the cutover grant.
  */
@@ -19,6 +20,8 @@ export interface CreditBudgetLine {
   spentUsd: number;
   remainingUsd: number;
   archived: boolean;
+  /** CR4: how the budget is split, for the line under it (B3). Absent on older servers. */
+  sharing?: { invitedCount: number; invitedPartUsd: number; poolUsd: number };
 }
 
 export interface CreditGrantLine {
@@ -70,10 +73,37 @@ export interface MyCredits extends CreditAccountView {
   pausedJobs: PausedJob[];
 }
 
-export interface UserLimits {
-  dailyUsd: number | null;
-  weeklyUsd: number | null;
-  monthlyUsd: number | null;
+export type VisitorCapPeriod = "day" | "month";
+
+/** CR4: how an assistant's budget is shared. Creator only; dollars are the creator's own view. */
+export interface BudgetSharing {
+  /** The pool's effective share of the budget, 0–100. */
+  poolPercent: number;
+  /** The owner's own value; null = the default. */
+  poolPercentSet: number | null;
+  defaultReason: "nobody_invited" | "list_only" | "mixed";
+  /** Nobody is invited: the pool is 100% and can't be changed. */
+  locked: boolean;
+  visitorCapUsd: number | null;
+  visitorCapPeriod: VisitorCapPeriod;
+  invitedCount: number;
+  /** The equal share per invited person now (0 with nobody invited). */
+  shareUsd: number;
+  invitedPartUsd: number;
+  poolUsd: number;
+  poolUsedUsd: number;
+  totalUsedUsd: number;
+  setAsideUsd: number;
+  /** Invited people who have used any of their share, by name. Never dollars. */
+  people: { name: string; pctUsed: number; usedUp: boolean }[];
+  /** Someone taken off the list had spent part of their share. */
+  removedSpent: boolean;
+}
+
+export interface SharingInput {
+  poolPercent: number | null;
+  visitorCapUsd: number | null;
+  visitorCapPeriod: VisitorCapPeriod;
 }
 
 /** `GET v1/me/credits/chatbots/:id/budget`. */
@@ -87,7 +117,8 @@ export interface ChatbotBudget {
   /** The paying account's free balance; null when there is no budget yet. */
   freeBalanceUsd: number | null;
   reserveUsd: number;
-  userLimits: UserLimits;
+  /** CR4. Absent on an older server. */
+  sharing?: BudgetSharing;
 }
 
 /**
@@ -176,7 +207,6 @@ const budgetTag = (id: string) => ({ type: TAG_TYPES.CREDITS, id: `budget:${id}`
 const mineChanged = (chatbotId: string) => [
   budgetTag(chatbotId),
   { type: TAG_TYPES.CREDITS, id: "me" },
-  TAG_TYPES.MY_PLAN,
 ];
 
 export const creditsApi = baseAPI.injectEndpoints({
@@ -206,9 +236,10 @@ export const creditsApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, _e, { id }) => mineChanged(id),
     }),
-    setChatbotUserLimits: builder.mutation<UserLimits, { id: string } & UserLimits>({
-      query: ({ id, ...body }) => ({ url: C().USER_LIMITS(id), method: HttpMethod.PUT, body }),
-      invalidatesTags: (_r, _e, { id }) => [budgetTag(id)],
+    /** CR4: the pool and per-visitor cap. 400 `{ message }` on bad input; 403 for non-creators. */
+    setChatbotSharing: builder.mutation<{ sharing: BudgetSharing }, { id: string } & SharingInput>({
+      query: ({ id, ...body }) => ({ url: C().SHARING(id), method: HttpMethod.PUT, body }),
+      invalidatesTags: (_r, _e, { id }) => mineChanged(id),
     }),
 
     // ── Ally admin → Credits ──
@@ -226,7 +257,7 @@ export const creditsApi = baseAPI.injectEndpoints({
     ),
     grantCredits: builder.mutation<CreditAccountView, GrantCreditsInput>({
       query: body => ({ url: C().ADMIN_GRANTS, method: HttpMethod.POST, body }),
-      invalidatesTags: [TAG_TYPES.CREDITS, TAG_TYPES.MY_PLAN],
+      invalidatesTags: [TAG_TYPES.CREDITS],
     }),
     // ── FX2 D3 ──
     getGrantReversible: builder.query<
@@ -298,7 +329,7 @@ export const {
   useGetChatbotBudgetQuery,
   useSetChatbotBudgetMutation,
   useTopUpChatbotBudgetMutation,
-  useSetChatbotUserLimitsMutation,
+  useSetChatbotSharingMutation,
   useGetCreditAccountsQuery,
   useGetCreditAccountQuery,
   useGrantCreditsMutation,

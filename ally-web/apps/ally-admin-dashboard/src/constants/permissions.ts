@@ -112,7 +112,6 @@ export const SIDEBAR_ITEMS = {
   LLM_MODEL_CATALOG: "llm-model-catalog",
   BILLING_MODELS: "billing-models",
   BILLING_COSTS: "billing-costs",
-  BILLING_PLANS: "billing-plans",
   BILLING_CREDITS: "billing-credits",
   SAFETY_PACKS: "safety-packs",
   AI_TASKS: "ai-tasks",

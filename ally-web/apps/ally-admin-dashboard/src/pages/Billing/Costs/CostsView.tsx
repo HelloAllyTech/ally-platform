@@ -13,7 +13,6 @@ import { AlertsBanner, CostTotals, PerCustomer } from "./CostTotals";
 import { CostTrendChart } from "./CostTrendChart";
 import { FixedCosts } from "./FixedCosts";
 import { periodFor, PeriodPreset } from "./period";
-import { PlanMargins } from "./PlanMargins";
 
 const C = BILLING.costs;
 
@@ -114,11 +113,6 @@ export const CostsView: React.FC<{ embedded?: boolean }> = ({ embedded = false }
           <CostSettingsForm settings={overview?.settings ?? null} />
         </Card>
       </div>
-
-      {/* Against plans (§A4): each plan's and seat type's price against what it costs. */}
-      <Card>
-        <PlanMargins period={period} />
-      </Card>
     </div>
   );
 };

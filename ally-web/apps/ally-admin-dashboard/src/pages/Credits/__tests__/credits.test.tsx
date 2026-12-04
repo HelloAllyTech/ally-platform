@@ -175,6 +175,35 @@ describe("Credits page", () => {
     renderBody(CREDITS);
     expect(document.body.textContent).not.toMatch(/per (person|user|customer)/i);
   });
+
+  it("has no link to Plan and usage any more (CR4)", () => {
+    renderBody(CREDITS);
+    expect(screen.queryByTestId("credits-plan-link")).toBeNull();
+    expect(screen.queryByText(/plan and usage/i)).toBeNull();
+  });
+
+  it("says under each budget how it is shared (CR4 B3), and nothing without the summary", () => {
+    const { unmount } = renderBody(CREDITS);
+    expect(screen.queryByTestId("credits-budget-sharing")).toBeNull();
+    unmount();
+    renderBody({
+      ...CREDITS,
+      budgets: [
+        { ...CREDITS.budgets[0], sharing: { invitedCount: 10, invitedPartUsd: 40, poolUsd: 10 } },
+        {
+          ...CREDITS.budgets[0],
+          chatbotId: "b2",
+          name: "Open door",
+          sharing: { invitedCount: 0, invitedPartUsd: 0, poolUsd: 4 },
+        },
+      ],
+    });
+    const lines = screen.getAllByTestId("credits-budget-sharing");
+    expect(lines[0]).toHaveTextContent(
+      "10 invited people share $40.00; $10.00 is kept for everyone else.",
+    );
+    expect(lines[1]).toHaveTextContent("Everyone who messages it draws from the whole budget.");
+  });
 });
 
 describe("money helpers", () => {

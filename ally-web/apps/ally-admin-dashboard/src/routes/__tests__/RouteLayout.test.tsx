@@ -504,7 +504,6 @@ describe("RouteLayout", () => {
     it.each([
       [ROUTES.BILLING_MODELS, "/assistants-admin/pricing", "?view=models"],
       [ROUTES.BILLING_COSTS, "/assistants-admin/pricing", "?view=costs"],
-      [ROUTES.BILLING_PLANS, "/assistants-admin/pricing", "?view=plans"],
       [ROUTES.BILLING_CREDITS, "/assistants-admin/credits", ""],
       [ROUTES.SAFETY_PACKS, "/assistants-admin/safety", ""],
       [ROUTES.ASSISTANT_DEFAULTS, "/assistants-admin/content", ""],

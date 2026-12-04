@@ -1,11 +1,13 @@
 /**
- * Credits (stage 6): the builder's Credits page, a chatbot's Budget and limits, and Ally admin ->
+ * Credits (stage 6): the builder's Credits page, a chatbot's Budget and sharing, and Ally admin ->
  * Credits. New strings only, never inside `COPY`.
  * Every line below is new wording. // COPY: needs approval
  */
 export const CREDITS_COPY = {
   title: "Credits",
-  intro: "What you have been given, what has been used, and what is set aside for your assistants.",
+  // CR4 B2 (approved).
+  intro:
+    "Your free balance pays for building and testing. Each assistant has its own budget, which pays for people's conversations with it.",
   loading: "Loading…",
   loadFailed: "Couldn't load your credits. Refresh to try again.",
   // COPY: needs approval (FX2 D2, TEXTS-FX2 T5): someone who doesn't pay, opening this page.
@@ -90,9 +92,14 @@ export const CREDITS_COPY = {
   budgets: {
     title: "Set aside for each assistant",
     columns: { chatbot: "Assistant", setAside: "Set aside", used: "Used", left: "Left" },
-    none: "Nothing is set aside yet. Open an assistant's Settings, then Budget and limits.",
+    none: "Nothing is set aside yet. Open an assistant's Settings, then Budget and sharing.",
     open: "Open",
     archived: "archived",
+    /** CR4 B3 (approved): how each budget is split, under its amounts. */
+    shared: "{n} invited people share {invitedPart}; {poolPart} is kept for everyone else.",
+    /** B3 with one person (the approved sentence, made singular). */
+    sharedOne: "1 invited person has {invitedPart}; {poolPart} is kept for everyone else.",
+    nobodyInvited: "Everyone who messages it draws from the whole budget.",
   },
   grants: {
     title: "Credits you were given",
@@ -108,12 +115,11 @@ export const CREDITS_COPY = {
     } as Record<string, string>,
     ally: "Ally",
   },
-  planLink: "Plan and usage",
 } as const;
 
-/** A chatbot's Settings -> Budget and limits. // COPY: needs approval */
+/** A chatbot's Settings -> Budget and sharing (CR4 B4-B18, approved). */
 export const BUDGET_COPY = {
-  title: "Budget and limits",
+  title: "Budget and sharing",
   // COPY: needs approval (FX2 D4, TEXTS-FX2 T18-T20): an owner who isn't the creator. No amounts.
   status: {
     hint: "What is set aside pays for people's conversations with this assistant.",
@@ -127,7 +133,7 @@ export const BUDGET_COPY = {
       used_up: "Nothing is left. People who message it see a fixed notice with crisis information.",
     },
   },
-  hint: "Credits you set aside pay for people's conversations with this assistant. Building and testing use your free balance instead.",
+  hint: "The budget pays for people's conversations with this assistant. It's shared equally among the people you invited, and the pool is kept for everyone else. Building and testing use your free balance instead.",
   loadFailed: "Couldn't load the budget. Refresh to try again.",
   current: {
     setAside: "Set aside",
@@ -165,14 +171,36 @@ export const BUDGET_COPY = {
   clamped: "It can't go below what is already used, so it was set to that.",
   saved: "Saved.",
   failed: "Couldn't save. Try again.",
-  limits: {
-    title: "Limit per person",
-    hint: "The most one person can use of this assistant's budget. Leave empty for no limit. Someone who reaches a limit sees the fixed notification until the period ends.",
-    daily: "Per day ($)",
-    weekly: "Per week ($)",
-    monthly: "Per month ($)",
-    action: "Save limits",
-    invalid: "Limits are $0 or more, or empty for none.",
+  /** CR4: the pool, each invited person's share and the per-visitor cap. Creator only. */
+  sharing: {
+    pool: "Kept for everyone else (pool)",
+    poolHint:
+      "Public chat page visitors, WhatsApp numbers that aren't on your list, and people who come in through an organisation draw from the pool. The people you invited never do.",
+    nobodyInvited: "Nobody is invited by name, so everyone draws from the whole budget.",
+    listOnly:
+      "Only the people you invited can reach this assistant, so nothing needs to be kept for anyone else.",
+    share:
+      "Each invited person's share: {share} ({n} people). It changes as soon as you add or remove someone.",
+    cap: "Limit per visitor (optional)",
+    capHint: "The most one visitor can use from the pool. Leave it empty for no limit.",
+    capPeriod: "Per",
+    periods: { day: "a day", month: "a month" },
+    action: "Save sharing",
+    saved: "Saved.",
+    invalidPool: "Enter a percentage from 0 to 100.",
+    invalidCap: "Enter $0 or more, or leave it empty for no limit.",
+  },
+  used: {
+    title: "Who has used how much",
+    person: "Person",
+    shareUsed: "Share used",
+    pct: "{pct}% used",
+    usedUp: "Used up",
+    pool: "Everyone else (pool): {used} of {pool}",
+    total: "Total used: {used} of {setAside}",
+    nobody: "Nobody has used it yet.",
+    removed:
+      "When someone is taken off the list, what they didn't use is shared among the people still on it.",
   },
 } as const;
 
@@ -271,6 +299,8 @@ export const ACCESS_COPY = {
   /** UX2: the pointer to the other list of people (P17). */
   teamPointer:
     "To let someone help run this assistant, go to Settings → People who help run this assistant.",
+  /** CR4 B19 (approved), under the invite box. Replaces the seat lines and the "no seat" badge. */
+  shareNote: "Each person you invite gets an equal share of this assistant's budget.",
   mode: {
     label: "Who can chat",
     listed: "Only people I add",

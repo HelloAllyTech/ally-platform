@@ -60,6 +60,12 @@ export const en = {
     sources: "Sources",
     you: "You",
     signedInAs: "Signed in as {email}",
+    /** CR4 C5-C7 (approved): an invited person's own share, under the header. Never dollars. */
+    share: {
+      left: "{pct}% of your share left",
+      underOne: "Less than 1% of your share left",
+      usedUp: "You've used your share for this assistant. Please ask {organisation} to add more.",
+    },
     /** TF1 round 2 (Saathi B-2). COPY: needs approval. */
     yourName: "Your name: {name}",
     removeName: "Remove",

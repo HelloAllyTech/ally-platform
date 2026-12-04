@@ -1,0 +1,38 @@
+/*
+ * The Credits page and the corner menu's Credits tab (moved from the removed Plan page, CR4): the
+ * page column, its cards and notes.
+ */
+
+.ally-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 960px;
+}
+.ally-plan__card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-md);
+  background: var(--ally-surface);
+}
+@media (max-width: 640px) {
+  .ally-plan__card {
+    padding: 16px;
+  }
+}
+.ally-plan__card h2 {
+  margin: 0;
+  font: 600 18px/1.3 var(--ally-font-ui);
+}
+.ally-plan__note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--ally-radius-sm);
+  background: var(--ally-sunken);
+  color: var(--ally-ink);
+  font-size: 14px;
+}

@@ -62,6 +62,13 @@ export const hi: BotPageCopy = {
     sources: "स्रोत",
     you: "आप",
     signedInAs: "{email} के रूप में साइन इन",
+    /** CR4 C5-C7 (approved). */
+    share: {
+      left: "आपके हिस्से का {pct}% बाकी है",
+      underOne: "आपके हिस्से का 1% से कम बाकी है",
+      usedUp:
+        "आपने इस सहायक के लिए अपना हिस्सा पूरा इस्तेमाल कर लिया है। कृपया और जोड़ने के लिए {organisation} से कहें।",
+    },
     /** TF1 round 2 (Saathi B-2). COPY: needs approval. */
     yourName: "आपका नाम: {name}",
     removeName: "हटाएँ",

@@ -20,7 +20,6 @@ vi.mock("@api", async importOriginal => ({
   useAddAccessEntriesMutation: () => [vi.fn(), { isLoading: false }],
   useRemoveAccessEntryMutation: () => [vi.fn()],
   useUpdateChatbotMutation: () => [h.update],
-  useGetAssistantSeatsQuery: () => ({ data: undefined }),
   useGetBotPageQuery: () => ({ data: undefined }),
   useSaveHomeFieldMutation: () => [
     (args: unknown) => ({ unwrap: () => Promise.resolve(h.save(args) ?? {}) }),

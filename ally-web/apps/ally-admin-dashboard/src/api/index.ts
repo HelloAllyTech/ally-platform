@@ -74,7 +74,7 @@ export * from "./debriefGuidanceMetrics";
 export * from "./roadmapV2Measures";
 export * from "./roadmapPairs";
 export * from "./billing";
-export * from "./plans";
+export * from "./customLogins";
 export * from "./credits";
 export * from "./accessList";
 export * from "./knowledgePrivacy";

@@ -7,7 +7,6 @@ import {
   useGetArchivedChatbotsQuery,
   useGetChatbotsQuery,
   useGetChecklistSummariesQuery,
-  useGetMyPlanQuery,
 } from "@api";
 import type { AssistantChecklistSummary } from "@api";
 import { Plus } from "@assets";
@@ -31,7 +30,6 @@ import { MoreMenu } from "../AssistantHome/ui/Menu";
 import { RemoveDialog } from "../AssistantHome/ui/RemoveDialog";
 import { useRestoreAssistant } from "../AssistantHome/ui/useRestoreAssistant";
 import { LowBudgetBanner } from "../Credits/LowBudgetBanner";
-import { PlanAlertsBanner } from "../Plan/ui";
 import { fill, LoadError } from "../WhatsAppBot/shared";
 
 import "../AssistantHome/ui/scale.css";
@@ -77,8 +75,6 @@ export const BuilderHome: React.FC = () => {
   const canCreate = Boolean(data?.canCreate);
   // UX3 Part 2: the new onboarding works on a phone and makes nothing until the first answer,
   // so New assistant opens it at any width (the old 1280px floor is gone).
-  // CR1: a limit at 80% or more this month shows as a banner above the chatbots.
-  const { data: myPlan } = useGetMyPlanQuery();
 
   // Blank, untouched drafts are left out of the grid and the counts.
   // UX2 (§1): newest first, so the one just made is at the top, not after 49 others.
@@ -143,17 +139,9 @@ export const BuilderHome: React.FC = () => {
         </header>
       )}
       <div className="ally-list-page__body">
-        {/* FX2: the creator hears when an assistant's budget runs low, before customers are cut off. */}
-        {myPlan?.isCreator ? (
-          <div style={{ marginBottom: 16 }}>
-            <LowBudgetBanner />
-          </div>
-        ) : null}
-        {myPlan?.alerts?.length ? (
-          <div style={{ marginBottom: 16 }}>
-            <PlanAlertsBanner alerts={myPlan.alerts} onOpen={() => navigate(ROUTES.MY_PLAN)} />
-          </div>
-        ) : null}
+        {/* FX2: the creator hears when an assistant's budget runs low, before customers are cut off.
+            Only the creator can read their credits; for anyone else the banner draws nothing. */}
+        <LowBudgetBanner />
 
         <section data-testid="choice-open">
           <div className="ally-list-page__tabbar">

@@ -280,6 +280,33 @@ body {
   color: var(--brand-muted);
   background: var(--ally-sunken);
 }
+/* CR4 (C5-C7): an invited person's own share: a thin bar with the percentage always beside it. */
+.bp-share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bp-share__bar {
+  display: inline-block;
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--brand-line);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.bp-share__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-accent);
+}
+/* Amber under 20% left, as decided (TEXTS-CR4). */
+.bp-share__fill--low {
+  background: #d97706;
+}
 /* TF1 round 2 (Saathi B-2): "Remove" beside the name the assistant keeps. */
 .bp-link {
   padding: 0;
