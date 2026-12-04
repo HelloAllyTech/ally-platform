@@ -424,6 +424,7 @@ Each card has:
 | 09 | Keeping it current | Drift watch, re-checks, lessons, weekly digest |
 | 10 | Roleplay themes | De-identification pipeline and security review |
 | 11 | Launch integration | Replace Vision & strategy, sync roadmap goals, retire the PM lane, toggle Live |
+| 12 | Target organisations | The owner's list of organisations Ally wants as clients: upload, segments, focus, web research for fit within a share of the limit (added 2026-12-04; `chunks/chunk-12.md`) |
 
 Evals (04) come before the agent's logic on purpose, as in Bug Hunter v2.
 

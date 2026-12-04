@@ -2,7 +2,7 @@
 
 Read this file, then `spec.md`, then the current chunk brief, before any Strategy Agent work.
 
-**Current chunk: none.** Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md` for what shipped, what is left and the open questions.
+**Current chunk: none.** Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md`. Chunk 12 (target organisations, `chunks/chunk-12.md`) was added on the owner's request; see `docs/strategy-agent/notes/CHUNK-12-NOTES.md`.
 
 ## What we are building
 
