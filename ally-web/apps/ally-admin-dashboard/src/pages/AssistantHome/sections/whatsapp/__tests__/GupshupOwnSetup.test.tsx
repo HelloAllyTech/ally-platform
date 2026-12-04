@@ -133,6 +133,18 @@ describe('WA-G2 "I already use Gupshup"', () => {
     expect(go).toHaveBeenCalledWith("gs-found");
   });
 
+  it("a Customer Secret: one secret per account is said before the field", () => {
+    render(<Harness screen="gs-key" initial={{ appId: "app-1234567" }} />);
+    const note = screen.getByText(WA_G2.key.secretShared);
+    const field = screen.getByLabelText(WA_G2.key.secretLabel);
+    expect(note.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(WA_G2.key.safe)).toBeTruthy();
+    // One step counter: the eyebrow's, none of its own.
+    expect(screen.queryByText("2 / 2")).toBeNull();
+    fireEvent.click(screen.getByTestId("wa-setup-gs-kind-api_key"));
+    expect(screen.queryByText(WA_G2.key.secretShared)).toBeNull();
+  });
+
   it("an API key needs no date, and is a password field", () => {
     render(<Harness screen="gs-key" initial={{ appId: "app-1234567" }} />);
     fireEvent.click(screen.getByTestId("wa-setup-gs-kind-api_key"));
@@ -185,6 +197,8 @@ describe('WA-G2 "I already use Gupshup"', () => {
       render(<Harness screen="gs-current" />);
       expect(screen.getByText(WA_G2.current.listTitle)).toBeTruthy();
       expect(screen.getByText("crm.example-clinic.in")).toBeTruthy();
+      // A plain mark beside each, not a box: the only checkbox is the owner's confirmation.
+      expect(screen.getAllByRole("checkbox")).toHaveLength(1);
       fireEvent.click(screen.getByRole("button", { name: WA_G2.current.remove }));
       expect(remove).not.toHaveBeenCalled();
       expect(

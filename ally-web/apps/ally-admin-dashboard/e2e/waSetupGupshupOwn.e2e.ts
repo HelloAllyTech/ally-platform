@@ -79,11 +79,16 @@ test("the route end to end: app, Customer Secret, the number, other webhooks, co
   await page.getByRole("button", { name: "Next" }).click();
   await screenIs(page, "gs-app");
   await expect(page.getByRole("heading", { name: "Your Gupshup app" })).toBeFocused();
+  await expect(page.getByText("Your Gupshup account · Step 3 of 6")).toBeVisible();
   await page.getByLabel("App ID").fill("1a2b3c4d-5e6f-4a1b-9c8d-7e6f5a4b3c2d");
   await a11y(page);
   await page.getByRole("button", { name: "Next" }).click();
 
   await screenIs(page, "gs-key");
+  // One step counter, counted across the route; the one-secret-per-account note before the field.
+  await expect(page.getByText("Your Gupshup account · Step 4 of 6")).toBeVisible();
+  await expect(page.getByText("2 / 2")).toHaveCount(0);
+  await expect(page.getByTestId("wa-setup-gs-secret-shared")).toBeVisible();
   await page.getByLabel("Customer Secret", { exact: true }).fill("fake-customer-secret-0001");
   await expect(page.getByRole("button", { name: "Check with Gupshup" })).toBeDisabled();
   await page.getByLabel("When does it expire?").fill("2027-02-28");
@@ -111,6 +116,9 @@ test("the route end to end: app, Customer Secret, the number, other webhooks, co
 
   await screenIs(page, "gs-current");
   await expect(page.getByText("crm.example-clinic.in")).toBeVisible();
+  await expect(page.getByText("Before you connect · Step 6 of 6")).toBeVisible();
+  // A plain mark beside the other webhook: the sheet's only checkbox is the owner's confirmation.
+  await expect(page.getByTestId("wa-setup").getByRole("checkbox")).toHaveCount(1);
   await a11y(page);
   await shot(page, "4-current", p);
   await openSetup(page);
@@ -265,6 +273,14 @@ test("a connected own-account number: the expiry warning, and replacing the key"
   );
   await page.getByRole("button", { name: "Replace the Gupshup key" }).click();
   const form = page.getByTestId("wa-replace-gupshup-key");
+  await expect(
+    form.getByText(
+      "Every number connected here from the same Gupshup account is updated at once.",
+      {
+        exact: false,
+      },
+    ),
+  ).toBeVisible();
   await form.getByLabel("Customer Secret", { exact: true }).fill("fake-new-secret-00001");
   await form.getByLabel("When does it expire?").fill("2027-03-30");
   await a11y(page, '[data-testid="whatsapp-numbers"]');

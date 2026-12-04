@@ -70,19 +70,23 @@ const PROGRESS: Record<Screen, number> = {
   test: 85,
   done: 100,
 };
-/** "Step n of 3" up to each route's own screens; none from the checklist on (approved 3 Dec). */
-const STEP_OF: Partial<Record<Screen, number>> = {
-  q1: 1,
-  q2: 2,
-  connect: 3,
-  own: 3,
-  webhook: 3,
-  ask: 3,
-  "gs-app": 3,
-  "gs-key": 3,
-  "gs-found": 3,
-  "gs-current": 3,
-  "gs-paste": 3,
+/**
+ * "Step n of 3" up to each route's own screens; none from the checklist on (approved 3 Dec).
+ * WA-G2: "I already use Gupshup" counts across its route: questions 1 and 2, then its four
+ * screens (the paste screen finishes Connect), "of 6" (approved 4 Dec).
+ */
+const STEP_OF: Partial<Record<Screen, { n: number; total: number }>> = {
+  q1: { n: 1, total: 3 },
+  q2: { n: 2, total: 3 },
+  connect: { n: 3, total: 3 },
+  own: { n: 3, total: 3 },
+  webhook: { n: 3, total: 3 },
+  ask: { n: 3, total: 3 },
+  "gs-app": { n: 3, total: 6 },
+  "gs-key": { n: 4, total: 6 },
+  "gs-found": { n: 5, total: 6 },
+  "gs-current": { n: 6, total: 6 },
+  "gs-paste": { n: 6, total: 6 },
 };
 const ROUTE_SCREEN: Record<SetupRoute, Screen> = {
   gupshup: "connect",
@@ -359,7 +363,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   // ─────────────────────────────────────────── screens
 
   const counter = (s: Screen, eyebrow: string) =>
-    STEP_OF[s] ? `${eyebrow} · ${fill(T.common.stepOf, { n: STEP_OF[s]!, total: 3 })}` : eyebrow;
+    STEP_OF[s] ? `${eyebrow} · ${fill(T.common.stepOf, STEP_OF[s]!)}` : eyebrow;
 
   const heading = (text: string) => (
     <h1 ref={headingRef} tabIndex={-1}>

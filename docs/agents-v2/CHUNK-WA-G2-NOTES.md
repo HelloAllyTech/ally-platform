@@ -1,6 +1,6 @@
 # WA-G2 notes: an organisation's own Gupshup account
 
-Brief: `chunk-wa-g2.md`. Findings and decisions: the WA-G2 sections of `WA-G-FINDINGS.md`. Texts: `TEXTS-WA-G2.md` (draft). Mock: `wa-g2/mock/setup.html`. Screens as built: `wa-g2/screens/`. PR: `PR-WA-G2.md`.
+Brief: `chunk-wa-g2.md`. Findings and decisions: the WA-G2 sections of `WA-G-FINDINGS.md`. Texts: `TEXTS-WA-G2.md` (approved 4 Dec 2026, with five changes). Mock: `wa-g2/mock/setup.html`. Screens as built: `wa-g2/screens/`. PR: `PR-WA-G2.md`.
 
 ## What was decided (4 Dec 2026)
 
@@ -45,7 +45,8 @@ ally-web (`apps/ally-admin-dashboard/src/`): `pages/AssistantHome/sections/whats
 6. **Blocked people** (`/user/blocklist`) become `opted_out` contacts on the number when it connects, through WA-B's ledger (`recordKeyword(…, 'opt_out')`). Gupshup's self-serve API has no opt-out list, only blocks; the screen says what we import.
 7. **The key never stays in the page.** It is sent once with "Check with Gupshup", then cleared; an unchecked setup resumes on the App ID. The webhook URL (its key is a secret) is returned only by the owner-only Connect call, never in the setup view.
 8. **Templates** are listed from their account; the WA-B templates screen's "create" on an own-account number gets a plain error ("made and changed in the organisation's own Gupshup account"). Changing that screen is a follow-up.
-9. **Expiry date** is what the owner types (Gupshup shows it), stored as the end of that day UTC and shown in UTC, so it never moves a day.
+9. **Replacing the key updates the whole account** (approved 4 Dec): every live own-account number holding the same stored credential as the one replaced. The new credential is checked with Gupshup on each number's own app first, and a number whose app Gupshup refuses is left as it was (logged). Comparing stored credentials is how "the same account" is known: Ally stores no Gupshup account id.
+10. **Expiry date** is what the owner types (Gupshup shows it), stored as the end of that day UTC and shown in UTC, so it never moves a day.
 
 ## How to test
 
@@ -80,4 +81,4 @@ For each number: its Gupshup **App ID**, which assistant it should use, whether 
 
 1. Is SF1 (the safety floor) merged? Not on master at PR time. The route stays off (`ASSISTANT_GUPSHUP_OWN_SETUP_ENABLED`) until it is deployed; rebase on it before turning it on.
 2. The things to verify live (`WA-G-FINDINGS.md`, "WA-G2 decisions"): the v3 send's answer, list and delete subscriptions, whether `meta` headers arrive, `business/profile`'s real fields, the token on every call, Failed statuses without a FAILED mode, the blocked list's shape.
-3. Texts: `TEXTS-WA-G2.md` is a draft, including the change to WA-G's approved `q2.sub` ("All four…").
+3. Texts and screens: approved 4 Dec 2026 with five changes (`TEXTS-WA-G2.md`, "Changes at approval"), including WA-G's `q2.sub` ("All four…"). Questions 1 and 2 still say "of 3" (the route isn't chosen yet), while this route's screens count "3 of 6" to "6 of 6".

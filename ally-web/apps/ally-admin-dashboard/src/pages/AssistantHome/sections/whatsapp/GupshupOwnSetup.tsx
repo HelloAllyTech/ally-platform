@@ -107,6 +107,11 @@ export const CredentialFields: React.FC<{
           </Button>
         ))}
       </div>
+      {secret && (
+        <div className="wa-setup__explain" data-testid="wa-setup-gs-secret-shared">
+          <p>{T.key.secretShared}</p>
+        </div>
+      )}
       <div className="wa-setup__field" style={{ marginTop: 20 }}>
         <label htmlFor={`${idPrefix}-value`}>
           {secret ? T.key.secretLabel : T.key.apiKeyLabel}
@@ -213,7 +218,6 @@ export const GupshupOwnSetupScreen: React.FC<{
     return (
       <>
         <p className="wa-setup__eyebrow">{frame.eyebrow(T.app.eyebrow)}</p>
-        <p className="wa-setup__counter">1 / 2</p>
         {frame.heading(T.app.title)}
         <div className="wa-setup__field">
           <label htmlFor="wa-setup-gs-app">{T.app.label}</label>
@@ -241,7 +245,6 @@ export const GupshupOwnSetupScreen: React.FC<{
     return (
       <>
         <p className="wa-setup__eyebrow">{frame.eyebrow(T.key.eyebrow)}</p>
-        <p className="wa-setup__counter">2 / 2</p>
         {frame.heading(T.key.title)}
         <p className="wa-setup__sub">{T.key.sub}</p>
         <CredentialFields draft={draft} onChange={patch} idPrefix="wa-setup-gs" />
@@ -313,7 +316,9 @@ export const GupshupOwnSetupScreen: React.FC<{
             <ul className="wa-setup__check" data-testid="wa-setup-gs-others">
               {others.map(o => (
                 <li key={o.id} className="st-not_yet">
-                  <span className="wa-setup__icon" aria-hidden="true" />
+                  <span className="wa-setup__hook" aria-hidden="true">
+                    ↗
+                  </span>
                   <div className="wa-setup__row-label">{o.place}</div>
                   {removing === o.id ? (
                     <InlineConfirm
@@ -424,7 +429,9 @@ export const ReplaceGupshupKey: React.FC<{
   return (
     <div className="wa-setup ally-v2 wa-setup--inline" data-testid="wa-replace-gupshup-key">
       <h4 className="ally-home__subhead">{T.replace.title}</h4>
-      <p className="wa-setup__small">{T.replace.sub}</p>
+      <p className="wa-setup__small">
+        {T.replace.sub} {T.replace.allNumbers}
+      </p>
       <CredentialFields
         draft={draft}
         onChange={p => setDraft(d => ({ ...d, ...p }))}

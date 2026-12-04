@@ -116,6 +116,7 @@ h1 { font-size: 36px; line-height: 1.12; font-weight: 400; margin: 0 0 12px; let
 .st-needs_you .check__state { color: var(--ally-warn); background: var(--ally-warn-bg); }
 .st-not_yet .check__state { color: var(--ally-faint); }
 .check__do { margin-top: 6px; }
+.hook__icon { width: 22px; text-align: center; color: var(--ally-muted); margin-top: 2px; }
 .leave { margin-top: 20px; font-size: 14px; color: var(--ally-muted); }
 
 /* Test it and It's connected. */
@@ -396,11 +397,12 @@ const T = {
         body: 'In Gupshup: your app → Settings → API Keys. Gupshup stops these on 31 March 2027, so you will need to switch to a Customer Secret before then.',
       },
     },
+    secretShared: 'Gupshup keeps one Customer Secret per account. Making a new one replaces the old, so if another system already uses yours, enter that same secret here, or update the other system too.',
     secretLabel: 'Customer Secret',
     apiKeyLabel: 'API key',
     expiresLabel: 'When does it expire?',
     expiresWhere: "Gupshup shows the date when you make it. Ally reminds you two weeks before, so you can replace it in time.",
-    safe: "Stored encrypted. It is never shown again, not even to you, and Ally never puts it in an email or a chat.",
+    safe: "Stored encrypted. It is never shown again, not even to you, and Ally never puts it in an email or a chat. It reaches your whole Gupshup account; Ally only uses it for the apps you connect here.",
     check: 'Check with Gupshup',
     checking: 'Checking with Gupshup…',
   },
@@ -418,7 +420,7 @@ const T = {
   current: {
     eyebrow: 'Before you connect',
     title: 'What happens to your current setup',
-    sub: 'Gupshup sends every message to this number to each place on its list. If something else still answers, people get two replies.',
+    sub: 'Gupshup sends each message this number receives to every address on its list. If something else still answers, people get two replies.',
     listTitle: "This number's messages also go to:",
     remove: 'Stop sending here',
     removeConfirm: "Stop sending this number's messages to {place}? Whatever is there stops getting them. You can add it back in Gupshup.",
@@ -453,6 +455,7 @@ const T = {
     action: 'Replace the Gupshup key',
     title: 'Replace the Gupshup key',
     sub: 'Use this when you make a new Customer Secret or API key in Gupshup. The old one stops being used at once.',
+    allNumbers: 'Every number connected here from the same Gupshup account is updated at once.',
     done: 'Replaced. Messages keep flowing.',
     expiring: 'Your Gupshup Customer Secret expires on {date}. Make a new one in Gupshup and replace it here, or this number stops answering.',
     expired: 'Your Gupshup Customer Secret has expired, so this number has stopped answering. Make a new one in Gupshup and replace it here.',
@@ -494,7 +497,10 @@ function actions(primary, { back = true } = {}) {
     ${back ? `<button class="btn btn--secondary" data-do="back">${G.common.back}</button>` : ''}
     <span class="spacer"></span>${primary}</div>`;
 }
-const stepOf = (n) => fill(G.common.stepOf, { n, total: 3 });
+const stepOf = (n, total = 3) => fill(G.common.stepOf, { n, total });
+/** This route's steps, counted across it: question 1, question 2, then its four screens (the paste screen finishes Connect). */
+const OWN_STEP = { app: 3, key: 4, found: 5, current: 6, paste: 6 };
+const ownStep = (screen) => stepOf(OWN_STEP[screen], 6);
 const reasonText = (r, detail) => fill(T.checklist.reasons[r] ?? G.checklist.reasons[r] ?? '', { detail: detail ?? '' });
 
 /* ───────────────────────── Screens ───────────────────────── */
@@ -516,8 +522,7 @@ const view = {
   },
   app() {
     const a = T.app;
-    return `<p class="eyebrow">${a.eyebrow} · ${stepOf(3)}</p>
-      <p class="counter">1 / 2</p>
+    return `<p class="eyebrow">${a.eyebrow} · ${ownStep('app')}</p>
       <h1>${a.title}</h1>
       <div class="field"><label for="f">${a.label}</label>
         <input class="input" id="f" autocomplete="off" value="1a2b3c4d-5e6f-4a1b-9c8d-7e6f5a4b3c2d">
@@ -527,14 +532,14 @@ const view = {
   key() {
     const k = T.key;
     const secret = S.kind === 'customer_secret';
-    return `<p class="eyebrow">${k.eyebrow} · ${stepOf(3)}</p>
-      <p class="counter">2 / 2</p>
+    return `<p class="eyebrow">${k.eyebrow} · ${ownStep('key')}</p>
       <h1>${k.title}</h1>
       <p class="sub">${k.sub}</p>
       <div class="opts" role="group" aria-label="${esc(k.title)}">
         ${Object.entries(k.options).map(([key, v]) => `<button class="opt" aria-pressed="${S.kind === key}" data-kind="${key}">
           <span class="opt__title">${v.title}</span><span class="opt__body">${v.body}</span></button>`).join('')}
       </div>
+      ${secret ? `<div class="explain"><p>${k.secretShared}</p></div>` : ''}
       <div class="field" style="margin-top:20px"><label for="s">${secret ? k.secretLabel : k.apiKeyLabel}</label>
         <input class="input" id="s" type="password" autocomplete="off" value="••••••••••••••••"></div>
       ${secret ? `<div class="field"><label for="d">${k.expiresLabel}</label><input class="input" id="d" type="date" value="2027-02-28"><span class="where">${k.expiresWhere}</span></div>` : ''}
@@ -546,7 +551,7 @@ const view = {
   found() {
     const f = T.found;
     const row = (label, value) => `<div class="field"><label>${label}</label><div>${value}</div></div>`;
-    return `<p class="eyebrow">${f.eyebrow} · ${stepOf(3)}</p>
+    return `<p class="eyebrow">${f.eyebrow} · ${ownStep('found')}</p>
       <h1>${f.title}</h1>
       <p class="sub">${f.sub}</p>
       <div class="explain">${row(f.number, NUMBER)}${row(f.name, 'Sukoon Clinic')}${row(f.business, 'Sukoon Health Pvt Ltd')}</div>
@@ -559,9 +564,9 @@ const view = {
     const list = !S.subsApi
       ? `<div class="explain explain--warn"><p>${c.unknown}</p></div>`
       : left.length
-        ? `<p style="font-weight:500;margin:0 0 8px">${c.listTitle}</p><ul class="check">${left.map((o) => `<li class="st-not_yet"><span class="check__icon" aria-hidden="true"></span><div><div class="check__label">${esc(o.place)}</div></div><button class="btn btn--secondary" data-remove="${o.id}">${c.remove}</button></li>`).join('')}</ul>`
+        ? `<p style="font-weight:500;margin:0 0 8px">${c.listTitle}</p><ul class="check">${left.map((o) => `<li class="st-not_yet"><span class="hook__icon" aria-hidden="true">↗</span><div><div class="check__label">${esc(o.place)}</div></div><button class="btn btn--secondary" data-remove="${o.id}">${c.remove}</button></li>`).join('')}</ul>`
         : `<div class="got">${S.removed.length ? c.removed : c.none}</div>`;
-    return `<p class="eyebrow">${c.eyebrow} · ${stepOf(3)}</p>
+    return `<p class="eyebrow">${c.eyebrow} · ${ownStep('current')}</p>
       <h1>${c.title}</h1>
       <p class="sub">${c.sub}</p>
       ${list}
@@ -573,7 +578,7 @@ const view = {
   },
   paste() {
     const p = T.paste;
-    return `<p class="eyebrow">${p.eyebrow} · ${stepOf(3)}</p>
+    return `<p class="eyebrow">${p.eyebrow} · ${ownStep('paste')}</p>
       <h1>${p.title}</h1>
       <p class="sub">${p.sub}</p>
       <div class="field"><label>${p.label}</label>
@@ -624,10 +629,11 @@ const view = {
     const r = T.replace;
     const k = T.key;
     const secret = S.kind === 'customer_secret';
-    return `<p class="eyebrow">${T.key.eyebrow}</p><h1>${r.title}</h1><p class="sub">${r.sub}</p>
+    return `<p class="eyebrow">${T.key.eyebrow}</p><h1>${r.title}</h1><p class="sub">${r.sub} ${r.allNumbers}</p>
       <div class="opts" role="group" aria-label="${esc(k.title)}">
         ${Object.entries(k.options).map(([key, v]) => `<button class="opt" aria-pressed="${S.kind === key}" data-kind="${key}"><span class="opt__title">${v.title}</span></button>`).join('')}
       </div>
+      ${secret ? `<div class="explain"><p>${k.secretShared}</p></div>` : ''}
       <div class="field" style="margin-top:20px"><label for="s">${secret ? k.secretLabel : k.apiKeyLabel}</label><input class="input" id="s" type="password" autocomplete="off"></div>
       ${secret ? `<div class="field"><label for="d">${k.expiresLabel}</label><input class="input" id="d" type="date"><span class="where">${k.expiresWhere}</span></div>` : ''}
       <p class="small">${k.safe}</p>

@@ -725,7 +725,12 @@ export class WhatsAppBusinessNumberService {
   /**
    * WA-G2: the owner replaces the key or Customer Secret of a number on their own Gupshup account
    * (a new secret before the old one expires, or the move off API keys before 31 March 2027).
-   * Checked with Gupshup first; nothing changes if Gupshup refuses it.
+   *
+   * Gupshup keeps one Customer Secret per account, so every number connected from that same
+   * account is updated at once (approved 4 Dec): the numbers holding the same credential as this
+   * one. The new credential is checked with Gupshup on each number's own app first; this number
+   * changes only if Gupshup accepts it (nothing changes otherwise), and another number only if
+   * Gupshup accepts it for that number's app too. Returns this number's view.
    */
   async replaceGupshupCredential(
     id: string,
@@ -745,11 +750,84 @@ export class WhatsAppBusinessNumberService {
       throw new BadRequestException({ errorCode: 'gupshup_own_not_own' });
     }
     const expiresAt = secretExpiry(input.kind, input.expiresOn);
+    // This number first: a refusal is the owner's error, and nothing changes.
     const { minted } = await this.ownAuth.verify(
       row.gupshupAppId,
       input.kind,
       input.value,
     );
+    await this.storeGupshupCredential(row, input, expiresAt, minted);
+
+    const siblings = await this.sameGupshupAccount(row);
+    let updated = 1;
+    for (const sibling of siblings) {
+      try {
+        const checked = await this.ownAuth.verify(
+          sibling.gupshupAppId!,
+          input.kind,
+          input.value,
+        );
+        await this.storeGupshupCredential(
+          sibling,
+          input,
+          expiresAt,
+          checked.minted,
+        );
+        updated += 1;
+      } catch {
+        this.logger.warn(
+          `WhatsApp number ${sibling.id} shared number ${row.id}'s Gupshup credential, but Gupshup ` +
+            `refused the new one for its app; it was left as it was.`,
+        );
+      }
+    }
+    this.logger.info(
+      `Gupshup ${input.kind === 'customer_secret' ? 'Customer Secret' : 'API key'} replaced on ` +
+        `${updated} WhatsApp number(s) from number ${row.id}'s account`,
+    );
+    return this.view(row.id);
+  }
+
+  /**
+   * WA-G2: the other live own-account numbers connected from the same Gupshup account as this
+   * one: those holding the same credential (one Customer Secret, or one account key, per account).
+   */
+  private async sameGupshupAccount(
+    row: WaBusinessNumber,
+  ): Promise<WaBusinessNumber[]> {
+    const others = (
+      await this.numberRepository.find({
+        where: { provider: 'gupshup_own', deletedAt: IsNull() },
+      })
+    ).filter(
+      (other) =>
+        other.id !== row.id &&
+        other.gupshupAppId &&
+        other.gupshupAuth === row.gupshupAuth &&
+        other.accessTokenEnc,
+    );
+    if (!others.length || !row.accessTokenEnc) return [];
+    const mine = await this.cipher.decrypt(
+      row.accessTokenEnc,
+      'Gupshup credential',
+    );
+    const out: WaBusinessNumber[] = [];
+    for (const other of others) {
+      const theirs = await this.cipher
+        .decrypt(other.accessTokenEnc, 'Gupshup credential')
+        .catch(() => null);
+      if (theirs !== null && theirs === mine) out.push(other);
+    }
+    return out;
+  }
+
+  /** WA-G2: one number's new credential, encrypted, with its token and the secret's date. */
+  private async storeGupshupCredential(
+    row: WaBusinessNumber,
+    input: { kind: GupshupOwnAuthKind; value: string },
+    expiresAt: Date | null,
+    minted: { token: string; expiresAt: Date } | null,
+  ): Promise<void> {
     await this.numberRepository.update(
       { id: row.id },
       {
@@ -766,10 +844,6 @@ export class WhatsAppBusinessNumberService {
       },
     );
     this.credsCache.delete(row.id);
-    this.logger.info(
-      `WhatsApp number ${row.id}: Gupshup ${input.kind === 'customer_secret' ? 'Customer Secret' : 'API key'} replaced`,
-    );
-    return this.view(row.id);
   }
 
   /**

@@ -1,9 +1,9 @@
 /**
- * WA-G2: every new fixed text the backend sends. Drafts until approved in TEXTS-WA-G2.md; the
+ * WA-G2: every new fixed text the backend sends. Approved 4 Dec 2026 (TEXTS-WA-G2.md); the
  * setup's own texts live with its screens (ally-web, copy/waG2.ts).
  */
 
-// COPY: draft (TEXTS-WA-G2.md), awaiting approval
+// COPY: approved 4 Dec 2026 (TEXTS-WA-G2.md)
 /** Alerts to Ally admins (Slack). They name the assistant and the number, never a key. */
 export const WA_G2_COPY = {
   secretExpiring:

@@ -45,6 +45,7 @@ describe('WA-G2 WhatsAppBusinessNumberService, own Gupshup account', () => {
     admin = true;
     numberRepository = {
       findOne: jest.fn(),
+      find: jest.fn(async () => []),
       update: jest.fn(async () => undefined),
       softDelete: jest.fn(async () => undefined),
       query: jest.fn(async () => []),
@@ -178,6 +179,96 @@ describe('WA-G2 WhatsAppBusinessNumberService, own Gupshup account', () => {
       expect(patch.gupshupSecretExpiresAt.toISOString()).toBe(
         '2099-03-31T23:59:59.000Z',
       );
+    });
+
+    it('updates every number connected from the same Gupshup account at once, each checked on its own app', async () => {
+      const sibling = (id: string, appId: string, enc: string) => ({
+        ...OWN_ROW,
+        id,
+        gupshupAppId: appId,
+        accessTokenEnc: enc,
+      });
+      numberRepository.findOne.mockResolvedValueOnce(OWN_ROW);
+      numberRepository.find.mockResolvedValueOnce([
+        OWN_ROW,
+        sibling('num-2', 'app-own-2', 'enc:fake-customer-secret'),
+        sibling('num-3', 'app-own-3', 'enc:fake-customer-secret'),
+        // Another account (another secret): never touched.
+        sibling('num-x', 'app-other', 'enc:someone-elses-secret'),
+        // Same secret but Gupshup refuses the new one for its app: left as it was.
+        sibling('num-4', 'app-own-4', 'enc:fake-customer-secret'),
+      ]);
+      ownAuth.verify.mockImplementation(async (appId: string) => {
+        if (appId === 'app-own-4') throw new Error('refused');
+        return {
+          auth: { kind: 'bearer', value: `cat-${appId}` },
+          minted: {
+            token: `cat-${appId}`,
+            expiresAt: new Date('2027-01-01T00:00:00Z'),
+          },
+          profile: {},
+        };
+      });
+      jest
+        .spyOn(service as never, 'view' as never)
+        .mockResolvedValue({} as never);
+      await service.replaceGupshupCredential('num-own', {
+        kind: 'customer_secret',
+        value: 'fake-new-secret-000001',
+        expiresOn: '2099-03-31',
+      });
+      expect(ownAuth.verify.mock.calls.map((c) => c[0])).toEqual([
+        'app-own-1',
+        'app-own-2',
+        'app-own-3',
+        'app-own-4',
+      ]);
+      const updated = numberRepository.update.mock.calls.map((c) => [
+        c[0].id,
+        c[1].accessTokenEnc,
+        c[1].gupshupTokenEnc,
+      ]);
+      expect(updated).toEqual([
+        ['num-own', 'enc:fake-new-secret-000001', 'enc:cat-app-own-1'],
+        ['num-2', 'enc:fake-new-secret-000001', 'enc:cat-app-own-2'],
+        ['num-3', 'enc:fake-new-secret-000001', 'enc:cat-app-own-3'],
+      ]);
+    });
+
+    it('an API key replaces only numbers holding that same key', async () => {
+      const keyRow = {
+        ...OWN_ROW,
+        gupshupAuth: 'api_key',
+        accessTokenEnc: 'enc:old-key-0001',
+      };
+      numberRepository.findOne.mockResolvedValueOnce(keyRow);
+      numberRepository.find.mockResolvedValueOnce([
+        keyRow,
+        { ...keyRow, id: 'num-2', gupshupAppId: 'app-own-2' },
+        // Same value but stored as a secret: not the same credential.
+        {
+          ...keyRow,
+          id: 'num-s',
+          gupshupAppId: 'app-own-s',
+          gupshupAuth: 'customer_secret',
+        },
+      ]);
+      ownAuth.verify.mockResolvedValue({
+        auth: { kind: 'api_key', value: 'new-key-0001' },
+        minted: null,
+        profile: {},
+      });
+      jest
+        .spyOn(service as never, 'view' as never)
+        .mockResolvedValue({} as never);
+      await service.replaceGupshupCredential('num-own', {
+        kind: 'api_key',
+        value: 'new-key-0001',
+      });
+      expect(numberRepository.update.mock.calls.map((c) => c[0].id)).toEqual([
+        'num-own',
+        'num-2',
+      ]);
     });
 
     it('changes nothing when Gupshup refuses', async () => {

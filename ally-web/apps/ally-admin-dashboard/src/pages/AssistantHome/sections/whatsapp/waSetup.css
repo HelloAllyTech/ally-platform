@@ -535,3 +535,11 @@ html.dark .wa-setup {
   border-top: 1px solid var(--ally-line);
   padding: 16px 0 8px;
 }
+
+/* WA-G2: another webhook on the client's app: a plain mark, not a box (approved 4 Dec). */
+.wa-setup__hook {
+  width: 22px;
+  text-align: center;
+  color: var(--ally-muted);
+  margin-top: 2px;
+}
