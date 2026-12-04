@@ -134,6 +134,3 @@ export enum CounterSubject {
   /** A creator's monthly owner-side runs: setup, site reading, checkups, change by chat, re-indexing, Try it. */
   OWNER_RUNS = 'owner_runs',
 }
-
-/** The plan of a creator with no subscription. */
-export const DEFAULT_PLAN_KEY = 'free';

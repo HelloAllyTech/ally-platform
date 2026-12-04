@@ -2,6 +2,7 @@ import React from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
+import { useGetTemplateOriginQuery } from "@api";
 import { AssistantLine, Orb, StepFrame, TellMeSomethingElse } from "@components/v2";
 import { ROUTES } from "@constants";
 
@@ -21,7 +22,7 @@ import {
   SafetyScreen,
 } from "./Screens";
 import { DraftTemplate } from "./screens/DraftTemplate";
-import { ShareWithPlan } from "./screens/ShareWithPlan";
+import { ShareScreen } from "./screens/Share";
 import { reached } from "./steps";
 import { CreateGate } from "../BuilderHome/CreateGate";
 
@@ -75,6 +76,9 @@ export const OnboardingView: React.FC<{
 }> = ({ s, editor, onLeave, onStartOver, onConnectWhatsApp }) => {
   const view = s.view;
   const flow = s.flow;
+  // T1: a template's examples still in a list are asked about before going live.
+  const chatbotId = view?.chatbotId ?? "";
+  const origin = useGetTemplateOriginQuery(chatbotId, { skip: !chatbotId }).data;
 
   if (!view || !flow) {
     return (
@@ -189,8 +193,9 @@ export const OnboardingView: React.FC<{
         return <CheckupScreen view={view} onContinue={() => s.pass("checkup")} />;
       case "share":
         return (
-          <ShareWithPlan
+          <ShareScreen
             view={view}
+            examplesLeft={origin?.examples_left ?? null}
             publicAllowed={s.publicAllowed}
             publishing={s.publishing}
             onPublish={(access, emails) => void s.publish(access, emails)}

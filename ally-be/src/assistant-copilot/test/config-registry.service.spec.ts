@@ -76,10 +76,6 @@ function setup(
       chatbot.settings = overrides;
     }),
   };
-  const ledger = {
-    budgetView: jest.fn(async () => ({ userLimits: {} })),
-    setUserLimits: jest.fn(),
-  };
   const changes = {
     record: jest.fn(async (input) => {
       const event = { id: `e${events.length + 1}`, at: new Date(), ...input };
@@ -118,7 +114,6 @@ function setup(
     home as never,
     chatbots as never,
     settings as never,
-    ledger as never,
     changes as never,
     options.book as never,
     options.regroup as never,

@@ -12,21 +12,14 @@ import { ASSISTANT_HEADER_SLOT_ID } from "../headerSlot";
 const plan = vi.hoisted(() => ({ data: undefined as unknown, features: [] as string[] }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
-  useGetMyPlanQuery: () => ({ data: plan.data }),
+  useGetMyCreditsQuery: () => ({ data: plan.data }),
   useGetFeatureTogglesQuery: () => ({ data: plan.features }),
 }));
 vi.mock("../../../pages/Credits/MyCredits", () => ({
-  MyCreditsPanel: ({ hidePlanLink }: { hidePlanLink?: boolean }) => (
-    <div data-testid="credits-panel-stub" data-hide-plan-link={String(Boolean(hidePlanLink))}>
-      Credits content
-    </div>
-  ),
+  MyCreditsPanel: () => <div data-testid="credits-panel-stub">Credits content</div>,
 }));
 vi.mock("../ChangeLogPanel", () => ({
   ChangeLogPanel: () => <div data-testid="changelog-panel-stub">Change log content</div>,
-}));
-vi.mock("../../../pages/Plan/MyPlan", () => ({
-  MyPlanPanel: () => <div data-testid="seats-panel-stub">Seats content</div>,
 }));
 const logout = vi.hoisted(() => vi.fn());
 vi.mock("@hooks", () => ({
@@ -56,10 +49,7 @@ describe("AssistantOnlyHeader", () => {
   beforeEach(() => {
     logout.mockClear();
     plan.features = [];
-    plan.data = {
-      isCreator: true,
-      plan: { line: "Free · 1 of 3 assistants published", status: "active" },
-    };
+    plan.data = { accountId: "acc-1", budgets: [] };
   });
 
   it("is one corner menu: nothing but a menu icon until it is opened", () => {
@@ -71,27 +61,24 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByRole("link", { name: "Credits" })).not.toBeInTheDocument();
   });
 
-  it("gives a creator four tabs: About first, with their plan line, then Credits, Plan and seats and Change log", () => {
+  it("gives a creator three tabs: About, Credits (the one money tab, CR4 B1) and Change log", () => {
     renderAt("/assistants");
     openMenu();
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
       "About",
       "Credits",
-      // UX2 (P16): one name for the page and the menu.
-      "Plan and seats",
       "Change log",
     ]);
+    expect(screen.queryByRole("tab", { name: /plan/i })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByTestId("assistant-only-plan-line")).toHaveTextContent(
-      "Free · 1 of 3 assistants published",
-    );
+    expect(screen.queryByTestId("assistant-only-plan-line")).not.toBeInTheDocument();
     expect(screen.getByTestId("corner-menu-profile")).toHaveTextContent(
       "Signed in as asha@clinic.example",
     );
     expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
   });
 
-  it("draws the credits content in the drawer on the Plan and credits tab, with no link out", async () => {
+  it("draws the credits content in the drawer on the Credits tab, with no link out", async () => {
     renderAt("/assistants");
     openMenu();
     await openPlanTab();
@@ -102,19 +89,20 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
   });
 
-  it("draws Plan and usage in the drawer on its own tab, and the credits tab no longer links to it", async () => {
+  it("steps between the tabs with the arrow keys", async () => {
     renderAt("/assistants");
     openMenu();
     await openPlanTab();
-    expect(screen.getByTestId("credits-panel-stub")).toHaveAttribute("data-hide-plan-link", "true");
-    fireEvent.click(screen.getByRole("tab", { name: "Plan and seats" }));
-    expect(await screen.findByTestId("seats-panel-stub")).toBeInTheDocument();
-    expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Change log" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowLeft" });
     expect(screen.getByRole("tab", { name: "Credits" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("draws the Change log in the drawer as the fourth tab, and ArrowRight wraps back to About", async () => {
+  it("draws the Change log in the drawer as the last tab, and ArrowRight wraps back to About", async () => {
     renderAt("/assistants");
     openMenu();
     fireEvent.click(screen.getByRole("tab", { name: "Change log" }));
@@ -143,7 +131,7 @@ describe("AssistantOnlyHeader", () => {
     expect(within(about).queryByText("Owner")).not.toBeInTheDocument();
     expect(about).not.toHaveTextContent("Builders are");
     cleanup();
-    plan.data = { isCreator: false };
+    plan.data = { accountId: null, budgets: [] };
     renderAt("/assistants");
     openMenu();
     expect(screen.getByTestId("corner-menu-about")).toBeInTheDocument();
@@ -212,8 +200,8 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByTestId("corner-menu")).not.toBeInTheDocument();
   });
 
-  it("shows an invited teammate with no plan About alone, with no tabs", () => {
-    plan.data = { isCreator: false };
+  it("shows an invited teammate with no credits account About alone, with no tabs", () => {
+    plan.data = { accountId: null, budgets: [] };
     renderAt("/assistants");
     openMenu();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
@@ -221,7 +209,7 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.getByTestId("assistant-only-logout")).toBeInTheDocument();
   });
 
-  it("gives a builder with the Assistants switch the Plan and credits tab even before the plan answers", async () => {
+  it("gives a builder with the Assistants switch the Credits tab even before credits answer", async () => {
     plan.data = undefined;
     plan.features = ["whatsapp_bot"];
     renderAt("/assistants");
@@ -262,11 +250,10 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByRole("link", { name: "Back to Ally admin" })).not.toBeInTheDocument();
   });
 
-  it("on Plan and usage, offers the way back to their assistants instead", () => {
+  it("treats the old Plan and usage address as any other page: no way back link (CR4)", () => {
     renderAt("/account/plan");
-    expect(screen.getByRole("link", { name: "Back to Your Ally Assistants" })).toHaveAttribute(
-      "href",
-      "/assistants",
-    );
+    expect(
+      screen.queryByRole("link", { name: "Back to Your Ally Assistants" }),
+    ).not.toBeInTheDocument();
   });
 });

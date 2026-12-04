@@ -101,14 +101,24 @@ export type ChatbotSettingsOverride = Partial<
     quietHours?: { start?: string; end?: string };
   };
   /**
-   * Per-user dollar limits (stage 6, D1), in micros; null or absent = no limit. Counted per end
-   * person in the chatbot's time zone. Per bot only, written by the budget panel
-   * (`PUT v1/chatbots/:id/user-limits`), read by the credits gate.
+   * Per-user dollar limits (stage 6, D1), in micros. UNREAD since CR4 (the budget is shared equally
+   * among invited people instead); kept on old rows.
    */
   userLimits?: {
     dailyMicros?: number | null;
     weeklyMicros?: number | null;
     monthlyMicros?: number | null;
+  };
+  /**
+   * CR4: how the budget is shared. `poolPercent` (0..100, null = default) is kept for everyone
+   * not invited by name; `visitorCapMicros` (null = none) caps one visitor's use of the pool per
+   * day or month. Written by Budget and sharing (`PUT v1/me/credits/chatbots/:id/sharing`, creator
+   * only), read by the credits gate.
+   */
+  creditSplit?: {
+    poolPercent?: number | null;
+    visitorCapMicros?: number | null;
+    visitorCapPeriod?: 'day' | 'month' | null;
   };
   /**
    * Safety settings (assistants build, stage 1b), per bot only, read through

@@ -9,7 +9,7 @@ import { AssistantOnlyHeader } from "../AssistantOnlyHeader";
 
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<typeof import("@api")>()),
-  useGetMyPlanQuery: () => ({ data: { isCreator: false } }),
+  useGetMyCreditsQuery: () => ({ data: { accountId: null, budgets: [] } }),
   useGetFeatureTogglesQuery: () => ({ data: [] }),
 }));
 vi.mock("@hooks", () => ({

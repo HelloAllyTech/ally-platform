@@ -22,6 +22,7 @@ import { CreditReservation } from '../entity/credit-reservation.entity';
 import { EndPersonSpend } from '../entity/end-person-spend.entity';
 import { EndPerson, EndPersonIdentity } from '../entity/end-person.entity';
 import { CreditWarning } from '../entity/credit-warning.entity';
+import { BudgetSplitSpend } from '../entity/budget-split-spend.entity';
 
 /** Every CR1 entity, for the Postgres specs' data source. */
 export const BILLING_ENTITIES = [
@@ -50,4 +51,5 @@ export const BILLING_ENTITIES = [
   EndPerson,
   EndPersonIdentity,
   CreditWarning,
+  BudgetSplitSpend,
 ];

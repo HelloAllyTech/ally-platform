@@ -443,9 +443,7 @@ export class BotDraftSessionService implements CrawlLearner {
         })
       : null;
     if (gate && !gate.ok) {
-      return gate.paused
-        ? `paused:${creditPauseKind(gate.reason === 'plan_limit' ? null : gate.reason)}`
-        : undefined;
+      return gate.paused ? `paused:${creditPauseKind(gate.reason)}` : undefined;
     }
     const batchKey = createHash('sha1')
       .update(pages.map((page) => page.url).join('\n'))

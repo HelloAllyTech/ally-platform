@@ -2,12 +2,10 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import type { PublishUse } from "@api";
 import { AssistantLine, Button, PrimaryButton, Question, useEnterToSubmit } from "@components/v2";
 import type { TemplateOrigin } from "@types";
 
 import { reasonOf } from "../../AssistantHome/checkupCases";
-import { PLAN } from "../../Plan/copy";
 import { TEMPLATE_COPY } from "../../Templates/copy";
 import { COPY } from "../copy";
 import { parseEmails } from "../flow";
@@ -31,11 +29,6 @@ export const ShareScreen: React.FC<{
     onConfirm: () => void;
   } | null;
   line?: string;
-  /**
-   * The plan's count (CR1 §C3): "This uses 1 of your 3 assistants", and why publishing is refused
-   * when the plan has no room. Absent while it loads or on Ally's unlimited plans.
-   */
-  publishUse?: PublishUse | null;
   /** A template's examples still in its lists (T1): asked about once before going live. */
   examplesLeft?: TemplateOrigin["examples_left"] | null;
   /** Publishing's safety recheck (Q4 A0): its progress, or the question that still fails. */
@@ -58,7 +51,6 @@ export const ShareScreen: React.FC<{
   line,
   onPublish,
   mustPass,
-  publishUse,
   examplesLeft,
   safety,
   onCheckAgain,
@@ -78,8 +70,7 @@ export const ShareScreen: React.FC<{
     { id: "invite", label: COPY.share.invite, help: COPY.share.inviteHelp },
   ];
   const list = parseEmails(emails);
-  const blocked = publishUse?.canPublish === false;
-  const ready = (access !== "invite" || list.length > 0) && !publishing && !blocked;
+  const ready = (access !== "invite" || list.length > 0) && !publishing;
   // T1: a template's examples still in a list are asked about once before going live.
   const examples = examplesLeft?.total ?? 0;
   const [examplesOk, setExamplesOk] = useState(false);
@@ -203,16 +194,6 @@ export const ShareScreen: React.FC<{
             <Button disabled={publishing} onClick={mustPass.onConfirm}>
               {mustPass.belowGate ? COPY.share.publishAnyway : COPY.share.goLiveAnyway}
             </Button>
-          </div>
-        )}
-        {typeof publishUse?.maxPublished === "number" && !blocked && (
-          <p className="ally-small" data-testid="publish-use">
-            {PLAN.publish.uses(publishUse.wouldUse, publishUse.maxPublished)}
-          </p>
-        )}
-        {blocked && publishUse?.message && (
-          <div className="ally-card ally-must-pass" role="alert" data-testid="publish-limit">
-            <p className="ally-body">{publishUse.message}</p>
           </div>
         )}
         {askExamples && (

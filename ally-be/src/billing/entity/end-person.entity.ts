@@ -6,7 +6,8 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-export type EndPersonIdentityKind = 'phone' | 'email';
+/** CR4 adds `visitor`: an anonymous chat-page visitor, counted for the per-visitor cap. */
+export type EndPersonIdentityKind = 'phone' | 'email' | 'visitor';
 
 /**
  * One person a chatbot serves, however they reach it (section 3, "Who counts as a person"): a phone

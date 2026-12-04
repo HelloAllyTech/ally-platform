@@ -196,17 +196,6 @@ export class KbIngestService {
       const chatbotId = templateCopy
         ? (document.ownerChatbotId ?? (await this.chatbotUsing(document.id)))
         : await this.chatbotUsing(document.id);
-      // CR1: re-indexing an assistant's document is an owner-side run. Counted here, never
-      // refused: the request was already accepted and nobody is waiting on this queue.
-      if (action === 'reindex' && chatbotId && document.createdBy) {
-        void this.limits
-          ?.countOwnerRun(
-            document.createdBy,
-            `indexing:${document.id}:${document.updatedAt?.getTime?.() ?? 0}`,
-            'indexing',
-          )
-          .catch(() => undefined);
-      }
       // Stage 6: a builder's indexing is paid from their free balance; at $0 it is PAUSED (kept
       // and resumed by the ledger once credits exist), never failed. Ally's template copy is not.
       let payerAccountId: string | null = null;

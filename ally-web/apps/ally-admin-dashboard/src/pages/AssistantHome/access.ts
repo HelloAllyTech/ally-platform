@@ -11,7 +11,7 @@ export interface ChatbotAccess {
   build: boolean;
   /** Read and take over conversations: Responder, Editor and Owner. */
   converse: boolean;
-  /** Team, seats, channels and removal: Owner. */
+  /** Team, channels and removal: Owner. */
   manage: boolean;
   /** Holds Responder and nothing else: sees Conversations and nothing more. */
   responderOnly: boolean;

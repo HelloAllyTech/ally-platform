@@ -15,8 +15,8 @@ export const CREDITS = {
   STARTING_CREDITS_MICROS: 20_000_000,
   /** Cutover: starting budget set aside for each chatbot that is live at cutover. */
   STARTING_BUDGET_MICROS: 2_000_000,
-  /** Warning emails, once per threshold per grant epoch. */
-  WARNING_PERCENTS: [50, 80, 95] as const,
+  /** Warning emails, once per threshold per grant epoch. CR4 adds 100% (TEXTS-CR4 E1). */
+  WARNING_PERCENTS: [50, 80, 95, 100] as const,
   /** A reservation not settled by then is released by the sweep (its leftover goes back). */
   RESERVATION_TTL_MS: 10 * 60_000,
   /**

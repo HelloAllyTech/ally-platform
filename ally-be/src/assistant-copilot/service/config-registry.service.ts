@@ -27,7 +27,6 @@ import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service
 import { ChatbotService } from 'src/chatbot/service/chatbot.service';
 import { ChatbotSettingsService } from 'src/chatbot/service/chatbot-settings.service';
 import { Chatbot } from 'src/chatbot/entity/chatbot.entity';
-import { LedgerService } from 'src/billing/service/ledger.service';
 import { AssistantCopilotSession } from '../entity/assistant-copilot-session.entity';
 import { AssistantChangeEvent } from '../entity/assistant-change-event.entity';
 import {
@@ -148,7 +147,6 @@ export class ConfigRegistryService {
     private readonly home: AssistantHomeService,
     private readonly chatbots: ChatbotService,
     private readonly settings: ChatbotSettingsService,
-    private readonly ledger: LedgerService,
     private readonly changes: ChangeEventService,
     @Optional() private readonly book?: KbBookService,
     // P9: a reorganise switch is undone from the History through the regroup's own Undo.
@@ -168,16 +166,13 @@ export class ConfigRegistryService {
     );
     const ctx = await this.workingCopy.forChatbot(chatbotId);
     const homeFields = await this.homeFields(chatbotId);
-    const userLimits = await this.userLimits(chatbotId);
     const session = await this.session(chatbotId);
     const waiting = ctx.live
       ? await this.waitingOutside(chatbotId)
       : new Map<string, AssistantChangeEvent>();
     const fields = CONFIG_FIELDS.map((field) => {
       const held = waiting.get(field.name);
-      const value = held
-        ? held.after
-        : this.readFrom(field, ctx, homeFields, userLimits);
+      const value = held ? held.after : this.readFrom(field, ctx, homeFields);
       return this.view(field, value, ctx.live, Boolean(held));
     });
     return {
@@ -858,30 +853,19 @@ export class ConfigRegistryService {
     return view.fields as Record<string, { value: unknown; version: string }>;
   }
 
-  private async userLimits(chatbotId: string): Promise<unknown> {
-    try {
-      return (await this.ledger.budgetView(chatbotId)).userLimits ?? null;
-    } catch {
-      return null;
-    }
-  }
-
   private async readOne(
     field: ConfigFieldDef,
     ctx: WorkingCopyContext,
   ): Promise<unknown> {
     const homeFields =
       field.source === 'home' ? await this.homeFields(ctx.chatbot.id) : {};
-    const userLimits =
-      field.source === 'ledger' ? await this.userLimits(ctx.chatbot.id) : null;
-    return this.readFrom(field, ctx, homeFields, userLimits);
+    return this.readFrom(field, ctx, homeFields);
   }
 
   private readFrom(
     field: ConfigFieldDef,
     ctx: WorkingCopyContext,
     homeFields: Record<string, { value: unknown; version: string }>,
-    userLimits: unknown,
   ): unknown {
     const chatbot = ctx.chatbot as Chatbot;
     switch (field.source) {
@@ -902,8 +886,6 @@ export class ConfigRegistryService {
           (chatbot.settings as Record<string, unknown> | null)?.[field.key] ??
           null
         );
-      case 'ledger':
-        return userLimits ?? null;
       case 'pack':
         return (
           chatbot.safetyPack ??
@@ -963,9 +945,6 @@ export class ConfigRegistryService {
         );
         return;
       }
-      case 'ledger':
-        await this.ledger.setUserLimits(chatbotId, (value ?? {}) as never);
-        return;
       case 'pack':
         await this.home.changePack(chatbotId, {
           pack: String(value ?? ''),

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  Allow,
   IsBoolean,
   IsIn,
   IsInt,
@@ -100,25 +101,28 @@ export class TopUpBudgetDto {
   amountUsd!: number;
 }
 
-/** Builder: per-user dollar limits on a chatbot; null or absent = no limit. */
-export class UserLimitsDto {
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  dailyUsd?: number | null;
+/**
+ * CR4: Budget and sharing. Checked by `LedgerService.setSharing`, which answers with the approved
+ * texts (TEXTS-CR4 B13), so the decorators only let the fields through.
+ */
+export class SharingDto {
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Pool %, 0..100; null = the default',
+  })
+  @Allow()
+  poolPercent?: number | string | null;
 
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  weeklyUsd?: number | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Per-visitor cap in dollars; null = no cap',
+  })
+  @Allow()
+  visitorCapUsd?: number | string | null;
 
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  monthlyUsd?: number | null;
+  @ApiPropertyOptional({ enum: ['day', 'month'] })
+  @Allow()
+  visitorCapPeriod?: 'day' | 'month' | null;
 }
 
 /** FX2 D3: a note, for suspend, resume and stopping a renewal. */

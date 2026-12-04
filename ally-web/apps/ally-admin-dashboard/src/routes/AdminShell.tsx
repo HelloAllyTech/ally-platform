@@ -26,9 +26,9 @@ import { useDocumentTitle } from "./useDocumentTitle";
 
 /**
  * The account pages someone in the assistants-only shell may open besides the assistants area:
- * Plan and usage, and Credits (the corner menu's "Plan and credits").
+ * Credits (the corner menu's "Credits"; CR4 removed Plan and usage).
  */
-export const ASSISTANT_ONLY_ACCOUNT_PAGES: string[] = [ROUTES.MY_PLAN, ROUTES.MY_CREDITS];
+export const ASSISTANT_ONLY_ACCOUNT_PAGES: string[] = [ROUTES.MY_CREDITS];
 
 /** What a lazy page shows while its chunk loads, inside the shell (the sidebar never blinks). */
 export const PageFallback: React.FC = () => (
@@ -100,7 +100,7 @@ const SignedInShell: React.FC = () => {
   if (assistantOnly) {
     // Every assistants page stays open, New assistant included: that page checks the Assistants
     // switch itself, so someone with it can create one and someone without it is told so.
-    // Plan and usage and Credits are theirs too: with no Sidebar, the slim header's corner menu
+    // Credits is theirs too: with no Sidebar, the slim header's corner menu
     // is their only way in.
     if (
       !pathname.startsWith(ROUTES.WHATSAPP_BOT) &&
@@ -177,7 +177,7 @@ const SignedInShell: React.FC = () => {
                 </div>
               )}
               {/* The assistants area has no Sidebar, so no account menu: the slim header carries
-                  Plan and usage, Log out and the way back to the rest of Ally admin. */}
+                  Credits, Log out and the way back to the rest of Ally admin. */}
               {hideSidebar &&
                 (inDirectory ? <DirectoryHeader /> : <AssistantOnlyHeader adminHome={adminHome} />)}
               {/* Full-bleed pages draw their own frame to the edges, so no trail above them. */}

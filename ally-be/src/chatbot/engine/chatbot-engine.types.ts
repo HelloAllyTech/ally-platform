@@ -192,15 +192,8 @@ export interface ChatbotDecision {
     headline: CardHeadline;
     details: { label: string; value: string }[];
   };
-  /** CR1: no run started because a limit was reached; `body` is the fixed limit reply. */
-  limited?:
-    | 'customers'
-    | 'no_seat'
-    | 'seat_messages'
-    | 'owner_cap'
-    | 'owner_runs'
-    | 'out_of_credits'
-    | 'owner_credits';
+  /** No run started because credits refused it (CR4: the only limit); `body` is the fixed reply. */
+  limited?: 'out_of_credits' | 'owner_credits';
   /**
    * Stage 6: the turn was blocked (`OUT_OF_CREDITS` or `REMOVED_FROM_LIST`) and got the fixed
    * notification, or, on a crisis keyword, the crisis reply. A channel sends the fixed

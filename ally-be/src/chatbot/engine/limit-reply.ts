@@ -1,35 +1,45 @@
 import type { ReplyLanguage } from './reply-language';
 
 /**
- * Why a message got no run (CR1 enforcement). The crisis check has already run for it, and a crisis
- * reply would have gone out instead.
+ * Why a person's message got no run (CR4: credits are the only limit). The crisis check has
+ * already run for it, and a crisis reply would have gone out instead.
  */
 export type LimitReason =
-  /** A public or WhatsApp customer: the creator's monthly cost cap is reached, or this assistant's monthly customer conversations are used up. */
+  /** The budget, or the pool kept for everyone else, is used up; or the account is suspended. */
   | 'customers'
-  /** An invited person with no seat, or whose seat lapsed. */
-  | 'no_seat'
-  /** An invited person who used this month's messages on their seat. */
-  | 'seat_messages'
-  /** The owner or their team (Try it): the creator's monthly cost cap is reached. */
-  | 'owner_cap'
-  /** The owner or their team (Try it): the plan's monthly owner-side runs are used up. */
-  | 'owner_runs';
+  /** CR4: an invited person has used their share of the budget (TEXTS-CR4 C1). */
+  | 'share_used'
+  /** CR4: a visitor reached the per-visitor cap set per day (C2). */
+  | 'visitor_day'
+  /** CR4: a visitor reached the per-visitor cap set per month (C3). */
+  | 'visitor_month';
 
-/**
- * Every reason a turn got no run. The stage 6 credit states are answered by the fixed notification
- * (`blocked-notice.ts`), not by these replies.
- */
+/** Every reason a turn got no run. */
 export type TurnBlockReason =
-  | LimitReason
-  /** Stage 6: OUT_OF_CREDITS (no payer, budget, person limit, or a stopped usage feed). */
+  /** OUT_OF_CREDITS: no payer, budget, share, pool or cap left, or a stopped usage feed. */
   | 'out_of_credits'
-  /** Stage 6: the owner testing with no free balance. */
+  /** The owner testing with no free balance. */
   | 'owner_credits';
+
+/** CR4: the person's own reply for the ledger's refusal reason. */
+export function limitReasonFor(
+  creditBlockReason: string | null | undefined,
+): LimitReason {
+  switch (creditBlockReason) {
+    case 'person_share':
+      return 'share_used';
+    case 'person_daily':
+      return 'visitor_day';
+    case 'person_monthly':
+      return 'visitor_month';
+    default:
+      return 'customers';
+  }
+}
 
 /**
  * Fixed, honest replies, in the person's language like the run-failed reply (no AI call). Never a
- * dollar or a plan price: customers and owners don't see those.
+ * dollar amount. Approved texts: FX2 T41 (customers), TEXTS-CR4 C1–C3.
  */
 const TEXT: Record<LimitReason, Record<ReplyLanguage, string>> = {
   customers: {
@@ -38,29 +48,42 @@ const TEXT: Record<LimitReason, Record<ReplyLanguage, string>> = {
     'hi-latn':
       'Yeh assistant abhi available nahi hai. Please {business} se contact karein: {contact}.',
   },
-  no_seat: {
-    en: "You don't have a seat on this assistant. Ask {owner} for a seat.",
-    hi: 'इस सहायक पर आपकी सीट नहीं है। {owner} से सीट के लिए कहें।',
+  share_used: {
+    en: "You've used your share for this assistant. Please ask {business} to add more.",
+    hi: 'आपने इस सहायक के लिए अपना हिस्सा पूरा इस्तेमाल कर लिया है। कृपया और जोड़ने के लिए {business} से कहें।',
     'hi-latn':
-      'Is assistant par aapki seat nahi hai. {owner} se seat ke liye kahein.',
+      'Aapne is assistant ke liye apna hissa poora use kar liya hai. Please aur add karne ke liye {business} se kahein.',
   },
-  seat_messages: {
-    en: "You've reached this month's messages. Ask {owner} for a Premium seat.",
-    hi: 'आपने इस महीने के संदेश पूरे कर लिए हैं। Premium सीट के लिए {owner} से कहें।',
+  visitor_day: {
+    en: "You've reached today's limit for this assistant. Please try again tomorrow, or contact {business}: {contact}.",
+    hi: 'आप आज के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया कल फिर कोशिश करें, या {business} से संपर्क करें: {contact}।',
     'hi-latn':
-      'Aapne is mahine ke messages poore kar liye hain. Premium seat ke liye {owner} se kahein.',
+      'Aap aaj ke liye is assistant ki limit tak pahunch gaye hain. Please kal phir try karein, ya {business} se contact karein: {contact}.',
   },
-  owner_cap: {
-    en: "Your account has reached this month's usage limit. Ask Ally to raise it.",
-    hi: 'आपके खाते की इस महीने की उपयोग सीमा पूरी हो गई है। इसे बढ़ाने के लिए Ally से कहें।',
+  visitor_month: {
+    en: "You've reached this month's limit for this assistant. Please try again next month, or contact {business}: {contact}.",
+    hi: 'आप इस महीने के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या {business} से संपर्क करें: {contact}।',
     'hi-latn':
-      'Aapke account ki is mahine ki usage limit poori ho gayi hai. Ise badhane ke liye Ally se kahein.',
+      'Aap is mahine ke liye is assistant ki limit tak pahunch gaye hain. Please agle mahine phir try karein, ya {business} se contact karein: {contact}.',
   },
-  owner_runs: {
-    en: "Your plan's monthly limit for setup and checkups is used up. Ask Ally to upgrade.",
-    hi: 'सेटअप और चेकअप के लिए आपके प्लान की मासिक सीमा पूरी हो गई है। अपग्रेड के लिए Ally से कहें।',
+};
+
+/** C2 and C3 with no contact in the sources: "…, or contact {business} directly." */
+const VISITOR_NO_CONTACT: Record<
+  'visitor_day' | 'visitor_month',
+  Record<ReplyLanguage, string>
+> = {
+  visitor_day: {
+    en: "You've reached today's limit for this assistant. Please try again tomorrow, or contact {business} directly.",
+    hi: 'आप आज के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया कल फिर कोशिश करें, या सीधे {business} से संपर्क करें।',
     'hi-latn':
-      'Setup aur checkups ke liye aapke plan ki monthly limit poori ho gayi hai. Upgrade ke liye Ally se kahein.',
+      'Aap aaj ke liye is assistant ki limit tak pahunch gaye hain. Please kal phir try karein, ya seedhe {business} se contact karein.',
+  },
+  visitor_month: {
+    en: "You've reached this month's limit for this assistant. Please try again next month, or contact {business} directly.",
+    hi: 'आप इस महीने के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या सीधे {business} से संपर्क करें।',
+    'hi-latn':
+      'Aap is mahine ke liye is assistant ki limit tak pahunch gaye hain. Please agle mahine phir try karein, ya seedhe {business} se contact karein.',
   },
 };
 
@@ -78,23 +101,17 @@ export function limitReply(
   names: {
     business?: string | null;
     contact?: string | null;
-    owner?: string | null;
   },
 ): string {
   const business = names.business?.trim() || 'the business';
-  const owner = names.owner?.trim() || 'the assistant’s owner';
-  const template =
-    reason === 'customers' && !names.contact
+  const template = names.contact
+    ? TEXT[reason][language]
+    : reason === 'customers'
       ? CUSTOMERS_NO_CONTACT[language]
-      : TEXT[reason][language];
+      : reason === 'share_used'
+        ? TEXT.share_used[language]
+        : VISITOR_NO_CONTACT[reason][language];
   return template
     .replace('{business}', business)
-    .replace('{contact}', names.contact ?? '')
-    .replace('{owner}', owner);
+    .replace('{contact}', names.contact ?? '');
 }
-
-/** Owner-side refusals outside a chat (setup, checkups, change by chat, re-indexing), as API errors. */
-export const OWNER_LIMIT_MESSAGES = {
-  owner_cap: TEXT.owner_cap.en,
-  owner_runs: TEXT.owner_runs.en,
-} as const;

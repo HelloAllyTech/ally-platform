@@ -55,14 +55,7 @@ describePg('Billing: credits ledger (Postgres)', () => {
     );
     usage.addListener(ledger);
     persons = new EndPersonService(dataSource);
-    limits = new LimitsService(
-      dataSource,
-      {} as never,
-      {} as never,
-      undefined,
-      ledger,
-      persons,
-    );
+    limits = new LimitsService(ledger, persons);
   });
   afterAll(() => closeTestDataSource(dataSource));
 
@@ -71,7 +64,7 @@ describePg('Billing: credits ledger (Postgres)', () => {
     await dataSource.query(
       `TRUNCATE usage_events, billing_audit, cost_alerts, credit_grants, chatbot_budgets,
                 credit_reservations, end_person_spend, end_person_identities, end_persons,
-                credit_warnings, credit_paused_jobs, billing_accounts, users CASCADE`,
+                credit_warnings, credit_paused_jobs, billing_accounts, budget_split_spend, users CASCADE`,
     );
     await dataSource.query(
       `INSERT INTO users (id, email, name, status, username, tenant_id)
@@ -115,7 +108,6 @@ describePg('Billing: credits ledger (Postgres)', () => {
         runKind: UsageKind.CUSTOMER_REPLY,
       },
       sender,
-      userLimits: null,
     });
 
   it('FX2 M14: grants move whole cents up to $1,000,000; a missing note says so first', async () => {
@@ -511,10 +503,14 @@ describePg('Billing: credits ledger (Postgres)', () => {
     expect(await free(1)).toBe(0.5 * USD);
   });
 
-  it('the same person by phone and by email counts once against the per-user limits', async () => {
+  // CR4: per-person dollar limits are now the pool's per-visitor cap.
+  it('the same person by phone and by email counts once against the per-visitor cap', async () => {
     await grant(1, 10);
     await ledger.setBudget(bot, 5, 1);
-    const userLimits = { dailyMicros: 30_000 };
+    const creditSplit = {
+      visitorCapMicros: 30_000,
+      visitorCapPeriod: 'day' as const,
+    };
     const person = await persons.resolve(bot, { phone: '+91 98000 00001' });
     await persons.link(bot, person!, { email: 'Asha@Example.test' });
     expect(await persons.find(bot, { email: 'asha@example.test' })).toBe(
@@ -533,7 +529,7 @@ describePg('Billing: credits ledger (Postgres)', () => {
           runKind: UsageKind.CUSTOMER_REPLY,
         },
         sender,
-        userLimits,
+        creditSplit,
       });
     expect(await turn('p-1', { phone: '919800000001' })).toBeNull();
     await usage.record({

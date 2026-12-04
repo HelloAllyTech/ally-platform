@@ -86,7 +86,6 @@ import { isNavItemActive, sidebarItemsToShow } from "@utils/navigation";
 
 import { BuilderNavBadge } from "./BuilderNavBadge";
 import { isNavSearchSlashClaimed, isTextEntry } from "./navSearchShortcut";
-import { PlanMenuItem } from "./PlanMenuItem";
 import { PmAgentNavBadge } from "./PmAgentNavBadge";
 import { ReportBugButton } from "./ReportBugButton";
 import { RoadmapNavBadge } from "./RoadmapNavBadge";
@@ -634,12 +633,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                 <ManageAccounts />
                 <span>{en.auth.profileSettings}</span>
               </button>
-              <PlanMenuItem
-                onOpen={path => {
-                  setIsUserMenuOpen(false);
-                  navigate(path);
-                }}
-              />
               <ReduceMotionMenuItem />
               <button
                 role="menuitem"

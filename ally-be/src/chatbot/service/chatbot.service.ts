@@ -17,7 +17,6 @@ import {
 } from '../actions/action-parts.service';
 import { TEST_ONLY } from '../actions/action-copy';
 import { LedgerService } from 'src/billing/service/ledger.service';
-import { PlanService } from 'src/billing/service/plan.service';
 import { replyLanguageOf } from '../engine/reply-language';
 import {
   BadRequestException,
@@ -300,8 +299,6 @@ export class ChatbotService {
     private readonly engine: ChatbotEngineService,
     private readonly llmModels: LlmModelService,
     private readonly knowledgeBase: KnowledgeBaseService,
-    // CR1: going live is publishing, under the plan's limit (optional for existing specs).
-    @Optional() private readonly plans?: PlanService,
     // Stage 1b: the team (roles as a set, last owner, creator). Optional for existing specs.
     @Optional() private readonly members?: ChatbotMembersService,
     // Stage 6: archiving returns the unspent budget to the free balance. Optional for specs.
@@ -688,7 +685,6 @@ export class ChatbotService {
     // FX2 R4: the same go-live as publishing and the page toggle.
     const parts = {
       gate: this.goLive,
-      plans: this.plans,
       ledger: this.ledger,
       logger: this.logger,
     };

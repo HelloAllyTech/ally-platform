@@ -14,7 +14,6 @@ import { COPY, fill } from "./copy";
 import { accuracyPct, gapsOf, hasTotals, statusOf } from "../AssistantHome/checkup";
 import { reasonOf } from "../AssistantHome/checkupCases";
 import { TryIt } from "../AssistantHome/TryIt";
-import { planLimitMessage } from "../Plan/limits";
 
 import type { BotDraftView } from "./types";
 import type { CheckupRunView } from "../../types/checkup";
@@ -71,9 +70,7 @@ export const CheckupScreen: React.FC<{ view: BotDraftView; onContinue: () => voi
         setRunId(run.id);
       })
       .catch((err: { status?: number }) =>
-        setError(
-          planLimitMessage(err) ?? (err?.status === 429 ? t.blocked.limit : t.blocked.start),
-        ),
+        setError(err?.status === 429 ? t.blocked.limit : t.blocked.start),
       );
   }, [runId, chatbotId, start, view.id]);
 

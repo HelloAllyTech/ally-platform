@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useId, useRef, useState } from "react
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { useGetFeatureTogglesQuery, useGetMyPlanQuery } from "@api";
+import { useGetFeatureTogglesQuery, useGetMyCreditsQuery } from "@api";
 import { Close } from "@assets";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
@@ -18,47 +18,44 @@ const linkClass =
 
 const t = en.assistantsShell.cornerMenu;
 
-// The credits content (and its charts) loads only when the Plan and credits tab is first opened.
+// The credits content (and its charts) loads only when the Credits tab is first opened.
 const CreditsPanel = lazy(() =>
   import("../../pages/Credits/MyCredits").then(m => ({ default: m.MyCreditsPanel })),
-);
-const SeatsPanel = lazy(() =>
-  import("../../pages/Plan/MyPlan").then(m => ({ default: m.MyPlanPanel })),
 );
 
 const ChangeLog = lazy(() => import("./ChangeLogPanel").then(m => ({ default: m.ChangeLogPanel })));
 
 /** About for everyone; the rest are for builders (see the note on `CornerMenu`). */
-type DrawerTab = "about" | "credits" | "plan" | "changelog";
-const TABS: DrawerTab[] = ["about", "credits", "plan", "changelog"];
+type DrawerTab = "about" | "credits" | "changelog";
+const TABS: DrawerTab[] = ["about", "credits", "changelog"];
 const TAB_IDS: Record<DrawerTab, string> = {
   about: "corner-tab-about",
   credits: "corner-tab-credits",
-  plan: "corner-tab-plan",
   changelog: "corner-tab-changelog",
 };
 const TAB_LABELS: Record<DrawerTab, string> = {
   about: t.about,
   credits: t.planAndCredits,
-  plan: t.seatsAndPlan,
   changelog: t.changeLog,
 };
 const PANEL_ID = "corner-tab-panel";
 
 /**
  * The one corner menu (stage 2): a menu icon that opens a settings drawer from the right with two
- * tabs. About: who is signed in, and Log out. Plan and credits: the Credits page's content, drawn
- * in the drawer itself rather than linking out to it. The Plan and credits tab is for every chatbot
- * builder: a creator (someone who created an assistant, or a custom login with Chatbots on) or
+ * tabs. About: who is signed in, and Log out. Credits: the Credits page's content, drawn in the
+ * drawer itself rather than linking out to it (CR4 B1: the one money tab; plans and seats are gone).
+ * The Credits tab is for every chatbot builder: someone with a credits account (a creator) or
  * anyone with the Assistants switch. A team member who builds nothing sees About alone, with no
  * tabs. Escape, the close button or a click on the dimmed page closes it, and focus returns to the
  * menu icon.
  */
 const CornerMenu: React.FC = () => {
   const { user, logout } = useUser();
-  const { data: plan } = useGetMyPlanQuery();
+  const { data: credits } = useGetMyCreditsQuery();
   const { data: features } = useGetFeatureTogglesQuery();
-  const builder = Boolean(plan?.isCreator) || hasFeature(features, FeatureToggleKey.WHATSAPP_BOT);
+  // A creator has a credits account (granted when they first build) or a budget on an assistant.
+  const creator = Boolean(credits && (credits.accountId || credits.budgets?.length));
+  const builder = creator || hasFeature(features, FeatureToggleKey.WHATSAPP_BOT);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<DrawerTab>("about");
   const { pathname } = useLocation();
@@ -82,7 +79,7 @@ const CornerMenu: React.FC = () => {
     };
   }, [open]);
 
-  // Following a link out of the drawer (a chatbot's settings, the plan page) closes it.
+  // Following a link out of the drawer (a chatbot's settings, the Credits page) closes it.
   useEffect(() => setOpen(false), [pathname]);
 
   // Log out clears the session, then lands on /assistants, which shows the sign-in screen to
@@ -217,27 +214,11 @@ const CornerMenu: React.FC = () => {
               className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
             >
               {activeTab === "about" ? (
-                <>
-                  {builder && plan?.plan?.line && (
-                    <p
-                      className="px-3 pb-1 text-xs text-typography-600"
-                      data-testid="assistant-only-plan-line"
-                    >
-                      {plan.plan.line}
-                    </p>
-                  )}
-                  <AboutPanel />
-                </>
+                <AboutPanel />
               ) : (
                 <div className="ally-v2 corner-drawer__plan" data-testid="corner-menu-plan">
                   <Suspense fallback={<p className="px-3 py-2 text-sm">{t.loading}</p>}>
-                    {activeTab === "credits" ? (
-                      <CreditsPanel hidePlanLink />
-                    ) : activeTab === "plan" ? (
-                      <SeatsPanel />
-                    ) : (
-                      <ChangeLog />
-                    )}
+                    {activeTab === "credits" ? <CreditsPanel /> : <ChangeLog />}
                   </Suspense>
                 </div>
               )}
@@ -258,7 +239,7 @@ const CornerMenu: React.FC = () => {
  */
 export const AssistantOnlyHeader: React.FC<{ adminHome?: string | null }> = ({ adminHome }) => {
   const { pathname } = useLocation();
-  const onPlan = pathname === ROUTES.MY_PLAN || pathname === ROUTES.MY_CREDITS;
+  const onPlan = pathname === ROUTES.MY_CREDITS;
   // The chatbots list and setting up a chatbot (one focused flow) carry no link out to the rest of
   // Ally admin.
   const noAdminLink =

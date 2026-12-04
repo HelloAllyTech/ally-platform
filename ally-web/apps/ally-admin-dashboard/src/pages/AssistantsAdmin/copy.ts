@@ -30,8 +30,7 @@ export const ASSISTANTS_ADMIN_COPY = {
     },
     pricing: {
       label: "Pricing & costs",
-      purpose:
-        "What the product costs Ally to run, and the prices and plans that sit on top of it.",
+      purpose: "What the product costs Ally to run, and the prices behind it.",
       views: {
         costs: {
           label: "Costs",
@@ -44,10 +43,6 @@ export const ASSISTANTS_ADMIN_COPY = {
         whatsapp: {
           label: "WhatsApp rates",
           hint: "Meta's per-message rates by country and category, used to cost WhatsApp conversations.",
-        },
-        plans: {
-          label: "Plans & seats",
-          hint: "The plans and seat types on offer, extra seats per assistant, and renewals due in the next 7 days.",
         },
       },
     },
@@ -164,7 +159,6 @@ export const ASSISTANTS_ADMIN_COPY = {
       section: "pricing",
       view: "costs",
     },
-    { id: "plans", label: "Change a plan or add seats", section: "pricing", view: "plans" },
     { id: "pack", label: "Release or roll back a safety pack", section: "safety" },
     {
       id: "defaults",
