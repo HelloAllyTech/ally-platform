@@ -18,7 +18,7 @@ import { PendingSend } from "../hooks/useOutbox";
 
 import type { RoadmapDraftMessage } from "../../../types/roadmapV2Flow";
 
-export type TurnError = "unavailable" | "ceiling" | "other" | null;
+export type TurnError = "unavailable" | "ceiling" | "needs_text" | "other" | null;
 
 interface DraftConversationProps {
   messages: RoadmapDraftMessage[];
@@ -233,9 +233,13 @@ export const DraftConversation: React.FC<DraftConversationProps> = ({
       {turnError && !running && (
         <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
           <span className="text-typography-primary">
-            {turnError === "ceiling" ? copy.ceilingReached : copy.assistantUnavailable}
+            {turnError === "ceiling"
+              ? copy.ceilingReached
+              : turnError === "needs_text"
+                ? copy.needsIdeaText
+                : copy.assistantUnavailable}
           </span>
-          {turnError !== "ceiling" && (
+          {turnError !== "ceiling" && turnError !== "needs_text" && (
             <Button kind="ghost" size="sm" onClick={onRetryTurn}>
               {copy.retry}
             </Button>

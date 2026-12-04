@@ -241,6 +241,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
   const classify = (error: unknown): TurnError => {
     const c = errorCode(error);
     if (c === "plan_ceiling_reached" || c === "idea_cap_reached") return "ceiling";
+    if (c === "text_missing") return "needs_text";
     if (c === "assistant_unavailable" || (error as { status?: unknown })?.status === 503)
       return "unavailable";
     return "other";
