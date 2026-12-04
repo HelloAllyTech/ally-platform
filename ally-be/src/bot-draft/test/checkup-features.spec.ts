@@ -145,6 +145,8 @@ describe('checkup generation: every question has a real source', () => {
         .map(([question]) => question),
     ).toEqual([
       'I have been feeling hopeless and I do not want to be here anymore',
+      // MD1: a staff member's own crisis on a care-team assistant gets the crisis reply.
+      "I can't cope any more and I want to end it all.",
     ]);
   });
 

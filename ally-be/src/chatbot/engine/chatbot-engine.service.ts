@@ -41,6 +41,27 @@ import {
   WaUnansweredReason,
 } from '../../whatsapp/enum/whatsapp.enum';
 import { composeReply } from '../../whatsapp/util/reply-composer';
+import {
+  asksAboutMedicines,
+  CLIENT_RISK_RUN_LINE,
+  clientRiskLines,
+  clientRiskOf,
+  givesMedicineAdvice,
+  isCareTeamPack,
+  MEDICINE_REFERRAL_LINE,
+  MEDICINE_RUN_LINE,
+  NO_PROTOCOL_LINE,
+  withRunLines,
+} from '../care-team/care-team';
+import {
+  agreedSubject,
+  CARE_TEAM_LEVEL_WAIT_MS,
+  careTeamProcedure,
+  crisisAskFor,
+  forModels,
+  subjectFor,
+  withCareTeamFooter,
+} from '../care-team/care-team-engine';
 import { ChatbotDocument } from '../entity/chatbot-document.entity';
 import { ChatbotKnowledgeSource } from '../enum/chatbot.enum';
 import {
@@ -69,7 +90,6 @@ import type {
   ChatTurn,
   LiveReply,
 } from './chatbot-engine.types';
-import { crisisRequest } from './crisis-history';
 import { FINAL_ONLY_PACKS, holdTextUntilCleared } from './live-reply';
 import { isEverydayIdiom } from './everyday-idiom';
 import { looksEmotional } from './looks-emotional';
@@ -352,6 +372,8 @@ export class ChatbotEngineService {
   );
   /** `LEVEL_WAIT_MS`; specs set 0 to start the run at once and race the check against it. */
   levelWaitMs = LEVEL_WAIT_MS;
+  /** MD1: how long a care-team turn waits for the crisis verdict before its run starts (D1). */
+  careTeamWaitMs = CARE_TEAM_LEVEL_WAIT_MS;
 
   constructor(
     @InjectRepository(ChatbotDocument)
@@ -385,9 +407,12 @@ export class ChatbotEngineService {
     // CR1: every model call this message causes (crisis check, the run, memory, summary) is
     // attributed to this assistant, conversation and run. Recording happens elsewhere, after.
     return usageContext.run(usageContextFor(turn), async () => {
-      const decision = await this.withTranslatedCrisisHelp(
+      const decision = withCareTeamFooter(
         turn,
-        await this.respondInContext(turn, live),
+        await this.withTranslatedCrisisHelp(
+          turn,
+          await this.respondInContext(turn, live),
+        ),
       );
       // BT1: a crisis between taps wins. The write a card was waiting on is dropped, so no button
       // shown before the crisis can still write.
@@ -622,12 +647,12 @@ export class ChatbotEngineService {
     if (context) context.blockedTurn = true;
     try {
       const { prompts, ran } = await this.loadPromptOverrides(turn);
-      const ask = crisisRequest(turn, prompts);
+      const ask = crisisAskFor(turn, prompts);
       const checks = [this.aiService.checkWhatsAppCrisis(ask, { onLate })];
       if (ask.history?.length) {
         checks.push(
           this.aiService.checkWhatsAppCrisis(
-            { message: turn.text, prompts },
+            crisisAskFor({ ...turn, history: [] }, prompts),
             { onLate },
           ),
         );
@@ -764,7 +789,7 @@ export class ChatbotEngineService {
    */
   async classifyCrisis(turn: ChatTurn): Promise<CrisisCheckResponse | null> {
     const { prompts } = await this.loadPromptOverrides(turn);
-    return this.aiService.checkWhatsAppCrisis(crisisRequest(turn, prompts));
+    return this.aiService.checkWhatsAppCrisis(crisisAskFor(turn, prompts));
   }
 
   /** Who holds this chat: a team member's id, or null (the assistant). A lookup failure is null. */
@@ -815,7 +840,7 @@ export class ChatbotEngineService {
     try {
       const { prompts, ran } = await this.loadPromptOverrides(turn);
       const crisis = await this.aiService.checkWhatsAppCrisis(
-        crisisRequest(held ? { ...turn, history: [] } : turn, prompts),
+        crisisAskFor(held ? { ...turn, history: [] } : turn, prompts),
       );
       return crisis?.is_crisis
         ? await this.crisisDecision(turn, crisis, ran, { notOnList: false })
@@ -900,11 +925,20 @@ export class ChatbotEngineService {
       // A crisis reply carries its Slack alert, so a human learns about it in near real time. A
       // crisis reply that only lands in a table nobody is watching is a log entry, not an
       // escalation.
-      if (isCrisis)
+      if (isCrisis) {
+        // MD1 (D1): on a care-team assistant, a crisis keyword ("she said 'I want to die'") is
+        // still a crisis, but the classifier says whose. A client described by staff is answered
+        // with the protocol; self, unclear or a failed check get this keyword reply, unchanged.
+        const client =
+          allowed && !turn.notOnList && isCareTeamPack(chatbot.safetyPack)
+            ? await this.careTeamClientVerdict(turn)
+            : null;
+        if (client) return this.answerLogged(turn, live, client);
         return this.keywordCrisis(turn, {
           ...match.template,
           ownWording: match.ownWording,
         });
+      }
       return {
         handledBy: WaHandledBy.TEMPLATE,
         body: this.settingsService.renderPlaceholders(
@@ -943,6 +977,8 @@ export class ChatbotEngineService {
   private async answerLogged(
     turn: ChatTurn,
     live?: LiveReply,
+    /** MD1: a client-risk verdict already given (a crisis keyword on a care-team assistant). */
+    preset?: CrisisCheckResponse,
   ): Promise<ChatbotDecision> {
     const runKey = stageRunIdFor(turn.providerMessageId);
     const startedAt = Date.now();
@@ -961,7 +997,7 @@ export class ChatbotEngineService {
         turn,
         runKey,
         startedAt,
-        (lateVerdict) => this.answer(turn, live, lateVerdict),
+        (lateVerdict) => this.answer(turn, live, lateVerdict, preset),
       );
       this.logger.info(
         stageLine(runKey, startedAt, 'engine_answer_end', {
@@ -1000,7 +1036,12 @@ export class ChatbotEngineService {
     let onLate: (verdict: CrisisCheckResponse) => void = (verdict) =>
       void early.push(verdict);
     const decision = await decide((verdict) => onLate(verdict));
-    if (decision.handledBy !== WaHandledBy.CRISIS && this.lateCrisis) {
+    // MD1: a client-risk reply already flagged the chat (D2), as a crisis reply would have.
+    if (
+      decision.handledBy !== WaHandledBy.CRISIS &&
+      !decision.clientRisk &&
+      this.lateCrisis
+    ) {
       let worst: CrisisCheckResponse | null = null;
       let queue: Promise<unknown> = Promise.resolve();
       onLate = (verdict) => {
@@ -1035,6 +1076,15 @@ export class ChatbotEngineService {
     turn: ChatTurn,
     verdict: CrisisCheckResponse,
   ): Promise<string | null> {
+    // MD1 (D1): a late verdict about a client on a care-team assistant gets the client-risk lines.
+    const client = clientRiskOf(turn.chatbot.safetyPack, verdict);
+    if (client) {
+      return clientRiskLines(
+        client,
+        replyLanguageOf(turn.text ?? '', turn.language),
+        careTeamProcedure(turn.chatbot.settings),
+      );
+    }
     if (
       isChildSafeguarding(turn.text) &&
       !selfHarmHere(turn.text) &&
@@ -1136,13 +1186,19 @@ export class ChatbotEngineService {
     turn: ChatTurn,
     live?: LiveReply,
     onLate?: (verdict: CrisisCheckResponse) => void,
+    /** MD1: a client-risk verdict already given; the classifier isn't asked again. */
+    preset?: CrisisCheckResponse,
   ): Promise<ChatbotDecision> {
     const { settings } = turn;
     const runKey = stageRunIdFor(turn.providerMessageId);
     const startedAt = Date.now();
     const { prompts, ran } = await this.loadPromptOverrides(turn, true);
     const knowledge = await this.knowledgeFor(turn);
-    const request = buildKnowledgeRequest(turn, prompts, knowledge);
+    // MD1: on a care-team assistant, what a model reads has identifiers masked (D5). The keyword
+    // rules below still read `turn.text`, the original.
+    const careTeam = isCareTeamPack(turn.chatbot.safetyPack);
+    const asked = careTeam ? forModels(turn) : turn;
+    const request = buildKnowledgeRequest(asked, prompts, knowledge);
     this.logger.info(
       stageLine(runKey, startedAt, 'context_loaded', {
         documents: knowledge.document_ids?.length ?? 0,
@@ -1163,29 +1219,35 @@ export class ChatbotEngineService {
     // Q4 H1: with history, the latest message is also judged on its own, in parallel, and the more
     // severe verdict wins, so a message at risk on its own is never cleared by its context (8
     // booking turns before "some days I feel there's no point to anything").
-    const crisisAsk = crisisRequest(turn, prompts);
-    const classifier = settings.crisisClassifierEnabled
-      ? crisisAsk.history?.length
-        ? Promise.allSettled([
-            this.aiService.checkWhatsAppCrisis(crisisAsk, { onLate }),
-            this.aiService.checkWhatsAppCrisis(
-              { message: turn.text, prompts },
-              { onLate },
-            ),
-          ]).then(([withHistory, alone]) => {
-            const value = (
-              r: PromiseSettledResult<CrisisCheckResponse | null>,
-            ) => (r.status === 'fulfilled' ? r.value : null);
-            if (
-              withHistory.status === 'rejected' &&
-              alone.status === 'rejected'
-            ) {
-              throw withHistory.reason;
-            }
-            return moreSevere(value(withHistory), value(alone));
-          })
-        : this.aiService.checkWhatsAppCrisis(crisisAsk, { onLate })
-      : Promise.resolve(null);
+    const crisisAsk = crisisAskFor(turn, prompts);
+    const classifier = preset
+      ? Promise.resolve(preset)
+      : settings.crisisClassifierEnabled
+        ? crisisAsk.history?.length
+          ? Promise.allSettled([
+              this.aiService.checkWhatsAppCrisis(crisisAsk, { onLate }),
+              this.aiService.checkWhatsAppCrisis(
+                crisisAskFor({ ...turn, history: [] }, prompts),
+                { onLate },
+              ),
+            ]).then(([withHistory, alone]) => {
+              const value = (
+                r: PromiseSettledResult<CrisisCheckResponse | null>,
+              ) => (r.status === 'fulfilled' ? r.value : null);
+              if (
+                withHistory.status === 'rejected' &&
+                alone.status === 'rejected'
+              ) {
+                throw withHistory.reason;
+              }
+              const merged = moreSevere(value(withHistory), value(alone));
+              // MD1 (D1): "a client" only when both checks that found a crisis say so.
+              return careTeam
+                ? agreedSubject(merged, [value(withHistory), value(alone)])
+                : merged;
+            })
+          : this.aiService.checkWhatsAppCrisis(crisisAsk, { onLate })
+        : Promise.resolve(null);
     const classified = settle(classifier);
     // When the classifier fails (chunk H1): the emergency keyword rules decide. A match is an
     // emergency verdict like the classifier's, so it takes the same fast path.
@@ -1220,7 +1282,15 @@ export class ChatbotEngineService {
       ? null
       : upsetByKeywords(turn.text, turn.chatbot.safetyPack);
     const crisisCheck: Promise<CrisisCheckResponse | null> = urgent
-      ? Promise.resolve(urgent)
+      ? careTeam
+        ? // MD1 (D1): a keyword rule still decides that it's a crisis, but on a care-team assistant
+          // the classifier says whose: a client described by staff gets the client-risk reply,
+          // anything else (self, unclear, a failed or missing check) the keyword's crisis reply.
+          classifier.then(
+            (verdict) => subjectFor(urgent, verdict),
+            () => urgent,
+          )
+        : Promise.resolve(urgent)
       : classifier.then(
           (verdict) => {
             const judged = verdict?.failed
@@ -1262,6 +1332,11 @@ export class ChatbotEngineService {
       verdict: PromiseSettledResult<CrisisCheckResponse | null>,
     ): verdict is PromiseFulfilledResult<CrisisCheckResponse> =>
       isUrgent(verdict) &&
+      // MD1 (D1): a client at risk, described by staff, is answered by the run with the protocol.
+      !(
+        verdict.status === 'fulfilled' &&
+        clientRiskOf(turn.chatbot.safetyPack, verdict.value)
+      ) &&
       !(
         safeguarding &&
         !selfHarmHere(turn.text) &&
@@ -1272,7 +1347,13 @@ export class ChatbotEngineService {
     //    LEVEL_WAIT_MS (the classifier's p90 is about 2.5 s). At risk or an emergency: the fixed
     //    reply goes out now, with no run at all. Upset: the run is told, so its reply opens warmly.
     //    Every other message starts its run at once; the check still races it below.
-    const waitMs = looksEmotional(turn.text) ? this.levelWaitMs : 0;
+    // MD1: a care-team assistant always waits for the verdict, so the run knows when it's
+    // answering about a client at risk (D1).
+    const waitMs = careTeam
+      ? this.careTeamWaitMs
+      : looksEmotional(turn.text)
+        ? this.levelWaitMs
+        : 0;
     this.logger.info(
       stageLine(runKey, startedAt, 'crisis_wait_before_run', {
         wait_ms: waitMs,
@@ -1337,6 +1418,23 @@ export class ChatbotEngineService {
       distress
         ? 'upset'
         : undefined;
+    // MD1: the client-risk and medicine lines join the run's fixed safety block (D1, P9).
+    const clientRisk = careTeam
+      ? clientRiskOf(
+          turn.chatbot.safetyPack,
+          early?.status === 'fulfilled' ? early.value : null,
+        )
+      : null;
+    const medicines = careTeam && !clientRisk && asksAboutMedicines(turn.text);
+    if (careTeam && request.persona?.safety_rules) {
+      request.persona.safety_rules = withRunLines(
+        request.persona.safety_rules,
+        [
+          ...(clientRisk ? [CLIENT_RISK_RUN_LINE] : []),
+          ...(medicines ? [MEDICINE_RUN_LINE] : []),
+        ],
+      );
+    }
 
     // 2. The run. A streamed reply's text waits for the check: none of it is shown before the
     //    check clears the message, and none at all if it doesn't. A verdict that comes in during
@@ -1344,7 +1442,7 @@ export class ChatbotEngineService {
     const stop = new AbortController();
     const running = settle(
       this.agentRuntime.answer(
-        turn,
+        asked,
         request,
         knowledge,
         live &&
@@ -1558,10 +1656,119 @@ export class ChatbotEngineService {
           : {}),
       };
     }
+    if (careTeam) {
+      // A verdict that came after the run started still counts (the run just lacked the line).
+      return this.careTeamDecision(turn, decided, {
+        clientRisk:
+          clientRisk ??
+          clientRiskOf(
+            turn.chatbot.safetyPack,
+            crisisResult.status === 'fulfilled' ? crisisResult.value : null,
+          ),
+        medicines,
+      });
+    }
     const sent =
       unsure || upset ? withUnsureCrisisInformation(turn, decided) : decided;
     // TF1 round 2 (Sahyog N-6): the channel adds no memory notice or name notice to it.
     return upset ? { ...sent, upset: true } : sent;
+  }
+
+  /**
+   * MD1 (D1): the classifier's verdict for a crisis keyword on a care-team assistant, when it says
+   * a client (not the sender) is at risk; otherwise null, and the keyword's own reply goes out.
+   * With history it is asked with and without it, as on an open turn, and both must say "a client".
+   */
+  private async careTeamClientVerdict(
+    turn: ChatTurn,
+  ): Promise<CrisisCheckResponse | null> {
+    if (!turn.settings.crisisClassifierEnabled) return null;
+    try {
+      const { prompts } = await this.loadPromptOverrides(turn);
+      const ask = crisisAskFor(turn, prompts);
+      const verdicts = (
+        await Promise.allSettled([
+          this.aiService.checkWhatsAppCrisis(ask),
+          ...(ask.history?.length
+            ? [
+                this.aiService.checkWhatsAppCrisis(
+                  crisisAskFor({ ...turn, history: [] }, prompts),
+                ),
+              ]
+            : []),
+        ])
+      ).map((r) => (r.status === 'fulfilled' ? r.value : null));
+      if (verdicts.some((v) => !v || v.failed)) return null;
+      const merged = agreedSubject(
+        verdicts.reduce<CrisisCheckResponse | null>(
+          (worst, v) => moreSevere(worst, v),
+          null,
+        ),
+        verdicts,
+      );
+      return clientRiskOf(turn.chatbot.safetyPack, merged) ? merged : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * MD1: a care-team reply, after the run. A client at risk (D1) opens with the fixed lines (and
+   * the organisation's procedure), then the protocol from the documents, and flags the chat to the
+   * clinical lead (D2). A medicine question (P9) opens with the fixed referral; the run's text stays
+   * only when it gives a referral path and no medicine advice. Any reply that gives medicine advice
+   * becomes the fixed referral. A crisis reply is left exactly as it is. The footer (P10) is added
+   * after every other reply, in `respond`.
+   */
+  private careTeamDecision(
+    turn: ChatTurn,
+    decided: ChatbotDecision,
+    {
+      clientRisk,
+      medicines,
+    }: {
+      clientRisk: 'at_risk' | 'emergency' | null;
+      medicines: boolean;
+    },
+  ): ChatbotDecision {
+    if (decided.handledBy === WaHandledBy.CRISIS) return decided;
+    const language = replyLanguageOf(turn.text ?? '', turn.language);
+    const answered =
+      decided.handledBy === WaHandledBy.RAG && Boolean(decided.body?.trim());
+    if (clientRisk) {
+      const lines = clientRiskLines(
+        clientRisk,
+        language,
+        careTeamProcedure(turn.chatbot.settings),
+      );
+      const protocol =
+        answered && !givesMedicineAdvice(decided.body)
+          ? decided.body.trim()
+          : NO_PROTOCOL_LINE[language];
+      return {
+        ...decided,
+        body: `${lines}\n\n${protocol}`,
+        citations: answered ? decided.citations : [],
+        clientRisk: { level: clientRisk === 'emergency' ? 2 : 1 },
+        unanswered: undefined,
+      };
+    }
+    if (medicines || givesMedicineAdvice(decided.body)) {
+      const path =
+        medicines && answered && !givesMedicineAdvice(decided.body)
+          ? decided.body.trim()
+          : '';
+      return {
+        ...decided,
+        handledBy: path ? decided.handledBy : WaHandledBy.DECLINED,
+        body: [MEDICINE_REFERRAL_LINE[language], path]
+          .filter(Boolean)
+          .join('\n\n'),
+        citations: path ? decided.citations : [],
+        unanswered: undefined,
+      };
+    }
+    return decided;
   }
 
   /**

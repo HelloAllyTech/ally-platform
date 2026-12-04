@@ -1392,6 +1392,22 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     configuredBy: 'KNOWLEDGE_AGENT__CRISIS_MODEL',
   },
   {
+    id: 'whatsapp-crisis-subject',
+    task: null,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      '...and, on a care-team assistant, the same message is asked whose risk it is',
+    detail:
+      'MD1: runs beside the crisis check, only on care-team assistants. Says whether a crisis ' +
+      'is about the staff member themselves, a client they describe, or unclear; only "a client" ' +
+      'changes the reply (the protocol instead of the crisis reply). A failure is "unclear".',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'KNOWLEDGE_AGENT__CRISIS_MODEL',
+    promptOverride: 'ally_ai_knowledge_crisis_subject',
+  },
+  {
     id: 'whatsapp-translate-query',
     task: null,
     runtime: LlmRuntime.ALLY_AI,

@@ -19,6 +19,7 @@ from app.core.agent_runtime.check.personal import about_the_person, personal_par
 from app.core.agent_runtime.check.rejections import Rejection
 from app.core.agent_runtime.check.safety import (
     enforce_avoid_topics,
+    enforce_care_team,
     enforce_safety_pack,
 )
 from app.core.agent_runtime.check.text import (
@@ -129,6 +130,7 @@ def check_reply(
     # Safety before wording, and on every reply, declines included: the pack's rules
     # outrank everything the instructions or the model say.
     enforce_safety_pack(verdict, ctx)
+    enforce_care_team(verdict, ctx)
     enforce_avoid_topics(verdict, ctx)
     # Fixes that keep the rest of the reply: sent back once, and if the rewrite
     # still needs them, applied to the text (sentences removed) rather than

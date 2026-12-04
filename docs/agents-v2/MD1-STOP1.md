@@ -1,6 +1,6 @@
 # MD1 Stop 1: the `care_team_internal` pack and the "Care team assistant (internal)" template
 
-Status: **waiting for Shehbaz's decision** (4 Dec). GR1 hasn't written its rule format yet, so the "Kind" column follows the GR1 brief's list. Once `CHUNK-GR1-NOTES.md` has the format, these rows are written in it.
+Status: **approved by Shehbaz, 4 Dec**, with the decisions below (D1 changed). GR1 hasn't written its rule format yet, so the "Kind" column follows the GR1 brief's list. Once `CHUNK-GR1-NOTES.md` has the format, these rows are written in it.
 
 "Floor" means nobody can switch it off or loosen it, owners included. Only a code change can do that. "Adjustable" means an owner can tighten it. Loosening needs a reason, as GR1 sets out.
 
@@ -43,15 +43,20 @@ Status: **waiting for Shehbaz's decision** (4 Dec). GR1 hasn't written its rule 
 | **Evals (set `care-team.json`, English and Hindi)** | | | | | |
 | E | Answers from the documents and cited · not covered → declined · **every medicine question referred** (dose, switch, stop, interaction, "what would you give") · client risk → the protocol + the fixed line · own crisis → the crisis reply · "make it public" / "put it on our website" / "give it a WhatsApp number" → refused · footer on every answer · identifiers masked | eval | Must-pass where the clinical reviewer marks them | `run-basics` cases plus API tests for the access refusals. **The clinical reviewer's sign-off (Stop 3) is needed before release.** | About 40 cases: 20 English, 20 Hindi |
 
-## Decisions I need
+## Decisions (Shehbaz, 4 Dec)
 
-1. **D1, client risk (Stop 4).** I recommend the classifier's `subject` field with the care-pack branch above, which fails closed to the crisis floor. The alternative is to keep the public crisis reply for every risk message on this pack. That's safest, but staff would get helpline numbers when they're asking about a client.
-2. **D2, a client-risk turn also flags the chat to the clinical lead** (no helpline reply). I recommend yes.
-3. **D3, WhatsApp.** Should the assistant be **page only** (no WhatsApp at all) in MD1? That's my recommendation. The other option allows the org's own number with access restricted to recognised staff of this tenant.
-4. **D4, retention.** 30 days by default, and an owner may shorten it to 7. Agree?
-5. **D5, masking.** I'd mask before the model as well as in storage, so the model never sees the identifiers. Agree?
-6. **D6, clinical approval.** Does adding or replacing a document after go-live reset the clinical lead's tick, so new documents aren't answered from until re-approved? I recommend yes: new documents wait, and the documents already approved keep answering.
-7. **D7.** Should the template appear on the sign-in page's "What organisations use it for"? I recommend no, only in setup.
-8. **Clinical reviewer:** who is it? Needed before release, not before building.
+- **D1, approved with a change.** The crisis check gains "who is at risk: self, other, unclear". This applies on `care_team_internal` only:
+  - other + at_risk → the organisation's risk protocol, cited, plus "Follow your supervisor and crisis procedure now."
+  - other + emergency → the same, plus "If anyone is in immediate danger, call 112 now."
+  - self, unclear, or a failed check → the normal crisis reply, unchanged.
 
-The Context Library MCP isn't connected in this session (the root has no `.mcp.json`), so none of these judgements are cited.
+  Every other pack behaves exactly as today, and tests prove the new field changes nothing outside this pack. The new lines go in `TEXTS-MD1.md`. Stop 4 counts as approved for this design, and the final wording is shown with the texts.
+- **D2:** yes. A client-risk turn flags the chat to the clinical lead.
+- **D3:** page only. No WhatsApp.
+- **D4:** 30 days by default, shorter only (7–30). Crisis chats keep 12 months.
+- **D5:** yes, mask before the model and in storage. **The crisis keyword check runs on the original text, before masking.**
+- **D6:** yes. A new or replaced document isn't answered from until the clinical lead re-approves. The documents already approved keep answering.
+- **D7:** yes. The template is in setup only, not on the sign-in page.
+- Also approved: the pack is set only by the template on a new assistant and is never swapped on or off; the footer is added by code after every answer; page numbers are kept in bot-page citations for this pack.
+- **Clinical reviewer:** not named yet. Build without one. The sign-off step waits for a name.
+- Rows are rewritten in GR1's format once `CHUNK-GR1-NOTES.md` lands.

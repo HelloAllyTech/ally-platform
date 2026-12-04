@@ -167,6 +167,22 @@ export class HandoverService implements OnModuleInit {
           chatbotId: chatbot.id,
           conversationId,
         });
+      } else if (decision.clientRisk) {
+        // MD1 (D2): staff described a client at risk on a care-team assistant. The chat is flagged
+        // so the clinical lead (a policy recipient set by the template) and the owners are emailed.
+        // No holding message: the person writing is a member of staff, not the one at risk.
+        await this.crisis?.flag(
+          chatbot,
+          conversationId,
+          { level: decision.clientRisk.level, path: 'classifier' },
+          now,
+          { holding: false },
+        );
+        await this.events.publishInbox({
+          type: 'safety',
+          chatbotId: chatbot.id,
+          conversationId,
+        });
       } else if (decision.handover === 'asked') {
         // An `assistant` hand-over was already marked by the gateway's `hand_over` tool (chunk 3b).
         await this.markNeedsPerson(chatbot.id, conversationId, 'asked');

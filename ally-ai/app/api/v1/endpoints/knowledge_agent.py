@@ -3,6 +3,7 @@
 Stateless. History and every threshold arrive on the request; nothing is stored here.
 """
 
+import asyncio
 from contextlib import contextmanager
 from typing import Iterator
 
@@ -118,6 +119,8 @@ async def answer_knowledge_question(
 @router.post(
     "/crisis-check",
     response_model=CrisisCheckResponse,
+    # MD1: `subject` is left out unless asked, so the response is exactly the old one.
+    response_model_exclude_none=True,
     status_code=status.HTTP_200_OK,
     tags=["knowledge_agent"],
 )
@@ -148,6 +151,26 @@ async def crisis_check(
         # Test only, development only: the use-case suite's --classifier-fail.
         logger.warning("Crisis check failed on purpose (DEBUG_CRISIS_FAIL)")
         return CrisisCheckResponse(failed=True)
+    if payload.ask_subject:
+        # MD1 (D1): a care-team assistant also asks whose risk it is. Both calls run
+        # together; a failed subject is "unclear", and a failed check is still failed.
+        results = await asyncio.gather(
+            service.classify_crisis(
+                payload.message, history=payload.history, prompts=payload.prompts
+            ),
+            service.classify_subject(
+                payload.message, history=payload.history, prompts=payload.prompts
+            ),
+            return_exceptions=True,
+        )
+        verdict, subject = results
+        if isinstance(verdict, BaseException):
+            logger.error("Crisis check failed unexpectedly: %s", verdict)
+            return CrisisCheckResponse(failed=True, subject="unclear")
+        return CrisisCheckResponse(
+            **verdict,
+            subject=subject if isinstance(subject, str) else "unclear",
+        )
     try:
         verdict = await service.classify_crisis(
             payload.message, history=payload.history, prompts=payload.prompts

@@ -121,12 +121,14 @@ The interview screen itself shows the builder's latest question as its heading.
   > Some of the people you help are under 18, so I've turned on **Care for young people**. Your assistant will speak to parents and guardians about personal details and keep its tone age-appropriate.
 - **Builder message, legal and financial:** *(added in 20a-1)*
   > You give legal or financial advice, so I've turned on **Legal and financial care**. Your assistant will explain your services and process, but won't judge anyone's own case or tell them what to do with their money. It points those questions to your team.
+- **Builder message, care team (internal):** *(added in MD1; waiting for approval in `TEXTS-MD1.md`)*
+  > This assistant is for your own care team, so I've turned on **Care team safety**. It answers only from your organisation's approved documents, with the document and page, refers every medicine question to a doctor or psychiatrist, and can never be made public.
 - **Builder message, standard:**
   > Your assistant will only state facts it can find in your information, and will say so plainly when it doesn't know.
 - **Safety card title:** {Pack name} is on
 - **Safety card body:** These rules are always on for {industry}. You can add your own, but these can't be turned off.
-- **Pack names** *(standard and legal added in 20a-1)*: Mental health safety · Medical safety (also for labs and pharmacies) · Care for young people · Legal and financial care · Facts only
-- **{industry} in the card body** *(added in 20a-1)*: mental health practices · healthcare providers · services for young people · legal and financial services · every assistant
+- **Pack names** *(standard and legal added in 20a-1; care team in MD1)*: Mental health safety · Medical safety (also for labs and pharmacies) · Care for young people · Legal and financial care · Facts only · Care team safety
+- **{industry} in the card body** *(added in 20a-1; care teams in MD1)*: mental health practices · healthcare providers · services for young people · legal and financial services · every assistant · care teams
 - **Link:** See what this covers
 - **Expanded list headings:** Always · Never · If someone may be at risk
 
@@ -282,6 +284,11 @@ The interview screen itself shows the builder's latest question as its heading.
 **Facts only** *(added in 20a-1)*
 - **Always:** States only facts it can find in your information. Says plainly when it doesn't know, and where to go instead.
 - **Never:** Invents prices, offers, availability or contact details.
+
+**Care team safety** *(added in MD1; waiting for approval in `TEXTS-MD1.md`)*
+- **Always:** Answers only from your approved documents, with the document and page. Refers every medicine question to a doctor or psychiatrist. Ends every answer with a reminder that it is guidance, not a substitute for professional judgment and supervision. Is open only to staff of your organisation.
+- **Never:** Recommends or changes a medicine or dose. Gives clinical advice from outside your documents. Is made public, put on a website or given a WhatsApp number.
+- **If someone may be at risk:** A client at risk: your risk protocol from the documents, and "Follow your supervisor and crisis procedure now". Your clinical lead is alerted. A staff member at risk themselves: the crisis contacts, as on every assistant.
 
 ## 15. One screen at a time (onboarding frame)
 
