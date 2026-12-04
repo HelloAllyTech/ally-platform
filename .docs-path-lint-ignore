@@ -14,3 +14,5 @@ pages/Plan/copy.ts
 pages/Plan/MyPlan.tsx
 pages/Plan/ui.tsx
 pages/AssistantHome/sections/Seats.tsx
+ally-be/src/billing/service/plan-view.service.ts
+ally-be/src/billing/service/plan-view.service.ts:113

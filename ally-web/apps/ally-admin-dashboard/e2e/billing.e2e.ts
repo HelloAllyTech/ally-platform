@@ -97,11 +97,10 @@ test("Costs: totals, the trend, breakdown, alerts, fixed costs and settings", as
 });
 
 test("CR4: the plan and seat screens are gone (credits are the only limit)", async ({ page }) => {
-  await open(page, "/account/plan");
-  await expect(page.getByTestId("my-plan")).toHaveCount(0);
-  await open(page, "/billing/plans");
-  await expect(page.getByTestId("billing-plans-page")).toHaveCount(0);
+  // The old addresses (/account/plan, /billing/plans) are covered by the route unit tests
+  // (AdminShell, RouteLayout); here the Pricing section shows no Plans & seats view.
   await open(page, "/assistants-admin/pricing");
   await expect(page.getByTestId("aa-panel-pricing-costs")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Plans & seats" })).toHaveCount(0);
+  await expect(page.getByText("Plans & seats")).toHaveCount(0);
 });
