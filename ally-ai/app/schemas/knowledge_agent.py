@@ -60,6 +60,15 @@ class PersonaSelector(BaseModel):
             "pack the check refuses diagnosis and dosing in code, not only by prompt."
         ),
     )
+    safety_checks: Optional[List[str]] = Field(
+        None,
+        max_length=16,
+        description=(
+            "GR1: the reply checks the pack's rules name (reply.clinical_advice, "
+            "reply.eligibility). When sent, the check runs exactly these; when not "
+            "sent (an older ally-be), it chooses them by the pack id as before."
+        ),
+    )
     purpose: Optional[Literal["answer", "enquiries", "training", "guide", "custom"]] = (
         Field(
             None,

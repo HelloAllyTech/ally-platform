@@ -1,3 +1,4 @@
+import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 import { WaSignInService } from './wa-sign-in.service';
 import { usageContext } from 'src/billing/context/usage-context';
 import { withFirstMessageParts } from '../engine/first-reply';
@@ -9,7 +10,6 @@ import { ActionsService } from '../actions/actions.service';
 import { LANGUAGE_CHOICE } from '../actions/action-copy';
 import { CONSENT_BUTTONS } from '../privacy/memory-consent-copy';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
-import { SafetyPackId } from '../../bot-draft/enum/bot-draft.enum';
 import {
   ActionPartsService,
   type ReplyParts,
@@ -1918,7 +1918,7 @@ function maskEmail(email: string): string {
 
 /** UX2 stop 2: a helpline is an assistant on the Mental health safety pack. */
 export function isHelplinePack(pack: string | null | undefined): boolean {
-  return pack === SafetyPackId.MENTAL_HEALTH;
+  return packHasCheck(pack, 'page.helpline');
 }
 
 /**

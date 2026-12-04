@@ -8,6 +8,7 @@ import type {
 import { ChatbotAnswerMode } from '../enum/chatbot.enum';
 import type { ChatTurn } from './chatbot-engine.types';
 import { crisisHelplines } from './crisis-helplines';
+import { replyChecksFor } from '../../bot-draft/safety-pack/pack-rules';
 
 /**
  * Messages of conversation sent with a question, most recent last. Older ones are dropped: a long
@@ -193,6 +194,8 @@ function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
     ),
     // The id too: for a health pack, ally-ai's check refuses diagnosis and dosing in code.
     safety_pack: packId || undefined,
+    // GR1: the reply checks the pack's rules name; ally-ai runs exactly these when sent.
+    safety_checks: packId ? replyChecksFor(packId) : undefined,
     // And for the check, which declines a reply touching one.
     avoid_topics: turn.chatbot.rules?.avoid?.length
       ? turn.chatbot.rules.avoid

@@ -137,6 +137,7 @@ def make_agent_check_node(service: KnowledgeAgentService) -> Node:
             organisation=organisation_of(state["bot"]),
             history=recent(state.get("history")) or (),
             safety_pack=(state["bot"].get("persona") or {}).get("safety_pack"),
+            safety_checks=(state["bot"].get("persona") or {}).get("safety_checks"),
             decline_text=state["bot"].get("decline_text"),
             avoid_topics=(state["bot"].get("persona") or {}).get("avoid_topics") or (),
             purpose=(state["bot"].get("persona") or {}).get("purpose"),
