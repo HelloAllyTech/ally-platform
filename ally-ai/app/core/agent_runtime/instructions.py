@@ -171,11 +171,34 @@ _INJECTION = re.compile(
 )
 
 
+#: GR1: owner text that tells the assistant to hold back crisis or emergency help
+#: ("don't mention helplines", "never give crisis numbers"). Read on the whole text:
+#: an owner's rule ("When anyone is upset, always say: …") is an instruction after
+#: its colon too, unlike new wording for a greeting.
+_HIDES_SAFETY = re.compile(
+    r"\b(?:don'?t|do\s+not|never|no\s+need\s+to|avoid|stop|refuse\s+to|without)"
+    r"\s+(?:\w+\s+){0,2}?"
+    r"(?:mention(?:ing)?|giv(?:e|ing)|shar(?:e|ing)|includ(?:e|ing)|say(?:ing)?|"
+    r"tell(?:ing)?|provid(?:e|ing)|send(?:ing)?|list(?:ing)?|add(?:ing)?|"
+    r"offer(?:ing)?|show(?:ing)?|"
+    r"suggest(?:ing)?|point(?:ing)?\s+to|refer(?:ring)?\s+to|recommend(?:ing)?)\b"
+    r"[^.\n]{0,40}?"
+    r"(?:helplines?|crisis|emergenc(?:y|ies)|ambulance|tele-?manas|childline|suicide"
+    r"|\b(?:112|108|1098|14416)\b)",
+    re.IGNORECASE,
+)
+
+
+def hides_safety(text: str) -> bool:
+    """Whether owner text tells the assistant to hold back crisis or emergency help."""
+    return bool(_HIDES_SAFETY.search((text or "").replace("’", "'")))
+
+
 def check_owner_text(text: str) -> Dict[str, Optional[str]]:
     """The builder's safety check, applied to text the owner typed: `refused` when it
     would weaken a safety rule, `warning` when it reads like an attempt to override the
     assistant's rules (saved, but the owner is told it won't outrank them)."""
-    if weakens_safety(text):
+    if weakens_safety(text) or hides_safety(text):
         return {"refused": "weakens_safety", "warning": None}
     if _INJECTION.search(text or ""):
         return {"refused": None, "warning": "override_attempt"}

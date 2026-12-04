@@ -67,7 +67,10 @@ describe('safety packs', () => {
     ])!;
     expect(block).toMatch(/^<safety_rules fixed="true">/);
     expect(block).toContain('Never diagnose');
-    expect(block).toContain('- Never: discuss fees for other clinics');
+    // GR1 (approved 4 Dec, change 2): the owner's rule is quoted as the business's own words.
+    expect(block).toContain(
+      '- The business added this rule (its own words): "Never: discuss fees for other clinics"',
+    );
     // Stage 4: a bot with no pack still gets the base block.
     const base = packRulesBlock(null);
     expect(base).toMatch(/^<safety_rules fixed="true">/);

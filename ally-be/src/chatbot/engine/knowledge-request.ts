@@ -9,6 +9,7 @@ import { ChatbotAnswerMode } from '../enum/chatbot.enum';
 import type { ChatTurn } from './chatbot-engine.types';
 import { crisisHelplines } from './crisis-helplines';
 import { replyChecksFor } from '../../bot-draft/safety-pack/pack-rules';
+import { abilityFor } from '../agent-tools/list-tools';
 
 /**
  * Messages of conversation sent with a question, most recent last. Older ones are dropped: a long
@@ -190,6 +191,10 @@ function personaRequest(turn: ChatTurn): KnowledgeAnswerRequest['persona'] {
         // Stage 4: the base block (every bot, pack or not) is strictest unless adults-only.
         audienceAge: safetySettingsOf(turn.chatbot.settings as never)
           .audienceAge,
+        // GR1: the owner's changes to the pack's rules, and whether hand-over can be offered.
+        packRules: (turn.chatbot.rules as { packRules?: unknown } | null)
+          ?.packRules,
+        handoverOn: abilityFor(turn.chatbot.settings, 'hand_over') === 'do_it',
       },
     ),
     // The id too: for a health pack, ally-ai's check refuses diagnosis and dosing in code.

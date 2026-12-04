@@ -10,9 +10,11 @@ import { livePack, packOverride } from './live-packs';
 import {
   BASE_RULES,
   PACK_RULE_SETS,
+  allRulesFor,
   baseRuleLines,
   promptLines,
 } from './pack-rules';
+import { OWNER_LINES_LEAD, packRulesOf, renderOwnerRules } from './owner-rules';
 
 /**
  * A safety pack: rules that are always on for an industry (chunk 20a). Packs are versioned code,
@@ -380,6 +382,10 @@ export interface PackRenderOptions {
    * wording; only a stated adults-only audience drops the minors lines.
    */
   audienceAge?: 'unstated' | 'adults' | 'includes_minors' | null;
+  /** GR1: the owner's changes to the pack's rules (`chatbots.rules.packRules`), read defensively. */
+  packRules?: unknown;
+  /** GR1: hand-over is on, so an owner's "Hand over to a person when…" rule can offer it. */
+  handoverOn?: boolean;
 }
 
 /**
@@ -436,12 +442,38 @@ export function packRulesBlock(
   options: PackRenderOptions = {},
 ): string {
   const pack = packFor(id);
+  // GR1 (approved 4 Dec, change 2): everything the owner wrote comes first, quoted as the
+  // business's own words; the fixed lines (base, then the pack's) come after, so they have the
+  // last word. A switched-off adjustable rule's line is left out; the owner can't reach any other.
+  const owner = renderOwnerRules(
+    pack?.id ?? null,
+    packRulesOf(options.packRules),
+    ownerNever,
+    Boolean(options.handoverOn),
+  );
+  const idOfLine = new Map(
+    allRulesFor(pack?.id ?? null).flatMap((rule) =>
+      rule.enforcement.prompt
+        ? [[rule.enforcement.prompt, rule.id] as const]
+        : [],
+    ),
+  );
+  const fixed = (line: string): string[] => {
+    const ruleId = idOfLine.get(line);
+    // A line a release changed matches no rule: it is always kept.
+    if (!ruleId) return [line];
+    const keep = owner.keeps.get(ruleId);
+    return [
+      ...(owner.dropped.has(ruleId) ? [] : [line]),
+      ...(keep ? [keep] : []),
+    ];
+  };
   // Stage 4: never null. Every chatbot gets the base block, pack or not.
   const lines = [
-    ...baseSafetyLines(options.audienceAge),
-    ...(pack?.rules ?? []),
+    ...(owner.ownerLines.length ? [OWNER_LINES_LEAD, ...owner.ownerLines] : []),
+    ...baseSafetyLines(options.audienceAge).flatMap(fixed),
+    ...(pack?.rules ?? []).flatMap(fixed),
     ...cleanDeclineExtras(pack, options),
-    ...ownerNever.map((rule) => `Never: ${rule}`),
   ];
   return [
     '<safety_rules fixed="true">',
