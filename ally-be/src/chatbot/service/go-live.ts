@@ -16,7 +16,12 @@ export interface GoLiveParts {
 export async function assertMayGoLive(
   parts: GoLiveParts,
   chatbotId: string,
-  gateInput: { purpose?: string | null; languages?: string[] | null } = {},
+  gateInput: {
+    purpose?: string | null;
+    languages?: string[] | null;
+    /** MD1: the page access publishing is about to write (a care-team assistant's G2). */
+    pageAccess?: string | null;
+  } = {},
 ): Promise<void> {
   await parts.gate?.assertCanGoLive(chatbotId, gateInput);
 }

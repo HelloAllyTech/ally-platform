@@ -49,6 +49,12 @@ export interface InstallPlan {
   /** Lines for the owner's notes: "Question — answer". */
   facts: string[];
   helpline: string | null;
+  /** MD1: the care-team assistant's own settings from its setup answers. */
+  careTeam: {
+    clinicalLead: { name: string; email: string | null } | null;
+    procedure: string | null;
+    staff: string[];
+  } | null;
   /** The strictest pack the template and its answers ask for (applied only when stricter). */
   pack: SafetyPackId | null;
   languages: string[] | null;
@@ -468,6 +474,8 @@ function eitherFact(primary: string, fallback: string): string {
 
 /** Packs a template can ask for, strictest first, for picking the strictest asked. */
 const PACK_ORDER: SafetyPackId[] = [
+  // MD1: only its own template asks for it, so it never competes with another pack.
+  SafetyPackId.CARE_TEAM_INTERNAL,
   SafetyPackId.MENTAL_HEALTH,
   SafetyPackId.MEDICAL,
   SafetyPackId.PHARMACY,
@@ -500,6 +508,7 @@ export function planInstall(
   const sameOnEvery: Record<string, Record<string, unknown>> = {};
   const facts: string[] = [];
   let helpline: string | null = null;
+  let careTeam: InstallPlan['careTeam'] = null;
   const packs = new Set<SafetyPackId>(template.pack ? [template.pack] : []);
   let languages: string[] | null = null;
   let channels: string[] | null = null;
@@ -521,6 +530,21 @@ export function planInstall(
           // TF1 round 2, S-1: only the numbers, never the sentence around them.
           helpline = helplineLines(text) || null;
           break;
+        case 'care_team': {
+          careTeam = careTeam ?? {
+            clinicalLead: null,
+            procedure: null,
+            staff: [],
+          };
+          if (to.field === 'clinical_lead') {
+            careTeam.clinicalLead = clinicalLeadOf(text);
+          } else if (to.field === 'procedure') {
+            careTeam.procedure = text.trim().slice(0, 500) || null;
+          } else {
+            careTeam.staff = emailsIn(text);
+          }
+          break;
+        }
         case 'entries': {
           const definition = installed.get(to.list);
           if (!definition) break;
@@ -710,10 +734,34 @@ export function planInstall(
     entries,
     facts,
     helpline,
+    careTeam,
     pack,
     languages,
     channels,
     cases,
     skipped,
   };
+}
+
+const EMAIL_IN_TEXT = /[^\s@<>(),;:"']+@[^\s@<>(),;:"']+\.[a-z]{2,}/gi;
+
+/** MD1: the work emails in an answer, lower-cased, once each (at most 200). */
+export function emailsIn(text: string): string[] {
+  return [
+    ...new Set((text.match(EMAIL_IN_TEXT) ?? []).map((e) => e.toLowerCase())),
+  ].slice(0, 200);
+}
+
+/** MD1: "Dr Asha Rao, asha@org.in" → the name and the email (the first one given). */
+export function clinicalLeadOf(
+  text: string,
+): { name: string; email: string | null } | null {
+  const email = emailsIn(text)[0] ?? null;
+  const name = text
+    .replace(EMAIL_IN_TEXT, '')
+    .replace(/[\s,;:()<>-]+$/g, '')
+    .replace(/^[\s,;:()<>-]+/g, '')
+    .trim()
+    .slice(0, 120);
+  return name || email ? { name: name || email!, email } : null;
 }

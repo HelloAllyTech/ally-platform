@@ -276,6 +276,8 @@ describe('Assistant routes: owners only (A1 route walk)', () => {
       'GET v1/chatbots/:id/staff-access',
       'GET v1/chatbots/:id/staff-views',
       'POST v1/chatbots/:id/archive',
+      // MD1: the clinical lead's approval of a care-team assistant's documents.
+      'POST v1/chatbots/:id/care-team/approval',
       'POST v1/chatbots/:id/checkup/suites',
       'POST v1/chatbots/:id/copilot/support-access',
       'POST v1/chatbots/:id/invites',
@@ -287,6 +289,8 @@ describe('Assistant routes: owners only (A1 route walk)', () => {
       // T1: a template can raise the safety pack and turn hand-over on, both owners' switches.
       'POST v1/chatbots/:id/templates/:templateId',
       'POST v1/chatbots/:id/transfer',
+      // MD1: a care-team assistant's crisis procedure.
+      'PUT v1/chatbots/:id/care-team/procedure',
       'PUT v1/chatbots/:id/copilot/cost-lock',
       'PUT v1/chatbots/:id/members',
       // Q3-fast Part 1: the owner corrects the pack, with a reason when it's less strict.

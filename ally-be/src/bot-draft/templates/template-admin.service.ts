@@ -254,10 +254,13 @@ export class TemplateAdminService {
     }));
     return {
       lists,
-      packs: Object.values(SafetyPackId).map((id) => ({
-        id,
-        name: SAFETY_PACKS[id].curatorName ?? SAFETY_PACKS[id].name,
-      })),
+      // MD1: Care team safety and its group belong to the built-in care-team assistant only.
+      packs: Object.values(SafetyPackId)
+        .filter((id) => id !== SafetyPackId.CARE_TEAM_INTERNAL)
+        .map((id) => ({
+          id,
+          name: SAFETY_PACKS[id].curatorName ?? SAFETY_PACKS[id].name,
+        })),
       purposes: [
         { id: PurposeId.ANSWER, name: 'Answers questions' },
         { id: PurposeId.ENQUIRIES, name: 'Takes enquiries' },
@@ -265,7 +268,7 @@ export class TemplateAdminService {
         { id: PurposeId.GUIDE, name: 'Guides people' },
         { id: PurposeId.CUSTOM, name: 'Something else' },
       ],
-      groups: TEMPLATE_GROUPS,
+      groups: TEMPLATE_GROUPS.filter((g) => g.id !== 'care_teams'),
       limits: TEMPLATE_LIMITS,
       key_pattern: TEMPLATE_KEY_PATTERN.source,
     };
