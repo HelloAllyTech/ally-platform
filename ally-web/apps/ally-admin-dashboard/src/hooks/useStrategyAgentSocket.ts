@@ -12,8 +12,8 @@ const NAMESPACE = "strategy-agent";
 /**
  * Live nudges from the `/strategy-agent` namespace (docs/strategy-agent/api.md). Events carry ids
  * only, so each one invalidates the matching RTK Query tags and whatever is on screen refetches:
- * `feed.updated` and `state.updated` the owner's state, `document.updated` the document and its
- * history. The socket is an optimisation: the owner's page also polls `GET /state` every 30 s.
+ * `feed.updated` and `state.updated` the owner's state (and the target list), `document.updated` the
+ * document and its history. The socket is an optimisation: the owner's page also polls `GET /state` every 30 s.
  */
 export const useStrategyAgentSocket = (enabled = true) => {
   const dispatch = useDispatch();
@@ -27,11 +27,13 @@ export const useStrategyAgentSocket = (enabled = true) => {
     "document.updated": () => {
       dispatchRef.current(baseAPI.util.invalidateTags([TAG_TYPES.STRATEGY_AGENT_DOCUMENT]));
     },
+    // Target runs (chunk 12) change strategy_runs too, so the target list refetches with it.
     "state.updated": () => {
       dispatchRef.current(
         baseAPI.util.invalidateTags([
           TAG_TYPES.STRATEGY_AGENT_STATE,
           TAG_TYPES.STRATEGY_AGENT_RUNS,
+          TAG_TYPES.STRATEGY_AGENT_TARGETS,
         ]),
       );
     },
@@ -49,6 +51,7 @@ export const useStrategyAgentSocket = (enabled = true) => {
           TAG_TYPES.STRATEGY_AGENT_STATE,
           TAG_TYPES.STRATEGY_AGENT_DOCUMENT,
           TAG_TYPES.STRATEGY_AGENT_RUNS,
+          TAG_TYPES.STRATEGY_AGENT_TARGETS,
         ]),
       );
     },

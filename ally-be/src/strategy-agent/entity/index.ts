@@ -11,6 +11,8 @@ import { StrategyRoleplayTheme } from './strategy-roleplay-theme.entity';
 import { StrategyRun } from './strategy-run.entity';
 import { StrategyRunStep } from './strategy-run-step.entity';
 import { StrategySection } from './strategy-section.entity';
+import { StrategyTargetImport } from './strategy-target-import.entity';
+import { StrategyTargetOrg } from './strategy-target-org.entity';
 
 export {
   StrategyAgentMemory,
@@ -26,6 +28,8 @@ export {
   StrategyRun,
   StrategyRunStep,
   StrategySection,
+  StrategyTargetImport,
+  StrategyTargetOrg,
 };
 
 export const STRATEGY_AGENT_ENTITIES = [
@@ -42,4 +46,6 @@ export const STRATEGY_AGENT_ENTITIES = [
   StrategyRunStep,
   StrategyAgentMemory,
   StrategyRoleplayTheme,
+  StrategyTargetImport,
+  StrategyTargetOrg,
 ];

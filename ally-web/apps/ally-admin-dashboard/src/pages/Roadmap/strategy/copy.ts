@@ -3,9 +3,14 @@ import type {
   StrategyElementStatus,
   StrategyIssueSeverity,
   StrategyQuestionFormat,
+  StrategyTargetOrgType,
+  StrategyTargetRegion,
+  StrategyTargetSize,
+  StrategyTargetTrains,
 } from "@types";
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 /**
  * All Roadmap → Strategy copy. Sentence case, verb-first buttons, plain words; no "successfully",
@@ -20,7 +25,12 @@ export const copy = {
   tabBadgeLabel: (n: number) => `Strategy, ${plural(n, "item")} for you to look at`,
   loading: "Loading the strategy",
   viewSwitcher: "Strategy views",
-  views: { questions: "Questions", strategy: "Strategy", settings: "Settings" },
+  views: {
+    questions: "Questions",
+    strategy: "Strategy",
+    targets: "Targets",
+    settings: "Settings",
+  },
 
   questions: {
     feedLabel: "Questions for you",
@@ -126,6 +136,8 @@ export const copy = {
       lessons: "learning how you like to be asked",
       digest: "weekly email",
       themes: "roleplay themes",
+      targets_sort: "sorting target organisations",
+      targets_research: "researching target organisations",
     } as Record<string, string>,
     bench: (n: number) => `${plural(n, "question")} on the bench`,
     benchTip: "Ranked questions waiting behind these. Answering one refills its slot from here.",
@@ -257,6 +269,184 @@ export const copy = {
     close: "Close",
   },
 
+  targets: {
+    heading: "Target organisations",
+    intro:
+      "The organisations you want as Ally's clients. The agent sorts them into segments, suggests which segment to go after first and researches the best fits on the web. The strategy uses all of it.",
+    loading: "Loading the target list",
+    summaryFailed: "The target list didn't load.",
+    retry: "Try again",
+    emptyTitle: "No list yet",
+    emptyBody:
+      "Upload a CSV of organisations you'd like as clients, one row each. The agent sorts every row into a segment for a few dollars, then researches the segment you pick.",
+    emptyColumns:
+      "It needs a column with the organisation's name. Website and country help. Columns about people, such as contact names or emails, are dropped and never stored.",
+
+    upload: "Upload CSV",
+    uploadAnother: "Upload another CSV",
+    uploadTip:
+      "Rows that match an organisation already on the list fill in its gaps instead of adding a duplicate.",
+    fileLabel: "CSV file of organisations",
+    tooBig: "That file is over 5 MB. Split it into smaller files.",
+    notCsv: "Choose a .csv file.",
+    checking: "Checking the file",
+    previewTitle: (fileName: string) => `Check ${fileName} before adding it`,
+    previewRows: (rows: number, add: number, merge: number, skip: number) =>
+      `${plural(rows, "row")}: ${add.toLocaleString()} to add, ${merge.toLocaleString()} already on the list, ${skip.toLocaleString()} skipped`,
+    nameColumn: "Name column",
+    websiteColumn: "Website column",
+    countryColumn: "Country column",
+    notFound: "not found",
+    keptColumns: "Other columns kept",
+    none: "None",
+    droppedColumns: "Dropped",
+    droppedNote: "Columns about people are dropped and never stored.",
+    noDropped: "No columns about people were found.",
+    confirm: "Add to the list",
+    adding: "Adding",
+    cancel: "Cancel",
+    added: (n: number) =>
+      `Added ${plural(n, "organisation")}. The agent starts sorting them in a moment.`,
+    addedNotSorting: (n: number, reason: string) =>
+      `Added ${plural(n, "organisation")}. Sorting hasn't started yet: ${reason}`,
+    uploadFailed: "That file didn't upload. Try again.",
+
+    totals: (total: number, sorted: number, researched: number) =>
+      `${plural(total, "organisation")} on the list · ${sorted.toLocaleString()} sorted · ${researched.toLocaleString()} researched`,
+    run: {
+      targets_sort: "Sorting the list into segments",
+      targets_research: "Researching organisations in your focus",
+    } as Record<string, string>,
+    runWaiting: "Waiting to start",
+    lastImport: (file: string, date: string, added: number, merged: number, skipped: number) =>
+      `Last upload: ${file} on ${date}. ${added.toLocaleString()} added, ${merged.toLocaleString()} merged, ${skipped.toLocaleString()} skipped.`,
+    lastRunStopped: (kind: string, why: string) => `The last ${kind} stopped: ${why}`,
+    lastRunBudget: "it reached the spending limit.",
+    lastRunFailed: "something went wrong. It tries again later.",
+
+    segments: "Segments",
+    segmentsTip:
+      "How the agent sorted the list, from what's in your file. Organisations not sorted yet aren't counted.",
+    byType: "By type",
+    byRegion: "By region",
+    byTrains: "Trains counsellors or volunteers",
+    noSegments: "Segments appear once sorting finishes.",
+    segmentCount: (label: string, n: number) => `${label}: ${n.toLocaleString()}`,
+    orgType: {
+      crisis_line: "Crisis lines and helplines",
+      counselling: "Counselling services",
+      peer_support: "Peer support",
+      community: "Community mental health",
+      training: "Training providers",
+      advocacy: "Advocacy and awareness",
+      research: "Research",
+      funder: "Funders",
+      network: "Networks and federations",
+      other: "Other",
+    } as Record<StrategyTargetOrgType, string>,
+    region: {
+      africa: "Africa",
+      south_asia: "South Asia",
+      asia_pacific: "Asia Pacific",
+      europe: "Europe",
+      latin_america: "Latin America",
+      middle_east: "Middle East",
+      north_america: "North America",
+      global: "Global",
+      unknown: "Not known",
+    } as Record<StrategyTargetRegion, string>,
+    size: {
+      small: "Small",
+      medium: "Medium",
+      large: "Large",
+      unknown: "Not known",
+    } as Record<StrategyTargetSize, string>,
+    trains: { yes: "Yes", no: "No", unknown: "Not known" } as Record<StrategyTargetTrains, string>,
+
+    focus: "Focus",
+    focusTip:
+      "Only organisations in the focus segment are researched on the web, one segment at a time. Pick at least one of type, region or whether they train counsellors, and leave the others on Any.",
+    focusNone: "No focus yet. Pick a segment to start web research.",
+    focusPickOne: "Pick a type, a region or whether they train counsellors to save a focus.",
+    focusNow: (label: string, n: number) => `Researching ${label} (${plural(n, "organisation")})`,
+    focusAll: "every organisation",
+    trainsYes: "trains counsellors or volunteers",
+    trainsNo: "doesn't train counsellors",
+    trainsUnknown: "training not known",
+    typeLabel: "Type",
+    regionLabel: "Region",
+    trainsLabel: "Trains counsellors or volunteers",
+    any: "Any",
+    saveFocus: "Save focus",
+    clearFocus: "Stop researching",
+    focusSaved: "Focus saved.",
+    focusCleared: "Research stopped. The list stays.",
+    focusFailed: "The focus didn't save. Try again.",
+    suggestion: "The agent suggests",
+    suggestionCount: (n: number) => `${plural(n, "organisation")} on your list`,
+    useSuggestion: "Use this focus",
+
+    research: "Web research",
+    researchTip:
+      "Each organisation researched costs roughly $0.10 to $0.30. Research stops for the month when it reaches its share of the spending limit, which you set in Settings.",
+    researchSpend: (spent: string, cap: string) => `${spent} of ${cap} used this month`,
+    researchProgress: (done: number, total: number) =>
+      `${done.toLocaleString()} of ${total.toLocaleString()} in your focus researched`,
+    researchUnavailable:
+      "Web research needs an Anthropic key on the server. Sorting and segments still work.",
+    researchNow: "Research next batch",
+    researchNowTip:
+      "Researches the next organisations in your focus now, instead of waiting for the hourly run.",
+    needsFocus: "Pick a focus first.",
+    researchQueued: "Research started. Results appear here as they come in.",
+    researchNotQueued: (reason: string) => `Research didn't start: ${reason}`,
+    researchFailed: "Research didn't start. Try again.",
+
+    table: "Organisations",
+    search: "Search by name",
+    researchedLabel: "Research",
+    researchedYes: "Researched",
+    researchedNo: "Not researched yet",
+    inFocusOnly: "Only the focus segment",
+    sortLabel: "Sort by",
+    sortFit: "Best fit first",
+    sortName: "Name (A to Z)",
+    colName: "Organisation",
+    colCountry: "Country",
+    colType: "Type",
+    colRegion: "Region",
+    colFit: "Fit",
+    colContact: "Known contact",
+    colContactTip:
+      "Someone on the team already has a contact there, from Contacts. Only people with Contacts access see this.",
+    fitScore: (n: number) => `${n} / 100`,
+    notResearched: "Not researched",
+    notFoundOnWeb: "Too little found",
+    researchError: "Couldn't research",
+    inFocusTag: "In focus",
+    contactYes: "Yes",
+    details: "Why",
+    detailsLabel: (name: string) => `Why ${name} fits`,
+    hideDetails: "Hide",
+    hideDetailsLabel: (name: string) => `Hide notes for ${name}`,
+    sources: "Sources",
+    noNote: "No notes yet.",
+    website: (name: string) => `${name} website (opens in a new tab)`,
+    noMatches: "No organisations match these filters.",
+    listFailed: "The list didn't load.",
+    showing: (from: number, to: number, total: number) =>
+      `${from.toLocaleString()} to ${to.toLocaleString()} of ${total.toLocaleString()}`,
+    prev: "Previous page",
+    next: "Next page",
+
+    remove: "Remove the list",
+    removeTitle: "Remove the whole list?",
+    removeBody: (n: number) =>
+      `This removes all ${plural(n, "organisation")}, their research and your focus. Anything the strategy already learned from them stays.`,
+    removed: "The list was removed.",
+    removeFailed: "The list wasn't removed. Try again.",
+  },
+
   settings: {
     spending: "Spending",
     spendingLimit: "Spending limit",
@@ -264,6 +454,11 @@ export const copy = {
     spendingLimitTip:
       "The most the agent may spend on AI in a calendar month (India time). It never goes over: at 80% background research stops and cheaper models are used; at 100% it stops until next month.",
     invalidLimit: "Enter an amount from $1 to $5,000.",
+    researchShare: "Share for researching target organisations (%)",
+    researchShareHelper: (usd: string, limit: string) => `${usd} of the ${limit} monthly limit`,
+    researchShareTip:
+      "The most of the spending limit that web research on your target organisations may use each month, from 0% to 50%. It comes out of the same limit, not on top of it.",
+    invalidShare: "Enter a whole number from 0 to 50.",
     meterLabel: (spent: string, reserved: string, limit: string) =>
       `${spent} spent and ${reserved} reserved of ${limit}`,
     spent: (x: string) => `${x} spent`,

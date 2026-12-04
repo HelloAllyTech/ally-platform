@@ -36,6 +36,8 @@ export const STRATEGY_BUDGET = {
     lessons: 0.005,
     digest: 0.005,
     themes: 0.03,
+    targets_sort: 0.02,
+    targets_research: 0.03,
   },
   /** What one analytics_ask is assumed to cost: it bills its own model calls outside llm_usage. */
   ANALYTICS_ASK_USD: 0.05,
@@ -169,6 +171,9 @@ export const STRATEGY_TASK_IDS = {
   QUESTIONS: 'strategy-agent-questions',
   DRIFT: 'strategy-agent-drift',
   THEMES: 'strategy-agent-themes',
+  TARGET_SORTER: 'strategy-agent-target-sorter',
+  TARGET_FOCUS: 'strategy-agent-target-focus',
+  TARGET_RESEARCHER: 'strategy-agent-target-researcher',
 } as const;
 
 /** Socket.IO namespace; events carry ids only (spec §10). */
@@ -186,4 +191,31 @@ export const STRATEGY_THEMES = {
   WINDOW_DAYS: 30,
   SESSIONS_SAMPLED: 120,
   MESSAGES_PER_SESSION: 24,
+} as const;
+
+/** Target organisations (chunk 12): the owner's list of organisations Ally wants as clients. */
+export const STRATEGY_TARGETS = {
+  /** Largest CSV accepted, and the most rows one upload may add. */
+  MAX_FILE_BYTES: 5 * 1024 * 1024,
+  MAX_ROWS: 10_000,
+  /** The whole list never grows past this. */
+  MAX_ORGS: 20_000,
+  /** Extra CSV columns kept per organisation, and the length of each value. */
+  MAX_DETAIL_COLUMNS: 12,
+  MAX_DETAIL_CHARS: 300,
+  /** Organisations tagged in one sorter call. */
+  SORT_BATCH: 50,
+  /** Organisations researched in one run, and web searches allowed for each. */
+  RESEARCH_PER_RUN: 25,
+  SEARCHES_PER_ORG: 3,
+  RESEARCH_MAX_ITERATIONS: 4,
+  /** The share of the monthly limit research may use, by default and at most. */
+  DEFAULT_RESEARCH_SHARE: 0.25,
+  MAX_RESEARCH_SHARE: 0.5,
+  /** A research run is queued on its own at most this often. */
+  RESEARCH_EVERY_MS: 60 * 60 * 1000,
+  /** Below this much research allowance left for the month, no research run starts. */
+  MIN_RESEARCH_LEFT_USD: 0.5,
+  PAGE_SIZE: 50,
+  MAX_PAGE_SIZE: 200,
 } as const;

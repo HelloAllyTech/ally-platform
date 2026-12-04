@@ -939,6 +939,12 @@ export const ApiEndpoints = {
     SETTINGS: "/v1/strategy-agent/settings",
     BUDGET: "/v1/strategy-agent/budget",
     RUNS: "/v1/strategy-agent/runs",
+    // Target organisations (chunk 12): owner routes.
+    TARGETS: "/v1/strategy-agent/targets",
+    TARGETS_SUMMARY: "/v1/strategy-agent/targets/summary",
+    TARGETS_IMPORT: "/v1/strategy-agent/targets/import",
+    TARGETS_FOCUS: "/v1/strategy-agent/targets/focus",
+    TARGETS_RESEARCH: "/v1/strategy-agent/targets/research",
   },
   // Bug Hunter v2 (bug-hunter/ at the repo root): suggested fixes, escalations and the
   // two-part verdict that teaches it. Separate from the old Bug Hunter's endpoints.
@@ -2027,6 +2033,7 @@ export const TAG_TYPES = {
   STRATEGY_AGENT_DOCUMENT: "strategyAgentDocument",
   STRATEGY_AGENT_SETTINGS: "strategyAgentSettings",
   STRATEGY_AGENT_RUNS: "strategyAgentRuns",
+  STRATEGY_AGENT_TARGETS: "strategyAgentTargets",
   ANALYTICS_AGENT_CONVERSATIONS: "analyticsAgentConversations",
   ANALYTICS_AGENT_AUDITS: "analyticsAgentAudits",
   ANALYTICS_AGENT_AUTOMATION: "analyticsAgentAutomation",

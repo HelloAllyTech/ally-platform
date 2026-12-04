@@ -151,6 +151,7 @@ The request body is `{ version: number }`. Records the version the owner has now
   models: Partial<Record<'interpreter'|'researcher'|'writer'|'selector'|'critic', { provider?: string; model: string }>>;
   answersPerDeepPass: number; nightlyHourIst: number; driftWeekday: number;
   digestWeekday: number; digestHourIst: number; recheckDays: number; paused: boolean;
+  targetResearchShare: number; // 0–0.5: the share of the monthly limit target research may use
   roles: Array<{ role: string; label: string; defaultTier: 'fast' | 'reasoning' }>;
 }
 ```
@@ -166,6 +167,99 @@ Returns `StrategyBudgetView`.
 ### `GET /v1/strategy-agent/runs?limit=20`
 
 Returns `{ runs: Array<{ id, kind, trigger, status, spentUsd, error, startedAt, finishedAt, createdAt }> }`.
+
+## Target organisations (owner routes, chunk 12)
+
+The owner's list of organisations Ally wants as clients. All routes need the `strategy_agent` toggle.
+Tag values:
+
+- `orgType`: `crisis_line` `counselling` `peer_support` `community` `training` `advocacy` `research` `funder` `network` `other`
+- `region`: `africa` `south_asia` `asia_pacific` `europe` `latin_america` `middle_east` `north_america` `global` `unknown`
+- `sizeBand`: `small` `medium` `large` `unknown`
+- `trainsCounsellors`: `yes` `no` `unknown`
+
+```ts
+type TargetFocus = { orgType?: OrgType; region?: Region; trainsCounsellors?: Trains };
+```
+
+### `GET /v1/strategy-agent/targets/summary`
+
+```ts
+{
+  total: number; sorted: number; researched: number;
+  focusCount: number; focusResearched: number;          // 0 while no focus is set
+  segments: Record<'orgType' | 'region' | 'sizeBand' | 'trainsCounsellors', Array<{ key: string; count: number }>>; // sorted orgs only, largest first
+  focus: TargetFocus | null;
+  recommendation: (TargetFocus & { reason: string; count: number; at: string }) | null;
+  research: {
+    available: boolean;          // false without an Anthropic key (web search)
+    share: number; capUsd: number; spentUsd: number; leftUsd: number; // this IST month
+    blockedReason: string | null; // why research is not running, in plain words
+  };
+  activeRun: { id: string; kind: 'targets_sort' | 'targets_research'; status: 'pending' | 'running'; startedAt: string | null } | null;
+  lastRun: { id: string; kind: string; status: string; finishedAt: string | null; error: string | null } | null;
+  lastImport: { id: string; fileName: string; rowCount: number; addedCount: number; mergedCount: number;
+                skippedCount: number; keptColumns: string[]; droppedColumns: string[]; createdAt: string } | null;
+  canSeeContacts: boolean;       // the viewer holds the crm_contacts toggle
+}
+```
+
+### `GET /v1/strategy-agent/targets`
+
+Query: `orgType`, `region`, `sizeBand`, `trainsCounsellors`, `researched` (`yes` | `no`), `inFocus` (`true`),
+`q` (name contains), `sort` (`fit` default | `name`), `page` (1-based), `pageSize` (default 50, at most 200).
+
+```ts
+{
+  items: Array<{
+    id: string; name: string; website: string | null; country: string | null;
+    orgType: OrgType | null; region: Region | null; sizeBand: Size | null; trainsCounsellors: Trains | null;
+    sortNote: string | null;     // one line from the sorter
+    fitScore: number | null;     // 0–100, after research
+    fitNote: string | null;
+    fitSources: Array<{ title: string; url: string }>;
+    researchStatus: 'done' | 'not_found' | 'failed' | null;
+    researchedAt: string | null;
+    inFocus: boolean;
+    knownContact: boolean | null; // null when the viewer cannot see Contacts
+  }>;
+  total: number; page: number; pageSize: number;
+}
+```
+
+### `POST /v1/strategy-agent/targets/import`
+
+Multipart: `file` (a CSV, at most 5 MB and 10,000 rows) and `dryRun` (`"true"` to preview without saving).
+The name column is required (`Organisation`, `Organization`, `NGO`, `Nonprofit`, `Charity`, `Company` or
+`Name`). `Website` and `Country` are recognised. Columns about people (names, emails, phones, social
+profiles, addresses, titles such as Director) are dropped and never stored. Up to 12 other columns are kept.
+
+```ts
+{
+  dryRun: boolean; importId: string | null;
+  rowCount: number; added: number; merged: number; skipped: number;
+  columns: { name: string; website: string | null; country: string | null; kept: string[]; dropped: string[] };
+  sortQueued: boolean; reason: string | null; // why sorting did not start yet
+}
+```
+
+400 with a plain message when there is no file, it is not readable CSV, it has no name column, or it is too big.
+
+### `PUT /v1/strategy-agent/targets/focus`
+
+Body `{ focus: TargetFocus | null }`. Sets (or clears) the segment to research first, and queues research
+when it can run. Returns the summary.
+
+### `POST /v1/strategy-agent/targets/research`
+
+Research the next organisations in the focus segment now. Returns `{ queued: boolean; runId: string | null; reason?: string }`.
+
+### `DELETE /v1/strategy-agent/targets`
+
+Removes the whole list, its imports and the focus. Returns `{ removed: number }`.
+
+Target runs change `strategy_runs`, so they arrive as `state.updated`. The tab refetches the summary on that
+event, and polls it every 30 s while a target run is active.
 
 ## Socket
 

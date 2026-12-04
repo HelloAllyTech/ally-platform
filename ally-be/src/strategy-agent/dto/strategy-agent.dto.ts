@@ -95,6 +95,82 @@ export class StrategySettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsInt() digestHourIst?: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() recheckDays?: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() paused?: boolean;
+  @ApiPropertyOptional({ minimum: 0, maximum: 0.5 })
+  @IsOptional()
+  @IsNumber()
+  targetResearchShare?: number;
+}
+
+/** Target organisations (chunk 12). Unknown filter values are ignored, never refused. */
+export class StrategyTargetsQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  orgType?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  region?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  sizeBand?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  trainsCounsellors?: string;
+  @ApiPropertyOptional({ enum: ['yes', 'no'] })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  researched?: string;
+  @ApiPropertyOptional({ enum: ['true'] })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  inFocus?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) q?: string;
+  @ApiPropertyOptional({ enum: ['fit', 'name'] })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  sort?: string;
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+  @ApiPropertyOptional({ default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  pageSize?: number;
+}
+
+export class StrategyTargetImportDto {
+  @ApiPropertyOptional({ description: '"true" to preview without saving.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  dryRun?: string;
+}
+
+export class StrategyTargetFocusDto {
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'orgType, region and trainsCounsellors; null clears the focus.',
+  })
+  @IsOptional()
+  @IsObject()
+  focus?: Record<string, string> | null;
 }
 
 export class StrategyRunsQueryDto {

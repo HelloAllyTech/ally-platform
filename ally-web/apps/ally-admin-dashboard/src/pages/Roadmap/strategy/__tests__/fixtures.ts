@@ -130,6 +130,7 @@ export const settingsOf = (overrides: Partial<StrategySettings> = {}): StrategyS
   digestHourIst: 9,
   recheckDays: 90,
   paused: false,
+  targetResearchShare: 0.25,
   roles: [
     { role: "interpreter", label: "Interpreter", defaultTier: "fast" },
     { role: "critic", label: "Critic", defaultTier: "reasoning" },

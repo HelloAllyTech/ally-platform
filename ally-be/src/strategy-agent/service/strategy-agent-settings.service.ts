@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { STRATEGY_DEFAULTS } from '../constants/strategy-agent.constants';
+import {
+  STRATEGY_DEFAULTS,
+  STRATEGY_TARGETS,
+} from '../constants/strategy-agent.constants';
 import { StrategyModelRole } from '../enum/strategy-agent.enum';
 import { StrategyAgentSettings } from '../entity/strategy-agent-settings.entity';
 import type { StrategyModelChoices } from '../type/strategy-agent.type';
@@ -16,6 +19,7 @@ export interface StrategySettingsPatch {
   digestHourIst?: number;
   recheckDays?: number;
   paused?: boolean;
+  targetResearchShare?: number;
 }
 
 const ROLES = new Set<string>(Object.values(StrategyModelRole));
@@ -91,6 +95,19 @@ export class StrategyAgentSettingsService {
       (row as any)[key] = n;
     }
     if (patch.paused !== undefined) row.paused = Boolean(patch.paused);
+    if (patch.targetResearchShare !== undefined) {
+      const share = Number(patch.targetResearchShare);
+      if (
+        !Number.isFinite(share) ||
+        share < 0 ||
+        share > STRATEGY_TARGETS.MAX_RESEARCH_SHARE
+      ) {
+        throw new BadRequestException(
+          'Target research can use from 0% to 50% of the monthly limit.',
+        );
+      }
+      row.targetResearchShare = share.toFixed(2);
+    }
     row.updatedBy = userId;
     row.ownerUserId = userId;
     return this.repo.save(row);

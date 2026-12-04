@@ -1,6 +1,6 @@
 import { lazy } from "react";
 
-import { hubPath, type HubSection, type HubView } from "@components/admin-hub/AdminHub";
+import { hubPath, type HubSection } from "@components/admin-hub/AdminHub";
 import { FeatureToggleKey, Permissions } from "@constants";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "./copy";
@@ -21,7 +21,6 @@ export type SectionId =
   | "support"
   | "launch";
 
-export type AdminView = HubView;
 export type AdminSection = HubSection<SectionId, AdminAccess>;
 
 // One explicit `import().then(m => m.X)` per panel, not a lookup by name: the dead-code scan

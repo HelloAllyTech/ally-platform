@@ -50,6 +50,8 @@ export const JOB_FOR_KIND: Record<StrategyRunKind, StrategyJobClass> = {
   [StrategyRunKind.LESSONS]: StrategyJobClass.DRIFT,
   [StrategyRunKind.DIGEST]: StrategyJobClass.QUESTIONS,
   [StrategyRunKind.THEMES]: StrategyJobClass.DRIFT,
+  [StrategyRunKind.TARGETS_SORT]: StrategyJobClass.RESEARCH,
+  [StrategyRunKind.TARGETS_RESEARCH]: StrategyJobClass.RESEARCH,
 };
 
 /** Light runs (seconds) drain on their own lock, so a long deep pass never delays a fast pass. */
@@ -58,11 +60,31 @@ const LIGHT_KINDS = new Set<StrategyRunKind>([
   StrategyRunKind.LESSONS,
   StrategyRunKind.DIGEST,
 ]);
+/** Target list work (chunk 12) has its own lane, so a long research run never delays the strategy. */
+export const TARGET_KINDS = new Set<StrategyRunKind>([
+  StrategyRunKind.TARGETS_SORT,
+  StrategyRunKind.TARGETS_RESEARCH,
+]);
 const HEAVY_KINDS = Object.values(StrategyRunKind).filter(
-  (k) => !LIGHT_KINDS.has(k),
+  (k) => !LIGHT_KINDS.has(k) && !TARGET_KINDS.has(k),
 );
 const LOCK_HEAVY = 1;
 const LOCK_LIGHT = 2;
+const LOCK_TARGETS = 3;
+
+const laneOf = (kind: StrategyRunKind): number =>
+  LIGHT_KINDS.has(kind)
+    ? LOCK_LIGHT
+    : TARGET_KINDS.has(kind)
+      ? LOCK_TARGETS
+      : LOCK_HEAVY;
+
+const kindsOf = (lane: number): StrategyRunKind[] =>
+  lane === LOCK_LIGHT
+    ? [...LIGHT_KINDS]
+    : lane === LOCK_TARGETS
+      ? [...TARGET_KINDS]
+      : HEAVY_KINDS;
 
 /** Thrown by a step when the ledger refuses: ends the run as `budget`, keeping its work. */
 export class StrategyBudgetStop extends Error {
@@ -139,7 +161,7 @@ export class StrategyRunService {
         where: { kind, status: StrategyRunStatus.PENDING },
       });
       if (pending) {
-        void this.drain(LOCK_LIGHT);
+        void this.drain(laneOf(kind));
         return { queued: true, runId: pending.id };
       }
     }
@@ -153,10 +175,18 @@ export class StrategyRunService {
         }),
       );
       this.events.emit({ type: 'state.updated' });
-      void this.drain(LIGHT_KINDS.has(kind) ? LOCK_LIGHT : LOCK_HEAVY);
+      void this.drain(laneOf(kind));
       return { queued: true, runId: run.id };
     } catch (error) {
       if (String((error as { code?: string })?.code) === '23505') {
+        if (TARGET_KINDS.has(kind)) {
+          const active = await this.activeTargets();
+          return {
+            queued: false,
+            runId: active?.id ?? null,
+            reason: 'The target list is already being worked on.',
+          };
+        }
         const active = await this.activeHeavy();
         return {
           queued: false,
@@ -166,6 +196,17 @@ export class StrategyRunService {
       }
       throw error;
     }
+  }
+
+  /** The target run (sort or research) queued or running, if any: at most one at a time. */
+  async activeTargets(): Promise<StrategyRun | null> {
+    return this.runs.findOne({
+      where: {
+        kind: In([...TARGET_KINDS]),
+        status: In([StrategyRunStatus.PENDING, StrategyRunStatus.RUNNING]),
+      },
+      order: { createdAt: 'DESC' },
+    });
   }
 
   async activeHeavy(): Promise<StrategyRun | null> {
@@ -204,7 +245,11 @@ export class StrategyRunService {
           );
         }
       }
-      await Promise.all([this.drain(LOCK_LIGHT), this.drain(LOCK_HEAVY)]);
+      await Promise.all([
+        this.drain(LOCK_LIGHT),
+        this.drain(LOCK_HEAVY),
+        this.drain(LOCK_TARGETS),
+      ]);
     } finally {
       this.ticking = false;
     }
@@ -250,7 +295,7 @@ export class StrategyRunService {
       );
       if (!rows?.[0]?.locked) return;
       try {
-        const kinds = lane === LOCK_LIGHT ? [...LIGHT_KINDS] : HEAVY_KINDS;
+        const kinds = kindsOf(lane);
         for (let guard = 0; guard < 50; guard++) {
           const next = await this.runs.findOne({
             where: { status: StrategyRunStatus.PENDING, kind: In(kinds) },

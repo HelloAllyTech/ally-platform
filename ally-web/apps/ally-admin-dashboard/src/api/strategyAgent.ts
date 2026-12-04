@@ -12,6 +12,11 @@ import type {
   StrategyRun,
   StrategySettings,
   StrategySettingsPatch,
+  StrategyTargetFocus,
+  StrategyTargetsImportResult,
+  StrategyTargetsPage,
+  StrategyTargetsQuery,
+  StrategyTargetsSummary,
   StrategyVersionSummary,
 } from "@types";
 
@@ -32,6 +37,18 @@ export const strategyAnswerBodyOf = ({
   ...(freeText !== undefined ? { freeText } : {}),
   ...(confidence !== undefined ? { confidence } : {}),
 });
+
+/** The list's query as URL params: unset filters are left out, `inFocus` only when true. */
+export const strategyTargetsParamsOf = (
+  query: StrategyTargetsQuery = {},
+): Record<string, string | number> => {
+  const params: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === "" || value === false) continue;
+    params[key] = typeof value === "boolean" ? "true" : (value as string | number);
+  }
+  return params;
+};
 
 /**
  * Roadmap → Strategy (`docs/strategy-agent/api.md`). The owner's answer replaces the cached feed
@@ -191,6 +208,65 @@ export const strategyAgentAPI = baseAPI.injectEndpoints({
       transformResponse: (response: { runs?: StrategyRun[] } | null) => response?.runs ?? [],
       providesTags: [TAG_TYPES.STRATEGY_AGENT_RUNS],
     }),
+
+    // Target organisations (chunk 12). Target runs arrive as `state.updated`, which the socket
+    // hook turns into a refetch of these too.
+    getStrategyTargetsSummary: builder.query<StrategyTargetsSummary, void>({
+      query: () => ({ url: ApiEndpoints.STRATEGY_AGENT.TARGETS_SUMMARY, method: HttpMethod.GET }),
+      providesTags: [{ type: TAG_TYPES.STRATEGY_AGENT_TARGETS, id: "SUMMARY" }],
+    }),
+
+    getStrategyTargets: builder.query<StrategyTargetsPage, StrategyTargetsQuery | void>({
+      query: query => ({
+        url: ApiEndpoints.STRATEGY_AGENT.TARGETS,
+        method: HttpMethod.GET,
+        params: strategyTargetsParamsOf(query || {}),
+      }),
+      transformResponse: (response: Partial<StrategyTargetsPage> | null) => ({
+        items: response?.items ?? [],
+        total: response?.total ?? 0,
+        page: response?.page ?? 1,
+        pageSize: response?.pageSize ?? 50,
+      }),
+      providesTags: [{ type: TAG_TYPES.STRATEGY_AGENT_TARGETS, id: "LIST" }],
+    }),
+
+    /** A CSV upload; `dryRun` previews what it would do and saves nothing. */
+    importStrategyTargets: builder.mutation<
+      StrategyTargetsImportResult,
+      { file: File; dryRun: boolean }
+    >({
+      query: ({ file, dryRun }) => {
+        const body = new FormData();
+        body.append("file", file, file.name);
+        body.append("dryRun", dryRun ? "true" : "false");
+        return { url: ApiEndpoints.STRATEGY_AGENT.TARGETS_IMPORT, method: HttpMethod.POST, body };
+      },
+      invalidatesTags: (_result, _error, { dryRun }) =>
+        dryRun ? [] : [TAG_TYPES.STRATEGY_AGENT_TARGETS, TAG_TYPES.STRATEGY_AGENT_RUNS],
+    }),
+
+    setStrategyTargetsFocus: builder.mutation<
+      StrategyTargetsSummary,
+      { focus: StrategyTargetFocus | null }
+    >({
+      query: body => ({
+        url: ApiEndpoints.STRATEGY_AGENT.TARGETS_FOCUS,
+        method: HttpMethod.PUT,
+        body,
+      }),
+      invalidatesTags: [TAG_TYPES.STRATEGY_AGENT_TARGETS, TAG_TYPES.STRATEGY_AGENT_RUNS],
+    }),
+
+    researchStrategyTargets: builder.mutation<StrategyRefreshResponse, void>({
+      query: () => ({ url: ApiEndpoints.STRATEGY_AGENT.TARGETS_RESEARCH, method: HttpMethod.POST }),
+      invalidatesTags: [TAG_TYPES.STRATEGY_AGENT_TARGETS, TAG_TYPES.STRATEGY_AGENT_RUNS],
+    }),
+
+    removeStrategyTargets: builder.mutation<{ removed: number }, void>({
+      query: () => ({ url: ApiEndpoints.STRATEGY_AGENT.TARGETS, method: HttpMethod.DELETE }),
+      invalidatesTags: [TAG_TYPES.STRATEGY_AGENT_TARGETS],
+    }),
   }),
 });
 
@@ -210,4 +286,10 @@ export const {
   useUpdateStrategyAgentSettingsMutation,
   useGetStrategyAgentBudgetQuery,
   useGetStrategyAgentRunsQuery,
+  useGetStrategyTargetsSummaryQuery,
+  useGetStrategyTargetsQuery,
+  useImportStrategyTargetsMutation,
+  useSetStrategyTargetsFocusMutation,
+  useResearchStrategyTargetsMutation,
+  useRemoveStrategyTargetsMutation,
 } = strategyAgentAPI;

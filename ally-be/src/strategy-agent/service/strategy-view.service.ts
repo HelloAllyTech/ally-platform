@@ -270,6 +270,7 @@ export class StrategyViewService {
       digestHourIst: s.digestHourIst,
       recheckDays: s.recheckDays,
       paused: s.paused,
+      targetResearchShare: Number(s.targetResearchShare ?? 0),
       roles: STRATEGY_ROLE_INFO.map((r) => ({
         role: r.role,
         label: r.label,

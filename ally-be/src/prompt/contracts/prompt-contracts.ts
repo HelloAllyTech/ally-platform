@@ -1477,6 +1477,30 @@ export const STRATEGY_AGENT_THEMES = strategyAgentPrompt(
     'training roleplays, for the strategy (submit_themes). Themes below the minimum counts are dropped by code.',
 );
 
+/** src/prompts/strategy_agent/target_sorter.txt */
+export const STRATEGY_AGENT_TARGET_SORTER = strategyAgentPrompt(
+  'target_sorter',
+  'Target sorter',
+  "Tags batches of the owner's target organisations (type, region, size, whether they train " +
+    'counsellors, one-line note) from the uploaded list alone, through submit_tags. Rows are data.',
+);
+
+/** src/prompts/strategy_agent/target_focus.txt */
+export const STRATEGY_AGENT_TARGET_FOCUS = strategyAgentPrompt(
+  'target_focus',
+  'Target focus',
+  "Suggests which segment of the owner's target list to research first, from segment counts and the " +
+    'strategy so far, through submit_focus. The owner decides.',
+);
+
+/** src/prompts/strategy_agent/target_researcher.txt */
+export const STRATEGY_AGENT_TARGET_RESEARCHER = strategyAgentPrompt(
+  'target_researcher',
+  'Target researcher',
+  'Researches one target organisation with web search on an Anthropic model and scores its fit as an ' +
+    'Ally client with sources, through submit_fit. Never records details of individual people.',
+);
+
 /** Every contract, by prompt code. */
 /** src/prompts/agent_template_translation.txt */
 export const AGENT_TEMPLATE_TRANSLATION = definePrompt(

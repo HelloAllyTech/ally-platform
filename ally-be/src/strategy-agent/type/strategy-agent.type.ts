@@ -2,6 +2,9 @@ import {
   StrategyElementStatus,
   StrategyQuestionFormat,
   StrategyQuestionOrigin,
+  StrategyTargetOrgType,
+  StrategyTargetRegion,
+  StrategyTargetTrains,
 } from '../enum/strategy-agent.enum';
 
 /** Where an element's statement comes from: the owner's answers and edits, and evidence. */
@@ -126,4 +129,18 @@ export interface StrategyChangeNote {
   answerIds?: string[];
   editIds?: string[];
   evidenceIds?: string[];
+}
+
+/** A segment of the target list (chunk 12). Unset fields match every organisation. */
+export interface StrategyTargetFocus {
+  orgType?: StrategyTargetOrgType;
+  region?: StrategyTargetRegion;
+  trainsCounsellors?: StrategyTargetTrains;
+}
+
+export interface StrategyTargetRecommendation extends StrategyTargetFocus {
+  reason: string;
+  /** How many organisations on the list the segment holds when it was suggested. */
+  count: number;
+  at: string;
 }

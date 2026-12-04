@@ -73,6 +73,10 @@ export enum StrategyRunKind {
   LESSONS = 'lessons',
   DIGEST = 'digest',
   THEMES = 'themes',
+  /** Tag newly imported target organisations (chunk 12). */
+  TARGETS_SORT = 'targets_sort',
+  /** Research the next target organisations in the owner's focus segment (chunk 12). */
+  TARGETS_RESEARCH = 'targets_research',
 }
 
 export enum StrategyRunTrigger {
@@ -121,4 +125,51 @@ export enum StrategyMemoryStatus {
   PROPOSED = 'proposed',
   ACTIVE = 'active',
   EXPIRED = 'expired',
+}
+
+/** What a target organisation mainly does (chunk 12). Set by the sorter from the owner's list. */
+export enum StrategyTargetOrgType {
+  CRISIS_LINE = 'crisis_line',
+  COUNSELLING = 'counselling',
+  PEER_SUPPORT = 'peer_support',
+  COMMUNITY = 'community',
+  TRAINING = 'training',
+  ADVOCACY = 'advocacy',
+  RESEARCH = 'research',
+  FUNDER = 'funder',
+  NETWORK = 'network',
+  OTHER = 'other',
+}
+
+export enum StrategyTargetRegion {
+  AFRICA = 'africa',
+  SOUTH_ASIA = 'south_asia',
+  ASIA_PACIFIC = 'asia_pacific',
+  EUROPE = 'europe',
+  LATIN_AMERICA = 'latin_america',
+  MIDDLE_EAST = 'middle_east',
+  NORTH_AMERICA = 'north_america',
+  GLOBAL = 'global',
+  UNKNOWN = 'unknown',
+}
+
+export enum StrategyTargetSize {
+  SMALL = 'small',
+  MEDIUM = 'medium',
+  LARGE = 'large',
+  UNKNOWN = 'unknown',
+}
+
+/** Whether the organisation trains counsellors, volunteers or helpline staff (Ally's core use). */
+export enum StrategyTargetTrains {
+  YES = 'yes',
+  NO = 'no',
+  UNKNOWN = 'unknown',
+}
+
+export enum StrategyTargetResearchStatus {
+  DONE = 'done',
+  /** The web had too little on it to judge. */
+  NOT_FOUND = 'not_found',
+  FAILED = 'failed',
 }

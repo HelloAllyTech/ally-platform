@@ -36,6 +36,9 @@ const t = copy.settings;
 
 export const SPENDING_LIMIT = { min: 1, max: 5000 } as const;
 
+/** Target research's share of the monthly limit, in whole percent (api.md: 0–0.5). */
+export const RESEARCH_SHARE = { min: 0, max: 50, default: 25 } as const;
+
 /** The roles Settings offers when the server sends no list (api.md's five). */
 const FALLBACK_ROLES: StrategySettings["roles"] = [
   { role: "interpreter", label: "Interpreter", defaultTier: "fast" },
@@ -59,6 +62,8 @@ export const decodeModel = (value: string): StrategyModelChoice | null => {
 
 export interface SettingsForm {
   limit: string;
+  /** Whole percent of the limit for target research. */
+  researchShare: string;
   models: Record<string, string>;
   answersPerDeepPass: string;
   nightlyHourIst: string;
@@ -70,6 +75,11 @@ export interface SettingsForm {
 
 export const formOf = (settings: StrategySettings): SettingsForm => ({
   limit: String(settings.monthlyBudgetUsd),
+  researchShare: String(
+    Number.isFinite(settings.targetResearchShare)
+      ? Math.round(settings.targetResearchShare * 100)
+      : RESEARCH_SHARE.default,
+  ),
   models: Object.fromEntries(
     Object.entries(settings.models ?? {}).map(([role, choice]) => [role, encodeModel(choice)]),
   ),
@@ -115,6 +125,15 @@ export const validateStrategySettings = (
   ) {
     errors.limit = t.invalidLimit;
   }
+  const share = Number(form.researchShare);
+  if (
+    form.researchShare.trim() === "" ||
+    !Number.isInteger(share) ||
+    share < RESEARCH_SHARE.min ||
+    share > RESEARCH_SHARE.max
+  ) {
+    errors.researchShare = t.invalidShare;
+  }
   const ints: Partial<Record<IntField, number>> = {};
   for (const [key, min, max] of INT_FIELDS) {
     const raw = form[key];
@@ -133,7 +152,12 @@ export const validateStrategySettings = (
   }
   return {
     errors,
-    patch: { monthlyBudgetUsd: Math.round(limit * 100) / 100, models, ...ints },
+    patch: {
+      monthlyBudgetUsd: Math.round(limit * 100) / 100,
+      targetResearchShare: share / 100,
+      models,
+      ...ints,
+    },
   };
 };
 
@@ -266,6 +290,16 @@ const Field: React.FC<{ tip?: string; tipLabel?: string; children: React.ReactNo
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
+/** "$50.00 of the $200.00 monthly limit", from the form as typed; empty while either is invalid. */
+const researchShareHelper = (form: SettingsForm): string | undefined => {
+  const limit = Number(form.limit);
+  const share = Number(form.researchShare);
+  if (!Number.isFinite(limit) || !Number.isFinite(share) || form.researchShare.trim() === "") {
+    return undefined;
+  }
+  return t.researchShareHelper(formatUsd((limit * share) / 100), formatUsd(limit));
+};
+
 /**
  * The owner's settings (spec §9, §12): the spending limit with its meter and forecast, the model per
  * role from the model catalog (empty = Automatic), the schedule, the pause switch and recent runs.
@@ -323,7 +357,7 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
   };
 
   const numberField = (
-    key: "limit" | "answersPerDeepPass" | "recheckDays",
+    key: "limit" | "researchShare" | "answersPerDeepPass" | "recheckDays",
     label: string,
     min: number,
     max: number,
@@ -381,6 +415,16 @@ export const SettingsView: React.FC<{ state: StrategyAgentState | undefined }> =
             SPENDING_LIMIT.max,
             10,
             t.spendingLimitHelper,
+          )}
+        </Field>
+        <Field tip={t.researchShareTip} tipLabel="About the share for researching organisations">
+          {numberField(
+            "researchShare",
+            t.researchShare,
+            RESEARCH_SHARE.min,
+            RESEARCH_SHARE.max,
+            5,
+            researchShareHelper(current),
           )}
         </Field>
       </section>

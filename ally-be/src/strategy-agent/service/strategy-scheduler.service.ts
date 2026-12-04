@@ -16,6 +16,7 @@ import { StrategyEditService } from './strategy-edit.service';
 import { StrategyFeedService } from './strategy-feed.service';
 import { StrategyPassesService } from './strategy-passes.service';
 import { StrategyRunService } from './strategy-run.service';
+import { StrategyTargetsService } from './strategy-targets.service';
 
 /** Pure: which timed runs are due at `now` (IST), given the settings and what already ran today. */
 export function dueTimedRuns(
@@ -65,6 +66,7 @@ export class StrategySchedulerService implements OnModuleInit {
     private readonly settings: StrategyAgentSettingsService,
     private readonly feed: StrategyFeedService,
     private readonly edits: StrategyEditService,
+    private readonly targets: StrategyTargetsService,
     @InjectRepository(StrategyRun)
     private readonly runRows: Repository<StrategyRun>,
     private readonly dataSource: DataSource,
@@ -106,7 +108,15 @@ export class StrategySchedulerService implements OnModuleInit {
     this.runs.register(StrategyRunKind.THEMES, (ctx) =>
       this.background.roleplayThemes(ctx),
     );
+    this.runs.register(StrategyRunKind.TARGETS_SORT, (ctx) =>
+      this.targets.sort(ctx),
+    );
+    this.runs.register(StrategyRunKind.TARGETS_RESEARCH, (ctx) =>
+      this.targets.research(ctx),
+    );
     this.runs.onTick(() => this.queueDue());
+    // The target list has its own hook: it does not wait for discovery or an owner.
+    this.runs.onTick(() => this.targets.queueDue());
   }
 
   /** Start discovery once there is an owner and no discovery has finished or is under way. */

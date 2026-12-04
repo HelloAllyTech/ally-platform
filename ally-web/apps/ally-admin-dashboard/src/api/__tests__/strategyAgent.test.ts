@@ -41,6 +41,18 @@ const card = (id: string, slot: number) => ({
  * route and method the contract names, carries only the contract's fields, and an answer swaps
  * the cached feed for the refreshed one the server returns.
  */
+/**
+ * The JSON body, or "multipart" for an upload. Node's Request can't read jsdom's File, so a
+ * multipart body is never read here; its fields are checked through FormData.append instead.
+ */
+const bodyOf = async (request: Request): Promise<unknown> => {
+  if ((request.headers.get("Content-Type") ?? "").startsWith("multipart/form-data")) {
+    return "multipart";
+  }
+  const text = await request.clone().text();
+  return text ? JSON.parse(text) : undefined;
+};
+
 describe("strategyAgentAPI", () => {
   let store: ReturnType<typeof configureStore>;
   let sent: SentRequest[];
@@ -56,12 +68,11 @@ describe("strategyAgentAPI", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (request: Request) => {
-        const text = await request.clone().text();
         const url = new URL(request.url);
         sent.push({
           url: `${url.pathname}${url.search}`,
           method: request.method,
-          body: text ? JSON.parse(text) : undefined,
+          body: await bodyOf(request),
         });
         const [status, body] = answers[`${request.method} ${url.pathname.replace("/api", "")}`] ?? [
           200,
@@ -196,6 +207,83 @@ describe("strategyAgentAPI", () => {
       { method: "POST", url: `${base}/sections/how_we_win/comment`, body: { text: "Why?" } },
       { method: "POST", url: `${base}/document/seen`, body: { version: 7 } },
     ]);
+  });
+
+  it("reads the target list at the targets routes, sending only the filters set", async () => {
+    await dispatch(e.getStrategyTargetsSummary.initiate());
+    await dispatch(
+      e.getStrategyTargets.initiate({
+        orgType: "crisis_line",
+        region: undefined,
+        q: "",
+        inFocus: false,
+        sort: "fit",
+        page: 2,
+        pageSize: 50,
+      }),
+    );
+    await dispatch(e.getStrategyTargets.initiate({ inFocus: true, researched: "yes" }));
+    expect(sent.map(s => `${s.method} ${s.url}`)).toEqual([
+      `GET ${base}/targets/summary`,
+      `GET ${base}/targets?orgType=crisis_line&sort=fit&page=2&pageSize=50`,
+      `GET ${base}/targets?inFocus=true&researched=yes`,
+    ]);
+  });
+
+  it("fills an empty page of organisations", async () => {
+    answers["GET /v1/strategy-agent/targets"] = [200, {}];
+    const result = await dispatch(e.getStrategyTargets.initiate({}));
+    expect(result.data).toEqual({ items: [], total: 0, page: 1, pageSize: 50 });
+  });
+
+  it("uploads the file as multipart, then sets the focus, researches and removes", async () => {
+    const appended = vi.spyOn(FormData.prototype, "append");
+    const file = new File(["Name\nCalm Line"], "orgs.csv", { type: "text/csv" });
+    await dispatch(e.importStrategyTargets.initiate({ file, dryRun: true }));
+    await dispatch(e.importStrategyTargets.initiate({ file, dryRun: false }));
+    expect(appended.mock.calls).toEqual([
+      ["file", file, "orgs.csv"],
+      ["dryRun", "true"],
+      ["file", file, "orgs.csv"],
+      ["dryRun", "false"],
+    ]);
+    appended.mockRestore();
+    await dispatch(e.setStrategyTargetsFocus.initiate({ focus: { orgType: "crisis_line" } }));
+    await dispatch(e.setStrategyTargetsFocus.initiate({ focus: null }));
+    await dispatch(e.researchStrategyTargets.initiate());
+    await dispatch(e.removeStrategyTargets.initiate());
+    expect(sent).toEqual([
+      {
+        method: "POST",
+        url: `${base}/targets/import`,
+        body: "multipart",
+      },
+      {
+        method: "POST",
+        url: `${base}/targets/import`,
+        body: "multipart",
+      },
+      { method: "PUT", url: `${base}/targets/focus`, body: { focus: { orgType: "crisis_line" } } },
+      { method: "PUT", url: `${base}/targets/focus`, body: { focus: null } },
+      { method: "POST", url: `${base}/targets/research`, body: undefined },
+      { method: "DELETE", url: `${base}/targets`, body: undefined },
+    ]);
+  });
+
+  it("refetches the target summary after an import, but not after a preview", async () => {
+    const file = new File(["Name"], "orgs.csv", { type: "text/csv" });
+    const sub = store.dispatch(e.getStrategyTargetsSummary.initiate() as never) as unknown as {
+      unsubscribe: () => void;
+    };
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await dispatch(e.importStrategyTargets.initiate({ file, dryRun: true }));
+    await new Promise(r => setTimeout(r, 20));
+    expect(sent.filter(s => s.url === `${base}/targets/summary`)).toHaveLength(1);
+    await dispatch(e.importStrategyTargets.initiate({ file, dryRun: false }));
+    await vi.waitFor(() =>
+      expect(sent.filter(s => s.url === `${base}/targets/summary`)).toHaveLength(2),
+    );
+    sub.unsubscribe();
   });
 
   it("patches the settings with the subset given", async () => {
