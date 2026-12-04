@@ -107,6 +107,24 @@ export class StrategyAgentSettingsService {
     await this.repo.update({ id: 1 }, values);
   }
 
+  /**
+   * Claim a timed run for an IST date. One conditional UPDATE, so when several replicas tick in
+   * the same minute only one gets `true` and queues the run.
+   */
+  async claimDate(
+    column: 'lastNightlyDate' | 'lastDriftDate' | 'lastDigestDate',
+    date: string,
+  ): Promise<boolean> {
+    await this.get();
+    const rows: unknown = await this.repo.query(
+      `UPDATE "strategy_agent_settings" SET "${column}" = $1::date
+        WHERE "id" = 1 AND "${column}" IS DISTINCT FROM $1::date RETURNING "id"`,
+      [date],
+    );
+    const list = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : rows;
+    return Array.isArray(list) && list.length > 0;
+  }
+
   /** Atomically add one answer to the deep-pass counter and return the new count. */
   async countAnswer(): Promise<number> {
     await this.get();

@@ -175,8 +175,10 @@ export class StrategySchedulerService implements OnModuleInit {
       due.nightly = false;
       due.drift = false;
     }
-    if (due.nightly) {
-      await this.settings.patchInternal({ lastNightlyDate: today });
+    if (
+      due.nightly &&
+      (await this.settings.claimDate('lastNightlyDate', today))
+    ) {
       const comments = await this.edits.unprocessedComments(1);
       if (settings.answersSinceDeepPass > 0 || comments.length) {
         await this.runs.request(
@@ -185,8 +187,7 @@ export class StrategySchedulerService implements OnModuleInit {
         );
       }
     }
-    if (due.drift) {
-      await this.settings.patchInternal({ lastDriftDate: today });
+    if (due.drift && (await this.settings.claimDate('lastDriftDate', today))) {
       await this.runs.request(
         StrategyRunKind.THEMES,
         StrategyRunTrigger.SCHEDULE,
@@ -196,8 +197,10 @@ export class StrategySchedulerService implements OnModuleInit {
         StrategyRunTrigger.SCHEDULE,
       );
     }
-    if (due.digest) {
-      await this.settings.patchInternal({ lastDigestDate: today });
+    if (
+      due.digest &&
+      (await this.settings.claimDate('lastDigestDate', today))
+    ) {
       await this.runs.request(
         StrategyRunKind.LESSONS,
         StrategyRunTrigger.SCHEDULE,
