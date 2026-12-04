@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useGetChatbotsQuery } from "@api";
 
 import { SAFETY_PACKS_COPY as C } from "./copy";
+import { GR1_STAFF } from "./gr1Copy";
+import { fill, RulesEditor } from "./RulesEditor";
 import {
   useCreateSafetyPackDraftMutation,
   useGetSafetyPackReleaseQuery,
@@ -27,6 +29,8 @@ const secondaryClass =
 const inputClass = "border border-border-light rounded-md px-3 py-2 text-sm w-full";
 
 const LIST_FIELDS: ListField[] = ["rules", "always", "never", "atRisk", "probes"];
+/** GR1: a pack's lines for the assistant are edited as rules (RulesEditor), never as text. */
+const EDIT_FIELDS: ListField[] = ["always", "never", "atRisk", "probes"];
 const TEXT_FIELDS = ["name", "industryLabel", "builderMessage", "summary", "disclaimer"] as const;
 type TextField = (typeof TEXT_FIELDS)[number];
 
@@ -44,6 +48,8 @@ export const blockerText = (blocker: string): string => {
   const [code, language] = blocker.split(":");
   if (code === "language_failed") return C.gate.languageFailed(language);
   if (code === "language_missing") return C.gate.languageMissing(language);
+  if (code === "rule_examples_failed") return fill(GR1_STAFF.check.blocked, { n: 1 });
+  if (code === "rule_examples_missing") return C.gate.blockers.not_tested;
   return C.gate.blockers[code] ?? blocker;
 };
 
@@ -110,7 +116,7 @@ const toLines = (text: string) =>
 const DraftForm: React.FC<{ detail: PackReleaseDetail }> = ({ detail }) => {
   const [update, { isLoading }] = useUpdateSafetyPackDraftMutation();
   const initial = (content: PackContent) => ({
-    lists: Object.fromEntries(LIST_FIELDS.map(f => [f, toText(content[f])])) as Record<
+    lists: Object.fromEntries(EDIT_FIELDS.map(f => [f, toText(content[f])])) as Record<
       ListField,
       string
     >,
@@ -126,7 +132,7 @@ const DraftForm: React.FC<{ detail: PackReleaseDetail }> = ({ detail }) => {
     event.preventDefault();
     setMessage(null);
     const change = {
-      ...Object.fromEntries(LIST_FIELDS.map(f => [f, toLines(form.lists[f])])),
+      ...Object.fromEntries(EDIT_FIELDS.map(f => [f, toLines(form.lists[f])])),
       ...Object.fromEntries(TEXT_FIELDS.map(f => [f, form.text[f]])),
     };
     try {
@@ -150,7 +156,7 @@ const DraftForm: React.FC<{ detail: PackReleaseDetail }> = ({ detail }) => {
           />
         </label>
       ))}
-      {LIST_FIELDS.map(field => (
+      {EDIT_FIELDS.map(field => (
         <label key={field} className="block text-sm">
           {C.editor.fields[field]}
           <textarea
@@ -315,6 +321,7 @@ export const ReleasePanel: React.FC<{
         </p>
       )}
       <PackDiffView detail={data} />
+      <RulesEditor key={`rules-${data.id}`} detail={data} editable={editable} />
       {editable ? (
         <DraftForm key={data.id} detail={data} />
       ) : (

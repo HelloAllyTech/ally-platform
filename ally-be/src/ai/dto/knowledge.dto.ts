@@ -372,6 +372,8 @@ interface KnowledgePersonaRequest {
   safety_rules?: string;
   /** The pack's id; ally-ai enforces a health pack's Never rules in its check too. */
   safety_pack?: string;
+  /** GR1: the reply checks the pack's rules name (`reply.clinical_advice`, `reply.eligibility`). */
+  safety_checks?: string[];
   /** Topics the owner asked it not to talk about (chunk 20a-2). */
   avoid_topics?: string[];
   /** What it's for (chunk 20a-2); ally-ai adds the purpose's section before the safety rules. */

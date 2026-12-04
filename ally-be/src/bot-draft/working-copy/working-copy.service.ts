@@ -77,6 +77,7 @@ import {
   type PendingChange,
   type StagedField,
 } from './staged-fields';
+import { packRulesOf } from '../safety-pack/owner-rules';
 
 /** How often a field edit retries when another field's edit moved the draft first. */
 const EDIT_RETRIES = 3;
@@ -203,6 +204,7 @@ export class WorkingCopyService {
       suggestedQuestions: [...(view.settings.suggestedQuestions ?? [])],
       declineText: String(chatbot.settings?.declineText ?? '').trim(),
       extraNever: [...(chatbot.rules?.never ?? [])],
+      packRules: packRulesOf(chatbot.rules?.packRules),
       ownerNotes: (await this.liveNotes(draft)).trim(),
     };
   }
@@ -506,6 +508,7 @@ export class WorkingCopyService {
     const rules = {
       ...(ctx.chatbot.rules ?? { never: [] }),
       never: working.extraNever as string[],
+      packRules: working.packRules as Chatbot['rules']['packRules'],
     } as Chatbot['rules'];
     for (const [key, value] of Object.entries(held.settings)) {
       settings[key] = value;
@@ -847,6 +850,17 @@ export class WorkingCopyService {
         (await this.chatbots.findOne({ where: { id: chatbot.id } })) ?? chatbot;
       await this.chatbots.update({ id: chatbot.id }, {
         rules: { ...(fresh.rules ?? {}), never: change.working as string[] },
+      } as never);
+      return;
+    }
+    if (field === 'packRules') {
+      const fresh =
+        (await this.chatbots.findOne({ where: { id: chatbot.id } })) ?? chatbot;
+      await this.chatbots.update({ id: chatbot.id }, {
+        rules: {
+          ...(fresh.rules ?? {}),
+          packRules: change.working as Chatbot['rules']['packRules'],
+        },
       } as never);
       return;
     }

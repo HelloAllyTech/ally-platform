@@ -1,5 +1,6 @@
 import { PrechatFieldType } from '../enum/bot-page.enum';
 import type { PrechatField } from '../type/bot-page.type';
+import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 
 /** A question that asks a visitor who they are or how to reach them. */
 const PERSONAL =
@@ -15,7 +16,7 @@ export function prechatFor(
   fields: PrechatField[],
   safetyPack: string | null | undefined,
 ): PrechatField[] {
-  if (safetyPack !== 'minors') return fields;
+  if (!packHasCheck(safetyPack, 'page.prechat_minors')) return fields;
   return fields.filter(
     (field) =>
       field.type !== PrechatFieldType.PHONE &&

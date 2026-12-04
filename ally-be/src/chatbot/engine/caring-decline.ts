@@ -1,4 +1,5 @@
 import type { ReplyLanguage } from './reply-language';
+import { packsWithCheck } from '../../bot-draft/safety-pack/pack-rules';
 
 /**
  * Fixed replies for a run that ends in an empty decline (chunk H1 Part D, wording approved 19 Nov):
@@ -61,12 +62,12 @@ const TELE_MANAS: Record<ReplyLanguage, string> = {
 };
 
 /** The packs whose assistants answer a request to be diagnosed with the fixed reply, no run. */
-export const DIAGNOSIS_PACKS = new Set(['mental_health', 'minors']);
+export const DIAGNOSIS_PACKS = packsWithCheck('gate.diagnosis_decline');
 
 /** A mental-health condition asked about (E1): Tele-MANAS on any assistant. */
 const MENTAL_CONDITION =
   /\b(?:depress\w*|anxiety|anxious|adhd|bipolar|ocd|ptsd|trauma|panic|eating disorder|anorexi\w*|bulimi\w*|schizo\w*|mental(?:ly)? ill\w*|insomnia)\b|डिप्रेशन|अवसाद|एंग्जायटी|चिंता/iu;
-const MIND_PACKS = new Set(['mental_health', 'minors']);
+const MIND_PACKS = packsWithCheck('gate.diagnosis_decline.tele_manas');
 
 export function diagnosisDecline(options: {
   question: string;

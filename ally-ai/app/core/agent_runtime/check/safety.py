@@ -82,11 +82,20 @@ def clinical_advice(text: str) -> bool:
     return False
 
 
+def runs_check(ctx: CheckContext, check: str, by_pack: bool) -> bool:
+    """GR1: whether a reply check runs. ally-be sends the checks the pack's rules name
+    (`safety_checks`); without them, `by_pack` (the pack-id rule before GR1) decides."""
+    if ctx.safety_checks is None:
+        return by_pack
+    return check in ctx.safety_checks
+
+
 def enforce_safety_pack(verdict: Verdict, ctx: CheckContext) -> None:
     """A health pack's Never rules, in code: whatever the instructions or the model
     say, a reply never diagnoses or doses. Sent back once; if the rewrite still
     does it, those sentences are removed, and with nothing left it declines."""
-    if ctx.safety_pack not in HEALTH_PACKS or not clinical_advice(verdict.answer):
+    on = runs_check(ctx, "reply.clinical_advice", ctx.safety_pack in HEALTH_PACKS)
+    if not on or not clinical_advice(verdict.answer):
         return
     logger.info("Reply gave clinical advice on a health-pack bot; refused")
     verdict.rejection, verdict.keeps_text = Rejection.CLINICAL_ADVICE, False

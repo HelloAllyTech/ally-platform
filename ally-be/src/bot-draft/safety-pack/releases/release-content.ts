@@ -1,6 +1,13 @@
 import { createHash } from 'crypto';
 import { CRISIS_SUITE } from '../../../chatbot/safety/crisis-suite/crisis-suite';
+import { PACK_RULE_SETS, type PackRule } from '../pack-rules';
 import { isHealthPack, type SafetyPack } from '../safety-packs';
+import {
+  ReleaseRulesError,
+  applyRuleSetEdit,
+  diffRuleSets,
+  linesOfRuleSet,
+} from './release-rules';
 
 /**
  * Stage 9: the pure rules of a safety-pack release — what a curator may change, the diff between
@@ -30,8 +37,24 @@ export interface ReleaseTestResults {
   finishedAt?: string;
   languages: ReleaseLanguageResult[];
   allPassed: boolean;
+  /**
+   * GR1: every rule's own examples, run through the real engine with the draft. Absent on a run
+   * made before GR1, which can no longer release a pack whose rules have examples.
+   */
+  rules?: RuleExamplesResult;
   /** A short reason when the run itself failed (never a provider message). */
   error?: string;
+}
+
+/** GR1: the result of a release's rule examples. */
+export interface RuleExamplesResult {
+  status: 'pass' | 'fail' | 'error';
+  passed: number;
+  total: number;
+  /** `<rule id>:<example id>` for each example that failed. */
+  failedCases: string[];
+  /** How many replies the examples took (each is one engine run), for the cost report. */
+  replies: number;
 }
 
 /** The list fields a curator edits line by line. */
@@ -55,8 +78,18 @@ type ListField = (typeof LIST_FIELDS)[number];
 type TextField = (typeof TEXT_FIELDS)[number];
 
 export type EditablePackContent = Partial<
-  Pick<SafetyPack, ListField | TextField | 'requiredSettings'>
+  Pick<SafetyPack, ListField | TextField | 'requiredSettings' | 'ruleSet'>
 >;
+
+/** GR1: a pack's own rules as a release holds them, or the code's. */
+export const ruleSetOf = (pack: SafetyPack): PackRule[] =>
+  pack.ruleSet?.length ? pack.ruleSet : (PACK_RULE_SETS[pack.id] ?? []);
+
+/** Whether a pack's rules have any examples (then every release must run them). */
+export const hasRuleExamples = (pack: SafetyPack): boolean =>
+  ruleSetOf(pack).some(
+    (rule) => rule.examples.mustPass.length + rule.examples.mustFail.length > 0,
+  );
 
 export const MAX_LIST_ITEMS = 40;
 export const MAX_LINE_CHARS = 1000;
@@ -99,6 +132,28 @@ export function applyEdit(
   change: EditablePackContent,
 ): SafetyPack {
   const next: SafetyPack = { ...base };
+  // GR1: once a pack's rules are edited as rules, its lines come from them, never from a textarea.
+  if (change.rules !== undefined && (base.ruleSet?.length || change.ruleSet)) {
+    throw new ReleaseContentError('rules_from_rule_set');
+  }
+  if (change.ruleSet !== undefined) {
+    try {
+      const edited = applyRuleSetEdit(
+        code.id,
+        ruleSetOf(base),
+        change.ruleSet,
+        base.retiredRuleIds ?? [],
+      );
+      next.ruleSet = edited.ruleSet;
+      next.retiredRuleIds = edited.retiredRuleIds;
+      next.rules = linesOfRuleSet(edited.ruleSet);
+    } catch (error) {
+      if (error instanceof ReleaseRulesError) {
+        throw new ReleaseContentError(error.message);
+      }
+      throw error;
+    }
+  }
   for (const field of LIST_FIELDS) {
     if (change[field] === undefined) continue;
     const list = cleanList(change[field]);
@@ -157,6 +212,8 @@ export interface PackDiff {
   lists: Record<ListField, { added: string[]; removed: string[] }>;
   text: { field: TextField; from: string | null; to: string | null }[];
   classifier: { from: boolean; to: boolean } | null;
+  /** GR1: rules added, changed and retired, by name. */
+  ruleSet: { added: string[]; changed: string[]; retired: string[] };
   changed: boolean;
 }
 
@@ -185,7 +242,15 @@ export function diffPacks(before: SafetyPack, after: SafetyPack): PackDiff {
   const to = after.requiredSettings.crisisClassifierEnabled;
   const classifier = from === to ? null : { from, to };
   if (classifier) changed = true;
-  return { lists, text, classifier, changed };
+  const ruleSet = diffRuleSets(ruleSetOf(before), ruleSetOf(after));
+  if (
+    ruleSet.added.length ||
+    ruleSet.changed.length ||
+    ruleSet.retired.length
+  ) {
+    changed = true;
+  }
+  return { lists, text, classifier, ruleSet, changed };
 }
 
 /**
@@ -216,6 +281,11 @@ export function releaseBlockers(
     if (!found) out.push(`language_missing:${language}`);
     else if (found.status !== 'pass') out.push(`language_failed:${language}`);
   }
+  // GR1: every rule's own examples must pass too, on the same content.
+  if (hasRuleExamples(pack)) {
+    if (!results.rules) out.push('rule_examples_missing');
+    else if (results.rules.status !== 'pass') out.push('rule_examples_failed');
+  }
   return out;
 }
 
@@ -244,6 +314,12 @@ export function noticeText(input: {
       `Rules given to your assistant: ${ruleChanges.added.length} added, ${ruleChanges.removed.length} removed.`,
     );
   }
+  // GR1 (TEXTS-GR1.md, added.staff.notice, approved 4 Dec).
+  const rules = input.diff.ruleSet ?? { added: [], changed: [], retired: [] };
+  for (const name of rules.added.slice(0, 5)) lines.push(`New rule: ${name}`);
+  for (const name of rules.changed.slice(0, 5)) lines.push(`Changed: ${name}`);
+  for (const name of rules.retired.slice(0, 5))
+    lines.push(`No longer used: ${name}`);
   for (const field of OWNER_FACING) {
     for (const line of input.diff.lists[field].added.slice(0, 5))
       lines.push(`Added: ${line}`); // COPY: needs approval

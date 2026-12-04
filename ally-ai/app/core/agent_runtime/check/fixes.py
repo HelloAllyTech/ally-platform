@@ -796,7 +796,8 @@ def _no_eligibility_verdict(verdict: Verdict, ctx: CheckContext) -> None:
     """TF1 round 2 (Sahyog N-2): on the Services template and the Legal and financial
     pack, never whether this person qualifies. Sent back once; if the rewrite still
     says it, the sentence goes."""
-    if not guards_eligibility(ctx.template, ctx.safety_pack) or not verdict.answer:
+    guarded = guards_eligibility(ctx.template, ctx.safety_pack, ctx.safety_checks)
+    if not guarded or not verdict.answer:
         return
     if not any(
         says_eligibility(s) for s in re.split(r"(?<=[.!?।])\s+", verdict.answer)

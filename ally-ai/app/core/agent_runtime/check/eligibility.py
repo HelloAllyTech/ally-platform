@@ -12,7 +12,7 @@ get it.
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import FrozenSet, Optional
 
 #: Assistants that never decide who qualifies.
 _GUARDED_TEMPLATES = frozenset({"services"})
@@ -46,10 +46,18 @@ _VERDICT = re.compile(
 )
 
 
-def guards_eligibility(template: Optional[str], safety_pack: Optional[str]) -> bool:
-    return (template or "") in _GUARDED_TEMPLATES or (
-        safety_pack or ""
-    ) in _GUARDED_PACKS
+def guards_eligibility(
+    template: Optional[str],
+    safety_pack: Optional[str],
+    safety_checks: Optional[FrozenSet[str]] = None,
+) -> bool:
+    """The Services template always; the pack when its rules name `reply.eligibility`
+    (GR1, `safety_checks`), or by pack id when ally-be didn't send the checks."""
+    if (template or "") in _GUARDED_TEMPLATES:
+        return True
+    if safety_checks is not None:
+        return "reply.eligibility" in safety_checks
+    return (safety_pack or "") in _GUARDED_PACKS
 
 
 def says_eligibility(sentence: str) -> bool:

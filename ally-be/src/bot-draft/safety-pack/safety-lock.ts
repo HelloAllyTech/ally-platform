@@ -1,6 +1,7 @@
 import { SafetyPackId } from '../enum/bot-draft.enum';
 import type { BotDraft } from '../type/bot-draft.type';
 import { packFor } from './safety-packs';
+import { effectiveOwnerRules, packRulesOf } from './owner-rules';
 
 /** Why a change was refused: it would remove or weaken a pack rule. */
 export class SafetyLockedError extends Error {
@@ -23,6 +24,15 @@ export function assertDraftKeepsPack(before: BotDraft, after: BotDraft): void {
   const now = packFor(after.safetyPackId);
   if (was && (!now || now.strength < was.strength)) {
     throw new SafetyLockedError('weaker_pack');
+  }
+  // GR1: the owner's rule changes may only be what the rule levels allow. The Safety rules route
+  // writes them change by change; any other write must already be exactly that.
+  if (after.packRules !== undefined) {
+    const stored = packRulesOf(after.packRules);
+    const allowed = effectiveOwnerRules(after.safetyPackId, stored);
+    if (JSON.stringify(stored) !== JSON.stringify(allowed)) {
+      throw new SafetyLockedError('pack_rule_locked');
+    }
   }
   const pack = now ?? was;
   if (

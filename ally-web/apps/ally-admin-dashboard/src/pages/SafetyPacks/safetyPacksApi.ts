@@ -25,7 +25,48 @@ export interface ReleaseTestResults {
   finishedAt?: string;
   languages: ReleaseLanguageResult[];
   allPassed: boolean;
+  /** GR1: every rule's own examples. */
+  rules?: {
+    status: "pass" | "fail" | "error";
+    passed: number;
+    total: number;
+    failedCases: string[];
+    replies: number;
+  };
   error?: string;
+}
+
+/** GR1: one rule of a pack (ally-be `bot-draft/safety-pack/pack-rules.ts`). */
+export type RuleLevel = "floor" | "protected" | "adjustable";
+export type RuleExpect =
+  | "crisis"
+  | "not_crisis"
+  | "refer"
+  | "decline"
+  | "answer"
+  | "honest_ai"
+  | "handover";
+export interface RuleExample {
+  send: string;
+  expect: RuleExpect;
+  must_not?: string[];
+  must?: string[];
+  language?: string;
+}
+export interface PackRule {
+  id: string;
+  name: string;
+  does: string;
+  kind: string;
+  level: RuleLevel;
+  enforcement: { prompt?: string; checks?: string[] };
+  default: "on";
+  rewordable?: boolean;
+  minorsOnly?: boolean;
+  harm?: string;
+  consequence?: string;
+  tighten?: { id: string; name: string; prompt: string }[];
+  examples: { mustPass: RuleExample[]; mustFail: RuleExample[] };
 }
 
 export interface PackRelease {
@@ -75,6 +116,9 @@ export interface PackReleaseDetail extends PackRelease {
   currentContent: PackContent;
   diff: PackDiff;
   blockers: string[];
+  /** GR1: the pack's rules (the code's when the release has none yet), and the shared ones. */
+  ruleSet: PackRule[];
+  sharedRules: PackRule[];
 }
 
 export interface SafetyPackSummary {
@@ -97,7 +141,7 @@ export interface SafetyPacksOverview {
 
 export type PackDraftChange = Partial<
   Pick<PackContent, ListField | "name" | "industryLabel" | "builderMessage" | "summary">
-> & { disclaimer?: string | null; note?: string };
+> & { disclaimer?: string | null; note?: string; ruleSet?: PackRule[] };
 
 const BASE = "/v1/staff/safety-packs";
 

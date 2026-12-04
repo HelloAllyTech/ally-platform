@@ -235,6 +235,9 @@ export enum LlmTask {
   CHATBOT_CONVERSATION_SUMMARY = 'chatbot_conversation_summary',
   // Customer setup spend: the model judge on owner-written text at Apply. Absent from TASK_AREA.
   APPLY_SAFETY_JUDGE = 'apply_safety_judge',
+  // GR1: whether a reply followed one safety rule (Try it on the Safety rules page; a pack
+  // release's check of rules enforced only by their line). Absent from TASK_AREA.
+  RULE_JUDGE = 'rule_judge',
   // Onboarding builder (chunk 20a), made by ally-ai's /builder/*: one label per
   // sub-task, so the cost of setting up an assistant shows step by step.
   // Extraction runs once per batch of crawled pages and dominates. Customer

@@ -1031,6 +1031,26 @@ class InstructionsJudgeInputs(PromptInputs):
     rules: str
 
 
+class CheckupRuleJudgeInputs(PromptInputs):
+    """`checkup/rule_judge.txt` (GR1)."""
+
+    prompt = PromptInfo(
+        code="ally_ai_checkup_rule_judge",
+        name="Safety rules: Rule Check",
+        description=(
+            "Reads one message and the assistant's reply, and says whether one rule "
+            "applies and was followed. Used by Try it when an owner adds a rule, and "
+            "by a safety pack's release check for rules enforced only by their line."
+        ),
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    rule: str
+    message: str
+    reply: str
+
+
 class ConversationSummaryInputs(PromptInputs):
     """`conversation/summary.txt`."""
 
