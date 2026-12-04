@@ -9,6 +9,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
 
+## [2026-12-04] update | `platform/concepts.md` (Roadmap card): people choose between pairs on Prioritize and no longer vote on a card, so the card says so; votes an idea already has still count in its rank. The card's stage strip is tappable on a phone too (44 px segments, same call as the laptop strip).
+
 ## [2026-12-03] update | Owner star removed: `platform/concepts.md` (Roadmap card) and `repos/ally-be.md` (`product-roadmap/item/`) no longer list it. The composite rank has five factors (votes, voters, effort, goal impact, preference); the `directorStarred`, `starredByUserId`, `starWeight` and `prodDirectorUserId` columns stay, unused, until a migration drops them.
 
 ## [2026-12-01] update | `platform/assistants-build.md`: the Create screen's one start screen, its four steps across the top, and the blank test pane's hint.

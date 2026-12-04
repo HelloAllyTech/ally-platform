@@ -43,7 +43,7 @@ describe("whyRanksLine", () => {
         goalsAssessed: 3,
         rating: "strong",
       }),
-    ).toBe("#4 before building · 12 votes from 3 people · helps 2 of 3 goals");
+    ).toBe("#4 before building · 12 votes already on it, from 3 people · helps 2 of 3 goals");
   });
 
   it("says nothing it has no facts for, and keeps plain text", () => {

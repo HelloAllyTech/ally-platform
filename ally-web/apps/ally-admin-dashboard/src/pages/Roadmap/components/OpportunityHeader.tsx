@@ -3,7 +3,7 @@ import React from "react";
 import type { RoadmapItemDetail } from "@types";
 
 import { IdeaTitle } from "./IdeaControls";
-import { Tracker } from "./Tracker";
+import { Tracker, type TrackerEdit } from "./Tracker";
 import { displayCode } from "../../../constants/ideaCode";
 import { useRoadmapRole } from "../roadmapRoleContext";
 import { ideaStageOf } from "../utils/copy";
@@ -91,30 +91,32 @@ export const OpportunityHeader: React.FC<{
 );
 
 /**
- * The stage strip that sits under the banner on every layout. For the people who may set a stage by
- * hand (the Idea, Builder and Owner roles, as in the Queue), each stage but the current one is a
+ * What the strip needs to set this card's stage by hand, or undefined when the caller may not: the
+ * Idea, Builder and Owner roles may, as in the Queue. The laptop strip and the phone strip both
+ * read it, so the two cannot disagree about who may.
+ */
+export const useTrackerEdit = (item: RoadmapItemDetail): TrackerEdit | undefined => {
+  const { role } = useRoadmapRole();
+  if (role !== "idea" && role !== "builder" && role !== "owner") return undefined;
+  return {
+    code: item.code,
+    // An older server sends no worked-out stage; without a hand-set one, the shown stage is it.
+    autoStage: item.autoIdeaStage ?? (item.stageOverride ? undefined : ideaStageOf(item)),
+  };
+};
+
+/**
+ * The stage strip that sits under the banner on laptop and tablet (the phone header draws its own,
+ * thinner one). For the people who may set a stage by hand, each stage but the current one is a
  * button, so the strip is the stage control as well as the stage's name.
  */
 export const HeaderTracker: React.FC<{
   item: RoadmapItemDetail;
 }> = ({ item }) => {
-  const { role } = useRoadmapRole();
-  const canEditStage = role === "idea" || role === "builder" || role === "owner";
+  const edit = useTrackerEdit(item);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <Tracker
-        stage={ideaStageOf(item)}
-        edit={
-          canEditStage
-            ? {
-                code: item.code,
-                // An older server sends no worked-out stage; without a hand-set one, the shown stage is it.
-                autoStage:
-                  item.autoIdeaStage ?? (item.stageOverride ? undefined : ideaStageOf(item)),
-              }
-            : undefined
-        }
-      />
+      <Tracker stage={ideaStageOf(item)} edit={edit} />
     </div>
   );
 };

@@ -20,7 +20,7 @@ interface InterviewsTabProps {
 /**
  * User interviews — the qualitative half of the board.
  *
- * Votes tell you WHAT people want prioritised; these notes tell you WHY. The source kept them
+ * What people choose on Prioritize tells you WHAT they want first; these notes tell you WHY. The source kept them
  * as a sibling top-level tab for that reason, and this keeps the same shape.
  *
  * Authorship rules mirror the backend: the author OR a manager may edit and delete. Unlike
@@ -84,7 +84,7 @@ export const InterviewsTab: React.FC<InterviewsTabProps> = ({
           subtitle={
             search
               ? "No interviews match that search."
-              : "Capture what users actually said, so the votes have context."
+              : "Capture what users actually said, so the priorities have context."
           }
           {...(canVote && !search
             ? { actionLabel: "New interview", onAction: () => setIsCreating(true) }

@@ -122,6 +122,9 @@ export const SummaryPanel: React.FC<{ item: RoadmapItemDetail }> = ({ item }) =>
       {why && (
         <Field label={copy.whyRanks}>
           <p className="m-0">{why}</p>
+          <p className="m-0 mt-1 text-xs text-typography-secondary">
+            {en.roadmapIdeaToPlan.whyRanks.picksNote}
+          </p>
         </Field>
       )}
       {images.length > 0 && (

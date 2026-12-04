@@ -51,7 +51,7 @@ describe("DigestRecipients", () => {
 
     expect(
       screen.getByText(
-        "No one is on the list. Staff who can vote on the Roadmap still get the daily email.",
+        "No one is on the list. Staff who can use Prioritize on the Roadmap still get the daily email.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/not being sent/i)).not.toBeInTheDocument();
@@ -100,7 +100,7 @@ describe("DigestRecipients", () => {
 
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith("r-1"));
     expect(mockToast.success).toHaveBeenCalledWith(
-      "asha@example.com is off the list. If they can vote on the Roadmap, they still get the daily email.",
+      "asha@example.com is off the list. If they can use Prioritize on the Roadmap, they still get the daily email.",
     );
   });
 });

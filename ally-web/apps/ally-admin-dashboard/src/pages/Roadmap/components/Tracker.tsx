@@ -33,12 +33,27 @@ const errorMessage = (error: unknown): string | undefined => {
   return typeof data?.message === "string" ? data.message : undefined;
 };
 
-/** One stage you can move the card to: the same call, and the same words, as the stage menu. */
-const StepButton: React.FC<{ step: StripStep; edit: TrackerEdit; children: React.ReactNode }> = ({
-  step,
-  edit,
-  children,
-}) => {
+/** The laptop and tablet strip's button: a word, with a hover tint. */
+const WORD_BUTTON =
+  "inline-flex cursor-pointer items-center gap-1 rounded px-1 text-typography-secondary hover:bg-neutral-100 hover:text-typography-primary";
+
+/**
+ * The phone strip's button: the whole segment's width and 44 px tall, with the thin bar drawn
+ * inside it, so the bar looks the same but a thumb can hit it (2026-12-04).
+ */
+const SEGMENT_BUTTON =
+  "group flex h-11 w-full cursor-pointer items-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-wait disabled:opacity-60";
+
+/**
+ * One stage you can move the card to: the same call, and the same words, as the stage menu. It
+ * saves at once, with no confirm step, and says so in a toast, on a phone as on a laptop.
+ */
+const StepButton: React.FC<{
+  step: StripStep;
+  edit: TrackerEdit;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ step, edit, className = WORD_BUTTON, children }) => {
   const copy = en.roadmapV2;
   const [save, { isLoading }] = useSetRoadmapItemStageMutation();
   return (
@@ -47,7 +62,7 @@ const StepButton: React.FC<{ step: StripStep; edit: TrackerEdit; children: React
       disabled={isLoading}
       aria-label={copy.stageStrip.moveTo(step.label)}
       title={copy.stageStrip.moveTo(step.label)}
-      className="inline-flex cursor-pointer items-center gap-1 rounded px-1 text-typography-secondary hover:bg-neutral-100 hover:text-typography-primary"
+      className={className}
       onClick={async () => {
         try {
           await save({
@@ -84,21 +99,40 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false, edit }
   if (compact) {
     return (
       <div className="flex items-center gap-2">
-        <ol className="flex flex-1 gap-1" aria-label={copy.trackerLabel}>
-          {steps.map((step, index) => (
-            <li
-              key={step.stage}
-              className={`h-1.5 flex-1 rounded-full ${
-                step.state === "todo" ? "bg-neutral-200" : "bg-primary-600"
-              }`}
-            >
+        <ol className="flex flex-1 items-center gap-1" aria-label={copy.trackerLabel}>
+          {steps.map((step, index) => {
+            // `bg-current` + `text-primary-600`, not `bg-primary-600`: in dark mode the background
+            // role stays solid navy (right for a button) while the text role lifts to a light blue
+            // that reads on #161616, and a progress fill needs the second.
+            const bar = step.state === "todo" ? "bg-neutral-200" : "bg-current text-primary-600";
+            const label = (
               <span className="sr-only">
                 {copy.trackerStep(index + 1, total, step.label)}
                 {step.state === "current" ? `, ${copy.trackerStepCurrent}` : ""}
                 {step.state === "done" ? `, ${copy.trackerStepDone}` : ""}
               </span>
-            </li>
-          ))}
+            );
+            // Given `edit`, each stage but Draft and the current one is a 44 px button around its bar,
+            // as on a laptop; the stage's position is still read out as a list item.
+            if (edit && step.stage !== "draft" && step.state !== "current") {
+              return (
+                <li key={step.stage} className="flex-1">
+                  {label}
+                  <StepButton step={step} edit={edit} className={SEGMENT_BUTTON}>
+                    <span
+                      className={`block h-1.5 w-full rounded-full group-hover:opacity-70 ${bar}`}
+                      aria-hidden
+                    />
+                  </StepButton>
+                </li>
+              );
+            }
+            return (
+              <li key={step.stage} className={`h-1.5 flex-1 rounded-full ${bar}`}>
+                {label}
+              </li>
+            );
+          })}
         </ol>
       </div>
     );
@@ -113,7 +147,7 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false, edit }
             {step.state === "done" && <Tick size={12} aria-hidden />}
             {step.state === "current" && (
               <motion.span
-                className="inline-block h-2 w-2 rounded-full bg-primary-600"
+                className="inline-block h-2 w-2 rounded-full bg-current text-primary-600"
                 initial={reduced ? { opacity: 0 } : { scale: 0.8 }}
                 animate={reduced ? { opacity: 1 } : { scale: 1 }}
                 transition={motionTransition("slow", "expressive", reduced)}
@@ -146,7 +180,7 @@ export const Tracker: React.FC<TrackerProps> = ({ stage, compact = false, edit }
                 >
                   {step.state !== "todo" && (
                     <motion.span
-                      className="absolute inset-0 origin-left bg-primary-600"
+                      className="absolute inset-0 origin-left bg-current text-primary-600"
                       initial={reduced ? { opacity: 0 } : { scaleX: 0 }}
                       animate={reduced ? { opacity: 1 } : { scaleX: 1 }}
                       transition={motionTransition("slow", "expressive", reduced)}
