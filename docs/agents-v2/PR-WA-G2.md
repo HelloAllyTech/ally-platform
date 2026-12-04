@@ -24,7 +24,7 @@ Nothing called Gupshup. Fixtures are written from Gupshup's documented shapes (`
 
 ## One commit made with the commit hooks skipped
 
-`6274c52ad` ("Drop a Playwright run file committed by mistake") was committed with `--no-verify`. It only deletes `ally-web/test-results/.last-run.json`, which the commit before it added by mistake; no code changed. Every other commit on this branch ran the hooks. (A second attempt to skip them was blocked, and that commit was made with the hooks.)
+`6274c52ad` ("Drop a Playwright run file committed by mistake") was committed with `--no-verify`. It only deletes Playwright's last-run record (a test-results file), which the commit before it added by mistake; no code changed. Every other commit on this branch ran the hooks. (A second attempt to skip them was blocked, and that commit was made with the hooks.)
 
 ## Tests
 
