@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const PAGES = path.resolve(__dirname, "../pages");
 
 const BASELINE: Record<string, { button: number; input: number }> = {
-  AssistantHome: { button: 22, input: 33 },
+  AssistantHome: { button: 20, input: 31 },
   Inbox: { button: 5, input: 0 },
   WhatsAppBot: { button: 9, input: 1 },
 };

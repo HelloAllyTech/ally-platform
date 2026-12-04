@@ -12,6 +12,10 @@ import type { AssistantHomeView, Chatbot } from "@types";
  */
 const save = vi.fn();
 const changeRule = vi.fn();
+// GR1: Settings → Safety rules has its own tests (safetyRules.test.tsx).
+vi.mock("../safetyRules/SafetyRules", () => ({
+  SafetyRules: () => <div data-testid="safety-rules" />,
+}));
 vi.mock("@api", () => ({
   useSaveHomeFieldMutation: () => [save],
   useChangeOwnRuleMutation: () => [changeRule, { isLoading: false }],
@@ -170,23 +174,12 @@ describe("a field", () => {
 });
 
 describe("own safety rules", () => {
-  it("adds a rule with the list's version, and offers no edit for a pack rule", async () => {
-    changeRule.mockReturnValue(resolves({}));
+  // GR1 (approved 4 Dec): the owner's own rules moved into Settings → Safety rules, where every
+  // change waits for Publish changes; the box that saved them at once is gone.
+  it("shows the Safety rules in place of the old own-rules box", () => {
     render(<SafetySection {...props()} />);
-    expect(screen.queryByLabelText("Edit: Diagnose")).toBeNull();
-    expect(screen.getByLabelText("Edit: Quote group prices")).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText("Never…"), {
-      target: { value: "Discuss other clinics" },
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Add a rule" }));
-    });
-    expect(changeRule).toHaveBeenCalledWith({
-      id: "bot-1",
-      version: "0000000000000020",
-      op: "add",
-      text: "Discuss other clinics",
-    });
+    expect(screen.getByTestId("safety-rules")).toBeTruthy();
+    expect(screen.queryByTestId("safety-own-rules")).toBeNull();
   });
 });
 

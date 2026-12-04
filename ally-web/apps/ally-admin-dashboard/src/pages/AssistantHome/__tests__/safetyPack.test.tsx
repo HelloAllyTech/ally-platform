@@ -11,6 +11,10 @@ import type { HomeSafety } from "@types";
  */
 const h = vi.hoisted(() => ({ change: vi.fn() }));
 
+// GR1: Settings → Safety rules has its own tests (safetyRules.test.tsx).
+vi.mock("../safetyRules/SafetyRules", () => ({
+  SafetyRules: () => <div data-testid="safety-rules" />,
+}));
 vi.mock("@api", () => ({
   useChangeOwnRuleMutation: () => [vi.fn(), { isLoading: false }],
   useChangeSafetyPackMutation: () => [

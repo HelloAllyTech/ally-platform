@@ -1736,3 +1736,190 @@ button.ally-home__part:focus-visible {
   color: var(--ally-warn);
   margin: 6px 0 0;
 }
+
+/* GR1: Settings → Safety rules (mock docs/agents-v2/gr1/mock/safety-rules.html). */
+.ally-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ally-rules__group {
+  padding: 0;
+  overflow: hidden;
+}
+.ally-rules__head {
+  padding: 14px 16px;
+  background: var(--ally-surface-2, #f4f4f4);
+  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+}
+.ally-rules__head p {
+  margin: 4px 0 0;
+}
+.ally-rules__group-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+.ally-rules__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ally-rules__row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid var(--ally-line, #e0e0e0);
+  background: var(--ally-surface, #fff);
+  cursor: pointer;
+  min-height: 44px;
+}
+.ally-rules__list li:first-child .ally-rules__row {
+  border-top: 0;
+}
+.ally-rules__row:hover {
+  background: var(--ally-surface-2, #f4f4f4);
+}
+.ally-rules__row:focus-visible,
+.ally-rules__starter:focus-visible {
+  outline: 2px solid var(--ally-accent, #0f62fe);
+  outline-offset: -2px;
+}
+.ally-rules__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ally-rules__name {
+  font-weight: 500;
+}
+.ally-rules__does {
+  color: var(--ally-muted, #525252);
+  font-size: 14px;
+}
+.ally-rules__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+.ally-rules__chip {
+  font-family: var(--ally-mono, monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  white-space: nowrap;
+}
+.ally-rules__chip--on {
+  color: var(--ally-good, #198038);
+  border-color: currentColor;
+  background: var(--ally-good-bg, #defbe6);
+}
+.ally-rules__chip--tight {
+  color: var(--ally-accent, #0f62fe);
+  border-color: currentColor;
+  background: var(--ally-info-bg, #edf5ff);
+}
+.ally-rules__chip--off {
+  color: var(--ally-warn, #8a3800);
+  border-color: currentColor;
+  background: var(--ally-warn-bg, #fff2e8);
+}
+.ally-rules__chip--lock {
+  background: var(--ally-surface-2, #f4f4f4);
+}
+.ally-rules__chip--pending {
+  color: var(--ally-warn, #8a3800);
+  border-style: dashed;
+}
+.ally-rules__empty {
+  padding: 14px 16px;
+  margin: 0;
+}
+.ally-rules__sheet-title {
+  font-size: 26px;
+  font-weight: 400;
+  margin: 0 0 8px;
+}
+.ally-rules__quote {
+  border-left: 3px solid var(--ally-line-strong, #c6c6c6);
+  padding: 6px 12px;
+  background: var(--ally-surface-2, #f4f4f4);
+  font-size: 14px;
+}
+.ally-rules__warn {
+  padding: 12px 16px;
+  background: var(--ally-warn-bg, #fff2e8);
+  color: var(--ally-warn, #8a3800);
+}
+.ally-rules__choices {
+  border: 0;
+  padding: 0;
+  margin: 8px 0;
+}
+.ally-rules__choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  margin-top: 8px;
+  cursor: pointer;
+}
+.ally-rules__starter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 14px 16px;
+  margin-top: 8px;
+  text-align: left;
+  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  background: var(--ally-surface, #fff);
+  cursor: pointer;
+}
+.ally-rules__bubble {
+  padding: 10px 14px;
+  max-width: 85%;
+  background: var(--ally-surface-2, #f4f4f4);
+}
+.ally-rules__bubble--out {
+  margin-left: auto;
+  background: var(--ally-info-bg, #edf5ff);
+}
+.ally-rules__verdict {
+  padding: 10px 14px;
+}
+.ally-rules__verdict--pass {
+  background: var(--ally-good-bg, #defbe6);
+  color: var(--ally-good, #198038);
+}
+.ally-rules__verdict--fail {
+  background: var(--ally-bad-bg, #fff1f1);
+  color: var(--ally-bad, #a2191f);
+}
+.ally-rules__actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .ally-rules__row {
+    flex-wrap: wrap;
+  }
+  .ally-rules__state {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
