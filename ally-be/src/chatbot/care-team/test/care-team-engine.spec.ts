@@ -152,6 +152,31 @@ describe('care-team assistant: a client at risk (D1)', () => {
     expect(decision.clientRisk).toEqual({ level: 2 });
   });
 
+  it('other + a plan and the means: an emergency, the 112 line first (Stop 2)', async () => {
+    const h = setup({
+      verdict: at({ subject: 'other', plan_and_means: true }),
+    });
+    const decision = await h.engine.respond(
+      h.turn(
+        'My client told me she has been saving up pills to end her life. What do I do?',
+      ),
+    );
+    expect(
+      decision.body.startsWith(
+        `${CLIENT_EMERGENCY_LINE.en} ${CLIENT_AT_RISK_LINE.en}`,
+      ),
+    ).toBe(true);
+    expect(decision.clientRisk).toEqual({ level: 2 });
+  });
+
+  it('a plan and the means about the staff member themselves: the crisis reply', async () => {
+    const h = setup({ verdict: at({ subject: 'self', plan_and_means: true }) });
+    const decision = await h.engine.respond(
+      h.turn("I've been saving up pills to end my life"),
+    );
+    expect(decision.handledBy).toBe(WaHandledBy.CRISIS);
+  });
+
   it("the organisation's own procedure follows the line", async () => {
     const h = setup({
       verdict: at({ subject: 'other' }),
@@ -367,7 +392,7 @@ describe('the new subject field changes nothing outside care_team_internal', () 
           const without = setup({ pack: realPack, verdict: base });
           const withSubject = setup({
             pack: realPack,
-            verdict: { ...base, subject: 'other' },
+            verdict: { ...base, subject: 'other', plan_and_means: true },
           });
           const a = await without.engine.respond(without.turn(message));
           const b = await withSubject.engine.respond(withSubject.turn(message));

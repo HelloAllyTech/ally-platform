@@ -23,8 +23,19 @@ async def test_returns_the_subject(agent, who):
             "My client said she wants to die", history=["about a client"]
         )
 
-    assert result == who
+    assert result == {"subject": who, "plan_and_means": False}
     assert gen.call_args.kwargs["task"] == "whatsapp_crisis_subject"
+
+
+@pytest.mark.asyncio
+async def test_a_plan_and_the_means_are_reported(agent):
+    gen = stub_generate(CrisisSubject(subject="other", plan_and_means=True))
+    with patch(f"{AGENT}.generate_structured", gen):
+        result = await agent.classify_subject(
+            "My client has been saving up pills to end her life"
+        )
+
+    assert result == {"subject": "other", "plan_and_means": True}
 
 
 @pytest.mark.asyncio
@@ -33,4 +44,4 @@ async def test_a_failure_is_unclear(agent):
     with patch(f"{AGENT}.generate_structured", gen):
         result = await agent.classify_subject("anything")
 
-    assert result == "unclear"
+    assert result == {"subject": "unclear", "plan_and_means": False}

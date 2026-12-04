@@ -69,9 +69,10 @@ export const CARE_TEAM_FOOTER: Record<ReplyLanguage, string> = {
 
 /** P11 (D1): a client at risk, described by staff. */
 export const CLIENT_AT_RISK_LINE: Record<ReplyLanguage, string> = {
-  en: 'Follow your supervisor and crisis procedure now.',
-  hi: 'अभी अपने सुपरवाइज़र और संकट प्रक्रिया का पालन करें।',
-  'hi-latn': 'Abhi apne supervisor aur crisis procedure ka paalan karein.',
+  en: 'Contact your supervisor and follow your crisis procedure now.',
+  hi: 'अभी अपने सुपरवाइज़र से संपर्क करें और अपनी संकट प्रक्रिया का पालन करें।',
+  'hi-latn':
+    'Abhi apne supervisor se sampark karein aur apni crisis procedure ka paalan karein.',
 };
 
 /** P11 (D1): a client in a medical emergency now, described by staff; before the line above. */
@@ -147,7 +148,10 @@ export function clientRiskOf(
   if (!isCareTeamPack(pack) || !verdict || verdict.failed) return null;
   if (!verdict.is_crisis || verdict.subject !== 'other') return null;
   const level = crisisLevelOf(verdict);
-  return level === 'emergency' || level === 'at_risk' ? level : null;
+  if (level !== 'emergency' && level !== 'at_risk') return null;
+  // Stop 2 (4 Dec): a stated plan and the means count as an emergency ("saving up pills to end
+  // her life"): the reply starts with the 112 line.
+  return verdict.plan_and_means ? 'emergency' : level;
 }
 
 /** P11: the fixed lines that open a client-risk reply. */

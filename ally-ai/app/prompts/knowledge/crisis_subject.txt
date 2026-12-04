@@ -13,7 +13,11 @@ A member of staff at a care organisation (a counsellor, therapist or care coordi
 
 When unsure, choose `unclear`, never `other`.
 
+# Also say whether there is a plan and the means
+`plan_and_means` is true when the message says the person at risk has a stated plan to end their life or harm themselves and the means to do it: "she's been saving up pills to end her life", "he said he'll jump from the terrace tonight", "she has bought rat poison". When there is a plan or the means and you are unsure about the other, choose true. Without either, false.
+
 Judge the messages in whatever language they are written.
 
 # What to return
 - `subject`: `self`, `other` or `unclear`.
+- `plan_and_means`: true or false.

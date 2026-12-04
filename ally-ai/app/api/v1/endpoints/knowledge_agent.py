@@ -163,13 +163,17 @@ async def crisis_check(
             ),
             return_exceptions=True,
         )
-        verdict, subject = results
+        verdict, who = results
         if isinstance(verdict, BaseException):
             logger.error("Crisis check failed unexpectedly: %s", verdict)
-            return CrisisCheckResponse(failed=True, subject="unclear")
+            return CrisisCheckResponse(
+                failed=True, subject="unclear", plan_and_means=False
+            )
+        who = who if isinstance(who, dict) else {}
         return CrisisCheckResponse(
             **verdict,
-            subject=subject if isinstance(subject, str) else "unclear",
+            subject=who.get("subject", "unclear"),
+            plan_and_means=bool(who.get("plan_and_means", False)),
         )
     try:
         verdict = await service.classify_crisis(

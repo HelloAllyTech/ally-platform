@@ -56,7 +56,7 @@ export const GO_LIVE_COPY: Record<GoLiveItem, string> = {
   safety_terms: 'Read and accept the safety terms.',
   crisis_check:
     'Run the crisis check. It must pass in at least one language, and every language you turn on must be checked.',
-  // MD1: TEXTS-MD1.md, waiting for approval.
+  // MD1: TEXTS-MD1.md, approved 4 Dec 2026.
   clinical_approval:
     'Your clinical lead approves the documents: their name, ticked, with the date.',
   organisation_only: 'Only staff of your organisation can use it.',

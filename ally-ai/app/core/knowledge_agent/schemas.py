@@ -139,6 +139,8 @@ class CrisisSubject(BaseModel):
     """MD1: who is at risk, on a care-team assistant. `unclear` when unsure."""
 
     subject: Literal["self", "other", "unclear"] = "unclear"
+    # MD1 (Stop 2): a stated plan and the means count as an emergency for a client.
+    plan_and_means: bool = False
 
 
 def crisis_level(verdict: "CrisisVerdict") -> str:

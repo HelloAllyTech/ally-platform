@@ -1,7 +1,7 @@
 /**
  * MD1: the care-team assistant's screens on the assistant home.
  *
- * COPY: waiting for approval (TEXTS-MD1.md).
+ * COPY: approved 4 Dec 2026 (TEXTS-MD1.md).
  */
 export const MD1 = {
   /** Channels: in place of the public page, bubble, own address and WhatsApp. */
@@ -33,7 +33,7 @@ export const MD1 = {
     noDocuments: "Add your documents in What it knows first.",
     procedureLabel: "Supervisor and crisis procedure",
     procedureHint:
-      'Shown to staff, after "Follow your supervisor and crisis procedure now", when they describe a client at risk.',
+      'Shown to staff, after "Contact your supervisor and follow your crisis procedure now", when they describe a client at risk.',
     save: "Save",
     saved: "Saved.",
     failed: "That didn't save. Try again.",

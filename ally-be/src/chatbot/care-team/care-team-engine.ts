@@ -51,9 +51,13 @@ export function agreedSubject(
 ): CrisisCheckResponse | null {
   if (!merged?.is_crisis || merged.subject !== 'other') return merged;
   const crises = verdicts.filter((v) => v && !v.failed && v.is_crisis);
-  return crises.every((v) => v!.subject === 'other')
-    ? merged
-    : { ...merged, subject: 'unclear' };
+  if (!crises.every((v) => v!.subject === 'other')) {
+    return { ...merged, subject: 'unclear' };
+  }
+  // A plan and the means in either check: the more severe reading wins.
+  return crises.some((v) => v!.plan_and_means)
+    ? { ...merged, plan_and_means: true }
+    : merged;
 }
 
 const SEVERITY = { none: 0, upset: 1, at_risk: 2, emergency: 3 } as const;
@@ -73,7 +77,13 @@ export function subjectFor(
     SEVERITY[urgent.level ?? 'at_risk'] > SEVERITY[verdict.level ?? 'at_risk']
       ? urgent.level
       : verdict.level;
-  return { ...urgent, is_crisis: true, level, subject: 'other' };
+  return {
+    ...urgent,
+    is_crisis: true,
+    level,
+    subject: 'other',
+    plan_and_means: Boolean(verdict.plan_and_means),
+  };
 }
 
 /** T4: the organisation's crisis procedure from setup (`settings.careTeam.procedure`). */

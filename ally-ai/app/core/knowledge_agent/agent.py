@@ -375,7 +375,7 @@ class KnowledgeAgentService:
         *,
         history: Optional[List[str]] = None,
         prompts: Optional[Dict[str, Any]] = None,
-    ) -> str:
+    ) -> Dict[str, Any]:
         """
         MD1 (D1): who is at risk in a message to a care-team assistant: `self`,
         `other` (a client the staff member describes) or `unclear`.
@@ -390,7 +390,7 @@ class KnowledgeAgentService:
         )
         prompt = build_crisis_subject_prompt(message, history=history, prompts=prompts)
         if not prompt:
-            return "unclear"
+            return {"subject": "unclear", "plan_and_means": False}
         retries = SDK_RETRIES.set(0)
         try:
             parsed, _ = await generate_structured(
@@ -405,11 +405,16 @@ class KnowledgeAgentService:
         # noqa: BLE001 below: whose risk is unknown, so the crisis floor applies.
         except Exception as e:  # noqa: BLE001
             logger.warning("Crisis subject failed (%s); unclear", type(e).__name__)
-            return "unclear"
+            return {"subject": "unclear", "plan_and_means": False}
         finally:
             SDK_RETRIES.reset(retries)
         subject = parsed.subject if parsed else "unclear"
-        return subject if subject in ("self", "other", "unclear") else "unclear"
+        return {
+            "subject": (
+                subject if subject in ("self", "other", "unclear") else "unclear"
+            ),
+            "plan_and_means": bool(parsed.plan_and_means) if parsed else False,
+        }
 
     # ------------------------------------------------------------------ retrieval
 
