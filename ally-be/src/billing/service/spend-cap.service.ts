@@ -15,6 +15,7 @@ import { CostAlertKind, SubscriptionStatus } from '../enum/billing.enum';
 import { microsToUsd, usdToMicros } from '../util/pricing.util';
 import { BillingAuditService } from './billing-audit.service';
 import { CostAlertService } from './cost-alert.service';
+import { LedgerService } from './ledger.service';
 import { CreatorPlan, PlanService, periodFor } from './plan.service';
 import { UsageEventListener, UsageEventService } from './usage-event.service';
 
@@ -72,7 +73,23 @@ export class SpendCapService implements UsageEventListener, OnModuleInit {
     private readonly usage: UsageEventService,
     private readonly alerts: CostAlertService,
     @Optional() private readonly ses?: SESService,
+    // FX2 D1: the cap is checked only while credit enforcement is off. Optional for specs.
+    @Optional() private readonly ledger?: LedgerService,
   ) {}
+
+  /**
+   * FX2 D1: the cap is checked only by the CR1 limits (`LimitsService.legacyCheckTurn`), which run
+   * while credit enforcement is off. With it on, spend is still counted but nobody is stopped or
+   * told they were.
+   */
+  async capChecked(): Promise<boolean> {
+    if (!this.ledger) return true;
+    try {
+      return !(await this.ledger.switches()).enforcement;
+    } catch {
+      return true;
+    }
+  }
 
   onModuleInit(): void {
     this.usage.addListener(this);
@@ -106,6 +123,8 @@ export class SpendCapService implements UsageEventListener, OnModuleInit {
     );
     const { capMicros } = capOf(creatorPlan.plan, creatorPlan.subscription);
     if (capMicros === null) return;
+    // FX2 D1: no "your assistants stopped" notice for a cap nobody is stopped at.
+    if (!(await this.capChecked())) return;
     const used = Number(row.costMicros);
     const crossed: 80 | 100 | null =
       used >= capMicros && !row.alerted100At
@@ -186,6 +205,8 @@ export class SpendCapService implements UsageEventListener, OnModuleInit {
     return {
       isCreator: await this.plans.isCreator(userId),
       planName: creatorPlan.plan.name,
+      // FX2 D1: false while credits are on; the cap is kept but not checked.
+      capChecked: await this.capChecked(),
       usedUsd: microsToUsd(state.usedMicros),
       capUsd: state.capMicros === null ? null : microsToUsd(state.capMicros),
       capSource: state.capSource,

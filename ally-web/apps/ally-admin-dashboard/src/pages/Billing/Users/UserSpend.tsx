@@ -56,13 +56,15 @@ export const SpendView: React.FC<{
     { key: "cost", label: S.columns.cost, numeric: true, cell: r => formatCost(r.costUsd) },
     { key: "tokens", label: S.columns.tokens, numeric: true, cell: r => formatCount(r.tokens) },
   ];
-  const atCap = summary.capUsd !== null && summary.usedUsd >= summary.capUsd;
+  // FX2 D1: with credits on the cap isn't checked, so it isn't shown or edited here.
+  const capChecked = summary.capChecked !== false;
+  const atCap = capChecked && summary.capUsd !== null && summary.usedUsd >= summary.capUsd;
   return (
     <div className="space-y-4" data-testid="user-spend">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 rounded-md border border-border-light p-3 md:p-4">
         <Stat label={S.spent} value={formatCost(summary.usedUsd)} testId="spend-used" />
-        <Stat label={S.cap} value={capLabel(summary)} testId="spend-cap" />
-        <Stat label={S.capFrom} value={capSourceLabel(summary)} />
+        {capChecked && <Stat label={S.cap} value={capLabel(summary)} testId="spend-cap" />}
+        {capChecked && <Stat label={S.capFrom} value={capSourceLabel(summary)} />}
         <Stat label={S.resets} value={longDay(summary.resetsOn)} />
       </div>
       {atCap && (
@@ -71,7 +73,11 @@ export const SpendView: React.FC<{
         </p>
       )}
 
-      {summary.isCreator ? (
+      {!capChecked ? (
+        <p className="text-sm text-typography-600" data-testid="spend-cap-not-checked">
+          {S.capNotChecked}
+        </p>
+      ) : summary.isCreator ? (
         <div className="space-y-3 rounded-md border border-border-light p-3 md:p-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[200px] flex-1">

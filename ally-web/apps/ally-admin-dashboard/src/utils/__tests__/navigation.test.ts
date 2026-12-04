@@ -10,6 +10,7 @@ import {
   flattenNavSections,
   groupNavigationItems,
   isNavItemActive,
+  sidebarItemsToShow,
 } from "../navigation";
 
 describe("applySavedOrder", () => {
@@ -46,6 +47,25 @@ describe("applySavedOrder", () => {
     expect(
       applySavedOrder(withRoadmap, ["product-roadmap", "analytics", "settings"]).map(i => i.id),
     ).toEqual([SIDEBAR_ITEMS.ROADMAP_V2, "analytics", "settings"]);
+  });
+
+  it("puts Learning first when an order was saved before it existed", () => {
+    const withLearning: NavigationItem[] = [
+      { id: "analytics", label: "Analytics", path: "/analytics" },
+      { id: SIDEBAR_ITEMS.LEARNING, label: "Learning", path: "/learning" },
+      { id: "settings", label: "Settings", path: "/settings" },
+    ];
+    expect(applySavedOrder(withLearning, ["settings", "analytics"]).map(i => i.id)).toEqual([
+      SIDEBAR_ITEMS.LEARNING,
+      "settings",
+      "analytics",
+    ]);
+    // Once the person has placed it, their order stands.
+    expect(
+      applySavedOrder(withLearning, ["settings", SIDEBAR_ITEMS.LEARNING, "analytics"]).map(
+        i => i.id,
+      ),
+    ).toEqual(["settings", SIDEBAR_ITEMS.LEARNING, "analytics"]);
   });
 
   it("puts Roadmap first when the saved order has neither the old id nor the new one", () => {
@@ -278,6 +298,65 @@ describe("deriveNavigationItems", () => {
       savedOrder: undefined,
     }).map(i => i.id);
     expect(ids).not.toContain(SIDEBAR_ITEMS.ASSISTANTS_ADMIN);
+  });
+
+  describe("Learning", () => {
+    const ids = (features: string[], permissions: string[] = [Permissions.VIEW_USERS]) =>
+      deriveNavigationItems({ permissions, features, savedOrder: undefined }).map(i => i.id);
+
+    it("shows with the learning_hub switch and at least one of its screens", () => {
+      expect(ids([FeatureToggleKey.LEARNING_HUB, FeatureToggleKey.COMPETENCIES])).toContain(
+        SIDEBAR_ITEMS.LEARNING,
+      );
+    });
+
+    it("stays hidden without the switch, leaving the sidebar as it was", () => {
+      const without = ids([FeatureToggleKey.COMPETENCIES]);
+      expect(without).not.toContain(SIDEBAR_ITEMS.LEARNING);
+      expect(without).toContain(SIDEBAR_ITEMS.COMPETENCIES);
+    });
+
+    it("stays hidden when none of its screens is visible, since it would open on nothing", () => {
+      expect(ids([FeatureToggleKey.LEARNING_HUB, FeatureToggleKey.SETTINGS])).not.toContain(
+        SIDEBAR_ITEMS.LEARNING,
+      );
+    });
+
+    it("keeps every learning screen's own item in the list Ally Learning reads its access from", () => {
+      const on = ids([FeatureToggleKey.LEARNING_HUB, FeatureToggleKey.COMPETENCIES]);
+      expect(on).toEqual(
+        expect.arrayContaining([SIDEBAR_ITEMS.LEARNING, SIDEBAR_ITEMS.COMPETENCIES]),
+      );
+    });
+  });
+
+  describe("sidebarItemsToShow", () => {
+    const items = (features: string[]) =>
+      deriveNavigationItems({
+        permissions: [Permissions.VIEW_USERS],
+        features,
+        savedOrder: undefined,
+      });
+
+    it("draws Ally Learning in place of the screens it holds", () => {
+      const shown = sidebarItemsToShow(
+        items([
+          FeatureToggleKey.LEARNING_HUB,
+          FeatureToggleKey.COMPETENCIES,
+          FeatureToggleKey.ROLEPLAY_SESSION_LOGS,
+          FeatureToggleKey.SETTINGS,
+        ]),
+      ).map(i => i.id);
+      expect(shown).toContain(SIDEBAR_ITEMS.LEARNING);
+      expect(shown).not.toContain(SIDEBAR_ITEMS.COMPETENCIES);
+      expect(shown).not.toContain(SIDEBAR_ITEMS.ROLEPLAY_SESSION_LOGS);
+      expect(shown).toContain(SIDEBAR_ITEMS.SETTINGS);
+    });
+
+    it("leaves the sidebar untouched for someone without Ally Learning", () => {
+      const all = items([FeatureToggleKey.COMPETENCIES, FeatureToggleKey.ROLEPLAY_SESSION_LOGS]);
+      expect(sidebarItemsToShow(all)).toEqual(all);
+    });
   });
 
   describe("org-toggle tier (a tenant's own admins)", () => {
@@ -739,7 +818,18 @@ describe("sections", () => {
   });
 
   it("lands a default user on Roleplays: the first section's first tab", () => {
-    expect(everything()[0].id).toBe(SIDEBAR_ITEMS.SIMULATION_STUDIO);
+    const items = deriveNavigationItems({
+      permissions: Object.values(Permissions),
+      features: Object.values(FeatureToggleKey).filter(k => k !== FeatureToggleKey.LEARNING_HUB),
+      savedOrder: undefined,
+      orgToggles: {},
+      roadmapV2: true,
+    });
+    expect(items[0].id).toBe(SIDEBAR_ITEMS.SIMULATION_STUDIO);
+  });
+
+  it("lands someone with the learning_hub switch on Learning, the first tab of Create", () => {
+    expect(everything()[0].id).toBe(SIDEBAR_ITEMS.LEARNING);
   });
 
   it("drops empty sections", () => {
@@ -824,5 +914,15 @@ describe("isNavItemActive", () => {
       isNavItemActive(find(SIDEBAR_ITEMS.SIMULATION_STUDIO), "/create-simulation/edit/3"),
     ).toBe(true);
     expect(isNavItemActive(find(SIDEBAR_ITEMS.WHATSAPP_BOT), "/assistants/42")).toBe(true);
+  });
+
+  it("lights Ally Learning on its own pages and on its screens' detail pages", () => {
+    const learning = find(SIDEBAR_ITEMS.LEARNING);
+    expect(isNavItemActive(learning, "/learning/library", "?view=competencies")).toBe(true);
+    expect(isNavItemActive(learning, "/create-simulation/edit/3")).toBe(true);
+    expect(isNavItemActive(learning, "/debriefs/run-1")).toBe(true);
+    expect(isNavItemActive(learning, "/course-copilot/abc")).toBe(true);
+    expect(isNavItemActive(learning, "/learningfoo")).toBe(false);
+    expect(isNavItemActive(learning, "/settings")).toBe(false);
   });
 });

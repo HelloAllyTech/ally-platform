@@ -158,3 +158,48 @@ def test_route_returns_the_transcript():
     assert response.json()["transcript"] == "hello"
     bad = client.post("/voice-notes/transcribe", json={"audio_base64": "!!!"})
     assert bad.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_voice_note_minutes_are_recorded_by_the_provider():
+    """FX2 M23: Sarvam emitted no usage: no cost in Costs, none to the payer."""
+    sarvam_keys, openai_keys = _keys()
+    with (
+        sarvam_keys,
+        openai_keys,
+        patch.object(service, "probe_duration", AsyncMock(return_value=8.2)),
+        patch.object(service, "wav_pieces", AsyncMock(return_value=[b"wav"])),
+        patch.object(
+            service, "sarvam_transcribe", AsyncMock(return_value=("hello", "en"))
+        ),
+        patch.object(service, "emit_ai_usage") as emit,
+    ):
+        await service.transcribe_voice_note(AUDIO, "audio/ogg")
+    emit.assert_called_once_with(
+        "stt", "sarvam", service.SARVAM_ASR_MODEL, "voice_note", audio_ms=8200
+    )
+
+
+@pytest.mark.asyncio
+async def test_whisper_records_minutes_too_and_no_duration_records_nothing():
+    sarvam_keys, openai_keys = _keys(sarvam="")
+    with (
+        sarvam_keys,
+        openai_keys,
+        patch.object(service, "probe_duration", AsyncMock(return_value=5.0)),
+        patch.object(service, "_openai_transcribe_sync", return_value=("hi", "en")),
+        patch.object(service, "emit_ai_usage") as emit,
+    ):
+        await service.transcribe_voice_note(AUDIO, "audio/ogg")
+    emit.assert_called_once_with(
+        "stt", "openai", service.OPENAI_ASR_MODEL, "voice_note", audio_ms=5000
+    )
+    with (
+        sarvam_keys,
+        openai_keys,
+        patch.object(service, "probe_duration", AsyncMock(return_value=None)),
+        patch.object(service, "_openai_transcribe_sync", return_value=("hi", "en")),
+        patch.object(service, "emit_ai_usage") as emit,
+    ):
+        await service.transcribe_voice_note(AUDIO, "audio/ogg")
+    emit.assert_not_called()

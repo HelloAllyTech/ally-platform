@@ -1,5 +1,6 @@
-import React, { lazy } from "react";
+import { lazy } from "react";
 
+import { hubPath, type HubSection } from "@components/admin-hub/AdminHub";
 import { FeatureToggleKey, Permissions } from "@constants";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "./copy";
@@ -20,24 +21,7 @@ export type SectionId =
   | "support"
   | "launch";
 
-export interface AdminView {
-  id: string;
-  label: string;
-  hint?: string;
-  Panel: React.ComponentType;
-}
-
-export interface AdminSection {
-  id: SectionId;
-  label: string;
-  purpose: string;
-  tasks?: readonly string[];
-  /** Whether this staff member may use the section at all. */
-  allowed: (access: AdminAccess) => boolean;
-  views: AdminView[];
-  /** A cross-link shown under the section's intro. */
-  note?: { text: string; linkLabel: string; to: { section: SectionId; view?: string } };
-}
+export type AdminSection = HubSection<SectionId, AdminAccess>;
 
 // One explicit `import().then(m => m.X)` per panel, not a lookup by name: the dead-code scan
 // follows named property access on a dynamic import, and a string key would hide every panel.
@@ -160,4 +144,4 @@ export const accessFrom = (permissions: string[] = [], features: string[] = []):
 });
 
 export const assistantsAdminPath = (base: string, section: SectionId, view?: string): string =>
-  `${base}/${section}${view ? `?view=${view}` : ""}`;
+  hubPath(base, section, view);

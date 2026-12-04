@@ -6,6 +6,7 @@ const NOW = new Date('2026-11-23T10:00:00Z');
 function build(
   answers: Array<[string, unknown[]]>,
   env: Record<string, string> = {},
+  drift: unknown[] = [],
 ) {
   const query = jest.fn(async (sql: string) => {
     for (const [needle, rows] of answers) if (sql.includes(needle)) return rows;
@@ -16,6 +17,7 @@ function build(
     { query } as never,
     { get: (k: string) => env[k] } as never,
     { sendBlocks } as never,
+    { ledgerDrift: jest.fn(async () => drift) } as never,
   );
   return { service, query, sendBlocks };
 }
@@ -51,6 +53,24 @@ describe('AssistantsMonitoringService', () => {
     expect(r.detail).toContain('free=-5');
     const ok = build([['FROM billing_accounts', []]]);
     expect((await ok.service.checkLedger()).breached).toBe(false);
+  });
+
+  // FX2 M6 (TF3): a spent figure changed by hand used to read as balanced.
+  it('ledger: breaches when a spent or budget figure differs from its usage events', async () => {
+    const { service } = build([['FROM billing_accounts', []]], {}, [
+      {
+        subject: 'account',
+        id: 'acct-b',
+        field: 'builder_spent',
+        storedMicros: -1_000_000,
+        fromRowsMicros: 0,
+      },
+    ]);
+    const r = await service.checkLedger();
+    expect(r.breached).toBe(true);
+    expect(r.detail).toContain(
+      'account=acct-b builder_spent stored=-1000000 records=0',
+    );
   });
 
   it('outbox: counts failed and stuck rows', async () => {

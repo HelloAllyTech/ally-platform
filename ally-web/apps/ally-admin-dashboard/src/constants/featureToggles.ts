@@ -65,6 +65,8 @@ export const FeatureToggleKey = {
   BUILDER: "builder",
   // PM Agent: the daily AI product manager. Ships off; mirrors ally-be FeatureToggleKey.PM_AGENT.
   PM_AGENT: "pm_agent",
+  // Strategy Agent: the owner's question feed, edits and settings. Mirrors ally-be FeatureToggleKey.STRATEGY_AGENT.
+  STRATEGY_AGENT: "strategy_agent",
   // The Context Library page: documents, entries and use-case grants. Mirrors ally-be.
   CONTEXT_LIBRARY: "context_library",
   // Contacts: the team's shared mini CRM. Ships off; mirrors ally-be FeatureToggleKey.CRM_CONTACTS.
@@ -88,6 +90,9 @@ export const FeatureToggleKey = {
   // The Handbook: the staff screen for the public handbook (`/book/ai`). Ships off, granted per
   // person, never backfilled. Mirrors ally-be FeatureToggleKey.HANDBOOK.
   HANDBOOK: "handbook",
+  // Learning (`/learning/<section>`): one home for building and running courses and roleplays.
+  // Ships off, granted per person while it is trialled. Mirrors ally-be FeatureToggleKey.LEARNING_HUB.
+  LEARNING_HUB: "learning_hub",
 } as const;
 
 export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
@@ -225,9 +230,11 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.BUG_HUNTER_V2_VERDICTS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.BUILDER]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.PM_AGENT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  [FeatureToggleKey.STRATEGY_AGENT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.CRM_CONTACTS]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.CONTEXT_LIBRARY]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.COURSE_COPILOT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  [FeatureToggleKey.LEARNING_HUB]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.ALLY_GUIDE]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.ALLY_GUIDE_ORG]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.ALLY_GUIDE_TRANSCRIPTS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,

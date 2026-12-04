@@ -49,6 +49,9 @@ const buildNavigationItems = (): NavigationItem[] => {
   const S = SIDEBAR_ITEMS;
   return [
     // Create
+    // Learning: one home for the learning screens below (learning_hub toggle). It shows only when
+    // at least one of them is visible to this person; see LEARNING_SCREEN_IDS.
+    { id: S.LEARNING, label: l.learning, path: ROUTES.LEARNING, section: "create" },
     {
       id: S.SIMULATION_STUDIO,
       label: l.rolePlays,
@@ -242,6 +245,11 @@ export const isNavItemActive = (item: NavigationItem, pathname: string, search =
   if (item.id === SIDEBAR_ITEMS.ANALYTICS) {
     return pathname === base && new URLSearchParams(search).get("tab") !== "drift";
   }
+  if (item.id === SIDEBAR_ITEMS.LEARNING) {
+    // Its screens' own pages (a roleplay's editor, one debrief…) still live at their old
+    // addresses: Ally Learning stays lit there, since their sidebar items are hidden.
+    return LEARNING_PAGE_PREFIXES().some(p => pathname === p || pathname.startsWith(`${p}/`));
+  }
   if (item.id === SIDEBAR_ITEMS.SIMULATION_STUDIO) {
     return pathname.startsWith(base) || pathname.startsWith(ROUTES.CREATE_SIMULATION);
   }
@@ -257,6 +265,49 @@ export const isNavItemActive = (item: NavigationItem, pathname: string, search =
 export const isChatbotsOnly = (features: string[] | undefined): boolean =>
   Boolean(features?.length) && features!.every(key => key === FeatureToggleKey.WHATSAPP_BOT);
 
+/**
+ * The sidebar items whose screens the Learning hub holds. Learning appears only when the person can
+ * see at least one of them, and each of its sections opens only when its item would show. A
+ * function, not a constant: SIDEBAR_ITEMS comes from a barrel and must not be read at module load.
+ */
+export const getLearningScreenIds = (): string[] => [
+  SIDEBAR_ITEMS.SIMULATION_STUDIO,
+  SIDEBAR_ITEMS.COURSE_COPILOT,
+  SIDEBAR_ITEMS.EVENTS,
+  SIDEBAR_ITEMS.CHARACTER_LIBRARY,
+  SIDEBAR_ITEMS.COMPETENCIES,
+  SIDEBAR_ITEMS.COMPONENT_LIBRARY,
+  SIDEBAR_ITEMS.USER_BADGES,
+  SIDEBAR_ITEMS.ROLEPLAY_SESSION_LOGS,
+  SIDEBAR_ITEMS.DEBRIEFS,
+];
+
+/** Where Ally Learning and its screens' own pages live, for lighting up its sidebar item. */
+const LEARNING_PAGE_PREFIXES = (): string[] => [
+  ROUTES.LEARNING,
+  ROUTES.SIMULATION_STUDIO,
+  ROUTES.CREATE_SIMULATION,
+  ROUTES.COURSE_COPILOT,
+  ROUTES.MANAGE_EVENTS,
+  ROUTES.CHARACTER_LIBRARY,
+  ROUTES.COMPETENCIES,
+  ROUTES.COMPONENT_LIBRARY,
+  ROUTES.USER_BADGES,
+  ROUTES.ROLEPLAY_SESSION_LOGS,
+  ROUTES.DEBRIEFS,
+];
+
+/**
+ * The sidebar as drawn. For someone who has Ally Learning, its screens live inside it, so their own
+ * items are left out. Only the drawing drops them: `filteredNavigationItems` keeps them, because
+ * Ally Learning reads from that list which of its views this person can open.
+ */
+export const sidebarItemsToShow = <T extends { id: string }>(items: T[]): T[] => {
+  if (!items.some(item => item.id === SIDEBAR_ITEMS.LEARNING)) return items;
+  const inside = new Set(getLearningScreenIds());
+  return items.filter(item => !inside.has(item.id));
+};
+
 /** The retired Product Roadmap board's sidebar id; saved orders may still carry it. */
 const LEGACY_ROADMAP_NAV_ID = "product-roadmap";
 
@@ -270,6 +321,7 @@ const LEGACY_ROADMAP_NAV_ID = "product-roadmap";
  * saved order lands at the bottom of a scrolling sidebar, where it looks missing. Roadmap must
  * never be there: the retired board's id ("product-roadmap") is read as Roadmap, and a saved order
  * that has neither puts Roadmap first.
+ * Learning gets the same treatment: a saved order without it puts it first.
  */
 export const applySavedOrder = (
   items: NavigationItem[],
@@ -280,7 +332,13 @@ export const applySavedOrder = (
   const roadmapId = SIDEBAR_ITEMS.ROADMAP_V2;
   const renamed = rawSavedOrder.map(id => (id === LEGACY_ROADMAP_NAV_ID ? roadmapId : id));
   const withRoadmap = renamed.includes(roadmapId) ? renamed : [roadmapId, ...renamed];
-  const savedOrder = [...new Set(withRoadmap)];
+  // Learning is new and holds most of Create: an order saved before it existed would leave it at
+  // the bottom, so it leads until the person moves it.
+  const learningId = SIDEBAR_ITEMS.LEARNING;
+  const withLearning = withRoadmap.includes(learningId)
+    ? withRoadmap
+    : [learningId, ...withRoadmap];
+  const savedOrder = [...new Set(withLearning)];
   const byId = new Map(items.map(item => [item.id, item]));
   const ordered = savedOrder
     .map(id => byId.get(id))
@@ -422,6 +480,9 @@ export const deriveNavigationItems = ({
           // The Ally Console: the ally_guide toggle AND the view grant, like Course Copilot, so
           // deliberately NOT in buildSidebarItemFeatureKeyMap (which would make it toggle-only and
           // drop the permission). The permission alone shows it to every platform admin.
+          // Learning: its own toggle here; dropped below when none of its screens is visible.
+          case SIDEBAR_ITEMS.LEARNING:
+            return hasFeature(features, FeatureToggleKey.LEARNING_HUB);
           case SIDEBAR_ITEMS.ALLY_GUIDE:
             return (
               permissions!.includes(Permissions.VIEW_ALLY_GUIDE) &&
@@ -506,5 +567,11 @@ export const deriveNavigationItems = ({
     }
   });
 
-  return applySavedOrder(visible, savedOrder);
+  // Learning is a home for other screens: with none of them visible it would open on nothing.
+  const learningScreens = new Set(getLearningScreenIds());
+  const withLearning = visible.some(item => learningScreens.has(item.id))
+    ? visible
+    : visible.filter(item => item.id !== SIDEBAR_ITEMS.LEARNING);
+
+  return applySavedOrder(withLearning, savedOrder);
 };

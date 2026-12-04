@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   IsArray,
   IsEnum,
+  IsBoolean,
   IsNumber,
   IsObject,
   IsOptional,
@@ -71,6 +72,18 @@ export class CreateScenarioReportDto {
   @IsOptional()
   @IsUUID()
   scenarioVersionId?: string;
+
+  @ApiProperty({
+    description:
+      'Add the built-in helper guidance (explore emotions, avoid repetition) to ' +
+      'the helper prompt. Defaults to true. False runs the helper exactly as ' +
+      'helperAgentPrompt describes, e.g. a deliberately poor learner when ' +
+      "testing whether a roleplay's pass mark separates good and poor practice.",
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  helperGuidance?: boolean;
 }
 
 export class CreateScenarioReportResponseDto {
@@ -137,6 +150,19 @@ export class UpdateScenarioReportDto {
   @IsOptional()
   @IsString()
   error_message?: string;
+
+  @ApiProperty({
+    description:
+      "The simulated learner's score at the end of the run: the same total a " +
+      'live session stores as scenario_sessions.score (meter / minScore value). ' +
+      'Persisted to scenario_reports.metadata.finalScore.',
+    required: false,
+    nullable: true,
+    example: 42,
+  })
+  @IsOptional()
+  @IsNumber()
+  final_score?: number | null;
 }
 
 export class ScenarioReportDto {
@@ -231,6 +257,15 @@ export class ScenarioReportDto {
     required: false,
   })
   errorMessage?: string;
+
+  @ApiProperty({
+    description:
+      "The simulated learner's final score (same scale as scenario_sessions.score). " +
+      'Mirrored from metadata.finalScore; absent on reports run before it was recorded.',
+    required: false,
+    nullable: true,
+  })
+  finalScore?: number | null;
 
   @ApiProperty({
     description: 'ID of the user who created the scenario report',

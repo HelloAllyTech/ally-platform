@@ -36,6 +36,7 @@ export * from "./crm";
 export * from "./aiLab";
 export * from "./builder";
 export * from "./pmAgent";
+export * from "./strategyAgent";
 export * from "./builderEval";
 export * from "./evaluatorPortal";
 export * from "./productRoadmap";

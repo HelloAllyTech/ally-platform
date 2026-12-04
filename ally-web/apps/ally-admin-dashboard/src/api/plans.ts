@@ -36,7 +36,8 @@ export interface PlanSeat {
   startDate: string;
   nextRenewal: string | null;
   status: SeatStatus;
-  messages: UsageBar;
+  /** FX2 D1: null while credits are on (seat message limits aren't checked then). */
+  messages: UsageBar | null;
 }
 
 export interface AssistantPlanUsage {
@@ -47,7 +48,8 @@ export interface AssistantPlanUsage {
   /** "5 included · 2 extra Premium", written by ally-be. */
   seatSummary: string;
   unassigned: number;
-  customers: UsageBar;
+  /** FX2 D1: null while credits are on (customer conversations aren't checked then). */
+  customers: UsageBar | null;
 }
 
 export interface PlanAlert {
@@ -68,7 +70,7 @@ export interface CreatorPlanLine {
 /** `GET v1/me/plan`. A user who has never created a chatbot has no plan. */
 export interface MyPlan {
   isCreator: boolean;
-  /** UX2: places for invited people are checked (an older ally-be leaves it out: shown). */
+  /** Places for invited people are checked (FX2 D1: whenever the plan needs them). */
   seatsEnforced?: boolean;
   /** The monthly usage allowance is used up: assistants give the "not available" reply. */
   capReached?: boolean;
@@ -76,7 +78,8 @@ export interface MyPlan {
   monthlyUsage?: UsageBar | null;
   plan?: CreatorPlanLine;
   period?: { start: string; end: string };
-  ownerRuns?: UsageBar;
+  /** FX2 D1: null while credits are on (setup runs aren't checked then). */
+  ownerRuns?: UsageBar | null;
   assistants?: AssistantPlanUsage[];
   alerts?: PlanAlert[];
 }
@@ -88,15 +91,12 @@ export interface AssistantSeatsView {
   published: boolean;
   /** False on Ally's internal plan: invited people need no seat. */
   seatsRequired: boolean;
-  /**
-   * UX2: the plan requires seats AND they are checked (only while credit enforcement is off).
-   * Absent from an older ally-be: read as `seatsRequired`.
-   */
+  /** The plan requires seats (FX2 D1: checked with credits on too). Absent: read as `seatsRequired`. */
   seatsEnforced?: boolean;
   seats: PlanSeat[];
   seatSummary: string;
   unassigned: number;
-  customers: UsageBar;
+  customers: UsageBar | null;
   people: { email: string; role: "owner" | "editor" | "viewer" | "invited"; hasSeat: boolean }[];
 }
 
@@ -119,6 +119,8 @@ export type CapSource = "plan" | "own" | "off" | "none";
 export interface SpendSummary {
   isCreator: boolean;
   planName: string;
+  /** FX2 D1: false while credits are on (the cap is kept but not checked). Absent: checked. */
+  capChecked?: boolean;
   usedUsd: number;
   /** Null: not capped. */
   capUsd: number | null;
@@ -155,7 +157,14 @@ export interface CreatorSubscription {
 /** `GET v1/admin/billing/users/:id/plan`: the owner's view plus the subscription and history. */
 export interface AdminUserPlan extends MyPlan {
   /** This period's cost against the cap (dollars). Null for someone who isn't a creator. */
-  spend?: { usedUsd: number; capUsd: number | null; capSource: CapSource; resetsOn: string } | null;
+  spend?: {
+    usedUsd: number;
+    capUsd: number | null;
+    capSource: CapSource;
+    /** FX2 D1: false while credits are on (the cap is not checked). */
+    capChecked?: boolean;
+    resetsOn: string;
+  } | null;
   subscription?: CreatorSubscription | null;
   history?: BillingAuditEntry[];
 }

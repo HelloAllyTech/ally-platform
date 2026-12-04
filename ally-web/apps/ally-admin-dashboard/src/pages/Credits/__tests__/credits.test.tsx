@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,14 @@ const h = vi.hoisted(() => ({
   grant: vi.fn(),
   cutover: vi.fn(),
   transfer: vi.fn(),
+  // FX2 D3
+  suspend: vi.fn(),
+  resume: vi.fn(),
+  setRenewal: vi.fn(),
+  stopRenewal: vi.fn(),
+  reverse: vi.fn(),
+  checkReversible: vi.fn(),
+  reversible: undefined as unknown,
   accounts: [] as unknown[],
   account: undefined as unknown,
 }));
@@ -29,6 +37,15 @@ vi.mock("@api", async importOriginal => ({
   useGrantCreditsMutation: () => [h.grant, { isLoading: false }],
   useRunCreditsCutoverMutation: () => [h.cutover, { isLoading: false }],
   useTransferChatbotBudgetMutation: () => [h.transfer, { isLoading: false }],
+  useSuspendAccountMutation: () => [h.suspend, { isLoading: false }],
+  useResumeAccountMutation: () => [h.resume, { isLoading: false }],
+  useSetCreditRenewalMutation: () => [h.setRenewal, { isLoading: false }],
+  useStopCreditRenewalMutation: () => [h.stopRenewal, { isLoading: false }],
+  useReverseGrantMutation: () => [h.reverse, { isLoading: false }],
+  useLazyGetGrantReversibleQuery: () => [
+    h.checkReversible,
+    { data: h.reversible, isFetching: false },
+  ],
 }));
 
 // eslint-disable-next-line import/first
@@ -315,5 +332,101 @@ describe("Ally admin credits", () => {
     expect(report).toHaveTextContent("$60.00");
     expect(report).toHaveTextContent("no credits");
     expect(screen.getByRole("button", { name: "Run the cutover" })).toBeEnabled();
+  });
+
+  // FX2 D3: suspend and resume, monthly top-up, reverse a grant; each needs a note and a confirm.
+  describe("credit tools (FX2 D3)", () => {
+    const openLedger = () => {
+      render(<StaffCredits />);
+      fireEvent.click(screen.getAllByRole("button", { name: "Open ledger" })[0]);
+    };
+    beforeEach(() => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+    });
+
+    it("suspends with a note and a confirm; resumes the same way", async () => {
+      h.suspend.mockReturnValue(ok());
+      openLedger();
+      fireEvent.click(screen.getByTestId("staff-account-suspend"));
+      expect(screen.getByTestId("staff-account-status-message")).toHaveTextContent(
+        "Add a note saying why.",
+      );
+      expect(h.suspend).not.toHaveBeenCalled();
+      fireEvent.change(screen.getAllByLabelText("Note (why; Ally only)")[0], {
+        target: { value: "under review" },
+      });
+      fireEvent.click(screen.getByTestId("staff-account-suspend"));
+      await waitFor(() =>
+        expect(h.suspend).toHaveBeenCalledWith({ accountId: "a1", note: "under review" }),
+      );
+      expect(window.confirm).toHaveBeenCalled();
+    });
+
+    it("a suspended account offers Resume", () => {
+      h.account = { ...CREDITS, status: "suspended", ownerUserId: 7 };
+      openLedger();
+      expect(screen.getByTestId("staff-account-state")).toHaveAttribute("data-status", "suspended");
+      expect(screen.getByTestId("staff-account-resume")).toBeInTheDocument();
+    });
+
+    it("starts a monthly top-up of the free balance, and shows the next date when running", async () => {
+      h.setRenewal.mockReturnValue(ok({ nextRunOn: "2027-01-31" }));
+      openLedger();
+      const card = screen.getByTestId("staff-renewal");
+      expect(card).toHaveTextContent("No monthly top-up.");
+      fireEvent.change(screen.getByLabelText(/Top the free balance up to/), {
+        target: { value: "25" },
+      });
+      fireEvent.change(screen.getByLabelText(/Day of the month/), { target: { value: "31" } });
+      fireEvent.change(within(card).getByLabelText("Note (why; Ally only)"), {
+        target: { value: "pilot" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Start monthly top-up" }));
+      await waitFor(() =>
+        expect(h.setRenewal).toHaveBeenCalledWith({
+          accountId: "a1",
+          topUpToUsd: 25,
+          dayOfMonth: 31,
+          note: "pilot",
+        }),
+      );
+      expect(await screen.findByTestId("staff-renewal-message")).toHaveTextContent(
+        "Next top-up: 2027-01-31",
+      );
+    });
+
+    it("reverses a grant: says what it takes back first, then needs a note", async () => {
+      h.reversible = { grantId: "g1", leftUsd: 20, freeBalanceUsd: 12, reversibleUsd: 12 };
+      h.reverse.mockReturnValue(ok());
+      openLedger();
+      fireEvent.click(screen.getAllByTestId("staff-reverse")[0]);
+      expect(screen.getByTestId("staff-reverse-form")).toHaveTextContent("Takes back $12.00");
+      const form = within(screen.getByTestId("staff-reverse-form"));
+      fireEvent.change(form.getByRole("textbox", { name: "Note (why; Ally only)" }), {
+        target: { value: "granted by mistake" },
+      });
+      fireEvent.click(form.getByRole("button", { name: "Reverse" }));
+      await waitFor(() =>
+        expect(h.reverse).toHaveBeenCalledWith(
+          expect.objectContaining({ note: "granted by mistake" }),
+        ),
+      );
+    });
+
+    it("the grant form takes a reason the builder sees, separate from Ally's note", async () => {
+      h.grant.mockReturnValue(ok());
+      openLedger();
+      fireEvent.change(screen.getByLabelText(/Amount in dollars/), { target: { value: "5" } });
+      fireEvent.change(screen.getByLabelText("Note (required)"), { target: { value: "internal" } });
+      fireEvent.change(screen.getByTestId("staff-grant-owner-note"), {
+        target: { value: "For your pilot" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(h.grant).toHaveBeenCalledWith(
+          expect.objectContaining({ note: "internal", ownerNote: "For your pilot" }),
+        ),
+      );
+    });
   });
 });

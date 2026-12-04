@@ -322,7 +322,7 @@ describePg('Chatbot team (Postgres)', () => {
         email: 'newperson@sb1b.test',
         roles: [ChatbotMemberRole.EDITOR],
       }),
-    ).rejects.toMatchObject({ response: { errorCode: 'invite_no_account' } });
+    ).rejects.toMatchObject({ response: { errorCode: 'invite_not_possible' } });
 
     // An invite sent before the rule: refused on acceptance, and still no account.
     const token = 'old-invite-token';
@@ -352,8 +352,32 @@ describePg('Chatbot team (Postgres)', () => {
         roles: [ChatbotMemberRole.VIEWER],
       }),
     ).rejects.toMatchObject({
-      response: { errorCode: 'invite_platform_admin' },
+      response: { errorCode: 'invite_not_possible' },
     });
+  });
+
+  // FX2 M9 (TF3): the answer used to say whether an email had a login, or was staff.
+  it('gives one answer for an email with no login and for Ally staff', async () => {
+    await ds.query(
+      `INSERT INTO chatbot_members (chatbot_id, user_id, role, roles) VALUES ($1, $2, 'owner', ARRAY['owner'])`,
+      [bot, ids.asha],
+    );
+    actingUser = ids.asha;
+    const answer = async (email: string) => {
+      try {
+        await invites().create(bot, {
+          email,
+          roles: [ChatbotMemberRole.VIEWER],
+        });
+        return null;
+      } catch (error) {
+        return (error as { response?: unknown }).response;
+      }
+    };
+    const noLogin = await answer('nobody@sb1b.test');
+    const staff = await answer('staff@sb1b.test');
+    expect(noLogin).toEqual(staff);
+    expect(noLogin).toMatchObject({ errorCode: 'invite_not_possible' });
   });
 
   // FX2 M1 (TF3): an id-based team change adds only who the owner could have invited.

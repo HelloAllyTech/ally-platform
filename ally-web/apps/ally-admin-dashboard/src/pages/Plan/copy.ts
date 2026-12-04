@@ -4,12 +4,14 @@
  * usage allowance; **never a price**.
  */
 export const PLAN = {
-  title: "Plan and usage",
-  intro: "Your plan and this month's use. Ally sets plans and places for now.",
+  title: "Plan and seats",
+  // FX2 §6/D1: no usage is shown with credits on; credits are on the Credits tab.
+  intro:
+    "Your plan, how many assistants it can have on, and places for the people you invite. Ally sets plans and places for now.",
   loading: "Loading…",
   loadFailed: "Couldn't load your plan. Refresh to try again.",
   notCreator: "You don't have a plan. Plans belong to the person who creates assistants.",
-  menuItem: "Plan and usage",
+  menuItem: "Plan and seats",
   upgrade: {
     action: "Ask Ally to upgrade",
     how: "To add places, ask your Ally contact.",

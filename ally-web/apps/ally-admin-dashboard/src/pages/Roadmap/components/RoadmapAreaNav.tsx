@@ -12,6 +12,7 @@ import { hasFeature } from "@utils";
 import { requestShortcuts } from "../RoadmapFrame";
 import { MyBugReportsModal } from "./MyBugReportsModal";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
+import { copy as strategyCopy } from "../strategy/copy";
 import { canSeeAgent, canSeeMeasures, canSeeSettings } from "../utils/redirects";
 
 export type RoleTabKey = "agent" | "settings" | "measures";
@@ -116,7 +117,8 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
 }) => {
   const copy = en.roadmapV2Tools;
   const { features } = useRoadmapAccess();
-  // The Product Manual has no room in the phone's bottom bar: it lives here, before the role tabs.
+  // The Product Manual and Strategy have no room in the phone's bottom bar: they live here, before
+  // the role tabs.
   const tabs = [
     ...(hasFeature(features, FeatureToggleKey.PM_AGENT)
       ? [{ key: "suggested", to: ROUTES.ROADMAP_SUGGESTED, label: en.pmAgent.tabLabel }]
@@ -125,6 +127,7 @@ export const MoreSheetContent: React.FC<{ role: RoadmapRole; onNavigate: () => v
     ...(hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL)
       ? [{ key: "manual", to: ROUTES.ROADMAP_MANUAL, label: en.productManual.tab }]
       : []),
+    { key: "strategy", to: ROUTES.ROADMAP_STRATEGY, label: strategyCopy.tabLabel },
     ...roleTabsFor(role).map(tab => ({ ...tab, label: tabLabel(tab.key) })),
   ];
   return (

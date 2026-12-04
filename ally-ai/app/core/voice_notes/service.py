@@ -23,6 +23,7 @@ from typing import List, Optional, Tuple
 import httpx
 
 from app.core.config import settings
+from app.core.llm_usage.emitter import emit_ai_usage
 from app.core.round_trip.service import SARVAM_ASR_MODEL, SARVAM_BASE, _has_key
 from app.utils.logger import get_logger
 
@@ -47,6 +48,26 @@ _WHISPER_LANGUAGES = {
     "punjabi": "pa",
     "urdu": "ur",
 }
+
+
+def _emit_voice_note_usage(
+    provider: str, model: str, duration: Optional[float]
+) -> None:
+    """FX2 M23: a voice note's audio minutes, recorded like every other speech call.
+
+    Best-effort (never raises). ally-be names the kind (`voice_note`) and the
+    payer in the request's usage header; with no duration there is nothing to
+    price, so nothing is sent.
+    """
+    if not duration or duration <= 0:
+        return
+    emit_ai_usage(
+        "stt",
+        provider,
+        model,
+        "voice_note",
+        audio_ms=int(duration * 1000),
+    )
 
 
 @dataclass
@@ -180,6 +201,7 @@ async def transcribe_voice_note(audio: bytes, mime_type: str = "") -> VoiceNoteR
             try:
                 pieces = await wav_pieces(path, workdir)
                 text, language = await sarvam_transcribe(pieces)
+                _emit_voice_note_usage("sarvam", SARVAM_ASR_MODEL, duration)
                 if text:
                     return VoiceNoteResult(
                         status="ok",
@@ -194,6 +216,7 @@ async def transcribe_voice_note(audio: bytes, mime_type: str = "") -> VoiceNoteR
         if _has_key(settings.OPENAI.API_KEY):
             try:
                 text, language = await asyncio.to_thread(_openai_transcribe_sync, path)
+                _emit_voice_note_usage("openai", OPENAI_ASR_MODEL, duration)
                 if text:
                     return VoiceNoteResult(
                         status="ok",

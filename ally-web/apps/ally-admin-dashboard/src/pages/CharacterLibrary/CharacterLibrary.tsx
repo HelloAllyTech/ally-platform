@@ -22,7 +22,12 @@ import {
 import { useUser } from "@hooks";
 import { CharacterData } from "@types";
 
-export const CharacterLibrary: React.FC = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const CharacterLibrary: React.FC<EmbeddedProps> = ({ embedded = false }) => {
   const navigate = useNavigate();
   const limit = 30;
 
@@ -320,9 +325,11 @@ export const CharacterLibrary: React.FC = () => {
     <div className="py-[2px] font-primary overflow-hidden relative">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 md:pb-6">
-          <h1 className="text-2xl text-typography-900 font-secondary">
-            {en.simulation.characters}
-          </h1>
+          {!embedded && (
+            <h1 className="text-2xl text-typography-900 font-secondary">
+              {en.simulation.characters}
+            </h1>
+          )}
           {/*
             What every interview draws on belongs to the LIBRARY, not to one interview, so its
             door is here too. It is managed in the Context Library; this only summarises.

@@ -48,6 +48,7 @@ export const en = {
       settingsLogs: "Settings & Logs",
     },
     items: {
+      learning: "Ally Learning",
       rolePlays: "Roleplays",
       events: "Events",
       characters: "Characters",
@@ -119,6 +120,7 @@ export const en = {
       roadmapDrafts: "Drafts",
       roadmapVoting: "Prioritize",
       roadmapNewIdea: "New idea",
+      roadmapStrategy: "Strategy",
       builderSessions: "All sessions",
       builderSettings: "Settings",
       builderPipeline: "Pipeline",
@@ -1848,8 +1850,10 @@ export const en = {
       about: "About",
       loading: "Loading…",
       tabsLabel: "Account sections",
-      planAndCredits: "Plan and credits",
-      seatsAndPlan: "Plan and usage",
+      // FX2 §6: two names that can't be confused. Credits is money; Plan is the plan,
+      // its publish limit and seats (usage isn't shown with credits on, D1).
+      planAndCredits: "Credits",
+      seatsAndPlan: "Plan and seats",
       changeLog: "Change log",
       signedInAs: "Signed in as",
       /** The Change log tab: the public change log, narrowed to Ally Assistants. */
@@ -9618,6 +9622,9 @@ export const en = {
       },
       roadmapSections: {
         strategy: "Vision and strategy",
+        strategyMoved:
+          "The strategy now has its own tab. The Strategy Agent writes it there and asks you questions to improve it.",
+        strategyOpen: "Open Strategy",
         goals: "Product goals",
         ranking: "Strategy and ranking",
       },

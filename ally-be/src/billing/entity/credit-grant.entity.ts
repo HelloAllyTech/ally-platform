@@ -7,7 +7,11 @@ import {
 } from 'typeorm';
 import { numericTransformer } from '../util/numeric.transformer';
 
-export type CreditGrantKind = 'grant' | 'adjustment';
+/**
+ * `reversal` (FX2 D3): takes back the unused part of one grant, pointing at it. `renewal` (FX2 D3):
+ * the monthly top-up of the free balance.
+ */
+export type CreditGrantKind = 'grant' | 'adjustment' | 'reversal' | 'renewal';
 
 /**
  * Dollars Ally staff gave a builder's account, or took back (`adjustment`, negative). Append-only:
@@ -36,6 +40,14 @@ export class CreditGrant {
 
   @Column({ type: 'text' })
   note!: string;
+
+  /** FX2 M8: the reason the builder sees, if any. `note` is Ally's own and never shown to them. */
+  @Column({ type: 'varchar', length: 500, name: 'owner_note', nullable: true })
+  ownerNote!: string | null;
+
+  /** FX2 D3: the grant a `reversal` takes back. */
+  @Column({ type: 'uuid', name: 'reverses_grant_id', nullable: true })
+  reversesGrantId!: string | null;
 
   /** The Ally staff member who granted it; null for the cutover script. */
   @Column({ type: 'int', name: 'granted_by', nullable: true })

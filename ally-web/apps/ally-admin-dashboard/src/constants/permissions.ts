@@ -154,6 +154,8 @@ export const SIDEBAR_ITEMS = {
   COMPONENT_LIBRARY: "component-library",
   /** The Handbook (`handbook` toggle): staff add documents and manage the public handbook. */
   HANDBOOK: "handbook",
+  /** Learning (`learning_hub` toggle): courses, roleplays, the library and learners in one place. */
+  LEARNING: "learning",
 };
 
 /**

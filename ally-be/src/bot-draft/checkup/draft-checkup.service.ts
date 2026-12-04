@@ -4,7 +4,10 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { LimitsService } from 'src/billing/service/limits.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
@@ -73,13 +76,24 @@ export class DraftCheckupService {
     @InjectRepository(ChatbotCheckupCase)
     private readonly cases: Repository<ChatbotCheckupCase>,
     private readonly events: EventEmitter2,
+    // FX2 M4: suggesting and writing questions are owner-side runs, paid like every other.
+    @Optional() private readonly limits?: LimitsService,
   ) {}
 
   /** Writes the questions (keeping the owner's and the platform's) and starts a run. */
   async runForDraft(draftId: string) {
     const draft = await this.drafts.get(draftId);
     if (!draft.chatbotId) throw new ConflictException('not_ready');
-    await this.access.assert(draft.chatbotId, ChatbotMemberRole.EDITOR);
+    const { chatbot } = await this.access.assert(
+      draft.chatbotId,
+      ChatbotMemberRole.EDITOR,
+    );
+    // FX2 M4: writing the questions calls the model; reserved like the run that follows.
+    await this.limits?.assertOwnerRun(
+      chatbot.createdBy,
+      `checkup:${draft.chatbotId}:${randomUUID()}`,
+      'checkup',
+    );
     await this.publisher.stage(draft);
     await this.generate(draft);
     const run = await this.checkup.start(draft.chatbotId, {
@@ -230,10 +244,20 @@ export class DraftCheckupService {
    * checkup already asks. Nothing is added: the owner ticks the ones to keep (`keepSuggestions`).
    */
   async suggest(chatbotId: string) {
-    await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
+    const { chatbot } = await this.access.assert(
+      chatbotId,
+      ChatbotMemberRole.EDITOR,
+    );
     const draft = await this.drafts.findByChatbot(chatbotId);
     const facts = askableFacts(draft?.learned?.facts ?? []);
     if (!draft || !facts.length) return { suggestions: [] };
+    // FX2 M4 (TF3): this called the model with no credits check, so a builder at $0 could keep
+    // pressing it and spend without limit. Now it reserves like every owner-side run.
+    await this.limits?.assertOwnerRun(
+      chatbot.createdBy,
+      `checkup:${chatbotId}:${randomUUID()}`,
+      'checkup',
+    );
     const existing = await this.cases.find({
       where: { chatbotId, deletedAt: IsNull() },
     });

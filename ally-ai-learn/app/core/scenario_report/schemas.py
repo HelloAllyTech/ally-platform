@@ -53,6 +53,15 @@ class ScenarioReportRequest(BaseModel):
             "unresolvable."
         ),
     )
+    helper_guidance: bool = Field(
+        default=True,
+        description=(
+            "Append the built-in counselor guidance (anti-repetition and the "
+            "'help the client explore emotions' goal reminder) to the helper "
+            "prompt. False runs the helper exactly as `prompt` describes it, "
+            "e.g. a deliberately poor learner when testing a roleplay's pass mark."
+        ),
+    )
 
 
 class ScenarioReportResponse(BaseModel):
@@ -107,5 +116,14 @@ class ScenarioReportWebhookPayload(BaseModel):
         description=(
             "Human-readable failure reason. Only populated when status=FAILED. "
             "Truncated to ~500 chars at call site to fit DB row sanely."
+        ),
+    )
+    final_score: Optional[int] = Field(
+        default=None,
+        description=(
+            "The simulated learner's score at the end of the conversation: the "
+            "same ScoreKeeper total a live session stores as "
+            "scenario_sessions.score (the meter / minScore value). None when the "
+            "run failed before any turn was scored."
         ),
     )

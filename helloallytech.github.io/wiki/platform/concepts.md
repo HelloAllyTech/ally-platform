@@ -226,6 +226,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/course-copilot/` · `ally-web/apps/ally-admin-dashboard/src/pages/CourseCopilot/`
 **Deep doc:** [Course Copilot](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/course-copilot.md)
 
+### Ally Learning
+<!-- concept: ally-learning -->
+**Is:** One admin home for courses and roleplays (Overview · Courses · Roleplays · Library · Learners) that holds the existing learning screens and replaces their separate sidebar items for the platform admins who have it.
+**Also called:** Learning hub, LMS nav, `/learning/:section?view=` · **Not to be confused with:** a learning *mode* on a roleplay; [Track (legacy Learning Pathway)](#track-legacy-learning-pathway); [Simulation Studio](#simulation-studio), which it embeds.
+**Composed of:** The shared admin hub frame (also used by Assistants admin) with panels that embed [Simulation Studio](#simulation-studio) tabs, [Course Copilot](#course-copilot), events, characters, competencies, [Component Library](#component-library), roleplay logs, [Debrief](#debrief)s and badges. Each view shows only when its screen's own sidebar item would; it grants nothing itself. For holders, the old list pages forward to the matching view and their sidebar items are hidden; everyone else keeps the old sidebar.
+**Status:** Dark — gate: `FeatureToggleKey.LEARNING_HUB`, held by nobody until switched on per platform admin; tenant admins cannot hold it.
+**Code:** `ally-web/apps/ally-admin-dashboard/src/pages/Learning/`
+**Deep doc:** `ally-web/apps/ally-admin-dashboard/src/pages/Learning/README.md`
+
 ### Ally Guide
 <!-- concept: ally-guide -->
 **Is:** Ally as a conversational tutor that walks a learner, or a signed-out visitor, through a course by chat or voice at `/journey/:trackId`; operated from the Ally Console.
@@ -554,6 +563,15 @@ out which meaning is in play before you change anything.
 **Status:** Dark — gate: `FeatureToggleKey.PM_AGENT` (platformOnly) + `pm_agent_settings.enabled` (default false)
 **Code:** `ally-be/src/pm-agent/` · `ally-web/apps/ally-admin-dashboard/src/pages/PmAgent/`
 **Deep doc:** [PM Agent](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/pm-agent.md)
+
+### Strategy Agent
+<!-- concept: strategy-agent -->
+**Is:** An agent that writes, scores and revises Ally's one product strategy document, learning from a feed of 10 questions only its owner answers (admin → Roadmap → Strategy).
+**Also called:** Strategy tab, `strategy-agent`, `/roadmap/strategy` · **Not to be confused with:** the [PM Agent](#pm-agent) (cards for the roadmap); the old Vision & strategy page under Roadmap settings, which it replaced.
+**Composed of:** A structured model (sections of statements: unknown, hypothesis or decided; only the owner decides), versions with a critic's score, an evidence ledger from read-only research tools (the [Product Manual](#product-manual), code, wiki, [Analytics Agent](#analytics-agent), the [Roadmap](#roadmap), costs, de-identified roleplay themes, web search), and durable runs under a monthly budget that degrades and then stops. **Target organisations:** the owner uploads the organisations Ally wants as clients (CSV; people columns are dropped at upload); the agent sorts them into segments and researches the owner's focus segment on the web for a fit score and note, within a share of the monthly limit (25% by default). It is a strategy aid, not a sales pipeline. Strategy text and the list live only in the database. The [Roadmap](#roadmap) copilot and the [PM Agent](#pm-agent) read the latest version.
+**Status:** Dark — gate: `FeatureToggleKey.STRATEGY_AGENT` (platformOnly; its holder is the owner, and nothing runs until someone holds it). The tab shows under the [Roadmap](#roadmap) for anyone with a Roadmap role, empty until the first version, and they can read the document.
+**Code:** `ally-be/src/strategy-agent/` · `ally-web/apps/ally-admin-dashboard/src/pages/Roadmap/strategy/`
+**Deep doc:** [Strategy Agent API](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/strategy-agent/api.md) · [DATA_SCHEMA §3.29](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
 
 ### Product Manual
 <!-- concept: product-manual -->

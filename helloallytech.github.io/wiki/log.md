@@ -11,6 +11,12 @@ This is an append-only log of modifications, updates, and indexing runs performe
 
 ## [2026-12-04] update | `platform/concepts.md` (Roadmap card): people choose between pairs on Prioritize and no longer vote on a card, so the card says so; votes an idea already has still count in its rank. The card's stage strip is tappable on a phone too (44 px segments, same call as the laptop strip).
 
+## [2026-12-04] update | Strategy Agent target organisations: `platform/concepts.md` card (the owner's list of organisations Ally wants as clients, sorted into segments, the focus segment researched for fit within a share of the monthly limit). Still Dark behind `strategy_agent`.
+
+## [2026-12-04] create | Strategy Agent: new `platform/concepts.md` card (Dark, `strategy_agent` toggle) and `repos/ally-be.md` entries (`strategy-agent/` module, `/strategy-agent` gateway). It replaces the Vision & strategy page under Roadmap settings.
+
+## [2026-12-04] update | `platform/concepts.md`: new Ally Learning card (`FeatureToggleKey.LEARNING_HUB`, Dark, platform admins only).
+
 ## [2026-12-03] update | Owner star removed: `platform/concepts.md` (Roadmap card) and `repos/ally-be.md` (`product-roadmap/item/`) no longer list it. The composite rank has five factors (votes, voters, effort, goal impact, preference); the `directorStarred`, `starredByUserId`, `starWeight` and `prodDirectorUserId` columns stay, unused, until a migration drops them.
 
 ## [2026-12-01] update | `platform/assistants-build.md`: the Create screen's one start screen, its four steps across the top, and the blank test pane's hint.

@@ -24,7 +24,12 @@ import { formatDate, getErrorMessage } from "@src/utils";
 const SEARCH_DEBOUNCE_MS = 300;
 const BADGES_PAGE_LIMIT = 10;
 
-export const UserBadges = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const UserBadges = ({ embedded = false }: EmbeddedProps = {}) => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [isCreateUserBadgePopupOpen, setIsCreateUserBadgePopupOpen] = useState<boolean>(false);
@@ -308,9 +313,11 @@ export const UserBadges = () => {
 
   return (
     <div className="py-[2px] font-primary">
-      <h1 className="text-2xl h-14 text-typography-900 font-secondary">
-        {en.userManagement.badges}
-      </h1>
+      {!embedded && (
+        <h1 className="text-2xl h-14 text-typography-900 font-secondary">
+          {en.userManagement.badges}
+        </h1>
+      )}
       <div className="pt-2 w-full flex justify-between items-center">
         <ListToolbar
           searchValue={searchQuery}

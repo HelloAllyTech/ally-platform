@@ -6,6 +6,12 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { LoggerService } from 'src/logger/logger.service';
+import {
+  PEOPLE_REMOVED_EVENT,
+  PeopleRemovedEvent,
+} from 'src/chatbot/members/people-events';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import { Plan } from '../entity/plan.entity';
@@ -82,6 +88,8 @@ export interface CreatorPlan {
  */
 @Injectable()
 export class PlanService implements OnModuleInit {
+  private static readonly logger = LoggerService.getInstance(PlanService.name);
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly audit: BillingAuditService,
@@ -590,12 +598,20 @@ export class PlanService implements OnModuleInit {
         (p) => p.email === normalised,
       );
       if (!person) return null;
-      const [free] = await manager.query(
-        `SELECT id FROM seats
-          WHERE "chatbotId" = $1 AND "assigneeEmail" IS NULL AND status IN ('active','expiring')
-          ORDER BY CASE kind WHEN 'included' THEN 0 ELSE 1 END, "createdAt" LIMIT 1`,
-        [chatbotId],
-      );
+      const freeSeat = async () =>
+        (
+          await manager.query(
+            `SELECT id FROM seats
+              WHERE "chatbotId" = $1 AND "assigneeEmail" IS NULL AND status IN ('active','expiring')
+              ORDER BY CASE kind WHEN 'included' THEN 0 ELSE 1 END, "createdAt" LIMIT 1`,
+            [chatbotId],
+          )
+        )[0] as { id: string } | undefined;
+      let free = await freeSeat();
+      // FX2 R2: a seat still held by someone no longer on the assistant is free.
+      if (!free && (await this.releaseIn(manager, chatbotId, actor)).length) {
+        free = await freeSeat();
+      }
       if (!free) return null;
       await manager.query(
         `UPDATE seats SET "assigneeEmail" = $2, "assigneeUserId" = $3 WHERE id = $1`,
@@ -616,6 +632,75 @@ export class PlanService implements OnModuleInit {
       })
       .catch(() => undefined);
     return this.seatFor(chatbotId, normalised);
+  }
+
+  /**
+   * FX2 R2: frees every seat held by someone no longer on the assistant (off its team, its page's
+   * list and "Who can use it"), so the place can go to someone else. The seat itself stays.
+   */
+  @OnEvent(PEOPLE_REMOVED_EVENT, { async: true })
+  async onPeopleRemoved(event: PeopleRemovedEvent): Promise<void> {
+    try {
+      await this.releaseSeatsOfRemoved(event.chatbotId, event.actorUserId);
+    } catch (error) {
+      PlanService.logger.warn(
+        `Seat release failed for chatbot ${event.chatbotId}: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    }
+  }
+
+  async releaseSeatsOfRemoved(
+    chatbotId: string,
+    actor: number | null = null,
+  ): Promise<Array<{ id: string; assigneeEmail: string }>> {
+    return this.dataSource.transaction(async (manager) => {
+      await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+        `seat-claim:${chatbotId}`,
+      ]);
+      return this.releaseIn(manager, chatbotId, actor);
+    });
+  }
+
+  /** Inside a transaction that already holds the assistant's seat-claim lock. */
+  private async releaseIn(
+    manager: EntityManager,
+    chatbotId: string,
+    actor: number | null,
+  ): Promise<Array<{ id: string; assigneeEmail: string }>> {
+    const onIt = (await this.peopleInOrder(chatbotId, manager)).map(
+      (person) => person.email,
+    );
+    const result: unknown = await manager.query(
+      `WITH gone AS (
+         SELECT id, "assigneeEmail" FROM seats
+          WHERE "chatbotId" = $1 AND "assigneeEmail" IS NOT NULL AND status <> 'cancelled'
+            AND NOT (lower("assigneeEmail") = ANY($2::text[]))
+          FOR UPDATE
+       )
+       UPDATE seats s SET "assigneeEmail" = NULL, "assigneeUserId" = NULL
+         FROM gone WHERE s.id = gone.id
+       RETURNING s.id, gone."assigneeEmail"`,
+      [chatbotId, onIt],
+    );
+    // A raw UPDATE … RETURNING through TypeORM is `[rows, count]` on Postgres.
+    const released = (
+      Array.isArray(result) && Array.isArray(result[0]) ? result[0] : result
+    ) as Array<{ id: string; assigneeEmail: string }> | undefined;
+    for (const seat of released ?? []) {
+      await this.audit.record(
+        {
+          subjectType: 'seat',
+          subjectId: seat.id,
+          action: 'release',
+          before: { assigneeEmail: seat.assigneeEmail },
+          after: { assigneeEmail: null },
+          note: `Freed: ${seat.assigneeEmail} is no longer on this assistant`,
+          actorUserId: actor,
+        },
+        manager,
+      );
+    }
+    return released ?? [];
   }
 
   async addSeats(

@@ -39,7 +39,12 @@ import {
   type EventDraft,
 } from "@utils";
 
-export const EventManagement: React.FC = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const EventManagement: React.FC<EmbeddedProps> = ({ embedded = false }) => {
   const limit = 30;
   const dispatch = useDispatch();
   const permissions = useSelector((state: RootState) => state.user.permissions);
@@ -400,9 +405,11 @@ export const EventManagement: React.FC = () => {
   return (
     <div className="py-[2px] font-primary overflow-hidden relative">
       <div>
-        <h1 className="text-2xl text-typography-900 pb-4 md:pb-6 font-secondary">
-          {en.simulation.events}
-        </h1>
+        {!embedded && (
+          <h1 className="text-2xl text-typography-900 pb-4 md:pb-6 font-secondary">
+            {en.simulation.events}
+          </h1>
+        )}
         <ListToolbar
           searchValue={eventSearch}
           onSearchChange={onSearchChange}

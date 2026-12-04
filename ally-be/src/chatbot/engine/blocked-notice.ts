@@ -43,10 +43,11 @@ const LEAD: Record<
   Exclude<BlockedState, 'ABUSE_BLOCKED'>,
   Record<ReplyLanguage, string>
 > = {
+  // FX2 M10: the paused page's words (TEXTS-FX2 T41).
   OUT_OF_CREDITS: {
-    en: "This assistant can't reply right now.",
-    hi: 'यह सहायक अभी जवाब नहीं दे सकता।',
-    'hi-latn': 'Yeh assistant abhi jawab nahi de sakta.',
+    en: "This assistant isn't available right now.",
+    hi: 'यह सहायक अभी उपलब्ध नहीं है।',
+    'hi-latn': 'Yeh assistant abhi available nahi hai.',
   },
   REMOVED_FROM_LIST: {
     en: 'This assistant is available by invitation only.',
@@ -154,8 +155,9 @@ export function blockedNotice(
 
 /** The owner's own test at a zero free balance (shown in the test pane, never to customers). */
 // COPY: needs approval
+// FX2 M19 (TF3): it said "used up" with a cent left, and differed from the owner-run refusal.
 export const OWNER_CREDITS_TEXT =
-  'Your free balance is used up, so the test chatbot cannot answer. Contact Ally for more credits.';
+  'Your free balance is too low for this. Contact Ally to add credits.';
 
 /**
  * The owner's test pane text for a refused test turn, by the gate's real reason: a stopped usage

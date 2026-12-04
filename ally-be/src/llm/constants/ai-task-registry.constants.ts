@@ -2350,6 +2350,189 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5-mini',
     configuredBy: 'LLM_REASONING_MODEL',
   },
+  // Strategy Agent (src/strategy-agent, docs/strategy-agent/spec.md). Every call is labelled
+  // `strategy_agent` in llm_usage and counted in the agent's own monthly budget (Settings in its tab).
+  {
+    id: 'strategy-agent-interpreter',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The strategy owner answers a card in Roadmap → Strategy (the fast pass), while the agent is on and the month has budget',
+    detail:
+      'One structured call (submit_interpretation, one repair) turns new answers into model changes, ' +
+      'stale-question ids and at most two follow-ups. Runs on the FAST tier unless a model is set for ' +
+      'the interpreter role in the tab or the prompt row.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'strategy_agent_interpreter',
+  },
+  {
+    id: 'strategy-agent-researcher',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'Discovery (first run), each deep pass with research allowed, the question pre-check and the weekly drift check',
+    detail:
+      'A read-only tool loop of at most 8 lookups (14 in discovery) plus one closing pass, 6,000 output ' +
+      'tokens a pass. Results pass the data fence (scrubbed, summary-only sources). analytics_ask is ' +
+      'charged to the run at a fixed estimate; every pass reserves its worst case first.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'strategy_agent_researcher',
+  },
+  {
+    id: 'strategy-agent-web-researcher',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'Discovery and deep passes that need market facts, when an Anthropic key is configured',
+    detail:
+      "The provider's server-side web search (at most 5 searches a loop, each charged to the run) on an " +
+      'Anthropic model, ending with submit_evidence. Skipped where no Anthropic key exists.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-sonnet-5-5',
+    configuredBy:
+      "The newest Sonnet in LLM_MODEL_REGISTRY (Haiku when the budget is degraded); the owner's " +
+      'researcher pick on the Strategy settings wins when it is an Anthropic model',
+    promptOverride: 'strategy_agent_web_researcher',
+  },
+  {
+    id: 'strategy-agent-writer',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'Discovery, every N answers (deep pass), nightly, an owner edit or comment, or Refresh',
+    detail:
+      'One structured call (submit_revision, 12,000 output tokens, one repair) revises the strategy model. ' +
+      'Changes to decided elements are blocked in code and become reopen questions.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'strategy_agent_writer',
+  },
+  {
+    id: 'strategy-agent-critic',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger: 'After each writer revision (discovery and deep passes)',
+    detail:
+      'One structured call (submit_review) scores the strategy against a nine-item rubric and lists issues. ' +
+      'Moved to a configured model of a different provider from the writer when both resolve to the same one.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'strategy_agent_critic',
+  },
+  {
+    id: 'strategy-agent-questions',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'Discovery and every deep pass, to refill the bench behind the ten live cards',
+    detail:
+      'One structured call (submit_questions) drafts up to 30 candidates; code pre-checks the lookup-able ones ' +
+      'with the researcher and ranks the rest (impact, owner-only, readiness, effort, lessons, diversity).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'strategy_agent_questions',
+  },
+  {
+    id: 'strategy-agent-drift',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'Weekly on the drift weekday (IST), while the agent is on and the month is below its degraded level',
+    detail:
+      'One research loop over stale evidence and the roadmap, then one structured call (submit_drift); ' +
+      'drift items become badge items and questions.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'strategy_agent_drift',
+  },
+  {
+    id: 'strategy-agent-themes',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'Weekly before the drift check, when enough roleplay sessions exist',
+    detail:
+      'One structured call over sampled, scrubbed roleplay excerpts (submit_themes); themes under the minimum ' +
+      'session and organisation counts are dropped in code. The agent reads only the themes.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'strategy_agent_themes',
+  },
+  {
+    id: 'strategy-agent-target-sorter',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The strategy owner uploads a list of target organisations in Roadmap → Strategy → Targets',
+    detail:
+      'One structured call (submit_tags) per 50 organisations tags type, region, size and whether they ' +
+      'train counsellors from the scrubbed upload alone (no web). Organisations it skips are marked unknown.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'strategy_agent_target_sorter',
+  },
+  {
+    id: 'strategy-agent-target-focus',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger: 'After the target sorter finishes a list',
+    detail:
+      'One structured call (submit_focus) over segment counts and the strategy summary suggests the ' +
+      'segment to research first. Only a suggestion: the owner sets the focus.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      "LLM_REASONING_MODEL, or the owner's writer pick on the Strategy settings",
+    promptOverride: 'strategy_agent_target_focus',
+  },
+  {
+    id: 'strategy-agent-target-researcher',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "Hourly while the owner has a focus segment, research allowance is left and an Anthropic key is configured; or 'Research next batch'",
+    detail:
+      "Up to 25 organisations a run, each a short loop with the provider's web search (3 searches, each " +
+      "charged to the run) ending with submit_fit. Capped by research's share of the monthly limit (25% by default).",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-haiku-5-5',
+    configuredBy:
+      "The newest Haiku in LLM_MODEL_REGISTRY; the owner's researcher pick on the Strategy settings wins " +
+      'when it is an Anthropic model',
+    promptOverride: 'strategy_agent_target_researcher',
+  },
   {
     id: 'foundational-skills-judge',
     task: LlmTask.FOUNDATIONAL_SKILLS_ASSESSMENT,

@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  PEOPLE_REMOVED_EVENT,
+  PeopleRemovedEvent,
+} from '../members/people-events';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
 import { DataSource, Repository } from 'typeorm';
@@ -37,6 +42,8 @@ export class BotPageAccessService {
     @InjectRepository(ChatbotPageAccess)
     private readonly accessRepository: Repository<ChatbotPageAccess>,
     private readonly dataSource: DataSource,
+    // FX2 R2: tells billing to free a removed person's seat.
+    @Optional() private readonly emitter?: EventEmitter2,
   ) {}
 
   /** The list, with each organisation's name for the admin. */
@@ -90,7 +97,18 @@ export class BotPageAccessService {
   }
 
   async remove(pageId: string, entryId: string): Promise<void> {
-    await this.accessRepository.delete({ id: entryId, pageId });
+    const result = await this.accessRepository.delete({ id: entryId, pageId });
+    if (result.affected && this.emitter) {
+      const [page] = await this.dataSource.query<{ chatbot_id: string }[]>(
+        `SELECT chatbot_id FROM chatbot_pages WHERE id = $1`,
+        [pageId],
+      );
+      if (page?.chatbot_id) {
+        this.emitter.emit(PEOPLE_REMOVED_EVENT, {
+          chatbotId: page.chatbot_id,
+        } satisfies PeopleRemovedEvent);
+      }
+    }
   }
 
   /**

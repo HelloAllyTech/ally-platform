@@ -35,6 +35,8 @@ import { UsageEventService } from './service/usage-event.service';
 import { WhatsAppPricingService } from './service/whatsapp-pricing.service';
 import { BillingAccount } from './entity/billing-account.entity';
 import { CreditGrant } from './entity/credit-grant.entity';
+import { CreditRenewal } from './entity/credit-renewal.entity';
+import { CreditToolsService } from './service/credit-tools.service';
 import { ChatbotBudget } from './entity/chatbot-budget.entity';
 import { CreditReservation } from './entity/credit-reservation.entity';
 import { EndPersonSpend } from './entity/end-person-spend.entity';
@@ -86,6 +88,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
       // Stage 6: credits.
       BillingAccount,
       CreditGrant,
+      CreditRenewal,
       ChatbotBudget,
       CreditReservation,
       EndPersonSpend,
@@ -115,6 +118,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     LimitsService,
     PlanViewService,
     LedgerService,
+    CreditToolsService,
     EndPersonService,
     CreditWarningService,
     CreditsCutoverService,
@@ -138,6 +142,7 @@ import { CreditsStaffController } from './controller/credits-staff.controller';
     LimitsService,
     PlanViewService,
     LedgerService,
+    CreditToolsService,
     EndPersonService,
     BlockedCrisisService,
     LedgerCreditsStateService,

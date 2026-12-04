@@ -36,6 +36,9 @@ const buildTable = (): RouteMetaEntry[] => {
   const { items: i, pages: p } = en.nav;
   return [
     // Create
+    // One home for courses, roleplays, the library and learners (`/learning/<section>`).
+    { path: ROUTES.LEARNING, title: i.learning, section: "create" },
+    { path: `${ROUTES.LEARNING}/:section`, title: i.learning, section: "create" },
     { path: ROUTES.SIMULATION_STUDIO, title: i.rolePlays, section: "create" },
     {
       path: ROUTES.CREATE_SIMULATION,
@@ -201,6 +204,7 @@ const buildTable = (): RouteMetaEntry[] => {
       { path: ROUTES.ROADMAP_MEASURES, title: en.roadmapV2Measures.title },
       { path: ROUTES.ROADMAP_MANUAL, title: en.productManual.title },
       { path: ROUTES.ROADMAP_MANUAL_PAGE(":slug"), title: en.productManual.title },
+      { path: ROUTES.ROADMAP_STRATEGY, title: p.roadmapStrategy },
     ].map(entry => ({
       ...entry,
       section: "product" as const,

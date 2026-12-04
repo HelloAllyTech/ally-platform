@@ -117,7 +117,8 @@ export const hi: BotPageCopy = {
     moreHelp: "और मदद",
   },
   blocked: {
-    OUT_OF_CREDITS: "यह सहायक अभी जवाब नहीं दे सकता।",
+    // FX2 M10 (TEXTS-FX2 T41)
+    OUT_OF_CREDITS: "यह सहायक अभी उपलब्ध नहीं है।",
     REMOVED_FROM_LIST: "यह सहायक केवल आमंत्रण से उपलब्ध है।",
     crisisLead: "अगर आपको अभी सहायता चाहिए, तो अपने पास की हेल्पलाइन यहाँ खोजें:",
   },

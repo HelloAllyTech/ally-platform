@@ -60,7 +60,11 @@ import type {
   AgentRunRef,
   ChatbotDecision,
 } from 'src/chatbot/engine/chatbot-engine.types';
-import { AgentRuntimeUsed, ChatbotStatus } from 'src/chatbot/enum/chatbot.enum';
+import {
+  AgentRuntimeUsed,
+  ChatbotAccessMode,
+  ChatbotStatus,
+} from 'src/chatbot/enum/chatbot.enum';
 import { MemoryService } from 'src/chatbot/memory/memory.service';
 import { SummaryService } from 'src/chatbot/memory/summary.service';
 import { ChatbotEngineService } from 'src/chatbot/engine/chatbot-engine.service';
@@ -335,6 +339,7 @@ export class WhatsAppInboundService {
           inbound,
           inboundId,
           chatbotId: chatbot.id,
+          creatorUserId: chatbot.createdBy ?? null,
           conversationId: conversation.id,
           creds: number.creds ?? null,
           locale: contact.locale,
@@ -537,8 +542,11 @@ export class WhatsAppInboundService {
       // on their next question.
       // A lookup failure counts as "not recognised" rather than failing the message: the keyword
       // replies the engine runs next — crisis above all — must never depend on knowing who asked.
+      // FX2 R3: on a "recognised" assistant, only its own organisation's people count (any mapped
+      // worker of any organisation did). A listed assistant may name other organisations, so
+      // there everyone is resolved as before and the list decides.
       const identified = await this.identityService
-        .identify(contact, null)
+        .identify(contact, await this.recognisedOrganisation(chatbot))
         .catch((error: unknown) => {
           this.logger.warn(
             `Identity lookup failed for contact ending ${contact.phoneLast4}; treated as ` +
@@ -1638,6 +1646,26 @@ export class WhatsAppInboundService {
           error instanceof Error ? error.message : 'unknown error'
         }`,
       );
+    }
+  }
+
+  /**
+   * FX2 R3: the organisation a "recognised" assistant recognises: its creator's. Null for other
+   * modes, and for an assistant whose creator has none (Ally's own), which keep the old check.
+   */
+  private async recognisedOrganisation(
+    chatbot: Pick<Chatbot, 'accessMode' | 'createdBy'>,
+  ): Promise<string | null> {
+    if (chatbot.accessMode !== ChatbotAccessMode.RECOGNISED) return null;
+    if (!chatbot.createdBy) return null;
+    try {
+      const [row] = await this.chatbotRepository.query(
+        `SELECT tenant_id FROM users WHERE id = $1`,
+        [chatbot.createdBy],
+      );
+      return row?.tenant_id ? String(row.tenant_id) : null;
+    } catch {
+      return null;
     }
   }
 }

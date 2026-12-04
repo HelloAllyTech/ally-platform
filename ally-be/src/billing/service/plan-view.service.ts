@@ -27,16 +27,16 @@ export class PlanViewService {
     private readonly plans: PlanService,
     private readonly spend: SpendCapService,
     private readonly audit: BillingAuditService,
-    // UX2: whether seats are checked at all (only while credit enforcement is off). Optional for specs.
+    // Whether the CR1 limits are checked (only while credit enforcement is off). Optional for specs.
     @Optional() private readonly ledger?: LedgerService,
   ) {}
 
   /**
-   * UX2 (P16): seats, and each seat's monthly messages, are checked only by the CR1 limits, which
-   * run while credit enforcement is off (`LimitsService.legacyCheckTurn`). With it on, nobody is
-   * stopped for want of a seat, so the owner isn't shown places that don't do anything.
+   * Whether the CR1 limits are checked: only while credit enforcement is off
+   * (`LimitsService.legacyCheckTurn`). FX2 D1: seats are checked in both modes now, so this decides
+   * only the monthly cap, setup runs, customer conversations and seat message counts.
    */
-  private async seatsChecked(): Promise<boolean> {
+  private async legacyLimitsChecked(): Promise<boolean> {
     if (!this.ledger) return true;
     try {
       return !(await this.ledger.switches()).enforcement;
@@ -53,11 +53,15 @@ export class PlanViewService {
     const creatorPlan = await this.plans.planOf(userId);
     const { plan, subscription, anchor } = creatorPlan;
     const period = periodFor(anchor);
+    // FX2 D1/M3 (decided 3 Dec): with credits on, the monthly cap, setup runs, customer
+    // conversations and seat message limits are not checked, so they are not shown (their data is
+    // kept). They come back only with credits switched off, the rollback that checks them again.
+    const legacy = await this.legacyLimitsChecked();
     // The monthly usage allowance (Ally's cost cap), in dollars: what the owner has used of it,
     // so they can see it coming. Null when they have no cap.
     const spendState = await this.spend.state(userId, creatorPlan);
     const monthlyUsage =
-      spendState.capMicros === null
+      !legacy || spendState.capMicros === null
         ? null
         : {
             used: microsToUsd(spendState.usedMicros),
@@ -65,6 +69,7 @@ export class PlanViewService {
             resetsOn: period.end,
           };
     const capReached =
+      legacy &&
       spendState.capMicros !== null &&
       spendState.usedMicros >= spendState.capMicros;
     const usagePercent = monthlyUsage
@@ -79,12 +84,14 @@ export class PlanViewService {
         `SELECT id, name, status FROM chatbots WHERE created_by = $1 AND archived_at IS NULL ORDER BY "createdAt"`,
         [userId],
       );
-    const ownerRuns = await this.bar(
-      CounterSubject.OWNER_RUNS,
-      String(userId),
-      period,
-      plan.ownerRuns,
-    );
+    const ownerRuns = legacy
+      ? await this.bar(
+          CounterSubject.OWNER_RUNS,
+          String(userId),
+          period,
+          plan.ownerRuns,
+        )
+      : null;
     const perAssistant = [];
     for (const bot of assistants) {
       perAssistant.push({
@@ -95,13 +102,14 @@ export class PlanViewService {
           bot.id,
           plan.customerConversations,
           period,
+          legacy,
         )),
       });
     }
     return {
       isCreator: true,
-      // UX2: places for invited people are shown only while they are checked.
-      seatsEnforced: plan.seatsRequired && (await this.seatsChecked()),
+      // FX2 D1: seats are checked with credits on too, so they are shown whenever the plan needs them.
+      seatsEnforced: plan.seatsRequired,
       plan: {
         key: plan.key,
         name: plan.name,
@@ -109,10 +117,13 @@ export class PlanViewService {
         published,
         // UX3 (U13, U26): "on", the word every other screen uses; an account above its plan's
         // number (Ally staff) gets a plain count, never "86 of 3".
+        // FX2 M20 (TF3): over the plan's number after a downgrade, it says so and what happens.
         line:
-          plan.maxPublished === null || published > plan.maxPublished
+          plan.maxPublished === null
             ? `${plan.name} · ${published} ${published === 1 ? 'assistant' : 'assistants'} on`
-            : `${plan.name} · ${published} of ${plan.maxPublished} assistants on`,
+            : published > plan.maxPublished
+              ? `${plan.name} · ${published} assistants on, more than this plan's ${plan.maxPublished}. They keep running; to turn on another, turn one off first or ask Ally to upgrade.`
+              : `${plan.name} · ${published} of ${plan.maxPublished} assistants on`,
         status: subscription?.status ?? 'active',
       },
       period,
@@ -146,6 +157,7 @@ export class PlanViewService {
       chatbotId,
       plan.customerConversations,
       periodFor(anchor),
+      await this.legacyLimitsChecked(),
     );
     const people = await this.plans.peopleInOrder(chatbotId);
     const seated = new Set(
@@ -158,7 +170,7 @@ export class PlanViewService {
       name: bot.name,
       published: bot.status === 'live',
       seatsRequired: plan.seatsRequired,
-      seatsEnforced: plan.seatsRequired && (await this.seatsChecked()),
+      seatsEnforced: plan.seatsRequired,
       ...usage,
       people: people.map((person) => ({
         email: person.email,
@@ -196,6 +208,8 @@ export class PlanViewService {
             capUsd:
               spend.capMicros === null ? null : microsToUsd(spend.capMicros),
             capSource: spend.capSource,
+            // FX2 D1: the cap is shown only while it is checked (credits off).
+            capChecked: await this.legacyLimitsChecked(),
             resetsOn: spend.period.end,
           }
         : null,
@@ -228,17 +242,20 @@ export class PlanViewService {
     chatbotId: string,
     customerLimit: number | null,
     period: { start: string; end: string },
+    legacy = true,
   ) {
     const seats = await this.plans.seatsOf(chatbotId);
     const seatRows = [];
     for (const seat of seats) {
       const seatPeriod = periodFor(dayString(seat.startDate));
-      const bar = await this.bar(
-        CounterSubject.SEAT,
-        seat.id,
-        seatPeriod,
-        seat.messagesPerMonth,
-      );
+      const bar = legacy
+        ? await this.bar(
+            CounterSubject.SEAT,
+            seat.id,
+            seatPeriod,
+            seat.messagesPerMonth,
+          )
+        : null;
       seatRows.push({
         id: seat.id,
         kind: seat.kind,
@@ -268,12 +285,14 @@ export class PlanViewService {
       unassigned: seatRows.filter(
         (s) => !s.assigneeEmail && s.status !== 'lapsed',
       ).length,
-      customers: await this.bar(
-        CounterSubject.CUSTOMERS,
-        chatbotId,
-        period,
-        customerLimit,
-      ),
+      customers: legacy
+        ? await this.bar(
+            CounterSubject.CUSTOMERS,
+            chatbotId,
+            period,
+            customerLimit,
+          )
+        : null,
     };
   }
 
@@ -292,16 +311,17 @@ export class PlanViewService {
 
   /** The home banner: limits at 80% or more this period. */
   private alertsFrom(
-    ownerRuns: Bar,
+    ownerRuns: Bar | null,
     assistants: Array<{
       name: string;
-      customers: Bar;
-      seats: Array<{ assigneeEmail: string | null; messages: Bar }>;
+      customers: Bar | null;
+      seats: Array<{ assigneeEmail: string | null; messages: Bar | null }>;
     }>,
   ) {
     const out: Array<{ what: string; percent: number }> = [];
-    const pct = (bar: Bar) =>
-      bar.limit ? Math.floor((bar.used / bar.limit) * 100) : 0;
+    // FX2 D1: a limit that isn't checked has no bar, and no alert.
+    const pct = (bar: Bar | null) =>
+      bar?.limit ? Math.floor((bar.used / bar.limit) * 100) : 0;
     if (pct(ownerRuns) >= 80)
       out.push({ what: 'Setup and checkup runs', percent: pct(ownerRuns) });
     for (const bot of assistants) {

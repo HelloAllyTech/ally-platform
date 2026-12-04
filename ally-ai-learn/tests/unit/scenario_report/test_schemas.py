@@ -155,3 +155,41 @@ class TestScenarioReportWebhookPayload:
         assert payload.metrics["empathy"] == 90
         assert payload.metrics["active_listening"] == 75
         assert payload.metrics["rapport"] == 88
+
+
+class TestRoleplayTesterFields:
+    """helper_guidance (request) and final_score (webhook), used by Course Copilot's
+    roleplay tester."""
+
+    def _request(self, **extra):
+        return ScenarioReportRequest(
+            prompt="You are a counselor",
+            turns=3,
+            language="en-IN",
+            scenario_id=1,
+            report_id="abc",
+            metadata={},
+            **extra,
+        )
+
+    def test_helper_guidance_defaults_on(self):
+        assert self._request().helper_guidance is True
+
+    def test_helper_guidance_can_be_turned_off(self):
+        assert self._request(helper_guidance=False).helper_guidance is False
+
+    def test_final_score_defaults_to_none(self):
+        payload = ScenarioReportWebhookPayload(
+            metrics={}, status=ReportStatus.FAILED, transcripts=[]
+        )
+        assert payload.final_score is None
+        assert payload.model_dump()["final_score"] is None
+
+    def test_final_score_is_sent(self):
+        payload = ScenarioReportWebhookPayload(
+            metrics={"a": 1},
+            status=ReportStatus.COMPLETED,
+            transcripts=[],
+            final_score=-20,
+        )
+        assert payload.model_dump()["final_score"] == -20

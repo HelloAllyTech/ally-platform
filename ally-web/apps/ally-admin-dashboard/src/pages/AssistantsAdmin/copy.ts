@@ -9,9 +9,8 @@ export const ASSISTANTS_ADMIN_COPY = {
   navLabel: "Sections",
   viewsLabel: "Views in this section",
   loadingAccess: "Checking your access…",
-  noAccessTitle: "You don't have access to any part of Assistants admin",
-  noAccessBody:
-    "Each section needs its own grant. Ask a platform admin to give you the costs toggle, the safety-pack curator grant, or system access.",
+  /** FX2 §6: an owner who opens this page (no Ally admin permission at all). */
+  notForYou: "This page is for the Ally team.",
   loadingSection: "Loading…",
   sections: {
     overview: {

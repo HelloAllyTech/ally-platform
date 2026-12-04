@@ -115,6 +115,32 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     noModel(h.aiService);
   });
 
+  // FX2 M10 (TF3): the customer had no way to reach the organisation.
+  it('FX2 M10: an empty budget reads like the paused page and names who to contact, then the crisis lines', async () => {
+    const h = setup('out_of_credits');
+    (h.engine as any).documentRepository.manager = {
+      query: jest.fn(async (sql: string) =>
+        sql.includes('bot_drafts')
+          ? [
+              {
+                learned: {
+                  facts: [
+                    { section: 'location', text: 'Call us on +91 98765 43210' },
+                  ],
+                },
+              },
+            ]
+          : [],
+      ),
+    };
+    const decision = await h.engine.respond(h.turn());
+    expect(decision.body).toMatch(
+      /^This assistant isn't available right now\. Please contact Sunrise Clinic: .*98765.*\. /,
+    );
+    expect(decision.body).toContain(FIND_A_HELPLINE_URL);
+    expect(decision.body).not.toContain('99999');
+  });
+
   it("puts the builder's own numbers first when set", async () => {
     const h = setup('out_of_credits', { helpline: 'Sunrise line 1800 000' });
     const body = (await h.engine.respond(h.turn())).body;
@@ -230,6 +256,18 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     // FX2 M2: a keyword answers at once, with no classifier wait.
     expect(h.aiService.checkWhatsAppCrisis).not.toHaveBeenCalled();
     expect(h.aiService.runAgent).not.toHaveBeenCalled();
+  });
+
+  it('FX2 M15: a run that fails (ally-ai down) gives its hold back at once', async () => {
+    const h = setup(null);
+    h.aiService.runAgent.mockRejectedValue(new Error('connect ECONNREFUSED'));
+    h.aiService.answerKnowledgeQuestion.mockRejectedValue(
+      new Error('connect ECONNREFUSED'),
+    );
+    const decision = await h.engine.respond(h.turn());
+    expect(decision.handledBy).toBe(WaHandledBy.ERROR);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(h.limits.releaseTurn).toHaveBeenCalled();
   });
 
   it('passes the sender, per-user limits and time zone to the gate', async () => {

@@ -43,6 +43,10 @@ launch jobs.
 
 ## Adding to it
 
+The page chrome (section tabs, view switcher, section intro, the redirect for a section you can't
+use) is the shared admin hub, `src/components/admin-hub/AdminHub.tsx`; this folder only says which
+sections exist and who may use them. Another hub (Learning) is built on the same shell.
+
 A new staff screen: add a panel to `panels/embedded.tsx`, a view to its section in `sections.tsx` and its
 wording to `copy.ts`. A new section needs a grant in `accessFrom` and an entry in `buildSections`.
 `LaunchPanels.tsx` mirrors `ally-be/docs/assistants-cutover-runbook.md`; keep the two in step.

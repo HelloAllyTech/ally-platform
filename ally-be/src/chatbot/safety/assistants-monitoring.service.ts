@@ -4,6 +4,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { LoggerService } from '../../logger/logger.service';
 import { SlackService } from '../../notification/service/slack.service';
+import { LedgerService } from '../../billing/service/ledger.service';
 import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
 import { RETENTION_STATE } from '../privacy/assistant-retention.service';
 import { UNTAKEN_LIMIT_MINUTES } from './crisis-flag';
@@ -82,6 +83,8 @@ export class AssistantsMonitoringService implements OnModuleInit {
     @InjectDataSource() private readonly dataSource: DataSource,
     @Optional() private readonly config?: ConfigService,
     @Optional() private readonly slack?: SlackService,
+    // FX2 M6: the ledger's own drift check (spent and budget spent against the usage events).
+    @Optional() private readonly ledger?: LedgerService,
   ) {}
 
   onModuleInit(): void {
@@ -169,7 +172,16 @@ export class AssistantsMonitoringService implements OnModuleInit {
         LIMIT 20`,
       [tolerance],
     )) as Row[];
-    if (!rows.length)
+    // FX2 M6 (TF3): grants and set-aside alone missed a spent figure changed by hand: compare
+    // every stored counter (spent, budget spent, held) with what its rows add up to as well.
+    const drift = (await this.ledger?.ledgerDrift().catch(() => [])) ?? [];
+    const driftParts = drift
+      .slice(0, 20)
+      .map(
+        (d) =>
+          `${d.subject}=${d.id} ${d.field} stored=${num(d.storedMicros)} records=${num(d.fromRowsMicros)}`,
+      );
+    if (!rows.length && !drift.length)
       return { check: 'ledger', breached: false, detail: 'balanced' };
     const parts = rows.map(
       (r) =>
@@ -178,7 +190,16 @@ export class AssistantsMonitoringService implements OnModuleInit {
     return {
       check: 'ledger',
       breached: true,
-      detail: `${rows.length} account(s) do not reconcile: ${parts.join('; ')}`,
+      detail: [
+        rows.length
+          ? `${rows.length} account(s) do not reconcile: ${parts.join('; ')}`
+          : '',
+        drift.length
+          ? `${drift.length} counter(s) differ from their records: ${driftParts.join('; ')}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
     };
   }
 

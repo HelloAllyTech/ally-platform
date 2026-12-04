@@ -921,6 +921,31 @@ export const ApiEndpoints = {
     HEALTH: "/v1/pm-agent/health",
     IDEA_CARD: (code: string) => `/v1/pm-agent/ideas/${encodeURIComponent(code)}/card`,
   },
+  // Strategy Agent: Roadmap → Strategy (docs/strategy-agent/api.md). Reader routes need a Roadmap
+  // role; owner routes need the platform-only `strategy_agent` toggle.
+  STRATEGY_AGENT: {
+    ME: "/v1/strategy-agent/me",
+    DOCUMENT: "/v1/strategy-agent/document",
+    VERSIONS: "/v1/strategy-agent/document/versions",
+    VERSION: (version: number) => `/v1/strategy-agent/document/versions/${version}`,
+    DOCUMENT_SEEN: "/v1/strategy-agent/document/seen",
+    EVIDENCE: (id: string) => `/v1/strategy-agent/evidence/${encodeURIComponent(id)}`,
+    STATE: "/v1/strategy-agent/state",
+    ANSWER: (id: string) => `/v1/strategy-agent/questions/${encodeURIComponent(id)}/answer`,
+    REFRESH: "/v1/strategy-agent/refresh",
+    SECTION_EDIT: (key: string) => `/v1/strategy-agent/sections/${encodeURIComponent(key)}/edit`,
+    SECTION_COMMENT: (key: string) =>
+      `/v1/strategy-agent/sections/${encodeURIComponent(key)}/comment`,
+    SETTINGS: "/v1/strategy-agent/settings",
+    BUDGET: "/v1/strategy-agent/budget",
+    RUNS: "/v1/strategy-agent/runs",
+    // Target organisations (chunk 12): owner routes.
+    TARGETS: "/v1/strategy-agent/targets",
+    TARGETS_SUMMARY: "/v1/strategy-agent/targets/summary",
+    TARGETS_IMPORT: "/v1/strategy-agent/targets/import",
+    TARGETS_FOCUS: "/v1/strategy-agent/targets/focus",
+    TARGETS_RESEARCH: "/v1/strategy-agent/targets/research",
+  },
   // Bug Hunter v2 (bug-hunter/ at the repo root): suggested fixes, escalations and the
   // two-part verdict that teaches it. Separate from the old Bug Hunter's endpoints.
   BUG_HUNTER_V2: {
@@ -1292,6 +1317,14 @@ export const ApiEndpoints = {
     ADMIN_TRANSFER: (chatbotId: string) =>
       `/v1/admin/billing/credits/budgets/${chatbotId}/transfer`,
     ADMIN_CUTOVER: "/v1/admin/billing/credits/cutover",
+    // FX2 D3: reverse a grant, suspend and resume, monthly renewal.
+    ADMIN_REVERSE: (grantId: string) => `/v1/admin/billing/credits/grants/${grantId}/reverse`,
+    ADMIN_REVERSIBLE: (grantId: string) => `/v1/admin/billing/credits/grants/${grantId}/reversible`,
+    ADMIN_SUSPEND: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}/suspend`,
+    ADMIN_RESUME: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}/resume`,
+    ADMIN_RENEWAL: (accountId: string) => `/v1/admin/billing/credits/accounts/${accountId}/renewal`,
+    ADMIN_RENEWAL_STOP: (accountId: string) =>
+      `/v1/admin/billing/credits/accounts/${accountId}/renewal/stop`,
   },
   /** A chatbot's "who may chat" list (stage 6): phone, email, user and organisation entries. */
   ACCESS_LIST: {
@@ -1700,6 +1733,8 @@ export const ROUTES = {
   ASSISTANT_DEFAULTS: "/admin/assistants-defaults",
   /** Ally staff's one home for running the Assistants product (`/assistants-admin/<section>`). */
   ASSISTANTS_ADMIN: "/assistants-admin",
+  /** One home for building and running courses and roleplays (`/learning/<section>`). */
+  LEARNING: "/learning",
   CHATBOT_NEW_SESSION: (draftId: string) => `/assistants/new/${draftId}`,
   /** There is no sign-up (A1): these redirect to the login screen. */
   SIGN_UP: "/signup",
@@ -1763,6 +1798,8 @@ export const ROUTES = {
   /** Roadmap → Product Manual: the reader, its chat and map. */
   ROADMAP_MANUAL: "/roadmap/manual",
   ROADMAP_MANUAL_PAGE: (slug: string) => `/roadmap/manual/${slug}`,
+  /** Roadmap → Strategy: the strategy agent's document, its questions (owner) and settings. */
+  ROADMAP_STRATEGY: "/roadmap/strategy",
   /** User Interviews, out of the Roadmap into its own sidebar entry (D14). */
   USER_INTERVIEWS: "/user-interviews",
   COURSE_COPILOT: "/course-copilot",
@@ -1990,6 +2027,13 @@ export const TAG_TYPES = {
   PM_AGENT_MEMORY: "pmAgentMemory",
   PM_AGENT_HISTORY: "pmAgentHistory",
   PM_AGENT_HEALTH: "pmAgentHealth",
+  // Strategy Agent (also registered in baseApi.ts's `tagTypes`).
+  STRATEGY_AGENT_ME: "strategyAgentMe",
+  STRATEGY_AGENT_STATE: "strategyAgentState",
+  STRATEGY_AGENT_DOCUMENT: "strategyAgentDocument",
+  STRATEGY_AGENT_SETTINGS: "strategyAgentSettings",
+  STRATEGY_AGENT_RUNS: "strategyAgentRuns",
+  STRATEGY_AGENT_TARGETS: "strategyAgentTargets",
   ANALYTICS_AGENT_CONVERSATIONS: "analyticsAgentConversations",
   ANALYTICS_AGENT_AUDITS: "analyticsAgentAudits",
   ANALYTICS_AGENT_AUTOMATION: "analyticsAgentAutomation",

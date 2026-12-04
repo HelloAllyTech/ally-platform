@@ -669,12 +669,16 @@ class ScenarioReportService:
             # Anti-repetition guidance and goal reminder are baked into the
             # base prompt once at setup. The original prompt is kept clean
             # for evaluation.
+            # A caller testing a roleplay (Course Copilot) turns them off with
+            # helper_guidance=False, so a deliberately poor helper stays poor.
             counselor_base_prompt = (
                 counselor_system_prompt
                 + "\n\n"
                 + _fragment(_ANTI_REPETITION_GUIDANCE_PATH, self._report_prompts)
                 + "\n\n"
                 + _fragment(_CONVERSATION_GOAL_REMINDER_PATH, self._report_prompts)
+                if req.helper_guidance
+                else counselor_system_prompt
             )
 
             counselor_messages = [
@@ -811,6 +815,7 @@ class ScenarioReportService:
                     transcripts=self._transcripts,
                     report_markdown="",
                     error_message=None,
+                    final_score=score_keeper.get_total_score(),
                 )
                 await self._send_webhook(cancel_payload)
                 return
@@ -883,6 +888,7 @@ class ScenarioReportService:
                     transcripts=self._transcripts,
                     report_markdown=report_markdown,
                     error_message=failure_reason,
+                    final_score=score_keeper.get_total_score(),
                 )
             else:
                 payload = ScenarioReportWebhookPayload(
@@ -890,6 +896,7 @@ class ScenarioReportService:
                     status=ReportStatus.COMPLETED,
                     transcripts=self._transcripts,
                     report_markdown=eval_result.get("report_markdown", ""),
+                    final_score=score_keeper.get_total_score(),
                 )
 
             elapsed = time.perf_counter() - _run_start

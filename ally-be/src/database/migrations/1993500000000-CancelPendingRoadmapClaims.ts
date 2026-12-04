@@ -6,8 +6,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * them, which also frees the one-pending-request-per-subject slot. Data only; down is a no-op
  * because a cancelled claim cannot be told from one cancelled by its asker.
  */
-export class CancelPendingRoadmapClaims1993200000000 implements MigrationInterface {
-  name = 'CancelPendingRoadmapClaims1993200000000';
+export class CancelPendingRoadmapClaims1993500000000 implements MigrationInterface {
+  name = 'CancelPendingRoadmapClaims1993500000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

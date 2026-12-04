@@ -18,4 +18,10 @@ export type ScenarioReportConfig = {
    * template was used.
    */
   selectedEvaluatorPromptCode?: string;
+  /**
+   * False runs the helper exactly as helperAgentPrompt describes, without the
+   * built-in "explore emotions" guidance (Course Copilot's roleplay tester uses
+   * it for a deliberately poor learner). Undefined means true.
+   */
+  helperGuidance?: boolean;
 };

@@ -10,6 +10,8 @@ import { RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
 import { RoadmapNavBadge as NeedsYouCount } from "../../../components/sidebar/RoadmapNavBadge";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
 import { useRoadmapRole } from "../RoadmapGate";
+import { StrategyTabBadge } from "../strategy/components/StrategyTabBadge";
+import { copy as strategyCopy } from "../strategy/copy";
 
 type TopTab =
   | "queue"
@@ -19,6 +21,7 @@ type TopTab =
   | "interviews"
   | "updates"
   | "manual"
+  | "strategy"
   | RoleTabKey;
 
 /**
@@ -37,6 +40,7 @@ export const tabFor = (pathname: string): TopTab => {
   if (pathname.startsWith(ROUTES.ROADMAP_SETTINGS)) return "settings";
   if (pathname.startsWith(ROUTES.ROADMAP_MEASURES)) return "measures";
   if (pathname.startsWith(ROUTES.ROADMAP_MANUAL)) return "manual";
+  if (pathname.startsWith(ROUTES.ROADMAP_STRATEGY)) return "strategy";
   return "queue";
 };
 
@@ -114,7 +118,7 @@ const fadeMask = ({ left, right }: { left: boolean; right: boolean }): string | 
 
 /**
  * The Roadmap's top menu, the same on every page: the title, then Queue · Bugs · Product updates ·
- * Product Manual and one menu icon that holds Agent, Settings, Measures and User Interviews (and
+ * Product Manual · Strategy and one menu icon that holds Agent, Settings, Measures and User Interviews (and
  * the help items). A page opened from the menu takes a tab of its own while you are on it. It sticks to the
  * top, so the tabs never move as you go from one page to another; what each page has sits
  * underneath. When the tabs don't fit, they scroll sideways in their own strip (`useTabStrip`).
@@ -139,6 +143,9 @@ export const RoadmapTopNav: React.FC<{
     hasFeature(features, FeatureToggleKey.PRODUCT_UPDATES);
   // The Product Manual, for whoever holds its toggle (default on for every admin tier).
   const canSeeManual = hasFeature(features, FeatureToggleKey.PRODUCT_MANUAL);
+  // Strategy is for every Roadmap reader; its count is the owner's alone (the strategy_agent
+  // toggle), and the badge itself confirms the owner with GET /v1/strategy-agent/me.
+  const strategyOwner = hasFeature(features, FeatureToggleKey.STRATEGY_AGENT);
   const copy = en.roadmapV2;
   const active = tabFor(pathname);
   // My drafts has its own "Start new draft" button on the page, so the header's bulb steps aside.
@@ -196,6 +203,12 @@ export const RoadmapTopNav: React.FC<{
                     ROUTES.PRODUCT_UPDATES,
                   )}
                 {canSeeManual && tab("manual", en.productManual.tab, ROUTES.ROADMAP_MANUAL)}
+                {tab(
+                  "strategy",
+                  strategyCopy.tabLabel,
+                  ROUTES.ROADMAP_STRATEGY,
+                  strategyOwner ? <StrategyTabBadge /> : undefined,
+                )}
                 {/* The page you are on from the menu (Agent, Settings, Measures) takes a tab of its own,
                   so you always see where you are. */}
                 {roleTab && tab(roleTab, tabLabel(roleTab), roleTabTarget(roleTab))}

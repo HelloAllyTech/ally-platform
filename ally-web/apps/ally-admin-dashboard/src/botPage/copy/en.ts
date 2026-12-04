@@ -170,7 +170,8 @@ export const en = {
     moreHelp: "More help",
   },
   blocked: {
-    OUT_OF_CREDITS: "This assistant can't reply right now.",
+    // FX2 M10 (TEXTS-FX2 T41): the paused page's words.
+    OUT_OF_CREDITS: "This assistant isn't available right now.",
     REMOVED_FROM_LIST: "This assistant is available by invitation only.",
     crisisLead: "If you need support now, you can find a helpline near you at",
   },

@@ -403,7 +403,8 @@ export class ChatbotController {
   // ── test ──────────────────────────────────────────────────────────────
 
   @Post(':id/test')
-  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  // FX2 R1: Try it spends the creator's free balance, so editors and owners only.
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
   @ApiOperation({
     summary: 'Ask the bot a question without sending or storing anything',
@@ -415,7 +416,7 @@ export class ChatbotController {
   }
 
   @Post(':id/test/stream')
-  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @ChatbotRole(ChatbotMemberRole.EDITOR)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
   @ApiOperation({
     summary: 'The same test as /test, streamed (SSE)',

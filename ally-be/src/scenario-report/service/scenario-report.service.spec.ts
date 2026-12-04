@@ -526,6 +526,46 @@ describe('ScenarioReportService', () => {
         scenarioReportTranscriptService.addTranscripts,
       ).toHaveBeenCalledWith(reportId, transcripts);
     });
+
+    it('stores the final score in metadata beside the error message', async () => {
+      scenarioReportRepository.findOne.mockResolvedValue({
+        ...mockReport,
+        metadata: { earlier: true },
+      } as ScenarioReport);
+
+      await service.updateScenarioReport(reportId, {
+        status: ScenarioReportStatus.FAILED,
+        error_message: 'judge timed out',
+        final_score: -20,
+      });
+
+      expect(scenarioReportRepository.update).toHaveBeenCalledWith(
+        reportId,
+        expect.objectContaining({
+          metadata: {
+            earlier: true,
+            errorMessage: 'judge timed out',
+            finalScore: -20,
+          },
+        }),
+      );
+    });
+
+    it('returns the stored final score on read', async () => {
+      scenarioReportRepository.findOne.mockResolvedValue({
+        ...mockReport,
+        metadata: { finalScore: 120 },
+      } as ScenarioReport);
+      scenarioSharedService.getScenarioById.mockResolvedValue({
+        title: 'Test Scenario',
+      } as any);
+      sharedLanguageService.getLanguagesByIds.mockResolvedValue([
+        { id: 1, value: 'en', label: 'English' },
+      ] as any);
+
+      const result = await service.getScenarioReportById(reportId);
+      expect(result.finalScore).toBe(120);
+    });
   });
 
   describe('getScenarioReportTranscripts', () => {
@@ -680,6 +720,38 @@ describe('ScenarioReportService', () => {
         `scenario-report:${reportId}`,
         reportId,
         SCENARIO_REPORT_TTL_SECONDS,
+      );
+    });
+
+    it('passes helper_guidance: false to ai-learn only when asked', async () => {
+      scenarioReportRepository.find.mockResolvedValue([]);
+      scenarioReportRepository.create.mockImplementation((v: any) => v);
+      scenarioReportRepository.save.mockImplementation(async (v: any) => ({
+        ...mockReport,
+        ...v,
+        id: reportId,
+        status: ScenarioReportStatus.STARTED,
+      }));
+      scenarioReportRepository.findOne.mockResolvedValue({
+        ...mockReport,
+        status: ScenarioReportStatus.STARTED,
+      } as ScenarioReport);
+
+      await service.createScenarioReport(
+        scenarioId,
+        {
+          languageId: 1,
+          turns: 5,
+          helperAgentPrompt: 'poor helper',
+          helperGuidance: false,
+        },
+        userId,
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(aiService.triggerScenarioReportGenerate).toHaveBeenCalledWith(
+        expect.objectContaining({ helper_guidance: false }),
       );
     });
 
