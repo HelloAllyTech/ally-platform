@@ -1849,8 +1849,10 @@ export const en = {
       about: "About",
       loading: "Loading…",
       tabsLabel: "Account sections",
-      planAndCredits: "Plan and credits",
-      seatsAndPlan: "Plan and usage",
+      // FX2 §6: two names that can't be confused. Credits is money; Plan is the plan,
+      // its publish limit and seats (usage isn't shown with credits on, D1).
+      planAndCredits: "Credits",
+      seatsAndPlan: "Plan and seats",
       changeLog: "Change log",
       signedInAs: "Signed in as",
       /** The Change log tab: the public change log, narrowed to Ally Assistants. */

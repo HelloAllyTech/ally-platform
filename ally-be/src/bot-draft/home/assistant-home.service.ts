@@ -1,4 +1,7 @@
 import { syncDraftPack } from '../safety-pack/sync-draft-pack';
+import { LedgerService } from '../../billing/service/ledger.service';
+import { PlanService } from '../../billing/service/plan.service';
+import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
 import { knowledgeStalenessOf } from '../../chatbot/knowledge/knowledge-freshness.service';
 import { GoLiveGateService } from '../../chatbot/safety/go-live-gate.service';
 import {
@@ -30,6 +33,7 @@ import {
   type ChatbotActivityEvent,
 } from '../../chatbot/type/chatbot-activity';
 import { createHash, randomUUID } from 'crypto';
+import { LimitsService } from 'src/billing/service/limits.service';
 import { DataSource, EntityManager } from 'typeorm';
 import { AiService } from '../../ai/service/ai.service';
 import { BotPageService } from '../../chatbot/bot-page/bot-page.service';
@@ -119,6 +123,11 @@ export class AssistantHomeService {
     @Optional() private readonly goLive?: GoLiveGateService,
     // Book plan P4: every hand edit also goes to the unified change history.
     @Optional() private readonly emitter?: EventEmitter2,
+    // FX2 M4: "How it works" is an owner-side run.
+    @Optional() private readonly limits?: LimitsService,
+    // FX2 R4: the page toggle goes live like publishing does.
+    @Optional() private readonly plans?: PlanService,
+    @Optional() private readonly ledger?: LedgerService,
   ) {}
 
   private readonly logger = LoggerService.getInstance(
@@ -185,10 +194,16 @@ export class AssistantHomeService {
     }
     await this.access.assert(chatbotId, ChatbotMemberRole.EDITOR);
     const value = refusals(dto.field, () => field.parse(dto.value));
-    // Stage 4: turning the page on makes the assistant live, so it passes the go-live gate first.
-    if (dto.field === 'pageStatus' && value === BotPageStatus.ON) {
-      await this.goLive?.assertCanGoLive(chatbotId);
-    }
+    // Turning the page on makes the assistant live. FX2 R4: the same go-live as publishing (the
+    // gate and the publish limit first; seats and the starting budget after), which it skipped.
+    const goingLive = dto.field === 'pageStatus' && value === BotPageStatus.ON;
+    const goLiveParts = {
+      gate: this.goLive,
+      plans: this.plans,
+      ledger: this.ledger,
+      logger: this.logger,
+    };
+    if (goingLive) await assertMayGoLive(goLiveParts, chatbotId);
     const warning =
       dto.field === 'instructions' && !options.checked
         ? await this.checkInstructions(value)
@@ -228,6 +243,7 @@ export class AssistantHomeService {
       const saved = field.read(next);
       return { field: dto.field, value: saved, version: versionOf(saved) };
     });
+    if (goingLive) await afterGoLive(goLiveParts, chatbotId, userId() || null);
     if (options.record !== false && versionOf(before) !== saved.version) {
       await this.record(chatbotId, dto.field, before, saved.value);
     }
@@ -424,6 +440,12 @@ export class AssistantHomeService {
   async howItWorks(chatbotId: string) {
     const { chatbot } = await this.access.assert(chatbotId);
     if (!this.ai || !this.chatbots) throw new NotFoundException();
+    // FX2 M4: "How it works" calls the model: an owner-side run, reserved like the others.
+    await this.limits?.assertOwnerRun(
+      chatbot.createdBy,
+      `how-it-works:${chatbotId}:${randomUUID()}`,
+      'setup',
+    );
     const request = await this.chatbots.agentRequestFor(chatbotId);
     const instructions = await this.ai.agentInstructions(request);
     return {

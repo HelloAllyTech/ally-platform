@@ -6,7 +6,8 @@ import {
   useSetChatbotUserLimitsMutation,
   useTopUpChatbotBudgetMutation,
 } from "@api";
-import type { ChatbotBudgetResult } from "@api";
+import { isBudgetStatus } from "@api";
+import type { ChatbotBudget, ChatbotBudgetResult, ChatbotBudgetStatus } from "@api";
 import { Button } from "@components/button";
 import { Input } from "@components/input";
 import { ButtonVariant } from "@components/types";
@@ -25,13 +26,15 @@ type Note = { ok: boolean; text: string } | null;
 const limitText = (n: number | null | undefined) =>
   n === null || n === undefined ? "" : String(n);
 
-type BudgetData = NonNullable<ReturnType<typeof useGetChatbotBudgetQuery>["data"]>;
+type BudgetData = ChatbotBudget;
 
 /** Settings -> Budget and limits (stage 6): what is set aside for customers, and per-person limits. */
 export const BudgetLimits: React.FC<SectionProps> = props => {
   const { bot } = props;
-  const { data, isError } = useGetChatbotBudgetQuery(bot.id);
+  const { data, isError, error } = useGetChatbotBudgetQuery(bot.id);
 
+  // FX2 D2/D4: editors, responders and viewers don't see the budget (the server says 403).
+  if (isError && (error as { status?: number } | undefined)?.status === 403) return null;
   if (isError) {
     return (
       <Group title={C.title} testId="settings-budget">
@@ -47,11 +50,23 @@ export const BudgetLimits: React.FC<SectionProps> = props => {
         <p />
       </Group>
     );
+  // FX2 D4: an owner who isn't the creator sees how it stands, with no amounts.
+  if (isBudgetStatus(data)) return <BudgetStatusCard data={data} />;
   // Keyed by what the server holds, so the boxes start from it again whenever it changes.
   return (
     <BudgetForm key={JSON.stringify([data.setAsideUsd, data.userLimits])} {...props} data={data} />
   );
 };
+
+/** FX2 D4: Enough / Running low / Used up and who to ask. Only the creator moves money. */
+const BudgetStatusCard: React.FC<{ data: ChatbotBudgetStatus }> = ({ data }) => (
+  <Group title={C.title} hint={C.status.hint} testId="settings-budget">
+    <p data-testid="budget-status" data-status={data.status}>
+      <strong>{C.status[data.status]}</strong> · {C.status.explain[data.status]}
+    </p>
+    <p data-testid="budget-ask-creator">{data.askCreator}</p>
+  </Group>
+);
 
 const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canManage, data }) => {
   const [setBudget] = useSetChatbotBudgetMutation();

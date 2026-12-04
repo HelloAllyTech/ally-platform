@@ -82,6 +82,9 @@ export const PEOPLE = {
       invalid_roles: "Choose what they can do.",
       invite_no_account:
         "There's no Ally login for this email yet. Ask your Ally contact to add them, then invite them again.",
+      // FX2 M9 (TEXTS-FX2 T42): the server's one answer for anyone who can't be invited.
+      invite_not_possible:
+        "This person can't be invited. If they should help, ask your Ally contact to add them, then invite them again.",
     },
   },
   invitePage: {

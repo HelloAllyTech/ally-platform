@@ -277,13 +277,44 @@ export class UsageEventService {
         found?.price ?? null,
       );
       if (cost === null) continue;
-      await this.dataSource.query(
-        // Stage 6: the fallback charge is replaced in the ledger by the nightly rebuild.
-        `UPDATE usage_events SET "costMicros" = $1, "chargedMicros" = $1, "modelId" = $2, "priceId" = $3
-          WHERE id = $4 AND "costMicros" IS NULL`,
-        [cost, found!.model.id, found!.price!.id, row.id],
-      );
-      priced += 1;
+      // FX2 M12 (TF3): the fallback charge is corrected in the ledger at once, in the same
+      // transaction as the event, not at the nightly rebuild (which left a builder overcharged,
+      // ~100x a call, for up to a day). The difference goes back where the charge was paid from:
+      // the builder's spend (`free`) or the chatbot's budget (`budget`). Per-person dollar limits
+      // still settle at the nightly rebuild.
+      const changed = await this.dataSource.transaction(async (m) => {
+        const [event] = await m.query(
+          `SELECT id, "chargedMicros", funding, "payerAccountId", "chatbotId"
+             FROM usage_events WHERE id = $1 AND "costMicros" IS NULL FOR UPDATE`,
+          [row.id],
+        );
+        if (!event) return false;
+        await m.query(
+          `UPDATE usage_events SET "costMicros" = $1, "chargedMicros" = $1, "modelId" = $2, "priceId" = $3
+            WHERE id = $4`,
+          [cost, found!.model.id, found!.price!.id, row.id],
+        );
+        const delta = cost - Number(event.chargedMicros ?? 0);
+        if (delta !== 0 && event.payerAccountId) {
+          if (event.funding === 'budget' && event.chatbotId) {
+            await m.query(
+              `UPDATE chatbot_budgets SET spent_micros = spent_micros + $3, updated_at = now()
+                WHERE id = (SELECT id FROM chatbot_budgets
+                             WHERE chatbot_id = $1 AND account_id = $2
+                             ORDER BY archived_at IS NULL DESC, created_at DESC LIMIT 1)`,
+              [event.chatbotId, event.payerAccountId, delta],
+            );
+          } else if (event.funding === 'free') {
+            await m.query(
+              `UPDATE billing_accounts SET builder_spent_micros = builder_spent_micros + $2, updated_at = now()
+                WHERE id = $1`,
+              [event.payerAccountId, delta],
+            );
+          }
+        }
+        return true;
+      });
+      if (changed) priced += 1;
     }
     return priced;
   }
@@ -299,14 +330,17 @@ export class UsageEventService {
     const exact = provider ? catalogue.get(`${provider}/${model}`) : undefined;
     const found =
       exact ??
-      // ally-ai sometimes reports a dated snapshot (`gpt-4o-mini-2024-07-18`) or no provider:
-      // fall back to the longest catalogue id the reported one starts with.
+      // ally-ai sometimes reports a dated snapshot (`gpt-4o-mini-2024-07-18`,
+      // `claude-sonnet-4-6-20250514`) or no provider: a listed id plus a DATE only.
+      // FX2 M5 (TF3): any other suffix is another model (`gpt-4o-mini` is not `gpt-4o`,
+      // `gpt-5-nano` is not `gpt-5`), so it is unpriced and alerts rather than priced as a
+      // different model.
       [...catalogue.values()]
         .filter(
           (entry) =>
             (!provider || entry.model.provider === provider) &&
             (model === entry.model.model ||
-              model.startsWith(`${entry.model.model}-`)),
+              isDatedSnapshotOf(model, entry.model.model)),
         )
         .sort((a, b) => b.model.model.length - a.model.model.length)[0];
     if (!found) return null;
@@ -393,3 +427,10 @@ const intOrNull = (value: unknown): number | null => {
   const n = Number(value);
   return Number.isInteger(n) && n >= 0 ? n : null;
 };
+
+/** FX2 M5: `base` followed only by a release date (`-2024-07-18` or `-20250514`). */
+export function isDatedSnapshotOf(model: string, base: string): boolean {
+  if (!model.startsWith(`${base}-`)) return false;
+  const suffix = model.slice(base.length);
+  return /^-\d{4}-\d{2}-\d{2}$/.test(suffix) || /^-\d{8}$/.test(suffix);
+}

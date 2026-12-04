@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  PEOPLE_REMOVED_EVENT,
+  PeopleRemovedEvent,
+} from '../members/people-events';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
@@ -33,6 +38,8 @@ export class ChatbotAudienceService {
   constructor(
     @InjectRepository(ChatbotAudience)
     private readonly audienceRepository: Repository<ChatbotAudience>,
+    // FX2 R2: tells billing to free a removed person's seat.
+    @Optional() private readonly emitter?: EventEmitter2,
   ) {}
 
   async canChat(
@@ -211,7 +218,15 @@ export class ChatbotAudienceService {
   }
 
   async remove(chatbotId: string, entryId: string): Promise<void> {
-    await this.audienceRepository.delete({ id: entryId, chatbotId });
+    const result = await this.audienceRepository.delete({
+      id: entryId,
+      chatbotId,
+    });
+    if (result.affected) {
+      this.emitter?.emit(PEOPLE_REMOVED_EVENT, {
+        chatbotId,
+      } satisfies PeopleRemovedEvent);
+    }
   }
 
   static normaliseValue(kind: ChatbotAudienceKind, raw: string): string {

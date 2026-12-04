@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -46,10 +47,22 @@ export class GrantCreditsDto {
   @IsIn(['grant', 'adjustment'])
   kind!: 'grant' | 'adjustment';
 
+  // FX2 M14: checked by the ledger (`requireNote`), so a missing note says "Add a note saying
+  // why." rather than the length rule.
   @ApiProperty({ example: 'Pilot credits' })
+  @IsOptional()
   @IsString()
-  @MaxLength(1000)
   note!: string;
+
+  @ApiPropertyOptional({
+    example: 'Credits for your pilot',
+    description:
+      'FX2 M8: the reason the builder sees. Ally\'s own `note` is never shown to them; without this they see "Added by Ally".',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  ownerNote?: string;
 }
 
 /** Ally admin: move a chatbot's budget to another account. */
@@ -106,4 +119,40 @@ export class UserLimitsDto {
   @IsNumber()
   @Min(0)
   monthlyUsd?: number | null;
+}
+
+/** FX2 D3: a note, for suspend, resume and stopping a renewal. */
+export class NoteOnlyDto {
+  @ApiProperty({ example: 'Paused while the pilot is reviewed' })
+  @IsString()
+  @MaxLength(1000)
+  note!: string;
+}
+
+/** FX2 D3: reverse a grant's unused part. */
+export class ReverseGrantDto extends NoteOnlyDto {
+  @ApiPropertyOptional({ description: 'The reason the builder sees, if any' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  ownerNote?: string;
+}
+
+/** FX2 D3: a monthly renewal of the free balance. */
+export class RenewalDto extends NoteOnlyDto {
+  @ApiProperty({
+    example: 20,
+    description: 'Dollars: top the free balance back up to this',
+  })
+  @IsNumber()
+  topUpToUsd!: number;
+
+  @ApiProperty({
+    example: 1,
+    description: '1-31; shorter months renew on their last day',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  dayOfMonth!: number;
 }

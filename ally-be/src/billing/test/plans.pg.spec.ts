@@ -354,8 +354,28 @@ describePg('Billing: plans, seats and limits (Postgres)', () => {
       `SELECT count(*) AS n FROM chatbot_page_access WHERE value = 'b@x.test'`,
     );
     expect(Number(member.n)).toBe(1); // still invited
+    // FX2 D1 (TF3 also-test): the credits-mode seat check reads the same clock-driven lapse.
+    const creditsSeat = (email: string) =>
+      (
+        limits as unknown as {
+          seatVerdict: (input: unknown) => Promise<string | null>;
+        }
+      ).seatVerdict({
+        chatbotId: id,
+        creatorUserId: creator,
+        conversationKey: `conv-${email}`,
+        context: {
+          channel: UsageChannel.BOT_PAGE,
+          runKind: UsageKind.CUSTOMER_REPLY,
+          audience: 'seat',
+          seatEmail: email,
+        },
+      });
+    expect(await creditsSeat('b@x.test')).toBe('no_seat');
+    expect(await creditsSeat('a@x.test')).toBeNull();
     await plans.renewSeat(late.id, 'Paid', 9);
     expect(await seatTurn(id, 'b@x.test')).toBeNull();
+    expect(await creditsSeat('b@x.test')).toBeNull();
   });
 
   it('a new seat type added on the Plans screen works with no code change', async () => {
@@ -506,6 +526,137 @@ describePg('Billing: plans, seats and limits (Postgres)', () => {
       await dataSource.query(
         `UPDATE plans SET "costCapMicros" = NULL WHERE key = 'pro'`,
       );
+    }
+  });
+
+  it('FX2 D1: with credits on, only what is checked is shown (plan, publish limit, seats)', async () => {
+    const creditsOn = {
+      switches: async () => ({ enforcement: true, warningEmails: true }),
+    } as never;
+    const audit = new BillingAuditService(dataSource);
+    const spendOn = new SpendCapService(
+      dataSource,
+      plans,
+      audit,
+      new UsageEventService(dataSource),
+      alerts,
+      undefined,
+      creditsOn,
+    );
+    const viewsOn = new PlanViewService(
+      dataSource,
+      plans,
+      spendOn,
+      audit,
+      creditsOn,
+    );
+    await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
+    const id = await bot();
+    await dataSource.query(
+      `UPDATE plans SET "costCapMicros" = 10000000 WHERE key = 'pro'`,
+    );
+    try {
+      await spent(10_600_000);
+      const view = await viewsOn.forUser(creator);
+      const { plan } = await plans.planOf(creator);
+      expect(view).toMatchObject({
+        monthlyUsage: null,
+        capReached: false,
+        ownerRuns: null,
+        seatsEnforced: plan.seatsRequired,
+        alerts: [],
+      });
+      expect(view.plan?.line).toBeTruthy();
+      const mine = view.assistants?.find((a) => a.chatbotId === id);
+      expect(mine?.customers).toBeNull();
+      expect(mine?.seats.every((seat) => seat.messages === null)).toBe(true);
+
+      const share = await viewsOn.forAssistant(id);
+      expect(share).toMatchObject({
+        customers: null,
+        seatsEnforced: plan.seatsRequired,
+      });
+
+      // Ally admin: spend is still counted, but the cap isn't shown as if it stopped anyone.
+      const admin = await viewsOn.forAdmin(creator);
+      expect(admin.spend).toMatchObject({ usedUsd: 10.6, capChecked: false });
+      expect(await spendOn.summary(creator)).toMatchObject({
+        capChecked: false,
+      });
+
+      // The same data with credits off: the CR1 view comes back whole.
+      expect(await views.forUser(creator)).toMatchObject({
+        capReached: true,
+        monthlyUsage: { used: 10.6, limit: 10 },
+      });
+    } finally {
+      await dataSource.query(
+        `UPDATE plans SET "costCapMicros" = NULL WHERE key = 'pro'`,
+      );
+    }
+  });
+
+  it('FX2 R2: someone taken off the assistant frees their seat, on removal and when a seat is next needed', async () => {
+    await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
+    const id = await bot();
+    await invite(id);
+    await plans.ensureIncludedSeats(id);
+    const total = (await plans.seatsOf(id)).length;
+    const emails = Array.from({ length: total }, (_, i) => `p${i}@x.test`);
+    for (const email of emails) {
+      await dataSource.query(
+        `INSERT INTO chatbot_audience (chatbot_id, kind, value) VALUES ($1, 'email', $2)`,
+        [id, email],
+      );
+    }
+    // Every seat taken (the owner holds one, so the last listed person waits).
+    for (const email of emails) await seatTurn(id, email);
+    const last = emails[emails.length - 1];
+    expect(await seatTurn(id, last)).toBe('no_seat');
+
+    // Removed from Who can use it: the event frees the seat at once, with a history line.
+    await dataSource.query(
+      `DELETE FROM chatbot_audience WHERE chatbot_id = $1 AND value = $2`,
+      [id, emails[0]],
+    );
+    await plans.onPeopleRemoved({ chatbotId: id, actorUserId: creator });
+    expect(
+      (await plans.seatsOf(id)).some((s) => s.assigneeEmail === emails[0]),
+    ).toBe(false);
+    const [history] = await dataSource.query(
+      `SELECT action, note FROM billing_audit WHERE "subjectType" = 'seat' AND action = 'release'`,
+    );
+    expect(history.note).toContain(
+      `${emails[0]} is no longer on this assistant`,
+    );
+    expect(await seatTurn(id, last)).toBeNull();
+
+    // A removal no event reported (a path that missed it): freed when someone needs the seat.
+    await dataSource.query(
+      `DELETE FROM chatbot_audience WHERE chatbot_id = $1 AND value = $2`,
+      [id, emails[1]],
+    );
+    await dataSource.query(
+      `INSERT INTO chatbot_audience (chatbot_id, kind, value) VALUES ($1, 'email', 'new@x.test')`,
+      [id],
+    );
+    expect(await seatTurn(id, 'new@x.test')).toBeNull();
+    const holders = (await plans.seatsOf(id)).map((s) => s.assigneeEmail);
+    expect(holders).not.toContain(emails[1]);
+    expect(holders).toContain('cr1-owner@test.local');
+  });
+
+  it('FX2 M20: over the plan after a downgrade, the plan line says so and what happens next', async () => {
+    await plans.setPlan(creator, { planKey: 'pro', note: 'Start' }, 9);
+    for (let i = 0; i < 4; i += 1) await bot('live', `Bot ${i}`);
+    await plans.setPlan(creator, { planKey: 'free', note: 'Downgrade' }, 9);
+    const { plan } = await plans.planOf(creator);
+    const view = await views.forUser(creator);
+    if (plan.maxPublished !== null && plan.maxPublished < 4) {
+      expect(view.plan?.line).toContain(
+        `4 assistants on, more than this plan's ${plan.maxPublished}`,
+      );
+      expect(view.plan?.line).toContain('They keep running');
     }
   });
 

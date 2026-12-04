@@ -24,6 +24,9 @@ export const MEMBER_COPY = {
 
 // COPY: needs approval
 export const INVITE_COPY = {
+  // FX2 M9 (TEXTS-FX2 T42): one answer for anyone who can't be invited.
+  notPossible:
+    "This person can't be invited. If they should help, ask your Ally contact to add them, then invite them again.",
   platformAdmin:
     "That's an Ally staff account. Staff can't be invited to a chatbot.",
   alreadyMember: "They're already on this chatbot's team.",

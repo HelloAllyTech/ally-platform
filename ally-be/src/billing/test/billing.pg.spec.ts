@@ -167,11 +167,98 @@ describePg('Billing: costs and models (Postgres)', () => {
     expect(later?.costMicros).toBeCloseTo(9_000, 3);
     const { versions, history } = await catalogue.priceHistory(model.id);
     expect(versions.map((v) => v.version)).toEqual([2, 1]);
+    // FX2 M17: each version carries its prices in dollars and who set it, by name.
+    expect(versions[0]).toMatchObject({
+      inputPerMillionUsd: 0.5,
+      outputPerMillionUsd: 4,
+    });
+    expect(versions[0]).toHaveProperty('createdByName');
     expect(history[0]).toMatchObject({
       action: 'price',
       note: 'Price rise',
       actorUserId: 9,
     });
+  });
+
+  it('FX2 (TF3 also-test): a running assistant on a retired model is still priced; on a deleted one its use is unpriced, never free', async () => {
+    const running = await catalogue.addModel(
+      {
+        provider: 'openai',
+        model: 'test-retiring',
+        type: BillingModelType.CHAT,
+        price: { inputPerMillionUsd: 1, outputPerMillionUsd: 2 },
+        note: 'In use',
+      },
+      9,
+    );
+    await call({ runId: 'retire-1', model: 'test-retiring' });
+    await catalogue.setStatus(running.id, BillingStatus.RETIRED, 'Old', 9);
+    usage.invalidateCatalogue();
+    const after = await call({ runId: 'retire-2', model: 'test-retiring' });
+    expect(after?.costMicros).toBeCloseTo(10_000 * 1 + 1_000 * 2, 3);
+
+    // Deleted (it had no use yet), then run anyway: recorded with no price, for the alert.
+    const unused = await catalogue.addModel(
+      {
+        provider: 'openai',
+        model: 'test-deleted',
+        type: BillingModelType.CHAT,
+        price: { inputPerMillionUsd: 1 },
+        note: 'Briefly',
+      },
+      9,
+    );
+    await catalogue.deleteModel(unused.id, 'Never used', 9);
+    usage.invalidateCatalogue();
+    const orphan = await call({ runId: 'deleted-1', model: 'test-deleted' });
+    expect(orphan).not.toBeNull();
+    expect(orphan?.costMicros ?? null).toBeNull();
+  });
+
+  it('FX2 M16: a new price that leaves out the cached rate keeps it; an explicit null removes it', async () => {
+    const added = await catalogue.addModel(
+      {
+        provider: 'openai',
+        model: 'test-cached',
+        type: BillingModelType.CHAT,
+        price: {
+          inputPerMillionUsd: 0.3,
+          cachedInputPerMillionUsd: 0.03,
+          outputPerMillionUsd: 1.2,
+        },
+        note: 'With cache',
+      },
+      9,
+    );
+    await catalogue.updatePrice(
+      added.id,
+      { inputPerMillionUsd: 0.4, outputPerMillionUsd: 1.6, note: 'Rise' },
+      9,
+    );
+    const kept = await dataSource.query(
+      `SELECT version, "cachedInputPer1MMicros" AS cached FROM billing_model_prices
+        WHERE "modelId" = $1 ORDER BY version`,
+      [added.id],
+    );
+    expect(kept.map((r: { cached: string }) => Number(r.cached))).toEqual([
+      30_000, 30_000,
+    ]);
+    await catalogue.updatePrice(
+      added.id,
+      {
+        inputPerMillionUsd: 0.4,
+        cachedInputPerMillionUsd: null,
+        outputPerMillionUsd: 1.6,
+        note: 'No cache discount',
+      },
+      9,
+    );
+    const [last] = await dataSource.query(
+      `SELECT "cachedInputPer1MMicros" AS cached FROM billing_model_prices
+        WHERE "modelId" = $1 ORDER BY version DESC LIMIT 1`,
+      [added.id],
+    );
+    expect(last.cached).toBeNull();
   });
 
   it('deletes only a model nothing was recorded against; otherwise it must be retired', async () => {
@@ -265,6 +352,86 @@ describePg('Billing: costs and models (Postgres)', () => {
     });
     expect(Number(row.costMicros)).toBe(1_400);
     expect(row.detail).toMatchObject({ category: 'utility', country: 'IN' });
+  });
+
+  it('FX2: a campaign send (in WhatsApp’s own tables only) is charged at the marketing rate, once', async () => {
+    const [contact] = await dataSource.query(
+      `INSERT INTO wa_contacts (phone_e164, phone_last4) VALUES ('+919000000002', '0002') RETURNING id`,
+    );
+    const [thread] = await dataSource.query(
+      `INSERT INTO wa_conversations (contact_id, chatbot_id) VALUES ($1, $2) RETURNING id`,
+      [contact.id, bot],
+    );
+    await dataSource.query(
+      `INSERT INTO wa_messages (conversation_id, contact_id, direction, body, handled_by, status, provider_message_id)
+       VALUES ($1, $2, 'outbound', 'Diwali camp this Sunday', 'outbound', 'sent', 'wamid.CAMPAIGN')`,
+      [thread.id, contact.id],
+    );
+    const pricing = new WhatsAppPricingService(dataSource, catalogue, usage);
+    const status = (billable: boolean) => ({
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                statuses: [
+                  {
+                    id: 'wamid.CAMPAIGN',
+                    status: 'delivered',
+                    timestamp: '1795000000',
+                    recipient_id: '919000000002',
+                    pricing: { billable, category: 'marketing' },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    // Meta's "not billable" (a free window) records nothing.
+    expect(await pricing.recordStatuses(status(false))).toBe(0);
+    expect(await pricing.recordStatuses(status(true))).toBe(1);
+    // Delivered then read: one fee.
+    expect(await pricing.recordStatuses(status(true))).toBe(0);
+    const rows = await dataSource.query(
+      `SELECT * FROM usage_events WHERE kind = 'whatsapp' AND "runId" = 'wamid.CAMPAIGN'`,
+    );
+    expect(rows).toHaveLength(1);
+    // The rate in force when Meta sent it (rates change by date).
+    const rate = await catalogue.whatsAppRateAt(
+      'IN',
+      'marketing',
+      new Date(1795000000 * 1000),
+    );
+    expect(rows[0]).toMatchObject({ chatbotId: bot, channel: 'whatsapp' });
+    expect(Number(rows[0].costMicros)).toBe(Number(rate!.priceMicros));
+    expect(rows[0].detail).toMatchObject({
+      category: 'marketing',
+      country: 'IN',
+    });
+  });
+
+  it('FX2 M18: a "no price" alert leaves Costs once the model is added, and its day reads as a date', async () => {
+    await dataSource.query(
+      `INSERT INTO cost_alerts (kind, "subjectKey", day, detail)
+       VALUES ('unpriced_model', 'openai/test-later', current_date, '{"model": "test-later", "provider": "openai"}')`,
+    );
+    const before = await reports.recentAlerts();
+    const alert = before.find((a) => a.subjectKey === 'openai/test-later');
+    expect(alert?.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await catalogue.addModel(
+      {
+        provider: 'openai',
+        model: 'test-later',
+        type: BillingModelType.CHAT,
+        price: { inputPerMillionUsd: 1 },
+        note: 'Now priced',
+      },
+      9,
+    );
+    const after = await reports.recentAlerts();
+    expect(after.some((a) => a.subjectKey === 'openai/test-later')).toBe(false);
   });
 
   it('totals, breakdowns and the export', async () => {

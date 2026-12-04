@@ -18,7 +18,7 @@ export const CREDITS_REQUIRED = 'credits_required';
 
 // COPY: needs approval
 export const CREDITS_REQUIRED_MESSAGE =
-  'This needs AI credits. Contact Ally to add credits to your account.';
+  'Your free balance is too low for this. Contact Ally to add credits.';
 
 export function creditsRequired(details?: Record<string, unknown>) {
   return new HttpException(

@@ -93,6 +93,18 @@ describe("Ally admin → a user → Spend", () => {
     expect(screen.queryByTestId("spend-at-cap")).toBeNull();
   });
 
+  it("FX2 D1: with credits on, shows the spend but not the cap, and no cap controls", () => {
+    view({ ...SUMMARY, usedUsd: 52, capChecked: false });
+    expect(screen.getByTestId("spend-used")).toHaveTextContent("$52.00");
+    expect(screen.queryByTestId("spend-cap")).toBeNull();
+    expect(screen.queryByTestId("spend-at-cap")).toBeNull();
+    expect(screen.queryByTestId("spend-cap-save")).toBeNull();
+    expect(screen.getByTestId("spend-cap-not-checked")).toHaveTextContent(
+      "isn't checked while credits are on",
+    );
+    expect(screen.getByText("Customer reply")).toBeVisible();
+  });
+
   it("offers no cap controls for someone who isn't a creator", () => {
     view({ ...SUMMARY, isCreator: false, capUsd: null, capSource: "none" });
     expect(screen.getByText("Only chatbot creators have a cost cap.")).toBeVisible();

@@ -48,6 +48,10 @@ describePg('Billing: credits ledger (Postgres)', () => {
       dataSource,
       usage,
       new BillingAuditService(dataSource),
+      {
+        emit: (name: string, payload: unknown) =>
+          emitted.push({ name, payload }),
+      } as never,
     );
     usage.addListener(ledger);
     persons = new EndPersonService(dataSource);
@@ -113,6 +117,23 @@ describePg('Billing: credits ledger (Postgres)', () => {
       sender,
       userLimits: null,
     });
+
+  it('FX2 M14: grants move whole cents up to $1,000,000; a missing note says so first', async () => {
+    const userId = 1; // the seeded chatbot's creator
+    const grant = (amountUsd: number, note?: string) =>
+      ledger.grant(
+        { userId, amountUsd, kind: 'grant', note: note as string },
+        99,
+      );
+    await expect(grant(0.004, 'tiny')).rejects.toThrow('whole cents');
+    await expect(grant(10_000_000_000_000, 'huge')).rejects.toThrow(
+      '$1,000,000',
+    );
+    await expect(grant(20)).rejects.toThrow('Add a note saying why.');
+    await expect(grant(20.5, 'fine')).resolves.toMatchObject({
+      duplicate: false,
+    });
+  });
 
   it('concurrent turns cannot overshoot a small budget', async () => {
     await grant(1, 10);
@@ -209,6 +230,50 @@ describePg('Billing: credits ledger (Postgres)', () => {
     expect(event.funding).toBe('free');
     expect(await free(1)).toBe(10 * USD - 90_000);
     expect(emitted.some((e) => e.name === USAGE_EVENT_UNPRICED)).toBe(true);
+  });
+
+  // FX2 M12 (TF3): pricing the model later corrected the event but left the fallback on the
+  // builder's balance until the nightly rebuild.
+  it('pricing the model later gives the fallback back at once, not at the nightly rebuild', async () => {
+    await grant(1, 10);
+    await usage.record({
+      runId: 'owner-reprice',
+      kind: UsageKind.TRY_IT,
+      channel: UsageChannel.OWNER,
+      chatbotId: bot,
+      provider: 'openai',
+      model: 'mystery-model-9',
+      inputTokens: 1000,
+      outputTokens: 1000,
+    } as never);
+    expect(await free(1)).toBe(10 * USD - 90_000);
+    const [m] = await dataSource.query(
+      `INSERT INTO billing_models (provider, model, label, type, status)
+       VALUES ('openai', 'mystery-model-9', 'Mystery 9', 'chat', 'active') RETURNING id`,
+    );
+    await dataSource.query(
+      `INSERT INTO billing_model_prices ("modelId", version, "inputPer1MMicros", "outputPer1MMicros", "effectiveFrom", note)
+       VALUES ($1, 1, 1000000, 2000000, '2020-01-01', 'test')`,
+      [m.id],
+    );
+    expect(await usage.reprice('openai', 'mystery-model-9')).toBe(1);
+    // 1,000 in at $1/M + 1,000 out at $2/M = 3,000 micros, charged now in place of 90,000.
+    expect(await free(1)).toBe(10 * USD - 3_000);
+    const [event] = await dataSource.query(
+      `SELECT "costMicros", "chargedMicros" FROM usage_events WHERE "runId" = 'owner-reprice'`,
+    );
+    expect(Number(event.costMicros)).toBe(3_000);
+    expect(Number(event.chargedMicros)).toBe(3_000);
+    // The nightly rebuild agrees with what is already there.
+    await ledger.rebuild();
+    expect(await free(1)).toBe(10 * USD - 3_000);
+    // The price list isn't reset between tests: leave it as it was.
+    await dataSource.query(
+      `DELETE FROM billing_model_prices WHERE "modelId" = $1`,
+      [m.id],
+    );
+    await dataSource.query(`DELETE FROM billing_models WHERE id = $1`, [m.id]);
+    usage.invalidateCatalogue();
   });
 
   it("the Credits page counts the builder's own work in used and every breakdown", async () => {
@@ -496,6 +561,48 @@ describePg('Billing: credits ledger (Postgres)', () => {
     ).rejects.toBeInstanceOf(ConflictException);
     expect(a).not.toBe(b);
     expect(await persons.resolve(bot, { phone: '98000' })).toBeNull(); // under ten digits
+  });
+
+  // FX2 M6 (TF3): a broken balance was repaired silently and the 5-minute monitor called it balanced.
+  it('the nightly rebuild finds a broken balance first, audits it, alerts Ally, then corrects it', async () => {
+    await grant(1, 10);
+    await ledger.setBudget(bot, 2, 1);
+    const [acct] = await dataSource.query(
+      `SELECT id FROM billing_accounts WHERE owner_user_id = 1`,
+    );
+    await dataSource.query(
+      `UPDATE billing_accounts SET builder_spent_micros = -1000000 WHERE id = $1`,
+      [acct.id],
+    );
+    await dataSource.query(
+      `UPDATE chatbot_budgets SET spent_micros = 5 WHERE chatbot_id = $1`,
+      [bot],
+    );
+    const found = await ledger.ledgerDrift();
+    expect(found.map((d) => [d.subject, d.field])).toEqual(
+      expect.arrayContaining([
+        ['account', 'builder_spent'],
+        ['budget', 'spent'],
+      ]),
+    );
+    emitted.length = 0;
+    const corrected = await ledger.rebuild();
+    expect(corrected).toHaveLength(found.length);
+    expect(await free(1)).toBe(8 * USD);
+    const audit = await dataSource.query(
+      `SELECT before, after FROM billing_audit WHERE action = 'rebuild_correction' ORDER BY "createdAt"`,
+    );
+    expect(audit.length).toBe(found.length);
+    expect(audit.map((a: any) => a.before)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ builder_spent: -USD }),
+      ]),
+    );
+    expect(emitted.some((e) => e.name === 'billing.ledger.drift')).toBe(true);
+    // Balanced again: a second rebuild finds nothing and says nothing.
+    emitted.length = 0;
+    expect(await ledger.rebuild()).toEqual([]);
+    expect(emitted).toHaveLength(0);
   });
 
   it('the nightly rebuild sets every counter from its rows', async () => {

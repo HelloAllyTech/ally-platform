@@ -1,4 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { PERMISSIONS_KEY } from 'src/auth/decorators/permissions.decorator';
+import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
+import { PermissionsService } from 'src/authorization/service/permissions.service';
 import { QueueController } from '../queue.controller';
 import { QueueService } from '../../service/queue.service';
 import { QueueStatus } from 'src/common/constants/chat.constants';
@@ -33,10 +36,23 @@ describe('QueueController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [QueueController],
-      providers: [{ provide: QueueService, useValue: mockQueueService }],
+      providers: [
+        { provide: QueueService, useValue: mockQueueService },
+        // FX2 M22: the route's guard needs it; the guard itself is checked below by its metadata.
+        { provide: PermissionsService, useValue: {} },
+      ],
     }).compile();
 
     controller = module.get<QueueController>(QueueController);
+  });
+
+  it('FX2 M22: queue stats need a sign-in with system access', () => {
+    expect(
+      Reflect.getMetadata(PERMISSIONS_KEY, QueueController.prototype.getStats),
+    ).toMatchObject({ permissions: [PERMISSIONS.SYSTEM_ACCESS] });
+    expect(
+      Reflect.getMetadata('__guards__', QueueController.prototype.getStats),
+    ).toHaveLength(2);
   });
 
   describe('getStats', () => {

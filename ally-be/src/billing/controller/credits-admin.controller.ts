@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -19,8 +20,13 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import {
   CreditsCutoverDto,
   GrantCreditsDto,
+  NoteOnlyDto,
+  RenewalDto,
+  ReverseGrantDto,
   TransferBudgetDto,
 } from '../dto/credits.dto';
+import { CreditToolsService } from '../service/credit-tools.service';
+import { microsToUsd } from '../util/pricing.util';
 import { CreditsCutoverService } from '../service/credits-cutover.service';
 import { LedgerService } from '../service/ledger.service';
 
@@ -39,6 +45,7 @@ export class CreditsAdminController {
   constructor(
     private readonly ledger: LedgerService,
     private readonly cutover: CreditsCutoverService,
+    private readonly tools: CreditToolsService,
   ) {}
 
   @ApiOperation({ summary: 'Every builder account with its balance' })
@@ -48,11 +55,89 @@ export class CreditsAdminController {
   }
 
   @ApiOperation({
-    summary: 'One account: balance, budgets, spend and grant history',
+    summary:
+      'One account: balance, budgets, spend, grant history, suspension and monthly renewal',
   })
   @Get('accounts/:accountId')
-  account(@Param('accountId', ParseUUIDPipe) accountId: string) {
-    return this.ledger.accountView(accountId);
+  async account(@Param('accountId', ParseUUIDPipe) accountId: string) {
+    return {
+      ...(await this.ledger.accountView(accountId)),
+      renewal: await this.tools.renewalOf(accountId),
+    };
+  }
+
+  // ── FX2 D3: reverse, suspend, monthly renewal ──
+
+  @ApiOperation({
+    summary: 'What reversing this grant would take back now (its unused part)',
+  })
+  @Get('grants/:grantId/reversible')
+  async reversible(@Param('grantId', ParseUUIDPipe) grantId: string) {
+    const r = await this.tools.reversible(grantId);
+    return {
+      grantId,
+      leftUsd: microsToUsd(r.leftMicros),
+      freeBalanceUsd: microsToUsd(r.freeMicros),
+      reversibleUsd: microsToUsd(r.reversibleMicros),
+    };
+  }
+
+  @ApiOperation({
+    summary:
+      'Reverse a grant: take back its unused part (never more than the free balance). Note required',
+  })
+  @Post('grants/:grantId/reverse')
+  reverse(
+    @Param('grantId', ParseUUIDPipe) grantId: string,
+    @Body() dto: ReverseGrantDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.tools.reverseGrant(grantId, dto, user?.id ?? null);
+  }
+
+  @ApiOperation({
+    summary: 'Suspend an account: every spend stops. Note required',
+  })
+  @Post('accounts/:accountId/suspend')
+  suspend(
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Body() dto: NoteOnlyDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.tools.suspend(accountId, dto.note, user?.id ?? null);
+  }
+
+  @ApiOperation({ summary: 'Resume a suspended account. Note required' })
+  @Post('accounts/:accountId/resume')
+  resume(
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Body() dto: NoteOnlyDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.tools.resume(accountId, dto.note, user?.id ?? null);
+  }
+
+  @ApiOperation({
+    summary:
+      'Set (or change) the monthly renewal: top the free balance back up to an amount on a day each month',
+  })
+  @Put('accounts/:accountId/renewal')
+  setRenewal(
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Body() dto: RenewalDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.tools.setRenewal(accountId, dto, user?.id ?? null);
+  }
+
+  @ApiOperation({ summary: 'Stop the monthly renewal. Note required' })
+  @Post('accounts/:accountId/renewal/stop')
+  stopRenewal(
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Body() dto: NoteOnlyDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.tools.stopRenewal(accountId, dto.note, user?.id ?? null);
   }
 
   @ApiOperation({
@@ -92,7 +177,8 @@ export class CreditsAdminController {
   })
   @Post('rebuild')
   async rebuild() {
-    await this.ledger.rebuild();
-    return { rebuilt: true };
+    // FX2 M6: what it found and corrected, also in the billing history and alerted.
+    const corrected = await this.ledger.rebuild();
+    return { rebuilt: true, corrected };
   }
 }

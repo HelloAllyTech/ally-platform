@@ -107,3 +107,20 @@ describe("AssistantHome readOnly (staff support view)", () => {
     expect(labels.some(label => label?.startsWith("Inbox"))).toBe(true);
   });
 });
+
+/** FX2 R1: Try it spends the creator's free balance, so viewers and responders don't get it. */
+describe("AssistantHome: Try it is for editors and owners (FX2 R1)", () => {
+  it.each([R.VIEWER, R.RESPONDER])("a %s sees no Try it, and the link doesn't open it", role => {
+    mockBot.myRole = role;
+    try {
+      show(false, "?tryIt=1");
+      expect(screen.queryByRole("button", { name: "Try it" })).toBeNull();
+      expect(screen.queryByText("try-panel")).toBeNull();
+      // A responder opens on Conversations; where the sections show, none gets Try it.
+      const flags = screen.queryByTestId("flags");
+      if (flags) expect(flags).toHaveTextContent("try=false");
+    } finally {
+      mockBot.myRole = R.OWNER;
+    }
+  });
+});

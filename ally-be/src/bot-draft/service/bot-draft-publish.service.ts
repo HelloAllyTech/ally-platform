@@ -1,4 +1,5 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
 import { PlanService } from 'src/billing/service/plan.service';
 import {
   CHATBOT_ACTIVITY,
@@ -140,14 +141,19 @@ export class BotDraftPublishService {
     // A draft the new flow built may lack fields the old steps always filled: defaults, so nothing
     // below throws part-way and leaves the chatbot live without its page.
     const config = publishableConfig(draft.draftConfig, chatbot.name);
-    // Stage 4: the go-live gate, read as the chatbot will be once the draft's purpose is written.
-    await this.goLive?.assertCanGoLive(chatbot.id, {
+    // FX2 R4: the one go-live (the gate, read as the chatbot will be once the draft's purpose is
+    // written, then the plan's publish limit), refused before anything is written.
+    const goLiveParts = {
+      gate: this.goLive,
+      plans: this.plans,
+      ledger: this.ledger,
+      logger: this.logger,
+    };
+    await assertMayGoLive(goLiveParts, chatbot.id, {
       purpose: purposeOf(config),
       // UX2: every language it will reply in must pass, as ticked in the working copy.
       languages: config.languages ?? null,
     });
-    // CR1: refused before anything is written ("Free publishes up to 3 assistants…").
-    await this.plans?.assertCanPublish(chatbot.id);
     const pageAccess = dto.access as BotPageAccess;
 
     // Refused before anything is written, so a refusal never leaves half a publish.
@@ -286,26 +292,12 @@ export class BotDraftPublishService {
     this.logger.info(
       `Draft ${draft.id} published as chatbot ${chatbot.id} (${pageAccess}, ${emails.length} emails, ${organisationIds.length} organisations)`,
     );
-    // CR1: a published assistant has its included seats: owners, then editors, then invitees.
-    await this.plans
-      ?.ensureIncludedSeats(chatbot.id)
-      .catch((error: unknown) =>
-        this.logger.warn(
-          `Included seats not created for chatbot ${chatbot.id}: ${error instanceof Error ? error.message : 'unknown error'}`,
-        ),
-      );
-    // TF1 S2: customer replies are paid from the assistant's budget; without one it answers nobody.
-    const budget = await this.ledger
-      ?.ensureStartingBudget(
-        chatbot.id,
-        Number(ExecutionManager.getUserId() ?? 0) || null,
-      )
-      .catch((error: unknown) => {
-        this.logger.warn(
-          `Starting budget not set for chatbot ${chatbot.id}: ${error instanceof Error ? error.message : 'unknown error'}`,
-        );
-        return null;
-      });
+    // FX2 R4: included seats (owners, then editors, then invitees) and the starting budget.
+    const budget = await afterGoLive(
+      goLiveParts,
+      chatbot.id,
+      Number(ExecutionManager.getUserId() ?? 0) || null,
+    );
     if (chatbot.status !== ChatbotStatus.LIVE) {
       this.emitter?.emit(CHATBOT_ACTIVITY, {
         chatbotId: chatbot.id,

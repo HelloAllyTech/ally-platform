@@ -1,3 +1,4 @@
+import { LEDGER_DRIFT_EVENT, LedgerDrift } from './ledger.service';
 import {
   Injectable,
   OnApplicationBootstrap,
@@ -178,6 +179,36 @@ export class CostAlertService implements OnModuleInit, OnApplicationBootstrap {
     } catch (error) {
       this.logger.warn(
         `Unpriced-model alert failed: ${error instanceof Error ? error.message : ''}`,
+      );
+    }
+  }
+
+  /**
+   * FX2 M6: the nightly rebuild corrected stored balances that didn't match their records. One
+   * alert a day (the cost-alert key), naming how many and the first few, so someone looks at why.
+   */
+  @OnEvent(LEDGER_DRIFT_EVENT, { async: true })
+  async onLedgerDrift(payload: { drift: LedgerDrift[] }): Promise<void> {
+    try {
+      const drift = payload?.drift ?? [];
+      if (!drift.length) return;
+      const shown = drift
+        .slice(0, 5)
+        .map(
+          (d) =>
+            `${d.subject} ${d.id} ${d.field}: stored ${(d.storedMicros / 1e6).toFixed(6)} USD, records say ${(d.fromRowsMicros / 1e6).toFixed(6)} USD`,
+        )
+        .join('; ');
+      await this.fire(
+        CostAlertKind.LEDGER_DRIFT,
+        'nightly-rebuild',
+        new Date(),
+        `The nightly credits check corrected ${drift.length} balance${drift.length === 1 ? '' : 's'} that didn't match their records: ${shown}. See Ally admin → Costs and the billing history.`,
+        { count: drift.length, drift: drift.slice(0, 50) },
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Ledger-drift alert failed: ${error instanceof Error ? error.message : ''}`,
       );
     }
   }

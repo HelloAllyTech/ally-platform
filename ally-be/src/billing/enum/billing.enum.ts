@@ -57,12 +57,16 @@ export enum UsageKind {
   SUMMARY = 'summary',
   SETUP = 'setup',
   SITE_READING = 'site_reading',
+  /** FX2 M23: details read from an uploaded document in setup (was recorded as site reading). */
+  DOCUMENT_READING = 'document_reading',
   INDEXING = 'indexing',
   CHECKUP = 'checkup',
   JUDGE = 'judge',
   CHANGE_BY_CHAT = 'change_by_chat',
   TRY_IT = 'try_it',
   INSTRUCTIONS = 'instructions',
+  /** FX2 M23: a WhatsApp voice note's transcription; paid like the reply it becomes. */
+  VOICE_NOTE = 'voice_note',
   WHATSAPP = 'whatsapp',
   OTHER = 'other',
   /**
@@ -95,6 +99,8 @@ export enum CostAlertKind {
   SEAT_RENEWAL = 'seat_renewal',
   /** A creator reached 80% or 100% of their monthly cost cap. */
   SPEND_CAP = 'spend_cap',
+  /** FX2 M6: the nightly rebuild found a stored balance that didn't match its records. */
+  LEDGER_DRIFT = 'ledger_drift',
 }
 
 export enum SubscriptionStatus {

@@ -120,7 +120,11 @@ describe("AssistantsAdmin", () => {
     h.permissions = [];
     h.features = [];
     renderAt("/assistants-admin/overview");
-    expect(screen.getByTestId("assistants-admin-no-access")).toBeInTheDocument();
+    // FX2 §6: an owner who follows a link here sees one plain line, no grant names.
+    expect(screen.getByTestId("assistants-admin-no-access")).toHaveTextContent(
+      "This page is for the Ally team.",
+    );
+    expect(screen.queryByText(/grant|toggle|system access/i)).toBeNull();
   });
 
   it("sends a section the person can't use back to the Overview", async () => {

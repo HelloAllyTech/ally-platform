@@ -132,6 +132,31 @@ describePg('Billing: spend cap (Postgres)', () => {
     expect(await spend.isOverCap(USER)).toBe(true);
   });
 
+  it('FX2 D1: with credits on, spend is counted but nobody is told a cap stopped them', async () => {
+    await dataSource.query(
+      `UPDATE users SET email = coalesce(email, 'creator-one@test.local') WHERE id = $1`,
+      [USER],
+    );
+    const target = spend as unknown as { ledger?: unknown };
+    target.ledger = {
+      switches: async () => ({ enforcement: true, warningEmails: true }),
+    };
+    try {
+      await planCap(10);
+      await cost(8.5);
+      await cost(3);
+      await settled();
+      expect(fired).toHaveLength(0);
+      expect(emails).toHaveLength(0);
+      expect(await spend.state(USER)).toMatchObject({
+        usedMicros: 11_500_000,
+      });
+      expect(await spend.summary(USER)).toMatchObject({ capChecked: false });
+    } finally {
+      target.ledger = undefined;
+    }
+  });
+
   it('tells Ally at 80% and at 100%, once each, and the owner at 100% with no amount', async () => {
     await dataSource.query(
       `UPDATE users SET email = coalesce(email, 'creator-one@test.local') WHERE id = $1`,

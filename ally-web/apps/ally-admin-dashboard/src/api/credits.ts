@@ -25,7 +25,10 @@ export interface CreditGrantLine {
   id: string;
   kind: string;
   amountUsd: number;
-  note: string;
+  /** Staff: Ally's note. Owner: the customer-facing reason, or null (FX2 M8). */
+  note: string | null;
+  /** Staff only: the reason the builder sees. */
+  ownerNote?: string | null;
   at: string;
   grantedBy: string | null;
 }
@@ -87,6 +90,21 @@ export interface ChatbotBudget {
   userLimits: UserLimits;
 }
 
+/**
+ * FX2 D4: what an owner who isn't the creator sees instead of `ChatbotBudget`: no amounts.
+ * Running low = under 20% of what is set aside is left.
+ */
+export interface ChatbotBudgetStatus {
+  readOnly: true;
+  status: "enough" | "running_low" | "used_up";
+  creatorName: string;
+  askCreator: string;
+}
+
+export const isBudgetStatus = (
+  data: ChatbotBudget | ChatbotBudgetStatus | undefined,
+): data is ChatbotBudgetStatus => Boolean(data && "readOnly" in data && data.readOnly);
+
 /** The answer to a set or a top-up: the budget again, with what happened. */
 export interface ChatbotBudgetResult extends ChatbotBudget {
   clamped: boolean;
@@ -114,6 +132,18 @@ export interface GrantCreditsInput {
   amountUsd: number;
   kind: "grant" | "adjustment";
   note: string;
+  /** FX2 M8: the reason the builder sees (optional); `note` stays Ally's own. */
+  ownerNote?: string;
+}
+
+/** FX2 D3: an account's monthly renewal of its free balance. */
+export interface CreditRenewal {
+  topUpToUsd: number;
+  dayOfMonth: number;
+  nextRunOn: string | null;
+  lastRunOn: string | null;
+  active: boolean;
+  note: string | null;
 }
 
 export interface TransferBudgetInput {
@@ -156,7 +186,7 @@ export const creditsApi = baseAPI.injectEndpoints({
       query: () => ({ url: C().ME, method: HttpMethod.GET }),
       providesTags: [{ type: TAG_TYPES.CREDITS, id: "me" }],
     }),
-    getChatbotBudget: builder.query<ChatbotBudget, string>({
+    getChatbotBudget: builder.query<ChatbotBudget | ChatbotBudgetStatus, string>({
       query: id => ({ url: C().BUDGET(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [budgetTag(id)],
     }),
@@ -186,15 +216,67 @@ export const creditsApi = baseAPI.injectEndpoints({
       query: () => ({ url: C().ADMIN_ACCOUNTS, method: HttpMethod.GET }),
       providesTags: [{ type: TAG_TYPES.CREDITS, id: "accounts" }],
     }),
-    getCreditAccount: builder.query<CreditAccountView, string>({
-      query: accountId => ({ url: C().ADMIN_ACCOUNT(accountId), method: HttpMethod.GET }),
-      providesTags: (_r, _e, accountId) => [
-        { type: TAG_TYPES.CREDITS, id: `account:${accountId}` },
-      ],
-    }),
+    getCreditAccount: builder.query<CreditAccountView & { renewal?: CreditRenewal | null }, string>(
+      {
+        query: accountId => ({ url: C().ADMIN_ACCOUNT(accountId), method: HttpMethod.GET }),
+        providesTags: (_r, _e, accountId) => [
+          { type: TAG_TYPES.CREDITS, id: `account:${accountId}` },
+        ],
+      },
+    ),
     grantCredits: builder.mutation<CreditAccountView, GrantCreditsInput>({
       query: body => ({ url: C().ADMIN_GRANTS, method: HttpMethod.POST, body }),
       invalidatesTags: [TAG_TYPES.CREDITS, TAG_TYPES.MY_PLAN],
+    }),
+    // ── FX2 D3 ──
+    getGrantReversible: builder.query<
+      { grantId: string; leftUsd: number; freeBalanceUsd: number; reversibleUsd: number },
+      string
+    >({
+      query: grantId => ({ url: C().ADMIN_REVERSIBLE(grantId), method: HttpMethod.GET }),
+    }),
+    reverseGrant: builder.mutation<unknown, { grantId: string; note: string; ownerNote?: string }>({
+      query: ({ grantId, ...body }) => ({
+        url: C().ADMIN_REVERSE(grantId),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: [TAG_TYPES.CREDITS],
+    }),
+    suspendAccount: builder.mutation<unknown, { accountId: string; note: string }>({
+      query: ({ accountId, note }) => ({
+        url: C().ADMIN_SUSPEND(accountId),
+        method: HttpMethod.POST,
+        body: { note },
+      }),
+      invalidatesTags: [TAG_TYPES.CREDITS],
+    }),
+    resumeAccount: builder.mutation<unknown, { accountId: string; note: string }>({
+      query: ({ accountId, note }) => ({
+        url: C().ADMIN_RESUME(accountId),
+        method: HttpMethod.POST,
+        body: { note },
+      }),
+      invalidatesTags: [TAG_TYPES.CREDITS],
+    }),
+    setCreditRenewal: builder.mutation<
+      CreditRenewal,
+      { accountId: string; topUpToUsd: number; dayOfMonth: number; note: string }
+    >({
+      query: ({ accountId, ...body }) => ({
+        url: C().ADMIN_RENEWAL(accountId),
+        method: HttpMethod.PUT,
+        body,
+      }),
+      invalidatesTags: [TAG_TYPES.CREDITS],
+    }),
+    stopCreditRenewal: builder.mutation<CreditRenewal, { accountId: string; note: string }>({
+      query: ({ accountId, note }) => ({
+        url: C().ADMIN_RENEWAL_STOP(accountId),
+        method: HttpMethod.POST,
+        body: { note },
+      }),
+      invalidatesTags: [TAG_TYPES.CREDITS],
     }),
     transferChatbotBudget: builder.mutation<unknown, TransferBudgetInput>({
       query: ({ chatbotId, ...body }) => ({
@@ -222,4 +304,11 @@ export const {
   useGrantCreditsMutation,
   useTransferChatbotBudgetMutation,
   useRunCreditsCutoverMutation,
+  // FX2 D3
+  useLazyGetGrantReversibleQuery,
+  useReverseGrantMutation,
+  useSuspendAccountMutation,
+  useResumeAccountMutation,
+  useSetCreditRenewalMutation,
+  useStopCreditRenewalMutation,
 } = creditsApi;

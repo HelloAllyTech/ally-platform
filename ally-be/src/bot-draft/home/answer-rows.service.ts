@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { LimitsService } from 'src/billing/service/limits.service';
+import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { AiService } from '../../ai/service/ai.service';
 import { usageContext } from '../../billing/context/usage-context';
@@ -66,6 +68,8 @@ export class AnswerRowsService {
     private readonly definitions: ListDefinitionsService,
     private readonly lists: ListOwnerService,
     private readonly records: ListRecordsService,
+    // FX2 M4: reading the answer into rows calls the model: an owner-side run.
+    @Optional() private readonly limits?: LimitsService,
   ) {}
 
   async preview(chatbotId: string, key: string): Promise<RowsPreview> {
@@ -74,6 +78,11 @@ export class AnswerRowsService {
     const chatbot = await this.dataSource
       .getRepository(Chatbot)
       .findOneOrFail({ where: { id: chatbotId } });
+    await this.limits?.assertOwnerRun(
+      chatbot.createdBy,
+      `rows:${chatbotId}:${randomUUID()}`,
+      'setup',
+    );
     const zone = await this.lists.timeZone(chatbot);
     const now = new Date();
     const today = todayIn(zone, now);

@@ -154,7 +154,39 @@ export class BillingCatalogueService {
         order: { version: 'DESC' },
       });
     const history = await this.audit.historyOf('model', modelId);
-    return { versions, history };
+    // FX2 M17 (TF3): each version says who set it, by name, and its prices in dollars.
+    const ids = [
+      ...new Set(versions.map((v) => v.createdBy).filter((id) => id != null)),
+    ];
+    const names = new Map<number, string | null>(
+      ids.length
+        ? (
+            await this.dataSource.query(
+              `SELECT id, coalesce(name, email) AS name FROM users WHERE id = ANY($1::int[])`,
+              [ids],
+            )
+          ).map((u: { id: number; name: string | null }) => [
+            Number(u.id),
+            u.name,
+          ])
+        : [],
+    );
+    const usd = (micros: unknown) =>
+      micros === null || micros === undefined
+        ? null
+        : microsToUsd(Number(micros));
+    return {
+      versions: versions.map((v) => ({
+        ...v,
+        createdByName:
+          v.createdBy != null ? (names.get(Number(v.createdBy)) ?? null) : null,
+        inputPerMillionUsd: usd(v.inputPer1MMicros),
+        cachedInputPerMillionUsd: usd(v.cachedInputPer1MMicros),
+        outputPerMillionUsd: usd(v.outputPer1MMicros),
+        unitPriceUsd: usd(v.unitPriceMicros),
+      })),
+      history,
+    };
   }
 
   async addModel(
@@ -240,6 +272,19 @@ export class BillingCatalogueService {
         `SELECT coalesce(max(version), 0) AS max FROM billing_model_prices WHERE "modelId" = $1`,
         [modelId],
       );
+      // FX2 M16 (TF3): a new version that doesn't mention the cached rate keeps the current one.
+      // Left out, it was dropped, and cached tokens were charged the full input rate (10x).
+      // An explicit null still removes it.
+      if (input.cachedInputPerMillionUsd === undefined) {
+        const [latest] = await manager.query(
+          `SELECT "cachedInputPer1MMicros" FROM billing_model_prices
+            WHERE "modelId" = $1 ORDER BY version DESC LIMIT 1`,
+          [modelId],
+        );
+        if (latest?.cachedInputPer1MMicros != null) {
+          price.cachedInputPer1MMicros = Number(latest.cachedInputPer1MMicros);
+        }
+      }
       const version = await manager.getRepository(BillingModelPrice).save(
         manager.getRepository(BillingModelPrice).create({
           ...price,

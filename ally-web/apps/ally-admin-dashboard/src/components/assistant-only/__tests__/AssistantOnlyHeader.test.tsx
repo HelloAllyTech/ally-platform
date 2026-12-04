@@ -48,7 +48,7 @@ const renderAt = (path: string, adminHome?: string) =>
 
 const openMenu = () => fireEvent.click(screen.getByTestId("corner-menu-button"));
 const openPlanTab = async () => {
-  fireEvent.click(screen.getByRole("tab", { name: "Plan and credits" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Credits" }));
   await screen.findByTestId("credits-panel-stub");
 };
 
@@ -68,17 +68,17 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.getByTestId("corner-menu-button")).not.toHaveTextContent("asha@clinic.example");
     expect(screen.queryByTestId("corner-menu")).not.toBeInTheDocument();
     expect(screen.queryByTestId("assistant-only-logout")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Plan and credits" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Credits" })).not.toBeInTheDocument();
   });
 
-  it("gives a creator four tabs: About first, with their plan line, then Plan and credits, Plan and usage and Change log", () => {
+  it("gives a creator four tabs: About first, with their plan line, then Credits, Plan and seats and Change log", () => {
     renderAt("/assistants");
     openMenu();
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
       "About",
-      "Plan and credits",
+      "Credits",
       // UX2 (P16): one name for the page and the menu.
-      "Plan and usage",
+      "Plan and seats",
       "Change log",
     ]);
     expect(screen.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true");
@@ -96,11 +96,8 @@ describe("AssistantOnlyHeader", () => {
     openMenu();
     await openPlanTab();
     expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("credits-panel-stub"));
-    expect(screen.getByRole("tab", { name: "Plan and credits" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(screen.queryByRole("link", { name: "Plan and credits" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Credits" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("link", { name: "Credits" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "About" }));
     expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
   });
@@ -110,14 +107,11 @@ describe("AssistantOnlyHeader", () => {
     openMenu();
     await openPlanTab();
     expect(screen.getByTestId("credits-panel-stub")).toHaveAttribute("data-hide-plan-link", "true");
-    fireEvent.click(screen.getByRole("tab", { name: "Plan and usage" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Plan and seats" }));
     expect(await screen.findByTestId("seats-panel-stub")).toBeInTheDocument();
     expect(screen.queryByTestId("credits-panel-stub")).not.toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowLeft" });
-    expect(screen.getByRole("tab", { name: "Plan and credits" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.getByRole("tab", { name: "Credits" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("draws the Change log in the drawer as the fourth tab, and ArrowRight wraps back to About", async () => {
@@ -233,9 +227,7 @@ describe("AssistantOnlyHeader", () => {
     renderAt("/assistants");
     openMenu();
     await openPlanTab();
-    await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "Plan and credits" })).toBeVisible(),
-    );
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Credits" })).toBeVisible());
     fireEvent.click(screen.getByRole("tab", { name: "About" }));
     expect(screen.queryByTestId("assistant-only-plan-line")).not.toBeInTheDocument();
   });
@@ -255,7 +247,7 @@ describe("AssistantOnlyHeader", () => {
       "/simulation-studio",
     );
     openMenu();
-    expect(screen.getByRole("tab", { name: "Plan and credits" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Credits" })).toBeInTheDocument();
   });
 
   it("is sticky and holds a slot where a page can draw its own title and action", () => {

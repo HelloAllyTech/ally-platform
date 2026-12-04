@@ -343,9 +343,20 @@ export class CostReportService {
   }
 
   async recentAlerts(limit = 20) {
+    // FX2 M18 (TF3): the day as a plain date (it showed a raw ISO time), and a "model has no
+    // price" alert leaves the list once the model is in Models (it stayed for a week).
     const rows: Array<Record<string, unknown>> = await this.dataSource.query(
-      `SELECT kind, "subjectKey", day, detail, "createdAt" FROM cost_alerts
-        WHERE "createdAt" >= now() - interval '7 days' ORDER BY "createdAt" DESC LIMIT $1`,
+      `SELECT a.kind, a."subjectKey", to_char(a.day, 'YYYY-MM-DD') AS day, a.detail, a."createdAt"
+         FROM cost_alerts a
+        WHERE a."createdAt" >= now() - interval '7 days'
+          AND NOT (
+            a.kind = 'unpriced_model' AND EXISTS (
+              SELECT 1 FROM billing_models m
+               WHERE m.provider || '/' || m.model = a."subjectKey"
+                  OR (a.detail->>'model') = m.model
+            )
+          )
+        ORDER BY a."createdAt" DESC LIMIT $1`,
       [limit],
     );
     return rows;

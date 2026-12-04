@@ -451,12 +451,18 @@ export class BotDraftSessionService implements CrawlLearner {
       .update(pages.map((page) => page.url).join('\n'))
       .digest('hex')
       .slice(0, 16);
+    // FX2 M23: a batch of an uploaded document's pages is recorded as document reading.
+    const fromDocuments = pages.every((page) =>
+      page.url.startsWith('document:'),
+    );
     // Attributed to the paying account, even in the background (no request is open here).
     const result = await usageContext.run(
       {
         runId: `site_reading:${draftId}:${batchKey}`,
         channel: UsageChannel.OWNER,
-        runKind: UsageKind.SITE_READING,
+        runKind: fromDocuments
+          ? UsageKind.DOCUMENT_READING
+          : UsageKind.SITE_READING,
         draftId,
         chatbotId: draft.chatbotId ?? null,
         creatorUserId: draft.ownerUserId,
