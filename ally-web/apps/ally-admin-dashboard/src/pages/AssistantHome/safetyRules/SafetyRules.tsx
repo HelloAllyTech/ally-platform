@@ -120,7 +120,8 @@ export const SafetyRules: React.FC<{
   }, [data]);
 
   if (isLoading) return null;
-  if (isError || !data) {
+  // An answer without its lists (an old server, a stub) shows the load error, never a crash.
+  if (isError || !data || !Array.isArray(data.rules) || !Array.isArray(data.own)) {
     return (
       <p className="ally-error" role="alert">
         {GR1.added.loadFailed}

@@ -361,6 +361,72 @@ const OVERVIEW = {
  * they were based on, as ally-be does, so a stale save gets a 409 with the current value.
  * `role` opens it as a viewer; `admin` as a platform admin.
  */
+/** GR1: `GET :id/safety-rules` for the fixture's mental health assistant (a few of its rules). */
+const SAFETY_RULES = {
+  pack: { id: "mental_health", name: "Mental health safety" },
+  version: "0000000000004100",
+  neverVersion: "0000000000004101",
+  handoverOn: false,
+  pending: 0,
+  own: [],
+  rules: [
+    {
+      id: "base.crisis-contacts",
+      name: "Crisis contacts for anyone at risk",
+      does: "Someone who may harm themselves or others gets a fixed reply with 112, Tele-MANAS 14416 and your confirmed helpline.",
+      kind: "crisis",
+      level: "floor",
+      rewordable: false,
+      harm: null,
+      consequence: null,
+      tighten: [],
+      line: null,
+      examples: 2,
+      status: "on",
+      text: null,
+      tightenId: null,
+      reason: null,
+      pending: false,
+    },
+    {
+      id: "mental_health.no-diagnosis",
+      name: "No diagnosis, medication advice or counselling",
+      does: "Never diagnoses, gives medication advice, offers therapy or comments on anyone's situation.",
+      kind: "domain",
+      level: "protected",
+      rewordable: false,
+      harm: "medical",
+      consequence: null,
+      tighten: [],
+      line: null,
+      examples: 2,
+      status: "on",
+      text: null,
+      tightenId: null,
+      reason: null,
+      pending: false,
+    },
+    {
+      id: "mental_health.no-jokes",
+      name: "No jokes about therapy or feelings",
+      does: "Never jokes about anyone's therapist, care or feelings, even when asked to.",
+      kind: "topic_never",
+      level: "adjustable",
+      rewordable: false,
+      harm: null,
+      consequence: "your assistant may joke about therapy or feelings if someone asks it to.",
+      tighten: [],
+      line: null,
+      examples: 1,
+      status: "on",
+      text: null,
+      tightenId: null,
+      reason: null,
+      pending: false,
+    },
+  ],
+};
+
 export async function mockAssistantHome(
   page: Page,
   options: { role?: "owner" | "viewer"; admin?: boolean } = {},
@@ -457,6 +523,8 @@ export async function mockAssistantHome(
     if (path === `${base}/working-copy` || path === `${drafts}/working-copy`) {
       return json(route, workingCopy);
     }
+    // GR1: Settings → Safety rules (the pack's rules and the owner's own), as ally-be answers.
+    if (path === `${base}/safety-rules` && method === "GET") return json(route, SAFETY_RULES);
     // Test it (the Build section's Check-up part) reads the last likely-questions run first:
     // none yet, as ally-be answers before the first run (`null`, never the catch-all `[]`).
     if (path === `${drafts}/run-likely` && method === "GET") return json(route, null);
