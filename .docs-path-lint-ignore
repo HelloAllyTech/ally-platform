@@ -1,0 +1,16 @@
+# Files CR4 (4 Dec 2026) removed with plans and seats. Older chunk notes and reviews name them as
+# they were; the notes are history and are not rewritten.
+service/spend-cap.service.ts
+service/plan.service.ts
+service/plan-view.service.ts
+billing/service/plan-view.service.ts
+backfill/billing-backfill.ts
+src/billing/backfill/seats-fx2-deploy.ts
+controller/billing-users.controller.ts
+pages/Billing/Users/UserSpend.tsx
+api/plans.ts
+components/sidebar/PlanMenuItem.tsx
+pages/Plan/copy.ts
+pages/Plan/MyPlan.tsx
+pages/Plan/ui.tsx
+pages/AssistantHome/sections/Seats.tsx

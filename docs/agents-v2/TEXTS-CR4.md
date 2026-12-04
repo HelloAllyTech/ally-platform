@@ -1,6 +1,8 @@
 # CR4 texts: every new or changed fixed text
 
-Stop 2 of `chunk-cr4.md`. Each row gives an id, where the text shows, who sees it, and the text. Nothing here ships until it is approved.
+Stop 2 of `chunk-cr4.md`. Each row gives an id, where the text shows, who sees it, and the text.
+
+**Approved (Shehbaz, 4 Dec 2026) with one change:** C1 reads "You've used your share for this assistant. Please ask {organisation} to add more.", Hindi and Hinglish to match (below). Also decided: E2 stays, at most one email a day per assistant with the names batched; the chat-page bar is amber under 20%, always with the percentage written beside it.
 
 Words follow FX2 §6: assistant, never chatbot; credits, free balance and budget; creator and owner. Two words are new:
 
@@ -17,22 +19,22 @@ The crisis check still runs first (M2): the keywords, then the classifier. When 
 
 | Id | When | Who sees it | English |
 |---|---|---|---|
-| C1 | An invited person has used their share | Invited person (chat page, WhatsApp) | You've used your share of this assistant. Ask {owner} to add more. |
+| C1 | An invited person has used their share | Invited person (chat page, WhatsApp) | You've used your share for this assistant. Please ask {organisation} to add more. |
 | C2 | A visitor reaches the per-visitor cap set per day | Public page visitor, WhatsApp number not on the list, someone in through an organisation entry | You've reached today's limit for this assistant. Please try again tomorrow, or contact {organisation}: {contact}. |
 | C3 | A visitor reaches the per-visitor cap set per month | Same as C2 | You've reached this month's limit for this assistant. Please try again next month, or contact {organisation}: {contact}. |
 | C4 | The pool is used up, or the whole budget is (unchanged FX2 T41, listed so the set is complete) | Visitors; invited people when the budget itself is empty | This assistant isn't available right now. Please contact {organisation}: {contact}. |
 
 **C2, C3 and C4 with no contact in the assistant's sources:** the sentence ends "…, or contact {organisation} directly." (C2, C3) or "…Please contact {organisation} directly." (C4). Only the organisation's own phone or email is used, never a helpline (FX2 M10).
 
-**{owner}:** the creator's name. When it isn't known, "the assistant's owner" (the same fallback `limit-reply.ts` uses today).
+**{organisation}:** the business name used in C4 (`{business}` in `limit-reply.ts`), falling back to "the business".
 
 **Hindi:**
-- C1: आपने इस सहायक का अपना हिस्सा पूरा इस्तेमाल कर लिया है। और जोड़ने के लिए {owner} से कहें।
+- C1: आपने इस सहायक के लिए अपना हिस्सा पूरा इस्तेमाल कर लिया है। कृपया और जोड़ने के लिए {organisation} से कहें।
 - C2: आप आज के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया कल फिर कोशिश करें, या {organisation} से संपर्क करें: {contact}।
 - C3: आप इस महीने के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या {organisation} से संपर्क करें: {contact}।
 
 **Hinglish:**
-- C1: Aapne is assistant ka apna hissa poora use kar liya hai. Aur add karne ke liye {owner} se kahein.
+- C1: Aapne is assistant ke liye apna hissa poora use kar liya hai. Please aur add karne ke liye {organisation} se kahein.
 - C2: Aap aaj ke liye is assistant ki limit tak pahunch gaye hain. Please kal phir try karein, ya {organisation} se contact karein: {contact}.
 - C3: Aap is mahine ke liye is assistant ki limit tak pahunch gaye hain. Please agle mahine phir try karein, ya {organisation} se contact karein: {contact}.
 
@@ -44,9 +46,9 @@ The line is small and sits under the header. It shows only to a signed-in invite
 |---|---|---|---|
 | C5 | Share left, rounded down to a whole percent | {pct}% of your share left | आपके हिस्से का {pct}% बाकी है |
 | C6 | Under 1% left but not used up | Less than 1% of your share left | आपके हिस्से का 1% से कम बाकी है |
-| C7 | Used up: the line is replaced by C1's sentence, without the crisis lines (the reply that stopped them carries those) | You've used your share of this assistant. Ask {owner} to add more. | as C1 |
+| C7 | Used up: the line is replaced by C1's sentence, without the crisis lines (the reply that stopped them carries those) | You've used your share for this assistant. Please ask {organisation} to add more. | as C1 |
 
-A thin bar under C5 shows the same percentage. It is amber under 20% and empty at 0.
+A thin bar beside C5 shows the same percentage, always with the percentage written beside it. It is amber under 20% and empty at 0.
 
 ## 2. The creator (builder)
 
