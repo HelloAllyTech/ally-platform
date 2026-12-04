@@ -1,6 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
+ * Renumbered from 1993200000000 (taken first by #475; neither had shipped).
+ *
  * FX2 D3 (Stop 3, approved 3 Dec): Ally admins' credit tools.
  * - Reverse a grant: kind `reversal` (negative), pointing at the grant it reverses.
  * - Monthly renewal: kind `renewal` (positive), and `credit_renewals`, one per account.
@@ -8,8 +10,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * - FX2 M8: `owner_note`, the reason the builder may see (Ally's own `note` stays internal).
  * Nothing is dropped; existing rows are unchanged.
  */
-export class CreditToolsReverseSuspendRenew1993200000000 implements MigrationInterface {
-  name = 'CreditToolsReverseSuspendRenew1993200000000';
+export class CreditToolsReverseSuspendRenew1993500000000 implements MigrationInterface {
+  name = 'CreditToolsReverseSuspendRenew1993500000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
@@ -34,6 +36,10 @@ export class CreditToolsReverseSuspendRenew1993200000000 implements MigrationInt
     await queryRunner.query(`
       ALTER TABLE "credit_grants" ADD CONSTRAINT "CHK_credit_grants_kind" CHECK ("kind" IN ('grant','adjustment','reversal','renewal'))
     `);
+    // Safe to run again (renumbered after it may have run under 1993200000000).
+    await queryRunner.query(
+      `ALTER TABLE "credit_grants" DROP CONSTRAINT IF EXISTS "CHK_credit_grants_reversal"`,
+    );
     await queryRunner.query(`
       ALTER TABLE "credit_grants" ADD CONSTRAINT "CHK_credit_grants_reversal" CHECK (
         ("kind" = 'reversal') = ("reverses_grant_id" IS NOT NULL)

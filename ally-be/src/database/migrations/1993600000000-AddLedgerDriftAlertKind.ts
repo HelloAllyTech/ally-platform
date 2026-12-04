@@ -1,11 +1,13 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
+ * Renumbered from 1993300000000 (taken first by #475; neither had shipped).
+ *
  * FX2 M6: the nightly ledger rebuild alerts Ally when it corrected a balance (`ledger_drift`), like
  * every other cost alert (the Costs banner, email and Slack). Only the CHECK constraint changes.
  */
-export class AddLedgerDriftAlertKind1993300000000 implements MigrationInterface {
-  name = 'AddLedgerDriftAlertKind1993300000000';
+export class AddLedgerDriftAlertKind1993600000000 implements MigrationInterface {
+  name = 'AddLedgerDriftAlertKind1993600000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
