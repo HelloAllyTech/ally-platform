@@ -9879,6 +9879,7 @@ export const en = {
       pickerTitle: "Hand over to",
       pickerLabel: "Person",
       pickerPlaceholder: "Choose someone in the team",
+      pickerCancel: "Cancel",
       send: "Hand over",
       handoverSent: (to: string) => `Handed over to ${to}.`,
       accepted: "Accepted.",

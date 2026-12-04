@@ -12,6 +12,8 @@ interface RoadmapDropdownProps {
   /** The visible field label (or the accessible name when `hideLabel`). */
   labelText: React.ReactNode;
   hideLabel?: boolean;
+  /** Shown in the closed field while nothing is picked; defaults to the label. */
+  placeholder?: string;
   options: RoadmapDropdownOption[];
   value: string;
   onChange: (value: string) => void;
@@ -38,6 +40,7 @@ export const RoadmapDropdown: React.FC<RoadmapDropdownProps> = ({
   id,
   labelText,
   hideLabel,
+  placeholder,
   options,
   value,
   onChange,
@@ -52,7 +55,7 @@ export const RoadmapDropdown: React.FC<RoadmapDropdownProps> = ({
       id={id}
       titleText={labelText}
       hideLabel={hideLabel}
-      label={labelText}
+      label={placeholder ?? labelText}
       aria-label={typeof labelText === "string" ? labelText : undefined}
       items={options}
       itemToString={(item: RoadmapDropdownOption | null) => item?.label ?? ""}

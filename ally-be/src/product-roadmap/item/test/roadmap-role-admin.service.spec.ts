@@ -16,7 +16,7 @@ const OWNER = 1;
 function build(
   opts: {
     roles?: Record<number, string>;
-    admins?: { id: number; name: string | null }[];
+    admins?: { id: number; name: string | null; email?: string | null }[];
     stored?: { userId: number; featureKey: string; enabled: boolean }[];
     restricted?: number[];
   } = {},
@@ -59,16 +59,16 @@ describe('RoadmapRoleAdminService', () => {
   it('lists the team a card or draft can go to: Idea role and up, never a Viewer or none', async () => {
     const { service } = build({
       admins: [
-        { id: 1, name: 'Owner' },
-        { id: 2, name: 'Ravi' },
-        { id: 3, name: 'Asha' },
-        { id: 4, name: 'Kiran' },
+        { id: 1, name: 'Owner', email: 'owner@x.test' },
+        { id: 2, name: 'Ravi', email: 'ravi@x.test' },
+        { id: 3, name: 'Asha', email: null },
+        { id: 4, name: 'Kiran', email: null },
       ],
       roles: { 2: 'builder', 3: 'viewer', 4: 'none' },
     });
     await expect(service.team()).resolves.toEqual([
-      { id: 1, name: 'Owner', role: 'owner' },
-      { id: 2, name: 'Ravi', role: 'builder' },
+      { id: 1, name: 'Owner', email: 'owner@x.test', role: 'owner' },
+      { id: 2, name: 'Ravi', email: 'ravi@x.test', role: 'builder' },
     ]);
   });
 

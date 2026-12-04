@@ -60,5 +60,7 @@ export interface TransferRow {
 export interface RoadmapPerson {
   id: number;
   name: string;
+  /** Tells apart two people with the same name in the picker. */
+  email: string | null;
   role: 'idea' | 'builder' | 'owner';
 }

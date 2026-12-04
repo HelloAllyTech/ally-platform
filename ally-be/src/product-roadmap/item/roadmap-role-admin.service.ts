@@ -114,7 +114,12 @@ export class RoadmapRoleAdminService {
    * check: the route's own guard and the transfer service decide who may ask.
    */
   async team(): Promise<
-    { id: number; name: string; role: 'idea' | 'builder' | 'owner' }[]
+    {
+      id: number;
+      name: string;
+      email: string | null;
+      role: 'idea' | 'builder' | 'owner';
+    }[]
   > {
     const people = await this.platformAdmins();
     const roles = await Promise.all(
@@ -130,6 +135,7 @@ export class RoadmapRoleAdminService {
         ): p is {
           id: number;
           name: string;
+          email: string | null;
           role: 'idea' | 'builder' | 'owner';
         } => p.role === 'idea' || p.role === 'builder' || p.role === 'owner',
       );
@@ -205,10 +211,10 @@ export class RoadmapRoleAdminService {
   /** Platform-tier admins (the people toggles apply to), optionally only these ids. */
   private async platformAdmins(
     ids?: number[],
-  ): Promise<{ id: number; name: string }[]> {
-    const rows: { id: number; name: string | null }[] =
+  ): Promise<{ id: number; name: string; email: string | null }[]> {
+    const rows: { id: number; name: string | null; email: string | null }[] =
       await this.dataSource.query(
-        `SELECT DISTINCT u.id, u.name
+        `SELECT DISTINCT u.id, u.name, u.email
            FROM "users" u
            JOIN "user_groups" ug ON ug."userId" = u.id
            JOIN "groups" g ON g.id = ug."groupId"
@@ -220,6 +226,7 @@ export class RoadmapRoleAdminService {
       .map((r) => ({
         id: Number(r.id),
         name: (r.name ?? '').trim() || `User ${r.id}`,
+        email: (r.email ?? '').trim() || null,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }

@@ -29,6 +29,8 @@ export type TransferRequest = {
 export interface RoadmapPerson {
   id: number;
   name: string;
+  /** Tells apart two people with the same name. */
+  email?: string | null;
   role: "idea" | "builder" | "owner";
 }
 
