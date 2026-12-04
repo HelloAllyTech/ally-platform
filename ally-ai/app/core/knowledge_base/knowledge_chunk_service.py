@@ -552,17 +552,18 @@ class KnowledgeChunkService:
                 self.collection_name, filters, {"state": state}, exclude=exclude
             )
         else:
-            updated = await self.vector_db.update_properties_by_filter(
-                self.collection_name, filters, {"state": state}
-            )
             # Whole-document state change: default new upserts to this state
-            # until told otherwise.
+            # until told otherwise. Set it BEFORE the DB write so concurrent upserts
+            # inherit the state even if they interleave.
             if chunk_version is None and except_chunk_version is None:
                 key = f"{self.collection_name}:{document_id}"
                 if state == ChunkState.LIVE:
                     type(self)._doc_state_overrides.pop(key, None)
                 else:
                     type(self)._doc_state_overrides[key] = state
+            updated = await self.vector_db.update_properties_by_filter(
+                self.collection_name, filters, {"state": state}
+            )
         logger.info(
             f"Set state={state} on {updated} chunk(s) of document {document_id}"
             + (f" version {chunk_version}" if chunk_version is not None else "")
