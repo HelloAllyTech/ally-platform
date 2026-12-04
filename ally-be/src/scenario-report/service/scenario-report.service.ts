@@ -223,6 +223,9 @@ export class ScenarioReportService {
         report_id: report.id,
         metadata: metadata,
         evaluator_prompt_code: report.config.selectedEvaluatorPromptCode,
+        ...(report.config.helperGuidance === false
+          ? { helper_guidance: false }
+          : {}),
       });
 
       const currentReport = await this.scenarioReportRepository.findOne({
@@ -338,6 +341,9 @@ export class ScenarioReportService {
       errorMessage: (
         scenarioReport.metadata as { errorMessage?: string } | undefined
       )?.errorMessage,
+      finalScore: (
+        scenarioReport.metadata as { finalScore?: number } | undefined
+      )?.finalScore,
     };
   }
 
@@ -534,6 +540,15 @@ export class ScenarioReportService {
         updatePayload.metadata = {
           ...(report.metadata ?? {}),
           errorMessage: dto.error_message,
+        };
+      }
+      // The simulated learner's score (scenario_sessions.score scale), kept
+      // beside errorMessage. Course Copilot's roleplay tester reads it to see
+      // whether a good learner can reach the item's pass mark.
+      if (typeof dto.final_score === 'number') {
+        updatePayload.metadata = {
+          ...(updatePayload.metadata ?? report.metadata ?? {}),
+          finalScore: dto.final_score,
         };
       }
 

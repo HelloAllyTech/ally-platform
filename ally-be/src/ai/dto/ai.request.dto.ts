@@ -139,6 +139,9 @@ export interface ScenarioReportGenerateRequest {
   // dashboard text instead of the default evaluator template. Undefined uses
   // the default evaluator.
   evaluator_prompt_code?: string;
+  // False runs the helper without ai-learn's built-in counselor guidance.
+  // Only sent when false; older ai-learn builds ignore it.
+  helper_guidance?: boolean;
 }
 
 /** One agent test case the actor is scored against (sent to the LLM judge). */
