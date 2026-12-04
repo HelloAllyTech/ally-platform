@@ -1,7 +1,9 @@
+import difflib
+import re
 from dataclasses import dataclass
 from typing import Annotated, Callable, Iterable, List, Optional, Tuple, TypeVar, Union
 
-from langchain_core.messages import AnyMessage
+from langchain_core.messages import AIMessage, AnyMessage, convert_to_messages
 from langgraph.graph import add_messages
 from pydantic import BaseModel
 
@@ -33,6 +35,73 @@ def add_events_accumulator(
 ) -> List[Tuple[str, BaseEvent]]:
     """Reducer to add events uniquely by event_id (stable, left-biased)."""
     return unique_by(left + right, key=lambda p: p[1].event_id)
+
+
+# LiveKit's chat-context item ids (`item_…`). The LLMAdapter sends the whole
+# chat context every turn under these ids.
+LIVEKIT_ITEM_ID_PREFIX = "item_"
+# How alike a reply LiveKit sends back must be to the one the graph generated
+# to count as the same line (glossary swaps and small TTS-side edits differ).
+REPLY_MATCH_RATIO = 0.8
+
+
+def _norm(text: object) -> str:
+    return re.sub(r"[\W_]+", " ", str(text or "")).strip().lower()
+
+
+def _same_reply(spoken: object, generated: object) -> bool:
+    """True when LiveKit's copy of a reply is the line the graph generated.
+
+    LiveKit keeps what was actually spoken: the whole line, or only its start
+    when the learner interrupted it.
+    """
+    a, b = _norm(spoken), _norm(generated)
+    if not a or not b:
+        return False
+    if a == b or b.startswith(a) or a.startswith(b):
+        return True
+    return difflib.SequenceMatcher(None, a, b).ratio() >= REPLY_MATCH_RATIO
+
+
+def merge_messages(left: List[AnyMessage], right: object) -> List[AnyMessage]:
+    """`add_messages`, without keeping each character reply twice.
+
+    The graph stores its reply as a new AIMessage (fresh id). Next turn the
+    LLMAdapter sends the whole LiveKit chat context, where the same reply has
+    LiveKit's own `item_` id, so plain `add_messages` (which dedups by id only)
+    kept both and the actor's LLM read every line it said twice in a row, a
+    push to repeat itself (prod 2026-12-04: history grew 3 messages per
+    exchange). Here a LiveKit reply that matches a graph-generated one takes
+    that message's place, with the text actually spoken.
+    """
+    if left is None:
+        left = []
+    incoming = right if isinstance(right, list) else [right]
+    try:
+        incoming = convert_to_messages(incoming)
+    except Exception:
+        return add_messages(left, right)
+    merged = list(left)
+    known = {m.id for m in merged if getattr(m, "id", None)}
+    for msg in incoming:
+        mid = getattr(msg, "id", None) or ""
+        if (
+            not isinstance(msg, AIMessage)
+            or not mid.startswith(LIVEKIT_ITEM_ID_PREFIX)
+            or mid in known
+        ):
+            continue
+        for i, kept in enumerate(merged):
+            kid = getattr(kept, "id", None) or ""
+            if (
+                isinstance(kept, AIMessage)
+                and not kid.startswith(LIVEKIT_ITEM_ID_PREFIX)
+                and _same_reply(msg.content, kept.content)
+            ):
+                merged[i] = msg
+                known.add(mid)
+                break
+    return add_messages(merged, incoming)
 
 
 def add_scores(left: int, right: int) -> int:
@@ -260,7 +329,7 @@ class SimulationState(BaseModel):
     - Feedback to send (for UI)
     """
 
-    messages: Annotated[List[AnyMessage], add_messages]
+    messages: Annotated[List[AnyMessage], merge_messages]
     permitted_events: Annotated[List[BaseEvent], add_permitted_events]
     events_accumulator: Annotated[
         List[Tuple[str, BaseEvent]], add_events_accumulator
