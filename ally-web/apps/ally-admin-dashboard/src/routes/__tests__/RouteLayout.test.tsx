@@ -136,6 +136,10 @@ vi.mock("@pages", () => ({
 }));
 
 // Onboarding pulls in the QR-code library; the router only needs the two entry components.
+// The old-page-to-Ally-Learning forward reads the signed-in user; its own tests cover it.
+vi.mock("../../pages/Learning/OrLearning", () => ({
+  OrLearning: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 vi.mock("../../pages/AssistantsAdmin", () => ({
   AssistantsAdmin: () => <div>AssistantsAdminPage</div>,
 }));

@@ -61,7 +61,19 @@ const TABS_CONFIG = [
   { id: TAB_KEYS.COURSES, label: "Courses" },
 ];
 
-export const SimulationStudio: React.FC = () => {
+export type StudioTab = (typeof TAB_KEYS)[keyof typeof TAB_KEYS];
+
+interface SimulationStudioProps {
+  /**
+   * Shown inside the Learning hub: no page title (the hub's section header stands in) and, with
+   * `tab`, no tab strip.
+   */
+  embedded?: boolean;
+  /** Pins the studio to one tab instead of reading `?tab=`, for the Learning hub's views. */
+  tab?: StudioTab;
+}
+
+export const SimulationStudio: React.FC<SimulationStudioProps> = ({ embedded = false, tab }) => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState<Array<{ id: string; label: string }>>([]);
   const [isCreatePopupOpen, setIsCreatePopupOpen] = useState(false);
@@ -101,7 +113,7 @@ export const SimulationStudio: React.FC = () => {
   const isSuperDuperAdmin = isSuperDuperAdminRole(user?.role);
 
   // Get active tab from URL params, default to SIMULATIONS
-  const activeTab = searchParams.get("tab") || TAB_KEYS.SIMULATIONS;
+  const activeTab = tab ?? (searchParams.get("tab") || TAB_KEYS.SIMULATIONS);
 
   // The legacy "Tracks" (old tracks) screen is being wound down: creating new
   // old tracks is reserved for super-duper-admins. Hide the Create button on
@@ -376,8 +388,10 @@ export const SimulationStudio: React.FC = () => {
 
   const renderHeader = () => {
     return (
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl text-typography-900 font-secondary">{en.simulation.rolePlays}</h1>
+      <div className={`flex items-center ${embedded ? "justify-end" : "justify-between"}`}>
+        {!embedded && (
+          <h1 className="text-2xl text-typography-900 font-secondary">{en.simulation.rolePlays}</h1>
+        )}
         {!hideCreateButton && filteredCreateOptions.length > 0 && (
           <Button
             variant={ButtonVariant.PRIMARY}
@@ -572,13 +586,15 @@ export const SimulationStudio: React.FC = () => {
   return (
     <div className="min-h-full font-secondary">
       {renderHeader()}
-      <Tabs
-        items={TABS_CONFIG}
-        className="mb-2 mt-6 border-b border-border-light font-primary"
-        activeId={activeTab}
-        showCount={false}
-        onChange={handleTabChange}
-      />
+      {!tab && (
+        <Tabs
+          items={TABS_CONFIG}
+          className="mb-2 mt-6 border-b border-border-light font-primary"
+          activeId={activeTab}
+          showCount={false}
+          onChange={handleTabChange}
+        />
+      )}
       {renderFilterSection()}
       {renderContent()}
       <ActionConfirmationPopup

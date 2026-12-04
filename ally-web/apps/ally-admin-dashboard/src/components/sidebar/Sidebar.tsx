@@ -38,6 +38,7 @@ import {
   BookOpenText,
   Compass,
   ContactRound,
+  GraduationCap,
   LayoutTemplate,
   LibraryBig,
   ShieldCheck,
@@ -81,7 +82,7 @@ import { ReduceMotionMenuItem } from "@components/reduce-motion/ReduceMotionMenu
 import type { NavigationItem } from "@components/types";
 import { SIDEBAR_ITEMS, ROUTES, en, profileSettings, USER_MODAL_FIELDS_IDS } from "@constants";
 import { useClickOutside, useUser } from "@hooks";
-import { isNavItemActive } from "@utils/navigation";
+import { isNavItemActive, sidebarItemsToShow } from "@utils/navigation";
 
 import { BuilderNavBadge } from "./BuilderNavBadge";
 import { isNavSearchSlashClaimed, isTextEntry } from "./navSearchShortcut";
@@ -341,6 +342,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // safety, defaults, support).
       case SIDEBAR_ITEMS.ASSISTANTS_ADMIN:
         return <ShieldCheck size={20} strokeWidth={1.5} aria-hidden />;
+      // A graduation cap: the home for courses, roleplays and learners. Not Roleplays' Book.
+      case SIDEBAR_ITEMS.LEARNING:
+        return <GraduationCap size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.AI_TASKS:
         return <Catalog size={20} />;
       case SIDEBAR_ITEMS.SCENARIO_LANGUAGES:
@@ -454,9 +458,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
 
   const query = navSearch.trim().toLowerCase();
   const isSearching = query.length > 0;
+  // Drawn list only: drag-to-reorder still works on the full list, so a hidden item keeps its place.
+  const shownNavItems = sidebarItemsToShow(filteredNavigationItems);
   const displayedNavItems = isSearching
-    ? filteredNavigationItems.filter(item => item.label.toLowerCase().includes(query))
-    : filteredNavigationItems;
+    ? shownNavItems.filter(item => item.label.toLowerCase().includes(query))
+    : shownNavItems;
 
   const isActive = (item: NavigationItem) =>
     isNavItemActive(item, location.pathname, location.search);

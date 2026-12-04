@@ -38,7 +38,12 @@ const TYPE_FILTER_OPTIONS = [
  * (see RouteLayout.tsx) — there is no second, in-page check duplicating that
  * gate.
  */
-export const ComponentLibrary: React.FC = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const ComponentLibrary: React.FC<EmbeddedProps> = ({ embedded = false }) => {
   const limit = 30;
 
   const { permissions } = useUser();
@@ -215,9 +220,11 @@ export const ComponentLibrary: React.FC = () => {
   return (
     <div className="py-[2px] font-primary overflow-hidden relative">
       <div>
-        <h1 className="text-2xl text-typography-900 pb-4 md:pb-6 font-secondary">
-          {en.componentLibrary.title}
-        </h1>
+        {!embedded && (
+          <h1 className="text-2xl text-typography-900 pb-4 md:pb-6 font-secondary">
+            {en.componentLibrary.title}
+          </h1>
+        )}
         <div className="relative">
           <ListToolbar
             searchValue={search}

@@ -36,6 +36,9 @@ const buildTable = (): RouteMetaEntry[] => {
   const { items: i, pages: p } = en.nav;
   return [
     // Create
+    // One home for courses, roleplays, the library and learners (`/learning/<section>`).
+    { path: ROUTES.LEARNING, title: i.learning, section: "create" },
+    { path: `${ROUTES.LEARNING}/:section`, title: i.learning, section: "create" },
     { path: ROUTES.SIMULATION_STUDIO, title: i.rolePlays, section: "create" },
     {
       path: ROUTES.CREATE_SIMULATION,

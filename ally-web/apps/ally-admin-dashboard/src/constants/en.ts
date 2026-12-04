@@ -48,6 +48,7 @@ export const en = {
       settingsLogs: "Settings & Logs",
     },
     items: {
+      learning: "Ally Learning",
       rolePlays: "Roleplays",
       events: "Events",
       characters: "Characters",

@@ -1,0 +1,87 @@
+/* Admin hub chrome (Assistants admin, Learning). IBM Plex Serif everywhere (inherited), Carbon type
+   scale and spacing: productive heading-05 for the page, heading-03 for a section, body-01 for
+   supporting text. */
+.hub {
+  min-width: 0;
+  color: var(--cds-text-primary, #161616);
+}
+.hub__head {
+  padding-bottom: 16px;
+}
+.hub__title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 400;
+}
+.hub__lede {
+  margin: 8px 0 0;
+  max-width: 720px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--cds-text-secondary, #525252);
+}
+.hub__body {
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.hub__section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+}
+.hub__section-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.hub__purpose {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--cds-text-secondary, #525252);
+}
+.hub__tasks {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hub__tasks li {
+  padding: 2px 10px;
+  border-radius: 24px;
+  background: var(--cds-layer-accent-01, #e0e0e0);
+  font-size: 12px;
+  line-height: 18px;
+}
+.hub__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--cds-text-secondary, #525252);
+}
+.hub__note a {
+  color: var(--cds-link-primary, #0f62fe);
+}
+.hub__views {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+}
+.hub__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--cds-text-secondary, #525252);
+}
+.hub__panel {
+  min-width: 0;
+}

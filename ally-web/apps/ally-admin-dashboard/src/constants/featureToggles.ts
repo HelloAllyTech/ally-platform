@@ -90,6 +90,9 @@ export const FeatureToggleKey = {
   // The Handbook: the staff screen for the public handbook (`/book/ai`). Ships off, granted per
   // person, never backfilled. Mirrors ally-be FeatureToggleKey.HANDBOOK.
   HANDBOOK: "handbook",
+  // Learning (`/learning/<section>`): one home for building and running courses and roleplays.
+  // Ships off, granted per person while it is trialled. Mirrors ally-be FeatureToggleKey.LEARNING_HUB.
+  LEARNING_HUB: "learning_hub",
 } as const;
 
 export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
@@ -231,6 +234,7 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.CRM_CONTACTS]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.CONTEXT_LIBRARY]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.COURSE_COPILOT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  [FeatureToggleKey.LEARNING_HUB]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.ALLY_GUIDE]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.ALLY_GUIDE_ORG]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.ALLY_GUIDE_TRANSCRIPTS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,

@@ -11,6 +11,8 @@ This is an append-only log of modifications, updates, and indexing runs performe
 
 ## [2026-12-04] create | Strategy Agent: new `platform/concepts.md` card (Dark, `strategy_agent` toggle) and `repos/ally-be.md` entries (`strategy-agent/` module, `/strategy-agent` gateway). It replaces the Vision & strategy page under Roadmap settings.
 
+## [2026-12-04] update | `platform/concepts.md`: new Ally Learning card (`FeatureToggleKey.LEARNING_HUB`, Dark, platform admins only).
+
 ## [2026-12-03] update | Owner star removed: `platform/concepts.md` (Roadmap card) and `repos/ally-be.md` (`product-roadmap/item/`) no longer list it. The composite rank has five factors (votes, voters, effort, goal impact, preference); the `directorStarred`, `starredByUserId`, `starWeight` and `prodDirectorUserId` columns stay, unused, until a migration drops them.
 
 ## [2026-12-01] update | `platform/assistants-build.md`: the Create screen's one start screen, its four steps across the top, and the blank test pane's hint.

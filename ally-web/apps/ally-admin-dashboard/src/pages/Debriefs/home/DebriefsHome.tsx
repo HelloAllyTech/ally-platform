@@ -157,7 +157,12 @@ export { scoreTrend } from "../scoreText";
  * day. No review queue, no status pills: a debrief carries only "⚑ Flagged by the learner" and
  * its Quality score.
  */
-export const DebriefsHome: React.FC = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const DebriefsHome: React.FC<EmbeddedProps> = ({ embedded = false }) => {
   const h = en.debriefs.home;
   const t = en.debriefs.v2.home;
   const navigate = useNavigate();
@@ -329,9 +334,11 @@ export const DebriefsHome: React.FC = () => {
   return (
     <div className="flex flex-col gap-5 font-primary" data-testid="debriefs-home">
       <header className="flex flex-col gap-1.5">
-        <h1 className="font-secondary text-[32px] font-normal leading-tight text-typography-900">
-          {en.debriefs.title}
-        </h1>
+        {!embedded && (
+          <h1 className="font-secondary text-[32px] font-normal leading-tight text-typography-900">
+            {en.debriefs.title}
+          </h1>
+        )}
         {home.data && team ? (
           <Headline home={home.data} margin={margin} />
         ) : home.isError ? (

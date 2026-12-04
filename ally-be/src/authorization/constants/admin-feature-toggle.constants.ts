@@ -85,6 +85,10 @@ export enum FeatureToggleKey {
   // The Handbook (/admin/book/ai): upload documents, update and publish the public handbook.
   // Dark by default (no defaultEnabled): an owner switches it on per user.
   HANDBOOK = 'handbook',
+  // Learning (/learning/<section>): one admin home for building and running courses and
+  // roleplays. Dark by default (no defaultEnabled) while it is trialled: an owner switches it on
+  // per user. Each section inside keeps the toggles and grants its screen already needs.
+  LEARNING_HUB = 'learning_hub',
   USERS = 'users',
 
   // Analytics (route itself is SUPER_ADMIN-tier; two sub-tabs are SDA-only)
@@ -728,6 +732,13 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
       'The Product Manual under Roadmap: read the guide to the whole product, search it, and ask its chat. Also needs a Roadmap role.',
     legacyGrants: ALL_ADMIN_TIERS,
     defaultEnabled: true,
+  },
+  {
+    key: FeatureToggleKey.LEARNING_HUB,
+    label: 'Ally Learning',
+    description:
+      'One place in the sidebar for courses, roleplays, the character and competency library, and learners. Each section inside still needs its own switch and permission. Off for everyone until switched on.',
+    legacyGrants: SUPER_ADMIN_TIER,
   },
   {
     key: FeatureToggleKey.HANDBOOK,

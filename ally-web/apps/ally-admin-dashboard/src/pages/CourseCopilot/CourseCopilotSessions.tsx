@@ -217,7 +217,12 @@ const SessionCard: React.FC<{
  * Archiving closes the conversation and never touches the course, which the confirm dialog says in
  * so many words — "archive" next to a course invites exactly the wrong fear.
  */
-export const CourseCopilotSessions: React.FC = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = false }) => {
   const strings = en.courseCopilot;
   const navigate = useNavigate();
 
@@ -285,11 +290,13 @@ export const CourseCopilotSessions: React.FC = () => {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-4xl p-4 md:p-6">
+    <div className={embedded ? "w-full max-w-4xl" : "mx-auto w-full max-w-4xl p-4 md:p-6"}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
-          <h1 className="text-xl text-typography-900 md:text-2xl">{strings.title}</h1>
-          <p className="mt-1 text-sm text-typography-600">{list.subtitle}</p>
+          {!embedded && (
+            <h1 className="text-xl text-typography-900 md:text-2xl">{strings.title}</h1>
+          )}
+          <p className={`${embedded ? "" : "mt-1 "}text-sm text-typography-600`}>{list.subtitle}</p>
         </div>
         <Button
           kind="primary"

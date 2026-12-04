@@ -2,7 +2,7 @@
 title: Core Concepts
 tags: [platform, concepts, glossary, agents, reference]
 summary: The vocabulary map of the platform — every core concept as a card (what it is, what it is made of, which code owns it, whether it is live and what gates it) plus the overloaded terms that trip agents up. CI keeps it complete.
-last_reconciled: 2026-11-30
+last_reconciled: 2026-12-04
 ---
 
 # Core Concepts
@@ -225,6 +225,15 @@ out which meaning is in play before you change anything.
 **Status:** Live — gate: `FeatureToggleKey.COURSE_COPILOT` (backfilled on for existing platform admins; new admins start off) plus permission `edit:admin:course-copilot`
 **Code:** `ally-be/src/course-copilot/` · `ally-web/apps/ally-admin-dashboard/src/pages/CourseCopilot/`
 **Deep doc:** [Course Copilot](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/course-copilot.md)
+
+### Ally Learning
+<!-- concept: ally-learning -->
+**Is:** One admin home for courses and roleplays (Overview · Courses · Roleplays · Library · Learners) that holds the existing learning screens and replaces their separate sidebar items for the platform admins who have it.
+**Also called:** Learning hub, LMS nav, `/learning/:section?view=` · **Not to be confused with:** a learning *mode* on a roleplay; [Track (legacy Learning Pathway)](#track-legacy-learning-pathway); [Simulation Studio](#simulation-studio), which it embeds.
+**Composed of:** The shared admin hub frame (also used by Assistants admin) with panels that embed [Simulation Studio](#simulation-studio) tabs, [Course Copilot](#course-copilot), events, characters, competencies, [Component Library](#component-library), roleplay logs, [Debrief](#debrief)s and badges. Each view shows only when its screen's own sidebar item would; it grants nothing itself. For holders, the old list pages forward to the matching view and their sidebar items are hidden; everyone else keeps the old sidebar.
+**Status:** Dark — gate: `FeatureToggleKey.LEARNING_HUB`, held by nobody until switched on per platform admin; tenant admins cannot hold it.
+**Code:** `ally-web/apps/ally-admin-dashboard/src/pages/Learning/`
+**Deep doc:** `ally-web/apps/ally-admin-dashboard/src/pages/Learning/README.md`
 
 ### Ally Guide
 <!-- concept: ally-guide -->

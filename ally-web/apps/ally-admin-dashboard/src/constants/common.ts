@@ -1727,6 +1727,8 @@ export const ROUTES = {
   ASSISTANT_DEFAULTS: "/admin/assistants-defaults",
   /** Ally staff's one home for running the Assistants product (`/assistants-admin/<section>`). */
   ASSISTANTS_ADMIN: "/assistants-admin",
+  /** One home for building and running courses and roleplays (`/learning/<section>`). */
+  LEARNING: "/learning",
   CHATBOT_NEW_SESSION: (draftId: string) => `/assistants/new/${draftId}`,
   /** There is no sign-up (A1): these redirect to the login screen. */
   SIGN_UP: "/signup",

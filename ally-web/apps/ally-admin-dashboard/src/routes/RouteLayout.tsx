@@ -96,6 +96,7 @@ import { PublicRoute } from "./PublicRoute";
 import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
+import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingFlow } from "../pages/Onboarding";
 import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
 import { StrategyRouteFallback } from "../pages/Roadmap/strategy/StrategyRouteFallback";
@@ -189,6 +190,9 @@ const MyCredits = lazy(() =>
   import("../pages/Credits/MyCredits").then(module => ({ default: module.MyCredits })),
 );
 // Ally staff's one home for the Assistants product (credits, pricing, safety, defaults, support).
+const Learning = lazy(() =>
+  import("../pages/Learning").then(module => ({ default: module.Learning })),
+);
 const AssistantsAdmin = lazy(() =>
   import("../pages/AssistantsAdmin").then(module => ({ default: module.AssistantsAdmin })),
 );
@@ -363,7 +367,9 @@ export const RouteLayout: React.FC = () => {
                 requiredPermissions={[Permissions.VIEW_ADMIN_SCENARIO]}
                 requiredFeature={FeatureToggleKey.CONTENT_MANAGEMENT}
               >
-                <SimulationStudio />
+                <OrLearning>
+                  <SimulationStudio />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -435,7 +441,9 @@ export const RouteLayout: React.FC = () => {
                 requiredPermissions={[Permissions.EDIT_EVENT]}
                 requiredFeature={FeatureToggleKey.EVENTS}
               >
-                <EventManagement />
+                <OrLearning>
+                  <EventManagement />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -443,7 +451,9 @@ export const RouteLayout: React.FC = () => {
             path={ROUTES.USER_BADGES}
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.USER_BADGES}>
-                <UserBadges />
+                <OrLearning>
+                  <UserBadges />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -458,7 +468,9 @@ export const RouteLayout: React.FC = () => {
                 requiredFeature={FeatureToggleKey.CHARACTER_LIBRARY}
                 requiredOrgToggle={OrgToggle.CHARACTER_LIBRARY}
               >
-                <CharacterLibrary />
+                <OrLearning>
+                  <CharacterLibrary />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -498,6 +510,20 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.MANAGE_LLM_MODEL_CATALOG}>
                 <LlmModelCatalog />
+              </PrivateLayout>
+            }
+          />
+          {/* Learning: one home for courses, roleplays, the library and learners (learning_hub
+              switch). Each view opens only when its screen's own sidebar item would show. */}
+          <Route
+            path={ROUTES.LEARNING}
+            element={<Navigate to={`${ROUTES.LEARNING}/overview`} replace />}
+          />
+          <Route
+            path={`${ROUTES.LEARNING}/:section`}
+            element={
+              <PrivateLayout requiredFeature={FeatureToggleKey.LEARNING_HUB}>
+                <Learning />
               </PrivateLayout>
             }
           />
@@ -623,7 +649,9 @@ export const RouteLayout: React.FC = () => {
                 requiredPermissions={[Permissions.VIEW_ADMIN_TRACK]}
                 requiredFeature={FeatureToggleKey.COMPONENT_LIBRARY}
               >
-                <ComponentLibrary />
+                <OrLearning>
+                  <ComponentLibrary />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -1168,7 +1196,9 @@ export const RouteLayout: React.FC = () => {
                 requiredPermissions={[Permissions.EDIT_COURSE_COPILOT]}
                 alsoRequiredFeatures={[FeatureToggleKey.CREATE_COURSES]}
               >
-                <CourseCopilotSessions />
+                <OrLearning>
+                  <CourseCopilotSessions />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -1299,7 +1329,9 @@ export const RouteLayout: React.FC = () => {
             path={ROUTES.DEBRIEFS}
             element={
               <PrivateLayout requiredFeature={DEBRIEF_CONSOLE_FEATURES}>
-                <DebriefConsole />
+                <OrLearning>
+                  <DebriefConsole />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -1348,7 +1380,9 @@ export const RouteLayout: React.FC = () => {
             path={ROUTES.COMPETENCIES}
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.COMPETENCIES}>
-                <Competencies />
+                <OrLearning>
+                  <Competencies />
+                </OrLearning>
               </PrivateLayout>
             }
           />
@@ -1356,7 +1390,9 @@ export const RouteLayout: React.FC = () => {
             path={ROUTES.ROLEPLAY_SESSION_LOGS}
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.ROLEPLAY_SESSION_LOGS}>
-                <RoleplaySessionLogs />
+                <OrLearning>
+                  <RoleplaySessionLogs />
+                </OrLearning>
               </PrivateLayout>
             }
           />

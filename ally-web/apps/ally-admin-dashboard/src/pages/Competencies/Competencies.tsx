@@ -136,7 +136,12 @@ const RailItem: FC<{
   </button>
 );
 
-export const Competencies: FC = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
   const { data, isLoading } = useGetCompetenciesQuery({});
   const { data: clustersData } = useGetCompetencyClustersQuery();
   const [createCompetency, { isLoading: isCreating }] = useCreateCompetencyMutation();
@@ -337,7 +342,7 @@ export const Competencies: FC = () => {
   return (
     <div className="md:h-full font-primary flex flex-col">
       <div className="flex flex-wrap justify-between items-center shrink-0 gap-3">
-        <h1 className="text-2xl text-typography-900 font-secondary">Competencies</h1>
+        {!embedded && <h1 className="text-2xl text-typography-900 font-secondary">Competencies</h1>}
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant={ButtonVariant.SECONDARY}

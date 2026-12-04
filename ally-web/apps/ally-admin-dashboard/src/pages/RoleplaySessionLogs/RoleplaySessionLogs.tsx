@@ -65,7 +65,12 @@ const StatusPill: FC<{ status: RoleplaySessionStatus }> = ({ status }) => {
   );
 };
 
-export const RoleplaySessionLogs: FC = () => {
+/** Shown inside the Learning hub: no page title, the hub's section header stands in. */
+interface EmbeddedProps {
+  embedded?: boolean;
+}
+
+export const RoleplaySessionLogs: FC<EmbeddedProps> = ({ embedded = false }) => {
   const navigate = useNavigate();
   const {
     rows,
@@ -109,7 +114,9 @@ export const RoleplaySessionLogs: FC = () => {
     <div className="md:h-full font-primary flex flex-col">
       <div className="flex flex-col items-start gap-3 md:flex-row md:justify-between md:items-center shrink-0">
         <div>
-          <h1 className="text-2xl text-typography-900 font-secondary">Roleplay Session Logs</h1>
+          {!embedded && (
+            <h1 className="text-2xl text-typography-900 font-secondary">Roleplay Session Logs</h1>
+          )}
           <p className="text-sm text-typography-700 mt-1">
             All roleplay sessions across every organization. Admin Studio preview/test runs are
             excluded.
