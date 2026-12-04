@@ -201,6 +201,7 @@ const buildTable = (): RouteMetaEntry[] => {
       { path: ROUTES.ROADMAP_MEASURES, title: en.roadmapV2Measures.title },
       { path: ROUTES.ROADMAP_MANUAL, title: en.productManual.title },
       { path: ROUTES.ROADMAP_MANUAL_PAGE(":slug"), title: en.productManual.title },
+      { path: ROUTES.ROADMAP_STRATEGY, title: p.roadmapStrategy },
     ].map(entry => ({
       ...entry,
       section: "product" as const,

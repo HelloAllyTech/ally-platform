@@ -921,6 +921,25 @@ export const ApiEndpoints = {
     HEALTH: "/v1/pm-agent/health",
     IDEA_CARD: (code: string) => `/v1/pm-agent/ideas/${encodeURIComponent(code)}/card`,
   },
+  // Strategy Agent: Roadmap → Strategy (docs/strategy-agent/api.md). Reader routes need a Roadmap
+  // role; owner routes need the platform-only `strategy_agent` toggle.
+  STRATEGY_AGENT: {
+    ME: "/v1/strategy-agent/me",
+    DOCUMENT: "/v1/strategy-agent/document",
+    VERSIONS: "/v1/strategy-agent/document/versions",
+    VERSION: (version: number) => `/v1/strategy-agent/document/versions/${version}`,
+    DOCUMENT_SEEN: "/v1/strategy-agent/document/seen",
+    EVIDENCE: (id: string) => `/v1/strategy-agent/evidence/${encodeURIComponent(id)}`,
+    STATE: "/v1/strategy-agent/state",
+    ANSWER: (id: string) => `/v1/strategy-agent/questions/${encodeURIComponent(id)}/answer`,
+    REFRESH: "/v1/strategy-agent/refresh",
+    SECTION_EDIT: (key: string) => `/v1/strategy-agent/sections/${encodeURIComponent(key)}/edit`,
+    SECTION_COMMENT: (key: string) =>
+      `/v1/strategy-agent/sections/${encodeURIComponent(key)}/comment`,
+    SETTINGS: "/v1/strategy-agent/settings",
+    BUDGET: "/v1/strategy-agent/budget",
+    RUNS: "/v1/strategy-agent/runs",
+  },
   // Bug Hunter v2 (bug-hunter/ at the repo root): suggested fixes, escalations and the
   // two-part verdict that teaches it. Separate from the old Bug Hunter's endpoints.
   BUG_HUNTER_V2: {
@@ -1763,6 +1782,8 @@ export const ROUTES = {
   /** Roadmap → Product Manual: the reader, its chat and map. */
   ROADMAP_MANUAL: "/roadmap/manual",
   ROADMAP_MANUAL_PAGE: (slug: string) => `/roadmap/manual/${slug}`,
+  /** Roadmap → Strategy: the strategy agent's document, its questions (owner) and settings. */
+  ROADMAP_STRATEGY: "/roadmap/strategy",
   /** User Interviews, out of the Roadmap into its own sidebar entry (D14). */
   USER_INTERVIEWS: "/user-interviews",
   COURSE_COPILOT: "/course-copilot",
@@ -1990,6 +2011,12 @@ export const TAG_TYPES = {
   PM_AGENT_MEMORY: "pmAgentMemory",
   PM_AGENT_HISTORY: "pmAgentHistory",
   PM_AGENT_HEALTH: "pmAgentHealth",
+  // Strategy Agent (also registered in baseApi.ts's `tagTypes`).
+  STRATEGY_AGENT_ME: "strategyAgentMe",
+  STRATEGY_AGENT_STATE: "strategyAgentState",
+  STRATEGY_AGENT_DOCUMENT: "strategyAgentDocument",
+  STRATEGY_AGENT_SETTINGS: "strategyAgentSettings",
+  STRATEGY_AGENT_RUNS: "strategyAgentRuns",
   ANALYTICS_AGENT_CONVERSATIONS: "analyticsAgentConversations",
   ANALYTICS_AGENT_AUDITS: "analyticsAgentAudits",
   ANALYTICS_AGENT_AUTOMATION: "analyticsAgentAutomation",

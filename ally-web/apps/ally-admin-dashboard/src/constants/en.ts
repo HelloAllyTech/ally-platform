@@ -119,6 +119,7 @@ export const en = {
       roadmapDrafts: "Drafts",
       roadmapVoting: "Prioritize",
       roadmapNewIdea: "New idea",
+      roadmapStrategy: "Strategy",
       builderSessions: "All sessions",
       builderSettings: "Settings",
       builderPipeline: "Pipeline",
@@ -9618,6 +9619,9 @@ export const en = {
       },
       roadmapSections: {
         strategy: "Vision and strategy",
+        strategyMoved:
+          "The strategy now has its own tab. The Strategy Agent writes it there and asks you questions to improve it.",
+        strategyOpen: "Open Strategy",
         goals: "Product goals",
         ranking: "Strategy and ranking",
       },

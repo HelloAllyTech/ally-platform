@@ -98,6 +98,7 @@ import { AssistantInvite } from "../pages/AssistantInvite";
 import { CHATBOT_SUPPORT_ROUTE, ChatbotSupport } from "../pages/ChatbotSupport/ChatbotSupport";
 import { NewAssistantSession, OnboardingFlow } from "../pages/Onboarding";
 import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
+import { StrategyRouteFallback } from "../pages/Roadmap/strategy/StrategyRouteFallback";
 
 /**
  * The Debrief console opens with the Analytics toggle or the clinical
@@ -159,6 +160,14 @@ const Analytics = lazy(() =>
 const RoadmapManualPage = lazy(() =>
   import("../pages/Roadmap/manual/RoadmapManualPage").then(module => ({
     default: module.RoadmapManualPage,
+  })),
+);
+
+// Lazy-loaded: Roadmap → Strategy carries the question cards, the document with its history and
+// diffs, and markdown, none of which the other Roadmap pages need.
+const RoadmapStrategyPage = lazy(() =>
+  import("../pages/Roadmap/strategy/RoadmapStrategyPage").then(module => ({
+    default: module.RoadmapStrategyPage,
   })),
 );
 
@@ -907,6 +916,26 @@ export const RouteLayout: React.FC = () => {
                   <RoadmapFrame>
                     <Suspense fallback={<ManualRouteFallback />}>
                       <RoadmapManualPage />
+                    </Suspense>
+                  </RoadmapFrame>
+                </RoadmapGate>
+              </PrivateLayout>
+            }
+          />
+          {/* Strategy: the strategy agent's document for every Roadmap reader; its questions and
+              settings for the owner only (GET /v1/strategy-agent/me, the strategy_agent toggle). */}
+          <Route
+            path={ROUTES.ROADMAP_STRATEGY}
+            element={
+              <PrivateLayout
+                requiredPermissions={[Permissions.VIEW_PRODUCT_ROADMAP]}
+                requiredFeature={FeatureToggleKey.PRODUCT_ROADMAP}
+                fullBleed
+              >
+                <RoadmapGate fallback={<NotFound />}>
+                  <RoadmapFrame>
+                    <Suspense fallback={<StrategyRouteFallback />}>
+                      <RoadmapStrategyPage />
                     </Suspense>
                   </RoadmapFrame>
                 </RoadmapGate>
