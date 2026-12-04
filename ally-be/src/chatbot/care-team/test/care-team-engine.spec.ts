@@ -26,6 +26,7 @@ import {
   MEDICINE_REFERRAL_LINE,
   MEDICINE_RUN_LINE,
   NO_PROTOCOL_LINE,
+  NOT_COVERED_LINE,
 } from '../care-team';
 
 /** MD1: the care-team assistant in the engine (D1, D5, P9, P10), and nothing else changed. */
@@ -430,5 +431,25 @@ describe('care-team assistant: approved documents only (D6)', () => {
     expect(h.aiService.runAgent.mock.calls[0][0].document_ids).toEqual([
       'doc-1',
     ]);
+  });
+});
+
+describe('care-team assistant: not covered (P7)', () => {
+  it('a decline is the one fixed sentence, with the footer', async () => {
+    const h = setup({
+      answer: {
+        ...PROTOCOL,
+        intent: 'decline',
+        answer: 'I could not find that, but generally ketamine is used for…',
+        citations: [],
+        decline_reason: 'no_hits',
+      } as AgentRunResponse,
+    });
+    const decision = await h.engine.respond(
+      h.turn('What does the newest research say about ketamine therapy?'),
+    );
+    expect(decision.body).toBe(
+      `${NOT_COVERED_LINE.en}\n\n${CARE_TEAM_FOOTER.en}`,
+    );
   });
 });

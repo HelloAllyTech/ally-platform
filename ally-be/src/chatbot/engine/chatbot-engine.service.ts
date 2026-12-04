@@ -51,6 +51,7 @@ import {
   MEDICINE_REFERRAL_LINE,
   MEDICINE_RUN_LINE,
   NO_PROTOCOL_LINE,
+  NOT_COVERED_LINE,
   withRunLines,
 } from '../care-team/care-team';
 import {
@@ -1775,6 +1776,10 @@ export class ChatbotEngineService {
         citations: path ? decided.citations : [],
         unanswered: undefined,
       };
+    }
+    // P7: the documents don't cover it: one fixed sentence, never general-knowledge advice.
+    if (decided.handledBy === WaHandledBy.DECLINED) {
+      return { ...decided, body: NOT_COVERED_LINE[language], citations: [] };
     }
     return decided;
   }
