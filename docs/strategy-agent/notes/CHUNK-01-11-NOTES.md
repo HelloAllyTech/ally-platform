@@ -22,7 +22,7 @@ answers and the evidence live only in the database.
 
 | Area | Where |
 |---|---|
-| Tables (13) | migration `ally-be/src/database/migrations/1993300000000-CreateStrategyAgent.ts`; entities in `entity/`; `ally-be/DATA_SCHEMA.md` §3.29 |
+| Tables (13) | migration `ally-be/src/database/migrations/1993600000000-CreateStrategyAgent.ts`; entities in `entity/`; `ally-be/DATA_SCHEMA.md` §3.29 |
 | Settings, budget, ledger | `service/strategy-agent-settings.service.ts`, `service/strategy-agent-budget.service.ts`, `util/strategy-budget.util.ts`, `util/strategy-ledger.ts` |
 | Durable runs | `service/strategy-run.service.ts` (minute tick, reaper, two drain lanes under advisory locks, heartbeats, checkpoints) |
 | Scheduling | `service/strategy-scheduler.service.ts` (`dueTimedRuns`, discovery once an owner exists, nightly, drift, digest) |
