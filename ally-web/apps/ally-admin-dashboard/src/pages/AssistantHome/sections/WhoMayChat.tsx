@@ -15,14 +15,14 @@ import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";
 import { copyToClipboard } from "../../WhatsAppBot/shared";
+import { isCareTeam } from "../careTeam";
+import { MD1 } from "../copy/md1";
 import { TF1_COPY } from "../copy/tf1";
 import { WA_C } from "../copy/waC";
 import { Group } from "../fields";
 import { InlineConfirm } from "../ui/List";
 import { useChecklistMark } from "../useChecklistMark";
 import { useHomeField } from "../useHomeField";
-import { isCareTeam } from "../careTeam";
-import { MD1 } from "../copy/md1";
 
 import type { SectionProps } from "./props";
 
