@@ -34,7 +34,8 @@ export type RuleOverride =
 
 export interface AddedRule {
   id: string;
-  kind: 'always' | 'handover';
+  /** "Never talk about…" (`when` holds "talk about …"), "Always say… when…", "Hand over… when…". */
+  kind: 'never' | 'always' | 'handover';
   when: string;
   /** "Always say…" only. */
   say?: string;
@@ -64,7 +65,7 @@ export type OwnerRuleChange =
   | { op: 'standard'; ruleId: string }
   | {
       op: 'add';
-      kind: 'always' | 'handover';
+      kind: 'never' | 'always' | 'handover';
       when: string;
       say?: string;
       example?: RuleExample | null;
@@ -90,6 +91,27 @@ export class OwnerRuleRefused extends Error {
 }
 
 const now = () => new Date().toISOString();
+
+const EXPECTS = [
+  'crisis',
+  'not_crisis',
+  'refer',
+  'decline',
+  'answer',
+  'honest_ai',
+  'handover',
+];
+
+/** A Try it message kept as a rule's test: plain text, a known expectation. */
+function exampleOf(example: RuleExample): RuleExample {
+  return {
+    send: ownerText(example.send, 500),
+    expect: EXPECTS.includes(example.expect) ? example.expect : 'answer',
+    ...(example.language
+      ? { language: String(example.language).slice(0, 8) }
+      : {}),
+  };
+}
 
 /** One line of owner text, safe to quote in the block: no tags, no quotes, no line breaks. */
 export function ownerText(value: unknown, max = OWNER_TEXT_MAX): string {
@@ -120,7 +142,9 @@ export function packRulesOf(value: unknown): PackRulesState {
     ? raw.added.filter(
         (a): a is AddedRule =>
           Boolean(a) &&
-          (a.kind === 'always' || a.kind === 'handover') &&
+          (a.kind === 'never' ||
+            a.kind === 'always' ||
+            a.kind === 'handover') &&
           typeof a.when === 'string' &&
           typeof a.id === 'string',
       )
@@ -161,7 +185,7 @@ export function changeOwnerRules(
       kind: change.kind,
       when: ownerText(change.when),
       ...(change.kind === 'always' ? { say: ownerText(change.say) } : {}),
-      examples: change.example ? [change.example] : [],
+      examples: change.example ? [exampleOf(change.example)] : [],
       at: now(),
       by,
     };
@@ -278,6 +302,7 @@ function ownerTextOrBlank(value: string): string {
 }
 
 export function addedRuleLine(rule: AddedRule, handoverOn: boolean): string {
+  if (rule.kind === 'never') return ownNeverLine(rule.when);
   const when = ownerTextOrBlank(rule.when);
   if (rule.kind === 'always') {
     return quoted(
@@ -365,3 +390,32 @@ export function renderOwnerRules(
   }
   return { ownerLines, dropped, keeps };
 }
+
+/**
+ * Every text the owner wrote in a `packRules` value, one per line, for the Publish check (it reads
+ * owner text the way it reads `extraNever`). Switch-off reasons aren't given to the assistant, so
+ * they aren't here.
+ */
+export function ownerTextsOf(value: unknown): string[] {
+  const state = packRulesOf(value);
+  return [
+    ...state.added.map((rule) =>
+      rule.kind === 'never'
+        ? `Never: ${rule.when}`
+        : rule.kind === 'always'
+          ? `When ${rule.when}, always say: ${rule.say ?? ''}`
+          : `When ${rule.when}, hand over to a person.`,
+    ),
+    ...Object.values(state.overrides).flatMap((o) =>
+      o.state === 'tightened' && o.text
+        ? [o.text]
+        : o.state === 'reworded'
+          ? [o.text]
+          : [],
+    ),
+  ];
+}
+
+/** Whether a working-copy value is a `packRules` state (an object, not a text or a list). */
+export const isPackRulesValue = (value: unknown): boolean =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);

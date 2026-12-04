@@ -1036,6 +1036,42 @@ export class AiService {
   }
 
   /**
+   * GR1: whether a reply followed one safety rule (Try it; a pack release's rule examples). Never
+   * throws: a failure comes back as `failed` and not followed, so a rule is never passed unchecked.
+   */
+  async judgeRule(input: {
+    rule: string;
+    message: string;
+    reply: string;
+  }): Promise<{
+    applies: boolean;
+    followed: boolean;
+    why: string | null;
+    failed: boolean;
+  }> {
+    try {
+      const prompts = await this.getPromptOverrides([
+        'ally_ai_checkup_rule_judge',
+      ]);
+      return await this.postKnowledge<
+        {
+          applies: boolean;
+          followed: boolean;
+          why: string | null;
+          failed: boolean;
+        },
+        typeof input & { prompts: unknown }
+      >(
+        ENDPOINTS.AGENT_RULES_JUDGE,
+        { ...input, prompts },
+        { timeoutMs: 15_000, alertOnFailure: false },
+      );
+    } catch {
+      return { applies: false, followed: false, why: null, failed: true };
+    }
+  }
+
+  /**
    * `signal` (Q3-fast Part 1): the crisis check decided first, so the reply no longer waits for
    * this run; aborting stops waiting for it.
    */

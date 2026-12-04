@@ -155,6 +155,12 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
     affectsAnswers: true,
     hint: 'array of short "never" rules',
   }),
+  // GR1: changed only on Settings → Safety rules, one change at a time against each rule's level.
+  wc('packRules', 'Safety rules', 'safety', {
+    affectsAnswers: true,
+    readOnly:
+      'Safety rules are changed on Settings → Safety rules, where each change is checked.',
+  }),
   wc('ownerNotes', 'Notes it knows', 'knowledge', { affectsAnswers: true }),
   wc('topics', 'Topics', 'answering'),
   wc('purpose', 'What it is for', 'personality', { affectsAnswers: true }),

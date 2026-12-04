@@ -46,6 +46,11 @@ export interface BotDraft {
   packChange?: import('../../chatbot/entity/chatbot.entity').PackChange | null;
   /** The owner's own rules, on top of the pack's. */
   extraNever: string[];
+  /**
+   * GR1: the owner's changes to the pack's rules (stricter, reworded, switched off) and the rules
+   * they added, staged like every other answer-shaping field (`safety-pack/owner-rules.ts`).
+   */
+  packRules?: import('../safety-pack/owner-rules').PackRulesState;
   branding: BotPageBranding;
   access: {
     mode: BotDraftAccessMode;

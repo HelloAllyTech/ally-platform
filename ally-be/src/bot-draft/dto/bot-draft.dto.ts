@@ -125,6 +125,11 @@ export class BotDraftDto {
   @MaxLength(200, { each: true })
   extraNever!: string[];
 
+  /** GR1: validated by the levels in `safety-pack/owner-rules.ts` (`assertDraftKeepsPack`). */
+  @IsOptional()
+  @IsObject()
+  packRules?: Record<string, unknown>;
+
   @ValidateNested()
   @Type(() => BotPageBrandingDto)
   branding!: BotPageBrandingDto;

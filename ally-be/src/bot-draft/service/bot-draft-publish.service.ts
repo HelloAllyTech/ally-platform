@@ -64,6 +64,7 @@ import {
   learnedFactsText,
   type LearnedFactsChanged,
 } from './learned-facts-document';
+import { packRulesOf } from '../safety-pack/owner-rules';
 
 export const OWNER_NOTES_TITLE = 'Owner notes';
 
@@ -423,6 +424,8 @@ export class BotDraftPublishService {
       rules: {
         ...(chatbot.rules ?? {}),
         never: config.extraNever,
+        // GR1: the owner's changes to the pack's rules, as staged.
+        ...(config.packRules ? { packRules: config.packRules as never } : {}),
         // Q4 A3: the owner's correction of the pack in setup, as the home records it.
         ...(config.packChange ? { packChange: config.packChange } : {}),
       },
@@ -560,6 +563,7 @@ export function publishableConfig(
     suggestedQuestions: list<string>(c.suggestedQuestions, []),
     prechat: list(c.prechat, base.prechat),
     extraNever: list<string>(c.extraNever, []),
+    ...(c.packRules ? { packRules: packRulesOf(c.packRules) } : {}),
     knowledgeDocumentIds: list<string>(c.knowledgeDocumentIds, []),
     // An explicit null (no pack) is kept as it was; only a missing key gets the default.
     safetyPackId:

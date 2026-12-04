@@ -34,6 +34,8 @@ import { BotDraftLikelyService } from './service/bot-draft-likely.service';
 import { DraftChangeService } from './service/draft-change.service';
 import { ChatbotChangesController } from './controller/chatbot-changes.controller';
 import { AssistantHomeController } from './home/assistant-home.controller';
+import { SafetyRulesController } from './home/safety-rules.controller';
+import { SafetyRulesService } from './home/safety-rules.service';
 import { ChecklistSummaryController } from './home/checklist-summary.controller';
 import { OnboardingMetricsController } from './onboarding/onboarding-metrics.controller';
 import { OnboardingMetricsService } from './onboarding/onboarding-metrics.service';
@@ -95,6 +97,8 @@ import { BotDraftService } from './service/bot-draft.service';
     WorkingCopyController,
     ChatbotChangesController,
     AssistantHomeController,
+    // GR1: Settings → Safety rules.
+    SafetyRulesController,
     ChecklistSummaryController,
     OnboardingMetricsController,
     CheckupController,
@@ -118,6 +122,7 @@ import { BotDraftService } from './service/bot-draft.service';
     BotDraftLikelyService,
     DraftChangeService,
     AssistantHomeService,
+    SafetyRulesService,
     ChangeService,
     SourcesService,
     HomeListsService,

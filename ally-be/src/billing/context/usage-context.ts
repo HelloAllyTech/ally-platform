@@ -93,6 +93,8 @@ export const ENDPOINT_USAGE_KIND: Record<string, UsageKind | 'run'> = {
   'api/v1/agent/conversation-summary': UsageKind.SUMMARY,
   'api/v1/agent/instructions/check': UsageKind.INSTRUCTIONS,
   'api/v1/agent/instructions/judge': UsageKind.INSTRUCTIONS,
+  // GR1: Try it's rule check (the owner's), or a pack release's (Ally pays: `allyPaidKind`).
+  'api/v1/agent/rules/judge': UsageKind.JUDGE,
   'api/v1/agent/instructions': UsageKind.INSTRUCTIONS,
   'api/v1/builder/step/stream': UsageKind.SETUP,
   'api/v1/builder/extract': UsageKind.SITE_READING,
