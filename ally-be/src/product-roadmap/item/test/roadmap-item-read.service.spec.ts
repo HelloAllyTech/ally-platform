@@ -1102,22 +1102,27 @@ describe('RoadmapItemReadService.detail', () => {
   });
 
   it('reads the decision history of an idea with no session, from its own events (US-19)', async () => {
-    const { service, dataSource } = build([item(1, { createdBy: 1 })], {
-      events: [
-        {
-          kind: 'reviewed',
-          actorUserId: 2,
-          detail: { decision: 'decline' },
-          at: '2026-11-05T10:00:00Z',
-        },
-        {
-          kind: 'reviewed',
-          actorUserId: 2,
-          detail: { decision: 'undo', to: 'pending' },
-          at: '2026-11-05T10:00:05Z',
-        },
-      ],
-    });
+    // Submitted before the fixed review times below. `ago(30)` sorted after them from 5 Dec 2026
+    // 10:00 UTC on, when 30 days back passed 5 Nov 10:00.
+    const { service, dataSource } = build(
+      [item(1, { createdBy: 1, createdAt: '2026-11-01T09:00:00.000Z' })],
+      {
+        events: [
+          {
+            kind: 'reviewed',
+            actorUserId: 2,
+            detail: { decision: 'decline' },
+            at: '2026-11-05T10:00:00Z',
+          },
+          {
+            kind: 'reviewed',
+            actorUserId: 2,
+            detail: { decision: 'undo', to: 'pending' },
+            at: '2026-11-05T10:00:05Z',
+          },
+        ],
+      },
+    );
     const detail = await service.detail(ME, 'OPP-0001');
     expect(detail.timeline.map((e) => e.kind)).toEqual([
       'submitted',
