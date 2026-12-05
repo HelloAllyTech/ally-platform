@@ -39,6 +39,22 @@ describe("groups", () => {
     expect(templateOf(customers, null)).toBeNull();
     expect(templateOf(customers, "salon")?.id).toBe("salon");
   });
+
+  it("WP1: Your own team offers Team wellbeing pulse as a chip beside the handbook ones", () => {
+    const team = groupsOf({
+      suggested: null,
+      groups: [
+        {
+          id: "organisations",
+          name: "",
+          templates: [card("training"), card("wellbeing_pulse", "Team wellbeing pulse")],
+        },
+        { id: "businesses", name: "", templates: [card("handbook")] },
+      ],
+    } as unknown as TemplateCatalogue).find(g => g.id === "team")!;
+    expect(team.templates.map(t => t.id)).toEqual(["training", "handbook", "wellbeing_pulse"]);
+    expect(templateOf(team, "wellbeing_pulse")?.name).toBe("Team wellbeing pulse");
+  });
 });
 
 describe("ReadingLine", () => {

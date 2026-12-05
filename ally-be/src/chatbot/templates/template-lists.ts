@@ -214,6 +214,22 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
       field('until', 'Until', ListFieldType.DATE),
     ],
   },
+  // WP1 (Team wellbeing pulse): who staff can turn to. Read only; `hours` so setup's "weekdays 10
+  // to 6" lands there. COPY: needs approval (WP1)
+  {
+    key: 'support_contacts',
+    name: 'Support contacts',
+    agent_read: true,
+    settings: { title_field: 'name', default_sort: 'name' },
+    fields: [
+      text('name', 'Name', required),
+      text('helps_with', 'Helps with'),
+      phone('phone', 'Phone'),
+      text('hours', 'When'),
+      long('how_to_reach', 'How to reach them'),
+    ],
+    rules: [unique(['name'])],
+  },
 ];
 
 /** A list's definition by key: a ready-made one or a template-only one. */

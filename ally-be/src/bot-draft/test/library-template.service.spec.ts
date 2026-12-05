@@ -80,11 +80,12 @@ describe('Ally template chatbots', () => {
   );
   afterEach(() => jest.restoreAllMocks());
 
-  it('has three templates, each built on a real use-case template and with knowledge', () => {
+  it('has four templates, each built on a real use-case template and with knowledge', () => {
     expect(LIBRARY_TEMPLATES.map((t) => t.id)).toEqual([
       'lib-helpline-front-door',
       'lib-clinic-front-desk',
       'lib-community-information',
+      'lib-wellbeing-pulse',
     ]);
     for (const t of LIBRARY_TEMPLATES) {
       expect(templateById(t.base)).toBeDefined();
@@ -188,6 +189,56 @@ describe('Ally template chatbots', () => {
     await expect(h.service.apply(h.ctx(), 'nope', {})).rejects.toMatchObject({
       response: expect.objectContaining({ errorCode: 'unknown_template' }),
     });
+  });
+
+  it('WP1: sets up Team wellbeing pulse with its tips, privacy note and help, in English and Hindi', async () => {
+    const h = harness();
+    const t = libraryTemplateById('lib-wellbeing-pulse')!;
+    expect(t.pack).toBe(templateById('wellbeing_pulse')!.pack);
+    expect(t.documents.map((d) => d.title)).toEqual([
+      'Self-help tips',
+      'How check-ins work',
+      'Privacy: who sees your answers',
+      'Getting help',
+    ]);
+    // Every tip is one small action: a short line, never a medicine or a diagnosis.
+    const tips = t.documents[0].text
+      .split('\n')
+      .filter((line) => line.startsWith('- '));
+    expect(tips.length).toBeGreaterThanOrEqual(15);
+    for (const tip of tips) {
+      expect(tip.split(/\s+/).length).toBeLessThanOrEqual(60);
+      expect(tip).not.toMatch(/\b(tablet|pill|medicine|dose|mg|diagnos)/i);
+    }
+
+    const result = await h.service.apply(h.ctx(), 'lib-wellbeing-pulse', {
+      name: 'Sahyog Field Team',
+      helpline: '1800 123 4567',
+    });
+    expect(result.applied).toBe(true);
+    expect(h.templates.installOnDraft).toHaveBeenCalledWith(
+      expect.anything(),
+      'wellbeing_pulse',
+      { helpline: '1800 123 4567' },
+    );
+    const config = (
+      result.draft as unknown as { draftConfig: Record<string, unknown> }
+    ).draftConfig;
+    expect(String(config.instructions)).toContain('Sahyog Field Team');
+    expect(String(config.instructions)).toMatch(/not a counsellor/);
+    expect(config.languages).toEqual(['en', 'hi']);
+    expect(config.extraNever).toEqual(
+      expect.arrayContaining([
+        "Don't discuss, judge or label a colleague, a manager or anyone else by name.",
+      ]),
+    );
+    expect(h.knowledge.createForChatbot).toHaveBeenCalledTimes(4);
+    const texts = (h.knowledge.createForChatbot.mock.calls as unknown[][]).map(
+      (call) => (call[1] as { text: string }).text,
+    );
+    // The organisation's name goes in; no other organisation's name or number is left behind.
+    expect(texts.join('\n')).toContain('Sahyog Field Team');
+    expect(texts.join('\n')).not.toContain('[Organisation name]');
   });
 
   it('keeps languages a setup answer chose, else uses the template’s', () => {
