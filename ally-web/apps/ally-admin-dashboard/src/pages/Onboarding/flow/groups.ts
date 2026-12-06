@@ -36,7 +36,8 @@ export const GROUPS = [
     id: "team",
     title: "Your own team",
     question: "“How many leave days do I get?”",
-    templates: ["training", "handbook"],
+    // WP1: Team wellbeing pulse, check-ins for the organisation's own staff.
+    templates: ["training", "handbook", "wellbeing_pulse"],
   },
   {
     id: "firm",

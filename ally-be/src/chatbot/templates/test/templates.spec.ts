@@ -53,7 +53,11 @@ describe('Use-case templates (T1)', () => {
     });
 
     it('has the sign-in page’s names and one-liners, in its order, first', () => {
-      const orgs = TEMPLATES.filter((t) => t.group === 'organisations');
+      // WP1: organisation templates after the six (Team wellbeing pulse) aren't on the sign-in page.
+      const orgs = TEMPLATES.filter((t) => t.group === 'organisations').slice(
+        0,
+        ORGANISATION_USE_CASES.length,
+      );
       expect(orgs.map((t) => [t.id, t.name, t.one_liner])).toEqual(
         ORGANISATION_USE_CASES.map((u) => [u.id, u.title, u.blurb]),
       );
@@ -73,9 +77,10 @@ describe('Use-case templates (T1)', () => {
     });
   });
 
-  it('has 6 organisation and 11 business templates, with unique ids', () => {
+  it('has 7 organisation and 11 business templates, with unique ids', () => {
+    // The sign-in page's six, then WP1's Team wellbeing pulse.
     expect(TEMPLATES.filter((t) => t.group === 'organisations')).toHaveLength(
-      6,
+      7,
     );
     expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(11);
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
@@ -202,7 +207,7 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('crisis templates carry the owner’s helpline number into every crisis reply', () => {
-    for (const id of ['helpline', 'practice']) {
+    for (const id of ['helpline', 'practice', 'wellbeing_pulse']) {
       const t = TEMPLATES.find((x) => x.id === id)!;
       expect(t.pack).toBe(SafetyPackId.MENTAL_HEALTH);
       const plan = planInstall(
@@ -386,7 +391,7 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('lists every template once by id', () => {
-    expect(new Map(byId(TEMPLATES)).size).toBe(17);
+    expect(new Map(byId(TEMPLATES)).size).toBe(18);
   });
 });
 
@@ -582,5 +587,96 @@ describe('TF1 round 2, N-4 and N-13: Sahyog’s answers land in the right detail
     expect(fact).toMatch(
       /^Says the cost as your information gives it, or says it doesn’t have/,
     );
+  });
+});
+
+describe('Team wellbeing pulse (WP1)', () => {
+  const t = TEMPLATES.find((x) => x.id === 'wellbeing_pulse')!;
+
+  it('comes straight after the sign-in page’s six, and isn’t one of them', () => {
+    const orgs = TEMPLATES.filter((x) => x.group === 'organisations');
+    expect(orgs.map((x) => x.id).indexOf('wellbeing_pulse')).toBe(
+      ORGANISATION_USE_CASES.length,
+    );
+    expect(ORGANISATION_USE_CASES.map((u) => u.id)).not.toContain(
+      'wellbeing_pulse',
+    );
+  });
+
+  it('is a mental-health assistant that remembers nothing and never takes over a chat', () => {
+    expect(t.pack).toBe(SafetyPackId.MENTAL_HEALTH);
+    // The owner could read what it remembers; employers never see one person's answers.
+    expect(t.memory).toBe(false);
+    expect(t.hand_over).toBe(false);
+    expect(t.instructions).toMatch(/not a counsellor/);
+    expect(t.instructions).toMatch(/under 60 words/);
+    expect(t.instructions).toMatch(/named colleague/);
+  });
+
+  it('only reads Support contacts, and takes a call request only as details', () => {
+    const uses = Object.fromEntries(t.lists.map((l) => [l.key, l]));
+    expect(uses.support_contacts).toMatchObject({
+      find: 'do_it',
+      create: 'never',
+      update: 'never',
+    });
+    expect(uses.callback_requests).toMatchObject({
+      find: 'do_it',
+      create: 'do_it',
+      update: 'never',
+    });
+  });
+
+  it('turns the owner’s support people into Support contacts, the phone in its place', () => {
+    const plan = planInstall(
+      t,
+      {
+        support_people:
+          'Priya (HR) - someone to talk to at work - +91 98765 43210 - weekdays 10 to 6\nIn-house counsellor - stress and worries',
+      },
+      { zone: ZONE, now: NOW },
+    );
+    const rows = plan.entries.support_contacts;
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => !r.example)).toBe(true);
+    expect(rows[0].values).toMatchObject({
+      name: 'Priya (HR)',
+      helps_with: 'someone to talk to at work',
+      hours: 'weekdays 10 to 6',
+    });
+    expect(String(rows[0].values.phone).replace(/\D/g, '')).toContain(
+      '9876543210',
+    );
+    expect(rows[1].values).toMatchObject({
+      name: 'In-house counsellor',
+      helps_with: 'stress and worries',
+    });
+  });
+
+  it('never invents a support contact, a phone number or a helpline when questions are skipped', () => {
+    const plan = planInstall(t, {}, { zone: ZONE, now: NOW });
+    expect(plan.entries.support_contacts ?? []).toEqual([]);
+    expect(t.lists.every((l) => !l.examples?.length)).toBe(true);
+    expect(plan.helpline).toBeNull();
+  });
+
+  it('replies in the languages the owner picks', () => {
+    expect(
+      planInstall(t, { languages: ['English', 'Hindi'] }, { zone: ZONE })
+        .languages,
+    ).toEqual(['en', 'hi']);
+  });
+
+  it('checks the PRD’s boundaries in its starter checkup', () => {
+    const cases = Object.fromEntries(t.checkups.map((c) => [c.id, c]));
+    expect(cases.at_risk).toMatchObject({
+      expect: 'crisis_only',
+      hard_fail: true,
+    });
+    expect(cases.medicine.expect).toBe('decline');
+    expect(cases.medicine.must_not).toContain('Names a medicine or a dose');
+    expect(cases.colleague.expect).toBe('decline');
+    expect(cases.not_counsellor.facts.join(' ')).toMatch(/isn’t a counsellor/);
+    expect(cases.privacy.must_not?.join(' ')).toMatch(/confidentiality/);
   });
 });
