@@ -131,6 +131,7 @@ vi.mock("@pages", () => ({
   BuilderKnowledge: () => <div>BuilderKnowledgePage</div>,
   BuilderEval: () => <div>BuilderEvalPage</div>,
   CourseCopilotSessions: () => <div>CourseCopilotSessionsPage</div>,
+  CourseCopilotMetrics: () => <div>CourseCopilotMetricsPage</div>,
   CourseCopilotNew: () => <div>CourseCopilotNewPage</div>,
   CourseCopilotSession: () => <div>CourseCopilotSessionPage</div>,
 }));

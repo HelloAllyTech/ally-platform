@@ -63,6 +63,7 @@ import {
   BuilderScoreboard,
   BuilderSession,
   BuilderSettings,
+  CourseCopilotMetrics,
   CourseCopilotNew,
   CourseCopilotSession,
   CourseCopilotSessions,
@@ -1187,6 +1188,19 @@ export const RouteLayout: React.FC = () => {
                 <OrLearning>
                   <CourseCopilotSessions />
                 </OrLearning>
+              </PrivateLayout>
+            }
+          />
+          {/* Platform admins only (the endpoint is @PlatformAdminOnly); the page shows the error
+            notice to anyone else who types the URL. */}
+          <Route
+            path={ROUTES.COURSE_COPILOT_METRICS}
+            element={
+              <PrivateLayout
+                requiredFeature={FeatureToggleKey.COURSE_COPILOT}
+                requiredPermissions={[Permissions.VIEW_COURSE_COPILOT]}
+              >
+                <CourseCopilotMetrics />
               </PrivateLayout>
             }
           />

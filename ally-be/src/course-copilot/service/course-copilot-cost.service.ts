@@ -34,6 +34,17 @@ const SESSION_TASKS = [
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
+interface UsageRow {
+  model: string;
+  task: string;
+  unit: string;
+  prompt: string;
+  completion: string;
+  cached: string;
+  cacheCreation: string;
+  calls: string;
+}
+
 /**
  * Estimates before approval, spend during and after.
  *
@@ -164,6 +175,55 @@ export class CourseCopilotCostService {
       .addGroupBy('lu.unit')
       .getRawMany();
 
+    return this.price(rows);
+  }
+
+  /**
+   * Actual spend per session, USD, for many sessions in one query (the success metrics). Sessions
+   * with no tagged calls are absent from the map.
+   */
+  async spentBySession(
+    sessionIds: string[],
+    since: Date,
+  ): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    if (!sessionIds.length) return out;
+    const rows: (UsageRow & { sessionId: string })[] = await this.dataSource
+      .getRepository(LlmUsage)
+      .createQueryBuilder('lu')
+      .select(`lu.metadata ->> 'courseCopilotSessionId'`, 'sessionId')
+      .addSelect('lu.model', 'model')
+      .addSelect('lu.task', 'task')
+      .addSelect('lu.unit', 'unit')
+      .addSelect('COALESCE(SUM(lu."promptTokens"), 0)', 'prompt')
+      .addSelect('COALESCE(SUM(lu."completionTokens"), 0)', 'completion')
+      .addSelect('COALESCE(SUM(lu."cachedTokens"), 0)', 'cached')
+      .addSelect('COALESCE(SUM(lu."cacheCreationTokens"), 0)', 'cacheCreation')
+      .addSelect('COUNT(*)', 'calls')
+      .where('lu.task IN (:...tasks)', { tasks: SESSION_TASKS })
+      .andWhere('lu."occurredAt" >= :since', {
+        since: new Date(since.getTime() - 60_000),
+      })
+      .andWhere(`lu.metadata ->> 'courseCopilotSessionId' IN (:...ids)`, {
+        ids: sessionIds,
+      })
+      .groupBy(`lu.metadata ->> 'courseCopilotSessionId'`)
+      .addGroupBy('lu.model')
+      .addGroupBy('lu.task')
+      .addGroupBy('lu.unit')
+      .getRawMany();
+    const bySession = new Map<string, UsageRow[]>();
+    for (const row of rows) {
+      const list = bySession.get(row.sessionId) ?? [];
+      list.push(row);
+      bySession.set(row.sessionId, list);
+    }
+    for (const [id, list] of bySession) out.set(id, this.price(list));
+    return out;
+  }
+
+  /** Prices grouped usage rows: tokens by the analytics pricing table, images at a flat rate. */
+  private price(rows: UsageRow[]): number {
     const imageCost = this.configService.courseCopilot.imageCostUsd;
     let usd = 0;
     for (const row of rows) {

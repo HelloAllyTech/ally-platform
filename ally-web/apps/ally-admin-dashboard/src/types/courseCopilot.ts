@@ -621,3 +621,64 @@ export interface CourseCopilotRoleplayCard {
   };
   checks: string[];
 }
+
+/** One learner cohort on the success page: Copilot-built courses or courses built by hand. */
+export interface CourseCopilotLearnerCohort {
+  courses: number;
+  started: number;
+  completed: number;
+  /** null below the 5-learner floor. */
+  completionPct: number | null;
+  medianDaysToComplete: number | null;
+}
+
+/** GET /v1/course-copilot/metrics — platform admins only. */
+export interface CourseCopilotMetrics {
+  windowDays: number;
+  from: string;
+  to: string;
+  includeTestOrgs: boolean;
+  funnel: {
+    started: number;
+    briefComplete: number;
+    approved: number;
+    built: number;
+    published: number;
+    withLearners: number;
+  };
+  publishedWithin7Days: number;
+  /** Published sessions whose publish time is known (older editor publishes have none). */
+  publishTimeKnown: number;
+  speed: {
+    medianMinutesToBrief: number | null;
+    medianMinutesToApproval: number | null;
+    medianMinutesToBuilt: number | null;
+    medianHoursToPublish: number | null;
+  };
+  effort: {
+    medianTrainerMessages: number | null;
+    medianInterviewQuestions: number | null;
+    avgCostPerSessionUsd: number | null;
+    costPerPublishedCourseUsd: number | null;
+    totalCostUsd: number;
+  };
+  quality: {
+    generatedItems: number;
+    keptItems: number;
+    editedItems: number;
+    deletedItems: number;
+    buildJobs: number;
+    failedJobs: number;
+    quizzes: number;
+    disputedQuizzes: number;
+    publishedSessions: number;
+    publishedWithWarnings: number;
+  };
+  learners: { copilot: CourseCopilotLearnerCohort; handBuilt: CourseCopilotLearnerCohort };
+  adoption: {
+    coursesCreated: number;
+    coursesViaCopilot: number;
+    trainers: number;
+    repeatTrainers: number;
+  };
+}

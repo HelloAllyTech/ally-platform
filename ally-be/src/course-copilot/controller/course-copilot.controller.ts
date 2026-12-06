@@ -27,6 +27,7 @@ import { streamAgentTurnOverSse } from 'src/llm-agent/runtime/agent-sse.util';
 import { CurrentUser } from 'src/auth/decorators/user.decorator';
 import { PlatformAdminOnly } from 'src/auth/decorators/platform-admin-only.decorator';
 import { CoursePilotStagesReportService } from '../service/course-pilot-stages-report.service';
+import { CourseCopilotMetricsService } from '../service/course-copilot-metrics.service';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
@@ -98,6 +99,7 @@ export class CourseCopilotController {
     private readonly allyNotesService: CourseCopilotAllyNotesService,
     private readonly sourcesService: CourseCopilotSourcesService,
     private readonly stagesReport: CoursePilotStagesReportService,
+    private readonly metricsService: CourseCopilotMetricsService,
   ) {}
 
   @Post('sessions')
@@ -110,6 +112,25 @@ export class CourseCopilotController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.sessionService.createSession(user, { trackId: dto.trackId });
+  }
+
+  @Get('metrics')
+  @RequireFeatureToggle(FeatureToggleKey.COURSE_COPILOT, VIEW)
+  @PlatformAdminOnly()
+  @ApiQuery({ name: 'days', required: false, enum: [7, 30, 90] })
+  @ApiQuery({ name: 'includeTestOrgs', required: false, type: Boolean })
+  @ApiOperation({
+    summary:
+      'Platform admins: Course Copilot success metrics (funnel, speed, effort, quality, learner results, adoption) over the last 7/30/90 days',
+  })
+  getMetrics(
+    @Query('days') days?: string,
+    @Query('includeTestOrgs') includeTestOrgs?: string,
+  ) {
+    return this.metricsService.summary({
+      days: Number(days) || 30,
+      includeTestOrgs: includeTestOrgs === 'true',
+    });
   }
 
   @Get('sessions')

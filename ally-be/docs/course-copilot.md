@@ -129,6 +129,24 @@ admin's user id, properties limited to ids, counts and money — never brief tex
 | `course_copilot.build_finished` | Every job settled, or the build was cancelled | `session_id`, `track_id`, `items`, `failed`, `skipped`, `usd`, `cancelled` |
 | `course_copilot.course_published` | `publish_course` after the trainer confirmed | `session_id`, `track_id` |
 
+## Success metrics (platform admins)
+
+`GET /v1/course-copilot/metrics?days=7|30|90[&includeTestOrgs=true]` (`@PlatformAdminOnly`,
+`CourseCopilotMetricsService`) and the admin page `/course-copilot/metrics`, linked from the
+session list for platform admins. Computed on read from our own tables, not PostHog. The cohort
+is CREATE sessions started in the window; sessions and learners in test organisations are left
+out unless asked for.
+
+| Group | Metric | Source |
+|---|---|---|
+| Funnel | started → brief complete → approved → build finished → published → has learners | `blueprint` / first `propose_blueprint` call, `approvedBlueprint`, `build_finished` event, track ACTIVE, a started enrolment |
+| Headline | published within 7 days of the session starting | publish record `at`, else `tracks.firstPublishedAt`; older editor publishes have no time and are counted in `publishTimeKnown` only |
+| Speed | median minutes to brief, approval, finished build; hours to publish | message, event and publish times |
+| Effort | median trainer messages before approval, median interview questions, cost per session and per published course | `course_copilot_messages`, `metadata.coursePilot.questions`, `llm_usage` priced as `spent` |
+| Quality | generated items kept / edited / deleted, failed build steps, disputed quizzes, published with warnings | each done job's `result.content` against the course item today, compared as text (tags, whitespace, `settings` and `cover` ignored: the editor rewraps article HTML on save) |
+| Learners | completion and median days, Copilot-built vs hand-built live courses, for learners who started in the window | `track_enrollments`; rates withheld below 5 learners |
+| Adoption | courses created vs created with Copilot, trainers, trainers with 2+ approved builds | `tracks`, sessions |
+
 ## Local verification
 
 `node scripts/course-copilot/e2e.mjs` drives a whole session against the local stack with the real

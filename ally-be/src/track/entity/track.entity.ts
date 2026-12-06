@@ -26,6 +26,10 @@ export class Track extends BaseWithoutTenantEntity {
   @Column({ enum: TrackStatus, default: TrackStatus.DRAFT })
   status!: TrackStatus;
 
+  /** When the course first went live; set by TrackService.updateTrack, never cleared. */
+  @Column({ type: 'timestamptz', nullable: true })
+  firstPublishedAt?: Date | null;
+
   @Column({ default: false })
   isGlobal!: boolean;
 

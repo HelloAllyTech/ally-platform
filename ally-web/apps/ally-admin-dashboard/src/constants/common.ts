@@ -1128,6 +1128,8 @@ export const ApiEndpoints = {
       `/v1/chatbots/${chatbotId}/copilot/passages/${chunkId}`,
   },
   COURSE_COPILOT: {
+    // Platform admins only: success metrics over the last `days` (7/30/90).
+    METRICS: "/v1/course-copilot/metrics",
     SESSIONS: "/v1/course-copilot/sessions",
     SESSION_BY_ID: (id: string) => `/v1/course-copilot/sessions/${id}`,
     // SSE — driven by useCourseCopilotStream (fetch + getReader), not RTK Query.
@@ -1784,6 +1786,8 @@ export const ROUTES = {
   // Registered before the session route in RouteLayout: "new" would otherwise match `:sessionId`.
   // Optional `?trackId=` binds the session to an existing course (EDIT mode).
   COURSE_COPILOT_NEW: "/course-copilot/new",
+  // Platform admins: success metrics. Static segment, registered before `:sessionId` like `new`.
+  COURSE_COPILOT_METRICS: "/course-copilot/metrics",
   COURSE_COPILOT_SESSION: (id: string) => `/course-copilot/${id}`,
   // The Ally Console (ally guide admin). `?tab=` picks the tab; `?thread=` opens the Turn Inspector.
   ALLY_CONSOLE: "/ally",

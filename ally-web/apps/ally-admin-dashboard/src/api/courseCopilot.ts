@@ -3,6 +3,7 @@ import {
   CourseBlueprint,
   CourseCopilotBlueprintResponse,
   CourseCopilotBudget,
+  CourseCopilotMetrics,
   CoursePilotStagesReport,
   CourseCopilotSessionDetail,
   CourseCopilotSessionSummary,
@@ -151,6 +152,17 @@ export const courseCopilotAPI = baseAPI.injectEndpoints({
      * Platform admins: the Stages tab. Hung on the session tag so it refreshes with every
      * session change; it is cheap (computed from what the session already keeps).
      */
+    getCourseCopilotMetrics: builder.query<
+      CourseCopilotMetrics,
+      { days: number; includeTestOrgs: boolean }
+    >({
+      query: ({ days, includeTestOrgs }) => ({
+        url: ApiEndpoints.COURSE_COPILOT.METRICS,
+        method: HttpMethod.GET,
+        params: { days, includeTestOrgs },
+      }),
+    }),
+
     getCourseCopilotStages: builder.query<CoursePilotStagesReport, string>({
       query: id => ({
         url: ApiEndpoints.COURSE_COPILOT.SESSION_STAGES(id),
@@ -248,6 +260,7 @@ export const {
   useRetryCourseCopilotBuildMutation,
   useCancelCourseCopilotBuildMutation,
   useGetCourseCopilotBudgetQuery,
+  useGetCourseCopilotMetricsQuery,
   useGetCourseCopilotStagesQuery,
   useRaiseCourseCopilotBudgetMutation,
   useArchiveCourseCopilotSessionMutation,

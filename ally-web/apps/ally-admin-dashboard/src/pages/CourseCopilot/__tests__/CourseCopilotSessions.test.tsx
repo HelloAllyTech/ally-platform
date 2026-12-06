@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en, LOCAL_STORAGE_KEYS } from "@constants";
@@ -38,6 +39,9 @@ vi.mock("@components/action-confirmation-popup", () => ({
       </div>
     ) : null,
 }));
+
+let isPlatformAdmin = false;
+vi.mock("@hooks", () => ({ useIsPlatformAdmin: () => isPlatformAdmin }));
 
 const navigateMock = vi.fn();
 vi.mock("react-router-dom", async () => {
@@ -82,6 +86,7 @@ const session = (overrides: any = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  isPlatformAdmin = false;
   listResult = { data: [session()], isLoading: false, isError: false };
   createFn = resolves({ id: "new-1" });
   archiveFn = resolves({ success: true });
@@ -92,6 +97,19 @@ describe("CourseCopilotSessions", () => {
     render(<CourseCopilotSessions />);
     expect(screen.getByRole("heading", { name: "Course Copilot" })).toBeInTheDocument();
     expect(screen.getByText("New course")).toBeInTheDocument();
+    expect(screen.queryByTestId("course-copilot-metrics-link")).toBeNull();
+  });
+
+  it("links platform admins to the success metrics", () => {
+    isPlatformAdmin = true;
+    render(
+      <MemoryRouter>
+        <CourseCopilotSessions />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("course-copilot-metrics-link").getAttribute("href")).toBe(
+      "/course-copilot/metrics",
+    );
   });
 
   it("refreshes on its own, since a build finishes while the tab sits in the background", () => {

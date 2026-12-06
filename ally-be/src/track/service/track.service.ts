@@ -395,6 +395,13 @@ export class TrackService {
         track.estimatedDurationMinutes,
       status: targetStatus,
     };
+    if (
+      targetStatus === TrackStatus.ACTIVE &&
+      track.status !== TrackStatus.ACTIVE &&
+      !track.firstPublishedAt
+    ) {
+      updatePayload.firstPublishedAt = new Date();
+    }
 
     if (userId) {
       updatePayload.updatedBy = userId;

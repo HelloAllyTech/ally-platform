@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button, InlineNotification, SkeletonText, Tooltip } from "@ally-ui-mono/ui-shared";
@@ -13,6 +13,7 @@ import { ActionConfirmationPopup } from "@components/action-confirmation-popup";
 import { formatElapsed } from "@components/course-copilot/courseCopilotFormat";
 import { ButtonVariant } from "@components/types";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
+import { useIsPlatformAdmin } from "@hooks";
 import { CourseCopilotSessionSummary } from "@types";
 
 import { errorMessageFrom } from "./courseCopilotErrors";
@@ -225,6 +226,7 @@ interface EmbeddedProps {
 export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = false }) => {
   const strings = en.courseCopilot;
   const navigate = useNavigate();
+  const isPlatformAdmin = useIsPlatformAdmin();
 
   // Sessions move on their own (a build finishes while the tab is in the background), and a stale
   // list is how a finished build goes unnoticed. Cheap: the list is small and non-archived only.
@@ -297,6 +299,15 @@ export const CourseCopilotSessions: React.FC<EmbeddedProps> = ({ embedded = fals
             <h1 className="text-xl text-typography-900 md:text-2xl">{strings.title}</h1>
           )}
           <p className={`${embedded ? "" : "mt-1 "}text-sm text-typography-600`}>{list.subtitle}</p>
+          {isPlatformAdmin && (
+            <Link
+              to={ROUTES.COURSE_COPILOT_METRICS}
+              className="mt-1 inline-block text-sm text-primary-600 hover:underline"
+              data-testid="course-copilot-metrics-link"
+            >
+              {en.courseCopilotMetrics.link} →
+            </Link>
+          )}
         </div>
         <Button
           kind="primary"

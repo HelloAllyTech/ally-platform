@@ -88,6 +88,7 @@ import { RoleplayInterviewOrchestratorService } from './roleplay-interview/servi
  * so it adds no edge to the existing module cycles.
  */
 import { CoursePilotStagesReportService } from './service/course-pilot-stages-report.service';
+import { CourseCopilotMetricsService } from './service/course-copilot-metrics.service';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -140,6 +141,7 @@ import { CoursePilotStagesReportService } from './service/course-pilot-stages-re
     CourseCopilotMediaService,
     CourseCopilotBlueprintService,
     CoursePilotStagesReportService,
+    CourseCopilotMetricsService,
     CourseCopilotJobExecutorService,
     CourseCopilotSourcesService,
     CourseCopilotBuildService,

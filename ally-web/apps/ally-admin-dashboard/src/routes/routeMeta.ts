@@ -112,6 +112,12 @@ const buildTable = (): RouteMetaEntry[] => {
       parent: ROUTES.COURSE_COPILOT,
     },
     {
+      path: ROUTES.COURSE_COPILOT_METRICS,
+      title: p.courseCopilotMetrics,
+      section: "create",
+      parent: ROUTES.COURSE_COPILOT,
+    },
+    {
       path: ROUTES.COURSE_COPILOT_SESSION(":sessionId"),
       title: p.courseCopilotSession,
       section: "create",
