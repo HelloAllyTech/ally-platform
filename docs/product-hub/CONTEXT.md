@@ -1,0 +1,64 @@
+# Product Hub: context for Claude Code
+
+Read this file, then `plan.md`, then the current chunk brief, before any Product Hub work.
+
+**Current chunk: 01** (`chunks/chunk-01.md`). Chunks 02 and 03 can start once 01 is merged, in
+parallel.
+
+## What we are building
+
+A **Product Hub** in the admin dashboard that replaces the Roadmap. People write ideas. Agents
+interview them, and the people they pass questions to, until each of the idea's pieces locks
+against agreed criteria. Then the idea becomes an Opportunity on the Roadmap feed. The aim is for
+the team to understand what they build better, not to build faster. `plan.md` has the shape, the
+decisions and the chunk order.
+
+## The non-negotiable rules
+
+1. **Hub content lives only in the database.** The repo, the wiki and PRs are public. Never write
+   ideas, answers, documents, evidence or prompt outputs into any of them. Prompt seed files are
+   generic working bases.
+2. **No learner or end-person data reaches a model.** Hub tools are allowlisted in code. Report an
+   issue's `reporterContext`, helpline and chat content, roleplay transcripts and CRM contacts are
+   never readable by a Hub agent.
+3. **Rules are checked in code.** Locking, routing a pass, generating an Opportunity, assigning a
+   leader and dispatching to Builder are ally-be code paths with tests. A model grades evidence and
+   writes questions. It never decides those.
+4. **Never ask what can be looked up.** A question reaches a person only after research failed to
+   answer it.
+5. **Every claim has a source.** Each met criterion stores the quote or source that meets it.
+6. **People's answers win.** An agent may propose reopening a locked piece, as a question. It never
+   changes one silently.
+7. **The old Roadmap keeps working, unchanged,** until the cut-over chunk.
+
+## How to work
+
+- Work only on the current chunk. Anything you notice for a later chunk goes in the chunk notes.
+- Read the real code before you design. Follow `ally-be/CLAUDE.md` and the admin dashboard's own
+  docs. Use the **Verified commands** in the root `CLAUDE.md`.
+- Search the Context Library (root `CLAUDE.md`) before each product judgement, such as labels,
+  empty, loading and failure states, thresholds and cadences. Cite the codes you apply in the notes.
+- Reuse before you build (`plan.md` HP6). The shared agent parts come from the Strategy Agent port.
+  Don't build your own copy.
+- Keep existing behaviour and tests unchanged. If an existing test fails, stop and report it.
+- Don't add or upgrade dependencies without asking.
+- Every model call needs a row in `ally-be/src/llm/constants/ai-task-registry.constants.ts` and an
+  `llm_usage` label starting `product_hub_`. Prompts follow `ally-be/docs/adding-a-prompt.md`.
+  External calls go through interfaces that tests can fake.
+- New entities update `ally-be/DATA_SCHEMA.md` in the same PR. A new module, page or toggle updates
+  its card in `helloallytech.github.io/wiki/platform/concepts.md` in the same PR (Dark until
+  cut-over).
+- One branch and one PR per chunk from `master` (`feat(product-hub): chunk NN …`), behind the Dark
+  `PRODUCT_HUB` toggle. Each PR description has the `Manual:` line the root `CLAUDE.md` requires.
+- Run tests, lint, typecheck and build for every app you touched before saying anything is done.
+<!-- docs-path-lint: planned -->
+- End each chunk with `docs/product-hub/notes/CHUNK-NN-NOTES.md`: code map, decisions, how to test,
+  open questions. Then write the next chunk's brief and update the "Current chunk" line above.
+
+## Documents and which one wins
+
+1. The current chunk brief wins for the current task.
+2. `plan.md` wins on shape and order. The owner's PRD wins on behaviour. Ask the owner where they
+   seem to differ.
+3. The code wins over every document on facts about the existing system. Write each mismatch in the
+   notes.
