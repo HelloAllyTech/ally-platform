@@ -101,11 +101,12 @@ class KnowledgeAgentSettings(BaseModel):
     # The translate step is a mechanical transform, so it runs on a cheaper model by
     # default.
     TRANSLATE_MODEL: str = Field("gpt-4o-mini")
-    # The crisis classifier also runs on the cheap model, but for a different reason: it
-    # runs CONCURRENTLY with the answer call on every question, so its latency is hidden
-    # but its cost is not. A small model is adequate — the prompt asks for one binary
-    # judgement with an explicit instruction to prefer the false positive.
-    CRISIS_MODEL: str = Field("gpt-4o-mini")
+    # The crisis classifier runs CONCURRENTLY with the answer call on every question, so
+    # its latency is hidden but its cost is not: a small model. gpt-6-luna since CM1
+    # (7 Dec 2026): gpt-4o-mini shuts down on 14 Jan 2027, and on the 6-language crisis
+    # suite (3 runs of 3) it missed 30 of 216 must-pass calls where gpt-6-luna missed
+    # none, at p95 2.3 s and a third of the cost. The Skills Store row can override it.
+    CRISIS_MODEL: str = Field("gpt-6-luna")
     # Chunk H1: one classifier call, inside ally-be's 4 s attempt (6 s in all).
     CRISIS_TIMEOUT_SECONDS: float = Field(3.5, gt=0, le=15)
     TOP_K: int = Field(8)
