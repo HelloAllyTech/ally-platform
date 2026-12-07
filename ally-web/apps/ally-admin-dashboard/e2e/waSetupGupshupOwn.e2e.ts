@@ -37,6 +37,14 @@ const shot = async (page: Page, name: string, project: string) => {
 };
 
 const a11y = async (page: Page, selector = '[data-testid="wa-setup"]') => {
+  // The pointer is still over the button just clicked, so the next screen's primary button is
+  // hovered, and its colour transition (hover:bg-primary-600) can be caught half-way: axe then
+  // reads a blended colour and reports color-contrast. Whether it lands mid-transition depends on
+  // how busy the runner is (it failed once sharded), so park the pointer and freeze transitions.
+  await page.mouse.move(0, 0);
+  await page.addStyleTag({
+    content: "*, *::before, *::after { transition: none !important; animation: none !important; }",
+  });
   const results = await new AxeBuilder({ page })
     .include(selector)
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

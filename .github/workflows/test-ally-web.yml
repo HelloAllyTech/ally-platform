@@ -5,10 +5,12 @@ on:
     branches: [master]
     paths:
       - "ally-web/**"
+      - ".github/workflows/test-ally-web.yml"
   push:
     branches: [master]
     paths:
       - "ally-web/**"
+      - ".github/workflows/test-ally-web.yml"
 
 permissions:
   contents: read
@@ -23,9 +25,23 @@ defaults:
 
 jobs:
   test:
-    name: Vitest
+    # One serial job took ~27 min, so the suite is split by project and, for the two large
+    # projects, by Vitest shard (--shard=i/n splits by test file). Each shard repeats `npm ci`;
+    # the trade is roughly 1.3-1.5x runner-minutes for about a third of the wall-clock.
+    # fail-fast is off so one red shard doesn't hide failures in the others.
+    name: Vitest (${{ matrix.name }})
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "admin 1/3", project: ally-admin-dashboard, heap: 5120, shard: "1/3" }
+          - { name: "admin 2/3", project: ally-admin-dashboard, heap: 5120, shard: "2/3" }
+          - { name: "admin 3/3", project: ally-admin-dashboard, heap: 5120, shard: "3/3" }
+          - { name: "helpline 1/2", project: ally-helpline-dashboard, heap: 5120, shard: "1/2" }
+          - { name: "helpline 2/2", project: ally-helpline-dashboard, heap: 5120, shard: "2/2" }
+          - { name: "ui-shared", project: ui-shared, heap: 4096, shard: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,8 +54,18 @@ jobs:
         env:
           NX_NO_CLOUD: "true"
       - name: Run tests
-        run: npm test
+        # Same flags as the `test:*` scripts in package.json, plus the shard.
+        run: |
+          if [ "$PROJECT" = "ally-helpline-dashboard" ]; then
+            export VITE_API_BASE_URL=http://localhost:3000
+          fi
+          args=(--testTimeout=900000)
+          if [ -n "$SHARD" ]; then args+=("--shard=$SHARD"); fi
+          npx nx test "$PROJECT" "${args[@]}"
         env:
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
+          NODE_OPTIONS: --max-old-space-size=${{ matrix.heap }}
           NX_NO_CLOUD: "true"
           NX_DAEMON: "false"
 
@@ -116,19 +142,43 @@ jobs:
   browser-tests:
     # Agents v2 chunk 20d: screenshots (1440 and 390 px, light and dark), axe, keyboard-only and
     # reduced motion, in the Playwright image the baselines were made in.
-    name: Browser tests (Playwright)
+    # Sharded 4 ways (Playwright splits tests across both viewport projects); each shard starts
+    # its own dev server. The npm download cache is kept by actions/cache because setup-node's
+    # cache isn't available inside the container.
+    name: Browser tests (Playwright ${{ matrix.shard }}/4)
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      npm_config_cache: /tmp/npm-cache
     steps:
       - uses: actions/checkout@v4
+      - name: Restore npm cache
+        id: npm-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/npm-cache
+          key: npm-playwright-${{ hashFiles('ally-web/package-lock.json') }}
+          restore-keys: npm-playwright-
       - name: Install dependencies
         run: npm ci
         env:
           NX_NO_CLOUD: "true"
+      # One shard saves, so four jobs don't race to reserve the same key.
+      - name: Save npm cache
+        if: matrix.shard == 1 && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/npm-cache
+          key: npm-playwright-${{ hashFiles('ally-web/package-lock.json') }}
       - name: Run browser tests
-        run: npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts
+        run: npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts --shard="$SHARD/4"
         env:
+          SHARD: ${{ matrix.shard }}
           NX_NO_CLOUD: "true"
           HOME: /root
