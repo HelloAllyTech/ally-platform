@@ -28,7 +28,7 @@
 | `botPage/screens/{Cover,Chat,Access}.tsx`, `components/parts.tsx` | Cover photo, crisis block on start and chat, avatar beside replies, crisis replies, cover band in the header |
 | `ally-web/.../pages/AssistantHome/look/` | `ChatPageTabs`, `LookTab`, `LookPreview`, `useLookEditor`, `useWelcomeMediaItems` (empty until MM1), `look.css` |
 | `pages/AssistantHome/copy/cp1.ts` | Owner texts, generated from the approved mock by `docs/agents-v2/cp1/texts.mjs` |
-| Removed | `pages/WhatsAppBot/LookAndFeel.tsx` and its test (replaced by the Look tab); `botPage/theme.ts` `themeVars` (unused) |
+| Removed | the old Look and feel screen (`LookAndFeel`, in `pages/WhatsAppBot/`) and its test, replaced by the Look tab; `botPage/theme.ts` `themeVars` (unused) |
 
 ## Decisions
 
@@ -39,6 +39,22 @@
 5. **Cover:** a 58% black layer under the chat header's text (white text ≥ 5.3:1 over any picture). On the first screen the cover takes the existing 20d cover slot, with no words on it. Covers must be at least 1200 px wide.
 6. **The bubble:** brand colour or dark (two choices, both pass contrast); position and words are the existing `widget.position` / `widget.label`.
 7. **Bold's "Suggested for"** matches templates by key (`cowork`, `coach`, `event`); none is installable yet.
+
+## Fonts: added weight and slow 3G (decided 7 Dec: record both)
+
+The production build served by `vite preview`, phone width, Chrome's "Slow 3G" profile (400 ms latency, 400 kbit/s), cache off, the start screen. "Fonts" is every font file the page downloaded, so it includes the always-declared crisis font (Noto Sans) and Geist from the shared v2 fonts. The page's JavaScript is 69.8 KB gzipped, within its 70 KB budget (welcome media loads only on pages that have it).
+
+| Preset (font) | English: fonts | Hindi: fonts | First screen shown | All fonts in (English / Hindi) |
+|---|---|---|---|---|
+| Calm (Clean: Geist) | 66 KB | 203 KB | 2.5 s | 4.8 s / 7.5 s |
+| Warm (Friendly: Baloo 2) | 97 KB | 228 KB | 2.5 s | 5.4 s / 8.1 s |
+| Clinic (Plain: Noto Sans) | 40 KB | 114 KB | 2.5 s | 4.3 s / 5.8 s |
+| Bold (Rounded: Mukta) | 102 KB | 273 KB | 2.5 s | 5.5 s / 9.0 s |
+| Minimal (Classic: Noto Serif + Noto Sans) | 55 KB | 129 KB | 2.6 s | 4.6 s / 6.2 s |
+
+- The first screen never waits for fonts (`font-display: swap`): it shows in about 2.5 s with every preset; the fonts swap in after.
+- Only the chosen font loads, and Devanagari only when Hindi is on the page (checked: an English page fetched no Devanagari file). Minimal's heading font (Noto Serif) is declared up front rather than on demand: every page saved before CP1 is Minimal, and a late declaration drew the first screen in a fallback serif. Declarations cost CSS only; the files download when drawn.
+- **Fixed while measuring:** an older shared rule (`.brand-surface :lang(hi)` in `tokens.css`) forced Noto Sans Devanagari on every element of a Hindi page, so the chosen font never showed in Hindi. It no longer applies to the chat page (each CP1 font stack carries its own Devanagari face); Hindi pages now use Baloo 2's and Mukta's own Devanagari, and Clinic and Minimal Hindi pages dropped from 229 KB and 244 KB to 114 KB and 129 KB.
 
 ## Mismatches and corrections
 

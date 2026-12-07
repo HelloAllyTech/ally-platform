@@ -1,6 +1,6 @@
 import { CrisisInfo } from "./Access";
 import { ErrorText, Footer, LogoMark, PrimaryButton, ScreenHeading } from "../components/parts";
-import { WelcomeMediaView } from "../look/parts";
+import { WelcomeMediaView } from "../look/LazyWelcomeMedia";
 
 import type { BotPageCopy } from "../copy";
 import type { PublicBotPage } from "../types";

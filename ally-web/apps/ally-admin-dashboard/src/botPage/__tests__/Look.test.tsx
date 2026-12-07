@@ -146,7 +146,7 @@ describe("the chat", () => {
     expect(rows[rows.length - 1].querySelector("img")).not.toBeNull();
   });
 
-  it("shows the welcome sound with play, never autoplaying", () => {
+  it("shows the welcome sound with play, never autoplaying", async () => {
     render(
       <Chat
         page={page({
@@ -168,7 +168,8 @@ describe("the chat", () => {
         onNewChat={noop}
       />,
     );
-    expect(screen.getByRole("button", { name: copy.look.playWelcome })).toBeInTheDocument();
+    // Its player loads lazily (only pages with welcome media download it).
+    expect(await screen.findByRole("button", { name: copy.look.playWelcome })).toBeInTheDocument();
     const audio = screen.getByTestId("bp-welcome-audio").querySelector("audio")!;
     expect(audio.getAttribute("preload")).toBe("none");
     expect(audio.autoplay).toBe(false);

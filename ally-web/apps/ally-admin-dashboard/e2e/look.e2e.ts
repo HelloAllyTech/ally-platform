@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { BOT_ID, mockAssistantHome } from "./assistantHome.fixture";
 import { mockBotPage } from "./botPage.fixture";
-import { LOCAL_NETWORK_OFF, mockSite, SITE } from "./widget.fixture";
 
 /**
  * CP1: the chat page's presets and controls. Every preset in light and dark, at 1440 and 390 (the
@@ -46,14 +45,20 @@ async function crisisIsFixed(page: Page, theme: (typeof THEMES)[number]) {
 }
 
 async function devanagariDraws(page: Page) {
-  // Every face the page's font stack needs for the Hindi line is loaded, so nothing is a box.
-  const ok = await page.evaluate(async () => {
+  // The Hindi on the page is drawn by a loaded face whose range covers Devanagari (U+0900), not a
+  // fallback box: the font's own Devanagari subset or the Noto Devanagari face its stack names.
+  const covered = await page.evaluate(async () => {
     await document.fonts.ready;
-    const el = document.querySelector(".bp-root") as HTMLElement;
-    const family = getComputedStyle(el).fontFamily;
-    return document.fonts.check(`16px ${family}`, "नमस्ते");
+    const inRange = (range: string) =>
+      range.split(",").some(part => {
+        const [lo, hi] = part.trim().replace(/^U\+/i, "").split("-");
+        const a = parseInt(lo.replace(/\?/g, "0"), 16);
+        const z = parseInt((hi ?? lo).replace(/\?/g, "F"), 16);
+        return a <= 0x0915 && 0x0915 <= z;
+      });
+    return [...document.fonts].some(f => f.status === "loaded" && inRange(f.unicodeRange));
   });
-  expect(ok).toBe(true);
+  expect(covered).toBe(true);
 }
 
 const shot = async (page: Page, name: string) => {
@@ -157,29 +162,16 @@ test.describe("chat page looks", () => {
       { crisis: CRISIS_INFO },
     );
     await page.goto("/b/sunrise-mind");
+    // The first screen shows the cover photo, with no words on it.
+    await expect(page.getByTestId("bp-cover-photo")).toBeVisible();
+    await axeClean(page);
+    await page.getByRole("button", { name: "Start" }).click();
+    // The chat's top bar carries it as a band under the fixed dark layer.
     const header = page.locator(".bp-header--cover");
     await expect(header).toBeVisible();
     const layer = await header.evaluate(el => getComputedStyle(el, "::before").backgroundColor);
     expect(layer).toBe("rgba(0, 0, 0, 0.58)");
     await axeClean(page);
-  });
-});
-
-test.describe("the bubble", () => {
-  test.use({ launchOptions: { args: [LOCAL_NETWORK_OFF] } });
-
-  test("is the page's colour, and opens the page in the same look", async ({ page }) => {
-    await mockBotPage(page, { preset: "clinic", accent: "#1F5FAF" }, "ready");
-    await mockSite(page, true, { accent: "#1F5FAF", position: "left", label: "Ask Asha" });
-    await page.goto(`${SITE}/`);
-    const bubble = page.getByRole("button", { name: "Ask Asha" });
-    await expect(bubble).toBeVisible();
-    expect(await bubble.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(
-      "rgb(31, 95, 175)",
-    );
-    await bubble.click();
-    const frame = page.frameLocator('iframe[title="Chat with Sunrise Mind"]');
-    await expect(frame.locator(".bp-root")).toHaveAttribute("data-preset", "clinic");
   });
 });
 

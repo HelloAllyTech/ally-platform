@@ -18,7 +18,8 @@ import { fill, type BotPageCopy } from "../copy";
 import { CrisisInfo } from "./Access";
 import { safetyCopy } from "../copy/safety";
 import { doingLine, doneLines, shortWhen } from "../liveSteps";
-import { AssistantAvatar, WelcomeMediaView } from "../look/parts";
+import { WelcomeMediaView } from "../look/LazyWelcomeMedia";
+import { AssistantAvatar } from "../look/parts";
 
 import type {
   AnswerFeedback,

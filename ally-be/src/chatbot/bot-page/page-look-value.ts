@@ -74,10 +74,6 @@ export function lookOf(settings: BotPageSettings): PageLook {
   };
 }
 
-/** The colour a look paints with: the owner's, or its preset's. */
-export const paintOf = (look: Pick<PageLook, 'preset' | 'accent'>): string =>
-  look.accent ?? PRESET_DEFAULTS[look.preset].accent;
-
 /** A whole look as a brand change (Publish changes writes every field). */
 export function brandChangeOf(look: PageLook): UpdateBotPageBrandDto {
   return { ...look };

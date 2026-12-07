@@ -10,6 +10,12 @@
 /* Crisis information's own font: always declared, so it never waits on the owner's choice. */
 @import "@fontsource/noto-sans/400.css";
 @import "@fontsource/noto-sans/600.css";
+/* Minimal's heading font (Classic): every page saved before CP1 is Minimal, so it is declared up
+   front, never late. Declarations only: the files download only when a page draws them. */
+@import "@fontsource/noto-serif/400.css";
+@import "@fontsource/noto-serif/600.css";
+@import "@fontsource/noto-serif-devanagari/400.css";
+@import "@fontsource/noto-serif-devanagari/600.css";
 
 .bp-root {
   background: var(--brand-bg);

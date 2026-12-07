@@ -10,31 +10,14 @@ import type { FontId } from "./presets";
  * - The other Indian scripts' faces are declared only when a page's text contains them.
  * - Crisis information's own font (Noto Sans) is always declared: it must never wait on a choice.
  */
-const FONT_CSS: Record<FontId, () => Promise<unknown>[]> = {
-  clean: () => [],
-  plain: () => [
-    import("@fontsource/noto-sans/400.css"),
-    import("@fontsource/noto-sans/600.css"),
-    import("@fontsource/noto-sans/700.css"),
-  ],
-  classic: () => [
-    import("@fontsource/noto-serif/400.css"),
-    import("@fontsource/noto-serif/600.css"),
-    import("@fontsource/noto-serif-devanagari/400.css"),
-    import("@fontsource/noto-serif-devanagari/600.css"),
-    import("@fontsource/noto-sans/400.css"),
-    import("@fontsource/noto-sans/600.css"),
-  ],
-  friendly: () => [
-    import("@fontsource/baloo-2/400.css"),
-    import("@fontsource/baloo-2/600.css"),
-    import("@fontsource/baloo-2/700.css"),
-  ],
-  rounded: () => [
-    import("@fontsource/mukta/400.css"),
-    import("@fontsource/mukta/600.css"),
-    import("@fontsource/mukta/800.css"),
-  ],
+// One CSS file per font (its weights), so each font is one small chunk.
+const FONT_CSS: Record<FontId, (() => Promise<unknown>) | null> = {
+  clean: null,
+  plain: () => import("./fonts/plain.css"),
+  // Declared up front in look.css (Minimal, every older page's look).
+  classic: null,
+  friendly: () => import("./fonts/friendly.css"),
+  rounded: () => import("./fonts/rounded.css"),
 };
 
 const SCRIPT_CSS: { range: RegExp; load: () => Promise<unknown> }[] = [
@@ -54,7 +37,7 @@ const loaded = new Set<string>();
 export function loadFont(font: FontId): void {
   if (loaded.has(font)) return;
   loaded.add(font);
-  for (const p of FONT_CSS[font]()) p.catch(() => undefined);
+  FONT_CSS[font]?.().catch(() => undefined);
 }
 
 /** Declare the faces for any other Indian script in `text` (once each). */

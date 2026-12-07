@@ -1,0 +1,4 @@
+/* CP1: the Rounded font (Mukta), declared only when a page uses it. */
+@import "@fontsource/mukta/400.css";
+@import "@fontsource/mukta/600.css";
+@import "@fontsource/mukta/800.css";
