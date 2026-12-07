@@ -93,6 +93,11 @@ export const FeatureToggleKey = {
   // Learning (`/learning/<section>`): one home for building and running courses and roleplays.
   // Ships off, granted per person while it is trialled. Mirrors ally-be FeatureToggleKey.LEARNING_HUB.
   LEARNING_HUB: "learning_hub",
+  // The Product Hub (`/product-hub`): Dark, per user, no default and no role grant, so only the
+  // people it is switched on for see it. Mirrors ally-be FeatureToggleKey.PRODUCT_HUB.
+  PRODUCT_HUB: "product_hub",
+  // Editing the Product Hub's Settings, on top of PRODUCT_HUB. Mirrors ally-be.
+  PRODUCT_HUB_SETTINGS: "product_hub_settings",
 } as const;
 
 export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
@@ -166,6 +171,8 @@ export const buildSidebarItemFeatureKeyMap = (
     // The Handbook's toggle alone: this map is exclusive (a key here ends the permission path), and
     // the screen needs nothing else.
     [sidebarItems.HANDBOOK, FeatureToggleKey.HANDBOOK],
+    // The Product Hub: its own toggle alone, so nobody without it sees the entry.
+    [sidebarItems.PRODUCT_HUB, FeatureToggleKey.PRODUCT_HUB],
   ]);
 
 /**
@@ -253,6 +260,9 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.PRODUCT_ROADMAP_MANAGE]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.PRODUCT_MANUAL]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.HANDBOOK]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  // Where the editor already put them (DEFAULT_FEATURE_TOGGLE_SECTION): nothing moves.
+  [FeatureToggleKey.PRODUCT_HUB]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  [FeatureToggleKey.PRODUCT_HUB_SETTINGS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
 
   [FeatureToggleKey.AGENT_TEST_CASES]: FEATURE_TOGGLE_SECTIONS.TESTING,
   [FeatureToggleKey.ROLEPLAY_SESSION_LOGS]: FEATURE_TOGGLE_SECTIONS.TESTING,

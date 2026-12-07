@@ -185,6 +185,11 @@ const Handbook = lazy(() =>
   import("../pages/Handbook/Handbook").then(module => ({ default: module.Handbook })),
 );
 
+// Lazy-loaded: the Product Hub is owner-only while it is built, so nobody else downloads it.
+const ProductHub = lazy(() =>
+  import("../pages/ProductHub/ProductHub").then(module => ({ default: module.ProductHub })),
+);
+
 // The builder's Credits (stage 6): any signed-in user, for themselves.
 const MyCredits = lazy(() =>
   import("../pages/Credits/MyCredits").then(module => ({ default: module.MyCredits })),
@@ -1036,6 +1041,16 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.HANDBOOK}>
                 <Handbook />
+              </PrivateLayout>
+            }
+          />
+          {/* The Product Hub: its own per-user toggle and nothing else (Dark, owner-only while it is
+              built). Its pages route inside it (pages/ProductHub/ProductHub.tsx). */}
+          <Route
+            path={`${ROUTES.PRODUCT_HUB}/*`}
+            element={
+              <PrivateLayout requiredFeature={FeatureToggleKey.PRODUCT_HUB} fullBleed>
+                <ProductHub />
               </PrivateLayout>
             }
           />

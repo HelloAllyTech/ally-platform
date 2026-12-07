@@ -260,6 +260,21 @@ const buildTable = (): RouteMetaEntry[] => {
     { path: ROUTES.MOBILE_RELEASES, title: i.mobileReleases, section: "product" },
     { path: ROUTES.CONTEXT_LIBRARY, title: i.contextLibrary, section: "product" },
     { path: ROUTES.HANDBOOK, title: i.handbook, section: "product" },
+    // The Product Hub draws its own header, so its pages are edge to edge. Its own routes are in
+    // pages/ProductHub/hubRoutes.ts; these patterns cover every one of them.
+    { path: ROUTES.PRODUCT_HUB, title: i.productHub, section: "product", fullBleed: true },
+    {
+      path: `${ROUTES.PRODUCT_HUB}/:page`,
+      title: i.productHub,
+      section: "product",
+      fullBleed: true,
+    },
+    {
+      path: `${ROUTES.PRODUCT_HUB}/:page/:section`,
+      title: i.productHub,
+      section: "product",
+      fullBleed: true,
+    },
     {
       path: ROUTES.WHATSAPP_BOT,
       title: en.whatsappBot.navLabel,

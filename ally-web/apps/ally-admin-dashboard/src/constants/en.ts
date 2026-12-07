@@ -93,6 +93,7 @@ export const en = {
       allyConsole: "Ally Console",
       // COPY: needs approval
       handbook: "Handbook",
+      productHub: "Product Hub",
       settings: "Settings",
       logs: "Logs",
     },

@@ -1,0 +1,37 @@
+import { ROUTES } from "@constants";
+
+/**
+ * Every Product Hub address, spelled out once. The shell (`ProductHub.tsx`) routes on the relative
+ * segments; links use the absolute builders. Functions, not constants: `ROUTES` must not be read
+ * while this module loads (circular imports, suites that mock `@constants`).
+ *
+ * To add a Hub page (chunk 04's My ideas, an idea's own page…): add its segment here, a `<Route>`
+ * in `ProductHub.tsx`, and, if it belongs in the header, a tab in `HubHeader.tsx`.
+ */
+export const HUB_SEGMENTS = {
+  needsYou: "needs-you",
+  roadmap: "roadmap",
+  settings: "settings",
+} as const;
+
+export const hubPath = {
+  home: (): string => ROUTES.PRODUCT_HUB,
+  needsYou: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}`,
+  roadmap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}`,
+  settings: (section?: string): string =>
+    section
+      ? `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/${section}`
+      : `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}`,
+};
+
+/** Which header tab a Hub address is on. Settings is not a tab: the gear lights up instead. */
+export type HubTab = "home" | "needsYou" | "roadmap" | "settings";
+
+export const hubTabFor = (pathname: string): HubTab => {
+  const rest = pathname.slice(ROUTES.PRODUCT_HUB.length).replace(/^\/+/, "");
+  const first = rest.split("/")[0];
+  if (first === HUB_SEGMENTS.needsYou) return "needsYou";
+  if (first === HUB_SEGMENTS.roadmap) return "roadmap";
+  if (first === HUB_SEGMENTS.settings) return "settings";
+  return "home";
+};

@@ -41,6 +41,7 @@ import {
   GraduationCap,
   LayoutTemplate,
   LibraryBig,
+  Lightbulb,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
@@ -404,6 +405,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         return <BookOpenText size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.ROADMAP_V2:
         return <Roadmap size={20} />;
+      case SIDEBAR_ITEMS.PRODUCT_HUB:
+        return <Lightbulb size={20} />;
       case SIDEBAR_ITEMS.USER_INTERVIEWS:
         return <Users size={20} />;
       case SIDEBAR_ITEMS.SETTINGS:

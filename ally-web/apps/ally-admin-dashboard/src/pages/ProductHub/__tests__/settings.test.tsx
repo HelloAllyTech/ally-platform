@@ -1,0 +1,240 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { hubSettingsFixture } from "./fixture";
+
+// The screens' data comes from one query; each write is a mutation whose result the test decides.
+const api = vi.hoisted(() => {
+  const mutation = () => {
+    const fn = vi.fn();
+    return { fn, hook: () => [fn, { isLoading: false }] as const };
+  };
+  return {
+    settings: { current: null as unknown },
+    saveCriteria: mutation(),
+    saveMatrix: mutation(),
+    other: mutation(),
+    refetch: vi.fn(),
+  };
+});
+
+vi.mock("@api/productHub", () => ({
+  HUB_AGENTS: ["idea", "strategy", "prd", "design", "engineering"],
+  HUB_ANSWERERS: ["idea_owner", "expertise", "piece_expertise"],
+  HUB_EVIDENCE_RULES: ["answer", "source", "answer_and_source", "two_sources"],
+  HUB_REQUIREMENTS: ["required", "required_if_ui", "optional", "not_used"],
+  hubErrorMessage: (_e: unknown, fallback: string) => fallback,
+  isHubConflict: (e: { status?: number }) => e?.status === 409,
+  useGetHubSettingsQuery: () => ({
+    data: api.settings.current,
+    isLoading: false,
+    isError: false,
+    refetch: api.refetch,
+  }),
+  useGetHubPeopleOptionsQuery: () => ({ data: [{ userId: 1, name: "Asha Rao" }] }),
+  useSaveHubCriteriaMutation: api.saveCriteria.hook,
+  useSaveHubMatrixMutation: api.saveMatrix.hook,
+  useUpdateHubGeneralMutation: api.other.hook,
+  useSetHubDecisionMutation: api.other.hook,
+  useCreateHubTagMutation: api.other.hook,
+  useUpdateHubTagMutation: api.other.hook,
+  useSetHubTagPeopleMutation: api.other.hook,
+  useCreateHubPieceMutation: api.other.hook,
+  useUpdateHubPieceMutation: api.other.hook,
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const { HubSettings } = await import("../settings/HubSettings");
+const { cellsFromGrid, gridFromSettings, typesWithoutRequired } =
+  await import("../settings/TypesSettings");
+
+const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
+const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
+
+const open = (section: string, canEdit = true) => {
+  api.settings.current = hubSettingsFixture({ canEdit });
+  return render(
+    <MemoryRouter initialEntries={[`/product-hub/settings/${section}`]}>
+      <Routes>
+        <Route path="/product-hub/settings/*" element={<HubSettings />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+};
+
+beforeEach(() => {
+  api.saveCriteria.fn.mockReset();
+  api.saveMatrix.fn.mockReset();
+  api.other.fn.mockReset();
+});
+
+describe("Hub Settings: read-only mode", () => {
+  it.each(["people", "criteria", "types"])(
+    "says why in one line and offers no edit on %s",
+    section => {
+      open(section, false);
+      expect(screen.getByTestId("hub-settings-read-only")).toHaveTextContent(
+        "You can look at these Settings but not change them. Ask the product owner for Settings access.",
+      );
+      for (const name of [/add a check/i, /new piece/i, /add a tag/i, /add a person/i, /^edit$/i]) {
+        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      }
+      // Saved values stay visible, but nothing can be changed.
+      for (const control of [
+        ...screen.queryAllByRole("combobox"),
+        ...screen.queryAllByRole("switch"),
+        ...screen.queryAllByRole("checkbox"),
+      ]) {
+        expect(control).toBeDisabled();
+      }
+    },
+  );
+
+  it("disables the Decisions controls rather than hiding what is set", () => {
+    open("people", false);
+    expect(screen.getByRole("switch")).toBeDisabled();
+    expect(screen.getByRole("combobox", { hidden: true, name: "Product owner" })).toBeDisabled();
+  });
+
+  it("shows no read-only line to an editor", () => {
+    open("criteria", true);
+    expect(screen.queryByTestId("hub-settings-read-only")).toBeNull();
+  });
+});
+
+describe("Hub Settings: criteria editor", () => {
+  it("shows the piece's version and who last edited it", () => {
+    open("criteria");
+    expect(screen.getByTestId("hub-piece-version")).toHaveTextContent(
+      "Version 3 · edited by Asha Rao · 4 Dec",
+    );
+    const list = screen.getByRole("list", { name: "Pieces" });
+    expect(within(list).getByRole("button", { name: /Opportunity case/ })).toHaveTextContent("2");
+  });
+
+  it("says before saving that ideas being interviewed keep their version, then saves the whole list", async () => {
+    api.saveCriteria.fn.mockReturnValue(resolved({ version: 4, created: true }));
+    open("criteria");
+    fireEvent.click(screen.getByRole("button", { name: "Move down: Names who it affects" }));
+    expect(screen.getByTestId("hub-criteria-version-note")).toHaveTextContent(
+      "Ideas already being interviewed keep the version they started with.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          /Saved as version 4\. Ideas already being interviewed keep the version they started with\./,
+        ),
+      ).toBeInTheDocument(),
+    );
+    const sent = api.saveCriteria.fn.mock.calls[0][0];
+    expect(sent.pieceId).toBe("piece-case");
+    expect(sent.baseVersion).toBe(3);
+    // Keys travel with each check, so they carry over to the new version, in the new order.
+    expect(sent.criteria.map((c: { key: string }) => c.key)).toEqual([
+      "evidence",
+      "who_it_affects",
+    ]);
+  });
+
+  it("says nothing changed when the server made no new version", async () => {
+    api.saveCriteria.fn.mockReturnValue(resolved({ version: 3, created: false }));
+    open("criteria");
+    fireEvent.click(screen.getByRole("button", { name: "Move down: Names who it affects" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
+    expect(
+      await screen.findByText("Nothing changed, so no new version was made."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the edits and explains a version saved by someone else meanwhile", async () => {
+    api.saveCriteria.fn.mockReturnValue(rejected({ status: 409 }));
+    open("criteria");
+    fireEvent.click(screen.getByRole("button", { name: "Move down: Names who it affects" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
+    expect(
+      await screen.findByText(/Someone else saved a change while you were editing/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Unsaved changes" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load the latest" }));
+    expect(api.refetch).toHaveBeenCalled();
+  });
+
+  it("will not save a list with no required check", () => {
+    open("criteria");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    expect(screen.getByText("At least one check must be required.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save as a new version" })).toBeDisabled();
+  });
+
+  it("lists which types need the piece, in plain words, linking to Types", () => {
+    open("criteria");
+    const detail = screen.getByTestId("hub-piece-detail");
+    expect(within(detail).getByText("Feature · required")).toBeInTheDocument();
+    expect(within(detail).getByText("Bug · not used")).toBeInTheDocument();
+    expect(within(detail).getByRole("link", { name: "Edit in Types" })).toHaveAttribute(
+      "href",
+      "/product-hub/settings/types",
+    );
+  });
+});
+
+describe("Hub Settings: Types matrix editor", () => {
+  it("shows the four values in plain words", () => {
+    open("types");
+    const cell = screen.getByRole("combobox", { name: "PRD for Feature" });
+    expect(
+      within(cell)
+        .getAllByRole("option")
+        .map(o => o.textContent),
+    ).toEqual(["Required", "Required if it has screens", "Optional", "Not used"]);
+    expect(cell).toHaveValue("required_if_ui");
+  });
+
+  it("saves a new version with only the stored cells", async () => {
+    api.saveMatrix.fn.mockReturnValue(resolved({ version: 3, created: true }));
+    open("types");
+    fireEvent.change(screen.getByRole("combobox", { name: "PRD for Bug" }), {
+      target: { value: "optional" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save as a new version" }));
+    expect(await screen.findByText(/Saved as version 3\./)).toBeInTheDocument();
+    const sent = api.saveMatrix.fn.mock.calls[0][0];
+    expect(sent.baseVersion).toBe(2);
+    expect(sent.cells).toEqual(
+      expect.arrayContaining([
+        { typeId: "type-bug", pieceId: "piece-prd", requirement: "optional" },
+      ]),
+    );
+    expect(sent.cells.some((c: { requirement: string }) => c.requirement === "not_used")).toBe(
+      false,
+    );
+  });
+
+  it("names a type left without a Required piece and blocks the save", () => {
+    open("types");
+    fireEvent.change(screen.getByRole("combobox", { name: "Opportunity case for Bug" }), {
+      target: { value: "required_if_ui" },
+    });
+    expect(screen.getByText("Bug needs at least one Required piece.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save as a new version" })).toBeDisabled();
+  });
+
+  it("reads read-only cells as words, not controls", () => {
+    open("types", false);
+    const table = screen.getByTestId("hub-matrix");
+    expect(within(table).queryByRole("combobox")).toBeNull();
+    expect(within(table).getAllByText("Required if it has screens")).toHaveLength(1);
+  });
+
+  it("builds the grid from the full answer and back to stored cells", () => {
+    const settings = hubSettingsFixture();
+    const grid = gridFromSettings(settings);
+    expect(grid["type-bug"]["piece-prd"]).toBe("not_used");
+    expect(cellsFromGrid(grid)).toHaveLength(3);
+    expect(typesWithoutRequired(settings, grid)).toEqual([]);
+  });
+});

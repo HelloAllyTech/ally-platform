@@ -149,6 +149,9 @@ const buildNavigationItems = (): NavigationItem[] => {
     { id: S.AI_LAB, label: l.aiLab, path: ROUTES.AI_LAB, section: "ai-languages" },
     // Product
     { id: S.ROADMAP_V2, label: l.roadmapV2, path: ROUTES.ROADMAP, section: "product" },
+    // The Product Hub: the `product_hub` toggle alone (buildSidebarItemFeatureKeyMap). Dark and
+    // per user, so it is absent for everyone the toggle is not switched on for.
+    { id: S.PRODUCT_HUB, label: l.productHub, path: ROUTES.PRODUCT_HUB, section: "product" },
     {
       id: S.USER_INTERVIEWS,
       label: l.userInterviews,

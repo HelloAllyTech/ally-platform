@@ -1594,6 +1594,24 @@ export const ApiEndpoints = {
   },
   // The Handbook (ally-be `src/handbook`): `/v1/handbooks/:slug/*`, gated by the `handbook` toggle.
   // No route accepts or returns a filename: a document is a numbered label.
+  // The Product Hub's Settings (ally-be `src/product-hub`), every route behind `product_hub`.
+  PRODUCT_HUB: {
+    SETTINGS: "/v1/product-hub/settings",
+    SETTINGS_PEOPLE_OPTIONS: "/v1/product-hub/settings/people-options",
+    SETTINGS_GENERAL: "/v1/product-hub/settings/general",
+    SETTINGS_DECISION: (key: string) =>
+      `/v1/product-hub/settings/decisions/${encodeURIComponent(key)}`,
+    SETTINGS_EXPERTISE: "/v1/product-hub/settings/expertise",
+    SETTINGS_EXPERTISE_TAG: (id: string) =>
+      `/v1/product-hub/settings/expertise/${encodeURIComponent(id)}`,
+    SETTINGS_EXPERTISE_PEOPLE: (id: string) =>
+      `/v1/product-hub/settings/expertise/${encodeURIComponent(id)}/people`,
+    SETTINGS_PIECES: "/v1/product-hub/settings/pieces",
+    SETTINGS_PIECE: (id: string) => `/v1/product-hub/settings/pieces/${encodeURIComponent(id)}`,
+    SETTINGS_PIECE_CRITERIA: (id: string) =>
+      `/v1/product-hub/settings/pieces/${encodeURIComponent(id)}/criteria`,
+    SETTINGS_MATRIX: "/v1/product-hub/settings/matrix",
+  },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
     SOURCES: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/sources`,
@@ -1798,6 +1816,9 @@ export const ROUTES = {
   // The Handbook (`handbook` toggle): the staff screen for the public handbook. `?tab=` picks the
   // tab (overview · documents · handbook · versions · settings). The slug is the book's own, `ai` today.
   HANDBOOK: "/book/ai",
+  // The Product Hub (`product_hub` toggle). Its own pages live under it: see
+  // pages/ProductHub/hubRoutes.ts, the one place its paths are spelled out.
+  PRODUCT_HUB: "/product-hub",
   // Evaluator micro-app (public routes; evaluator email+password auth)
   EVALUATE: "/evaluate",
   EVALUATE_RECORDS: "/evaluate/records",
@@ -2133,6 +2154,8 @@ export const TAG_TYPES = {
   HANDBOOK_OUTLINE: "handbookOutline",
   HANDBOOK_FLAGS: "handbookFlags",
   HANDBOOK_SETTINGS: "handbookSettings",
+  // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
+  PRODUCT_HUB_SETTINGS: "productHubSettings",
 };
 
 /**
