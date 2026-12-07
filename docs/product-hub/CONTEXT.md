@@ -31,9 +31,8 @@ decisions and the chunk order.
    changes one silently.
 7. **The old Roadmap keeps working, unchanged,** until the cut-over chunk.
 8. **With `PRODUCT_HUB` off, everything works exactly as it does today.** Migrations are additive
-   only. Every new route, job and screen checks the toggle. Each chunk's PR has a test showing that
-   with the toggle off the Hub refuses and existing behaviour is unchanged, and its description says
-   so. The toggle stays off until the owner has tested the Hub.
+   only. Every new route, job and screen checks the toggle. Each chunk has a test showing that
+   with the toggle off the Hub refuses and existing behaviour is unchanged, and its notes say so. The toggle stays off until the owner has tested the Hub.
 
 ## How to work
 
@@ -49,11 +48,17 @@ decisions and the chunk order.
 - Every model call needs a row in `ally-be/src/llm/constants/ai-task-registry.constants.ts` and an
   `llm_usage` label starting `product_hub_`. Prompts follow `ally-be/docs/adding-a-prompt.md`.
   External calls go through interfaces that tests can fake.
-- New entities update `ally-be/DATA_SCHEMA.md` in the same PR. A new module, page or toggle updates
-  its card in `helloallytech.github.io/wiki/platform/concepts.md` in the same PR (Dark until
+- New entities update `ally-be/DATA_SCHEMA.md` in the same commit. A new module, page or toggle updates
+  its card in `helloallytech.github.io/wiki/platform/concepts.md` in the same commit (Dark until
   cut-over).
-- One branch and one PR per chunk from `master` (`feat(product-hub): chunk NN …`), behind the Dark
-  `PRODUCT_HUB` toggle. Each PR description has the `Manual:` line the root `CLAUDE.md` requires.
+- **Master only, in small pieces** (owner, 2026-12-07). No feature branches or PRs. Land each chunk
+  on `master` as small self-contained commits (`feat(product-hub): chunk NN …`), each behind the Dark
+  `PRODUCT_HUB` toggle. Before each push: rebase on `origin/master`, run any migration on local
+  Docker Postgres, and run tests, lint and typecheck. Never force-push or skip the pre-push build.
+- **Releases go out in small pieces from one place.** Chunk sessions don't release. They report each
+  pushed commit, and whether it has a migration, to the session that cuts releases. After each
+  release, check that the existing system still works before the next one. The chunk notes carry
+  the `Manual:` line the root `CLAUDE.md` requires.
 - Run tests, lint, typecheck and build for every app you touched before saying anything is done.
 <!-- docs-path-lint: planned -->
 - End each chunk with `docs/product-hub/notes/CHUNK-NN-NOTES.md`: code map, decisions, how to test,

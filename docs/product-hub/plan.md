@@ -30,7 +30,7 @@ engineering terms. Where a brief and the PRD disagree, ask the owner.
 | HP5 | **Criteria are versioned.** An idea pins the criteria version of each piece when its interview starts. Changing criteria in Settings makes a new version, and moving an idea onto it is an explicit action | Settings changes must not unlock or relock work silently |
 | HP6 | **Reuse before building:** dictation from `roadmap-dictation.service.ts`; similar-note search from the Roadmap embeddings; the plan gates and brief as the old-Roadmap mapping source; **Builder's design run** for the Engineering doc; the shared code tools and the code question run (port chunks 14 and 16) for code research | PRD decision V3-13; no fifth copy of anything |
 | HP7 | **Dark toggle `PRODUCT_HUB`** until cut-over. The old Roadmap stays live and unchanged until chunk 10 | Each chunk can merge to `master` safely |
-| HP8 | **One branch and one PR per chunk, from `master`.** Each chunk is merged before the next one starts, unless the table in §4 marks chunks that can run in parallel | Trunk-based, reviewable chunks |
+| HP8 | **Master only, small commits, small releases.** No feature branches or PRs. Each chunk lands on `master` in toggle-gated pieces, and a chunk starts once the chunks it needs are on `master` (§4 marks those that can run in parallel). Releases go out one at a time, with a check that the existing system still works after each | Owner, 2026-12-07: nothing that works today may break |
 
 ## 3. Before chunk 01
 
