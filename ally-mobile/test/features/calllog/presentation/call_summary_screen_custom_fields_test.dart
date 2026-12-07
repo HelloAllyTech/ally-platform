@@ -238,4 +238,130 @@ void main() {
     verifyNever(() => customFieldsRepository.getDefinitions());
     verifyNever(() => customFieldsRepository.getValues(any()));
   });
+
+  // Last: bundled translations load once per file, and the tests above
+  // expect English text.
+  _requiredFieldTests();
+}
+
+void _requiredFieldTests() {
+  group('a required custom field', () {
+    Future<(MockCallLogRepository, MockCustomFieldsRepository)> pumpWithRequired(
+      WidgetTester tester, {
+      String? riskValue,
+    }) async {
+      final repository = MockCallLogRepository();
+      final customFieldsRepository = MockCustomFieldsRepository();
+      when(() => repository.getCallSummary(1001))
+          .thenAnswer((_) async => CallSummaryDetails(counselorId: 7, fields: {'callId': 1001}));
+      when(() => repository.getChatMessages(1001)).thenAnswer((_) async => []);
+      when(() => customFieldsRepository.getDefinitions()).thenAnswer(
+        (_) async => [
+          const CustomFieldDefinition(
+            id: 'cf-referral',
+            name: 'Referral Source',
+            fieldType: CustomFieldType.text,
+            sectionKey: 'featuresAndDemographics',
+            editPermission: CustomFieldEditPermission.both,
+          ),
+          const CustomFieldDefinition(
+            id: 'cf-risk',
+            name: 'Risk of running away',
+            fieldType: CustomFieldType.boolean,
+            sectionKey: 'featuresAndDemographics',
+            editPermission: CustomFieldEditPermission.both,
+            required: true,
+          ),
+        ],
+      );
+      when(() => customFieldsRepository.getValues(1001)).thenAnswer(
+        (_) async => [
+          const CustomFieldValue(fieldDefinitionId: 'cf-referral', value: 'Phone'),
+          if (riskValue != null) CustomFieldValue(fieldDefinitionId: 'cf-risk', value: riskValue),
+        ],
+      );
+      when(() => customFieldsRepository.upsertValues(1001, any())).thenAnswer((_) async {});
+
+      await pumpApp(
+        tester,
+        CallSummaryScreen(log: _log),
+        overrides: [
+          callLogRepositoryProvider.overrideWithValue(repository),
+          customFieldsRepositoryProvider.overrideWithValue(customFieldsRepository),
+          customFieldsEnabledProvider.overrideWith((ref) async => true),
+          summaryVisibleFieldsProvider.overrideWith((ref) async => [for (final f in summaryFieldDefs) f.key]),
+          userPermissionsProvider.overrideWith((ref) async => const <String>[]),
+          currentUserProvider.overrideWith((ref) async => _user(7)),
+        ],
+      );
+      // Bundled translations load once per file; a later test may see raw keys.
+      final header = find.text('Features & Demographics').evaluate().isNotEmpty
+          ? find.text('Features & Demographics')
+          : find.text('summary.sections.featuresAndDemographics');
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      return (repository, customFieldsRepository);
+    }
+
+    // The message, or its raw key when this file's translations aren't loaded.
+    Finder missingToast() {
+      final english = find.text('Answer Risk of running away before you finish');
+      return english.evaluate().isNotEmpty ? english : find.text('summary.requiredMissing');
+    }
+
+    Future<void> editAndSave(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('section-edit-featuresAndDemographics')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('cf-referral')), 'Walk-in');
+      await tester.pumpAndSettle();
+      tester.widget<AppButton>(find.byType(AppButton)).onPressed!();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is marked with an asterisk', (tester) async {
+      await pumpWithRequired(tester);
+      expect(find.text('Risk of running away *:'), findsOneWidget);
+    });
+
+    testWidgets('Save keeps the edit but stops and names the unanswered field', (tester) async {
+      final (_, customFields) = await pumpWithRequired(tester);
+      await editAndSave(tester);
+
+      // What was typed is still saved...
+      verify(() => customFields.upsertValues(1001, any())).called(1);
+      // ...but the counsellor is told what is missing instead of moving on.
+      expect(missingToast(), findsOneWidget);
+      // Let the toast's 3s timer run out: a timer left pending fails the test.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Save finishes normally once it is answered, even with No', (tester) async {
+      await pumpWithRequired(tester, riskValue: 'false');
+      await editAndSave(tester);
+
+      expect(missingToast(), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  test('blank answers: nothing, empty text and an empty multi-select', () {
+    expect(isBlankCustomFieldAnswer(null), isTrue);
+    expect(isBlankCustomFieldAnswer('  '), isTrue);
+    expect(isBlankCustomFieldAnswer('[]'), isTrue);
+    expect(isBlankCustomFieldAnswer('false'), isFalse);
+  });
+
+  test('required is read from the API and defaults to false', () {
+    final base = {
+      'id': 'x',
+      'name': 'X',
+      'fieldType': 'BOOLEAN',
+      'sectionKey': 's',
+      'editPermission': 'BOTH',
+    };
+    expect(CustomFieldDefinition.fromJson({...base, 'required': true}).required, isTrue);
+    expect(CustomFieldDefinition.fromJson(base).required, isFalse);
+  });
 }
