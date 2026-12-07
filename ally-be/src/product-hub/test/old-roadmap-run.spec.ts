@@ -212,6 +212,7 @@ function fakeDb(fixtures: Fixture[], previous?: Previous) {
       return previous?.items ?? [];
     if (has(sql, 'INSERT INTO "product_hub_assessment_runs"')) {
       Object.assign(run, {
+        toGradeCount: params[6],
         costUsd: Number(params[8]),
         gradedCount: params[9],
       });
@@ -377,7 +378,7 @@ async function runToEnd(
 }
 
 describe('Old Roadmap dry run', () => {
-  it('produces every landing, grades only ideas and Opportunities, and keeps end-person text from the model', async () => {
+  it('produces every landing, grades only ideas, and keeps end-person text from the model', async () => {
     const db = fakeDb(FIXTURES);
     const g = grader();
     await runToEnd(service(db, g), db);
@@ -392,11 +393,15 @@ describe('Old Roadmap dry run', () => {
     expect(by.c).toMatchObject({
       landing: 'opportunity',
       landingReason: 'released',
-      graded: true,
+      skipReason: 'built',
+      graded: false,
+      costUsd: 0,
     });
     expect(by.d).toMatchObject({
       landing: 'opportunity',
       landingReason: 'building_or_later',
+      skipReason: 'built',
+      graded: false,
     });
     expect(by.e).toMatchObject({
       landing: 'note',
@@ -410,8 +415,9 @@ describe('Old Roadmap dry run', () => {
     });
     expect(by.h).toMatchObject({ landing: 'idea', graded: true });
 
-    // One call per graded item; never for notes or the app user's report.
-    expect(g.calls.sort()).toEqual(['c', 'd', 'f', 'h']);
+    // One call per graded item; never for notes, built or released work, or the app user's report.
+    expect(g.calls.sort()).toEqual(['f', 'h']);
+    expect(db.run.toGradeCount).toBe(2);
     expect(db.run.status).toBe('done');
     expect(db.run.costUsd).toBeGreaterThan(0);
   });
@@ -442,9 +448,13 @@ describe('Old Roadmap dry run', () => {
       kind: 'expertise',
       tags: ['Strategy'],
     });
-    // An Opportunity is picked up as it is: nobody is asked to justify it again.
+    // Built work lands as an Opportunity as it is: not graded, nobody asked to justify it again.
     const c = db.items.find((i) => i.opportunityId === 'c')!;
-    expect(c.pendingQuestions).toEqual([]);
+    expect(c).toMatchObject({
+      graded: false,
+      verdicts: [],
+      pendingQuestions: [],
+    });
   });
 
   it('writes nothing outside its own assessment tables', async () => {
@@ -528,7 +538,7 @@ describe('Old Roadmap dry run', () => {
     await runToEnd(service(db, g), db);
     expect(
       db.items.filter((i) => i.skipReason === 'grading_failed'),
-    ).toHaveLength(4);
+    ).toHaveLength(2);
     expect(db.run.status).toBe('done');
   });
 
@@ -571,7 +581,9 @@ describe('Old Roadmap dry run', () => {
         matrixVersion: 1,
       },
       items: [
-        graded('c', 'opportunity', costEach),
+        // Graded by a check from before built work stopped being graded; the owner had also
+        // marked it as looking right.
+        { ...graded('c', 'opportunity', costEach), looksRight: true },
         graded('f', 'idea', costEach),
         // Not graded yet, but the owner had already marked it.
         { ...graded('h', 'idea', 0), graded: false, leftOut: true },
@@ -586,17 +598,37 @@ describe('Old Roadmap dry run', () => {
       const started = await svc.start(1);
       await spy.mock.results[0].value;
 
-      expect(started).toMatchObject({ resumedFrom: 'run-0', resumedCount: 2 });
-      // c and f were graded before the restart: only d and h go to the model.
-      expect(g.calls.sort()).toEqual(['d', 'h']);
+      expect(started).toMatchObject({ resumedFrom: 'run-0', resumedCount: 1 });
+      // f was graded before the restart: only h goes to the model.
+      expect(g.calls.sort()).toEqual(['h']);
       const f = db.items.find((i) => i.opportunityId === 'f')!;
       expect(f).toMatchObject({ graded: true, costUsd: 0.002 });
       expect(f.verdicts[0].criterionKey).toBe('who_it_affects');
       expect(db.items.find((i) => i.opportunityId === 'h')!.leftOut).toBe(true);
       // The cap counts the carried cost: the run starts with it, and grading starts from it.
-      expect(spy.mock.calls[0][4]).toBe(0.004);
-      expect(db.run.costUsd).toBeGreaterThan(0.004);
+      expect(spy.mock.calls[0][4]).toBe(0.002);
+      expect(db.run.costUsd).toBeGreaterThan(0.002);
       expect(db.run.status).toBe('done');
+    });
+
+    it('never carries an old grade for built or released work, but keeps the review', async () => {
+      const db = fakeDb(FIXTURES, previous(SAME));
+      const svc = service(db, grader());
+      const spy = jest.spyOn(svc, 'process');
+      await svc.start(1);
+      await spy.mock.results[0].value;
+
+      const c = db.items.find((i) => i.opportunityId === 'c')!;
+      expect(c).toMatchObject({
+        skipReason: 'built',
+        graded: false,
+        verdicts: [],
+        costUsd: 0,
+        looksRight: true,
+      });
+      // Only f's grade carries: the run starts with one graded of two to grade (f and h).
+      expect(db.run.gradedCount).toBe(1);
+      expect(db.run.toGradeCount).toBe(2);
     });
 
     it('starts fresh when the criteria changed since the interrupted check', async () => {
@@ -614,7 +646,7 @@ describe('Old Roadmap dry run', () => {
       await spy.mock.results[0].value;
 
       expect(started).toMatchObject({ resumedFrom: null, resumedCount: 0 });
-      expect(g.calls.sort()).toEqual(['c', 'd', 'f', 'h']);
+      expect(g.calls.sort()).toEqual(['f', 'h']);
       expect(db.items.find((i) => i.opportunityId === 'h')!.leftOut).toBe(
         false,
       );
@@ -633,8 +665,8 @@ describe('Old Roadmap dry run', () => {
     });
 
     it('keeps the $10 cap across both checks', async () => {
-      // $5 each already spent on c and f: grading d and h as well would pass $10.
-      const db = fakeDb(FIXTURES, previous(SAME, 5));
+      // $10 already spent on f: grading h as well would pass $10.
+      const db = fakeDb(FIXTURES, previous(SAME, 10));
       await expect(service(db, grader()).start(1)).rejects.toBeInstanceOf(
         BadRequestException,
       );

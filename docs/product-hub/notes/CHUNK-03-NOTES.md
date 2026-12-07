@@ -58,7 +58,7 @@ All under `/v1/product-hub/old-roadmap`, `PRODUCT_HUB` + `PRODUCT_HUB_SETTINGS`:
 |---|---|---|
 | GET | `runs` | the last 20 runs |
 | POST | `runs` | `{ runId, estimateUsd, resumedFrom, resumedCount }` (202). 409 while one runs; 400 over the cap (counting any cost carried over) |
-| GET | `runs/:runId` | the run, `byLanding` `{note, opportunity, idea}` × `{items, leftOut, graded}` (override wins), `thinAndStale`, `criteria {met, partlyMet, total}`, cost, `resumedFrom {runId, graded}` or null, `resumable` |
+| GET | `runs/:runId` | the run, `byLanding` `{note, opportunity, idea}` × `{items, leftOut, graded}` (override wins), `thinAndStale`, `criteria {met, partlyMet, total}`, cost, `resumedFrom {runId, graded}` or null, `resumable`, `resumableCount` (grades a new check would take over) |
 | POST | `runs/:runId/stop` | 204; graded items are kept |
 | GET | `runs/:runId/items?landing=&offset=` | 100 a page: code, title, old stage, landing, reason, graded, skip reason, met/criteria, questions |
 | GET | `runs/:runId/items/:itemId` | pieces in Settings order, each criterion's verdict, quotes, note; pending questions and who they go to; sources used |
@@ -81,8 +81,15 @@ All under `/v1/product-hub/old-roadmap`, `PRODUCT_HUB` + `PRODUCT_HUB_SETTINGS`:
    interview turns, the old idea checks' notes, the brief, PRDs, the success measure, the technical
    design) or a **source** (something checkable: brief evidence with a `ref`, interview notes, plan
    checks, PRs, releases, outcome reviews).
-3. **Grading: one call per item** that lands as an idea or an Opportunity, over the pieces its type
-   uses. A piece with no source gets "missing" without asking the model. The answer is in the
+3. **Grading: one call per item** that lands as an idea, over the pieces its type uses. Notes
+   (`skipReason = note`) and built or released work (`skipReason = built`: landing reason `released`
+   or `building_or_later`) are not sent to the model. Built work lands as an Opportunity by rule and
+   raises no questions, so a grade changed nothing; it was 482 of the first prod run's 666 graded
+   items (owner, 2026-12-07). It is stored with no verdicts and cost 0, isn't counted in the
+   estimate or "Checked X of Y", and the owner's review (lands as, leave out, looks right) still
+   works on it. Built wins over end-person text when both apply. Migration
+   `1994560000000-AllowBuiltSkipReasonInProductHubAssessment` widens the `skipReason` CHECK to allow
+   `built` (additive; down maps `built` to `not_reached`). A piece with no source gets "missing" without asking the model. The answer is in the
    critic's shape: `{ verdicts: [{ criterion, verdict, evidence: [{ source, quote }], reason }] }`.
    Port chunk 16 hasn't defined its critic's schema yet; this is the shape to adopt there.
 4. **Code decides each verdict** (`applyGrades`): a quote counts only if it is word for word (case
@@ -108,7 +115,13 @@ All under `/v1/product-hub/old-roadmap`, `PRODUCT_HUB` + `PRODUCT_HUB_SETTINGS`:
    - each graded item whose landing and type haven't changed, with its verdicts, questions, sources
      and cost (a changed landing or type is graded again);
    - the owner's review of any item (lands as, left out, looks right).
-   It grades only the rest. The run starts with the carried cost already spent and counted in its
+   It grades only the rest. **Built or released work never carries a grade**, even from a run made
+   before it stopped being graded: it is skipped as `built` in the new run, so its old verdicts and
+   cost are dropped (that cost doesn't count toward the new run's cap), while the owner's review of
+   it still carries. This doesn't change what "same versions" means: the criteria and matrix
+   versions are compared exactly as before, and an old-code run with matching versions is still
+   picked up for its ideas. `resumableCount` on the summary counts only the grades that would
+   carry, so "N already graded" on an interrupted old-code run excludes its built items. The run starts with the carried cost already spent and counted in its
    graded total, so the $10 cap covers both runs and "Checked X of Y" counts from where it was.
    A changed criteria set or matrix, or a latest run that finished, was stopped by hand or stopped
    at the cap, starts fresh. No column was added: `resumedFrom` is worked out from the run and the

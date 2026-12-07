@@ -16,20 +16,30 @@ const card = (id: string, name = id) => ({ id, name, setup: [] }) as never;
 const catalogue = {
   suggested: null,
   groups: [
-    { id: "organisations", name: "", templates: [card("services"), card("helpline")] },
+    {
+      id: "organisations",
+      name: "",
+      templates: [card("services"), card("helpline"), card("practice", "Practice")],
+    },
     { id: "businesses", name: "", templates: [card("clinic", "Clinic or doctor"), card("salon")] },
   ],
 } as unknown as TemplateCatalogue;
 
 describe("groups", () => {
-  it("six cards, each with a question; only the examples this account has", () => {
-    expect(GROUPS).toHaveLength(6);
+  it("four cards for nonprofits, each with a question; only the examples this account has", () => {
+    expect(GROUPS.map(g => g.id)).toEqual(["support", "services", "supporters", "team"]);
     const shown = groupsOf(catalogue);
-    expect(shown.map(g => g.id)).toEqual(["support", "services", "customers"]);
-    expect(shown.find(g => g.id === "customers")!.templates.map(t => t.id)).toEqual([
-      "clinic",
-      "salon",
+    expect(shown.map(g => g.id)).toEqual(["support", "services"]);
+    expect(shown.find(g => g.id === "support")!.templates.map(t => t.id)).toEqual([
+      "helpline",
+      "practice",
     ]);
+  });
+
+  it("no for-profit business cards (customers, firm)", () => {
+    const ids = GROUPS.map(g => g.id as string);
+    expect(ids).not.toContain("customers");
+    expect(ids).not.toContain("firm");
   });
 
   it("Start from scratch is its own choice: no group, so it never picks a template", () => {
@@ -38,11 +48,10 @@ describe("groups", () => {
   });
 
   it("a card with one example picks it; with several, the chip chosen", () => {
-    const [support, services, customers] = groupsOf(catalogue);
+    const [support, services] = groupsOf(catalogue);
     expect(templateOf(services, null)?.id).toBe("services");
-    expect(templateOf(support, null)?.id).toBe("helpline");
-    expect(templateOf(customers, null)).toBeNull();
-    expect(templateOf(customers, "salon")?.id).toBe("salon");
+    expect(templateOf(support, null)).toBeNull();
+    expect(templateOf(support, "practice")?.id).toBe("practice");
   });
 
   it("People who need support offers the Mental health resource directory as a chip beside the helpline ones", () => {
@@ -62,7 +71,7 @@ describe("groups", () => {
     expect(templateOf(support, null)).toBeNull();
   });
 
-  it("People who need support offers the five single-session templates as chips after the directory", () => {
+  it("People who need support offers the five single-session templates as chips after NP1's", () => {
     const ssi = [
       "ssi_small_steps",
       "ssi_be_kind",
@@ -76,7 +85,12 @@ describe("groups", () => {
         {
           id: "organisations",
           name: "",
-          templates: [card("helpline"), card("mh_directory"), ...ssi.map(id => card(id))],
+          templates: [
+            card("helpline"),
+            card("mh_directory"),
+            card("waitlist"),
+            ...ssi.map(id => card(id)),
+          ],
         },
         { id: "businesses", name: "", templates: [card("practice")] },
       ],
@@ -85,11 +99,12 @@ describe("groups", () => {
       "helpline",
       "practice",
       "mh_directory",
+      "waitlist",
       ...ssi,
     ]);
     expect(templateOf(support, "ssi_worried_child")?.id).toBe("ssi_worried_child");
-    // Still six cards: the sessions are chips on an existing one, not a seventh card.
-    expect(GROUPS).toHaveLength(6);
+    // Still four cards: the sessions are chips on an existing one, not a fifth card.
+    expect(GROUPS).toHaveLength(4);
   });
 
   it("WP1: Your own team offers Team wellbeing pulse as a chip beside the handbook ones", () => {
@@ -106,6 +121,49 @@ describe("groups", () => {
     } as unknown as TemplateCatalogue).find(g => g.id === "team")!;
     expect(team.templates.map(t => t.id)).toEqual(["training", "handbook", "wellbeing_pulse"]);
     expect(templateOf(team, "wellbeing_pulse")?.name).toBe("Team wellbeing pulse");
+  });
+});
+
+describe("NP1: five more organisation templates as chips", () => {
+  const all = groupsOf({
+    suggested: null,
+    groups: [
+      {
+        id: "organisations",
+        name: "",
+        templates: [
+          card("helpline"),
+          card("services"),
+          card("supporters"),
+          card("support_groups", "Peer support groups"),
+          card("carers", "Family and carers’ support"),
+          card("waitlist", "First appointment and waiting list"),
+          card("workshops", "Workshops and events"),
+          card("partners", "Partners and funders"),
+        ],
+      },
+      { id: "businesses", name: "", templates: [card("practice")] },
+    ],
+  } as unknown as TemplateCatalogue);
+  const group = (id: string) => all.find(g => g.id === id)!;
+
+  it("People who need support offers support groups, carers and the waiting list", () => {
+    expect(group("support").templates.map(t => t.id)).toEqual([
+      "helpline",
+      "practice",
+      "support_groups",
+      "carers",
+      "waitlist",
+    ]);
+    expect(templateOf(group("support"), "carers")?.name).toBe("Family and carers’ support");
+  });
+
+  it("Workshops sit with services, Partners and funders with donors and volunteers", () => {
+    expect(group("services").templates.map(t => t.id)).toEqual(["services", "workshops"]);
+    expect(group("supporters").templates.map(t => t.id)).toEqual(["supporters", "partners"]);
+    // Two examples on a card now: it asks which is closest instead of picking one.
+    expect(templateOf(group("services"), null)).toBeNull();
+    expect(templateOf(group("supporters"), "partners")?.name).toBe("Partners and funders");
   });
 });
 

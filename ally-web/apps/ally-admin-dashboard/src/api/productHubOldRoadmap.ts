@@ -27,7 +27,12 @@ export type OldRoadmapRunStatus =
   | "interrupted"
   | "failed";
 export type OldRoadmapVerdict = "met" | "partly_met" | "missing";
-export type OldRoadmapSkipReason = "note" | "end_person_text" | "not_reached" | "grading_failed";
+export type OldRoadmapSkipReason =
+  | "note"
+  | "built"
+  | "end_person_text"
+  | "not_reached"
+  | "grading_failed";
 
 export const OLD_ROADMAP_LANDINGS: OldRoadmapLanding[] = ["idea", "opportunity", "note"];
 
@@ -59,6 +64,9 @@ export interface OldRoadmapRunSummary extends OldRoadmapRun {
   /** This check was interrupted, is the latest, and today's Settings match: a new check picks
    *  up its graded items. */
   resumable: boolean;
+  /** How many graded items a new check would take over. Built or released work is no longer
+   *  graded, so its grades never carry and aren't counted. */
+  resumableCount: number;
   criteria: { met: number; partlyMet: number; total: number };
 }
 

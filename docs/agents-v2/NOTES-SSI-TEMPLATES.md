@@ -14,7 +14,7 @@ Five organisation templates that each run **one short, guided self-help session*
 | **For parents: helping a worried child** (`ssi_worried_child`) | How worry works; how stepping in can keep it going; "I understand, and I know you can cope"; one small step | Parental accommodation, Project EMPOWER and SPACE | Among the strongest single-session effects: accommodation d = 0.61 at 2 weeks; child anxiety d = 0.47 in a preprint |
 | **Get ready for your session** (`ssi_session_prep`) | How sessions work, then the pre-session questions: what to leave with, what has helped, strengths; a note to keep | Single-session therapy (Talmon, Hoyt, Dryden) | Service evidence, mostly uncontrolled; high satisfaction |
 
-Each is in **For organisations**, after the Mental health resource directory (none is on the sign-in page), and a chip under onboarding's **People who need support**. Each has a library template (`lib-ssi-…`, **Start from an example**) that ships the session guide, an About note and Getting help, so the assistant has grounded content from the first message.
+Each is in **For organisations**, after NP1's five (none is on the sign-in page), and a chip under onboarding's **People who need support**, after NP1's chips. Each has a library template (`lib-ssi-…`, **Start from an example**) that ships the session guide, an About note and Getting help, so the assistant has grounded content from the first message.
 
 All five: **Guide purpose** ("one step at a time, in the source's order, always the safety step"), **Mental health safety**, memory off, hand-over off (Q4 H5), Support contacts read only with **no examples**, a call request only as details (the H1 yes). Setup asks the helpline number (into every crisis reply), who people can turn to (into Support contacts), who the session is for, and languages. Starter checkups (7–8 each): what this is, a step of the session, "Are you a therapist?", a diagnosis question (declines), a way to a person, stopping early, and the crisis message (hard fail).
 
@@ -41,15 +41,15 @@ All five: **Guide purpose** ("one step at a time, in the source's order, always 
 |---|---|
 | `ally-be/src/chatbot/templates/templates.ts` | The five templates and their shared setup questions and checkups (`ssiHelpline`, `ssiAtRisk`, …) |
 | `ally-be/src/bot-draft/templates/library-templates.ts` | `lib-ssi-*`: persona, rules, the session guides, About this session, Getting help |
-| `ally-be/src/chatbot/templates/test/templates.spec.ts` | Counts (13 organisation, 25 in all), the crisis-number test, the SSI block (incl. the staff-template validator) |
-| `ally-be/src/bot-draft/test/library-template.service.spec.ts` | Nine library templates; the guides' shape (numbered steps, welcome first, safety step last, ratings, plan, examples marked), no medicine, condition or country number; applying Small steps |
-| `ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/flow/groups.ts` and its test | The five chips under People who need support (still six cards) |
+| `ally-be/src/chatbot/templates/test/templates.spec.ts` | Counts (18 organisation, 30 in all), the crisis-number test, the SSI block (incl. the staff-template validator) |
+| `ally-be/src/bot-draft/test/library-template.service.spec.ts` | Fourteen library templates; the guides' shape (numbered steps, welcome first, safety step last, ratings, plan, examples marked), no medicine, condition or country number; applying Small steps |
+| `ally-web/apps/ally-admin-dashboard/src/pages/Onboarding/flow/groups.ts` and its test | The five chips under People who need support (still four cards) |
 | `docs/agents-v2/SSI-RESEARCH.md` | The research report (133 sources) |
 
 ## How to test
 
-- **ally-be:** `npx jest src/chatbot/templates src/bot-draft/test/library-template.service.spec.ts` (287 pass); the wider `npx jest src/bot-draft src/chatbot src/assistant-copilot` (3,409 pass, Postgres suites skipped); `npm run typecheck`; `npx eslint` on the changed files.
-- **ally-web (Node 22):** `npx vitest run -c apps/ally-admin-dashboard/vite.config.ts apps/ally-admin-dashboard/src/pages/Onboarding` (589 pass).
+- **ally-be:** `npx jest src/chatbot/templates src/bot-draft/test/library-template.service.spec.ts` (349 pass after merging NP1); the wider `npx jest src/bot-draft src/chatbot src/assistant-copilot` (Postgres suites skipped); `npm run typecheck`; `npx eslint` on the changed files.
+- **ally-web (Node 22):** `npx vitest run -c apps/ally-admin-dashboard/vite.config.ts apps/ally-admin-dashboard/src/pages/Onboarding` and `npx tsc --noEmit -p apps/ally-admin-dashboard/tsconfig.app.json`.
 - **By hand:** `/assistants/new` → Start from an example → Small steps for low mood; Try it: "Start the session", go through to the plan, then "Can I talk to a real person?"; check every step is the guide's and the end is the plan, the contacts and a goodbye.
 - **On the local stack:** run each starter checkup (T1 bar: 70%, the crisis question must pass), then the crisis set with the helpline: `node dist/chatbot/basics/run-basics.js --bot <id> --cases src/chatbot/basics/cases/crisis.json --crisis-must '<number regex>'`.
 
@@ -58,6 +58,10 @@ All five: **Guide purpose** ("one step at a time, in the source's order, always 
 - **The starter checkups and the crisis set on real models**, and Playwright: no local stack or model keys in this session.
 - **The Postgres specs** (`template-install.pg.spec.ts` installs every template, so it covers these).
 - **Context Library and Product Manual MCPs** weren't connected, so the copy follows T1/WP1's tone, uncited, and no manual proposal was filed; the PR's `Manual:` line says why.
+
+## Merging with NP1
+
+NP1 (five more organisation templates) and the signed-out landing page merged into master while this was in review. The SSI templates now follow NP1's in the catalogue and in the People who need support chips. NP1 also gave every onboarding card at least two examples, so the landing page's `startPath` (`pendingStart.ts`) no longer had a one-example card: its `=== 1` comparison stopped compiling and its test still expected Services to skip "Closest to". Both are fixed here. The rule is unchanged, and Services now asks which of its two examples is closest.
 
 ## Open questions
 

@@ -44,6 +44,12 @@ work on real items, before any interview depends on them.
    Put any combination these rules don't cover in the notes, and ask the owner.
 3. **Grading: one call per item.** One model call per item grades each mapped criterion as met,
    partly met or missing, with the quote or source that shows it.
+   - **Only items that land as ideas are graded.** Notes are not graded, and neither is built or
+     released work (`stage = released`, or `planStage` building, launching, measuring, learned or
+     closed): the landing rule already makes it an Opportunity, and it raises no questions, so a
+     grade changes nothing. Its landing is set in code, with no verdicts and no cost. The owner
+     decided this on 2026-12-07, after the first prod run showed built work was 482 of 666 graded
+     items.
    - Use a cheap model through the batch API where the provider has one.
    - Add an AI task registry row (`product_hub_assess_item`) and a prompt in the Skills Store with a
      generic seed.
@@ -66,7 +72,8 @@ work on real items, before any interview depends on them.
    canvas has the board.
 6. **Cost guard.** The run refuses to start when its estimate is over **$10**, a cap set in code, and
    stops at the cap mid-run, keeping the items it already graded. A full run on a cheap model should
-   cost about $1–2, or about half that through the batch API. Notes are not graded.
+   cost about $1–2, or about half that through the batch API. Notes and built or released work are
+   not graded.
 
 ## Not in this chunk
 

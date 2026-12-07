@@ -181,7 +181,7 @@ vi.mock("@constants", () => ({
   ALLY_TERMS_URL: "https://ally.com/terms",
   ALLY_PRIVACY_POLICY_URL: "https://ally.com/privacy",
   ALLY_URL: "https://ally.com",
-  ROUTES: { WHATSAPP_BOT: "/assistants" },
+  ROUTES: { WHATSAPP_BOT: "/assistants", CHATBOT_NEW: "/assistants/new" },
   en: {
     assistantsShell: {
       login: {
@@ -743,21 +743,25 @@ describe("Login", () => {
   });
 
   describe("Assistants login", () => {
-    const renderAt = (path: string) =>
-      render(
+    const renderAt = (path: string, openSignIn = true) => {
+      const view = render(
         <Provider store={store}>
           <MemoryRouter initialEntries={[path]}>
             <Login />
           </MemoryRouter>
         </Provider>,
       );
+      // The sign-in form is in a pop-up that Log in opens.
+      if (openSignIn) fireEvent.click(screen.getByTestId("landing-login"));
+      return view;
+    };
 
     it.each(["/assistants", "/assistants/b1?section=lists", "/assistants/new"])(
       "shows its own headline and layout at %s",
       path => {
         renderAt(path);
         expect(screen.getByTestId("assistants-login")).toBeInTheDocument();
-        expect(screen.getByText("chatbots.")).toBeInTheDocument();
+        expect(screen.getByText("How do you want to start?")).toBeInTheDocument();
         expect(screen.queryByText("Hey,")).toBeNull();
         // Same sign-in form underneath.
         expect(screen.getByTestId("text-field-input")).toBeInTheDocument();
@@ -768,7 +772,7 @@ describe("Login", () => {
       renderAt("/assistants");
       const wordmark = screen.getByTestId("assistants-login-wordmark");
       expect(wordmark).toHaveTextContent(/Ally\s*assistants/);
-      const headline = screen.getByRole("heading", { level: 1 });
+      const headline = screen.getAllByRole("heading", { level: 1 })[0];
       expect(
         wordmark.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -804,7 +808,7 @@ describe("Login", () => {
           mockGenerateOTP,
           { ...idle, error: noAccountError },
         ] as any);
-        renderAt("/login");
+        renderAt("/login", false);
         expect(screen.queryByTestId("assistants-login-no-account")).toBeNull();
         // UX2 (§1, approved 29 Nov): the toast says it in plain words, not the server's.
         expect(toast.error).toHaveBeenCalledWith(
@@ -852,8 +856,69 @@ describe("Login", () => {
       expect(screen.queryByTestId("legal-drawer")).toBeNull();
     });
 
+    describe("the landing page", () => {
+      beforeEach(() => sessionStorage.clear());
+
+      it("looks like step 1 inside the app: four nonprofit cards and Start from scratch", () => {
+        renderAt("/assistants", false);
+        expect(screen.getByTestId("landing-start")).toBeInTheDocument();
+        for (const id of ["support", "services", "supporters", "team", "scratch"]) {
+          expect(screen.getByTestId(`flow-group-${id}`)).toBeInTheDocument();
+        }
+        expect(screen.queryByTestId("flow-group-customers")).toBeNull();
+        expect(screen.queryByTestId("signin-dialog")).toBeNull();
+      });
+
+      it("a card opens sign-in and remembers the pick", () => {
+        renderAt("/assistants", false);
+        fireEvent.click(screen.getByTestId("flow-group-services"));
+        expect(screen.getByRole("dialog", { name: "Sign in to start" })).toBeInTheDocument();
+        expect(sessionStorage.getItem("ally.assistants.pendingStart")).toBe("services");
+      });
+
+      it("Log in opens sign-in and forgets an earlier pick", () => {
+        renderAt("/assistants", false);
+        fireEvent.click(screen.getByTestId("flow-group-services"));
+        fireEvent.keyDown(document, { key: "Escape" });
+        fireEvent.click(screen.getByTestId("landing-login"));
+        expect(screen.getByRole("dialog", { name: "Log in" })).toBeInTheDocument();
+        expect(sessionStorage.getItem("ally.assistants.pendingStart")).toBeNull();
+      });
+
+      it("once signed in, goes on to the card picked", () => {
+        sessionStorage.setItem("ally.assistants.pendingStart", "services");
+        mockUseUser.mockReturnValue({ isAuthenticated: true, checkAuth: mockCheckAuth });
+        const loggedIn = configureStore({ reducer: { user: () => ({ user: { id: 1 } }) } });
+        render(
+          <Provider store={loggedIn}>
+            <MemoryRouter initialEntries={["/assistants"]}>
+              <Login />
+            </MemoryRouter>
+          </Provider>,
+        );
+        // Services has two examples since NP1, so step 1 asks which is closest.
+        expect(mockNavigate).toHaveBeenCalledWith("/assistants/new?group=services", {
+          replace: true,
+        });
+        expect(sessionStorage.getItem("ally.assistants.pendingStart")).toBeNull();
+      });
+
+      it("with nothing picked, goes to the usual first screen", () => {
+        mockUseUser.mockReturnValue({ isAuthenticated: true, checkAuth: mockCheckAuth });
+        const loggedIn = configureStore({ reducer: { user: () => ({ user: { id: 1 } }) } });
+        render(
+          <Provider store={loggedIn}>
+            <MemoryRouter initialEntries={["/assistants"]}>
+              <Login />
+            </MemoryRouter>
+          </Provider>,
+        );
+        expect(mockNavigate).toHaveBeenCalledWith("/assistants", { replace: true });
+      });
+    });
+
     it("keeps the standard login at /login and other pages", () => {
-      renderAt("/assistants-x");
+      renderAt("/assistants-x", false);
       expect(screen.queryByTestId("assistants-login")).toBeNull();
       expect(screen.getByText("Hey,")).toBeInTheDocument();
     });

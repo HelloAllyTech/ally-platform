@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   useCreateBlankBotDraftMutation,
@@ -17,8 +17,10 @@ import { groupsOf, SCRATCH, templateOf } from "./groups";
 import { KeepSafeScreen } from "./KeepSafe";
 import { MissingScreen } from "./Missing";
 import { Actions, fill } from "./parts";
+import { forgetStart } from "./pendingStart";
 import { ReadingLine } from "./ReadingLine";
 import { ReadyScreen } from "./Ready";
+import { StartCards } from "./StartCards";
 import { TryFirstScreen } from "./TryFirst";
 import { useFlow } from "./useFlow";
 import { useBrandEditor } from "../../../hooks/brand/useBrandEditor";
@@ -86,7 +88,7 @@ export const OnboardingFlow: React.FC = () => {
 
   if (flow.loading || catalogue.isLoading) {
     return (
-      <div className="ally-v2 ally-flow" aria-busy="true">
+      <div className="ally-v2 ally-gb ally-flow" aria-busy="true">
         <Frame screen={screen} />
       </div>
     );
@@ -186,7 +188,7 @@ export const OnboardingFlow: React.FC = () => {
   })();
 
   return (
-    <div className="ally-v2 ally-flow">
+    <div className="ally-v2 ally-gb ally-flow">
       <Frame screen={screen} saved={Boolean(draftId)} />
       <div className={`ally-flow__layout${preview ? " ally-flow__layout--preview" : ""}`}>
         <main className="ally-flow__stage" ref={heading}>
@@ -283,7 +285,7 @@ const Preview: React.FC<{ flow: Flow; name: string; greeting: string; initial: s
 );
 
 /**
- * Screen 1: six cards, each with an example question. A card with several examples asks "Closest
+ * Screen 1: the template cards, each with an example question. A card with several examples asks "Closest
  * to" on the same screen. Continue makes the draft (only now), keeps the choice and opens screen 2.
  */
 const HelpWithScreen: React.FC<{
@@ -297,13 +299,28 @@ const HelpWithScreen: React.FC<{
   const navigate = useNavigate();
   const [create] = useCreateBlankBotDraftMutation();
   const [save] = useSaveOnboardingMutation();
-  const [chosen, setChosen] = useState<string | null>(initialGroup);
+  // From the signed-out landing page: `?group=<card>`, plus `&go=1` to carry on without a click.
+  const [params] = useSearchParams();
+  const handed = draftId ? null : params.get("group");
+  const handedOk = handed === SCRATCH || groups.some(g => g.id === handed);
+  const [chosen, setChosen] = useState<string | null>(initialGroup ?? (handedOk ? handed : null));
   const scratch = chosen === SCRATCH;
-  const [closest, setClosest] = useState<string | null>(initialTemplate);
+  const only = (id: string | null) => {
+    const picked = groups.find(g => g.id === id);
+    return picked && picked.templates.length === 1 ? picked.templates[0].id : null;
+  };
+  const [closest, setClosest] = useState<string | null>(
+    initialTemplate ?? (handedOk ? only(handed) : null),
+  );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const group = groups.find(g => g.id === chosen);
   const template = templateOf(group, closest);
+
+  const choose = (id: string) => {
+    setChosen(id);
+    setClosest(only(id));
+  };
 
   const go = async () => {
     if ((!scratch && (!group || !template)) || busy) return;
@@ -330,6 +347,17 @@ const HelpWithScreen: React.FC<{
     }
   };
 
+  // Once: a card picked before signing in carries on, so they land on the next screen.
+  const handedOn = useRef(false);
+  useEffect(() => {
+    if (handedOn.current || draftId || !handedOk || params.get("go") !== "1") return;
+    if (!scratch && !template) return;
+    handedOn.current = true;
+    forgetStart();
+    void go();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <section className="ally-flow__screen" data-testid="flow-help-with">
       <p className="ally-flow__eyebrow">{fill(FLOW_COPY.step, { n: 1 })}</p>
@@ -338,39 +366,7 @@ const HelpWithScreen: React.FC<{
       </h1>
       <p className="ally-flow__lede">{C.lede}</p>
       <p className="ally-small">{C.templates}</p>
-      <div className="ally-flow__cards" role="group" aria-label={C.title}>
-        {groups.map(g => (
-          <Button
-            key={g.id}
-            variant={ButtonVariant.TERTIARY}
-            type="button"
-            className="ally-flow__card"
-            aria-pressed={chosen === g.id}
-            data-testid={`flow-group-${g.id}`}
-            onClick={() => {
-              setChosen(g.id);
-              setClosest(g.templates.length === 1 ? g.templates[0].id : null);
-            }}
-          >
-            <span className="ally-flow__card-title">{g.title}</span>
-            <span className="ally-flow__card-q">{g.question}</span>
-          </Button>
-        ))}
-        <Button
-          variant={ButtonVariant.TERTIARY}
-          type="button"
-          className="ally-flow__card"
-          aria-pressed={scratch}
-          data-testid="flow-group-scratch"
-          onClick={() => {
-            setChosen(SCRATCH);
-            setClosest(null);
-          }}
-        >
-          <span className="ally-flow__card-title">{C.scratchTitle}</span>
-          <span className="ally-flow__card-q">{C.scratchQuestion}</span>
-        </Button>
-      </div>
+      <StartCards groups={groups} chosen={chosen} onChoose={choose} />
       {group && group.templates.length > 1 && (
         <div className="ally-flow__closest">
           <p className="ally-small" id="flow-closest">

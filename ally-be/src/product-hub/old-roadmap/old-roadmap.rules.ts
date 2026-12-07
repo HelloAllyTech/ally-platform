@@ -7,6 +7,7 @@ import {
   AssessmentSkipReason,
   AssessmentVerdict,
   BUILDING_OR_LATER_PLAN_STAGES,
+  BUILT_LANDING_REASONS,
   END_PERSON_SOURCES,
   OLD_ROADMAP_LIMITS,
   OldRoadmapLanding,
@@ -87,10 +88,11 @@ export function decideLanding(facts: LandingFacts, now: Date): LandingDecision {
 
 /** Why an item is not sent to the model, or null when it is graded. */
 export function skipReason(
-  landing: OldRoadmapLanding,
+  decision: Pick<LandingDecision, 'landing' | 'reason'>,
   source: string | null,
 ): AssessmentSkipReason | null {
-  if (landing === 'note') return 'note';
+  if (decision.landing === 'note') return 'note';
+  if (BUILT_LANDING_REASONS.includes(decision.reason)) return 'built';
   if (source && END_PERSON_SOURCES.includes(source)) return 'end_person_text';
   return null;
 }

@@ -54,6 +54,11 @@ export const ASSESSMENT_SKIP_REASONS = [
   /** Notes are not graded (brief §6). */
   'note',
   /**
+   * Built or released: the landing rule makes it an Opportunity and nothing it raises changes
+   * that, so grading it buys nothing (owner, 12-07).
+   */
+  'built',
+  /**
    * Filed by an app user (`source = consumer`) or by the Debrief agent from roleplays: its text
    * is end-person or learner data, which never reaches a model (CONTEXT.md rule 2).
    */
@@ -64,6 +69,12 @@ export const ASSESSMENT_SKIP_REASONS = [
   'grading_failed',
 ] as const;
 export type AssessmentSkipReason = (typeof ASSESSMENT_SKIP_REASONS)[number];
+
+/** Landing reasons for work that is built or released: landed by rule, never graded. */
+export const BUILT_LANDING_REASONS: readonly OldRoadmapLandingReason[] = [
+  'released',
+  'building_or_later',
+];
 
 /** Roadmap `source` values whose description is written by, or from, an end person. */
 export const END_PERSON_SOURCES: readonly string[] = ['consumer', 'debrief'];

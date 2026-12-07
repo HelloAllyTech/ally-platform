@@ -7,6 +7,7 @@ import { LlmModelsRepository } from './repository/llm-models.repository';
 import { AiTaskService } from './service/ai-task.service';
 import { LlmModelService } from './service/llm-model.service';
 import { LlmTargetResolverService } from './service/llm-target-resolver.service';
+import { ModelShutdownService } from './service/model-shutdown.service';
 
 /**
  * Owns the LLM model catalog: the selectable models and their temperature
@@ -29,6 +30,7 @@ import { LlmTargetResolverService } from './service/llm-target-resolver.service'
     LlmModelsRepository,
     LlmTargetResolverService,
     AiTaskService,
+    ModelShutdownService,
   ],
   exports: [
     LlmModelService,
