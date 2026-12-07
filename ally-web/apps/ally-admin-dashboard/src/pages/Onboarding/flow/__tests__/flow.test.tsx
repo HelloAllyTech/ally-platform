@@ -7,7 +7,7 @@ import "@constants";
 
 import type { TemplateCatalogue } from "@types";
 
-import { GROUPS, groupsOf, templateOf } from "../groups";
+import { GROUPS, SCRATCH, groupsOf, templateOf } from "../groups";
 import { Actions } from "../parts";
 import { ReadingLine } from "../ReadingLine";
 
@@ -30,6 +30,11 @@ describe("groups", () => {
       "clinic",
       "salon",
     ]);
+  });
+
+  it("Start from scratch is its own choice: no group, so it never picks a template", () => {
+    expect(GROUPS.map(g => g.id as string)).not.toContain(SCRATCH);
+    expect(templateOf(undefined, null)).toBeNull();
   });
 
   it("a card with one example picks it; with several, the chip chosen", () => {

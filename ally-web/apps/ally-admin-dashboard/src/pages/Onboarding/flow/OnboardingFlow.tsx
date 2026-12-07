@@ -13,7 +13,7 @@ import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 
 import { FLOW_COPY } from "./copy";
-import { groupsOf, templateOf } from "./groups";
+import { groupsOf, SCRATCH, templateOf } from "./groups";
 import { KeepSafeScreen } from "./KeepSafe";
 import { MissingScreen } from "./Missing";
 import { Actions, fill } from "./parts";
@@ -76,6 +76,8 @@ export const OnboardingFlow: React.FC = () => {
 
   const group = groups.find(g => g.id === flow.state.group);
   const template = templateOf(group, flow.state.template);
+  // Scratch picks no template, so the template questions (screen 3) are skipped.
+  const scratch = flow.state.group === SCRATCH;
   const rawName = String(copy.values.name ?? "").trim();
   const name = PLACEHOLDER.test(rawName) ? "" : rawName;
   const greeting = String(copy.values.introduction ?? "");
@@ -102,7 +104,7 @@ export const OnboardingFlow: React.FC = () => {
         />
       );
     }
-    if (!template) {
+    if (!template && !scratch) {
       return (
         <HelpWithScreen
           groups={groups}
@@ -120,10 +122,11 @@ export const OnboardingFlow: React.FC = () => {
             flow={flow}
             draftId={draftId}
             onBack={() => goTo(1)}
-            onDone={() => goTo(3)}
+            onDone={() => goTo(scratch ? 4 : 3)}
           />
         );
       case 3:
+        if (!template) return null;
         return (
           <MissingScreen
             flow={flow}
@@ -142,7 +145,7 @@ export const OnboardingFlow: React.FC = () => {
             flow={flow}
             copy={copy}
             name={name}
-            onBack={() => goTo(3)}
+            onBack={() => goTo(scratch ? 2 : 3)}
             onDone={() => goTo(5)}
           />
         );
@@ -295,6 +298,7 @@ const HelpWithScreen: React.FC<{
   const [create] = useCreateBlankBotDraftMutation();
   const [save] = useSaveOnboardingMutation();
   const [chosen, setChosen] = useState<string | null>(initialGroup);
+  const scratch = chosen === SCRATCH;
   const [closest, setClosest] = useState<string | null>(initialTemplate);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -302,13 +306,17 @@ const HelpWithScreen: React.FC<{
   const template = templateOf(group, closest);
 
   const go = async () => {
-    if (!group || !template || busy) return;
+    if ((!scratch && (!group || !template)) || busy) return;
     setBusy(true);
     setProblem(null);
     try {
       // The draft is made at the first answer, not on opening the screen.
       const id = draftId ?? (await create().unwrap()).id;
-      await save({ id, group: group.id, template: template.id, screen: 2 }).unwrap();
+      await save(
+        scratch
+          ? { id, group: SCRATCH, template: null, screen: 2 }
+          : { id, group: group?.id, template: template?.id, screen: 2 },
+      ).unwrap();
       onDone();
       if (!draftId) navigate(ROUTES.CHATBOT_NEW_SESSION(id), { replace: true });
     } catch (error) {
@@ -329,6 +337,7 @@ const HelpWithScreen: React.FC<{
         {C.title}
       </h1>
       <p className="ally-flow__lede">{C.lede}</p>
+      <p className="ally-small">{C.templates}</p>
       <div className="ally-flow__cards" role="group" aria-label={C.title}>
         {groups.map(g => (
           <Button
@@ -347,6 +356,20 @@ const HelpWithScreen: React.FC<{
             <span className="ally-flow__card-q">{g.question}</span>
           </Button>
         ))}
+        <Button
+          variant={ButtonVariant.TERTIARY}
+          type="button"
+          className="ally-flow__card"
+          aria-pressed={scratch}
+          data-testid="flow-group-scratch"
+          onClick={() => {
+            setChosen(SCRATCH);
+            setClosest(null);
+          }}
+        >
+          <span className="ally-flow__card-title">{C.scratchTitle}</span>
+          <span className="ally-flow__card-q">{C.scratchQuestion}</span>
+        </Button>
       </div>
       {group && group.templates.length > 1 && (
         <div className="ally-flow__closest">
@@ -377,7 +400,7 @@ const HelpWithScreen: React.FC<{
       )}
       <Actions
         primary={busy ? C.starting : FLOW_COPY.continue}
-        disabled={!template}
+        disabled={!template && !scratch}
         busy={busy}
         onPrimary={() => void go()}
       />
