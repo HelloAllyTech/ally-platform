@@ -4823,7 +4823,11 @@
         "lastActive": "शेवटचे सक्रिय",
         "itemsDone": "पूर्ण आयटम",
         "itemsTotal": "कोर्समधील आयटम",
-        "percent": "पूर्ण टक्के"
+        "percent": "पूर्ण टक्के",
+        "modules": "मॉड्यूल",
+        "nowOn": "सध्या यावर",
+        "modulesDone": "पूर्ण मॉड्यूल",
+        "modulesTotal": "कोर्समधील मॉड्यूल"
       },
       "items": "{{total}} पैकी {{done}} आयटम · {{percent}}%",
       "searchPlaceholder": "नावाने शोधा",
@@ -4831,7 +4835,8 @@
       "showAll": "सर्व {{count}} दाखवा",
       "showFewer": "कमी दाखवा",
       "download": "CSV डाउनलोड करा",
-      "truncated": "पहिले {{count}} शिकणारे दाखवत आहोत."
+      "truncated": "पहिले {{count}} शिकणारे दाखवत आहोत.",
+      "modules": "{{total}} पैकी {{done}}"
     }
   }
 }

@@ -13,7 +13,7 @@ export const GROUPS = [
     title: "People who need support",
     question: "“Is someone there to talk to tonight?”",
     // NP1: support groups, families and carers, and the waiting list.
-    templates: ["helpline", "practice", "support_groups", "carers", "waitlist"],
+    templates: ["helpline", "practice", "mh_directory", "support_groups", "carers", "waitlist"],
   },
   {
     id: "services",

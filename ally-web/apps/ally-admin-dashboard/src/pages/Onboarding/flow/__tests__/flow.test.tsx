@@ -45,6 +45,23 @@ describe("groups", () => {
     expect(templateOf(customers, "salon")?.id).toBe("salon");
   });
 
+  it("People who need support offers the Mental health resource directory as a chip beside the helpline ones", () => {
+    const support = groupsOf({
+      suggested: null,
+      groups: [
+        {
+          id: "organisations",
+          name: "",
+          templates: [card("helpline"), card("mh_directory", "Mental health resource directory")],
+        },
+        { id: "businesses", name: "", templates: [card("practice")] },
+      ],
+    } as unknown as TemplateCatalogue).find(g => g.id === "support")!;
+    expect(support.templates.map(t => t.id)).toEqual(["helpline", "practice", "mh_directory"]);
+    expect(templateOf(support, "mh_directory")?.name).toBe("Mental health resource directory");
+    expect(templateOf(support, null)).toBeNull();
+  });
+
   it("WP1: Your own team offers Team wellbeing pulse as a chip beside the handbook ones", () => {
     const team = groupsOf({
       suggested: null,

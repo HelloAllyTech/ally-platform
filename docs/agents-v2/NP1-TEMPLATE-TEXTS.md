@@ -8,7 +8,7 @@ How to read the parts is the same as `T1-TEMPLATE-TEXTS.md` ("How to read this")
 
 ## What is shared by all five
 
-- **For organisations**, after Team wellbeing pulse. **Not on the sign-in page.**
+- **For organisations**, after Team wellbeing pulse and the Mental health resource directory. **Not on the sign-in page.**
 - **Memory off, hand-over off.** Going to a support group, caring for someone or being on a waiting list is private; no one on the team builds up a record of it.
 - **No example entries.** A made-up group, time or phone number must never reach someone looking for help. A skipped question leaves the list empty.
 - **No country's numbers** in any document (R6). The safety pages say "your local emergency number" and point to findahelpline.com; the platform's crisis reply carries the national numbers and, once confirmed under Safety, the owner's own.
