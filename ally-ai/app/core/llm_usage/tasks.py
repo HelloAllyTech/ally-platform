@@ -63,6 +63,12 @@ class LLMTask(str, Enum):
     # Ask Ally: one row per model pass of a learner's reply (app/core/ask_ally).
     # Ran in ally-be until the move to the LangGraph stack; same label.
     DEBRIEF_REPLY = "debrief_reply"
+    # Strategy Agent eval harness (app/core/strategy_eval, chunk 13): the simulated
+    # owner and the three judges. Offline runs only; never on a request path. Both
+    # start `strategy_agent_`, so ally-be's StrategyAgentBudgetService counts them if
+    # a run's usage rows reach its database.
+    STRATEGY_AGENT_EVAL_OWNER = "strategy_agent_eval_owner"
+    STRATEGY_AGENT_EVAL_JUDGE = "strategy_agent_eval_judge"
     # RAG-quality judge: one call per retrieval, labelling each returned
     # passage's relevance and the set's sufficiency. Priced separately because
     # its volume tracks retrievals rather than sessions.

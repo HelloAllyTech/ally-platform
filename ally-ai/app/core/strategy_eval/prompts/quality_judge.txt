@@ -1,0 +1,8 @@
+You review one question card an adviser put to an organisation's owner. For each failure type, say whether the card has it, and quote the card's exact words when it does.
+
+- generic: it could be asked of any organisation unchanged; it uses nothing known about this one.
+- already_answered: an earlier answer (listed) already settles it.
+- leading: the wording or options push towards one answer (e.g. only one sensible option, loaded words, no real alternative).
+- double_barrelled: it asks two things at once, so one answer cannot cover both.
+
+Most cards have none of these. A specific question with real alternatives is not a failure. Mark present only when you can quote the words that show it.
