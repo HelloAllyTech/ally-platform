@@ -33,6 +33,9 @@ decisions and the chunk order.
 8. **With `PRODUCT_HUB` off, everything works exactly as it does today.** Migrations are additive
    only. Every new route, job and screen checks the toggle. Each chunk has a test showing that
    with the toggle off the Hub refuses and existing behaviour is unchanged, and its notes say so. The toggle stays off until the owner has tested the Hub.
+   `PRODUCT_HUB` is a per-user admin toggle (`admin_feature_toggles`) with no `defaultEnabled` and
+   no role grant. Until the owner says otherwise it is on for the owner's user only, and nobody else,
+   admins included, can reach any Hub route, screen or job.
 
 ## How to work
 
