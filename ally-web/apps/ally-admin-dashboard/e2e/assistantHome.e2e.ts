@@ -32,7 +32,7 @@ const open = async (page: import("@playwright/test").Page, id: string) => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-test.describe("assistant home sections", () => {
+test.describe("good bot home sections", () => {
   for (const section of SECTIONS) {
     test(`${section}: matches its baseline and has no serious a11y issues`, async ({ page }) => {
       // The Inbox section is this assistant's inbox (chunk 11a), so it needs the inbox's chats too.
@@ -64,13 +64,13 @@ test("the Overview shows how it's doing, and All numbers stays with Ally staff",
   await expect(page.getByRole("button", { name: "See all numbers" })).toHaveCount(0);
 });
 
-test("change your assistant: a proposal as before and after", async ({ page }) => {
+test("change your good bot: a proposal as before and after", async ({ page }) => {
   await mockAssistantHome(page);
   await open(page, "overview");
   const panel = page.getByTestId("change-panel");
   // Open by default from 1600 px for an editor; a header button (a sheet) below that.
   if (!(await panel.isVisible())) {
-    await page.getByRole("button", { name: "Change your assistant" }).click();
+    await page.getByRole("button", { name: "Change your good bot" }).click();
   }
   await panel.getByRole("button", { name: "Make it more formal" }).click();
   await expect(page.getByTestId("change-proposal")).toBeVisible();

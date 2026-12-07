@@ -33,7 +33,7 @@ const blankCopy = {
   settingsHash: "h0",
   updatedAt: null,
   fields: {
-    name: field("Your assistant", "n0"),
+    name: field("Your good bot", "n0"),
     assistantName: field("", "a0"),
     introduction: field("", "i0"),
     tone: field("warm", "t0"),
@@ -231,7 +231,7 @@ for (const size of SIZES) {
 
 // UX3 (approved 2 Dec, reversing 27 Nov): New assistant works at any width. It opens the new
 // onboarding's first question, and nothing is made until the first answer.
-test("at any width New assistant opens the onboarding and makes nothing yet", async ({ page }) => {
+test("at any width Make a bot opens the onboarding and makes nothing yet", async ({ page }) => {
   const state = { creates: 0, edits: [] as unknown[] };
   await page.setViewportSize({ width: 1024, height: 768 });
   await mockBilling(page);

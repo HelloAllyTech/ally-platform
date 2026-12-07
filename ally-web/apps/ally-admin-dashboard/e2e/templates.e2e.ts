@@ -124,7 +124,7 @@ test.describe("Templates in Tools", () => {
       "You already have Callback requests, so we left it as it is.",
     );
     await expect(result).toContainText(
-      "Your assistant already uses Mental health safety, which is stricter. We kept it.",
+      "Your good bot already uses Mental health safety, which is stricter. We kept it.",
     );
     await expect(page).toHaveScreenshot("templates-tools-result.png");
     await check(page);
