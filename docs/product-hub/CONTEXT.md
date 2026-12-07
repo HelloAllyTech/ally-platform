@@ -36,6 +36,15 @@ decisions and the chunk order.
    `PRODUCT_HUB` is a per-user admin toggle (`admin_feature_toggles`) with no `defaultEnabled` and
    no role grant. Until the owner says otherwise it is on for the owner's user only, and nobody else,
    admins included, can reach any Hub route, screen or job.
+9. **Nothing we build gets in anyone else's way.** While the Hub is owner-only:
+   - no change to what other people see or use;
+   - no email, notification, Slack post, issue or Needs-you item reaches anyone but the owner;
+   - no background work runs for users without the toggle;
+   - no heavy queries in shared request paths, and no writes to existing tables;
+   - model spend is capped under `product_hub_*`.
+
+   Shared code keeps its behaviour, with a test that shows it. The Strategy port follows the same
+   rule.
 
 ## How to work
 
