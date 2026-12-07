@@ -490,3 +490,12 @@ def test_wilson_and_kappa():
     assert cohen_kappa([(True, True), (False, False)]) == 1
     assert cohen_kappa([(True, False), (False, True)]) == -1
     assert cohen_kappa([(True, True), (True, True)]) is None
+
+
+def test_owner_reply_without_reason_parses():
+    # A live run on 2026-12-07 stopped when the model left out `reason` (not_sure).
+    from app.core.strategy_eval.owner import OwnerReply
+
+    reply = OwnerReply.model_validate_json('{"kind": "not_sure", "settled_by": []}')
+    assert reply.kind == "not_sure"
+    assert reply.reason == ""

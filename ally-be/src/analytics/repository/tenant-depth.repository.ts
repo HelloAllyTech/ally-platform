@@ -15,6 +15,8 @@ export const SPREAD_MIN_SESSIONS = 5;
 export const CHANGE_THRESHOLD_POINTS = 5;
 const MODULE_LIMIT = 30;
 const LEARNER_ROWS = 25;
+/** Completion by learner lists every learner on a course, up to this many. */
+const COURSE_LEARNER_ROWS = 500;
 const CHANGE_ROWS_EACH_END = 12;
 const WAITING_ROWS = 10;
 const COHORT_ROWS = 12;
@@ -48,6 +50,23 @@ export interface LearnersAcrossModulesData {
       /** Minutes from first start to last finish in the module; only for a finished one. */
       minutes: number | null;
     }>;
+  }>;
+  /** True when the course has more learners than were listed. */
+  truncated: boolean;
+}
+
+/** TSQ-089: every learner on one course, by name, with how far they have got. */
+export interface CourseLearnersData {
+  rows: Array<{
+    learnerId: number;
+    name: string;
+    /** `completed` when finished, `inProgress` when started, otherwise `notStarted`. */
+    status: 'completed' | 'inProgress' | 'notStarted';
+    completedItems: number;
+    totalItems: number;
+    /** ISO time the learner finished the course; only for a finished one. */
+    completedAt: string | null;
+    lastActivityAt: string | null;
   }>;
   /** True when the course has more learners than were listed. */
   truncated: boolean;
@@ -282,6 +301,65 @@ export class TenantDepthRepository {
         ),
       })),
       truncated: ordered.length > LEARNER_ROWS,
+    };
+  }
+
+  /**
+   * Every learner on one course by name: finished ones first (latest finish
+   * first), then those part-way through (furthest along first), then those who
+   * have not begun. Same status rule as a learner's own course progress (TSQ-064).
+   */
+  async getCourseLearners(
+    tenantId: string,
+    tenantCode: string,
+    courseId: string,
+  ): Promise<CourseLearnersData> {
+    const rows: Array<{
+      uid: number;
+      name: string | null;
+      completed_items: number | string | null;
+      total_items: number | string | null;
+      started_at: Date | null;
+      completed_at: Date | null;
+      last_at: Date | null;
+    }> = await this.dataSource.query(
+      `SELECT e."userId" AS uid, u.name,
+              e."completedItems" AS completed_items, t."totalItems" AS total_items,
+              e."startedAt" AS started_at, e."completedAt" AS completed_at,
+              e."lastActivityAt" AS last_at
+         FROM track_enrollments e
+         JOIN tracks t ON t.id = e."trackId"
+         JOIN users u ON u.id = e."userId"
+        WHERE e."trackId" = $3::uuid AND e."deletedAt" IS NULL
+          AND e."tenantId"::text IN ($1, $2)
+          AND ${LEARNER_ONLY}
+        ORDER BY (e."completedAt" IS NULL),
+                 e."completedAt" DESC NULLS LAST,
+                 e."completedItems" DESC,
+                 e."lastActivityAt" DESC NULLS LAST,
+                 u.name
+        LIMIT ${COURSE_LEARNER_ROWS + 1}`,
+      [tenantId, tenantCode, courseId],
+    );
+    const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+    return {
+      rows: rows.slice(0, COURSE_LEARNER_ROWS).map((r) => {
+        const completedItems = num(r.completed_items);
+        return {
+          learnerId: Number(r.uid),
+          name: r.name ?? '',
+          status: r.completed_at
+            ? 'completed'
+            : r.started_at || completedItems > 0
+              ? 'inProgress'
+              : 'notStarted',
+          completedItems,
+          totalItems: num(r.total_items),
+          completedAt: iso(r.completed_at),
+          lastActivityAt: iso(r.last_at),
+        };
+      }),
+      truncated: rows.length > COURSE_LEARNER_ROWS,
     };
   }
 

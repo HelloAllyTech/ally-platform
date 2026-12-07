@@ -7,7 +7,7 @@ export const FLOW_COPY = {
   saved: "Saved",
   step: "Step {n} of 7",
   steps: [
-    "What it helps with",
+    "How to start",
     "Where it learns",
     "Only what's missing",
     "Its name",
@@ -22,8 +22,11 @@ export const FLOW_COPY = {
   credits: "Your free balance is too low for this. Contact Ally to add credits, then try again.",
 
   helpWith: {
-    title: "What should it help with?",
-    lede: "Pick the closest. You can change anything later.",
+    title: "How do you want to start?",
+    lede: "Pick a template, or start from scratch. You can change anything later.",
+    templates: "Start from a template",
+    scratchTitle: "Start from scratch",
+    scratchQuestion: "A blank assistant. You decide everything.",
     closest: "Closest to",
     starting: "Starting…",
   },

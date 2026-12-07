@@ -12,12 +12,15 @@ export const HUB_SEGMENTS = {
   needsYou: "needs-you",
   roadmap: "roadmap",
   settings: "settings",
+  ideas: "ideas",
 } as const;
 
 export const hubPath = {
   home: (): string => ROUTES.PRODUCT_HUB,
   needsYou: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}`,
   roadmap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}`,
+  idea: (id: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.ideas}/${encodeURIComponent(id)}`,
   settings: (section?: string): string =>
     section
       ? `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.settings}/${section}`

@@ -130,6 +130,10 @@
     "saving": "Saving..."
   },
   "customFields": {
+    "requireAnswer": "Answer required",
+    "requireAnswerDesc": "Counsellors must answer this before they finish a session summary or a new note",
+    "requiredUnanswered": "Answer required",
+    "requiredMissing": "Answer {{fields}} before you finish",
     "editTitle": "Edit custom field",
     "addTitle": "Add custom field",
     "selectFieldType": "Select field type",
@@ -4044,7 +4048,8 @@
       "change": "{{improving}} improving, {{steady}} steady and {{declining}} declining.",
       "cohorts": "The latest cohort finished at {{latest}}%, against {{first}}% for the first.",
       "behaviourGroup": "“{{text}}” is shown in {{learner}}% of this learner's practices, against {{group}}% of everyone's.",
-      "waiting": "The oldest has waited {{days}} days."
+      "waiting": "The oldest has waited {{days}} days.",
+      "courseLearners": "{{done}} finished, {{inProgress}} part-way through, {{notStarted}} not begun."
     },
     "table": {
       "learner": "Learner",
@@ -4807,6 +4812,26 @@
           "body": "When there are few learners or sessions, a percentage or average can mislead. A card then shows counts only, or waits until there is enough data, and says what it needs. A table cell needs at least 3 learners behind it, and a score spread needs at least 5 sessions."
         }
       }
+    },
+    "courseLearners": {
+      "none": "No learner is on this course yet.",
+      "columns": {
+        "learner": "Learner",
+        "status": "Status",
+        "progress": "Progress",
+        "completedOn": "Finished on",
+        "lastActive": "Last active",
+        "itemsDone": "Items done",
+        "itemsTotal": "Items in the course",
+        "percent": "Percent done"
+      },
+      "items": "{{done}} of {{total}} items · {{percent}}%",
+      "searchPlaceholder": "Search by name",
+      "noMatch": "No learner matches \"{{search}}\".",
+      "showAll": "Show all {{count}}",
+      "showFewer": "Show fewer",
+      "download": "Download CSV",
+      "truncated": "Showing the first {{count}} learners."
     }
   }
 }

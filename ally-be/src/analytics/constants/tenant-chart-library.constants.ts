@@ -1136,6 +1136,20 @@ export const TENANT_CHART_LIBRARY: readonly TenantChartEntry[] = [
     needs: [{ signal: 'courseEnrolments', min: 1 }],
     live: true,
   }),
+  entry({
+    id: 'TSQ-089',
+    title: 'Completion by learner',
+    question:
+      'Who has finished this course, and how far has everyone else got?',
+    group: 'courses',
+    home: 'course',
+    shape: 'multi_measure_rows',
+    size: 'wide',
+    sources: ['doc'],
+    scopes: ['course'],
+    needs: [{ signal: 'courseEnrolments', min: 1 }],
+    live: true,
+  }),
 ];
 
 /**

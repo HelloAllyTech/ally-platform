@@ -306,9 +306,13 @@ const LEARNING_PAGE_PREFIXES = (): string[] => [
  * Ally Learning reads from that list which of its views this person can open.
  */
 export const sidebarItemsToShow = <T extends { id: string }>(items: T[]): T[] => {
-  if (!items.some(item => item.id === SIDEBAR_ITEMS.LEARNING)) return items;
+  // Assistants is its own product with its own home (/assistants); the admin sidebar doesn't list
+  // it. Only the drawing drops it: the route, the command palette and the Assistants-only shell
+  // still read it from `filteredNavigationItems`.
+  const listed = items.filter(item => item.id !== SIDEBAR_ITEMS.WHATSAPP_BOT);
+  if (!listed.some(item => item.id === SIDEBAR_ITEMS.LEARNING)) return listed;
   const inside = new Set(getLearningScreenIds());
-  return items.filter(item => !inside.has(item.id));
+  return listed.filter(item => !inside.has(item.id));
 };
 
 /** The retired Product Roadmap board's sidebar id; saved orders may still carry it. */

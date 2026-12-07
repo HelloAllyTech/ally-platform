@@ -1,3 +1,4 @@
+import { limitNewAdmin } from '../custom-login/limit-new-admin';
 import {
   BadRequestException,
   ForbiddenException,
@@ -830,16 +831,16 @@ export class UserService {
   }
 
   /**
-   * Create a user directly as a custom login (ASSISTANT_OWNER). Internal, for
-   * CustomLoginService only: ASSISTANT_OWNER is platform-managed, so
-   * `addUser`'s `rejectPlatformManagedRoles` turns it away, and this method is
-   * not reachable from `POST /v1/users` (nothing in the controller calls it,
-   * and the role is fixed here, never read from the request).
+   * Create a user directly as an Ally admin (PLATFORM_ADMIN), the first step of "Add Ally admin"
+   * for someone who has no account yet. Internal, for CustomLoginService only: this method is
+   * not reachable from `POST /v1/users` (nothing in the controller calls it, and the role is
+   * fixed here, never read from the request). The caller then restricts the new admin to their
+   * organisation and writes their feature toggles.
    *
    * Same checks as `addUser` — tenant-restricted platform admins refused,
    * tenant must be provisionable by the caller and exist, duplicate email
    * refused — and user + role are written in one transaction, so a missing
-   * ASSISTANT_OWNER group or a failed write leaves no half-made account.
+   * PLATFORM_ADMIN group or a failed write leaves no half-made account.
    */
   async createCustomLoginUser(input: {
     name: string;
@@ -874,11 +875,11 @@ export class UserService {
     }
 
     const group = await this.groupRepository.findOne({
-      where: { name: UserRole.ASSISTANT_OWNER },
+      where: { name: UserRole.PLATFORM_ADMIN },
     });
     if (!group) {
       throw new InternalServerErrorException(
-        `The ${UserRole.ASSISTANT_OWNER} role does not exist`,
+        `The ${UserRole.PLATFORM_ADMIN} role does not exist`,
       );
     }
 
@@ -899,6 +900,8 @@ export class UserService {
       await userGroupRepo.save(
         userGroupRepo.create({ userId: created.id, groupId: group.id }),
       );
+      // Same transaction as the role: never an Ally admin without the organisation pin.
+      await limitNewAdmin(manager, created.id, input.tenantId);
       return created;
     });
 

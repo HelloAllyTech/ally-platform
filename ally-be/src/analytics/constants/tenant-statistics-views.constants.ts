@@ -115,7 +115,7 @@ const STATISTICS_VIEW_DEFINITIONS: readonly StatisticsViewDefinition[] = [
         subject: false,
         charts: ['TSQ-049', 'TSQ-055'],
       },
-      { key: 'courseFacts', subject: true, charts: ['TSQ-041'] },
+      { key: 'courseFacts', subject: true, charts: ['TSQ-041', 'TSQ-089'] },
       {
         key: 'useOverTime',
         subject: true,

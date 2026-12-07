@@ -31,6 +31,7 @@ import {
 } from "@hooks";
 import type { PendingEdits } from "@hooks";
 import CustomFieldValuesPanel from "@pages/calls/components/custom-fields/CustomFieldValuesPanel";
+import { missingRequiredFields } from "@pages/calls/components/custom-fields/requiredFields";
 import { RootState } from "@store";
 import { ChatSummaryStatus, SessionType, SummaryFieldKey } from "@types";
 import { CustomFieldEditPermission, CustomFieldValue } from "@types";
@@ -151,6 +152,17 @@ const CallSummary: FC<CallSummaryProps> = ({
     shouldAllowEdit ||
     (canEditCustomFields !== false &&
       (hasAdminEditableCustomFields || hasCounsellorEditableCustomFields));
+
+  // Required custom fields this person can answer and hasn't. Save won't move
+  // them on while any are left; their sections open and the fields turn red.
+  const missingRequired = customFieldsActive
+    ? missingRequiredFields(customFieldValues, customLocalValues, {
+        canEdit: canEditCustomFields !== false,
+        isAdmin: Boolean(isAdmin),
+        isCounsellor: isCounsellorForCall,
+      })
+    : [];
+  const [triedToFinish, setTriedToFinish] = useState(false);
 
   // Write the pending edits. Each channel goes to its own endpoint, and only the
   // keys the counsellor actually touched are sent — the backend merges the
@@ -439,6 +451,17 @@ const CallSummary: FC<CallSummaryProps> = ({
       toast.error(t("summary.saveFailed", "Couldn't save your changes. Please try again."));
       return;
     }
+    // What was answered is saved above; a required answer still missing keeps
+    // the counsellor here.
+    if (missingRequired.length > 0) {
+      setTriedToFinish(true);
+      toast.error(
+        t("customFields.requiredMissing", {
+          fields: missingRequired.map(f => f.name).join(", "),
+        }),
+      );
+      return;
+    }
     postProcess?.();
     if (!isInSidebar && shouldAllowEdit) {
       if (callSummary?.details?.callInfo?.isSummaryFeedbackAdded) {
@@ -600,10 +623,16 @@ const CallSummary: FC<CallSummaryProps> = ({
                 <Accordion
                   title={title}
                   titleIcon={icon}
-                  defaultExpanded={[
-                    SummarySectionKey.FeaturesAndDemographics,
-                    SummarySectionKey.SessionSummary,
-                  ]?.includes(key)}
+                  defaultExpanded={
+                    [
+                      SummarySectionKey.FeaturesAndDemographics,
+                      SummarySectionKey.SessionSummary,
+                    ]?.includes(key) ||
+                    // A required question left unanswered is never hidden in a
+                    // collapsed section: "Ongoing Risks" starts closed, which is
+                    // how its Yes/No question went unseen.
+                    missingRequired.some(f => f.sectionKey === key)
+                  }
                 >
                   {sectionFields.map(field => getFieldDisplay(field))}
                   {chatId && customFieldsActive && (
@@ -615,6 +644,7 @@ const CallSummary: FC<CallSummaryProps> = ({
                       externalFieldValues={customFieldValues ?? []}
                       externalLocalValues={customLocalValues}
                       onValueChange={handleCustomFieldChange}
+                      highlightMissing={triedToFinish}
                     />
                   )}
                 </Accordion>

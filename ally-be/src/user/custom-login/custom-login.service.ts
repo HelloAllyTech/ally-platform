@@ -12,11 +12,15 @@ import { AUDIT_EVENTS } from 'src/audit/constants/audit-event.constants';
 import { LoggerService } from 'src/logger/logger.service';
 import { UserRepository } from '../repository/user.repository';
 import { UserService } from '../service/user.service';
+import { limitNewAdmin } from './limit-new-admin';
 
 /**
- * Ally admin → Custom logins (CR1 Part B). A custom login is an Assistant owner: a user with the
- * ASSISTANT_OWNER role, its toggles as Ally ticked them, never a platform admin. Created by the
- * same three steps as before, with this route in place of `POST /v1/platform-admins`.
+ * Add an Ally admin who is limited to a few features (formerly "custom logins"). One system: the
+ * account is an ordinary Ally admin (PLATFORM_ADMIN) whose feature toggles are what Ally ticked,
+ * so "Assistants only" is just every other toggle off. Because a toggle only narrows the routes
+ * that check one, the new admin is also restricted to their own organisation (an `admin_tenants`
+ * row), so they can't reach other organisations' data. Accounts made under the old
+ * ASSISTANT_OWNER role are moved over by `npm run custom-logins:to-admins`.
  */
 @Injectable()
 export class CustomLoginService {
@@ -69,10 +73,25 @@ export class CustomLoginService {
     }
     if (roles.includes(UserRole.PLATFORM_ADMIN)) {
       throw new BadRequestException(
-        'This user is an Ally admin. Remove that first, or move existing custom logins with the migration script.',
+        'This user is already an Ally admin. Change what they can use from Ally admins.',
       );
     }
-    await this.groups.assignRole({ role: UserRole.ASSISTANT_OWNER, userId });
+    if (!user.tenantId) {
+      // An Ally admin with no organisation pin reaches every organisation: never make one here.
+      throw new BadRequestException(
+        'This user has no organisation. Give them one first.',
+      );
+    }
+    await this.groups.assignRole({ role: UserRole.PLATFORM_ADMIN, userId });
+    try {
+      await this.dataSource.transaction((manager) =>
+        limitNewAdmin(manager, userId, user.tenantId as string),
+      );
+    } catch (error) {
+      // Don't leave an unrestricted admin behind.
+      await this.groups.removeRole({ role: UserRole.PLATFORM_ADMIN, userId });
+      throw error;
+    }
     this.logger.info(
       `User ${userId} made a custom login by user ${actingUserId}`,
     );

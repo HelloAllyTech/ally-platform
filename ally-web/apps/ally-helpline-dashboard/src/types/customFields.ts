@@ -63,6 +63,8 @@ export interface CustomFieldDefinition {
   showInTable: boolean;
   /** Whether this field can be used to filter the session-logs table. */
   filterable: boolean;
+  /** An answer is needed before a session summary or new note is finished. */
+  required?: boolean;
   isActive: boolean;
   createdBy: number;
   updatedBy: number;
@@ -80,6 +82,8 @@ export interface CustomFieldValue {
   editPermission: CustomFieldEditPermission;
   fillMode: CustomFieldFillMode;
   displayOrder: number;
+  /** An answer is needed before a session summary or new note is finished. */
+  required?: boolean;
   value: string | null;
 }
 
@@ -92,6 +96,7 @@ export interface CreateCustomFieldDefinitionInput {
   displayOrder?: number;
   showInTable?: boolean;
   filterable?: boolean;
+  required?: boolean;
 }
 
 export interface UpdateCustomFieldDefinitionInput {
@@ -102,6 +107,7 @@ export interface UpdateCustomFieldDefinitionInput {
   displayOrder?: number;
   showInTable?: boolean;
   filterable?: boolean;
+  required?: boolean;
   isActive?: boolean;
 }
 

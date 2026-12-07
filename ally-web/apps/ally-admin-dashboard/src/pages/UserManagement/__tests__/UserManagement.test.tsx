@@ -789,26 +789,23 @@ describe("UserManagement", () => {
     });
   });
 
-  // CR1 Part B: custom logins have their own tab (they are no longer platform admins), gated on
-  // Admin User Management like Ally admins; ally-be refuses its routes to everyone else.
-  describe("Custom logins", () => {
-    it("is a tab with Admin User Management, listing them and offering Create", () => {
+  // One admin system: custom logins are Ally admins limited to a few features, so there is no
+  // tab of their own; the old link opens Ally admins, which offers "Add someone new".
+  describe("Custom logins (retired tab)", () => {
+    it("opens Ally admins, which offers adding someone limited to a few features", () => {
       mockUserState(
         [Permissions.EDIT_USER],
         [FeatureToggleKey.USERS, FeatureToggleKey.ADMIN_USER_MANAGEMENT],
       );
       renderUserManagement([`/?tab=${TabType.CUSTOM_LOGINS}`]);
-      expect(screen.getByTestId("custom-logins")).toBeInTheDocument();
       expect(screen.getByTestId("custom-login-create")).toBeInTheDocument();
-      expect(screen.getByText("asha@clinic.example")).toBeInTheDocument();
+      expect(screen.queryByText(/^Custom logins/)).not.toBeInTheDocument();
     });
 
-    it("is hidden from anyone without it", () => {
+    it("offers nothing to anyone without Admin User Management", () => {
       mockUserState([Permissions.EDIT_USER, Permissions.VIEW_USERS], [FeatureToggleKey.USERS]);
       renderUserManagement([`/?tab=${TabType.CUSTOM_LOGINS}`]);
       expect(screen.queryByTestId("custom-login-create")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("custom-logins")).not.toBeInTheDocument();
-      expect(screen.queryByText(/^Custom logins/)).not.toBeInTheDocument();
     });
   });
 

@@ -6,7 +6,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { en } from "@constants";
 
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import { DictationState, formatClock, useDictation } from "../hooks/useDictation";
+import {
+  DictationState,
+  DictationTransport,
+  formatClock,
+  useDictation,
+} from "../hooks/useDictation";
 
 interface DictationButtonProps {
   /** The draft or idea the mic is on (its spend is charged there). */
@@ -18,6 +23,8 @@ interface DictationButtonProps {
   disabled?: boolean;
   /** Names the box the words go into, for the button's accessible name. */
   boxLabel?: string;
+  /** Where the clip goes; the Roadmap's route when omitted (the Product Hub passes its own). */
+  transport?: DictationTransport;
 }
 
 const messageFor = (state: DictationState): string => {
@@ -50,10 +57,11 @@ export const DictationButton: React.FC<DictationButtonProps> = ({
   large = false,
   disabled = false,
   boxLabel,
+  transport,
 }) => {
   const reduced = useReducedMotionPreference();
   const copy = en.roadmapV2.dictation;
-  const { state, elapsedMs, levels, toggle, cancel } = useDictation({ code, onText });
+  const { state, elapsedMs, levels, toggle, cancel } = useDictation({ code, onText, transport });
   const recording = state === "recording";
   const busy = state === "transcribing" || state === "starting";
   const message = messageFor(state);

@@ -359,6 +359,9 @@ export class TenantChartLibraryService {
       // Each roleplay in a course: finishers, tries and session length.
       'TSQ-053': (tenantId, p, code) =>
         this.summaryRepo.getRoleplayAttempts(tenantId, code, p.courseId),
+      // Every learner on one course by name, and how far each has got.
+      'TSQ-089': (tenantId, p, code) =>
+        this.depthRepo.getCourseLearners(tenantId, code, this.requireCourse(p)),
       // Who reached which module, and how long each took, in one course.
       'TSQ-088': (tenantId, p, code) =>
         this.depthRepo.getLearnersAcrossModules(

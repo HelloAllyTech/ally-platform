@@ -29,14 +29,14 @@ const reason = (error: unknown): string =>
   );
 
 /**
- * Create a custom login, or edit what one can use (A1, CR1 Part B). Creating runs two routes in
- * order: POST /v1/custom-logins/users (creates the user with the Assistant owner role in one
- * transaction; custom logins are not platform admins) → PATCH /v1/users/:id/feature-toggles, with
- * EVERY key set to exactly what was ticked (so default-on keys are switched off too). If the
- * second step fails, the message says what is left to do.
+ * Add an Ally admin limited to a few features, or edit what one can use. Creating runs two routes
+ * in order: POST /v1/custom-logins/users (creates the user as an Ally admin, pinned to their
+ * organisation, with default-on features already off, in one transaction) → PATCH
+ * /v1/users/:id/feature-toggles, with EVERY key set to exactly what was ticked. If the second step
+ * fails, the message says what is left to do; the account stays limited meanwhile.
  *
- * Shown only on Users → Custom logins and Ally admins, which need the admin_user_management
- * toggle; the server refuses both routes to anyone without it.
+ * Opened from Ally admins, which needs the admin_user_management toggle; the server refuses both
+ * routes to anyone without it.
  */
 export const CustomLoginPanel: React.FC<{
   edit?: PlatformAdmin | CustomLogin;

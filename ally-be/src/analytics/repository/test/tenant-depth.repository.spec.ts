@@ -79,6 +79,94 @@ describe('TenantDepthRepository', () => {
     });
   });
 
+  describe('completion by learner', () => {
+    it('gives each learner a status and progress, with the finish date only when finished', async () => {
+      query.mockResolvedValue([
+        {
+          uid: 1,
+          name: 'Asha',
+          completed_items: 10,
+          total_items: 10,
+          started_at: '2026-11-01T00:00:00Z',
+          completed_at: '2026-11-20T00:00:00Z',
+          last_at: '2026-11-20T00:00:00Z',
+        },
+        {
+          uid: 2,
+          name: 'Ravi',
+          completed_items: '4',
+          total_items: '10',
+          started_at: null,
+          completed_at: null,
+          last_at: '2026-11-25T00:00:00Z',
+        },
+        {
+          uid: 3,
+          name: null,
+          completed_items: 0,
+          total_items: 10,
+          started_at: null,
+          completed_at: null,
+          last_at: null,
+        },
+      ]);
+      const out = await repo.getCourseLearners('t', 'code', 'c1');
+      expect(out.rows).toEqual([
+        {
+          learnerId: 1,
+          name: 'Asha',
+          status: 'completed',
+          completedItems: 10,
+          totalItems: 10,
+          completedAt: '2026-11-20T00:00:00.000Z',
+          lastActivityAt: '2026-11-20T00:00:00.000Z',
+        },
+        {
+          learnerId: 2,
+          name: 'Ravi',
+          status: 'inProgress',
+          completedItems: 4,
+          totalItems: 10,
+          completedAt: null,
+          lastActivityAt: '2026-11-25T00:00:00.000Z',
+        },
+        {
+          learnerId: 3,
+          name: '',
+          status: 'notStarted',
+          completedItems: 0,
+          totalItems: 10,
+          completedAt: null,
+          lastActivityAt: null,
+        },
+      ]);
+      expect(out.truncated).toBe(false);
+      expect(query.mock.calls[0][1]).toEqual(['t', 'code', 'c1']);
+      // Tenant-scoped, learners only.
+      expect(query.mock.calls[0][0]).toContain(
+        'e."tenantId"::text IN ($1, $2)',
+      );
+      expect(query.mock.calls[0][0]).toContain("g.name = 'LEARNER'");
+    });
+
+    it('lists up to 500 learners and says when there are more', async () => {
+      query.mockResolvedValue(
+        Array.from({ length: 501 }, (_, i) => ({
+          uid: i,
+          name: `L${i}`,
+          completed_items: 1,
+          total_items: 2,
+          started_at: '2026-11-01T00:00:00Z',
+          completed_at: null,
+          last_at: null,
+        })),
+      );
+      const out = await repo.getCourseLearners('t', 'code', 'c1');
+      expect(out.rows).toHaveLength(500);
+      expect(out.truncated).toBe(true);
+    });
+  });
+
   describe('module difficulty', () => {
     it('ranks easy to hard with untagged last, and sums each level', async () => {
       query.mockResolvedValue([

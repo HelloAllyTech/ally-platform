@@ -51,7 +51,6 @@ import { formatCapitalizedEnum, hasFeature } from "@utils";
 import { RoleDescriptions } from "./RoleDescriptions";
 import { useOrganizationManagement } from "./useOrganizationManagement";
 import { useUserManagement } from "./useUserManagement";
-import { CustomLogins } from "../SuperAdmins/CustomLogins";
 import { SuperAdmins } from "../SuperAdmins/SuperAdmins";
 
 const formatDate = (isoDate: string) =>
@@ -91,15 +90,16 @@ export const UserManagement: FC = () => {
   // Debrief roles are switches on an Ally admin's page now (2026-11-17): the old Debrief
   // access and Clinical advisors links open Ally admins.
   const requestedTab =
-    (tabParam === TabType.CLINICAL_ADVISORS || tabParam === TabType.DEBRIEF_ACCESS
+    (tabParam === TabType.CLINICAL_ADVISORS ||
+    tabParam === TabType.DEBRIEF_ACCESS ||
+    tabParam === TabType.CUSTOM_LOGINS
       ? TabType.SUPER_ADMINS
       : tabParam) || fallbackTab;
   // The Ally admins tab is gated; a deep link to it from anyone else falls back to Users
   // (the backing endpoints would 403 anyway).
   // The old WhatsApp Numbers tab is hidden (CR1, WA-NUMBERS-REPORT step 1): its link falls back.
   const activeTab =
-    ((requestedTab === TabType.SUPER_ADMINS || requestedTab === TabType.CUSTOM_LOGINS) &&
-      !canManagePlatformAdmins) ||
+    (requestedTab === TabType.SUPER_ADMINS && !canManagePlatformAdmins) ||
     requestedTab === TabType.PHONE_MAPPINGS ||
     ((requestedTab === TabType.USERS || requestedTab === TabType.ORGANIZATIONS) &&
       !canSeeUsersAndOrgs)
@@ -223,10 +223,7 @@ export const UserManagement: FC = () => {
         ]
       : []),
     ...(canManagePlatformAdmins
-      ? [
-          { id: TabType.SUPER_ADMINS, label: en.superAdmins.title, count: superAdminTierCount },
-          { id: TabType.CUSTOM_LOGINS, label: en.customLogins.tabLabel },
-        ]
+      ? [{ id: TabType.SUPER_ADMINS, label: en.superAdmins.title, count: superAdminTierCount }]
       : []),
   ];
 
@@ -677,8 +674,6 @@ export const UserManagement: FC = () => {
         );
       case TabType.SUPER_ADMINS:
         return canManagePlatformAdmins ? <SuperAdmins /> : null;
-      case TabType.CUSTOM_LOGINS:
-        return canManagePlatformAdmins ? <CustomLogins /> : null;
     }
   };
 

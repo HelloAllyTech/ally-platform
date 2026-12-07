@@ -501,6 +501,22 @@ export interface LearnersAcrossModulesData {
   truncated: boolean;
 }
 
+/** TSQ-089: every learner on one course, by name, with how far they have got. */
+export interface CourseLearnersData {
+  rows: Array<{
+    learnerId: number;
+    name: string;
+    status: "completed" | "inProgress" | "notStarted";
+    completedItems: number;
+    totalItems: number;
+    /** ISO time the learner finished; only for a finished one. */
+    completedAt: string | null;
+    lastActivityAt: string | null;
+  }>;
+  /** True when the course has more learners than were listed. */
+  truncated: boolean;
+}
+
 export type ModuleDifficultyLevel = "easy" | "medium" | "hard";
 
 /** TSQ-047 */

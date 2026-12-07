@@ -1628,6 +1628,15 @@ export const ApiEndpoints = {
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items`,
     OLD_ROADMAP_ITEM: (runId: string, itemId: string) =>
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemId)}`,
+    IDEAS: "/v1/product-hub/ideas",
+    IDEAS_OPTIONS: "/v1/product-hub/ideas/options",
+    IDEAS_DICTATION: "/v1/product-hub/ideas/dictation",
+    IDEA: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}`,
+    IDEA_ACTION: (id: string, action: "keep-as-note" | "make-idea" | "start-interview") =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/${action}`,
+    IDEA_LINKS: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/links`,
+    IDEA_LINK: (id: string, linkedId: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/links/${encodeURIComponent(linkedId)}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
@@ -2175,6 +2184,7 @@ export const TAG_TYPES = {
   PRODUCT_HUB_SETTINGS: "productHubSettings",
   // The Old Roadmap dry run (chunk 03). Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_OLD_ROADMAP: "productHubOldRoadmap",
+  PRODUCT_HUB_IDEAS: "productHubIdeas",
 };
 
 /**
