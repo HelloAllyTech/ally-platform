@@ -321,6 +321,8 @@ Each card has:
 
 ## 10. Runtime
 
+> **Moving (2026-12-07):** the thinking moves to LangGraph in ally-ai; ally-be keeps the records, the feed, the budget and the rules. See `port-langgraph.md`. This section describes the current engine until chunk 18 rewrites it.
+
 - **Where:** a new NestJS module, `ally-be/src/strategy-agent/`. Every source and the budget machinery are already in-process in ally-be.
 - **Shared loop:** move `ManualAgentCore` into `ally-be/src/llm-agent/` as the shared tool loop. It already has a spend gate, one `llm_usage` row per pass and a fallback model. The Product Manual keeps working unchanged on top of it.
 - **Sub-agents:** a helper, `spawnResearcher(task, role, budgetUsd)`, runs a bounded read-only loop that must end with a structured `submit_evidence` call. The PM lane runner is the model for this (`ally-be/src/pm-agent/lane/pm-lane-runner.ts`).

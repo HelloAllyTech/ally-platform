@@ -2,7 +2,9 @@
 
 Read this file, then `spec.md`, then the current chunk brief, before any Strategy Agent work.
 
-**Current chunk: none.** Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md`. Chunk 12 (target organisations, `chunks/chunk-12.md`) was added on the owner's request; see `docs/strategy-agent/notes/CHUNK-12-NOTES.md`.
+Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md`. Chunk 12 (target organisations, `chunks/chunk-12.md`) was added on the owner's request; see `docs/strategy-agent/notes/CHUNK-12-NOTES.md`.
+
+**Current chunk: 13** (`chunks/chunk-13.md`). Chunks 13 to 18 move the engine to LangGraph in ally-ai and build the parts the Product Hub will reuse; read `port-langgraph.md` before any of them. Behaviour, tables, API and tab stay as `spec.md` says.
 
 ## What we are building
 
@@ -61,5 +63,12 @@ These are product requirements. Every chunk keeps them true, and tests prove the
 | 09 | Keeping it current | Drift watch, re-checks, lessons, weekly digest |
 | 10 | Roleplay themes | De-identification pipeline and security review |
 | 11 | Launch integration | Replace Vision & strategy, own roadmap goals, retire the PM lane, toggle Live |
+| 12 | Target organisations | Upload, segments, focus, web research for fit |
+| 13 | Eval harness (port) | Simulated owner, fixtures, judges, fake gateway, agreed bars |
+| 14 | Agent gateway and source tools | Shared ally-be gateway; Strategy tools and writes behind it |
+| 15 | Runtime and the fast pass | ally-ai LangGraph package, run guard, checkpointer, run contract |
+| 16 | Question engine, research, deep pass, discovery | Shared researcher, question engine and critic |
+| 17 | Drift and target organisations | Remaining thinking runs on the graph |
+| 18 | Switch over and remove | Old engine deleted, shared parts documented |
 
 The owner starts using the agent after chunk 11 (decision D16).
