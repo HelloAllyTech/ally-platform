@@ -30,6 +30,10 @@ decisions and the chunk order.
 6. **People's answers win.** An agent may propose reopening a locked piece, as a question. It never
    changes one silently.
 7. **The old Roadmap keeps working, unchanged,** until the cut-over chunk.
+8. **With `PRODUCT_HUB` off, everything works exactly as it does today.** Migrations are additive
+   only. Every new route, job and screen checks the toggle. Each chunk's PR has a test showing that
+   with the toggle off the Hub refuses and existing behaviour is unchanged, and its description says
+   so. The toggle stays off until the owner has tested the Hub.
 
 ## How to work
 
