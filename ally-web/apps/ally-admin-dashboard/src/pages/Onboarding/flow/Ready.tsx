@@ -124,14 +124,14 @@ export const ReadyScreen: React.FC<{
   const people = access.data?.length ?? 0;
   const ease = flow.state.ease ?? null;
 
-  const trackCompletion = () => {
+  const trackCompletion = (action: "turned_on" | "kept_testing") => {
     if (!completed.current) {
       completed.current = true;
-      trackAdminAction("onboarding", "screen_7_completed");
+      trackAdminAction("onboarding", action);
     }
   };
   const completeAndGoHome = () => {
-    trackCompletion();
+    trackCompletion(on ? "turned_on" : "kept_testing");
     onHome();
   };
 
@@ -141,20 +141,10 @@ export const ReadyScreen: React.FC<{
       const out = await publish({ id: draftId, access: "invite" }).unwrap();
       setLink(out.link);
       void flow.update({ event: "live" });
-      trackCompletion();
+      trackCompletion("turned_on");
     } catch (error) {
       setProblem(fill(C.notYet, { reason: messageOf(error) ?? FLOW_COPY.failed }));
     }
-  };
-
-  const downloadQr = () => {
-    const img = qr.current?.querySelector("img");
-    if (!img) return;
-    const a = document.createElement("a");
-    a.href = img.src;
-    a.download = "chat-page-qr.png";
-    a.click();
-    markShared("shared");
   };
 
   return (

@@ -69,13 +69,14 @@ export const useFlow = (draftId: string | null) => {
 
   const state: OnboardingState = onboarding.data?.onboarding ?? { screen: 1 };
   const update = useCallback(
-    (patch: OnboardingPatch) => {
+    async (patch: OnboardingPatch) => {
       if (!draftId) return undefined;
       const currentScreen = state.screen || 1;
+      const result = await save({ id: draftId, ...patch }).unwrap();
       if (typeof patch.screen === "number" && patch.screen > currentScreen) {
         trackAdminAction("onboarding", `screen_${currentScreen}_completed`);
       }
-      return save({ id: draftId, ...patch });
+      return result;
     },
     [draftId, save, state.screen, trackAdminAction],
   );
