@@ -1,0 +1,186 @@
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import * as fs from 'fs';
+import * as path from 'path';
+import { FeatureToggleGuard } from 'src/auth/guards/feature-toggle.guard';
+import {
+  BUILDER_CAPABILITIES,
+  BUILDER_CAPABILITY_EXEMPT_MODULES,
+} from 'src/builder/constants/builder-capabilities.constants';
+import {
+  DEFAULT_ENABLED_FEATURE_TOGGLE_KEYS,
+  FEATURE_TOGGLES,
+  FeatureToggleKey,
+} from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { UserRole } from 'src/common/constants/user.constants';
+import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
+import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
+
+/**
+ * The owner's rule for Product Hub work: with PRODUCT_HUB off, everything works exactly as it
+ * does today, and the Hub is reachable only by someone who holds their own toggle row.
+ *
+ * Runs the real FeatureToggleGuard and the real FeatureToggleService (only the storage under them
+ * is faked), so a default, a legacy grant or a role shortcut that opened the Hub would fail here.
+ */
+describe('Product Hub with the toggle off', () => {
+  const ADMIN = 10;
+
+  function guardFor(rows: Record<string, boolean>, role: UserRole) {
+    const toggles = new FeatureToggleService(
+      {
+        findByUserId: jest.fn(async () =>
+          Object.entries(rows).map(([featureKey, enabled]) => ({
+            featureKey,
+            enabled,
+          })),
+        ),
+      } as never,
+      {
+        get: jest.fn(async () => null),
+        set: jest.fn(async () => undefined),
+      } as never,
+      { isRestricted: jest.fn(async () => false) } as never,
+      { getUserRoles: jest.fn(async () => [role]) } as never,
+    );
+    return new FeatureToggleGuard(
+      new Reflector(),
+      toggles,
+      { isEnabledForTenant: jest.fn(async () => false) } as never,
+      {} as never,
+      { getUserPermissions: jest.fn(async () => []) } as never,
+    );
+  }
+
+  function context(
+    controller: new (...args: never[]) => unknown,
+    handler: string,
+  ): ExecutionContext {
+    const request = { user: { id: ADMIN, tenantId: 'tenant-1' } };
+    return {
+      getHandler: () =>
+        (controller.prototype as Record<string, unknown>)[handler],
+      getClass: () => controller,
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+  }
+
+  const hubRoutes = Object.getOwnPropertyNames(
+    ProductHubSettingsController.prototype,
+  ).filter((name) => name !== 'constructor');
+
+  it.each([
+    UserRole.PLATFORM_ADMIN,
+    UserRole.SUPER_ADMIN,
+    UserRole.SUPER_DUPER_ADMIN,
+    UserRole.MULTI_TENANT_ADMIN,
+  ])(
+    'refuses every Hub route to a %s with no PRODUCT_HUB row',
+    async (role) => {
+      // Holds the Roadmap, the Strategy Agent and even the Settings toggle, but not PRODUCT_HUB.
+      const guard = guardFor(
+        {
+          [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+          [FeatureToggleKey.STRATEGY_AGENT]: true,
+          [FeatureToggleKey.PRODUCT_HUB_SETTINGS]: true,
+        },
+        role,
+      );
+      expect(hubRoutes.length).toBeGreaterThan(10);
+      for (const route of hubRoutes) {
+        await expect(
+          guard.canActivate(context(ProductHubSettingsController, route)),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      }
+    },
+  );
+
+  it('refuses a switched-off row too, and opens only for an enabled row', async () => {
+    await expect(
+      guardFor(
+        { [FeatureToggleKey.PRODUCT_HUB]: false },
+        UserRole.PLATFORM_ADMIN,
+      ).canActivate(context(ProductHubSettingsController, 'getAll')),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      guardFor(
+        { [FeatureToggleKey.PRODUCT_HUB]: true },
+        UserRole.PLATFORM_ADMIN,
+      ).canActivate(context(ProductHubSettingsController, 'getAll')),
+    ).resolves.toBe(true);
+  });
+
+  it('leaves the Roadmap exactly as it was: its routes open without any Hub toggle', async () => {
+    const guard = guardFor(
+      { [FeatureToggleKey.PRODUCT_ROADMAP]: true },
+      UserRole.PLATFORM_ADMIN,
+    );
+    for (const route of ['create', 'list', 'detail', 'archive']) {
+      await expect(
+        guard.canActivate(context(RoadmapDraftController, route)),
+      ).resolves.toBe(true);
+    }
+    // And holding the Hub toggle alone does not open the Roadmap.
+    await expect(
+      guardFor(
+        { [FeatureToggleKey.PRODUCT_HUB]: true },
+        UserRole.PLATFORM_ADMIN,
+      ).canActivate(context(RoadmapDraftController, 'list')),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('is Dark in the registry: no default, platform-only, and no migration grants it', () => {
+    for (const key of [
+      FeatureToggleKey.PRODUCT_HUB,
+      FeatureToggleKey.PRODUCT_HUB_SETTINGS,
+    ]) {
+      const def = FEATURE_TOGGLES.find((t) => t.key === key)!;
+      expect(def).toBeDefined();
+      expect(def.defaultEnabled).toBeUndefined();
+      expect(def.platformOnly).toBe(true);
+      expect(DEFAULT_ENABLED_FEATURE_TOGGLE_KEYS).not.toContain(key);
+    }
+    const dir = path.join(__dirname, '../../database/migrations');
+    const granting = fs
+      .readdirSync(dir)
+      .filter((f) => /^[0-9].*\.ts$/.test(f))
+      .filter((f) => {
+        const sql = fs.readFileSync(path.join(dir, f), 'utf8');
+        return /INSERT INTO "?admin_feature_toggles"?[\s\S]{0,400}'product_hub/.test(
+          sql,
+        );
+      });
+    expect(granting).toEqual([]);
+  });
+
+  it('adds no scheduled job, queue consumer or outbound message to anyone', () => {
+    const root = path.join(__dirname, '..');
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts'))
+          files.push(full);
+      }
+    };
+    walk(root);
+    const forbidden =
+      /@Cron\(|@Interval\(|@Timeout\(|SqsMessageHandler|NotificationService|MailService|SlackService|setInterval\(/;
+    expect(
+      files.filter((f) => forbidden.test(fs.readFileSync(f, 'utf8'))),
+    ).toEqual([]);
+  });
+
+  it("stays out of Builder's capability catalogue until cut-over", () => {
+    // Builder plans work for other people; a Dark, owner-only module must not show up there.
+    const listing = BUILDER_CAPABILITIES.filter((capability) =>
+      capability.modules.some((ref) =>
+        ref.startsWith('ally-be:src/product-hub'),
+      ),
+    );
+    expect(listing).toEqual([]);
+    expect(BUILDER_CAPABILITY_EXEMPT_MODULES.has('product-hub')).toBe(true);
+  });
+});

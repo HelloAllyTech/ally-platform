@@ -2,8 +2,9 @@
 
 Read this file, then `plan.md`, then the current chunk brief, before any Product Hub work.
 
-**Current chunk: 01** (`chunks/chunk-01.md`). Chunks 02 and 03 can start once 01 is merged, in
-parallel.
+**Current chunks: 02 and 03**, in parallel (`chunks/chunk-02.md`, `chunks/chunk-03.md`), on top of
+chunk 01, which is on `master`. Chunk 01 (Foundations: the Settings model and API) is built;
+read `notes/CHUNK-01-NOTES.md` for the tables, the version model and the API.
 
 ## What we are building
 
