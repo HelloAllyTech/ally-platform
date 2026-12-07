@@ -12,19 +12,22 @@ export const GROUPS = [
     id: "support",
     title: "People who need support",
     question: "“Is someone there to talk to tonight?”",
-    templates: ["helpline", "practice"],
+    // NP1: support groups, families and carers, and the waiting list.
+    templates: ["helpline", "practice", "support_groups", "carers", "waitlist"],
   },
   {
     id: "services",
     title: "People using your services",
     question: "“Is there a bed free tonight?”",
-    templates: ["services"],
+    // NP1: Workshops and events.
+    templates: ["services", "workshops"],
   },
   {
     id: "supporters",
     title: "Donors and volunteers",
     question: "“Can I volunteer this Saturday?”",
-    templates: ["supporters"],
+    // NP1: Partners and funders.
+    templates: ["supporters", "partners"],
   },
   {
     id: "customers",

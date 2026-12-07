@@ -62,6 +62,49 @@ describe("groups", () => {
   });
 });
 
+describe("NP1: five more organisation templates as chips", () => {
+  const all = groupsOf({
+    suggested: null,
+    groups: [
+      {
+        id: "organisations",
+        name: "",
+        templates: [
+          card("helpline"),
+          card("services"),
+          card("supporters"),
+          card("support_groups", "Peer support groups"),
+          card("carers", "Family and carers’ support"),
+          card("waitlist", "First appointment and waiting list"),
+          card("workshops", "Workshops and events"),
+          card("partners", "Partners and funders"),
+        ],
+      },
+      { id: "businesses", name: "", templates: [card("practice")] },
+    ],
+  } as unknown as TemplateCatalogue);
+  const group = (id: string) => all.find(g => g.id === id)!;
+
+  it("People who need support offers support groups, carers and the waiting list", () => {
+    expect(group("support").templates.map(t => t.id)).toEqual([
+      "helpline",
+      "practice",
+      "support_groups",
+      "carers",
+      "waitlist",
+    ]);
+    expect(templateOf(group("support"), "carers")?.name).toBe("Family and carers’ support");
+  });
+
+  it("Workshops sit with services, Partners and funders with donors and volunteers", () => {
+    expect(group("services").templates.map(t => t.id)).toEqual(["services", "workshops"]);
+    expect(group("supporters").templates.map(t => t.id)).toEqual(["supporters", "partners"]);
+    // Two examples on a card now: it asks which is closest instead of picking one.
+    expect(templateOf(group("services"), null)).toBeNull();
+    expect(templateOf(group("supporters"), "partners")?.name).toBe("Partners and funders");
+  });
+});
+
 describe("ReadingLine", () => {
   it("reads, then says it's finding the facts, never 'Done · 0 facts'", () => {
     const { rerender } = render(
