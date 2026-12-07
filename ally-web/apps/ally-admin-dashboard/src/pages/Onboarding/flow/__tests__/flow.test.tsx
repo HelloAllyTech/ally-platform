@@ -7,163 +7,175 @@ import "@constants";
 
 import type { TemplateCatalogue } from "@types";
 
-import { GROUPS, SCRATCH, groupsOf, templateOf } from "../groups";
+import { SCRATCH } from "../groups";
 import { Actions } from "../parts";
 import { ReadingLine } from "../ReadingLine";
+import { STATIC_TILES } from "../staticTiles";
+import { StartGrid } from "../StartGrid";
+import { groupOf, iconOf, matches, startTemplates, templateById, tileOf } from "../startList";
 
 /** UX3 Part 2: the new onboarding's pieces. */
-const card = (id: string, name = id) => ({ id, name, setup: [] }) as never;
+const card = (id: string, name = id, one_liner = "") =>
+  ({ id, name, one_liner, setup: [] }) as never;
 const catalogue = {
   suggested: null,
   groups: [
     {
       id: "organisations",
       name: "",
-      templates: [card("services"), card("helpline"), card("practice", "Practice")],
+      templates: [
+        card("zz_new", "A brand new template"),
+        card("services"),
+        card("helpline"),
+        card("workshops"),
+      ],
     },
-    { id: "businesses", name: "", templates: [card("clinic", "Clinic or doctor"), card("salon")] },
+    {
+      id: "businesses",
+      name: "",
+      templates: [
+        card("clinic", "Clinic or doctor"),
+        card("salon"),
+        card("practice", "Practice"),
+        card("handbook"),
+      ],
+    },
+    { id: "care_teams", name: "", templates: [card("care_team")] },
   ],
 } as unknown as TemplateCatalogue;
 
-describe("groups", () => {
-  it("four cards for nonprofits, each with a question; only the examples this account has", () => {
-    expect(GROUPS.map(g => g.id)).toEqual(["support", "services", "supporters", "team"]);
-    const shown = groupsOf(catalogue);
-    expect(shown.map(g => g.id)).toEqual(["support", "services"]);
-    expect(shown.find(g => g.id === "support")!.templates.map(t => t.id)).toEqual([
+describe("startTemplates", () => {
+  it("is every template the account has, except for-profit ones and the care-team assistant", () => {
+    const ids = startTemplates(catalogue).map(t => t.id);
+    expect(ids).toContain("zz_new");
+    expect(ids).not.toContain("clinic");
+    expect(ids).not.toContain("salon");
+    expect(ids).not.toContain("care_team");
+  });
+
+  it("keeps the curated order, then anything new as listed", () => {
+    expect(startTemplates(catalogue).map(t => t.id)).toEqual([
       "helpline",
       "practice",
+      "services",
+      "workshops",
+      "handbook",
+      "zz_new",
     ]);
   });
 
-  it("no for-profit business cards (customers, firm)", () => {
-    const ids = GROUPS.map(g => g.id as string);
-    expect(ids).not.toContain("customers");
-    expect(ids).not.toContain("firm");
-  });
-
-  it("Start from scratch is its own choice: no group, so it never picks a template", () => {
-    expect(GROUPS.map(g => g.id as string)).not.toContain(SCRATCH);
-    expect(templateOf(undefined, null)).toBeNull();
-  });
-
-  it("a card with one example picks it; with several, the chip chosen", () => {
-    const [support, services] = groupsOf(catalogue);
-    expect(templateOf(services, null)?.id).toBe("services");
-    expect(templateOf(support, null)).toBeNull();
-    expect(templateOf(support, "practice")?.id).toBe("practice");
-  });
-
-  it("People who need support offers the Mental health resource directory as a chip beside the helpline ones", () => {
-    const support = groupsOf({
+  it("lists a template once, and copes with no catalogue", () => {
+    const twice = {
       suggested: null,
       groups: [
-        {
-          id: "organisations",
-          name: "",
-          templates: [card("helpline"), card("mh_directory", "Mental health resource directory")],
-        },
-        { id: "businesses", name: "", templates: [card("practice")] },
+        { id: "organisations", name: "", templates: [card("helpline")] },
+        { id: "businesses", name: "", templates: [card("helpline")] },
       ],
-    } as unknown as TemplateCatalogue).find(g => g.id === "support")!;
-    expect(support.templates.map(t => t.id)).toEqual(["helpline", "practice", "mh_directory"]);
-    expect(templateOf(support, "mh_directory")?.name).toBe("Mental health resource directory");
-    expect(templateOf(support, null)).toBeNull();
+    } as unknown as TemplateCatalogue;
+    expect(startTemplates(twice)).toHaveLength(1);
+    expect(startTemplates(undefined)).toEqual([]);
   });
 
-  it("People who need support offers the five single-session templates as chips after NP1's", () => {
-    const ssi = [
-      "ssi_small_steps",
-      "ssi_be_kind",
-      "ssi_worried_child",
-      "ssi_you_can_change",
-      "ssi_session_prep",
-    ];
-    const support = groupsOf({
-      suggested: null,
-      groups: [
-        {
-          id: "organisations",
-          name: "",
-          templates: [
-            card("helpline"),
-            card("mh_directory"),
-            card("waitlist"),
-            ...ssi.map(id => card(id)),
-          ],
-        },
-        { id: "businesses", name: "", templates: [card("practice")] },
-      ],
-    } as unknown as TemplateCatalogue).find(g => g.id === "support")!;
-    expect(support.templates.map(t => t.id)).toEqual([
-      "helpline",
-      "practice",
-      "mh_directory",
-      "waitlist",
-      ...ssi,
-    ]);
-    expect(templateOf(support, "ssi_worried_child")?.id).toBe("ssi_worried_child");
-    // Still four cards: the sessions are chips on an existing one, not a fifth card.
-    expect(GROUPS).toHaveLength(4);
+  it("finds a template by id in the whole catalogue, for-profit ones too (older setups)", () => {
+    expect(templateById(catalogue, "clinic")?.name).toBe("Clinic or doctor");
+    expect(templateById(catalogue, "nope")).toBeNull();
+    expect(templateById(catalogue, null)).toBeNull();
   });
 
-  it("WP1: Your own team offers Team wellbeing pulse as a chip beside the handbook ones", () => {
-    const team = groupsOf({
-      suggested: null,
-      groups: [
-        {
-          id: "organisations",
-          name: "",
-          templates: [card("training"), card("wellbeing_pulse", "Team wellbeing pulse")],
-        },
-        { id: "businesses", name: "", templates: [card("handbook")] },
-      ],
-    } as unknown as TemplateCatalogue).find(g => g.id === "team")!;
-    expect(team.templates.map(t => t.id)).toEqual(["training", "handbook", "wellbeing_pulse"]);
-    expect(templateOf(team, "wellbeing_pulse")?.name).toBe("Team wellbeing pulse");
+  it("saves the curated group a template sits in, or 'more'; the icon follows", () => {
+    expect(groupOf("helpline")).toBe("support");
+    expect(groupOf("workshops")).toBe("services");
+    expect(groupOf("partners")).toBe("supporters");
+    expect(groupOf("handbook")).toBe("team");
+    expect(groupOf("zz_new")).toBe("more");
+    expect(iconOf("helpline")).toBe("support");
+    expect(iconOf("zz_new")).toBe("template");
+  });
+
+  it("search wants every word, in the name or the line", () => {
+    const tile = { id: "x", name: "Peer support groups", line: "Find a group that fits." };
+    expect(matches(tile, "")).toBe(true);
+    expect(matches(tile, "peer group")).toBe(true);
+    expect(matches(tile, "FITS")).toBe(true);
+    expect(matches(tile, "peer salon")).toBe(false);
   });
 });
 
-describe("NP1: five more organisation templates as chips", () => {
-  const all = groupsOf({
-    suggested: null,
-    groups: [
-      {
-        id: "organisations",
-        name: "",
-        templates: [
-          card("helpline"),
-          card("services"),
-          card("supporters"),
-          card("support_groups", "Peer support groups"),
-          card("carers", "Family and carers’ support"),
-          card("waitlist", "First appointment and waiting list"),
-          card("workshops", "Workshops and events"),
-          card("partners", "Partners and funders"),
-        ],
-      },
-      { id: "businesses", name: "", templates: [card("practice")] },
-    ],
-  } as unknown as TemplateCatalogue);
-  const group = (id: string) => all.find(g => g.id === id)!;
+describe("the landing page's tiles", () => {
+  it("are nonprofit templates only, each once, with words", () => {
+    const ids = STATIC_TILES.map(t => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const forProfit of ["clinic", "salon", "restaurant", "gym", "store", "finance_legal"]) {
+      expect(ids).not.toContain(forProfit);
+    }
+    expect(ids).not.toContain(SCRATCH);
+    for (const t of STATIC_TILES) {
+      expect(t.name).not.toBe("");
+      expect(t.line).not.toBe("");
+    }
+  });
+});
 
-  it("People who need support offers support groups, carers and the waiting list", () => {
-    expect(group("support").templates.map(t => t.id)).toEqual([
-      "helpline",
-      "practice",
-      "support_groups",
-      "carers",
-      "waitlist",
-    ]);
-    expect(templateOf(group("support"), "carers")?.name).toBe("Family and carers’ support");
+describe("StartGrid", () => {
+  const tiles = Array.from({ length: 20 }, (_, i) => ({
+    id: `t${i}`,
+    name: i === 15 ? "Peer support groups" : `Template ${i}`,
+    line: "Does something useful.",
+  }));
+  const grid = (chosen: string | null = null, onChoose = vi.fn()) =>
+    render(<StartGrid tiles={tiles} chosen={chosen} onChoose={onChoose} />);
+
+  it("shows Start from scratch first, then eight templates, with how many are left", () => {
+    grid();
+    const buttons = screen.getAllByRole("button", { pressed: false });
+    expect(buttons[0]).toHaveAttribute("data-testid", "flow-scratch");
+    expect(screen.getAllByTestId(/^flow-template-t/)).toHaveLength(8);
+    expect(screen.getByTestId("flow-more")).toHaveTextContent("Show more (12 left)");
   });
 
-  it("Workshops sit with services, Partners and funders with donors and volunteers", () => {
-    expect(group("services").templates.map(t => t.id)).toEqual(["services", "workshops"]);
-    expect(group("supporters").templates.map(t => t.id)).toEqual(["supporters", "partners"]);
-    // Two examples on a card now: it asks which is closest instead of picking one.
-    expect(templateOf(group("services"), null)).toBeNull();
-    expect(templateOf(group("supporters"), "partners")?.name).toBe("Partners and funders");
+  it("Show more adds eight at a time, and goes when there is nothing left", () => {
+    grid();
+    fireEvent.click(screen.getByTestId("flow-more"));
+    expect(screen.getAllByTestId(/^flow-template-t/)).toHaveLength(16);
+    fireEvent.click(screen.getByTestId("flow-more"));
+    expect(screen.getAllByTestId(/^flow-template-t/)).toHaveLength(20);
+    expect(screen.queryByTestId("flow-more")).toBeNull();
+  });
+
+  it("search narrows the whole list, not just what is on screen", () => {
+    grid();
+    fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "peer" } });
+    expect(screen.getAllByTestId(/^flow-template-t/)).toHaveLength(1);
+    expect(screen.getByTestId("flow-template-t15")).toBeInTheDocument();
+    expect(screen.queryByTestId("flow-scratch")).toBeNull();
+    expect(screen.queryByTestId("flow-more")).toBeNull();
+  });
+
+  it("says so when nothing matches, and clearing the search brings it all back", () => {
+    grid();
+    fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "zzzz" } });
+    expect(screen.getByTestId("flow-none")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "" } });
+    expect(screen.queryByTestId("flow-none")).toBeNull();
+    expect(screen.getByTestId("flow-scratch")).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^flow-template-t/)).toHaveLength(8);
+  });
+
+  it("a tile picked further down is on screen, and marked", () => {
+    grid("t15");
+    expect(screen.getByTestId("flow-template-t15")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("clicking a tile, or Start from scratch, says which", () => {
+    const onChoose = vi.fn();
+    grid(null, onChoose);
+    fireEvent.click(screen.getByTestId("flow-template-t2"));
+    fireEvent.click(screen.getByTestId("flow-scratch"));
+    expect(onChoose.mock.calls).toEqual([["t2"], [SCRATCH]]);
+  });
+
+  it("tileOf reads a catalogue card", () => {
+    expect(tileOf(card("a", "Name", "Line"))).toEqual({ id: "a", name: "Name", line: "Line" });
   });
 });
 

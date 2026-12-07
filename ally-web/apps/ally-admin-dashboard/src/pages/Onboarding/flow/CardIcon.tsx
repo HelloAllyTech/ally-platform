@@ -44,6 +44,14 @@ const PATHS: Record<string, React.ReactNode> = {
       <circle className="ally-flow__icon-accent" cx="37.5" cy="22.5" r="3.5" />
     </>
   ),
+  // A page with lines: a template without a group icon of its own.
+  template: (
+    <>
+      <path d="M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6 3.5z" />
+      <path d="M13.5 3.5V8H18" />
+      <path d="M8.5 12.5h7M8.5 15.5h5" />
+    </>
+  ),
   // A blank page with a spark: you decide everything.
   scratch: (
     <>

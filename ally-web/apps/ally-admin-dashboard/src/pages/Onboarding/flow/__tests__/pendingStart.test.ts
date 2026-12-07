@@ -1,43 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { forgetStart, pendingStart, rememberStart, startPath } from "../pendingStart";
 
 describe("pendingStart", () => {
   beforeEach(() => sessionStorage.clear());
 
-  it("remembers a real card and forgets it", () => {
-    rememberStart("support");
-    expect(pendingStart()).toBe("support");
+  it("remembers a template or scratch, and forgets it", () => {
+    rememberStart("helpline");
+    expect(pendingStart()).toBe("helpline");
+    rememberStart("scratch");
+    expect(pendingStart()).toBe("scratch");
     forgetStart();
     expect(pendingStart()).toBeNull();
   });
 
-  it("ignores anything that is not a card", () => {
-    sessionStorage.setItem("ally.assistants.pendingStart", "customers");
+  it("ignores anything that is not a tile on the landing page", () => {
+    sessionStorage.setItem("ally.assistants.pendingStart", "clinic");
     expect(pendingStart()).toBeNull();
   });
 
-  it("carries on at once for scratch; asks for the closest on a card with several", () => {
-    expect(startPath("/assistants/new", "scratch")).toBe("/assistants/new?group=scratch&go=1");
-    expect(startPath("/assistants/new", "support")).toBe("/assistants/new?group=support");
-    // NP1 put Workshops and events beside Services, so that card asks too.
-    expect(startPath("/assistants/new", "services")).toBe("/assistants/new?group=services");
-  });
-
-  describe("a card with one example", () => {
-    afterEach(() => {
-      vi.doUnmock("../groups");
-      vi.resetModules();
-    });
-
-    it("carries on at once", async () => {
-      vi.resetModules();
-      vi.doMock("../groups", async importOriginal => {
-        const real = await importOriginal<typeof import("../groups")>();
-        return { ...real, GROUPS: [{ ...real.GROUPS[1], templates: ["services"] }] };
-      });
-      const { startPath: path } = await import("../pendingStart");
-      expect(path("/assistants/new", "services")).toBe("/assistants/new?group=services&go=1");
-    });
+  it("goes to New assistant with the choice made, carrying straight on", () => {
+    expect(startPath("/assistants/new", "workshops")).toBe("/assistants/new?start=workshops&go=1");
+    expect(startPath("/assistants/new", "scratch")).toBe("/assistants/new?start=scratch&go=1");
   });
 });

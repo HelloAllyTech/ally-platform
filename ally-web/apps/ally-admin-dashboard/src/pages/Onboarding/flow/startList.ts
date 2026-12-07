@@ -1,0 +1,81 @@
+import type { TemplateCard, TemplateCatalogue } from "@types";
+
+import { GROUPS } from "./groups";
+
+/** One tile on screen 1. */
+export interface StartTile {
+  id: string;
+  name: string;
+  line: string;
+}
+
+/**
+ * Ally is for mental health nonprofits, nonprofits and social enterprises, so these are not
+ * starting points here (they stay in the catalogue, for assistants that already use them).
+ */
+const FOR_PROFIT = [
+  "clinic",
+  "salon",
+  "restaurant",
+  "real_estate",
+  "store",
+  "coaching",
+  "gym",
+  "finance_legal",
+  "support",
+];
+/** The internal care-team assistant is set up from a team, not from this screen. */
+const NOT_A_START = ["care_teams"];
+
+const ORDER: string[] = GROUPS.flatMap(g => [...g.templates]);
+
+/** Every template an account can start from: the curated order first, then the rest as listed. */
+export const startTemplates = (catalogue: TemplateCatalogue | undefined): TemplateCard[] => {
+  const seen = new Set<string>();
+  const all = (catalogue?.groups ?? [])
+    .filter(g => !NOT_A_START.includes(g.id))
+    .flatMap(g => g.templates)
+    .filter(t => {
+      if (FOR_PROFIT.includes(t.id) || seen.has(t.id)) return false;
+      seen.add(t.id);
+      return true;
+    });
+  const rank = (id: string) => {
+    const at = ORDER.indexOf(id);
+    return at === -1 ? ORDER.length : at;
+  };
+  return all
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => rank(a.t.id) - rank(b.t.id) || a.i - b.i)
+    .map(({ t }) => t);
+};
+
+/** A template by id from the whole catalogue, for-profit ones included: older setups used them. */
+export const templateById = (
+  catalogue: TemplateCatalogue | undefined,
+  id: string | null | undefined,
+): TemplateCard | null =>
+  id ? ((catalogue?.groups ?? []).flatMap(g => g.templates).find(t => t.id === id) ?? null) : null;
+
+export const tileOf = (t: TemplateCard): StartTile => ({
+  id: t.id,
+  name: t.name,
+  line: t.one_liner,
+});
+
+/** The group saved with a choice: the curated one it sits in, or "more". */
+export const groupOf = (templateId: string): string =>
+  GROUPS.find(g => (g.templates as readonly string[]).includes(templateId))?.id ?? "more";
+
+/** The icon a tile wears: its group's, or the plain template one. */
+export const iconOf = (templateId: string): string => {
+  const group = groupOf(templateId);
+  return group === "more" ? "template" : group;
+};
+
+/** Search: every word typed is somewhere in the name or the line. */
+export const matches = (tile: StartTile, query: string): boolean => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = `${tile.name} ${tile.line}`.toLowerCase();
+  return words.every(w => text.includes(w));
+};
