@@ -12,7 +12,17 @@ export const GROUPS = [
     id: "support",
     title: "People who need support",
     question: "“Is someone there to talk to tonight?”",
-    templates: ["helpline", "practice", "mh_directory"],
+    // The single-session templates: one short guided self-help session (SSI-RESEARCH.md).
+    templates: [
+      "helpline",
+      "practice",
+      "mh_directory",
+      "ssi_small_steps",
+      "ssi_be_kind",
+      "ssi_worried_child",
+      "ssi_you_can_change",
+      "ssi_session_prep",
+    ],
   },
   {
     id: "services",

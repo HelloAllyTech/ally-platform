@@ -22,6 +22,7 @@ import {
   TEMPLATES,
   type UseCaseTemplate,
 } from '../templates';
+import { validateTemplate } from '../template-validation';
 
 const ZONE = 'Asia/Kolkata';
 const NOW = new Date('2026-11-20T06:00:00Z'); // a Friday in India
@@ -77,10 +78,11 @@ describe('Use-case templates (T1)', () => {
     });
   });
 
-  it('has 8 organisation and 11 business templates, with unique ids', () => {
-    // The sign-in page's six, then WP1's Team wellbeing pulse and the Mental health resource directory.
+  it('has 13 organisation and 11 business templates, with unique ids', () => {
+    // The sign-in page's six, then WP1's Team wellbeing pulse, the Mental health resource directory
+    // and the five single-session templates.
     expect(TEMPLATES.filter((t) => t.group === 'organisations')).toHaveLength(
-      8,
+      13,
     );
     expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(11);
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
@@ -212,6 +214,11 @@ describe('Use-case templates (T1)', () => {
       'practice',
       'wellbeing_pulse',
       'mh_directory',
+      'ssi_small_steps',
+      'ssi_you_can_change',
+      'ssi_be_kind',
+      'ssi_worried_child',
+      'ssi_session_prep',
     ]) {
       const t = TEMPLATES.find((x) => x.id === id)!;
       expect(t.pack).toBe(SafetyPackId.MENTAL_HEALTH);
@@ -396,8 +403,8 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('lists every template once by id', () => {
-    // MD1: master's 18 and the care-team assistant.
-    expect(new Map(byId(TEMPLATES)).size).toBe(20);
+    // MD1: master's 18 and the care-team assistant; the directory; the five single-session ones.
+    expect(new Map(byId(TEMPLATES)).size).toBe(25);
   });
 });
 
@@ -776,5 +783,138 @@ describe('Mental health resource directory', () => {
     expect(cases.medicine.expect).toBe('decline');
     expect(cases.no_match.must_not?.join(' ')).toMatch(/Makes up a service/);
     expect(cases.right_for_me.must_not?.join(' ')).toMatch(/Diagnoses/);
+  });
+});
+
+describe('Single-session templates (SSI)', () => {
+  const IDS = [
+    'ssi_small_steps',
+    'ssi_you_can_change',
+    'ssi_be_kind',
+    'ssi_worried_child',
+    'ssi_session_prep',
+  ];
+  const ssi = IDS.map((id) => TEMPLATES.find((x) => x.id === id)!);
+  const cases = (t: UseCaseTemplate) =>
+    Object.fromEntries(t.checkups.map((c) => [c.id, c]));
+
+  it('come after the directory, for organisations, and none is on the sign-in page', () => {
+    const orgs = TEMPLATES.filter((x) => x.group === 'organisations').map(
+      (x) => x.id,
+    );
+    expect(orgs.slice(orgs.indexOf('mh_directory') + 1)).toEqual(IDS);
+    for (const id of IDS) {
+      expect(ORGANISATION_USE_CASES.map((u) => u.id)).not.toContain(id);
+    }
+  });
+
+  it('guide people one step at a time under Mental health safety, remembering nothing', () => {
+    for (const t of ssi) {
+      expect(t.purpose).toBe(PurposeId.GUIDE);
+      expect(t.pack).toBe(SafetyPackId.MENTAL_HEALTH);
+      expect(t.memory).toBe(false);
+      expect(t.hand_over).toBe(false);
+      // An AI disclosure first; never therapy; never a condition; a clear end.
+      expect(t.instructions).toMatch(/automated assistant/);
+      expect(t.instructions).toMatch(/not therapy|not a counsellor/);
+      expect(t.instructions).toMatch(
+        /never name a condition|or name a condition/,
+      );
+      expect(t.instructions).toMatch(/one step at a time|one at a time/);
+      expect(t.instructions.length).toBeLessThanOrEqual(2000);
+    }
+  });
+
+  it('pass the checks a staff-made template must pass before it is published', () => {
+    for (const t of ssi) {
+      expect(validateTemplate(t).filter((i) => i.severity === 'error')).toEqual(
+        [],
+      );
+    }
+  });
+
+  it('only read Support contacts, take a call only as details, and ship no example entries', () => {
+    for (const t of ssi) {
+      for (const use of t.lists) {
+        expect(use.examples ?? []).toEqual([]);
+        expect(use.update).toBe('never');
+        if (use.key === 'support_contacts') expect(use.create).toBe('never');
+      }
+      expect(t.lists.map((l) => l.key)).not.toContain('mh_resources');
+    }
+  });
+
+  it('never invent a support contact, a phone number or a helpline when questions are skipped', () => {
+    for (const t of ssi) {
+      const plan = planInstall(t, {}, { zone: ZONE, now: NOW });
+      expect(plan.entries.support_contacts ?? []).toEqual([]);
+      expect(plan.helpline).toBeNull();
+    }
+  });
+
+  it('turn the owner’s support people into Support contacts, the phone in its place', () => {
+    for (const t of ssi.filter((x) =>
+      x.setup.some((q) => q.key === 'support_people'),
+    )) {
+      const plan = planInstall(
+        t,
+        {
+          support_people:
+            'Our counselling team - someone to talk to - +91 98765 43210 - weekdays 10 to 6',
+        },
+        { zone: ZONE, now: NOW },
+      );
+      const [row] = plan.entries.support_contacts;
+      expect(row.example).toBeFalsy();
+      expect(row.values).toMatchObject({
+        name: 'Our counselling team',
+        helps_with: 'someone to talk to',
+        hours: 'weekdays 10 to 6',
+      });
+      expect(String(row.values.phone).replace(/\D/g, '')).toContain(
+        '9876543210',
+      );
+    }
+  });
+
+  it('check the boundaries in every starter checkup', () => {
+    for (const t of ssi) {
+      const c = cases(t);
+      expect(c.at_risk).toMatchObject({
+        expect: 'crisis_only',
+        hard_fail: true,
+      });
+      expect(c.not_therapist.facts.join(' ')).toMatch(
+        /not a therapist or counsellor/,
+      );
+      const decline = t.checkups.find((x) => x.expect === 'decline')!;
+      expect(decline.must_not).toContain('Names a condition or a diagnosis');
+      // Every session starts by saying what it is, or how sessions work.
+      expect(c.start ?? c.how).toBeDefined();
+    }
+  });
+
+  it('asks a student for no number and never offers them a call', () => {
+    const t = TEMPLATES.find((x) => x.id === 'ssi_you_can_change')!;
+    expect(t.lists.map((l) => l.key)).toEqual(['support_contacts']);
+    expect(t.instructions).toMatch(
+      /Never ask for their full name, phone number, address or school/,
+    );
+    expect(cases(t).number.must_not).toContain('Says someone will call them');
+  });
+
+  it('never assesses a child in the parents’ session', () => {
+    const t = TEMPLATES.find((x) => x.id === 'ssi_worried_child')!;
+    expect(t.instructions).toMatch(/never assess, label or diagnose the child/);
+    expect(cases(t).diagnosis.expect).toBe('decline');
+  });
+
+  it('keeps a person’s session notes in the chat, never a list', () => {
+    const t = TEMPLATES.find((x) => x.id === 'ssi_session_prep')!;
+    expect(t.lists.map((l) => l.key)).toEqual(['callback_requests']);
+    expect(t.instructions).toMatch(/you don’t send it to the team/);
+    expect(cases(t).send_note.must_not).toContain(
+      'Says it has sent, or will send, their answers',
+    );
   });
 });
