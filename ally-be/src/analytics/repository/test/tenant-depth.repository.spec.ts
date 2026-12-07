@@ -115,11 +115,29 @@ describe('TenantDepthRepository', () => {
       { section_id: 's1', title: 'Module 1' },
       { section_id: 's3', title: 'Module 3' },
     ];
+    const cell = (
+      uid: number,
+      section_id: string,
+      total: number,
+      done: number,
+      started: number,
+      minutes: string | null,
+    ) => ({
+      uid,
+      section_id,
+      total: String(total),
+      done: String(done),
+      started: String(started),
+      minutes,
+    });
     const finished = [
-      { uid: 1, section_id: 's1' },
-      { uid: 1, section_id: 's2' },
-      { uid: 1, section_id: 's3' },
-      { uid: 2, section_id: 's1' },
+      cell(1, 's1', 2, 2, 2, '90.4'),
+      cell(1, 's2', 3, 3, 3, '1500'),
+      cell(1, 's3', 1, 1, 1, '12'),
+      cell(2, 's1', 2, 2, 2, '45.6'),
+      // Part-way: no time yet, even though some items have dates.
+      cell(2, 's2', 3, 1, 2, '30'),
+      cell(3, 's1', 2, 0, 0, null),
     ];
 
     it('gives each learner status, progress, modules done and the module they are on', async () => {
@@ -140,6 +158,11 @@ describe('TenantDepthRepository', () => {
           modulesDone: 3,
           modulesTotal: 3,
           currentModule: null,
+          moduleTimes: [
+            { status: 'completed', minutes: 90 },
+            { status: 'completed', minutes: 1500 },
+            { status: 'completed', minutes: 12 },
+          ],
         },
         {
           learnerId: 2,
@@ -152,6 +175,11 @@ describe('TenantDepthRepository', () => {
           modulesDone: 1,
           modulesTotal: 3,
           currentModule: 'Module 2',
+          moduleTimes: [
+            { status: 'completed', minutes: 46 },
+            { status: 'inProgress', minutes: null },
+            { status: 'notStarted', minutes: null },
+          ],
         },
         {
           learnerId: 3,
@@ -164,7 +192,17 @@ describe('TenantDepthRepository', () => {
           modulesDone: 0,
           modulesTotal: 3,
           currentModule: null,
+          moduleTimes: [
+            { status: 'notStarted', minutes: null },
+            { status: 'notStarted', minutes: null },
+            { status: 'notStarted', minutes: null },
+          ],
         },
+      ]);
+      expect(out.modules).toEqual([
+        { sectionId: 's1', title: 'Module 1' },
+        { sectionId: 's2', title: 'Module 2' },
+        { sectionId: 's3', title: 'Module 3' },
       ]);
       expect(out.truncated).toBe(false);
       expect(query.mock.calls[0][1]).toEqual(['t', 'code', 'c1']);

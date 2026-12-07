@@ -4827,7 +4827,9 @@
         "modules": "ಮಾಡ್ಯೂಲ್‌ಗಳು",
         "nowOn": "ಈಗ ಇದರಲ್ಲಿ",
         "modulesDone": "ಮುಗಿಸಿದ ಮಾಡ್ಯೂಲ್‌ಗಳು",
-        "modulesTotal": "ಕೋರ್ಸ್‌ನ ಮಾಡ್ಯೂಲ್‌ಗಳು"
+        "modulesTotal": "ಕೋರ್ಸ್‌ನ ಮಾಡ್ಯೂಲ್‌ಗಳು",
+        "times": "ಪ್ರತಿ ಮಾಡ್ಯೂಲ್‌ನ ಸಮಯ",
+        "moduleMinutes": "{{module}} (ನಿಮಿಷಗಳು)"
       },
       "items": "{{total}} ರಲ್ಲಿ {{done}} ಐಟಂಗಳು · {{percent}}%",
       "searchPlaceholder": "ಹೆಸರಿನಿಂದ ಹುಡುಕಿ",
@@ -4836,7 +4838,17 @@
       "showFewer": "ಕಡಿಮೆ ತೋರಿಸಿ",
       "download": "CSV ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
       "truncated": "ಮೊದಲ {{count}} ಕಲಿಯುವವರನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
-      "modules": "{{total}} ರಲ್ಲಿ {{done}}"
+      "modules": "{{total}} ರಲ್ಲಿ {{done}}",
+      "showTimes": "ತೋರಿಸಿ",
+      "hideTimes": "ಮರೆಮಾಡಿ",
+      "showTimesFor": "{{name}} ಅವರ ಪ್ರತಿ ಮಾಡ್ಯೂಲ್‌ನ ಸಮಯ ತೋರಿಸಿ",
+      "timeNote": "ಮಾಡ್ಯೂಲ್‌ನ ಸಮಯವನ್ನು ಅದರ ಮೊದಲ ಐಟಂ ಆರಂಭಿಸಿದಾಗಿನಿಂದ ಕೊನೆಯ ಐಟಂ ಮುಗಿಸುವವರೆಗೆ ಎಣಿಸಲಾಗುತ್ತದೆ.",
+      "duration": {
+        "minutes": "{{count}} ನಿಮಿಷ",
+        "hours": "{{value}} ಗಂಟೆಗಳು",
+        "days_one": "{{count}} ದಿನ",
+        "days_other": "{{count}} ದಿನಗಳು"
+      }
     }
   }
 }

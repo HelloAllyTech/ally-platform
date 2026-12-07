@@ -4827,7 +4827,9 @@
         "modules": "Modules",
         "nowOn": "Now on",
         "modulesDone": "Modules done",
-        "modulesTotal": "Modules in the course"
+        "modulesTotal": "Modules in the course",
+        "times": "Time per module",
+        "moduleMinutes": "{{module}} (minutes)"
       },
       "items": "{{done}} of {{total}} items · {{percent}}%",
       "searchPlaceholder": "Search by name",
@@ -4836,7 +4838,17 @@
       "showFewer": "Show fewer",
       "download": "Download CSV",
       "truncated": "Showing the first {{count}} learners.",
-      "modules": "{{done}} of {{total}}"
+      "modules": "{{done}} of {{total}}",
+      "showTimes": "Show",
+      "hideTimes": "Hide",
+      "showTimesFor": "Show time per module for {{name}}",
+      "timeNote": "A module's time runs from starting its first item to finishing its last.",
+      "duration": {
+        "minutes": "{{count}} min",
+        "hours": "{{value}} h",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days"
+      }
     }
   }
 }

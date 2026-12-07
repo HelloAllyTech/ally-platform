@@ -517,7 +517,17 @@ export interface CourseLearnersData {
     modulesTotal: number;
     /** The first unfinished module; null when finished or not begun. */
     currentModule: string | null;
+    /**
+     * One per entry in `modules`, same order. Minutes run from starting the
+     * module's first item to finishing its last; only for a finished module.
+     */
+    moduleTimes: Array<{
+      status: "completed" | "inProgress" | "notStarted";
+      minutes: number | null;
+    }>;
   }>;
+  /** The course's modules that hold items, in reading order. */
+  modules: Array<{ sectionId: string; title: string }>;
   /** True when the course has more learners than were listed. */
   truncated: boolean;
 }

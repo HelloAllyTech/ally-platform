@@ -710,6 +710,45 @@ describe("TSQ-089 completion by learner", () => {
     expect(screen.getByText(/courseLearners\.noMatch/)).toBeTruthy();
   });
 
+  it("opens a learner's time per module", () => {
+    const withTimes = {
+      modules: [
+        { sectionId: "a", title: "Intake" },
+        { sectionId: "b", title: "Safety plan" },
+        { sectionId: "c", title: "Closing" },
+        { sectionId: "d", title: "Referrals" },
+      ],
+      rows: [
+        {
+          ...row(1, "inProgress"),
+          moduleTimes: [
+            { status: "completed" as const, minutes: 25 },
+            { status: "completed" as const, minutes: 90 },
+            { status: "completed" as const, minutes: 3000 },
+            { status: "inProgress" as const, minutes: null },
+          ],
+        },
+      ],
+      truncated: false,
+    };
+    draw("TSQ-089", withTimes);
+    expect(screen.queryByTestId("statistics-course-learners-times")).toBeNull();
+    fireEvent.click(screen.getByTestId("statistics-course-learners-times-toggle"));
+    expect(screen.getByTestId("statistics-course-learners-times")).toBeTruthy();
+    expect(screen.getByText("Safety plan")).toBeTruthy();
+    expect(screen.getByText(/duration\.minutes .*"count":25/)).toBeTruthy();
+    expect(screen.getByText(/duration\.hours .*"value":1\.5/)).toBeTruthy();
+    expect(screen.getByText(/duration\.days .*"count":2/)).toBeTruthy();
+    expect(screen.getByText(/across\.inProgress/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("statistics-course-learners-times-toggle"));
+    expect(screen.queryByTestId("statistics-course-learners-times")).toBeNull();
+  });
+
+  it("has no time column when the course has no modules", () => {
+    draw("TSQ-089", data);
+    expect(screen.queryByTestId("statistics-course-learners-times-toggle")).toBeNull();
+  });
+
   it("says how many finished, are part-way and have not begun", () => {
     const text = takeaway("TSQ-089", data);
     expect(text).toContain('"done":9');

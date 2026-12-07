@@ -4839,7 +4839,9 @@
         "modules": "தொகுதிகள்",
         "nowOn": "இப்போது இதில்",
         "modulesDone": "முடித்த தொகுதிகள்",
-        "modulesTotal": "பாடத்தில் உள்ள தொகுதிகள்"
+        "modulesTotal": "பாடத்தில் உள்ள தொகுதிகள்",
+        "times": "ஒவ்வொரு தொகுதிக்கான நேரம்",
+        "moduleMinutes": "{{module}} (நிமிடங்கள்)"
       },
       "items": "{{total}} இல் {{done}} உருப்படிகள் · {{percent}}%",
       "searchPlaceholder": "பெயரால் தேடுங்கள்",
@@ -4848,7 +4850,17 @@
       "showFewer": "குறைவாகக் காட்டு",
       "download": "CSV பதிவிறக்கு",
       "truncated": "முதல் {{count}} கற்பவர்கள் காட்டப்படுகின்றனர்.",
-      "modules": "{{total}} இல் {{done}}"
+      "modules": "{{total}} இல் {{done}}",
+      "showTimes": "காட்டு",
+      "hideTimes": "மறை",
+      "showTimesFor": "{{name}} அவர்களின் ஒவ்வொரு தொகுதிக்கான நேரத்தைக் காட்டு",
+      "timeNote": "ஒரு தொகுதியின் நேரம் அதன் முதல் உருப்படியைத் தொடங்கியது முதல் கடைசி உருப்படியை முடித்தது வரை கணக்கிடப்படுகிறது.",
+      "duration": {
+        "minutes": "{{count}} நிமிடம்",
+        "hours": "{{value}} மணி",
+        "days_one": "{{count}} நாள்",
+        "days_other": "{{count}} நாட்கள்"
+      }
     }
   }
 }

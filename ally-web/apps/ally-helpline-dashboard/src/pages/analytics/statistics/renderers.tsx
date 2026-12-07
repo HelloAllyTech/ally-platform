@@ -1,4 +1,4 @@
-import { ComponentType, createContext, useContext, useMemo, useState } from "react";
+import { ComponentType, Fragment, createContext, useContext, useMemo, useState } from "react";
 
 import { LineChart } from "@carbon/charts-react";
 import { TFunction } from "i18next";
@@ -2715,10 +2715,33 @@ const csvCell = (v: string | number | null | undefined): string => {
 const itemsPercent = (done: number, total: number) =>
   total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
 
+/** Under an hour in minutes, under two days in hours, otherwise in days. */
+const moduleDuration = (minutes: number, t: TFunction): string => {
+  if (minutes < 60)
+    return t("statisticsLibrary.courseLearners.duration.minutes", { count: minutes });
+  if (minutes < 48 * 60) {
+    return t("statisticsLibrary.courseLearners.duration.hours", {
+      value: Math.round((minutes / 60) * 10) / 10,
+    });
+  }
+  return t("statisticsLibrary.courseLearners.duration.days", {
+    count: Math.round(minutes / (24 * 60)),
+  });
+};
+
 const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [openTimes, setOpenTimes] = useState<Set<number>>(new Set());
+  const modules = data.modules ?? [];
+  const toggleTimes = (learnerId: number) =>
+    setOpenTimes(prev => {
+      const next = new Set(prev);
+      if (next.has(learnerId)) next.delete(learnerId);
+      else next.add(learnerId);
+      return next;
+    });
   if (data.rows.length === 0) {
     return (
       <p className="text-sm text-typography-600">{t("statisticsLibrary.courseLearners.none")}</p>
@@ -2753,6 +2776,9 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
       t("statisticsLibrary.courseLearners.columns.nowOn"),
       t("statisticsLibrary.courseLearners.columns.completedOn"),
       t("statisticsLibrary.courseLearners.columns.lastActive"),
+      ...modules.map(m =>
+        t("statisticsLibrary.courseLearners.columns.moduleMinutes", { module: m.title }),
+      ),
     ];
     const lines = data.rows.map(r =>
       [
@@ -2766,6 +2792,7 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
         r.currentModule ?? "",
         isoDate(r.completedAt),
         isoDate(r.lastActivityAt),
+        ...modules.map((_, i) => r.moduleTimes?.[i]?.minutes ?? ""),
       ]
         .map(csvCell)
         .join(","),
@@ -2810,7 +2837,7 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[880px] text-left text-sm">
+          <table className="w-full min-w-[960px] text-left text-sm">
             <thead className="text-xs text-typography-600">
               <tr>
                 {[
@@ -2821,6 +2848,7 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
                   "nowOn",
                   "completedOn",
                   "lastActive",
+                  ...(modules.length > 0 ? ["times"] : []),
                 ].map(c => (
                   <th key={c} className={TH}>
                     {t(`statisticsLibrary.courseLearners.columns.${c}`)}
@@ -2831,52 +2859,110 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
             <tbody>
               {shown.map(r => {
                 const percent = itemsPercent(r.completedItems, r.totalItems);
+                const timesOpen = openTimes.has(r.learnerId);
                 return (
-                  <tr key={r.learnerId} className="border-t border-border-light">
-                    <td className={`${TD} font-medium text-typography-900`}>{r.name}</td>
-                    <td className={TD}>
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="inline-block h-3 w-3 flex-none rounded-full"
-                          style={{ background: STATUS_COLOUR[r.status] }}
-                          aria-hidden="true"
-                        />
-                        {status(r.status)}
-                      </span>
-                    </td>
-                    <td className={TD}>
-                      <span className="flex min-w-[160px] items-center gap-2">
-                        <span className="h-2 flex-1 rounded-md bg-background-tertiary">
+                  <Fragment key={r.learnerId}>
+                    <tr className="border-t border-border-light">
+                      <td className={`${TD} font-medium text-typography-900`}>{r.name}</td>
+                      <td className={TD}>
+                        <span className="flex items-center gap-2">
                           <span
-                            className="block h-2 rounded-md"
-                            style={{ width: `${percent}%`, background: STATUS_COLOUR[r.status] }}
+                            className="inline-block h-3 w-3 flex-none rounded-full"
+                            style={{ background: STATUS_COLOUR[r.status] }}
+                            aria-hidden="true"
                           />
+                          {status(r.status)}
                         </span>
-                        <span className="flex-none text-xs text-typography-600">
-                          {t("statisticsLibrary.courseLearners.items", {
-                            done: r.completedItems,
-                            total: r.totalItems,
-                            percent,
-                          })}
+                      </td>
+                      <td className={TD}>
+                        <span className="flex min-w-[160px] items-center gap-2">
+                          <span className="h-2 flex-1 rounded-md bg-background-tertiary">
+                            <span
+                              className="block h-2 rounded-md"
+                              style={{ width: `${percent}%`, background: STATUS_COLOUR[r.status] }}
+                            />
+                          </span>
+                          <span className="flex-none text-xs text-typography-600">
+                            {t("statisticsLibrary.courseLearners.items", {
+                              done: r.completedItems,
+                              total: r.totalItems,
+                              percent,
+                            })}
+                          </span>
                         </span>
-                      </span>
-                    </td>
-                    <td className={TD}>
-                      {r.modulesTotal > 0
-                        ? t("statisticsLibrary.courseLearners.modules", {
-                            done: r.modulesDone,
-                            total: r.modulesTotal,
-                          })
-                        : "—"}
-                    </td>
-                    <td className={`${TD} max-w-[14rem]`}>
-                      <span className="block truncate" title={r.currentModule ?? undefined}>
-                        {r.currentModule ?? "—"}
-                      </span>
-                    </td>
-                    <td className={TD}>{date(r.completedAt)}</td>
-                    <td className={TD}>{date(r.lastActivityAt)}</td>
-                  </tr>
+                      </td>
+                      <td className={TD}>
+                        {r.modulesTotal > 0
+                          ? t("statisticsLibrary.courseLearners.modules", {
+                              done: r.modulesDone,
+                              total: r.modulesTotal,
+                            })
+                          : "—"}
+                      </td>
+                      <td className={`${TD} max-w-[14rem]`}>
+                        <span className="block truncate" title={r.currentModule ?? undefined}>
+                          {r.currentModule ?? "—"}
+                        </span>
+                      </td>
+                      <td className={TD}>{date(r.completedAt)}</td>
+                      <td className={TD}>{date(r.lastActivityAt)}</td>
+                      {modules.length > 0 && (
+                        <td className={TD}>
+                          <button
+                            type="button"
+                            onClick={() => toggleTimes(r.learnerId)}
+                            aria-expanded={timesOpen}
+                            aria-label={t("statisticsLibrary.courseLearners.showTimesFor", {
+                              name: r.name,
+                            })}
+                            className="min-h-11 rounded border border-border-light bg-white px-3 text-sm font-medium text-typography-900"
+                            data-testid="statistics-course-learners-times-toggle"
+                          >
+                            {timesOpen
+                              ? t("statisticsLibrary.courseLearners.hideTimes")
+                              : t("statisticsLibrary.courseLearners.showTimes")}
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                    {timesOpen && (
+                      <tr data-testid="statistics-course-learners-times">
+                        <td colSpan={8} className="bg-background-secondary px-3 pb-3 pt-2">
+                          <ol className="flex flex-wrap gap-2">
+                            {modules.map((m, i) => {
+                              const cell = r.moduleTimes?.[i] ?? {
+                                status: "notStarted" as const,
+                                minutes: null,
+                              };
+                              return (
+                                <li
+                                  key={m.sectionId}
+                                  className="flex max-w-[18rem] items-center gap-2 rounded border border-border-light bg-white px-3 py-2 text-xs"
+                                >
+                                  <span
+                                    className="inline-block h-2.5 w-2.5 flex-none rounded-full"
+                                    style={{ background: STATUS_COLOUR[cell.status] }}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate text-typography-900" title={m.title}>
+                                    {m.title}
+                                  </span>
+                                  <span className="flex-none text-typography-600">
+                                    {cell.status === "completed" && cell.minutes !== null
+                                      ? moduleDuration(cell.minutes, t)
+                                      : t(`statisticsLibrary.across.${cell.status}`)}
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                          <p className="mt-2 text-xs text-typography-500">
+                            {t("statisticsLibrary.courseLearners.timeNote")}
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
