@@ -98,6 +98,18 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
     outputPer1MUsd: 2,
     cachedInputPer1MUsd: 0.025,
   },
+  // CM1: the crisis classifier's model (and the candidates it was compared with).
+  // OpenAI list prices, 7 Dec 2026, cached input as published.
+  'gpt-6-luna': {
+    inputPer1MUsd: 0.1,
+    outputPer1MUsd: 0.5,
+    cachedInputPer1MUsd: 0.01,
+  },
+  'gpt-5.6-luna': {
+    inputPer1MUsd: 0.2,
+    outputPer1MUsd: 1.2,
+    cachedInputPer1MUsd: 0.02,
+  },
   // Exact keys, not left to the prefix match: `gpt-4.1` starts with `gpt-4`,
   // which priced every GPT-4.1 call at GPT-4's $30/$60 — 15x (4.1) and 75x
   // (4.1 mini) too high. Both are in LLM_MODEL_REGISTRY, so prod can serve

@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -11,6 +12,7 @@ from app.core.ally_core.client import AllyCoreClient
 from app.core.config import settings
 from app.core.constants import ENV, APISettings
 from app.core.llm_usage.emitter import usage_feed_on
+from app.core.model_shutdown import run_model_shutdown_checks
 from app.core.pm_agent.store import close_pm_agent_store, open_pm_agent_store
 from app.core.vector_db.weaviate_client import WeaviateClient
 from app.middleware import get_middlewares
@@ -54,8 +56,18 @@ async def lifespan(_: FastAPI):
         await open_agent_runtime()
     # The PM agent's memory, on the checkpoint database's pool (in memory without one).
     await open_pm_agent_store()
+    # CM1: a configured model that is shut down (or about to be) alerts, at
+    # start-up and daily. In the background: it never delays start-up.
+    # Not under tests, which would otherwise call OpenAI from every lifespan.
+    model_check = (
+        None
+        if str(settings.ENV.ENV).upper() == "TEST"
+        else asyncio.create_task(run_model_shutdown_checks())
+    )
 
     yield
+    if model_check:
+        model_check.cancel()
     await close_pm_agent_store()
     await close_agent_runtime()
     await WeaviateClient.close(WeaviateClient.get_client())
