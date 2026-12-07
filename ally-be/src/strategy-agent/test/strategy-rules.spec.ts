@@ -5,6 +5,10 @@ import { STRATEGY_DENIED_SOURCES } from '../util/strategy-fence.util';
 import { StrategyModelService } from '../service/strategy-model.service';
 import { StrategyPassesService } from '../service/strategy-passes.service';
 
+// Element ids are uuids in the database; the model service refuses anything else.
+const D1 = 'd1d1d1d1-0000-4000-8000-000000000001';
+const H1 = 'a1a1a1a1-0000-4000-8000-000000000002';
+
 /**
  * The non-negotiable rules of docs/strategy-agent/CONTEXT.md that live in services rather than in
  * pure functions: the owner's decisions win (rule 3) and the critic gates every rewrite (rule 10).
@@ -50,13 +54,13 @@ function modelWith(
 describe('rule 3: the owner decides', () => {
   it("blocks the agent's change to a decided statement and saves nothing", async () => {
     const { service, saved } = modelWith([
-      { id: 'd1', status: StrategyElementStatus.DECIDED },
+      { id: D1, status: StrategyElementStatus.DECIDED },
     ]);
     const result = await service.applyChanges(
       [
         {
           op: 'update',
-          elementId: 'd1',
+          elementId: D1,
           sectionKey: 'focus',
           statement: 'something else',
           reason: 'the agent prefers this',
@@ -71,13 +75,13 @@ describe('rule 3: the owner decides', () => {
 
   it('never lets the agent mark a statement decided', async () => {
     const { service, saved } = modelWith([
-      { id: 'h1', status: StrategyElementStatus.HYPOTHESIS },
+      { id: H1, status: StrategyElementStatus.HYPOTHESIS },
     ]);
     await service.applyChanges(
       [
         {
           op: 'update',
-          elementId: 'h1',
+          elementId: H1,
           sectionKey: 'focus',
           status: StrategyElementStatus.DECIDED,
           reason: 'confident',
@@ -90,13 +94,13 @@ describe('rule 3: the owner decides', () => {
 
   it('lets the owner change a decided statement', async () => {
     const { service, saved } = modelWith([
-      { id: 'd1', status: StrategyElementStatus.DECIDED },
+      { id: D1, status: StrategyElementStatus.DECIDED },
     ]);
     const result = await service.applyChanges(
       [
         {
           op: 'update',
-          elementId: 'd1',
+          elementId: D1,
           sectionKey: 'focus',
           statement: 'the owner changed their mind',
           reason: 'owner answer',

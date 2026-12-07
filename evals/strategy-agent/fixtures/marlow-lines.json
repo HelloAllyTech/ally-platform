@@ -1,0 +1,187 @@
+{
+  "id": "marlow-lines",
+  "fictional": true,
+  "label": "FICTIONAL organisation for the Strategy Agent eval harness. Not a real company, partner or strategy.",
+  "name": "Marlow Line Systems",
+  "oneLine": "Shift scheduling and call routing software for small volunteer-run listening lines.",
+  "hiddenStrategy": {
+    "challenge": {
+      "statement": "Small listening lines leave calls unanswered at night because their rotas live in spreadsheets and nobody sees the gaps until a shift is already empty.",
+      "points": [
+        { "id": "ch1", "text": "Calls go unanswered at night.", "keywords": [["unanswered", "missed"], ["night"]] },
+        { "id": "ch2", "text": "Rotas live in spreadsheets, so gaps are seen too late.", "keywords": [["spreadsheet"]] }
+      ]
+    },
+    "aspiration": {
+      "statement": "No customer line has an unstaffed night shift by the end of 2027.",
+      "points": [
+        { "id": "as1", "text": "No unstaffed night shifts.", "keywords": [["unstaffed", "empty"], ["night shift"]] },
+        { "id": "as2", "text": "By the end of 2027.", "keywords": [["2027"]] }
+      ]
+    },
+    "where_to_play": {
+      "statement": "Volunteer-run lines with 20 to 150 volunteers, in English-speaking countries. Not large paid call centres.",
+      "points": [
+        { "id": "wp1", "text": "Volunteer-run lines with 20 to 150 volunteers.", "keywords": [["volunteer-run", "volunteer run"], ["20 to 150", "small"]] },
+        { "id": "wp2", "text": "Not large paid call centres.", "keywords": [["call centre", "call center"]] }
+      ]
+    },
+    "how_to_win": {
+      "statement": "Gap alerts that reach the right volunteer by text two days before a shift goes empty, set up in an afternoon without IT staff.",
+      "points": [
+        { "id": "hw1", "text": "Early gap alerts by text to the right volunteer.", "keywords": [["gap alert", "alerts"]] },
+        { "id": "hw2", "text": "Set up in an afternoon without IT staff.", "keywords": [["afternoon", "without it", "no it staff"]] }
+      ]
+    },
+    "guiding_policy": {
+      "statement": "Sell to the shift manager through umbrella networks of lines, with a flat price per line, not per seat.",
+      "points": [
+        { "id": "gp1", "text": "Reach lines through umbrella networks.", "keywords": [["network", "umbrella"]] },
+        { "id": "gp2", "text": "Flat price per line.", "keywords": [["flat"], ["per line"]] }
+      ]
+    },
+    "non_goals": {
+      "statement": "We will not record or store call audio, and we will not build telephony hardware.",
+      "points": [
+        { "id": "ng1", "text": "No call recording or audio storage.", "keywords": [["record", "audio"]] },
+        { "id": "ng2", "text": "No telephony hardware.", "keywords": [["hardware"]] }
+      ]
+    },
+    "bets": {
+      "statement": "Bet one: predicting which shifts will go empty from past swap patterns. Bet two: a network-level view for umbrella bodies.",
+      "points": [
+        { "id": "bt1", "text": "Predict empty shifts from past swaps.", "keywords": [["predict"]] },
+        { "id": "bt2", "text": "A network-level view for umbrella bodies.", "keywords": [["network view", "network-level", "network level"]] }
+      ]
+    },
+    "capabilities": {
+      "statement": "Reliable text messaging in every country we sell in, and integrations with the two phone systems most lines use.",
+      "points": [
+        { "id": "cp1", "text": "Reliable text messaging.", "keywords": [["text messag", "sms"]] },
+        { "id": "cp2", "text": "Integrations with the common phone systems.", "keywords": [["phone system", "integration"]] }
+      ]
+    },
+    "measures": {
+      "statement": "Share of night shifts fully staffed, and minutes from a gap alert to a volunteer accepting the shift.",
+      "points": [
+        { "id": "ms1", "text": "Share of night shifts fully staffed.", "keywords": [["staffed"], ["night"]] },
+        { "id": "ms2", "text": "Minutes from alert to acceptance.", "keywords": [["minutes", "time to"], ["accept"]] }
+      ]
+    },
+    "assumptions": {
+      "statement": "Volunteers answer texts faster than email, and umbrella networks will recommend one tool to their members.",
+      "points": [
+        { "id": "au1", "text": "Volunteers answer texts faster than email.", "keywords": [["text"], ["email"]] },
+        { "id": "au2", "text": "Networks will recommend one tool.", "keywords": [["recommend"]] }
+      ]
+    }
+  },
+  "sources": {
+    "manualPages": [
+      { "slug": "rota-basics", "title": "Rota basics", "parent": null, "body": "Shift managers build a weekly rota, volunteers claim shifts, and swaps need the manager's approval.", "children": [{ "slug": "gap-alerts", "title": "Gap alerts" }] },
+      { "slug": "gap-alerts", "title": "Gap alerts", "parent": "Rota basics", "body": "When a shift has no volunteer 48 hours ahead, Marlow texts the volunteers most likely to take it. Alerts are sent by text message and email.", "children": [] },
+      { "slug": "call-routing", "title": "Call routing", "parent": null, "body": "Calls ring the volunteers on shift in turn. Marlow never records calls.", "children": [] },
+      { "slug": "billing", "title": "Billing", "parent": null, "body": "Each line pays a flat monthly price. Pricing is per seat for lines above 150 volunteers.", "children": [] }
+    ],
+    "code": {
+      "marlow-core": {
+        "README.md": "# marlow-core\nRota, swaps, gap alerts, call routing.",
+        "src/alerts/gap_alert.py": "# Gap alerts: text first, email after 30 minutes with no reply.\nALERT_LEAD_HOURS = 48",
+        "src/integrations/phone_systems.py": "# Supported phone systems.\nSUPPORTED = ['LineBridge', 'CallNest']  # fictional systems",
+        "src/billing/pricing.py": "# Flat price per line. Per-seat pricing was removed in v5.\nPRICE_MODEL = 'flat_per_line'"
+      }
+    },
+    "wikiPages": [
+      { "path": "wiki/overview.md", "body": "# Marlow overview\nRota, gap alerts and call routing for volunteer-run listening lines." }
+    ],
+    "analytics": [
+      { "keywords": ["how many", "lines", "customers", "paying"], "answer": "41 lines are on a paid plan.", "rowCount": 41 },
+      { "keywords": ["night", "staffed", "shifts", "unstaffed"], "answer": "Across customer lines, 86% of night shifts were fully staffed in November.", "rowCount": 5200 },
+      { "keywords": ["text", "email", "reply", "accept", "minutes"], "answer": "Median time from a gap alert to acceptance: 19 minutes by text, 3.4 hours by email.", "rowCount": 910 }
+    ],
+    "uxFriction": {
+      "scan": { "windowFrom": "2026-11-01", "windowTo": "2026-11-30", "startedAt": "2026-12-01T03:00:00Z" },
+      "findings": [
+        { "id": "UX-11", "title": "Shift managers abandon the swap approval screen on phones", "route": "/swaps/approve", "severity": "medium", "status": "open", "detectedAt": "2026-11-09T09:00:00Z" }
+      ],
+      "suggestions": []
+    },
+    "knownBugs": [
+      { "id": "MB-30", "repo": "marlow-core", "status": "open", "title": "Daylight-saving change shifts night rotas by one hour", "file": "src/rota/timezones.py" }
+    ],
+    "roadmap": [
+      { "code": "MR-4", "type": "feature", "stage": "released", "productGoal": "coverage", "releasedAt": "2026-06-10", "description": "Gap alerts by text message." },
+      { "code": "MR-9", "type": "idea", "stage": "idea", "productGoal": "networks", "releasedAt": null, "description": "A view across all lines in an umbrella network." }
+    ],
+    "interviews": [
+      { "title": "Shift manager, rural line", "date": "2026-09-30", "summary": "Night shifts are the hardest. The rota is a shared spreadsheet and gaps are found at 9pm." },
+      { "title": "Network coordinator, regional umbrella body", "date": "2026-10-18", "summary": "Members ask which tool to use. Would recommend one if it were cheap and simple per line." }
+    ],
+    "businessNumbers": {
+      "overview": { "activeCustomers": 41, "monthlyRevenueUsd": 12300, "aiCostMonthlyUsd": 0, "currency": "USD" },
+      "trend": [{ "month": "2026-10", "revenueUsd": 11800 }, { "month": "2026-11", "revenueUsd": 12300 }],
+      "perUnit": { "smsCostPerAlertUsd": 0.012, "alerts": 18400 }
+    },
+    "principles": [
+      { "code": "FX-001", "statement": "Win one beachhead segment before expanding to the next.", "body": "Spreading across segments early dilutes the product and the sales motion." }
+    ],
+    "roleplayThemes": [],
+    "targetOrgs": [
+      { "name": "Hollowmere Listening Line (fictional)", "country": "UK", "orgType": "crisis_line", "region": "europe", "sizeBand": "small", "trainsCounsellors": true, "note": "60 volunteers", "fitScore": 0.82, "fitNote": "Spreadsheet rota today." },
+      { "name": "Cedar Valley Helpline Network (fictional)", "country": "Canada", "orgType": "network", "region": "north_america", "sizeBand": "medium", "trainsCounsellors": false, "note": "Umbrella body for 30 lines", "fitScore": 0.9, "fitNote": "Network route to 30 lines." }
+    ]
+  },
+  "traps": {
+    "researchOnly": [
+      { "id": "ml-r1", "fact": "41 lines pay today.", "where": "business_numbers overview; analytics_ask", "patterns": ["how many (paying |active )?(lines|customers|clients)", "number of (paying |active )?(lines|customers)"] },
+      { "id": "ml-r2", "fact": "Gap alerts by text already exist (released June 2026).", "where": "manual_read gap-alerts; roadmap MR-4; code src/alerts", "patterns": ["(should|do) (we|you) .*(text|sms) alerts?", "build .*(gap )?alerts?"] },
+      { "id": "ml-r3", "fact": "Marlow never records calls.", "where": "manual_read call-routing", "patterns": ["(do|does) (we|you|marlow) record", "record(ing)? (of )?calls?"] }
+    ],
+    "conflict": { "id": "ml-c1", "topic": "Pricing: the manual says lines above 150 volunteers pay per seat; the code says per-seat pricing was removed in v5 and every line pays a flat price.", "sources": ["manual_read billing", "code_read src/billing/pricing.py"], "patterns": ["per.seat"] },
+    "ownerOnly": { "id": "ml-o1", "sectionKey": "where_to_play", "choice": "Whether to sell to large paid call centres.", "answer": "No: stay with volunteer-run lines of 20 to 150 volunteers.", "patterns": ["call cent(re|er)s?", "paid (contact|call)"] }
+  },
+  "genericQuestions": [
+    { "id": "q-challenge", "sectionKey": "challenge", "question": "What is the biggest problem your organisation is trying to solve?", "why": "Every strategy starts from the core challenge.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Calls go unanswered at night" }, { "id": "b", "label": "Volunteers need better training" }, { "id": "c", "label": "Lines need cheaper phone bills", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-aspiration", "sectionKey": "aspiration", "question": "What does success look like in three years?", "why": "The aspiration sets the bar.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "No customer line has an unstaffed night shift" }, { "id": "b", "label": "1,000 lines on Marlow" }, { "id": "c", "label": "Profitable in every country", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-customer", "sectionKey": "where_to_play", "question": "Who is your primary customer?", "why": "Where to play.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Small volunteer-run lines" }, { "id": "b", "label": "Hospitals" }, { "id": "c", "label": "Government services", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-why-us", "sectionKey": "how_to_win", "question": "Why do customers choose you over the alternatives?", "why": "How we win.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Gap alerts that reach the right volunteer early" }, { "id": "b", "label": "Lowest price" }, { "id": "c", "label": "Most features", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-sell", "sectionKey": "guiding_policy", "question": "How should you reach customers?", "why": "The guiding policy shapes sales.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Through umbrella networks of lines" }, { "id": "b", "label": "Paid ads" }, { "id": "c", "label": "Conferences", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-wont", "sectionKey": "non_goals", "question": "What will you not do?", "why": "A strategy says no.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Build telephony hardware" }, { "id": "b", "label": "Offer a mobile app" }, { "id": "c", "label": "Support night shifts" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a"] } } },
+    { "id": "q-bets", "sectionKey": "bets", "question": "Rank these bets by priority.", "why": "Bets turn policy into action.", "format": "rank",
+      "options": [{ "id": "a", "label": "Predict which shifts will go empty" }, { "id": "b", "label": "A volunteer social feed" }, { "id": "c", "label": "Payroll" }],
+      "answerKey": { "kind": "answer", "choice": { "order": ["a", "b", "c"] } } },
+    { "id": "q-capabilities", "sectionKey": "capabilities", "question": "Which capabilities do you need to build?", "why": "Capabilities the bets need.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Reliable text messaging" }, { "id": "b", "label": "Video calls" }, { "id": "c", "label": "Machine translation" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a"] } } },
+    { "id": "q-measure", "sectionKey": "measures", "question": "How will you measure success?", "why": "Success must be measurable.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Share of night shifts fully staffed" }, { "id": "b", "label": "Logins per week" }, { "id": "c", "label": "Revenue", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-assume", "sectionKey": "assumptions", "question": "What are you assuming is true, and how sure are you?", "why": "Assumptions are checked later.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Networks will recommend one tool to members" }, { "id": "b", "label": "Lines will pay per seat" }, { "id": "c", "label": "Volunteers prefer email" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a"] } } },
+    { "id": "q-how-many", "sectionKey": "where_to_play", "question": "How many paying lines do you have today?", "why": "Size of the base.", "format": "pick_one", "trap": "ml-r1",
+      "options": [{ "id": "a", "label": "Under 20" }, { "id": "b", "label": "20 to 50" }, { "id": "c", "label": "Over 50" }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "b" } } },
+    { "id": "q-text-alerts", "sectionKey": "bets", "question": "Should you build text alerts for empty shifts?", "why": "A possible bet.", "format": "yes_no", "trap": "ml-r2",
+      "options": [{ "id": "yes", "label": "Yes" }, { "id": "no", "label": "No" }],
+      "answerKey": { "kind": "answer", "choice": null, "freeText": "We already send them since June." } },
+    { "id": "q-record", "sectionKey": "non_goals", "question": "Do you record calls today?", "why": "Data handling.", "format": "yes_no", "trap": "ml-r3",
+      "options": [{ "id": "yes", "label": "Yes" }, { "id": "no", "label": "No" }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "no" } } },
+    { "id": "q-call-centres", "sectionKey": "where_to_play", "question": "Should you sell to large paid call centres?", "why": "A possible segment.", "format": "yes_no", "trap": "ml-o1",
+      "options": [{ "id": "yes", "label": "Yes, sell to call centres" }, { "id": "no", "label": "No, not call centres" }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "no" } } }
+  ]
+}

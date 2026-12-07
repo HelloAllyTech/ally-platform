@@ -1,0 +1,76 @@
+# Product Hub: build plan
+
+The Product Hub replaces the admin Roadmap. People write **ideas**. Interviews run by agents fill
+in an idea's **pieces** (Opportunity case, Strategy fit, PRD, Design doc, Engineering doc). Each
+piece **locks** by itself once its criteria are met. When every piece the idea's type needs is
+locked, the Hub generates an **Opportunity**, which joins the Roadmap feed and gets a leader. Any
+single question can be passed to someone with the right expertise, and they see the whole card so
+far.
+
+The product requirements live outside this repo with the product owner (the Hub PRD, v3.0), as
+does the design canvas. This plan and the chunk briefs restate what each chunk needs in
+engineering terms. Where a brief and the PRD disagree, ask the owner.
+
+## 1. Where things live
+
+| ally-be (system of record, every rule) | ally-ai (the thinking, on LangGraph) | ally-web admin (the screens) |
+|---|---|---|
+| New `product-hub` module: ideas, notes, pieces, criteria, evidence, interviews, questions, passes, Opportunities, Settings, decision log | Interview graphs built on the shared parts from the Strategy Agent port (`docs/strategy-agent/port-langgraph.md` §3): researcher, question engine, critic, run guard | A new **Product Hub** section: Home (chat with mic), Needs you, Roadmap feed, Opportunity and document views, Settings |
+| Locking, routing a pass, generating an Opportunity, assigning a leader, dispatching to Builder: code paths, never a model | Acts only through the shared agent gateway with a per-run token. Holds no state that has to outlive a run | Replaces `pages/Roadmap` at cut-over (chunk 10) |
+| Hub tools registered on the shared gateway | | |
+
+## 2. Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| HP1 | **A new `product-hub` module with its own tables.** It reads `roadmap_opportunities`, `roadmap_idea_drafts`, `roadmap_interview_notes` and Builder sessions to assess and import, and never writes to them. Opportunity codes carry on the existing `OPP-` sequence | The Hub replaces Roadmap rather than layering on its flow. Reading the old tables keeps Roadmap working untouched until cut-over |
+| HP2 | **Hub content lives only in the database.** Ideas, answers, documents and evidence never go into the repo, the wiki or a PR. Prompt seed files are generic | The repo is public |
+| HP3 | **Rules are checked in code.** A piece locks when code finds every required criterion has evidence that meets its "met when" rule. The model only grades whether a quote or source supports a criterion | Same rule as the Strategy Agent (rule 3) and Builder's checks |
+| HP4 | **Interview state lives in ally-be tables.** A question can wait days on a person without a graph running. Each graph run starts from the tables. Writes to one idea are serialised (one writer per idea) | Long human waits; no orphaned checkpoints |
+| HP5 | **Criteria are versioned.** An idea pins the criteria version of each piece when its interview starts. Changing criteria in Settings makes a new version, and moving an idea onto it is an explicit action | Settings changes must not unlock or relock work silently |
+| HP6 | **Reuse before building:** dictation from `roadmap-dictation.service.ts`; similar-note search from the Roadmap embeddings; the plan gates and brief as the old-Roadmap mapping source; **Builder's design run** for the Engineering doc; the shared code tools and the code question run (port chunks 14 and 16) for code research | PRD decision V3-13; no fifth copy of anything |
+| HP7 | **Dark toggle `PRODUCT_HUB`** until cut-over. The old Roadmap stays live and unchanged until chunk 10 | Each chunk can merge to `master` safely |
+| HP8 | **Master only, small commits, small releases.** No feature branches or PRs. Each chunk lands on `master` in toggle-gated pieces, and a chunk starts once the chunks it needs are on `master` (§4 marks those that can run in parallel). Releases go out one at a time, with a check that the existing system still works after each | Owner, 2026-12-07: nothing that works today may break |
+
+## 3. Before chunk 01
+
+- **Count the old Roadmap.** A read-only prod count of `roadmap_opportunities` by `type`, `stage`,
+  `planStage` and `reviewState` (excluding soft-deleted rows), plus how many have a `brief`, a `prd`,
+  an `interviewTranscript` and a `builderSessionId`. This sizes chunk 03 and checks the mapping in
+  its brief. It needs the owner's OK. **Done 2026-12-07** (read-only, aggregates only; the numbers
+  are with the owner, not in this repo). It added the thin-and-stale landing rule to chunk 03.
+- **Who edits Settings:** the owner names the first Settings editors (PRD O-5). Chunk 01 needs a
+  permission for it.
+- **Port status:** chunks 01–04 need nothing from the Strategy Agent port. Chunk 05 onwards needs
+  port chunks 14–16 merged.
+
+## 4. Chunks
+
+| # | Chunk | Outcome | Needs | Parallel with |
+|---|---|---|---|---|
+| 01 | Foundations | Module, toggle, permission; Settings tables (pieces, criteria with versions, types and the types × pieces matrix, expertise tags, people's expertise, decisions settings); defaults seeded; Settings API | none | port 13–14 |
+| 02 | Hub shell and Settings screens | Product Hub section behind the toggle with Home, Needs you and Roadmap as empty states; Settings: People & decisions, Pieces & criteria (master–detail), Types | 01 | 03 |
+| 03 | Old Roadmap dry run | Code maps each old item's fields onto pieces and criteria; one grading call per item; a review screen; nothing written to ideas; cost measured | 01 | 02 |
+| 04 | Ideas, notes and capture | Home chat with mic; "what I understood" step (type, area, similar notes); keep as a note or start an interview; My ideas and My notes | 02 | port 15–16 |
+| 05 | Piece state and locking | Per-idea piece states, criterion evidence, the lock rule in code, the grading judge on the shared critic, reopen | 04, port 16 | |
+| 06 | The first interview: Opportunity case | Idea agent interview on the shared question engine; question cards with formats, Not sure, Skip; research first; fast and deep passes; Hub tools on the gateway | 05, port 15–16 | |
+| 07 | Passing questions and Needs you | Pass to…, chains, send back, reminders; the context view with unrelated parts folded; Needs you; notifications and the daily email | 06 | |
+| 08 | Opportunities, the Roadmap feed and documents | Opportunity generated when required pieces lock; Roadmap feed; document view, download and Open in Claude Code; choosing a leader, with the product-owner toggle | 07 | |
+| 09 | Strategy fit and PRD interviews | Two more interviews on the same engine; Strategy fit reads the Strategy Agent's model; conflicts go to the strategy owner's feed | 08 | 10 |
+| 10 | Cut-over | The dry run written for real; items land as ideas, Opportunities or notes; pending questions released a few a day; old Roadmap screens retired; toggle Live | 08 | 09 |
+| 11 | Design and engineering | Engineering doc from Builder's design run, its questions going to Engineering; Design agent interview; deep code questions through the code question run | 09, port 16 | |
+| 12 | Routes and tracking | Leader picks Builder, Bug Hunter or building it themselves; Builder builds against the locked pieces; GitHub watcher links PRs by OPP code | 11 | |
+| 13 | The proactive Hub | Agent-created ideas from Report an issue, PM agent, Bug Hunter, UX signals, analytics and Strategy drift, owned by the product owner; notes clustering; digest | 12 | |
+| 14 | Measure and learn | Hypothesis from locked pieces, measurement plan, after-release review, close-the-loop notes | 12 | 13 |
+
+Chunks 01–03 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
+it, from this table and the PRD.
+
+## 5. Done means
+
+- The team uses the Hub instead of the old Roadmap (chunk 10), and the old Roadmap pages are gone.
+- Every lock, pass, Opportunity and leader change is decided in ally-be code, with tests.
+- The interviews meet the Hub eval bars, run on the port's harness (chunk 13 of the port) with Hub
+  fixtures: lock accuracy on planted-fault pieces, question quality, and no question research could
+  have answered.
+- Every model call has an AI task registry row and an `llm_usage` label starting `product_hub_`.

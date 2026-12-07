@@ -78,7 +78,10 @@ export function orderWorkQueue(input: {
   /** Folder → when master last changed there (null = unknown). */
   codeChangedAt: Map<string, Date | null>;
   now: Date;
+  /** Most items in all (pages fill what proposals leave), unless `maxProposals` is given. */
   limit: number;
+  /** When given, proposals get their own cap and `limit` is the page allowance on top of it. */
+  maxProposals?: number;
 }): { items: ManualWorkItem[]; more: boolean } {
   const proposals = [...input.proposals].sort(
     (a, b) => time(a.createdAt) - time(b.createdAt),
@@ -141,12 +144,22 @@ export function orderWorkQueue(input: {
     ];
   };
 
-  const all: ManualWorkItem[] = [
-    ...proposals.map((proposal) => ({ kind: 'proposal' as const, proposal })),
+  const proposalItems: ManualWorkItem[] = proposals
+    .slice(0, input.maxProposals ?? input.limit)
+    .map((proposal) => ({ kind: 'proposal' as const, proposal }));
+  const pageItems = [
     ...tiers(pages.filter((p) => !triedLately(p))),
     ...tiers(pages.filter(triedLately)),
   ];
-  return { items: all.slice(0, input.limit), more: all.length > input.limit };
+  const pageSlots =
+    input.maxProposals === undefined
+      ? Math.max(0, input.limit - proposalItems.length)
+      : input.limit;
+  return {
+    items: [...proposalItems, ...pageItems.slice(0, pageSlots)],
+    more:
+      proposals.length > proposalItems.length || pageItems.length > pageSlots,
+  };
 }
 
 export type ManualRunOutcome =
@@ -188,6 +201,8 @@ export class ManualWeeklyAgentService {
   async run(input: {
     trigger: ManualRunTrigger;
     triggeredBy: number | null;
+    /** The daily pass: apply open proposals only, check no page. */
+    proposalsOnly?: boolean;
   }): Promise<{
     runId: string | null;
     status: string;
@@ -201,7 +216,9 @@ export class ManualWeeklyAgentService {
         stopReason: begun.stopReason,
       };
     }
-    return this.execute(begun.run, begun.capUsd, input.triggeredBy);
+    return this.execute(begun.run, begun.capUsd, input.triggeredBy, {
+      proposalsOnly: input.proposalsOnly,
+    });
   }
 
   /**
@@ -278,6 +295,7 @@ export class ManualWeeklyAgentService {
     run: ManualRun,
     capUsd: number,
     triggeredBy: number | null,
+    opts: { proposalsOnly?: boolean } = {},
   ): Promise<{ runId: string; status: string; stopReason?: string | null }> {
     const ledger = new ManualRunLedger(capUsd);
     const touched = new Set<string>();
@@ -288,22 +306,30 @@ export class ManualWeeklyAgentService {
 
     try {
       const target = await this.core.resolveTarget(MANUAL_AI_TASK_IDS.AGENT);
-      const [verifiedRef, pages] = await Promise.all([
+      const [verifiedRef, proposals, pages] = await Promise.all([
         this.freshness.masterShortSha(),
+        this.proposals.listOpen(MANUAL_WEEKLY_LIMITS.MAX_PROPOSALS_PER_RUN),
         this.pages.list(),
       ]);
-      // The agent only VERIFIES (docs/product-manual.md → Rule 7): it never edits a page, and open
-      // proposals stay open for an admin. Without code access nothing can be checked at all.
+      // Rule 7 (docs/product-manual.md): the agent never edits a page it is merely VERIFYING. It does
+      // apply an open proposal, which states exactly what changed. Without code access page checks
+      // are skipped, and so are `gap` questions (only the code can answer those).
       const codeAccess = this.tools.codeSearchAvailable();
       const codeChangedAt = codeAccess
         ? await this.codeChangedAt(pages)
         : new Map<string, Date | null>();
+      const gapsLeft = codeAccess
+        ? 0
+        : proposals.filter((p) => p.kind === 'gap').length;
       const { items, more } = orderWorkQueue({
-        proposals: [],
-        pages: codeAccess ? pages : [],
+        proposals: codeAccess
+          ? proposals
+          : proposals.filter((p) => p.kind !== 'gap'),
+        pages: codeAccess && !opts.proposalsOnly ? pages : [],
         codeChangedAt,
         now: new Date(),
         limit: MANUAL_WEEKLY_LIMITS.MAX_PAGES_PER_RUN,
+        maxProposals: MANUAL_WEEKLY_LIMITS.MAX_PROPOSALS_PER_RUN,
       });
       const system = this.buildSystem(pages);
       let providerFailures = 0;
@@ -315,7 +341,7 @@ export class ManualWeeklyAgentService {
           mode: 'weekly',
           userId: triggeredBy,
           ref: run.id,
-          editsAllowed: false,
+          editsAllowed: item.kind === 'proposal',
           proposal: item.kind === 'proposal' ? item.proposal : null,
           verifiedRef,
           filesRead,
@@ -421,7 +447,11 @@ export class ManualWeeklyAgentService {
       );
       const summary = codeAccess
         ? summaryText
-        : [MANUAL_NO_CODE_ACCESS_SUMMARY, summaryText]
+        : [
+            MANUAL_NO_CODE_ACCESS_SUMMARY,
+            gapsLeftSentence(gapsLeft),
+            summaryText,
+          ]
             .filter(Boolean)
             .join(' ');
       await this.runs.finish(run.id, {
@@ -660,4 +690,12 @@ export function templatedSummary(
     `${counts.touched === 1 ? '' : 's'} checked or updated, ${counts.applied} proposal` +
     `${counts.applied === 1 ? '' : 's'} applied.${stop}`
   );
+}
+
+/** "2 questions from the chat were left open: answering them needs code access." */
+export function gapsLeftSentence(count: number): string {
+  if (!count) return '';
+  return count === 1
+    ? '1 question from the chat was left open: answering it needs code access.'
+    : `${count} questions from the chat were left open: answering them needs code access.`;
 }

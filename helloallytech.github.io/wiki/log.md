@@ -542,3 +542,6 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 
 ## [2026-11-17] update | Roadmap v2: the Owner's switch-on action.
 - `repos/ally-be.md`: `product-roadmap/cutover/` — the preview and the idempotent cutover run, the only `/v1/roadmap/*` routes that answer while the flag is off.
+
+## [2026-12-07] update | Strategy Agent: the eval harness (port chunk 13).
+- `platform/concepts.md`: the Strategy Agent card names its offline eval harness in ally-ai and its fixtures and reports.

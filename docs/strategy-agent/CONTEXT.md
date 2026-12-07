@@ -2,7 +2,9 @@
 
 Read this file, then `spec.md`, then the current chunk brief, before any Strategy Agent work.
 
-**Current chunk: none.** Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md`. Chunk 12 (target organisations, `chunks/chunk-12.md`) was added on the owner's request; see `docs/strategy-agent/notes/CHUNK-12-NOTES.md`.
+Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md`. Chunk 12 (target organisations, `chunks/chunk-12.md`) was added on the owner's request; see `docs/strategy-agent/notes/CHUNK-12-NOTES.md`.
+
+**Current chunk: 14** (`chunks/chunk-14.md`). Chunk 13, the eval harness, is done: `notes/CHUNK-13-NOTES.md`. Chunks 13 to 18 move the engine to LangGraph in ally-ai and build the parts the Product Hub will reuse; read `port-langgraph.md` before any of them. Behaviour, tables, API and tab stay as `spec.md` says.
 
 ## What we are building
 
@@ -36,6 +38,7 @@ These are product requirements. Every chunk keeps them true, and tests prove the
 - Every model call needs a row in `ally-be/src/llm/constants/ai-task-registry.constants.ts` and an `llm_usage` label starting `strategy_agent_`. Prompts follow `ally-be/docs/adding-a-prompt.md`. Every external call goes through an interface that tests can fake; unit tests never call a real model or the network.
 - New entities update `ally-be/DATA_SCHEMA.md` in the same PR. A new module, page or feature toggle updates its card in `helloallytech.github.io/wiki/platform/concepts.md` in the same PR (Dark until chunk 11).
 - The owner asked on 2026-12-04 for the whole plan to be built end to end in one go. So all chunks are built on one branch, `claude/magical-brown-o8x3g1`, with one commit per chunk (`feat(strategy-agent): chunk NN …`) so the history reads chunk by chunk, and one draft PR. That PR merges to `master` behind the Dark `STRATEGY_AGENT` toggle. Its description carries the `Manual:` line the root `CLAUDE.md` requires. Later fixes use their own branch from `master`.
+- **The port (chunks 13–18) works on `master` only** (owner, 2026-12-07). No branches or PRs: small commits pushed to `master`, each tested (rebase on `origin/master`, tests, lint, typecheck) and behind a toggle or offline, so the live agent's behaviour never changes until a kind is moved on purpose. Chunk sessions don't release; they report each pushed commit to the session that cuts releases.
 - Run tests, lint, typecheck and build for every app you touched before saying anything is done. Commit after each milestone (`feat(strategy-agent): …`).
 <!-- docs-path-lint: planned -->
 - End each chunk with `docs/strategy-agent/notes/CHUNK-NN-NOTES.md`: code map, decisions, how to test, eval numbers (from chunk 05 on), open questions. Then write the next chunk's brief from `spec.md` §15 and update the "Current chunk" line above.
@@ -61,5 +64,12 @@ These are product requirements. Every chunk keeps them true, and tests prove the
 | 09 | Keeping it current | Drift watch, re-checks, lessons, weekly digest |
 | 10 | Roleplay themes | De-identification pipeline and security review |
 | 11 | Launch integration | Replace Vision & strategy, own roadmap goals, retire the PM lane, toggle Live |
+| 12 | Target organisations | Upload, segments, focus, web research for fit |
+| 13 | Eval harness (port) | Simulated owner, fixtures, judges, fake gateway, agreed bars |
+| 14 | Agent gateway and source tools | Shared ally-be gateway; Strategy tools and writes behind it |
+| 15 | Runtime and the fast pass | ally-ai LangGraph package, run guard, checkpointer, run contract |
+| 16 | Question engine, research, deep pass, discovery | Shared researcher, question engine and critic |
+| 17 | Drift and target organisations | Remaining thinking runs on the graph |
+| 18 | Switch over and remove | Old engine deleted, shared parts documented |
 
 The owner starts using the agent after chunk 11 (decision D16).

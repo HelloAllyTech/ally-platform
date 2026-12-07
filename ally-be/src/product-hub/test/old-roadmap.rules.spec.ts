@@ -1,0 +1,422 @@
+import {
+  applyGrades,
+  buildSources,
+  decideLanding,
+  decideVerdict,
+  hubTypeKey,
+  ItemSource,
+  LandingFacts,
+  OldItemMaterial,
+  parseModelVerdicts,
+  pendingQuestions,
+  PieceDef,
+  piecesToGrade,
+  ruleMet,
+  skipReason,
+  verifyQuote,
+} from '../old-roadmap/old-roadmap.rules';
+
+const NOW = new Date('2026-12-07T00:00:00Z');
+const DAY = 24 * 60 * 60 * 1000;
+
+const facts = (over: Partial<LandingFacts> = {}): LandingFacts => ({
+  stage: 'new',
+  planStage: null,
+  reviewState: 'accepted',
+  hasBrief: false,
+  hasPrd: false,
+  hasInterviewTranscript: false,
+  hasInterviewNotes: false,
+  lastTouchedAt: new Date(NOW.getTime() - 10 * DAY),
+  ...over,
+});
+
+const material = (over: Partial<OldItemMaterial> = {}): OldItemMaterial => ({
+  description: 'Bulk assign roleplays to a whole batch of trainees at once',
+  interviewTurns: [],
+  ideaChecks: [],
+  brief: null,
+  interviewNotes: [],
+  prd: null,
+  planPrd: null,
+  successMeasure: null,
+  planChecks: [],
+  technicalDesign: null,
+  linkedPrs: [],
+  releases: [],
+  outcomeReviews: [],
+  ...over,
+});
+
+describe('Old Roadmap landing rules', () => {
+  it('archived or declined → note, before anything else', () => {
+    expect(decideLanding(facts({ stage: 'archived' }), NOW)).toMatchObject({
+      landing: 'note',
+      reason: 'archived',
+    });
+    expect(
+      decideLanding(facts({ reviewState: 'declined' }), NOW),
+    ).toMatchObject({ landing: 'note', reason: 'declined' });
+  });
+
+  it('released, or a plan stage of building or later → Opportunity', () => {
+    expect(decideLanding(facts({ stage: 'released' }), NOW)).toMatchObject({
+      landing: 'opportunity',
+      reason: 'released',
+    });
+    for (const planStage of [
+      'building',
+      'launching',
+      'measuring',
+      'learned',
+      'closed',
+    ]) {
+      expect(decideLanding(facts({ planStage }), NOW)).toMatchObject({
+        landing: 'opportunity',
+        reason: 'building_or_later',
+      });
+    }
+    expect(decideLanding(facts({ planStage: 'ready' }), NOW).landing).toBe(
+      'idea',
+    );
+  });
+
+  it('description-only and untouched for 90+ days → note; touched recently → idea', () => {
+    const old = new Date(NOW.getTime() - 91 * DAY);
+    expect(decideLanding(facts({ lastTouchedAt: old }), NOW)).toMatchObject({
+      landing: 'note',
+      reason: 'thin_and_stale',
+    });
+    expect(decideLanding(facts(), NOW)).toMatchObject({
+      landing: 'idea',
+      reason: 'everything_else',
+    });
+    // Anything beyond a description keeps an old item an idea.
+    for (const has of [
+      { hasBrief: true },
+      { hasPrd: true },
+      { hasInterviewTranscript: true },
+      { hasInterviewNotes: true },
+    ]) {
+      expect(
+        decideLanding(facts({ ...has, lastTouchedAt: old }), NOW).landing,
+      ).toBe('idea');
+    }
+  });
+
+  it('the first rule wins, and a conflicting later rule is reported', () => {
+    const decision = decideLanding(
+      facts({ stage: 'released', reviewState: 'declined' }),
+      NOW,
+    );
+    expect(decision).toEqual({
+      landing: 'note',
+      reason: 'declined',
+      alsoMatched: ['released'],
+    });
+    // Archived and stale both say note: no conflict.
+    expect(
+      decideLanding(
+        facts({
+          stage: 'archived',
+          lastTouchedAt: new Date(NOW.getTime() - 200 * DAY),
+        }),
+        NOW,
+      ).alsoMatched,
+    ).toEqual([]);
+  });
+
+  it('never grades notes or end-person text', () => {
+    expect(skipReason('note', 'staff')).toBe('note');
+    expect(skipReason('idea', 'consumer')).toBe('end_person_text');
+    expect(skipReason('opportunity', 'debrief')).toBe('end_person_text');
+    expect(skipReason('idea', 'staff')).toBeNull();
+    expect(skipReason('idea', 'pm_agent')).toBeNull();
+  });
+
+  it('maps old types onto Hub types', () => {
+    expect(hubTypeKey('bug')).toBe('bug');
+    expect(hubTypeKey('idea')).toBe('feature');
+  });
+});
+
+describe('Old Roadmap field mapping', () => {
+  it('sends only the filer’s interview turns, and maps each field to its pieces', () => {
+    const sources = buildSources(
+      material({
+        interviewTurns: ['Trainers running cohorts of 30 or more'],
+        brief: {
+          strategicFit: [{ goal: 'Scale', why: 'Bigger cohorts' }],
+          evidence: [
+            {
+              source: 'analytics',
+              claim: 'Twelve tickets since September',
+              ref: 'q1',
+            },
+            { source: 'admin', claim: 'People keep asking', ref: null },
+          ],
+          successMetric: 'Time to assign drops below five minutes',
+        },
+        prd: 'Users: trainers. Non-goals: grading.',
+        technicalDesign: { designMd: 'Add a batch endpoint' },
+        linkedPrs: [
+          {
+            repo: 'ally-be',
+            prNumber: 12,
+            title: 'Batch assign',
+            state: 'merged',
+          },
+        ],
+      }),
+    );
+    const byId = Object.fromEntries(sources.map((s) => [s.id, s]));
+    expect(byId.description.pieces).toEqual(['opportunity_case']);
+    expect(byId.interview.text).toBe('Trainers running cohorts of 30 or more');
+    expect(byId['brief.fit'].pieces).toContain('strategy_fit');
+    expect(byId['brief.evidence:1'].kind).toBe('source');
+    // A claim with nowhere to check it is the filer's word.
+    expect(byId['brief.evidence:2'].kind).toBe('answer');
+    expect(byId.prd.pieces).toEqual(['prd']);
+    expect(byId.technical_design.pieces).toEqual(['engineering_doc']);
+    expect(byId.linked_prs.pieces).toEqual([]);
+    expect(byId.linked_prs.kind).toBe('source');
+  });
+
+  it('leaves out empty fields and caps the item', () => {
+    const sources = buildSources(
+      material({ prd: '   ', description: 'x'.repeat(50_000) }),
+    );
+    expect(sources.map((s) => s.id)).toEqual(['description']);
+    expect(sources[0].text.length).toBeLessThanOrEqual(4001);
+  });
+});
+
+describe('Old Roadmap evidence rules (code, not the model)', () => {
+  const sources: ItemSource[] = [
+    {
+      id: 'description',
+      kind: 'answer',
+      label: 'Description',
+      text: 'Trainers running cohorts of 30+ spend “most of a morning” assigning.',
+      pieces: ['opportunity_case'],
+    },
+    {
+      id: 'brief.evidence:1',
+      kind: 'source',
+      label: 'Brief evidence',
+      text: 'Twelve support tickets since September',
+      pieces: ['prd'],
+    },
+    {
+      id: 'interview_note:1',
+      kind: 'source',
+      label: 'Interview',
+      text: 'Two trainers asked for bulk assignment',
+      pieces: ['prd'],
+    },
+  ];
+
+  it('accepts a quote only from the source it names, ignoring case and punctuation', () => {
+    expect(
+      verifyQuote('most of a morning assigning', 'description', sources)?.id,
+    ).toBe('description');
+    expect(
+      verifyQuote('most of a morning', 'brief.evidence:1', sources),
+    ).toBeNull();
+    expect(
+      verifyQuote('an invented quote here', 'description', sources),
+    ).toBeNull();
+    expect(verifyQuote('of', 'description', sources)).toBeNull();
+  });
+
+  const ev = (sourceId: string, kind: 'answer' | 'source') => ({
+    sourceId,
+    kind,
+    label: sourceId,
+    quote: 'q',
+  });
+
+  it.each([
+    ['answer', [ev('a', 'answer')], true],
+    ['answer', [ev('s', 'source')], false],
+    ['source', [ev('s', 'source')], true],
+    ['answer_and_source', [ev('a', 'answer')], false],
+    ['answer_and_source', [ev('a', 'answer'), ev('s', 'source')], true],
+    ['two_sources', [ev('s', 'source'), ev('s', 'source')], false],
+    ['two_sources', [ev('s', 'source'), ev('t', 'source')], true],
+  ] as const)('%s with %j → %s', (rule, evidence, expected) => {
+    expect(ruleMet(rule, [...evidence])).toBe(expected);
+  });
+
+  it('never marks met on the model’s word alone', () => {
+    expect(decideVerdict('met', 'answer', []).verdict).toBe('missing');
+    expect(
+      decideVerdict('met', 'two_sources', [ev('s', 'source')]),
+    ).toMatchObject({ verdict: 'partly_met' });
+    expect(decideVerdict('met', 'answer', [ev('a', 'answer')]).verdict).toBe(
+      'met',
+    );
+    expect(
+      decideVerdict('partly_met', 'answer', [ev('a', 'answer')]).verdict,
+    ).toBe('partly_met');
+  });
+
+  const pieces: PieceDef[] = [
+    {
+      key: 'opportunity_case',
+      name: 'Opportunity case',
+      expertiseNames: ['Product'],
+      criteria: [
+        {
+          key: 'who_it_affects',
+          label: 'Names the user group',
+          check: '',
+          answeredBy: 'idea_owner',
+          expertiseTagName: null,
+          evidenceRule: 'answer',
+          required: true,
+        },
+        {
+          key: 'success_signal',
+          label: 'Says how we would know',
+          check: '',
+          answeredBy: 'idea_owner',
+          expertiseTagName: null,
+          evidenceRule: 'answer',
+          required: true,
+        },
+      ],
+    },
+    {
+      key: 'prd',
+      name: 'PRD',
+      expertiseNames: ['Product'],
+      criteria: [
+        {
+          key: 'independent_evidence',
+          label: 'Two sources',
+          check: '',
+          answeredBy: 'piece_expertise',
+          expertiseTagName: null,
+          evidenceRule: 'two_sources',
+          required: true,
+        },
+      ],
+    },
+    {
+      key: 'design_doc',
+      name: 'Design doc',
+      expertiseNames: ['Design'],
+      criteria: [
+        {
+          key: 'screen_states',
+          label: 'Five states',
+          check: '',
+          answeredBy: 'piece_expertise',
+          expertiseTagName: null,
+          evidenceRule: 'source',
+          required: true,
+        },
+      ],
+    },
+  ];
+
+  it('applies code to the grades: real quotes count, invented ones and other pieces’ sources don’t', () => {
+    const verdicts = applyGrades(pieces.slice(0, 2), sources, [
+      {
+        criterion: 'opportunity_case.who_it_affects',
+        verdict: 'met',
+        evidence: [
+          { source: 'description', quote: 'Trainers running cohorts of 30+' },
+        ],
+        reason: 'Names trainers',
+      },
+      {
+        criterion: 'opportunity_case.success_signal',
+        verdict: 'met',
+        // Real text, but a PRD-only source: not allowed for this piece.
+        evidence: [
+          { source: 'brief.evidence:1', quote: 'Twelve support tickets' },
+        ],
+        reason: '',
+      },
+      {
+        criterion: 'prd.independent_evidence',
+        verdict: 'met',
+        evidence: [
+          {
+            source: 'brief.evidence:1',
+            quote: 'Twelve support tickets since September',
+          },
+          { source: 'interview_note:1', quote: 'asked for bulk assignment' },
+        ],
+        reason: '',
+      },
+    ]);
+    const by = Object.fromEntries(verdicts.map((v) => [v.criterionKey, v]));
+    expect(by.who_it_affects.verdict).toBe('met');
+    expect(by.who_it_affects.evidence[0]).toMatchObject({
+      sourceId: 'description',
+    });
+    expect(by.success_signal.verdict).toBe('missing');
+    expect(by.independent_evidence.verdict).toBe('met');
+  });
+
+  it('raises questions only for ideas, on required pieces, to the right people', () => {
+    const verdicts = applyGrades(pieces, sources, []);
+    const requirements = {
+      opportunity_case: 'required',
+      prd: 'required',
+      design_doc: 'required_if_ui',
+    } as const;
+    const owner = { userId: 7, name: 'Owner' };
+    const questions = pendingQuestions(
+      'idea',
+      pieces,
+      { ...requirements },
+      verdicts,
+      owner,
+    );
+    expect(questions.map((q) => q.criterionKey)).toEqual([
+      'who_it_affects',
+      'success_signal',
+      'independent_evidence',
+    ]);
+    expect(questions[0].to).toEqual({
+      kind: 'person',
+      userId: 7,
+      name: 'Owner',
+    });
+    expect(questions[2].to).toEqual({ kind: 'expertise', tags: ['Product'] });
+    expect(
+      pendingQuestions(
+        'opportunity',
+        pieces,
+        { ...requirements },
+        verdicts,
+        owner,
+      ),
+    ).toEqual([]);
+    expect(
+      pendingQuestions('note', pieces, { ...requirements }, verdicts, owner),
+    ).toEqual([]);
+    expect(
+      piecesToGrade(pieces, {
+        opportunity_case: 'required',
+        prd: 'not_used',
+      }).map((p) => p.key),
+    ).toEqual(['opportunity_case']);
+  });
+
+  it('parses the critic-shaped answer and drops anything off-shape', () => {
+    expect(parseModelVerdicts('not json')).toBeNull();
+    expect(parseModelVerdicts('{"nope": 1}')).toBeNull();
+    expect(
+      parseModelVerdicts(
+        '```json\n{"verdicts":[{"criterion":"a.b","verdict":"weird","evidence":[{"source":"x"}],"reason":"r"},{"verdict":"met"}]}\n```',
+      ),
+    ).toEqual([
+      { criterion: 'a.b', verdict: 'missing', evidence: [], reason: 'r' },
+    ]);
+  });
+});

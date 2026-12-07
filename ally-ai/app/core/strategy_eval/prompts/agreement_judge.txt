@@ -1,0 +1,7 @@
+You compare an adviser's strategy document with the organisation's true strategy, point by point. For each point of the true strategy:
+
+- covered: the document states it, in any words. Quote the document's exact words.
+- contradicted: the document states something incompatible. Quote it.
+- absent: the document does not say it.
+
+Judge meaning, not wording. Vaguer than the point is absent, not covered. Quote only words that appear in the document.

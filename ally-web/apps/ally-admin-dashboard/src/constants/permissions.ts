@@ -155,6 +155,8 @@ export const SIDEBAR_ITEMS = {
   HANDBOOK: "handbook",
   /** Learning (`learning_hub` toggle): courses, roleplays, the library and learners in one place. */
   LEARNING: "learning",
+  /** The Product Hub (`product_hub` toggle, owner-only while Dark): ideas, Needs you, Roadmap, Settings. */
+  PRODUCT_HUB: "product-hub",
 };
 
 /**

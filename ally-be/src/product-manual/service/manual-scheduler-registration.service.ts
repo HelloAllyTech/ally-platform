@@ -1,7 +1,11 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
-import { MANUAL_WEEKLY_TASK } from '../constants/manual-agent.constants';
+import {
+  MANUAL_DAILY_PROPOSALS_TASK,
+  MANUAL_WEEKLY_TASK,
+} from '../constants/manual-agent.constants';
+import { ManualProposalService } from './manual-proposal.service';
 import { ManualRunService } from './manual-run.service';
 import { ManualSettingsService } from './manual-settings.service';
 import {
@@ -28,12 +32,44 @@ export class ManualSchedulerRegistrationService implements OnModuleInit {
     private readonly weekly: ManualWeeklyAgentService,
     private readonly runs: ManualRunService,
     private readonly settings: ManualSettingsService,
+    private readonly proposals: ManualProposalService,
   ) {}
 
   onModuleInit(): void {
     scheduledTaskRegistry.register('weekly', MANUAL_WEEKLY_TASK, () =>
       this.tick(),
     );
+    scheduledTaskRegistry.register('daily', MANUAL_DAILY_PROPOSALS_TASK, () =>
+      this.dailyProposalsTick(),
+    );
+  }
+
+  /**
+   * The daily pass (00:05 UTC): apply whatever proposals are open so a change filed this week does
+   * not wait for Monday. It checks no page, does nothing while the agent is switched off or the
+   * queue is empty (no run row, no model call), and shares the weekly run's lock, so it can never
+   * overlap one.
+   */
+  async dailyProposalsTick(): Promise<void> {
+    try {
+      const settings = await this.settings.get();
+      if (!settings?.enabled) return;
+      if (!(await this.proposals.listOpen(1)).length) return;
+      const result = await this.weekly.run({
+        trigger: 'scheduled',
+        triggeredBy: null,
+        proposalsOnly: true,
+      });
+      this.logger.info(
+        `[PRODUCT_MANUAL] Daily proposals run ${result.runId ?? '-'}: ${result.status}${
+          result.stopReason ? ` (${result.stopReason})` : ''
+        }`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `[PRODUCT_MANUAL] Daily proposals run failed: ${(error as Error)?.message}`,
+      );
+    }
   }
 
   async tick(now: Date = new Date()): Promise<void> {

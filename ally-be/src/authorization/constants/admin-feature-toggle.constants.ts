@@ -160,6 +160,13 @@ export enum FeatureToggleKey {
   // strategy document needs only a Roadmap role. Ships Dark: no backfill, no default.
   STRATEGY_AGENT = 'strategy_agent',
 
+  // Product Hub (docs/product-hub/plan.md): the Roadmap's successor, where ideas are interviewed
+  // until their pieces lock and become Opportunities. PRODUCT_HUB opens the Hub and reads its
+  // Settings; PRODUCT_HUB_SETTINGS also lets the holder edit Settings (pieces, criteria, types,
+  // expertise, decisions). Both ship Dark: no backfill, no default, granted person by person.
+  PRODUCT_HUB = 'product_hub',
+  PRODUCT_HUB_SETTINGS = 'product_hub_settings',
+
   // Course Copilot: the agent that interviews a trainer and builds a whole
   // DRAFT course (Track 2.0) from the answers, then edits it on request.
   COURSE_COPILOT = 'course_copilot',
@@ -572,6 +579,24 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
     legacyGrants: SDA_ONLY,
     // Reads every organisation's aggregates and writes the platform-wide strategy.
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.PRODUCT_HUB,
+    label: 'Product Hub',
+    description:
+      'Open the Product Hub, which is replacing the Roadmap, and read its Settings. In development: nothing in it is ready for the team yet.',
+    // Inert like every key added after the role-collapse cutover: nobody holds it until granted.
+    legacyGrants: SDA_ONLY,
+    // Platform-wide product planning for all of Ally.
+    platformOnly: true,
+  },
+  {
+    key: FeatureToggleKey.PRODUCT_HUB_SETTINGS,
+    label: 'Product Hub — Edit Settings',
+    description:
+      "Edit the Product Hub's Settings: pieces and their criteria, types, expertise and who makes each decision. Needs Product Hub too.",
+    legacyGrants: SDA_ONLY,
     platformOnly: true,
   },
   {

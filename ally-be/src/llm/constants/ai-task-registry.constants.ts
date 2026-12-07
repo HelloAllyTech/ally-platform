@@ -2173,6 +2173,61 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configPath: 'openai.imageModel',
   },
   {
+    id: 'product-hub-assess-item',
+    task: LlmTask.PRODUCT_HUB_ASSESS_ITEM,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub owner starts an Old Roadmap dry run by hand (Hub Settings › Old Roadmap)',
+    detail:
+      'One call per old Roadmap item that would land as an idea or an Opportunity: grades each ' +
+      'mapped criterion as met, partly met or missing, with exact quotes. Code checks every quote ' +
+      "and applies the criterion's evidence rule; the model never marks a criterion met alone. " +
+      'Notes and end-person text (app bug reports, Debrief items) are never sent. JSON mode. ' +
+      'The run refuses to start over $10 estimated and stops before the call that would pass $10.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'product_hub_assess_item',
+  },
+  {
+    id: 'product-hub-understand-capture',
+    task: LlmTask.PRODUCT_HUB_UNDERSTAND_CAPTURE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub toggle holder sends an idea or pain point from Hub Home (typed or spoken)',
+    detail:
+      "One call per capture: suggests a short title, one of Settings' current types and a product " +
+      'area for the "what I understood" card. Code drops a type that is not a current type; the ' +
+      'person can change all three. The capture is saved first, so a failed call loses nothing. ' +
+      'JSON mode. Capped at 60 calls a person per IST day in code; past it, captures save ' +
+      'without the call.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'product_hub_understand_capture',
+  },
+  {
+    id: 'product-hub-dictation',
+    task: LlmTask.PRODUCT_HUB_DICTATION,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'The Product Hub toggle holder presses the mic on Hub Home and stops talking',
+    detail:
+      'One call per clip, capped at 2 minutes (and 10MB) before it is sent. Reuses the Roadmap ' +
+      "mic's transcription path (RoadmapIdeaTranscriptionService, the scribe voice note's OpenAI " +
+      'model). The words come back as editable text and are never sent on their own. Audio is ' +
+      'never stored.',
+    kind: AiTaskKind.TRANSCRIPTION,
+    provider: 'openai',
+    defaultModel: 'whisper-1',
+    configuredBy: 'OPENAI_TRANSCRIPTION_MODEL',
+    configPath: 'openai.transcriptionModel',
+  },
+  {
     id: 'image-studio-compose',
     task: LlmTask.IMAGE_STUDIO_COMPOSE,
     runtime: LlmRuntime.ALLY_BE,

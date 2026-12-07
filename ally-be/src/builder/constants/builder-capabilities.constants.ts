@@ -1391,4 +1391,8 @@ export const BUILDER_CAPABILITY_EXEMPT_MODULES: ReadonlySet<string> = new Set([
   'settings',
   'user',
   'tenant',
+  // Dark and owner-only while it is built (docs/product-hub/plan.md). Listed here, not
+  // in the catalogue, so Builder plans for other people never reference or build on it.
+  // Give it a capability entry at the Hub's cut-over (chunk 10), then drop it from here.
+  'product-hub',
 ]);

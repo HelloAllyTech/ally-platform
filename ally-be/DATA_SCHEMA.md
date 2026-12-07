@@ -1473,6 +1473,53 @@ platform-only `strategy_agent` toggle; Roadmap readers can read the document.
 also capped by `targetResearchShare` × the monthly limit, counted over this month's
 `targets_research` runs.
 
+### 3.30 Product Hub (`product-hub`)
+
+The Roadmap's successor ([build plan](../docs/product-hub/plan.md); [design
+context](../docs/product-hub/CONTEXT.md)). Chunk 01 holds only its **Settings**: the pieces an idea is
+built from, their versioned criteria, the types and the versioned types × pieces matrix, expertise
+and who holds it, and who makes each decision. Hand-written SQL, migration
+`1994520000000-CreateProductHubSettings` (defaults seeded idempotently from
+`src/database/seed-data/product-hub-defaults.ts`), camelCase columns, every enum a varchar with a
+CHECK. **Not multi-tenant**: one Hub for all of Ally. **Hub content (ideas, answers, documents) lives
+only in the database**; these Settings rows are generic process wording. Reading needs the
+platform-only `product_hub` toggle; editing also needs `product_hub_settings`.
+
+**Old Roadmap dry run (chunk 03, migration `1994530000000-CreateProductHubAssessment`):** reads
+`roadmap_opportunities` and the plan, PR and release rows behind them (SELECT only, never
+`reporterContext`), and writes only the two `product_hub_assessment_*` tables below. Started by hand
+by a Settings editor; one model call per graded item, capped at $10 a run in code.
+
+**Ideas, notes and capture (chunk 04, migration `1994540000000-CreateProductHubIdeas`):** what the
+toggle holder captures on Hub Home, typed or spoken, saved as an idea and kept as an idea or a note.
+One cheap model call per capture suggests a title, a type and an area (capped at 60 a person per IST
+day in code). Writes only `product_hub_ideas` and `product_hub_idea_links`; every route is scoped to
+the caller's own rows.
+
+**Versions (plan.md HP5):** criteria and the matrix are append-only. An edit inserts version n + 1
+and moves `isCurrent`; the rows of an older version are never updated, so later chunks can pin an
+idea to the version its interview started under. Each table holds that in the database:
+UNIQUE on the version number and a partial UNIQUE on the current one.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `product_hub_settings` | `id` (CHECK `= 1`), `productOwnerUserId` (FK `users` SET NULL), `ownerAssignsLeaders` (default false), `reminderWorkingDays` (default 2, CHECK 1–20), `updatedBy` | Singleton. The product owner is unset until someone picks one. |
+| `product_hub_expertise_tags` | `id` (uuid), `key` (UNIQUE, permanent), `name`, `position`, `archivedAt` | Seeded with 10 tags. Never deleted, only archived. |
+| `product_hub_person_expertise` | `tagId` (FK RESTRICT), `userId` (FK `users` CASCADE), `areas` (jsonb text list; empty = every area), `position` | **UNIQUE (`tagId`, `userId`).** Ordered per tag: `position` 0 is the tag's default person. People must be platform admins (checked in code). |
+| `product_hub_pieces` | `id` (uuid), `key` (UNIQUE, permanent), `name`, `position`, `agent` (CHECK `idea`/`strategy`/`prd`/`design`/`engineering`), `ideaOwnerAnswers`, `archivedAt` | Seeded with five. A piece any matrix version ever used can only be archived (the cells' FK RESTRICT); archiving needs the current matrix to have stopped using it. |
+| `product_hub_piece_expertise` | (`pieceId` FK CASCADE, `tagId` FK RESTRICT) PK, `position` | A piece's default expertise, in order. |
+| `product_hub_criteria_sets` | `id` (uuid), `pieceId` (FK CASCADE), `version` (CHECK ≥ 1), `isCurrent`, `createdBy`, `createdAt` | **UNIQUE (`pieceId`, `version`)**; **partial UNIQUE `uq_product_hub_criteria_sets_current`** — one current version per piece. `createdBy`/`createdAt` are "last edited by/at". |
+| `product_hub_criteria` | `criteriaSetId` (FK CASCADE), `key` (stable across versions), `label`, `check`, `answeredBy` (CHECK `idea_owner`/`expertise`/`piece_expertise`), `expertiseTagId` (FK RESTRICT; set exactly when `answeredBy = 'expertise'`), `evidenceRule` (CHECK `answer`/`source`/`answer_and_source`/`two_sources`), `required`, `position` | **UNIQUE (`criteriaSetId`, `key`).** Never updated. A set needs at least one required criterion (code). |
+| `product_hub_types` | `id` (uuid), `key` (UNIQUE, permanent), `name`, `position`, `archivedAt` | Seeded with five. Never deleted, only archived. |
+| `product_hub_matrix_versions` | `id` (uuid), `version` (UNIQUE, CHECK ≥ 1), `isCurrent`, `createdBy`, `createdAt` | **Partial UNIQUE `uq_product_hub_matrix_versions_current`.** |
+| `product_hub_matrix_cells` | (`matrixVersionId` FK CASCADE, `typeId` FK RESTRICT, `pieceId` FK RESTRICT) PK, `requirement` (CHECK `required`/`required_if_ui`/`optional`) | **A missing cell means `not_used`**, which is never stored. Every type that isn't archived has at least one `required` cell (code). |
+| `product_hub_decisions` | `key` PK (CHECK the six decisions), `holderKind` (CHECK `role`/`person`), `holderRole`, `holderUserId`, `backupKind`, `backupRole`, `backupUserId`, `updatedBy` | One row per decision (PRD §7.3), seeded with role defaults. CHECKs keep role and person exclusive. Which roles a decision may name is code (`PRODUCT_HUB_DECISION_ALLOWED_ROLES`). `assign_leader` is overridden to the product owner while `ownerAssignsLeaders` is on. No FK on the user ids: code checks them on write. |
+| `product_hub_settings_audit` | `id` (uuid), `area` (CHECK), `action`, `targetId`, `version`, `detail` (jsonb before/after), `actorUserId`, `createdAt` (timestamptz) | One row per Settings edit, written in the edit's transaction. Edits are serialised by advisory lock `1994520001`. |
+| `product_hub_assessment_runs` | `id` (uuid), `status` (CHECK `running`/`done`/`stopped_at_cap`/`stopped`/`interrupted`/`failed`), `criteriaVersions` (jsonb `{pieceKey: {criteriaSetId, version}}`), `matrixVersion`, `model`, `capUsd`, `estimateUsd`, `costUsd`, `itemCount`, `toGradeCount`, `gradedCount`, `startedBy`, `finishedAt` | Chunk 03: one Old Roadmap dry run. **Partial UNIQUE on `status = 'running'`**: one run at a time. Re-running makes a new run. |
+| `product_hub_assessment_items` | `id` (uuid), `runId` (FK CASCADE), `opportunityId` (no FK), `code`, `title`, `oldType`/`oldStage`/`oldPlanStage`/`oldReviewState`, `ownerUserId`, `typeKey`, `landing` (CHECK `note`/`opportunity`/`idea`), `landingReason` (CHECK), `alsoMatched`, `requirements`, `graded`, `skipReason` (CHECK), `verdicts`, `pendingQuestions`, `sources` (labels only), `costUsd`, `overrideLanding`, `leftOut`, `looksRight`, `reviewedBy`, `reviewedAt` | **UNIQUE (`runId`, `opportunityId`).** How one old Roadmap item would come across. Written only by the dry run; the owner's review is the only edit. Nothing is written back to `roadmap_*`. |
+| `product_hub_ideas` | `id` (uuid), `kind` (CHECK `idea`/`note`), `status` (CHECK: `new`/`ready_for_interview` for an idea, NULL for a note), `words` (the person's own words), `source` (CHECK `typed`/`spoken`), `title`, `typeId` (FK `product_hub_types` SET NULL), `area` (free text), `understanding` (jsonb: whether a call was made, the model and its raw answer, or why it was skipped), `ownerUserId` (FK `users` CASCADE), `readyForInterviewAt`, `archivedAt` | Chunk 04. **Hub content: database only.** Index (`ownerUserId`, `kind`, `createdAt`) for My ideas / My notes. "Start the interview" only sets `ready_for_interview` until the interviews land (chunks 05–06). |
+| `product_hub_idea_links` | `id` (uuid), `ideaId` (FK CASCADE), `linkedId` (FK CASCADE), `kind` (CHECK `evidence`), `createdBy` | **UNIQUE (`ideaId`, `linkedId`, `kind`)**, CHECK `ideaId <> linkedId`. "Link it as evidence": a capture pointing at an earlier, similar note or idea. |
+
 ---
 
 ## 4. Weaviate (vector DB — `ally-ai`)
@@ -1560,6 +1607,7 @@ stores share a key rather than matching on content); `Conversation.chat_id` ↔ 
 | A contact the team tracks, its conversation log, or who looks after the relationship | `crm_contacts` (`relationship_manager_id`) + `crm_contact_logs` |
 | The PM Agent's cards, their audit trail, or why an accepted card is stuck                                   | `pm_agent_cards` + `pm_agent_card_events`; filing is `pm_agent_outbox` (`lastError`) and `pm_agent_cards.needsYouReason` / `roadmapFiling`; where it landed is `roadmap_opportunities` by `roadmapOpportunityId` |
 | The Strategy Agent's document, its question feed, or why a run stopped | `strategy_document_versions` (latest = highest `version`), `strategy_questions` (`status = 'live'`), `strategy_runs` (`error`, `status`) + `strategy_run_steps` |
+| The Product Hub's pieces, their current criteria, or which pieces a type needs | `product_hub_pieces` → `product_hub_criteria_sets` (`isCurrent`) → `product_hub_criteria`; `product_hub_matrix_versions` (`isCurrent`) → `product_hub_matrix_cells` (missing = not used); who changed what: `product_hub_settings_audit` |
 | A training simulation run + its score                                                                       | `scenario_sessions` (+ `_details`, `_messages`, `_events`, `_feedbacks`)                                                                                                                                                                                                                                         |
 | Whether a roleplay ran as a voice call or a text chat, and who may use text chat                            | `scenario_sessions.interactionMode`; the org switch is a `preference` row `TEXT_CHAT_ROLEPLAY_ENABLED`, the per-scenario offer is `scenarios.metadata.textChatEnabled`                                                                                                                                           |
 | Per-turn AI latency / performance                                                                           | `scenario_session_turn_metrics`                                                                                                                                                                                                                                                                                  |

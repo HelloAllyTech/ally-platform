@@ -1,3 +1,4 @@
+import { onlyUuids } from '../util/strategy-ids.util';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
@@ -120,8 +121,9 @@ export class StrategyEvidenceService {
   }
 
   async supersede(ids: string[]): Promise<void> {
-    if (!ids.length) return;
-    await this.repo.update({ id: In(ids) }, { supersededAt: new Date() });
+    const valid = onlyUuids(ids);
+    if (!valid.length) return;
+    await this.repo.update({ id: In(valid) }, { supersededAt: new Date() });
   }
 
   async count(): Promise<number> {

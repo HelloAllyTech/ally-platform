@@ -289,3 +289,7 @@ Before any Bug Hunter v2 work, **always read `docs/bug-hunter/CONTEXT.md` and th
 ## Strategy Agent
 
 Before any Strategy Agent work, **always read `docs/strategy-agent/CONTEXT.md` and the current chunk brief first.**
+
+## Product Hub
+
+Before any Product Hub work, **always read `docs/product-hub/CONTEXT.md` and the current chunk brief first.**

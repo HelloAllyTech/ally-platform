@@ -1,0 +1,412 @@
+import type {
+  HubAgent,
+  HubAnswerer,
+  HubDecisionKey,
+  HubDecisionRole,
+  HubEvidenceRule,
+  HubRequirement,
+} from "@api/productHub";
+
+/**
+ * Every word the Product Hub shows, once. Plain words only: no system terms (toggle, version id,
+ * matrix, enum values) reach a label. The Hub is owner-only while it is built, so this stays
+ * English-only like the rest of the admin dashboard.
+ */
+export const hubCopy = {
+  title: "Product Hub",
+  header: {
+    nav: "Product Hub",
+    home: "Home",
+    needsYou: "Needs you",
+    needsYouCount: (n: number) => (n === 1 ? "1 waiting on you" : `${n} waiting on you`),
+    roadmap: "Roadmap",
+    tools: "Tools",
+    toolsHint: "The old Roadmap's tools, while the Hub takes over from it",
+    settings: "Settings",
+    signedInAs: (name: string) => `Signed in as ${name}`,
+    you: "you",
+  },
+  tools: {
+    oldRoadmap: "Old Roadmap",
+    bugs: "Bugs",
+    strategy: "Strategy",
+    manual: "Product Manual",
+    interviews: "User Interviews",
+  },
+  empty: {
+    home: {
+      title: "Home",
+      what: "This is where you'll write down an idea, or say it, and the Idea agent will talk it through with you. Your ideas and notes will sit here too.",
+      now: "Writing ideas comes next. For now, set out what a good idea has to show in Settings.",
+      action: "Open Settings",
+    },
+    needsYou: {
+      title: "Needs you",
+      what: "Questions people pass to you, and decisions waiting on you, will appear here, newest first.",
+      now: "Nothing is waiting on you.",
+    },
+    roadmap: {
+      title: "Roadmap",
+      what: "An idea becomes an Opportunity once every piece its type needs is agreed. Opportunities will appear here, each with its leader.",
+      now: "Until then, the old Roadmap works as it does today.",
+      action: "Open the old Roadmap",
+    },
+  },
+  settings: {
+    title: "Settings",
+    nav: "Settings",
+    sections: {
+      people: "People & decisions",
+      criteria: "Pieces & criteria",
+      types: "Types",
+      oldRoadmap: "Old Roadmap",
+    },
+    readOnly:
+      "You can look at these Settings but not change them. Ask the product owner for Settings access.",
+    loadFailed: "Settings didn't load.",
+    retry: "Try again",
+    loading: "Loading Settings…",
+    saved: "Saved",
+    saveFailed: "That didn't save.",
+    conflict:
+      "Someone else saved a change while you were editing. Your edits are still here: reload theirs, then make your change again.",
+    reloadLatest: "Load the latest",
+    dismiss: "Dismiss",
+    cancel: "Cancel",
+    save: "Save",
+    edited: (version: number, who: string | null, when: string | null) =>
+      [`Version ${version}`, who ? `edited by ${who}` : null, when].filter(Boolean).join(" · "),
+  },
+  people: {
+    decisionsTitle: "Decisions",
+    decisionsIntro: "Who decides what, once an idea becomes an Opportunity.",
+    ownerPicksLeaders: "Product owner picks leaders",
+    ownerPicksLeadersOff: "Off: the idea owner picks the leader.",
+    ownerPicksLeadersOn: (owner: string) =>
+      `On: ${owner} picks for every new Opportunity, and idea owners see a suggestion they can send.`,
+    theProductOwner: "the product owner",
+    on: "On",
+    off: "Off",
+    productOwner: "Product owner",
+    productOwnerHint: "Owns ideas the agents create, and can hand each one to someone else.",
+    nobody: "Nobody yet",
+    choosePerson: "Choose a person",
+    reminder: "Remind about a passed question after",
+    reminderHint: "Then once more, and after that it goes back to whoever passed it.",
+    workingDays: (n: number) => (n === 1 ? "1 working day" : `${n} working days`),
+    decisionColumns: { decision: "Decision", decidedBy: "Decided by", backup: "Backup" },
+    noBackup: "No backup",
+    aPerson: "A person…",
+    decidedNow: (who: string) => `Right now: ${who}`,
+    expertiseTitle: "People & expertise",
+    expertiseIntro:
+      "Agents suggest who to pass a question to, and who could lead, from these tags.",
+    addTag: "Add a tag",
+    addPerson: "Add a person",
+    all: "All",
+    tagFilter: "Filter by tag",
+    columns: { person: "Person", expertise: "Expertise", areas: "Areas" },
+    everyArea: "Every area",
+    defaultFor: (tag: string) => `First asked for ${tag}`,
+    noPeople: "Nobody has an expertise tag yet. Add a person to start.",
+    noPeopleForTag: (tag: string) => `Nobody has ${tag} yet.`,
+    edit: "Edit",
+    editPerson: (name: string) => `${name}'s expertise`,
+    makeDefault: "Ask first",
+    makeDefaultHint: "Agents ask this person first for this tag.",
+    tagName: "Tag name",
+    newTag: "New tag",
+    archiveTag: "Archive this tag",
+    archivedTags: "Archived",
+    areasLabel: "Areas (optional, comma separated)",
+    areasHint: "Leave empty for every area.",
+    personLabel: "Person",
+  },
+  criteria: {
+    title: "Pieces & criteria",
+    intro:
+      "A piece locks by itself the moment all its required checks are met. Changes make a new version; ideas already being interviewed keep theirs.",
+    newPiece: "New piece",
+    pieces: "Pieces",
+    checks: (n: number) => (n === 1 ? "1 check" : `${n} checks`),
+    interviewedBy: "Interviewed by",
+    defaultExpertise: "Default expertise",
+    ideaOwnerToo: "The idea owner can answer",
+    none: "None",
+    columns: {
+      check: "Check",
+      answeredBy: "Who can answer",
+      metWhen: "Counts as met when",
+      required: "Required",
+      actions: "Actions",
+    },
+    yes: "Yes",
+    optional: "Optional",
+    addCheck: "Add a check",
+    editCheck: "Edit",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    remove: "Remove",
+    checkLabel: "Check",
+    checkWhat: "What must be true, in plain words",
+    tag: "Expertise",
+    chooseTag: "Choose a tag",
+    unsaved: "Unsaved changes",
+    discard: "Discard changes",
+    saveVersion: "Save as a new version",
+    keepVersionNote:
+      "Ideas already being interviewed keep the version they started with. New interviews use this one.",
+    savedVersion: (n: number) =>
+      `Saved as version ${n}. Ideas already being interviewed keep the version they started with.`,
+    nothingChanged: "Nothing changed, so no new version was made.",
+    requiredFor: "Required for",
+    editInTypes: "Edit in Types",
+    archivePiece: "Archive this piece",
+    archived: "Archived",
+    archiveBlocked: "A piece can be archived once no type uses it.",
+    pieceName: "Name",
+    pieceKey: "Short name for links (lowercase, no spaces)",
+    firstCheck: "First check",
+    needsRequired: "At least one check must be required.",
+    leaveWarning: "You have unsaved changes to this piece's checks. Leave them?",
+  },
+  types: {
+    title: "Types",
+    intro:
+      "Which pieces each type of idea needs before it becomes an Opportunity. Changes make a new version; ideas already being interviewed keep theirs.",
+    type: "Type",
+    cellLabel: (type: string, piece: string) => `${piece} for ${type}`,
+    save: "Save as a new version",
+    unsaved: "Unsaved changes",
+    discard: "Discard changes",
+    savedVersion: (n: number) =>
+      `Saved as version ${n}. Ideas already being interviewed keep the version they started with.`,
+    nothingChanged: "Nothing changed, so no new version was made.",
+    needsRequired: (type: string) => `${type} needs at least one Required piece.`,
+    empty: "There are no types yet.",
+  },
+};
+
+export const agentLabel: Record<HubAgent, string> = {
+  idea: "Idea agent",
+  strategy: "Strategy agent",
+  prd: "PRD agent",
+  design: "Design agent",
+  engineering: "Engineering agent",
+};
+
+export const answererLabel: Record<HubAnswerer, string> = {
+  idea_owner: "Idea owner",
+  expertise: "Someone with an expertise",
+  piece_expertise: "The piece's default expertise",
+};
+
+export const evidenceLabel: Record<HubEvidenceRule, string> = {
+  answer: "An answer",
+  source: "A source",
+  answer_and_source: "An answer and a source",
+  two_sources: "2 independent sources",
+};
+
+/** The four cell values, in the words the brief asks for. */
+export const requirementLabel: Record<HubRequirement, string> = {
+  required: "Required",
+  required_if_ui: "Required if it has screens",
+  optional: "Optional",
+  not_used: "Not used",
+};
+
+export const decisionLabel: Record<HubDecisionKey, string> = {
+  assign_leader: "Picks an Opportunity's leader",
+  reassign_agent_idea: "Hands on an idea an agent created",
+  drop_idea: "Drops an idea",
+  reopen_piece: "Reopens an agreed piece",
+  merge_duplicates: "Merges duplicate ideas",
+  edit_settings: "Hears proposed changes to Settings",
+};
+
+export const roleLabel: Record<HubDecisionRole, string> = {
+  idea_owner: "The idea owner",
+  product_owner: "The product owner",
+  idea_owner_or_piece_expertise: "The idea owner, or the piece's experts",
+  older_idea_owner: "The older idea's owner",
+};
+
+/** "Sandeep", or a stable stand-in when the account has no name. */
+export const personName = (p: { userId: number; name: string | null } | null | undefined) =>
+  p ? p.name?.trim() || `Admin #${p.userId}` : "";
+
+/** "4 Dec" style, the canvas's date. */
+export const shortDate = (iso: string | null | undefined): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
+/**
+ * Settings › Old Roadmap (chunk 03, design board "OldRoadmap"): the dry run's review screen. Words
+ * the owner reads; the server's own refusals (cap, one at a time) are shown as it writes them.
+ */
+export const oldRoadmapCopy = {
+  title: "Bring over the old Roadmap",
+  dryRun: "Dry run · nothing written yet",
+  intro:
+    "Each old Roadmap item is checked against today's criteria, using what it already holds: its description, filing interview, brief, PRD, plan checks and Builder plan. Anything built or released becomes an Opportunity as it is, and nobody is asked to justify it again. Nothing on the old Roadmap changes.",
+  editorsOnly:
+    "Only people who can change Settings can check the old Roadmap and review how it would come across.",
+  loading: "Loading the last check…",
+  loadFailed: "The last check didn't load.",
+  retry: "Try again",
+  empty: {
+    title: "No check yet",
+    body: (cap: number) =>
+      `A check reads every old Roadmap item and asks a small model to match it against the criteria in Pieces & criteria. It costs at most $${cap}, and stops before it would go over.`,
+  },
+  start: "Check the old Roadmap",
+  starting: "Starting…",
+  startAgain: "Check again",
+  startAgainHint:
+    "Runs a new check against today's Settings. This check and your review of it stay as they are.",
+  stop: "Stop",
+  stopping: "Stopping…",
+  startFailed: "The check didn't start.",
+  stopFailed: "The check didn't stop.",
+  progress: (done: number, total: number, cost: string) =>
+    `Checked ${done} of ${total} · ${cost} so far`,
+  progressHint:
+    "This takes a few minutes. You can leave this page; the check carries on and the counts update here.",
+  status: {
+    running: "Checking",
+    done: "Finished",
+    stopped_at_cap: "Stopped at the cost limit",
+    stopped: "Stopped",
+    interrupted: "Cut off by a restart",
+    failed: "Failed",
+  } as Record<string, string>,
+  statusDetail: {
+    stopped_at_cap:
+      "The next item could have taken the check over its limit, so it stopped there. Items it reached are shown; the rest weren't checked.",
+    stopped: "Stopped by hand. Items it reached are shown; the rest weren't checked.",
+    interrupted:
+      "The server restarted during the check. Items it reached are shown; the rest weren't checked.",
+    failed: "The check failed. Items it reached are shown.",
+  } as Record<string, string>,
+  checkedOn: (when: string) => `Checked ${when}`,
+  counts: {
+    checked: "items checked",
+    idea: "become ideas, pieces pre-filled",
+    opportunity: "become Opportunities",
+    note: "become notes (not pursued)",
+    leftOut: (n: number) => `${n} left out`,
+  },
+  filter: "Filter",
+  filters: {
+    all: (n: number) => `All ${n}`,
+    idea: (n: number) => `Ideas ${n}`,
+    opportunity: (n: number) => `Opportunities ${n}`,
+    note: (n: number) => `Notes ${n}`,
+  },
+  list: "Old Roadmap items",
+  listEmpty: "No items here.",
+  showing: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+  previous: "Previous",
+  next: "Next",
+  landing: { idea: "Idea", opportunity: "Opportunity", note: "Note" } as Record<string, string>,
+  was: (stage: string) => `was ${stage}`,
+  questionsToAsk: (n: number) => (n === 1 ? "1 question to ask" : `${n} questions to ask`),
+  metOf: (met: number, total: number) => `${met} of ${total} met`,
+  leftOutTag: "Left out",
+  looksRightTag: "Looks right",
+  notChecked: {
+    note: "not checked: notes aren't graded",
+    end_person_text: "not checked: written by an app user",
+    not_reached: "not checked: the check stopped first",
+    grading_failed: "not checked: grading failed",
+  } as Record<string, string>,
+  pick: "Pick an item to see how it would come across.",
+  itemLoadFailed: "That item didn't load.",
+  type: { idea: "Idea", bug: "Bug" } as Record<string, string>,
+  from: (name: string) => `from ${name}`,
+  landsAs: "Lands as",
+  landsAsAuto: (what: string) => `${what} (as the rules say)`,
+  landsAsChanged: "You changed where this lands.",
+  landsSentence: {
+    idea: (owner: string | null) =>
+      owner
+        ? `Lands as an idea owned by ${owner}, with the pieces below pre-filled.`
+        : "Lands as an idea, with the pieces below pre-filled.",
+    opportunity: () => "Lands as an Opportunity as it is. Nobody is asked to justify it again.",
+    note: () => "Lands as a note: kept as an insight, not pursued.",
+  } as Record<string, (owner: string | null) => string>,
+  reason: {
+    archived: "It was archived.",
+    declined: "It was declined.",
+    released: "It was released.",
+    building_or_later: "Its plan had reached building or later.",
+    thin_and_stale: "It has only a description and nobody has touched it for 90 days.",
+    everything_else: "It isn't archived, declined, built or stale.",
+  } as Record<string, string>,
+  alsoMatched: (reasons: string) =>
+    `Also true, but a rule earlier in the order decided: ${reasons}`,
+  skipped: {
+    note: "Notes aren't checked against criteria.",
+    end_person_text:
+      "Not checked: an app user wrote it, and what end users write never goes to a model. It comes over with nothing pre-filled.",
+    not_reached: "Not checked: the check stopped before it reached this item.",
+    grading_failed:
+      "Not checked: the model's answer didn't come back in a usable shape. A new check will try it again.",
+  } as Record<string, string>,
+  piece: {
+    notStarted: "Not started",
+    allMet: "Met · would lock",
+    metOf: (met: number, total: number) => `${met} of ${total} met`,
+    requirement: {
+      required: "Required",
+      required_if_ui: "Required if it has screens",
+      optional: "Optional",
+    } as Record<string, string>,
+  },
+  verdict: { met: "Met", partly_met: "Partly met", missing: "Missing" } as Record<string, string>,
+  noEvidence: "Nothing in the item shows this",
+  questionsTo: (n: number, who: string) =>
+    `${n === 1 ? "1 question" : `${n} questions`} would go to ${who}. They aren't sent all at once: they show when the idea is opened.`,
+  questionsToSeveral: (n: number) =>
+    `${n === 1 ? "1 question" : `${n} questions`} would go to the idea owner or the experts named in Settings. They aren't sent all at once.`,
+  looksRight: "Looks right",
+  looksRightDone: "Marked as looking right",
+  undoLooksRight: "Undo",
+  leaveOut: "Leave this one out",
+  leftOut: "Left out of the cut-over",
+  putBack: "Put it back",
+  reviewFailed: "That change didn't save.",
+  bringOver: (n: number) => (n === 1 ? "Bring over 1 item" : `Bring over ${n} items`),
+  bringOverHint: (cost: string, n: number) =>
+    `The old Roadmap stays readable until you switch it off. Checking cost ${cost} for ${n} ${n === 1 ? "item" : "items"}.`,
+  bringOverButton: "Bring them over",
+  bringOverLater: "Comes in the cut-over",
+};
+
+/** Old Roadmap stage words, as the old Roadmap showed them. */
+export const oldStageLabel: Record<string, string> = {
+  new: "New",
+  prioritised: "Prioritised",
+  released: "Released",
+  archived: "Archived",
+};
+
+export const oldPlanStageLabel: Record<string, string> = {
+  idea: "Idea",
+  filed: "Filed",
+  prd: "PRD",
+  design: "Design",
+  ready: "Ready",
+  building: "Building",
+  launching: "Launching",
+  measuring: "Measuring",
+  learned: "Learned",
+  closed: "Closed",
+};
+
+/** "$3.10": cents always shown, so small costs don't read as nothing. */
+export const usd = (n: number) => `$${(Number.isFinite(n) ? n : 0).toFixed(2)}`;

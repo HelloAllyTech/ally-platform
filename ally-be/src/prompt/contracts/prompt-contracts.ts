@@ -1128,6 +1128,34 @@ export const PLANNING_SIGNAL_SCOUT = definePrompt(
   { output: 'json' },
 );
 
+/** src/prompts/product_hub/assess_item.txt */
+export const PRODUCT_HUB_ASSESS_ITEM = definePrompt(
+  'product_hub_assess_item',
+  { criteria: 'required', sources: 'required' },
+  {
+    name: 'Product Hub: grade an old Roadmap item',
+    description:
+      "Grades one old Roadmap item's sources against the Hub's criteria (met, partly met, missing) with exact quotes, for the Old Roadmap dry run. Code checks every quote and applies each criterion's evidence rule.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/understand_capture.txt */
+export const PRODUCT_HUB_UNDERSTAND_CAPTURE = definePrompt(
+  'product_hub_understand_capture',
+  { words: 'required', types: 'required', areas: 'optional' },
+  {
+    name: 'Product Hub: what I understood',
+    description:
+      "Reads what someone typed or said on Product Hub Home and suggests a short title, one of Settings' types and a product area. Code keeps only a type that exists; the person can change all three.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/roadmap/duplicate_check.txt */
 export const ROADMAP_DUPLICATE_CHECK = definePrompt(
   'roadmap_duplicate_check',

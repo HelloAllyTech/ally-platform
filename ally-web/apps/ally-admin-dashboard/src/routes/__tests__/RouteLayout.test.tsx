@@ -157,6 +157,9 @@ vi.mock("../../pages/Onboarding", () => ({
 }));
 
 // The Handbook is lazy-loaded; its own suite covers the screen.
+vi.mock("../../pages/ProductHub/ProductHub", () => ({
+  ProductHub: () => <div>ProductHubPage</div>,
+}));
 vi.mock("../../pages/Handbook/Handbook", () => ({
   Handbook: () => <div>HandbookPage</div>,
 }));
@@ -295,6 +298,21 @@ describe("RouteLayout", () => {
     const gate = privateLayoutCalls.props.at(-1);
     expect(gate?.requiredFeature).toBe(FeatureToggleKey.HANDBOOK);
     expect(gate?.requiredPermissions).toBeUndefined();
+  });
+
+  it.each([
+    ROUTES.PRODUCT_HUB,
+    `${ROUTES.PRODUCT_HUB}/needs-you`,
+    `${ROUTES.PRODUCT_HUB}/settings/types`,
+  ])("renders the Product Hub at %s, gated on the product_hub toggle alone", async path => {
+    privateLayoutCalls.props.length = 0;
+    window.history.pushState({}, "", path);
+    render(<RouteLayout />);
+    expect(await screen.findByText("ProductHubPage")).toBeInTheDocument();
+    const gate = privateLayoutCalls.props.at(-1);
+    expect(gate?.requiredFeature).toBe(FeatureToggleKey.PRODUCT_HUB);
+    expect(gate?.requiredPermissions).toBeUndefined();
+    expect(gate?.alsoRequiredFeatures).toBeUndefined();
   });
 
   it("renders the Builder tab (Now · Rules · History) at /builder", () => {
