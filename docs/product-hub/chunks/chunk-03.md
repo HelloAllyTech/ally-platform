@@ -34,10 +34,14 @@ work on real items, before any interview depends on them.
    - `planStage` is `building`, `launching`, `measuring`, `learned` or `closed`, or `stage = released`
      → an **Opportunity**, picked up from the old Roadmap with its documents as they are. Nobody is
      asked to justify built work again.
+   - **Thin and stale** → a **note**: the item has only a `description` (no `brief`, `prd`,
+     `interviewTranscript` or interview notes) and nobody touched it in the last 90 days. It raises
+     no questions. The owner can open it as an idea later.
    - Everything else → an **idea**, with met criteria pre-filled and the rest as pending questions.
 
-   Check this mapping against the prod counts from `plan.md` §3 before building. Put any
-   combination it doesn't cover in the notes, and ask the owner.
+   The rules apply in this order; the first match wins. The owner approved the thin-and-stale rule
+   on 2026-12-07, after the `plan.md` §3 count showed most unbuilt items were description-only.
+   Put any combination these rules don't cover in the notes, and ask the owner.
 3. **Grading: one call per item.** One model call per item grades each mapped criterion as met,
    partly met or missing, with the quote or source that shows it.
    - Use a cheap model through the batch API where the provider has one.
@@ -60,8 +64,9 @@ work on real items, before any interview depends on them.
 
    The "Bring them over" button is shown but disabled, with "Comes in the cut-over". The design
    canvas has the board.
-6. **Cost guard.** The run refuses to start over a cap set in code (record the number in the notes),
-   and stops at the cap mid-run, keeping the items it already graded.
+6. **Cost guard.** The run refuses to start when its estimate is over **$10**, a cap set in code, and
+   stops at the cap mid-run, keeping the items it already graded. A full run on a cheap model should
+   cost about $1–2, or about half that through the batch API. Notes are not graded.
 
 ## Not in this chunk
 
@@ -70,7 +75,7 @@ Roadmap.
 
 ## Done when
 
-- A local run over seeded Roadmap fixtures produces every landing type, with evidence on each met
+- A local run over seeded Roadmap fixtures produces every landing type (including thin and stale), with evidence on each met
   criterion, and unit tests cover the mapping, the landing rules and the evidence rules.
 - A run against a prod-like copy (or prod read-only, with the owner's OK) is reviewed with the
   owner. Its item count, cost and the share of criteria met are in the notes.

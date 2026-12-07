@@ -37,7 +37,8 @@ engineering terms. Where a brief and the PRD disagree, ask the owner.
 - **Count the old Roadmap.** A read-only prod count of `roadmap_opportunities` by `type`, `stage`,
   `planStage` and `reviewState` (excluding soft-deleted rows), plus how many have a `brief`, a `prd`,
   an `interviewTranscript` and a `builderSessionId`. This sizes chunk 03 and checks the mapping in
-  its brief. It needs the owner's OK.
+  its brief. It needs the owner's OK. **Done 2026-12-07** (read-only, aggregates only; the numbers
+  are with the owner, not in this repo). It added the thin-and-stale landing rule to chunk 03.
 - **Who edits Settings:** the owner names the first Settings editors (PRD O-5). Chunk 01 needs a
   permission for it.
 - **Port status:** chunks 01–04 need nothing from the Strategy Agent port. Chunk 05 onwards needs
