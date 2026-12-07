@@ -6,11 +6,7 @@ import dayjs, {
   BUSINESS_TIMEZONE,
   toBusinessDateString,
 } from 'src/common/util/date.util';
-import { RoadmapVotingAnalyticsService } from 'src/analytics/service/roadmap-voting-analytics.service';
-import {
-  DailyPair,
-  RoadmapPairService,
-} from 'src/product-roadmap/service/roadmap-pair.service';
+import { RoadmapPairService } from 'src/product-roadmap/service/roadmap-pair.service';
 import { AppConfigService } from 'src/config/config.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
@@ -71,7 +67,7 @@ export type DigestOutcome =
   | 'sent'
   | 'failed';
 
-/** One person the daily email goes to. Staff carry a userId and get their own pairs. */
+/** One person the daily email goes to. */
 export interface DigestRecipient {
   email: string;
   userId: number | null;
@@ -80,7 +76,7 @@ export interface DigestRecipient {
 
 /** The part of the daily email that is the same for everyone. */
 export interface DigestContent {
-  /** "Ally product updates · Thu 3 Dec — 2 live, 1 waiting", before any picks. */
+  /** "Ally product updates · Thu 3 Dec — 2 live, 1 waiting". */
   subject: string;
   /** "Thu 3 Dec". */
   date: string;
@@ -90,14 +86,6 @@ export interface DigestContent {
   sectionsHtml: string;
   footerHtml: string;
 }
-
-const SIZE_WORDS: Record<string, string> = {
-  s: 'Small',
-  m: 'Medium',
-  l: 'Large',
-  xl: 'Extra large',
-  xxl: 'Huge',
-};
 
 /**
  * The team's daily email: what reached users today, what merged but is still
@@ -121,7 +109,6 @@ export class ProductUpdateDigestService {
     private readonly sesService: SESService,
     private readonly configService: AppConfigService,
     private readonly redisService: RedisService,
-    private readonly roadmapVoting: RoadmapVotingAnalyticsService,
     private readonly recipients: ProductUpdateRecipientsService,
     private readonly pairs: RoadmapPairService,
   ) {}
@@ -163,8 +150,7 @@ export class ProductUpdateDigestService {
 
   /**
    * Who gets the email: everyone on the hand-kept list (Roadmap → Updates) and every staff
-   * member who can vote on the roadmap, once each. Staff get their own pairs; a listed address
-   * with no staff account gets the email without them.
+   * member who can vote on the roadmap, once each. The email is the same for all of them.
    */
   async digestRecipients(): Promise<DigestRecipient[]> {
     const listed = await this.recipients.effective();
@@ -173,7 +159,7 @@ export class ProductUpdateDigestService {
       staff = await this.pairs.eligibleStaff();
     } catch (error) {
       this.logger.error(
-        `[PRODUCT-UPDATES] Staff for the daily pairs could not be read; sending to the list only: ${
+        `[PRODUCT-UPDATES] Staff who can vote on the roadmap could not be read; sending to the list only: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -203,45 +189,20 @@ export class ProductUpdateDigestService {
 
   /**
    * Builds and sends the day's email now, regardless of the hour: one message per person, the
-   * same updates for everyone and each staff member's own pairs. Used by the hourly tick and by
+   * same updates for everyone. Used by the hourly tick and by
    * tests.
    */
   async send(now: Date, to: DigestRecipient[]): Promise<DigestOutcome> {
     await this.silenceStale(now);
     const content = await this.build(now);
 
-    // Pairs first, because on a day with no updates they are reason enough to send.
-    const pairsByEmail = new Map<string, DailyPair[]>();
-    for (const person of to) {
-      if (person.userId === null) continue;
-      try {
-        const pairs = await this.pairs.pairsFor(person.userId, now);
-        if (pairs.length) pairsByEmail.set(person.email, pairs);
-      } catch (error) {
-        this.logger.error(
-          `[PRODUCT-UPDATES] Pairs skipped for user ${person.userId}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      }
+    if (content.live.length + content.waiting.length === 0) {
+      return 'nothing-to-report';
     }
-    const hasUpdates = content.live.length + content.waiting.length > 0;
-    if (!hasUpdates && pairsByEmail.size === 0) return 'nothing-to-report';
-
-    const names = new Map(
-      to
-        .filter((person) => person.userId !== null && person.name)
-        .map((person) => [person.userId as number, person.name]),
-    );
-    const stats = await this.roadmapVotesSection(now, names);
 
     let sent = 0;
     for (const person of to) {
-      const email = this.render(
-        content,
-        stats,
-        pairsByEmail.get(person.email) ?? [],
-      );
+      const email = this.render(content);
       try {
         await this.sesService.sendEmail({
           from: this.configService.email.sourceEmail,
@@ -274,35 +235,20 @@ export class ProductUpdateDigestService {
     return 'sent';
   }
 
-  /** One person's email: the stats, their pairs, then the updates everyone gets. */
-  render(
-    content: DigestContent,
-    stats: string,
-    pairs: DailyPair[],
-  ): { subject: string; html: string } {
-    const adminBase = this.configService.adminBaseUrl.replace(/\/$/, '');
-    const picks = pairs.length
-      ? ` · ${pairs.length} pick${pairs.length === 1 ? '' : 's'} for you`
-      : '';
-    const sections = [
-      stats,
-      pairs.length ? pairsSection(pairs, adminBase) : '',
-      content.sectionsHtml,
-    ]
-      .filter(Boolean)
-      .join('\n');
+  /** The email: the updates, the same for everyone. */
+  render(content: DigestContent): { subject: string; html: string } {
     const html = `<div style="background:#FAF7F1;padding:24px 12px;font-family:${FONT}">
 <div style="font-family:${FONT};color:${INK};max-width:640px;margin:0 auto;background:#FFFFFF;border:1px solid ${RULE};border-radius:6px;padding:32px 36px;line-height:1.6">
 <p style="margin:0 0 6px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:${ACCENT}">Ally · Product updates</p>
 <h1 style="font-family:${FONT};font-size:26px;line-height:1.25;font-weight:normal;margin:0 0 6px">${escapeHtml(content.date)}</h1>
-<p style="margin:0;color:${MUTED};font-size:15px">${content.live.length} live · ${content.waiting.length} waiting on a release${picks}</p>
+<p style="margin:0;color:${MUTED};font-size:15px">${content.live.length} live · ${content.waiting.length} waiting on a release</p>
 <hr style="border:none;border-top:2px solid ${INK};margin:20px 0 0">
-${sections}
+${content.sectionsHtml}
 <hr style="border:none;border-top:1px solid ${RULE};margin:32px 0 16px">
 ${content.footerHtml}
 </div>
 </div>`;
-    return { subject: `${content.subject}${picks}`, html };
+    return { subject: content.subject, html };
   }
 
   /**
@@ -442,98 +388,6 @@ ${content.footerHtml}
       footerHtml,
     };
   }
-
-  /**
-   * "Roadmap votes this month", by name — so the team sees who is shaping the
-   * roadmap: each person's picks from the daily pairs ("12 of 15" answered) and
-   * the votes they cast, the same vote figures as Analytics → Highlights →
-   * Priority (AAQ-254), which reads the same service.
-   *
-   * People lead by picks, then votes, highest first, as recognition (*Social
-   * Presence and Recognition in Crowdsourced Work*). Anyone who has neither
-   * picked nor voted is left off, so nobody is ranked at the bottom of a table.
-   *
-   * First section of the email, but a rider on one that is going out anyway: it
-   * never makes a digest send on its own, and a failure here drops the section
-   * rather than the email.
-   */
-  private async roadmapVotesSection(
-    now: Date,
-    fallbackNames: Map<number, string> = new Map(),
-  ): Promise<string> {
-    try {
-      const data = await this.roadmapVoting.getRoadmapVoting(now);
-      let picks = new Map<number, { sent: number; picked: number }>();
-      try {
-        picks = await this.pairs.picksThisMonth(now);
-      } catch (error) {
-        this.logger.error(
-          `[PRODUCT-UPDATES] Picks left out of the votes section: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      }
-      const month = data.months.find((m) => m.partial);
-      const anyPicks = [...picks.values()].some((p) => p.picked > 0);
-      if ((!month || month.users.length === 0) && !anyPicks) return '';
-
-      const nameOf = new Map(data.users.map((u) => [u.userId, u.name]));
-      const name = (userId: number) =>
-        nameOf.get(userId) || fallbackNames.get(userId) || `Admin #${userId}`;
-      const votesOf = new Map((month?.users ?? []).map((u) => [u.userId, u]));
-      const people = new Set<number>();
-      for (const u of month?.users ?? []) if (u.votes > 0) people.add(u.userId);
-      for (const [userId, p] of picks) if (p.picked > 0) people.add(userId);
-      const picked = (userId: number) => picks.get(userId)?.picked ?? 0;
-      const votes = (userId: number) => votesOf.get(userId)?.votes ?? 0;
-      const ordered = [...people].sort(
-        (a, b) =>
-          picked(b) - picked(a) ||
-          votes(b) - votes(a) ||
-          name(a).localeCompare(name(b)),
-      );
-
-      const monthName = dayjs(now).tz(BUSINESS_TIMEZONE).format('MMMM');
-      const th = (label: string, align: 'left' | 'right') =>
-        `<th style="padding:0 ${align === 'left' ? '16px' : '0'} 6px ${align === 'left' ? '0' : '16px'};border-bottom:1px solid ${RULE};text-align:${align};font-size:12px;font-weight:normal;color:${MUTED}">${label}</th>`;
-      const cell = (content: string, last = false) =>
-        `<td style="padding:7px ${last ? '0' : '16px'} 7px 0;border-bottom:1px solid ${RULE};text-align:right;font-size:15px;font-variant-numeric:tabular-nums">${content}</td>`;
-      const rows = ordered
-        .map((userId) => {
-          const p = picks.get(userId);
-          const pickCell = p && p.sent > 0 ? `${p.picked} of ${p.sent}` : '—';
-          const v = votesOf.get(userId);
-          // Where this person's votes went, as a label rather than a number:
-          // under a third on colleagues' ideas = mostly their own, over two
-          // thirds = mostly colleagues'.
-          let balance = '—';
-          if (v && v.votes > 0) {
-            const othersShare = (v.votesOnOthers ?? v.votes) / v.votes;
-            balance =
-              othersShare < 1 / 3
-                ? 'Most votes to own ideas'
-                : othersShare > 2 / 3
-                  ? "Most votes to other people's ideas"
-                  : 'Balanced';
-          }
-          return `<tr><td style="padding:7px 16px 7px 0;border-bottom:1px solid ${RULE};font-size:15px">${escapeHtml(name(userId))}</td>${cell(escapeHtml(pickCell))}${cell(votes(userId).toLocaleString('en-IN'))}${cell(escapeHtml(balance), true)}</tr>`;
-        })
-        .join('');
-      const table = rows
-        ? `<table style="border-collapse:collapse;width:100%;font-family:${FONT}"><tr>${th('Name', 'left')}${th('Pairs picked', 'right')}${th('Votes cast', 'right')}${th('Balance', 'right')}</tr>${rows}</table>`
-        : `<p style="margin:0;color:${MUTED}">No picks or votes yet this month.</p>`;
-
-      return `${heading(`Roadmap votes in ${monthName} so far:`)}
-${table}`;
-    } catch (error) {
-      this.logger.error(
-        `[PRODUCT-UPDATES] Roadmap votes section skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-      return '';
-    }
-  }
 }
 
 /** 18 → "6pm", 9 → "9am", 0 → "12am". */
@@ -542,61 +396,6 @@ function hourWords(hour: number): string {
   if (hour < 12) return `${hour}am`;
   if (hour === 12) return '12pm';
   return `${hour - 12}pm`;
-}
-
-/**
- * The daily pairs: "Which should we build first?", one row per pair, two idea cards each.
- *
- * Each whole card is one link to the admin app's pick page for that pair and idea, which
- * records the pick once the person is signed in (and sends them through login first when they
- * are not). Fluid without media queries — the email is inline styles only: two 314px cards
- * plus a 12px gap fill the 640px column side by side, and stack on a phone.
- */
-function pairsSection(pairs: DailyPair[], adminBase: string): string {
-  const pickLink = (pickId: string, ideaId: string) =>
-    `${adminBase}/roadmap/pick/${encodeURIComponent(pickId)}/${encodeURIComponent(ideaId)}`;
-  const ideaCard = (
-    pair: DailyPair,
-    idea: DailyPair['a'],
-    side: 'left' | 'right',
-  ) => {
-    const gap = side === 'left' ? 'margin:0 12px 12px 0' : 'margin:0 0 12px 0';
-    const summary = (idea.body ?? '').split('\n')[0].trim();
-    const short =
-      summary.length > 150 ? `${summary.slice(0, 147).trimEnd()}…` : summary;
-    const meta = [
-      idea.effort ? SIZE_WORDS[idea.effort] : null,
-      idea.productGoal,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    return `<a href="${escapeHtml(pickLink(pair.pickId, idea.id))}" style="display:inline-block;vertical-align:top;width:100%;max-width:314px;${gap};font-size:16px;line-height:1.6;text-decoration:none;color:${INK}">
-<div style="border:1px solid ${RULE};border-radius:6px;padding:16px 18px 14px;background:#FFFFFF">
-<p style="margin:0 0 6px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${ACCENT}">${escapeHtml(idea.displayCode)}</p>
-<div style="min-height:142px">
-<p style="margin:0 0 6px;font-size:17px;line-height:1.3;font-weight:bold;color:${INK}">${escapeHtml(idea.title)}</p>
-${short ? `<p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#4A4538">${escapeHtml(short)}</p>` : ''}
-</div>
-<p style="margin:0 0 12px;font-size:12px;font-style:italic;color:${MUTED}">${escapeHtml(meta)}</p>
-<p style="margin:0;padding-top:10px;border-top:1px solid ${RULE};font-size:14px;color:${ACCENT}">This one first &rarr;</p>
-</div>
-</a>`;
-  };
-  const rows = pairs
-    .map(
-      (
-        pair,
-        i,
-      ) => `<div style="padding:16px 0 4px;${i < pairs.length - 1 ? `border-bottom:1px solid ${RULE}` : ''}">
-<p style="margin:0 0 10px;font-size:13px;color:${MUTED}">${i + 1} of ${pairs.length}</p>
-<div style="font-size:0;line-height:0">${ideaCard(pair, pair.a, 'left')}${ideaCard(pair, pair.b, 'right')}</div>
-</div>`,
-    )
-    .join('\n');
-  return `${heading('Which should we build first?')}
-<p style="margin:12px 0 4px;font-size:15px;line-height:1.6">Tap one idea in each pair. It opens in Ally and counts as your pick. You get one pick per pair, and you can change it by tapping the other card.</p>
-${rows}
-<p style="margin:12px 0 0;color:${MUTED};font-size:13px;line-height:1.6">Everyone gets different pairs, and the same ideas come back in new pairings on other days. Together, the picks rank the roadmap.</p>`;
 }
 
 function heading(text: string): string {

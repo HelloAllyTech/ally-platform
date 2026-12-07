@@ -372,24 +372,6 @@ describe('RoadmapPairService scores and stats', () => {
     expect(Number(byId.get('b')!.score)).toBeLessThan(50);
   });
 
-  it("counts each person's pairs this IST month, sent and answered", async () => {
-    const { service, query } = build();
-
-    const picks = await service.picksThisMonth(NOW);
-
-    expect(picks.get(2)).toEqual({ sent: 6, picked: 4 });
-    // "Sent" counts the email's pairs and the ones answered or skipped, not the board's unanswered
-    // pairs made ahead of time.
-    const sql = query.mock.calls
-      .map(([statement]) => String(statement))
-      .join('\n');
-    expect(sql).toMatch(/FILTER[\s\S]*origin = 'email'/);
-    expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('"dayKey" LIKE $1'),
-      ['2026-09-%'],
-    );
-  });
-
   it('lists staff with an email, lower-cased and trimmed', async () => {
     const { service } = build();
 
