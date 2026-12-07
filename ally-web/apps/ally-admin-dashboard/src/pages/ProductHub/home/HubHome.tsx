@@ -181,5 +181,3 @@ export const HubHome: React.FC = () => {
     </main>
   );
 };
-
-export default HubHome;

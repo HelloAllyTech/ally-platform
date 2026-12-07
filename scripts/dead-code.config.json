@@ -98,6 +98,10 @@
     {
       "path": "ally-be/src/bot-draft/safety-pack/test/capture-golden.ts",
       "why": "GR1: run by hand (ts-node) only to re-record pack-rules.golden.json after an approved behaviour change; nothing imports it."
+    },
+    {
+      "path": "ally-ai/app/core/strategy_eval/*",
+      "why": "Offline eval harness for the Strategy Agent, run by ally-ai/scripts/strategy_agent_eval.py and tests/core/strategy_eval; the gateway's _t_* tools are dispatched by name at runtime, so the scanner sees no caller."
     }
   ]
 }
