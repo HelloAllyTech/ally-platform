@@ -27,6 +27,7 @@ agent and lives only in the database, like the card itself.
 | Draft schema, rules, cleaner | `engine/strategy-schemas.ts`: `insight` in the shared draft schema (so both `submit_questions` and the interpreter's `followUps` require it), `INSIGHT_RULES`, `SOURCED_INSIGHT_KINDS`, `cleanInsight`, called from `cleanQuestionDraft` |
 | What was already taught | `StrategyFeedService.recentInsights`; `StrategyPassesService.taughtBlock` (sent to the interpreter and the question designer); `INSIGHT_RULES` joins `cardRules()` |
 | Storage | `insight` on `entity/strategy-question.entity.ts`; migration `ally-be/src/database/migrations/1994570000000-AddInsightToStrategyQuestions.ts`; `addToBench` stores it |
+| Prompts shipped with the deploy | Migration `ally-be/src/database/migrations/1994580000000-PublishStrategyInsightPrompts.ts`; listed in `OWNER_APPROVED` in `scripts/prompts/check-prompts.mjs` |
 | API | `insightView` in `service/strategy-view.service.ts`; shape in `docs/strategy-agent/api.md` |
 | Prompts | `ally-be/src/prompts/strategy_agent/questions.txt` (new section "Every card also teaches"), `interpreter.txt` (follow-ups); contract descriptions in `ally-be/src/prompt/contracts/prompt-contracts.ts`; the registry row's detail |
 | Admin card | `pages/Roadmap/strategy/components/QuestionInsight.tsx`, used by `StrategyQuestionCard.tsx`; copy in `copy.ts`; types in `types/strategyAgent.ts` |
@@ -69,8 +70,17 @@ agent and lives only in the database, like the card itself.
 - **Prompts and the Skills Store.** The draft schema is code and is sent with every call, and it
   requires `insight`, so drafts carry one as soon as this deploys. The cleaner accepts drafts with or
   without one, so the live text and the parser always agree. The defaults (`questions.txt`,
-  `interpreter.txt`) got the fuller guidance and their contract descriptions changed with them. The
-  live text in the Skills Store changes only when someone publishes a new version (see How to test).
+  `interpreter.txt`) got the fuller guidance and their contract descriptions changed with them.
+- **The new prompt text ships with the deploy, by migration.** The owner asked for this on
+  2026-12-07, instead of publishing the two prompts by hand. Migrations normally never write prompt
+  text (`check-prompts.mjs` refuses them), so this one is an owner-approved exception listed in that
+  script. To keep the store's guarantees, a prompt still serving its stored default gets the new
+  text live, with the live version's model settings, and its stored default moves with it (so
+  **Restore default** doesn't bring back the old text). A prompt edited in the Skills Store keeps
+  its live text, and the new text arrives as a draft to compare and publish there. Both prompts
+  have no variables and aren't pinned, eval-gated or translatable, so the store would accept the
+  text as it is. On a fresh database there is nothing to do: sync creates both from the new
+  defaults. A re-run does nothing, and `down` restores the version it replaced.
 
 ## Cost
 
@@ -100,14 +110,23 @@ in both TypeScript apps, black and flake8 on the harness test. The migration was
 and applied again on a scratch Postgres 16 (against a stand-in `strategy_questions` table, because
 the agent's original migration also needs the Context Library's tables).
 
+The prompt migration was run on a scratch Postgres 16 against stand-in `prompts` and
+`prompts_versions` tables (13 checks): a fresh database is left alone; a prompt still serving its
+default gets the new text live as the next version with the same model settings, the app's hash and
+a moved stored default; a prompt edited in the store keeps its live text, gets the new text as a
+draft, and someone else's draft stays as it was; a re-run adds nothing; `down` restores the
+replaced version and default and removes the draft. `node scripts/prompts/check-prompts.mjs` passes,
+as do the migration, prompt and registry guard suites (1,945 tests).
+
 By hand, with the `strategy_agent` toggle on: press Refresh on Roadmap → Strategy. When the deep
 pass finishes, each new card shows "Worth knowing" with a takeaway; "Tell me more" opens the detail
 and its sources. Cards from before this change show no insight until the bench is rebuilt.
 
-**After deploy:** publish new versions of `strategy_agent_questions` and
-`strategy_agent_interpreter` in the Skills Store with the new sections of the defaults. Until then
-the schema and the card rules already ask for an insight; the new text adds the craft (what makes a
-good one).
+**After deploy:** read the ally-be migration log. For each prompt it says either "the chunk 19
+text is live as vN", in which case there is nothing to do, or that the live text was edited in the
+Skills Store and the new text is a draft. For a draft, open the prompt in the Skills Store,
+**Compare with live**, merge in what is worth keeping, and publish. Until then the schema and the
+card rules already ask for an insight; the new text adds the craft (what makes a good one).
 
 ## Not checked
 

@@ -12,7 +12,8 @@
 //      of the real prompt text, which never goes into Git;
 //   2. a migration newer than the Skills Store cut-over writes
 //      `prompts_versions`: prompt text changes go through the store's write
-//      path (versions, base check, translations), not migrations;
+//      path (versions, base check, translations), not migrations. The few the
+//      owner approved are listed in OWNER_APPROVED;
 //   3. the branch MODIFIES an existing default .txt without changing that
 //      service's contracts file in the same diff. Live prompt text belongs in
 //      the Skills Store; a default changes only to keep up with its contract.
@@ -49,11 +50,21 @@ for (const file of tracked.split('\n').filter(Boolean)) {
 // A migration may remove prompts, but never write their text: that goes
 // through the Skills Store. So only INSERT/UPDATE of prompts_versions counts.
 const WRITES_VERSIONS = /\b(INSERT\s+INTO|UPDATE)\s+"?prompts_versions"?/i;
+// Exceptions the owner approved, one migration each, with the reason. Each one
+// explains in its own header how it keeps the store's guarantees (above all,
+// never overwriting text someone edited in the store).
+const OWNER_APPROVED = new Map([
+  [
+    '1994580000000-PublishStrategyInsightPrompts.ts',
+    'Strategy Agent chunk 19: the owner asked on 2026-12-07 for its two prompts to ship with the deploy',
+  ],
+]);
 const migrationsDir = path.join(REPO_ROOT, MIGRATIONS_DIR);
 if (fs.existsSync(migrationsDir)) {
   for (const name of fs.readdirSync(migrationsDir)) {
     const ts = Number(name.match(/^(\d{13})-/)?.[1]);
     if (!ts || ts <= CUTOVER_TIMESTAMP || !name.endsWith('.ts')) continue;
+    if (OWNER_APPROVED.has(name)) continue;
     if (WRITES_VERSIONS.test(fs.readFileSync(path.join(migrationsDir, name), 'utf8'))) {
       problems.push(
         `${MIGRATIONS_DIR}/${name}: writes prompts_versions. Prompt text changes go through the Skills Store ` +
