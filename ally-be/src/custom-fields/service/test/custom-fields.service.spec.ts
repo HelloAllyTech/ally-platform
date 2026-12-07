@@ -534,6 +534,20 @@ describe('CustomFieldsService', () => {
       });
     });
 
+    it('reports whether each field needs an answer (false unless set)', async () => {
+      definitionRepo.find.mockResolvedValue([
+        { ...mockDefinition, required: true },
+        mockDateDefinition,
+      ]);
+      valueRepo.find.mockResolvedValue([]);
+
+      const result = await service.getValues(mockChatId);
+
+      expect(result[0].required).toBe(true);
+      // Fields saved before the column existed come back without it.
+      expect(result[1].required).toBe(false);
+    });
+
     it('should return null value for definitions with no saved value', async () => {
       definitionRepo.find.mockResolvedValue([
         mockDefinition,

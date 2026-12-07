@@ -383,6 +383,7 @@ export class CustomFieldsService {
         editPermission: def.editPermission,
         fillMode: def.fillMode,
         displayOrder: def.displayOrder,
+        required: def.required ?? false,
         value,
       };
     });
