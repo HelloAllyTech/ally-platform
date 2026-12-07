@@ -220,6 +220,24 @@ describe('Bug Hunter metrics', () => {
     expect(m.weeks[0].costUsd).toBe(1.75);
   });
 
+  it('counts AI verdicts apart from those by people', () => {
+    const m = computeBugHunterMetrics(
+      [],
+      [
+        { diagnosis: 'correct', fix: 'none', source: 'ai' },
+        { diagnosis: 'correct', fix: 'none', source: 'ai' },
+        { diagnosis: 'wrong', fix: 'none', source: 'dashboard' },
+        { diagnosis: 'correct', fix: 'worked', source: 'github' },
+      ],
+      [],
+      NOW,
+      5,
+    );
+    expect(m.verdicts.judged).toBe(2);
+    expect(m.verdicts.diagnosis).toEqual({ correct: 1, wrong: 1, notABug: 0 });
+    expect(m.ai).toEqual({ applied: 2, draftsWaiting: 5 });
+  });
+
   it('returns empty metrics with nothing to count', () => {
     const m = computeBugHunterMetrics([], [], [], NOW);
     expect(m.totals.checked).toBe(0);
@@ -231,12 +249,20 @@ describe('Bug Hunter metrics', () => {
 
   it('reads active, non-simulated verdicts only', async () => {
     const sql: string[] = [];
-    const ds = { query: jest.fn(async (q: string) => (sql.push(q), [])) };
+    const ds = {
+      query: jest.fn(async (q: string) => {
+        sql.push(q);
+        if (q.includes('verdict_drafts'))
+          throw new Error('relation does not exist');
+        return [];
+      }),
+    };
     const svc = new BugHunterMetricsService({ get: async () => ds } as any);
-    await svc.metrics(NOW);
+    const m = await svc.metrics(NOW);
     const verdictSql = sql.find((q) => q.includes('bughunter.verdicts'))!;
     expect(verdictSql).toMatch(/superseded_by IS NULL/);
     expect(verdictSql).toMatch(/retracted_at IS NULL/);
     expect(verdictSql).toMatch(/source <> 'simulated'/);
+    expect(m.ai.draftsWaiting).toBe(0); // no drafts table yet: zero, not an error
   });
 });

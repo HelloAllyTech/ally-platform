@@ -101,3 +101,27 @@ is unchanged. `pages/BugHunterV2/v2Backend.ts` supplies v2's: <!-- docs-path-lin
 
 The earlier five-tab v2 board (`BugHunterV2Board`) is no longer routed; the report and
 v1-bug detail pages remain.
+
+## AI verdict reviewer (2026-12-07, user)
+
+Filling every verdict by hand was a chore. Two parts:
+
+- **PR outcomes, no model.** A merged Bug Hunter PR already recorded "correct / worked"
+  (`queue/resolve.py`, and ally-be's Merge button). Now, when people added commits
+  before merging (non-merge commits beyond Bug Hunter's one), it records "correct /
+  needed edits" instead. A PR closed unmerged still needs a person's reason.
+- **The reviewer, `bug-hunter judge`** (`queue/judge.py` decides, `queue/judge_model.py`
+  runs the model). Role `verdict_judge` on Gemini 2.5 Pro (user's choice), prompt
+  `verdict_judge.v1` (approved 2026-12-07), read-only tools over a sparse checkout of the
+  run's commit, max 12 turns, ~$0.25 a report, 3 reports per 15-minute poll, the $15/day
+  cap checked before each, skipped when the mode is off. Every judgement lands in
+  `bughunter.verdict_drafts` (migration 0011).
+- **Applied in code, never by the model:** only diagnosis `correct`, confidence `high`, no
+  patch, and nothing sensitive (security, human-only risk, safety-related, auth/tenant/
+  data-exposure topics, safety keywords). It is written as a verdict with
+  `source = 'ai'` and closes the bug like a person's verdict. Everything else stays a
+  `pending` draft that pre-fills the dashboard's verdict form; it teaches nothing until a
+  person saves (the draft becomes `used`). A wrong `not_a_bug` would make triage close
+  the same signal by itself, which is why it always waits.
+- Analytics → Bug Agent counts AI verdicts apart (AAQ-271); "Diagnosis right" counts
+  people's verdicts and PR outcomes only.

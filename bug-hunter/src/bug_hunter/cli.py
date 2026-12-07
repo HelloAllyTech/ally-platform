@@ -1682,6 +1682,76 @@ def resolve_cmd(
     typer.echo(f"{len(done)} bug(s) {'would close' if dry_run else 'closed'}")
 
 
+@app.command("judge")
+def judge_cmd(
+    limit: Annotated[
+        int, typer.Option(help="Reports to judge in this pass (paid, ~$0.25 each).")
+    ] = 3,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Judge, but write nothing.")
+    ] = False,
+) -> None:
+    """The AI verdict reviewer (user, 2026-12-07): judge reports waiting in Needs you.
+    Only a high-confidence "correct" on a report with no patch and nothing sensitive is
+    applied as an AI verdict; everything else waits as a draft on the verdict form.
+    Runs on the 15-minute poll; skipped when the mode is off."""
+    from psycopg.rows import dict_row
+
+    from bug_hunter import spend
+    from bug_hunter.config import ARTEFACTS_DIR, RUNS_DIR
+    from bug_hunter.graph.checkpointer import connect, db_url
+    from bug_hunter.memory.feedback import load_run
+    from bug_hunter.queue.judge import EXPECTED_USD, run_pass
+    from bug_hunter.queue.judge_model import make_judge, model_name
+    from bug_hunter.signals.sparse import sparse_worktree
+    from bug_hunter.tools.git import Git
+
+    config = _load_or_exit()
+    conn = connect(db_url(), autocommit=True, row_factory=dict_row)
+    row = conn.execute("SELECT mode FROM bughunter.settings WHERE id = 1").fetchone()
+    if row and row["mode"] == "off":
+        typer.echo("mode is off: not judging")
+        return
+    app_path = _app_path_for(config)
+
+    def run_ref(run_id: str) -> str | None:
+        try:
+            return load_run(run_id, ARTEFACTS_DIR, app_path).ref or None
+        except (FileNotFoundError, ValueError):
+            return None
+
+    def before_each() -> None:
+        spend.check_cap(expected_usd=EXPECTED_USD)
+
+    git = Git(config.repo_root)
+    head = git._git(["rev-parse", "origin/master"]).stdout.strip()
+    with sparse_worktree(git, RUNS_DIR / "sweep-worktrees") as wt:
+        judge = make_judge(config, wt, run_ref, head, RUNS_DIR / "daily" / "judge")
+
+        def paid(report, bug):
+            j = judge(report, bug)
+            cost = j.cost_usd if j else judge.last_cost
+            if cost:
+                spend.record(cost, "daily", f"verdict reviewer, report {report['id']}")
+            return j
+
+        try:
+            done = run_pass(
+                conn,
+                paid,
+                limit=limit,
+                before_each=before_each,
+                model=model_name(config),
+                dry_run=dry_run,
+            )
+        except spend.SpendCapExceeded as exc:
+            typer.echo(f"stopped: {exc}", err=True)
+            return
+    for o in done:
+        typer.echo(f"report {o.report_id}: {o.status} {o.text}")
+    typer.echo(f"{len(done)} report(s) judged")
+
+
 @app.command("worker")
 def worker_cmd(
     once: Annotated[

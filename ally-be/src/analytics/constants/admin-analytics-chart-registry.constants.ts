@@ -2298,6 +2298,14 @@ export const ADMIN_ANALYTICS_CHART_REGISTRY: readonly AdminAnalyticsChartEntry[]
       componentFile: f('Analytics/tabs/BugAgentTab.tsx'),
       note: 'All-time, Bug Hunter v2 only (bughunter schema). One row per source=reported bug: time to start, time to first result, PR number, current outcome. staffReports.items',
     },
+    {
+      id: 'AAQ-271',
+      tab: 'Bug Agent',
+      title: 'Verdicts by the AI reviewer',
+      kind: 'kpi',
+      componentFile: f('Analytics/tabs/BugAgentTab.tsx'),
+      note: "All-time, Bug Hunter v2 only. Active verdicts with source 'ai' (applied by bug-hunter judge), with pending drafts that have no active verdict as n. ai.applied, ai.draftsWaiting",
+    },
   ];
 
 /** Total number of registered charts — handy for the guard test and the UI. */

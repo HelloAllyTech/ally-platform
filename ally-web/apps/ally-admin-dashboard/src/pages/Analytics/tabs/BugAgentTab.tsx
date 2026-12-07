@@ -108,7 +108,7 @@ export const BugAgentTab = () => {
         <KpiTile
           label="Diagnosis right"
           chartId="AAQ-258"
-          description="Of the diagnoses a person marked right or wrong, the share right. Not-a-bug verdicts are left out."
+          description="Of the diagnoses people (or a PR outcome) marked right or wrong, the share right. Not-a-bug and AI verdicts are left out."
           value={data ? formatPct(diagnosisRightRate(data.verdicts)) : "—"}
           n={data ? diagnosisJudged(data.verdicts) : undefined}
           nUnit="verdicts"
@@ -145,6 +145,17 @@ export const BugAgentTab = () => {
           value={data?.needsYou.count ? formatDays(data.needsYou.oldestDays) : "None waiting"}
           n={data?.needsYou.count}
           nUnit="waiting"
+          loading={loading}
+          error={isError}
+          onRetry={refetch}
+        />
+        <KpiTile
+          label="Verdicts by the AI reviewer"
+          chartId="AAQ-271"
+          description="Applied on their own (a confident 'correct', no patch, nothing sensitive). Drafts wait for a person on the report."
+          value={data?.ai ? data.ai.applied.toLocaleString() : "—"}
+          n={data?.ai?.draftsWaiting}
+          nUnit="drafts waiting"
           loading={loading}
           error={isError}
           onRetry={refetch}

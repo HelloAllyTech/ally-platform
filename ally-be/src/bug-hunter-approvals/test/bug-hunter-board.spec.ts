@@ -248,6 +248,7 @@ describe('BugHunterBoardService', () => {
     mergePullRequest: jest.Mock;
     getPullRequest: jest.Mock;
     deleteBranch: jest.Mock;
+    countAuthoredCommits: jest.Mock;
   };
   let releases: { dispatch: jest.Mock };
   let verdicts: { recordVerdict: jest.Mock };
@@ -266,6 +267,7 @@ describe('BugHunterBoardService', () => {
         outcome: 'deleted',
         message: null,
       })),
+      countAuthoredCommits: jest.fn(async () => 1),
     };
     releases = { dispatch: jest.fn(async () => ({ tag: 'be-v1.300.1' })) };
     verdicts = { recordVerdict: jest.fn(async () => ({})) };
@@ -520,6 +522,32 @@ describe('BugHunterBoardService', () => {
       expect(verdicts.recordVerdict).toHaveBeenCalledWith(
         9,
         expect.objectContaining({ diagnosis: 'correct', fix: 'worked' }),
+        7,
+      );
+    });
+
+    it('Merge records "fix needed edits" when people added commits first', async () => {
+      fake.bugs = [bug(1, 'pr_open', { pr_number: 42, report_id: 9 })];
+      github.countAuthoredCommits.mockResolvedValueOnce(3);
+      await service.merge(1, 7);
+      expect(verdicts.recordVerdict).toHaveBeenCalledWith(
+        9,
+        expect.objectContaining({
+          diagnosis: 'correct',
+          fix: 'needed_edits',
+          reason: expect.stringContaining('2 commit(s) were added'),
+        }),
+        7,
+      );
+    });
+
+    it('Merge still records "fix worked" when GitHub cannot count the commits', async () => {
+      fake.bugs = [bug(1, 'pr_open', { pr_number: 42, report_id: 9 })];
+      github.countAuthoredCommits.mockRejectedValueOnce(new Error('down'));
+      await service.merge(1, 7);
+      expect(verdicts.recordVerdict).toHaveBeenCalledWith(
+        9,
+        expect.objectContaining({ fix: 'worked' }),
         7,
       );
     });

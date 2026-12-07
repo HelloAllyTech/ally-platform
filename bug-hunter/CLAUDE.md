@@ -36,6 +36,7 @@ poetry run bug-hunter run … --push        # real push + draft PR: only with pr
 make eval AGENT=graph CASES=<id>          # the real graph on one golden case (costs money)
 poetry run bug-hunter verdict <run_id> --diagnosis correct|wrong|not_a_bug --fix worked|needed_edits|wrong|none --reason "…"   # human verdict -> memory
 poetry run bug-hunter feedback            # apply unapplied verdicts to memory
+poetry run bug-hunter judge [--limit 3] [--dry-run]   # AI verdict reviewer on Needs you (paid, ~$0.25/report; runs on the 15-min poll)
 poetry run bug-hunter memory list|show|approve|delete   # inspect memory; conventions are used only after approve
 poetry run bug-hunter eval memory-check   # chunk 07 mechanics: two passes with simulated verdicts (paid; ask first)
 poetry run bug-hunter spend show          # today's model spend (runs/spend.json) against the $15/day cap

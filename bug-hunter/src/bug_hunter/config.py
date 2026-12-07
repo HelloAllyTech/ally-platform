@@ -28,7 +28,14 @@ AppName = Literal["ally-be", "ally-web", "ally-ai", "ally-ai-learn", "ally-mobil
 APP_NAMES: tuple[str, ...] = AppName.__args__  # type: ignore[attr-defined]
 
 Role = Literal[
-    "triage", "investigate", "fix", "review", "lens", "falsifier", "embeddings"
+    "triage",
+    "investigate",
+    "fix",
+    "review",
+    "lens",
+    "falsifier",
+    "verdict_judge",
+    "embeddings",
 ]
 ROLES: tuple[str, ...] = Role.__args__  # type: ignore[attr-defined]
 CHAT_ROLES: tuple[str, ...] = tuple(r for r in ROLES if r != "embeddings")
@@ -181,6 +188,7 @@ PROMPT_NODES: tuple[str, ...] = (
     "review",
     *LENS_NODES,
     "falsifier",
+    "verdict_judge",
 )
 
 

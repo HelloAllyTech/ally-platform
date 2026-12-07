@@ -2,7 +2,8 @@
 an admin cannot judge every bug by hand).
 
 - a Bug Hunter PR **merged** on GitHub: the bug is merged, with the verdict "diagnosis
-  correct, fix worked" (the same one the dashboard's Merge button records)
+  correct, fix worked" (the same one the dashboard's Merge button records), or "fix
+  needed edits" when people added commits to it first
 - a Bug Hunter PR **closed without merging**: the bug is done, no verdict (why it was
   closed is a judgement, left to a person or a later judge)
 - a **CI failure** whose workflow has since passed on master: the bug is done, no
@@ -21,6 +22,9 @@ from bug_hunter.signals.github import GitHubReader
 
 OPEN = ("backlog", "needs_you", "failed")
 MERGED_REASON = "PR #{n} merged on GitHub as Bug Hunter wrote it."
+EDITED_REASON = (
+    "PR #{n} merged on GitHub after {extra} commit(s) were added to Bug Hunter's fix."
+)
 
 
 @dataclass
@@ -43,10 +47,16 @@ def decide(bug: dict[str, Any], gh: GitHubReader) -> Resolution | None:
         pr = gh.pull_request(int(bug["pr_number"]))
         n = bug["pr_number"]
         if pr.get("merged"):
-            reason = MERGED_REASON.format(n=n)
-            return Resolution(
-                bug["id"], "merged", reason, ("correct", "worked", reason)
-            )
+            # Bug Hunter opens its PR with exactly one commit; any other non-merge
+            # commit is a person's edit (merges of master into the branch don't count)
+            extra = max(0, int(pr.get("authored_commits") or 1) - 1)
+            if extra:
+                reason = EDITED_REASON.format(n=n, extra=extra)
+                verdict = ("correct", "needed_edits", reason)
+            else:
+                reason = MERGED_REASON.format(n=n)
+                verdict = ("correct", "worked", reason)
+            return Resolution(bug["id"], "merged", reason, verdict)
         if pr.get("state") == "closed":
             return Resolution(bug["id"], "done", f"PR #{n} closed without merging")
         return None

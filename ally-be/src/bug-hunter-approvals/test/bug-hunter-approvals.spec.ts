@@ -27,6 +27,7 @@ class FakeBughunterDb {
   verdicts: any[] = [];
   closedBugs: any[][] = [];
   failInsertWith: any = null;
+  drafts: any[] | null = []; // null: bug-hunter's migration 0011 not run here
 
   query = async (sql: string, params: any[] = []) => {
     const s = sql.replace(/\s+/g, ' ').trim();
@@ -110,6 +111,22 @@ class FakeBughunterDb {
               : true,
         );
     }
+    if (s.startsWith('SELECT id, diagnosis, fix, confidence')) {
+      if (this.drafts === null)
+        throw Object.assign(new Error('no table'), { code: '42P01' });
+      return this.drafts
+        .filter((d) => d.report_id === params[0])
+        .sort((a, b) => b.id - a.id)
+        .slice(0, 1);
+    }
+    if (s.startsWith("UPDATE bughunter.verdict_drafts SET status = 'used'")) {
+      if (this.drafts === null)
+        throw Object.assign(new Error('no table'), { code: '42P01' });
+      this.drafts
+        .filter((d) => d.report_id === params[0] && d.status === 'pending')
+        .forEach((d) => (d.status = 'used'));
+      return [];
+    }
     throw new Error(`unexpected SQL: ${s.slice(0, 80)}`);
   };
 
@@ -159,6 +176,58 @@ describe('BugHunterApprovalsService', () => {
     expect(judged[0]).toMatchObject({
       id: 1,
       verdict: { diagnosis: 'correct' },
+    });
+  });
+
+  describe("the AI reviewer's draft", () => {
+    const draft = (extra: Record<string, unknown> = {}) => ({
+      id: 5,
+      report_id: 2,
+      diagnosis: 'not_a_bug',
+      fix: 'none',
+      confidence: 'medium',
+      reason: 'fixes.py:503 has no apostrophes',
+      checked: ['fixes.py:503-508'],
+      held_because: 'diagnosis not_a_bug: a person confirms',
+      model: 'gemini-2.5-pro',
+      status: 'pending',
+      created_at: new Date('2026-12-07T06:00:00Z'),
+      ...extra,
+    });
+
+    it('comes with the report, to pre-fill the verdict form', async () => {
+      fake.drafts = [draft()];
+      const out = await service.detail(2);
+      expect(out.aiDraft).toMatchObject({
+        diagnosis: 'not_a_bug',
+        fix: 'none',
+        confidence: 'medium',
+        heldBecause: 'diagnosis not_a_bug: a person confirms',
+        status: 'pending',
+      });
+      expect((await service.detail(1)).aiDraft).toBeNull();
+    });
+
+    it('is used up once a person saves a verdict', async () => {
+      fake.drafts = [draft()];
+      await service.recordVerdict(
+        2,
+        { diagnosis: 'not_a_bug', fix: 'none', reason: 'agreed' },
+        42,
+      );
+      expect(fake.drafts[0].status).toBe('used');
+    });
+
+    it('is simply absent before the drafts table exists', async () => {
+      fake.drafts = null;
+      expect((await service.detail(2)).aiDraft).toBeNull();
+      await expect(
+        service.recordVerdict(
+          2,
+          { diagnosis: 'correct', fix: 'none', reason: 'real' },
+          42,
+        ),
+      ).resolves.toMatchObject({ diagnosis: 'correct' });
     });
   });
 

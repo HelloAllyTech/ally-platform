@@ -8,6 +8,7 @@ roles:
   review:      { provider: google_genai, model: gemini-2.5-pro }   # different family on purpose
   lens:        { provider: openai,       model: gpt-5-mini }       # chunk 08 commit sweep, 5 narrow passes
   falsifier:   { provider: google_genai, model: gemini-2.5-pro }   # strongest, other family than the lenses
+  verdict_judge: { provider: google_genai, model: gemini-2.5-pro } # judges reports in Needs you (user, 2026-12-07)
   embeddings:  { provider: openai,       model: text-embedding-3-small }
 fallbacks:
   investigate: [{ provider: google_genai, model: gemini-2.5-pro }]
@@ -25,6 +26,7 @@ prompts:
   lens_async_and_race: v1
   lens_api_contract: v1
   falsifier: v2
+  verdict_judge: v1
 # USD per 1M tokens, from the providers' price pages (checked 2026-11-09; see
 # CHUNK-05-NOTES.md). Every role and fallback model must have a row: cost accounting is
 # code, and an unpriced model would make the per-run cost cap meaningless.

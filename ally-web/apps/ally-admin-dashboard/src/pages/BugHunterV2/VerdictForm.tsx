@@ -6,12 +6,19 @@ import { Button, RadioButton, RadioButtonGroup, TextArea, Tooltip } from "@ally-
 import { useRecordBugHunterV2VerdictMutation } from "@api";
 import { TooltipIcon } from "@assets";
 import { en } from "@constants";
-import { BugHunterV2Diagnosis, BugHunterV2FixVerdict, BugHunterV2Verdict } from "@types";
+import {
+  BugHunterV2AiDraft,
+  BugHunterV2Diagnosis,
+  BugHunterV2FixVerdict,
+  BugHunterV2Verdict,
+} from "@types";
 
 interface VerdictFormProps {
   reportId: number;
   hasPatch: boolean;
   current: BugHunterV2Verdict | null;
+  /** The AI reviewer's judgement: a pending one fills the form in for the admin. */
+  aiDraft?: BugHunterV2AiDraft | null;
 }
 
 const DIAGNOSES: BugHunterV2Diagnosis[] = ["correct", "wrong", "not_a_bug"];
@@ -33,14 +40,21 @@ const Help: FC<{ label: string }> = ({ label }) => (
  * The two-part verdict: was the diagnosis right, did the fix work, and why. A new
  * verdict replaces the current one (kept in the history); Bug Hunter's feedback job
  * retracts what the old one taught. With no patch, the fix can only be "none".
+ *
+ * When the AI reviewer has a pending draft and nobody has decided yet, the form starts
+ * filled in with it (user, 2026-12-07: writing every verdict by hand was a chore). It
+ * is still the admin's save that records it: the draft alone teaches nothing.
  */
-export const VerdictForm: FC<VerdictFormProps> = ({ reportId, hasPatch, current }) => {
+export const VerdictForm: FC<VerdictFormProps> = ({ reportId, hasPatch, current, aiDraft }) => {
   const strings = en.bugHunterV2.verdict;
-  const [diagnosis, setDiagnosis] = useState<BugHunterV2Diagnosis | "">(current?.diagnosis ?? "");
-  const [fix, setFix] = useState<BugHunterV2FixVerdict | "">(
-    current?.fix ?? (hasPatch ? "" : "none"),
+  const draft = !current && aiDraft?.status === "pending" ? aiDraft : null;
+  const [diagnosis, setDiagnosis] = useState<BugHunterV2Diagnosis | "">(
+    current?.diagnosis ?? draft?.diagnosis ?? "",
   );
-  const [reason, setReason] = useState("");
+  const [fix, setFix] = useState<BugHunterV2FixVerdict | "">(
+    current?.fix ?? draft?.fix ?? (hasPatch ? "" : "none"),
+  );
+  const [reason, setReason] = useState(draft?.reason ?? "");
   const [showReasonError, setShowReasonError] = useState(false);
   const [record, { isLoading }] = useRecordBugHunterV2VerdictMutation();
 
@@ -73,6 +87,24 @@ export const VerdictForm: FC<VerdictFormProps> = ({ reportId, hasPatch, current 
       <h2 className="text-base font-semibold text-typography-900">
         {current ? strings.amendTitle : strings.title}
       </h2>
+      {draft && (
+        <div
+          className="flex flex-col gap-1 rounded border border-blue-200 bg-blue-50 p-3 text-sm"
+          data-testid="ai-draft-note"
+        >
+          <p className="font-medium text-typography-900">{strings.aiDraftTitle}</p>
+          <p className="text-typography-700">{strings.aiDraftBody}</p>
+          <p className="text-xs text-typography-600">
+            {strings.aiConfidence}: {draft.confidence}
+            {draft.heldBecause ? ` · ${strings.aiHeld}: ${draft.heldBecause}` : ""}
+          </p>
+          {draft.checked.length > 0 && (
+            <p className="text-xs text-typography-600">
+              {strings.aiChecked}: {draft.checked.join(", ")}
+            </p>
+          )}
+        </div>
+      )}
       <RadioButtonGroup
         legendText={
           <span className="inline-flex items-center">

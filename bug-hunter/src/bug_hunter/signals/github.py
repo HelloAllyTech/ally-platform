@@ -19,7 +19,8 @@ class GitHubReader(Protocol):
         ...
 
     def pull_request(self, number: int) -> dict[str, Any]:
-        """``{state: open|closed, merged: bool}``."""
+        """``{state: open|closed, merged: bool}``; a merged one also carries
+        ``authored_commits`` (commits that are not merges)."""
         ...
 
     def failed_job_logs(self, run_id: int) -> str:

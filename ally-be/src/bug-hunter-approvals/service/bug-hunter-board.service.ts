@@ -625,6 +625,11 @@ export class BugHunterBoardService {
     if (!this.github) {
       throw new BadRequestException('GitHub is not available here.');
     }
+    // Bug Hunter opens its PR with one commit; more means a person edited the fix
+    const authored = await this.github
+      .countAuthoredCommits(bug.app, Number(bug.pr_number))
+      .catch(() => null);
+    const added = authored && authored > 1 ? authored - 1 : 0;
     const result = await this.github.mergePullRequest(
       bug.app,
       Number(bug.pr_number),
@@ -648,8 +653,10 @@ export class BugHunterBoardService {
           Number(bug.report_id),
           {
             diagnosis: 'correct',
-            fix: 'worked',
-            reason: 'Merged by an admin as Bug Hunter wrote it.',
+            fix: added ? 'needed_edits' : 'worked',
+            reason: added
+              ? `Merged by an admin after ${added} commit(s) were added to Bug Hunter's fix.`
+              : 'Merged by an admin as Bug Hunter wrote it.',
           },
           userId,
         )

@@ -112,6 +112,44 @@ describe("verdict form", () => {
     expect(screen.getByLabelText(strings.verdict.fixes.none)).toBeChecked();
   });
 
+  const aiDraft = (over = {}) => ({
+    id: 5,
+    diagnosis: "not_a_bug" as const,
+    fix: "none" as const,
+    confidence: "medium" as const,
+    reason: "fixes.py:503 has no apostrophes",
+    checked: ["fixes.py:503-508"],
+    heldBecause: "a person decides: safety-related",
+    model: "gemini-2.5-pro",
+    status: "pending" as const,
+    createdAt: "2026-12-07T06:00:00Z",
+    ...over,
+  });
+
+  it("starts filled in with the AI reviewer's pending draft, saved only on click", () => {
+    renderForm({ hasPatch: false, aiDraft: aiDraft() });
+    expect(screen.getByTestId("ai-draft-note")).toHaveTextContent("safety-related");
+    expect(screen.getByLabelText(strings.verdict.diagnoses.not_a_bug)).toBeChecked();
+    expect(screen.getByLabelText(strings.verdict.fixes.none)).toBeChecked();
+    expect(screen.getByLabelText(strings.verdict.reason)).toHaveValue(
+      "fixes.py:503 has no apostrophes",
+    );
+    expect(api.record).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: strings.verdict.submit }));
+    expect(api.record).toHaveBeenCalledWith({
+      id: 7,
+      diagnosis: "not_a_bug",
+      fix: "none",
+      reason: "fixes.py:503 has no apostrophes",
+    });
+  });
+
+  it("ignores a draft once someone has decided, or one already applied", () => {
+    renderForm({ aiDraft: aiDraft({ status: "applied" }) });
+    expect(screen.queryByTestId("ai-draft-note")).toBeNull();
+    expect(screen.getByLabelText(strings.verdict.reason)).toHaveValue("");
+  });
+
   it("offers to change an existing verdict", () => {
     renderForm({
       current: {

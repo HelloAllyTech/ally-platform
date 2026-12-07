@@ -102,6 +102,7 @@ export class BugHunterApprovalsService {
          FROM bughunter.verdicts WHERE report_id = $1 ORDER BY id DESC`,
       [id],
     );
+    const aiDraft = await this.aiDraft(ds, id);
     return {
       id: Number(report.id),
       createdAt: new Date(report.created_at).toISOString(),
@@ -132,7 +133,45 @@ export class BugHunterApprovalsService {
           ? new Date(v.superseded_at).toISOString()
           : null,
       })),
+      aiDraft,
     };
+  }
+
+  /**
+   * The AI reviewer's judgement on a report (bug-hunter `judge`), for the verdict form:
+   * a pending draft pre-fills it; an applied one is already the active verdict. Null
+   * when there is none, or before bug-hunter's migration 0011 has run here.
+   */
+  private async aiDraft(
+    ds: { query: (q: string, p?: unknown[]) => Promise<any> },
+    id: number,
+  ) {
+    try {
+      const [d] = await ds.query(
+        `SELECT id, diagnosis, fix, confidence, reason, checked, held_because,
+                model, status, created_at
+           FROM bughunter.verdict_drafts
+          WHERE report_id = $1 AND status IN ('pending', 'applied', 'used')
+          ORDER BY id DESC LIMIT 1`,
+        [id],
+      );
+      if (!d) return null;
+      return {
+        id: Number(d.id),
+        diagnosis: d.diagnosis,
+        fix: d.fix,
+        confidence: d.confidence,
+        reason: d.reason,
+        checked: Array.isArray(d.checked) ? d.checked : [],
+        heldBecause: d.held_because ?? null,
+        model: d.model,
+        status: d.status,
+        createdAt: new Date(d.created_at).toISOString(),
+      };
+    } catch (error: any) {
+      if (error?.code === '42P01') return null; // table not migrated yet
+      throw error;
+    }
   }
 
   async recordVerdict(reportId: number, dto: CreateVerdictDto, userId: number) {
@@ -210,6 +249,15 @@ export class BugHunterApprovalsService {
       }
       throw error;
     }
+    // the AI reviewer's draft is used up once a person decides (best effort: the
+    // table may not be migrated here yet, and the verdict is already saved)
+    await ds
+      .query(
+        `UPDATE bughunter.verdict_drafts SET status = 'used'
+          WHERE report_id = $1 AND status = 'pending'`,
+        [reportId],
+      )
+      .catch(() => undefined);
     const amended = supersededIds.length > 0;
     await this.audit.log({
       eventType: amended
