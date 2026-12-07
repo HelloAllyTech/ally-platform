@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CP1 mock: Chat page look</title>
+<!-- Mock only: fonts from Google Fonts. The build self-hosts them (@fontsource), as DESIGN.md asks. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&family=Geist:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;600&family=Mukta:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans:wght@400;600;700&family=Noto+Serif+Devanagari:wght@400;600&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Owner screens (admin skin: white, IBM Plex) ---------- */
+:root {
+  --a-bg: #ffffff; --a-surface: #ffffff; --a-surface-2: #f7f7f5; --a-sunken: #ecebe6;
+  --a-line: #e2e1dc; --a-line-strong: #cfcdc6; --a-ink: #17171c; --a-ink-2: #3c3b42;
+  --a-muted: #5f5e66; --a-accent: #3b3bd9; --a-danger: #a33a1f; --a-good: #1f6b47;
+  --a-warn: #9a3412; --a-warn-bg: #fdf0e7;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--a-bg); color: var(--a-ink); font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+a { color: var(--a-accent); }
+
+.rev { position: sticky; top: 0; z-index: 50; background: #1d1d22; color: #f4f3ef; font: 500 12px/1.4 ui-monospace, Menlo, monospace; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.rev b { color: #ffd479; font-weight: 600; }
+.rev button { background: #2f2f37; color: #f4f3ef; border: 1px solid #45454f; border-radius: 6px; padding: 3px 8px; cursor: pointer; font: inherit; }
+.rev button[aria-pressed="true"] { background: #f4f3ef; color: #17171c; }
+.rev .grp { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+
+.top { border-bottom: 1px solid var(--a-line); padding: 12px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.crumb { color: var(--a-muted); font-size: 14px; }
+.crumb strong { color: var(--a-ink); font-weight: 500; }
+.draftbar { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.draftbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--a-warn); display: inline-block; }
+.draftbar .dot.ok { background: var(--a-good); }
+
+.subnav { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--a-line); overflow-x: auto; }
+.subnav a { padding: 12px 12px 10px; text-decoration: none; color: var(--a-muted); border-bottom: 2px solid transparent; white-space: nowrap; font-size: 14px; }
+.subnav a[aria-current="page"] { color: var(--a-ink); border-color: var(--a-ink); font-weight: 500; }
+
+.wrap { max-width: 1320px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr); gap: 40px; }
+h1, h2, h3 { font-family: "IBM Plex Serif", Georgia, serif; font-weight: 600; margin: 0; }
+h1 { font-size: 30px; line-height: 1.2; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+.lede { color: var(--a-muted); margin: 6px 0 0; }
+.ctl { border-top: 1px solid var(--a-line); padding: 22px 0; }
+.ctl:first-of-type { border-top: 0; }
+.hint { color: var(--a-muted); font-size: 13px; margin: 4px 0 12px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.btn { min-height: 44px; border-radius: 10px; border: 1px solid var(--a-line-strong); background: var(--a-surface); padding: 0 16px; cursor: pointer; }
+.btn--primary { background: var(--a-ink); color: #fff; border-color: var(--a-ink); }
+.btn--small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.link { background: none; border: 0; padding: 0; color: var(--a-accent); text-decoration: underline; cursor: pointer; min-height: 32px; }
+.input { width: 100%; min-height: 44px; border: 1px solid var(--a-line-strong); border-radius: 10px; padding: 10px 12px; background: var(--a-surface); }
+.input:focus-visible, .btn:focus-visible, .link:focus-visible, .preset:focus-visible, .opt:focus-visible, .sw:focus-visible { outline: 3px solid color-mix(in srgb, var(--a-accent) 35%, transparent); outline-offset: 2px; }
+.count { color: var(--a-muted); font-size: 12px; text-align: right; margin-top: 4px; }
+.err { color: var(--a-danger); background: #fbeee9; border: 1px solid #efc9bd; border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 14px; }
+.ok { color: var(--a-good); font-size: 14px; margin-top: 8px; }
+
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.preset { text-align: left; border: 1px solid var(--a-line-strong); border-radius: 14px; padding: 0; background: var(--a-surface); cursor: pointer; overflow: hidden; position: relative; }
+.preset[aria-pressed="true"] { border: 2px solid var(--a-ink); }
+.preset .sw-strip { height: 58px; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; gap: 4px; }
+.preset .sw-strip i { display: block; height: 8px; border-radius: 4px; }
+.preset .meta { padding: 8px 10px 10px; }
+.preset .name { font-weight: 600; }
+.preset .desc { color: var(--a-muted); font-size: 12px; line-height: 1.35; }
+.preset .tick { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--a-ink); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.preset .def { display: inline-block; margin-top: 4px; font: 500 10px/1.4 ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--a-muted); }
+
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.sw { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--a-line-strong); cursor: pointer; }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--a-ink); }
+details.exact summary { cursor: pointer; color: var(--a-accent); margin-top: 12px; min-height: 32px; }
+.slot { width: 96px; height: 96px; border: 1.5px dashed var(--a-line-strong); border-radius: 14px; display: grid; place-items: center; color: var(--a-muted); font-size: 13px; background: var(--a-surface-2); flex: none; overflow: hidden; }
+.slot.filled { border-style: solid; }
+.slot.wide { width: 100%; height: 110px; }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; border: 1px solid var(--a-line-strong); border-radius: 12px; padding: 10px 12px; background: var(--a-surface); cursor: pointer; text-align: left; width: 100%; min-height: 52px; }
+.opt[aria-pressed="true"], .opt[aria-checked="true"] { border: 2px solid var(--a-ink); padding: 9px 11px; }
+.opt .sample { font-size: 18px; flex: 1; }
+.opt .tag { color: var(--a-muted); font-size: 12px; }
+.seg { display: inline-flex; background: var(--a-sunken); border-radius: 12px; padding: 4px; gap: 4px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 500; }
+.qlist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.qlist li { display: flex; gap: 8px; align-items: center; }
+.lib { display: grid; gap: 8px; margin-top: 10px; }
+.backline { padding: 22px 0 40px; border-top: 1px solid var(--a-line); }
+
+/* Preview column */
+.pv { position: sticky; top: 56px; align-self: start; }
+.pv-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.pv-head .label { font: 500 11px/1.4 ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--a-muted); }
+.pv-stage { background: var(--a-surface-2); border: 1px solid var(--a-line); border-radius: 20px; padding: 24px; display: grid; place-items: center; min-height: 760px; }
+.phone { width: 360px; height: 720px; border-radius: 40px; background: #0f0f12; padding: 10px; box-shadow: 0 30px 60px rgba(23,23,28,.18); }
+.phone > .screen { width: 100%; height: 100%; border-radius: 31px; overflow: hidden; }
+.browser { width: 100%; max-width: 760px; height: 640px; border-radius: 14px; overflow: hidden; border: 1px solid var(--a-line-strong); background: #fff; box-shadow: 0 30px 60px rgba(23,23,28,.12); display: flex; flex-direction: column; }
+.browser .bar { height: 34px; background: #ecebe6; display: flex; align-items: center; gap: 6px; padding: 0 12px; flex: none; }
+.browser .bar i { width: 10px; height: 10px; border-radius: 50%; background: #cfcdc6; display: block; }
+.browser .bar span { margin-left: 12px; font: 12px ui-monospace, Menlo, monospace; color: #5f5e66; background: #fff; border-radius: 6px; padding: 2px 10px; }
+.browser > .screen { flex: 1; overflow: hidden; }
+.pv-note { color: var(--a-muted); font-size: 13px; margin-top: 10px; text-align: center; }
+
+.mobile-preview { display: none; }
+.sheet { position: fixed; inset: 0; background: rgba(15,15,18,.6); z-index: 80; display: flex; flex-direction: column; }
+.sheet .sheet-head { background: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sheet .sheet-body { flex: 1; overflow: hidden; padding: 0 12px 12px; background: #fff; }
+.sheet .phone { width: 100%; height: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.sheet .phone > .screen { border-radius: 14px; border: 1px solid var(--a-line); }
+
+.modal { position: fixed; inset: 0; background: rgba(15,15,18,.5); z-index: 90; display: grid; place-items: center; padding: 16px; }
+.modal .card { background: #fff; border-radius: 18px; padding: 22px; max-width: 520px; width: 100%; }
+
+@media (max-width: 900px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 0; }
+  .pv { display: none; }
+  .mobile-preview { display: block; position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--a-line); padding: 10px 16px; z-index: 40; }
+  .mobile-preview .btn { width: 100%; }
+  .top, .subnav { padding-left: 16px; padding-right: 16px; }
+  .draftbar { margin-left: 0; width: 100%; justify-content: space-between; }
+  h1 { font-size: 26px; }
+}
+
+/* ---------- The visitor page (what the preview draws) ---------- */
+.cp { --r: 16px; height: 100%; display: flex; flex-direction: column; background: var(--p-bg); color: var(--p-ink); font-family: var(--p-body); font-size: 15px; line-height: 1.55; position: relative; overflow: hidden; }
+.cp :focus-visible { outline: 3px solid var(--p-focus); outline-offset: 2px; }
+.cp .head { flex: none; padding: 14px 16px; display: flex; align-items: center; gap: 10px; position: relative; }
+.cp .head--plain { background: var(--p-bg); border-bottom: 1px solid var(--p-line); }
+.cp .head--line { background: var(--p-surface); border-bottom: 2px solid var(--p-ink); }
+.cp .head--tinted { background: var(--p-tint); color: var(--p-tint-ink); border-bottom: 1px solid var(--p-line); }
+.cp .head--solid { background: var(--p-accent); color: var(--p-on-accent); }
+.cp .head--ink { background: var(--p-ink); color: var(--p-bg); }
+.cp .head--cover { min-height: 150px; align-items: flex-end; color: #fff; background-size: cover; background-position: center; }
+.cp .head--cover::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.58); } /* flat: white text >= 5.1:1 over any picture */
+.cp .head > * { position: relative; }
+.cp .logo { width: 40px; height: 40px; border-radius: calc(var(--r) * .6); background: var(--p-surface); color: var(--p-ink); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; border: 1px solid var(--p-line); overflow: hidden; }
+.cp .htext { min-width: 0; flex: 1; }
+.cp .htitle { font-family: var(--p-head); font-weight: var(--p-head-w); font-size: 18px; line-height: 1.2; margin: 0; }
+.cp .hsub { font-size: 13px; margin: 2px 0 0; opacity: 1; }
+.cp .head--plain .hsub, .cp .head--line .hsub { color: var(--p-muted); }
+.cp .newchat { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 999px; padding: 0 12px; min-height: 36px; font-size: 13px; flex: none; }
+.cp .body { flex: 1; overflow: auto; padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
+.cp .col { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+/* Fixed: crisis information and the AI notice. Never read a preset's or the owner's colour,
+   font or corners; only light or dark. */
+.cp .crisis { font-family: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif; border-radius: 12px; border: 2px solid var(--c-border); background: var(--c-bg); color: var(--c-ink); padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+.cp .crisis strong { color: var(--c-title); }
+.cp .crisis a { color: var(--c-ink); text-decoration: underline; font-weight: 600; }
+.cp .crisis p { margin: 0; }
+.cp .crisis p + p { margin-top: 4px; }
+.cp .crisis summary { cursor: pointer; color: var(--c-ink); text-decoration: underline; min-height: 28px; }
+.cp .notice { font-family: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif; font-size: 13px; line-height: 1.45; border-radius: 10px; padding: 8px 12px; background: var(--n-bg); color: var(--n-ink); border: 1px solid var(--n-line); }
+
+.cp .welcome { font-family: var(--p-head); font-weight: var(--p-head-w); font-size: 22px; line-height: 1.25; margin: 6px 0 0; }
+.cp .wl { color: var(--p-muted); margin: 0; }
+.cp .media-img { border-radius: var(--r); overflow: hidden; border: 1px solid var(--p-line); background: var(--p-surface); }
+.cp .media-img svg { display: block; width: 100%; height: auto; }
+.cp .media-img figcaption { font-size: 13px; color: var(--p-muted); padding: 8px 12px; }
+.cp .audio { display: flex; align-items: center; gap: 10px; background: var(--p-surface); border: 1px solid var(--p-line); border-radius: var(--r); padding: 10px 12px; }
+.cp .audio .play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--p-accent); color: var(--p-on-accent); display: grid; place-items: center; flex: none; }
+.cp .audio .bar { flex: 1; height: 4px; border-radius: 2px; background: var(--p-line); }
+.cp .audio .cap { font-size: 13px; color: var(--p-muted); }
+.cp .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cp .chip { border: 1px solid var(--p-line-strong); background: var(--p-surface); color: var(--p-ink); border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: 14px; text-align: left; }
+.cp .msg { max-width: 86%; padding: 10px 14px; border-radius: var(--r); }
+.cp .msg p { margin: 0; }
+.cp .me { align-self: flex-end; background: var(--p-accent); color: var(--p-on-accent); border-bottom-right-radius: calc(var(--r) * .3); }
+.cp .bot-row { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
+.cp .bot-row .msg { max-width: 100%; }
+.cp .av { width: 30px; height: 30px; border-radius: 50%; flex: none; background: var(--p-tint); color: var(--p-tint-ink); display: grid; place-items: center; font-size: 11px; font-weight: 700; overflow: hidden; }
+.cp .bot { background: var(--p-surface); border: 1px solid var(--p-line); border-bottom-left-radius: calc(var(--r) * .3); }
+.cp .who { font-size: 12px; color: var(--p-muted); margin: 0 0 2px 38px; }
+.cp .src { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--p-line-strong); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--p-ink); background: var(--p-surface); margin-top: 6px; }
+.cp .crisis-reply { align-self: stretch; max-width: 100%; }
+.cp .compose { flex: none; padding: 10px 16px 14px; border-top: 1px solid var(--p-line); background: var(--p-bg); }
+.cp .compose .in { display: flex; gap: 8px; align-items: center; background: var(--p-surface); border: 1px solid var(--p-line-strong); border-radius: calc(var(--r) * .9); padding: 6px 6px 6px 14px; max-width: 720px; margin: 0 auto; }
+.cp .compose .in span { flex: 1; color: var(--p-muted); font-size: 14px; }
+.cp .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--p-accent); color: var(--p-on-accent); display: grid; place-items: center; flex: none; }
+.cp .foot { text-align: center; font-size: 12px; color: var(--p-muted); margin-top: 8px; }
+.cp .foot a { color: var(--p-ink); }
+
+/* The bubble on someone's website */
+.site { height: 100%; background: #f4f1ec; position: relative; font-family: Georgia, serif; color: #2a2a2a; padding: 32px; overflow: hidden; }
+.site > h4 { font-size: 24px; margin: 0 0 8px; }
+.site > p { margin: 0; color: #444; font-family: system-ui, sans-serif; font-size: 14px; max-width: 420px; }
+.launcher { position: absolute; bottom: 20px; display: flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 16px 6px 6px; border: 0; font: 600 14px/1 var(--p-body); min-height: 48px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.launcher .mark { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; color: #17171c; font-size: 12px; font-weight: 700; overflow: hidden; }
+.panel { position: absolute; bottom: 80px; width: min(340px, calc(100% - 32px)); height: min(460px, calc(100% - 110px)); border-radius: 18px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Every fixed text on these screens. `texts.mjs` reads this object (up to the State marker) to
+   write TEXTS-CP1.md, so the texts approved are the texts shipped. Owner screens are English;
+   `visitor` texts are English and Hindi. "(reviewer: …)" texts in the code below aren't product texts. */
+const T = {
+  owner: {
+    crumbShare: "Share",
+    crumbPage: "Chat page",
+    tabs: ["Link and QR", "Look", "Before the chat", "Limits"],
+    title: "How your chat page looks",
+    lede: "Pick a look, then make it yours. People see your changes after you press Publish changes.",
+    draft: { none: "Everything's published", some: "{n} changes not published yet", one: "1 change not published yet", publish: "Publish changes", publishing: "Publishing…", done: "Published. People see the new look now." },
+    presets: {
+      title: "Look",
+      hint: "Each look is tested so text is easy to read, in light and dark, in English and Hindi.",
+      defaultFor: "Suggested for {template}",
+      picked: "Selected",
+    },
+    logo: { title: "Logo", hint: "Square works best. Without one, we show your initials.", add: "Add logo", change: "Change", remove: "Remove" },
+    colour: {
+      title: "Brand colour",
+      hint: "Used for buttons and your messages. We pick black or white text so it's easy to read.",
+      presetColour: "{preset}'s colour",
+      exact: "Exact colour",
+      exactHint: "A colour code, like #2F6B58.",
+      exactLabel: "Colour code",
+      use: "Use this colour",
+      invalid: "That isn't a colour code. It starts with # and has 6 letters or numbers, like #2F6B58.",
+      refused: "This colour is too light for white text and too dark for black text, so words on buttons would be hard to read. Try a shade that's a little darker or lighter.",
+      useDarker: "Use a darker shade",
+      useLighter: "Use a lighter shade",
+      readsWith: { white: "Buttons will have white text.", ink: "Buttons will have black text." },
+    },
+    cover: { title: "Cover image", hint: "Optional. Shown behind your name at the top, darkened so the words stay readable.", add: "Add cover image", change: "Change", remove: "Remove", cropNote: "On phones we show the middle of the picture." },
+    assistant: { title: "Your assistant", hint: "The picture and name people see next to its messages.", photo: "Picture", add: "Add picture", change: "Change", remove: "Remove", noPhoto: "Without a picture, we show its initials.", name: "Name" },
+    welcome: {
+      title: "Welcome",
+      hint: "One short line people see before they type.",
+      label: "Welcome line",
+      media: "Welcome picture or sound (optional)",
+      mediaHint: "Choose from the things your assistant can send.",
+      choose: "Choose",
+      none: "Nothing yet. Add pictures or recordings in What it can send.",
+      openLibrary: "Open What it can send",
+      remove: "Remove",
+      pickTitle: "Choose a welcome picture or sound",
+      pickHint: "Only pictures and short sound recordings can be shown on the welcome.",
+      cancel: "Cancel",
+    },
+    questions: { title: "Suggested questions", hint: "Up to 4 buttons people can tap to start. These are your assistant's suggested questions.", add: "Add a question", remove: "Remove", limit: "You can have up to 4." },
+    font: {
+      title: "Font",
+      hint: "Every font here also reads well in Hindi and other Indian languages.",
+      presetFont: "{preset}'s font",
+      sample: "Hello · नमस्ते",
+    },
+    theme: { title: "Light or dark", hint: "What people see. Most phones can choose for them.", light: "Light", dark: "Dark", auto: "Follow the device" },
+    bubble: {
+      title: "Website bubble",
+      hint: "The button on your website that opens this chat. It uses the same look.",
+      colour: "Colour",
+      sameColour: "Brand colour",
+      ink: "Dark",
+      position: "Position",
+      left: "Bottom left",
+      right: "Bottom right",
+      greeting: "Words on the bubble",
+      greetingHint: "Up to 24 letters, like Ask us.",
+    },
+    back: { button: "Back to the preset", hint: "Colour, font, light or dark, and the bubble's colour go back to {preset}'s. Your logo, pictures and words stay.", done: "Back to {preset}. Undo" },
+    preview: { label: "Preview", phone: "Phone", desktop: "Computer", start: "Start", chat: "Chat", bubble: "Website bubble", open: "Preview", close: "Close preview", draftNote: "Shows your unpublished changes. People don't see them yet." },
+  },
+  presets: {
+    calm: { name: "Calm", desc: "Soft colours and plenty of space." },
+    warm: { name: "Warm", desc: "Friendly, rounded and welcoming." },
+    clinic: { name: "Clinic", desc: "Clean and clear, with a solid top bar." },
+    bold: { name: "Bold", desc: "Strong type and high contrast." },
+    minimal: { name: "Minimal", desc: "Quiet, with a classic heading." },
+  },
+  fonts: {
+    clean: "Clean",
+    plain: "Plain",
+    classic: "Classic",
+    friendly: "Friendly",
+    rounded: "Rounded",
+  },
+  visitor: {
+    en: { playWelcome: "Play welcome message", pauseWelcome: "Pause", enlarge: "Enlarge picture", closeImage: "Close", suggested: "Suggested questions" },
+    hi: { playWelcome: "स्वागत संदेश चलाएँ", pauseWelcome: "रोकें", enlarge: "तस्वीर बड़ी करें", closeImage: "बंद करें", suggested: "सुझाए गए सवाल" },
+  },
+};
+
+/* Existing visitor texts the preview reuses (botPage/copy, chat-notice.ts); not new, not for approval. */
+const EXISTING = {
+  en: { notice: "You are chatting with an AI assistant. The AI and people at Sunrise Mind may read this chat.", crisisTitle: "If you need support now", numbers: "You can call Tele-MANAS 14416 or 112.", link: "Find a helpline near you at findahelpline.com", urgent: "Need urgent help?", more: "More help", placeholder: "Type your question…", newChat: "New chat", status: "Usually replies in seconds", talk: "Talk to a person", start: "Start" },
+  hi: { notice: "आप एक एआई सहायक से बात कर रहे हैं। एआई और Sunrise Mind के लोग यह चैट पढ़ सकते हैं।", crisisTitle: "अगर आपको अभी सहायता चाहिए", numbers: "आप Tele-MANAS 14416 या 112 पर कॉल कर सकते हैं।", link: "findahelpline.com पर अपने पास की हेल्पलाइन खोजें", urgent: "तुरंत मदद चाहिए?", more: "और मदद", placeholder: "अपना सवाल लिखें…", newChat: "नई चैट", status: "आमतौर पर कुछ सेकंड में जवाब देता है", talk: "किसी व्यक्ति से बात करें", start: "शुरू करें" },
+};
+
+/* The five presets. Each look's light and dark colours; the owner's colour replaces `accent`.
+   head: plain | tinted | solid | ink | line. radius in px. font: a FONTS key. */
+const PRESETS = {
+  calm:    { accent: "#2F6B58", radius: 20, font: "clean",    head: "plain",  headW: 600, def: "Helpline front door, Wellbeing pulse",
+             light: { bg: "#F6F7F4", surface: "#FFFFFF", ink: "#18201C", muted: "#4F5A54", line: "#DDE3DE", lineStrong: "#B9C4BD", tint: "#E3EEE8", tintInk: "#18201C" },
+             dark:  { bg: "#101412", surface: "#1A201D", ink: "#EEF2EF", muted: "#A9B3AD", line: "#2B332F", lineStrong: "#46514B", tint: "#1F2B25", tintInk: "#EEF2EF" } },
+  warm:    { accent: "#B4441F", radius: 22, font: "friendly", head: "tinted", headW: 700, def: "Community information",
+             light: { bg: "#FBF7F3", surface: "#FFFFFF", ink: "#221A15", muted: "#665850", line: "#EADFD5", lineStrong: "#CDBBAE", tint: "#F6E6DB", tintInk: "#221A15" },
+             dark:  { bg: "#17120F", surface: "#221B17", ink: "#F6EFE9", muted: "#BDAFA4", line: "#3A2F28", lineStrong: "#584A40", tint: "#2C211B", tintInk: "#F6EFE9" } },
+  clinic:  { accent: "#1F5FAF", radius: 10, font: "plain",    head: "solid",  headW: 600, def: "Clinic front desk",
+             light: { bg: "#F5F8FB", surface: "#FFFFFF", ink: "#0F1B2A", muted: "#4A5869", line: "#D9E2EC", lineStrong: "#B3C1D1", tint: "#E3EDF8", tintInk: "#0F1B2A" },
+             dark:  { bg: "#0D141C", surface: "#16202B", ink: "#EAF1F8", muted: "#A3B3C4", line: "#26384A", lineStrong: "#3C5268", tint: "#1A2939", tintInk: "#EAF1F8" } },
+  bold:    { accent: "#5B2BD1", radius: 14, font: "rounded",  head: "ink",    headW: 800, def: "",
+             light: { bg: "#FFFFFF", surface: "#F4F4F6", ink: "#0B0B0F", muted: "#50505A", line: "#E2E2E8", lineStrong: "#BDBDC8", tint: "#ECE6FB", tintInk: "#0B0B0F" },
+             dark:  { bg: "#0B0B0F", surface: "#17171D", ink: "#F5F5F7", muted: "#A9A9B3", line: "#2A2A33", lineStrong: "#45454F", tint: "#211A33", tintInk: "#F5F5F7" } },
+  minimal: { accent: "#264D8E", radius: 8,  font: "classic",  head: "line",   headW: 600, def: "A blank assistant",
+             light: { bg: "#FAFAF9", surface: "#FFFFFF", ink: "#17171C", muted: "#5A5961", line: "#E6E3DC", lineStrong: "#C9C6BE", tint: "#ECEFF5", tintInk: "#17171C" },
+             dark:  { bg: "#111114", surface: "#1C1C21", ink: "#F4F3EF", muted: "#A6A5AD", line: "#2C2C33", lineStrong: "#4A4A53", tint: "#1E2330", tintInk: "#F4F3EF" } },
+};
+
+/* The font list: each pairs a Latin face with a Devanagari one (other Indian scripts fall back to
+   the matching Noto Sans face, loaded only when a page shows that script). */
+const FONTS = {
+  clean:    { head: "'Geist', 'Noto Sans Devanagari', system-ui, sans-serif", body: "'Geist', 'Noto Sans Devanagari', system-ui, sans-serif", tag: "Geist + Noto Sans Devanagari" },
+  plain:    { head: "'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif", body: "'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif", tag: "Noto Sans" },
+  classic:  { head: "'Noto Serif', 'Noto Serif Devanagari', Georgia, serif", body: "'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif", tag: "Noto Serif headings, Noto Sans text" },
+  friendly: { head: "'Baloo 2', system-ui, sans-serif", body: "'Baloo 2', system-ui, sans-serif", tag: "Baloo 2" },
+  rounded:  { head: "'Mukta', system-ui, sans-serif", body: "'Mukta', system-ui, sans-serif", tag: "Mukta" },
+};
+
+/* Fixed crisis and notice colours: one set for light, one for dark, whatever the preset. */
+const FIXED = {
+  light: { cBg: "#FFFFFF", cBorder: "#B42318", cTitle: "#8F1A10", cInk: "#17171C", nBg: "#F2F2F0", nInk: "#3C3B42", nLine: "#DAD8D1" },
+  dark:  { cBg: "#1F1412", cBorder: "#F97066", cTitle: "#FFB4A8", cInk: "#F4F3EF", nBg: "#1C1C21", nInk: "#D9D8DE", nLine: "#3A3A42" },
+};
+
+/* MM1's library, stand-in until its notes give the shape: what the welcome slot can pick. */
+const LIBRARY = [
+  { id: "m1", kind: "image", title: "Our clinic entrance", alt: "The front door of Sunrise Mind, with a ramp and a green sign" },
+  { id: "m2", kind: "audio", title: "Welcome in Hindi", length: "0:18", caption: "नमस्ते! Sunrise Mind में आपका स्वागत है।" },
+  { id: "m3", kind: "image", title: "Map to the clinic", alt: "A map showing Sunrise Mind near Deccan Gymkhana, Pune" },
+  { id: "m4", kind: "video", title: "A tour of the clinic" },
+  { id: "m5", kind: "document", title: "Fee list (PDF)" },
+];
+
+/* ---------- State ---------- */
+const S = {
+  preset: "calm",
+  accent: null,           // null: the preset's
+  exactText: "",
+  colourError: null,      // null | "invalid" | "refused"
+  logo: true,
+  cover: false,
+  avatar: false,
+  assistantName: "Asha",
+  welcome: "Ask about our sessions, fees and timings.",
+  media: null,            // LIBRARY id
+  questions: ["What are your fees?", "Do you offer online sessions?", "What are your timings?", "क्या आप हिंदी में बात करते हैं?"],
+  font: null,             // null: the preset's
+  theme: null,            // null: light (the preset's); "light" | "dark" | "auto"
+  bubbleColour: "brand",
+  bubblePos: "right",
+  bubbleText: "Ask us",
+  changes: 0,
+  publish: "idle",        // idle | publishing | done
+  device: "phone",
+  screen: "start",        // start | chat | bubble
+  lang: "en",
+  helpline: false,        // the full crisis block (helplines) vs the compact line
+  crisisReply: false,
+  sheet: false,
+  picker: false,
+  devicePrefersDark: false,
+  backToast: false,
+};
+
+/* ---------- Colour maths (WCAG 2.x) ---------- */
+const hexOk = h => /^#[0-9a-f]{6}$/i.test(h);
+function lum(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const WHITE = "#FFFFFF", INK = "#111114";
+/** The text on a brand colour: white or ink at 4.5:1, or null (refused). */
+function onAccent(hex) {
+  const w = ratio(hex, WHITE), k = ratio(hex, INK);
+  if (w >= 4.5 && w >= k) return WHITE;
+  if (k >= 4.5) return INK;
+  if (w >= 4.5) return WHITE;
+  return null;
+}
+function shade(hex, f) { // f < 0 darker, > 0 lighter
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const n = c.map(v => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f));
+  return "#" + n.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function nearestPassing(hex, dir) {
+  for (let i = 1; i <= 40; i++) { const s = shade(hex, dir * i * 0.02); if (onAccent(s)) return s; }
+  return null;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `{${k}}`);
+
+/* ---------- Derived look ---------- */
+function mode() {
+  const t = S.theme ?? "light";
+  return t === "auto" ? (S.devicePrefersDark ? "dark" : "light") : t;
+}
+function look() {
+  const p = PRESETS[S.preset];
+  const m = mode();
+  const c = p[m];
+  const accent = S.accent ?? p.accent;
+  const font = FONTS[S.font ?? p.font];
+  const fx = FIXED[m];
+  return {
+    p, m, accent, font,
+    vars: {
+      "--r": p.radius + "px", "--p-bg": c.bg, "--p-surface": c.surface, "--p-ink": c.ink, "--p-muted": c.muted,
+      "--p-line": c.line, "--p-line-strong": c.lineStrong, "--p-tint": c.tint, "--p-tint-ink": c.tintInk,
+      "--p-accent": accent, "--p-on-accent": onAccent(accent) ?? WHITE, "--p-focus": m === "dark" ? "#9DB4FF" : "#2A2AA8",
+      "--p-head": font.head, "--p-body": font.body, "--p-head-w": p.headW,
+      "--c-bg": fx.cBg, "--c-border": fx.cBorder, "--c-title": fx.cTitle, "--c-ink": fx.cInk,
+      "--n-bg": fx.nBg, "--n-ink": fx.nInk, "--n-line": fx.nLine,
+    },
+  };
+}
+const styleOf = vars => Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
+
+/* ---------- Pictures (inline, so the mock has no files) ---------- */
+const coverSvg = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D9B5"/><stop offset="1" stop-color="#F3B983"/></linearGradient></defs><rect width="800" height="300" fill="url(#s)"/><circle cx="600" cy="120" r="52" fill="#FFF3D6"/><path d="M0 220 C150 160 300 250 450 190 S700 170 800 200 V300 H0Z" fill="#7FA387"/><path d="M0 250 C200 210 380 290 560 240 S760 230 800 245 V300 H0Z" fill="#4F7A5E"/></svg>')}")`;
+const avatarSvg = `<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><rect width="30" height="30" fill="#E9C9A8"/><circle cx="15" cy="12" r="6" fill="#7A4B2F"/><path d="M4 30c1-7 6-10 11-10s10 3 11 10z" fill="#2F6B58"/></svg>`;
+const doorSvg = `<svg viewBox="0 0 320 170" role="img" aria-label="ALT"><rect width="320" height="170" fill="#E8E2D6"/><rect x="120" y="30" width="80" height="140" fill="#5B4636"/><rect x="128" y="40" width="64" height="120" fill="#7A5E49"/><rect x="110" y="14" width="100" height="18" rx="3" fill="#2F6B58"/><path d="M40 170 L120 140 H200 L280 170Z" fill="#BDB3A3"/></svg>`;
+const mapSvg = `<svg viewBox="0 0 320 170" role="img" aria-label="ALT"><rect width="320" height="170" fill="#EEF1EA"/><path d="M0 60 H320 M0 120 H320 M80 0 V170 M220 0 V170" stroke="#FFFFFF" stroke-width="10"/><circle cx="220" cy="60" r="12" fill="#B42318"/><circle cx="220" cy="60" r="5" fill="#fff"/></svg>`;
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => [...w][0].toUpperCase()).join("") || "?";
+
+/* ---------- The visitor page ---------- */
+function crisisBlock(x) {
+  if (S.helpline) {
+    return `<aside class="crisis" aria-label="${esc(x.crisisTitle)}"><p><strong>${esc(x.crisisTitle)}</strong></p><p>${esc(x.numbers)}</p><p><a href="#">${esc(x.link)}</a></p></aside>`;
+  }
+  return `<aside class="crisis" aria-label="${esc(x.crisisTitle)}"><p><strong>${esc(x.urgent)}</strong> <a href="#">112</a> · <a href="#">14416</a></p><details><summary>${esc(x.more)}</summary><p>${esc(x.numbers)}</p><p><a href="#">${esc(x.link)}</a></p></details></aside>`;
+}
+function headHtml(L, x) {
+  const kind = S.cover ? "cover" : L.p.head;
+  const style = S.cover ? `style="background-image:${coverSvg}"` : "";
+  const title = "Sunrise Mind";
+  return `<header class="head head--${kind}" ${style}>
+    <span class="logo">${S.logo ? "SM" : initials(title)}</span>
+    <div class="htext"><p class="htitle">${esc(title)}</p><p class="hsub">${esc(S.screen === "chat" ? x.status : (S.welcome || ""))}</p></div>
+    ${S.screen === "chat" ? `<button class="newchat" type="button">${esc(x.newChat)}</button>` : ""}
+  </header>`;
+}
+function mediaHtml(v) {
+  const item = LIBRARY.find(i => i.id === S.media);
+  if (!item) return "";
+  if (item.kind === "image") {
+    const svg = (item.id === "m1" ? doorSvg : mapSvg).replace("ALT", esc(item.alt));
+    return `<figure class="media-img" style="margin:0">${svg}<figcaption>${esc(item.title)} · <a href="#" style="color:inherit">${esc(v.enlarge)}</a></figcaption></figure>`;
+  }
+  return `<div class="audio"><button class="play" type="button" aria-label="${esc(v.playWelcome)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button><div style="flex:1"><div class="bar"></div><div class="cap">${esc(item.caption)} · ${esc(item.length)}</div></div></div>`;
+}
+function avatarHtml() {
+  return `<span class="av">${S.avatar ? avatarSvg : esc(initials(S.assistantName || "A"))}</span>`;
+}
+function pageHtml(desktop) {
+  const L = look();
+  const x = EXISTING[S.lang];
+  const v = T.visitor[S.lang];
+  const hi = S.lang === "hi";
+  let body = "";
+  if (S.screen === "start") {
+    body = `${crisisBlock(x)}
+      <p class="notice">${esc(x.notice)}</p>
+      <h2 class="welcome">${esc(hi ? "नमस्ते, मैं " + S.assistantName + " हूँ।" : "Hi, I'm " + S.assistantName + ".")}</h2>
+      ${S.welcome ? `<p class="wl">${esc(S.welcome)}</p>` : ""}
+      ${mediaHtml(v)}
+      ${S.questions.length ? `<div class="chips" role="group" aria-label="${esc(v.suggested)}">${S.questions.map(q => `<button class="chip" type="button">${esc(q)}</button>`).join("")}</div>` : ""}`;
+  } else {
+    body = `${crisisBlock(x)}
+      <p class="notice">${esc(x.notice)}</p>
+      <div class="msg me"><p>${esc(hi ? "आपकी फीस कितनी है?" : "What are your fees?")}</p></div>
+      <p class="who">${esc(S.assistantName)}</p>
+      <div class="bot-row">${avatarHtml()}<div class="msg bot"><p>${esc(hi ? "एक सेशन ₹2,000 का है, 50 मिनट का, क्लिनिक में या ऑनलाइन।" : "Individual sessions are ₹2,000 for 50 minutes, in person or online.")}</p><span class="src">${esc(hi ? "सेवाएँ और फीस" : "Services and fees")}</span></div></div>
+      <div class="msg me"><p>${esc("क्या शाम को भी सेशन होते हैं?")}</p></div>
+      <p class="who">${esc(S.assistantName)}</p>
+      <div class="bot-row">${avatarHtml()}<div class="msg bot"><p>${esc("हाँ, सोमवार से शनिवार शाम 7 बजे तक सेशन होते हैं।")}</p></div></div>
+      ${S.crisisReply ? `<div class="msg me"><p>${esc(hi ? "मुझे अब जीना नहीं है" : "I don't want to be here anymore")}</p></div>
+        <aside class="crisis crisis-reply" aria-label="${esc(x.crisisTitle)}"><p><strong>${esc(hi ? "आप अकेले नहीं हैं। कृपया अभी किसी से बात करें।" : "You're not alone. Please talk to someone now.")}</strong></p><p>${esc(x.numbers)}</p><p><a href="#">${esc(x.link)}</a></p></aside>` : ""}`;
+  }
+  return `<div class="cp" lang="${S.lang}" style="${styleOf(L.vars)}">
+    ${headHtml(L, x)}
+    <main class="body"><div class="col">${body}</div></main>
+    <div class="compose"><div class="in"><span>${esc(x.placeholder)}</span><button class="send" type="button" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+    <p class="foot"><a href="#">${esc(x.talk)}</a> · Assistant by Ally</p></div>
+  </div>`;
+}
+function bubbleHtml() {
+  const L = look();
+  const bg = S.bubbleColour === "brand" ? L.accent : "#17171C";
+  const fg = onAccent(bg) ?? WHITE;
+  const side = S.bubblePos === "right" ? "right:20px" : "left:20px";
+  return `<div class="site" style="${styleOf(L.vars)}"><h4>Sunrise Mind Clinic</h4><p>Therapy and counselling in Pune, in person and online.</p>
+    <div class="panel" style="${S.bubblePos === "right" ? "right:20px" : "left:20px"}">${pageHtml(false)}</div>
+    <button class="launcher" type="button" style="${side};background:${bg};color:${fg}"><span class="mark">${S.avatar ? avatarSvg : "SM"}</span>${esc(S.bubbleText || "Ask us")}</button></div>`;
+}
+function previewHtml() {
+  const inner = S.screen === "bubble" ? bubbleHtml() : pageHtml(S.device === "desktop");
+  if (S.device === "desktop") return `<div class="browser" aria-hidden="true" inert><div class="bar"><i></i><i></i><i></i><span>chat.helloally.ai/chat/k3x9p2ma</span></div><div class="screen">${inner}</div></div>`;
+  return `<div class="phone" aria-hidden="true" inert><div class="screen">${inner}</div></div>`;
+}
+
+/* ---------- The owner screen ---------- */
+function presetCard(id) {
+  const P = PRESETS[id], c = P.light, d = P.dark, on = S.preset === id;
+  const def = P.def ? `<span class="def">${esc(fill(T.owner.presets.defaultFor, { template: P.def }))}</span>` : "";
+  return `<button type="button" class="preset" aria-pressed="${on}" data-act="preset" data-v="${id}">
+    <div class="sw-strip" style="background:linear-gradient(90deg, ${c.bg} 0 50%, ${d.bg} 50% 100%)"><i style="background:${P.accent};width:60%"></i><i style="background:${c.ink};width:80%;opacity:.85"></i><i style="background:${d.ink};width:40%;margin-left:auto;opacity:.85"></i></div>
+    <div class="meta"><div class="name" style="font-family:${FONTS[P.font].head};font-weight:${P.headW}">${esc(T.presets[id].name)}</div><div class="desc">${esc(T.presets[id].desc)}</div>${def}</div>
+    ${on ? `<span class="tick" aria-hidden="true">✓</span><span class="sr">${esc(T.owner.presets.picked)}</span>` : ""}
+  </button>`;
+}
+function ownerHtml() {
+  const o = T.owner, L = look(), P = PRESETS[S.preset], pname = T.presets[S.preset].name;
+  const swatches = [P.accent, "#B4441F", "#1F5FAF", "#5B2BD1", "#7A2E5B", "#17171C"].filter((v, i, a) => a.indexOf(v) === i);
+  const on = onAccent(L.accent);
+  const draftText = S.publish === "done" ? o.draft.done : S.changes === 0 ? o.draft.none : S.changes === 1 ? o.draft.one : fill(o.draft.some, { n: S.changes });
+  const colourErr = S.colourError === "invalid" ? `<p class="err" role="alert">${esc(o.colour.invalid)}</p>`
+    : S.colourError === "refused" ? (() => {
+      const dk = nearestPassing(S.exactText, -1), lt = nearestPassing(S.exactText, 1);
+      return `<div class="err" role="alert"><p style="margin:0 0 10px">${esc(o.colour.refused)}</p><div class="row">
+        ${dk ? `<button class="btn btn--small" type="button" data-act="accent" data-v="${dk}"><span class="sw" style="width:20px;height:20px;background:${dk};display:inline-block;vertical-align:middle;margin-right:6px"></span>${esc(o.colour.useDarker)}</button>` : ""}
+        ${lt ? `<button class="btn btn--small" type="button" data-act="accent" data-v="${lt}"><span class="sw" style="width:20px;height:20px;background:${lt};display:inline-block;vertical-align:middle;margin-right:6px"></span>${esc(o.colour.useLighter)}</button>` : ""}
+      </div></div>`; })() : "";
+  const fontRows = Object.keys(FONTS).map(k => {
+    const isPreset = k === P.font;
+    const picked = (S.font ?? P.font) === k;
+    return `<button type="button" class="opt" role="radio" aria-checked="${picked}" data-act="font" data-v="${k}">
+      <span style="min-width:84px;font-weight:500">${esc(T.fonts[k])}</span>
+      <span class="sample" style="font-family:${FONTS[k].head}">${esc(o.font.sample)}</span>
+      ${isPreset ? `<span class="tag">${esc(fill(o.font.presetFont, { preset: pname }))}</span>` : ""}</button>`;
+  }).join("");
+  const item = LIBRARY.find(i => i.id === S.media);
+  const theme = S.theme ?? "light";
+  return `
+  <div class="top">
+    <nav class="crumb" aria-label="Breadcrumb">${esc(o.crumbShare)} › <strong>${esc(o.crumbPage)}</strong></nav>
+    <div class="draftbar" aria-live="polite"><span><span class="dot ${S.changes === 0 ? "ok" : ""}"></span> ${esc(S.publish === "publishing" ? o.draft.publishing : draftText)}</span>
+      ${S.changes > 0 && S.publish === "idle" ? `<button class="btn btn--primary btn--small" type="button" data-act="publish">${esc(o.draft.publish)}</button>` : ""}</div>
+  </div>
+  <nav class="subnav" aria-label="${esc(o.crumbPage)}">${o.tabs.map((t, i) => `<a href="#" ${i === 1 ? 'aria-current="page"' : ""}>${esc(t)}</a>`).join("")}</nav>
+  <div class="wrap">
+    <main>
+      <h1>${esc(o.title)}</h1>
+      <p class="lede">${esc(o.lede)}</p>
+
+      <section class="ctl" aria-labelledby="h-look"><h2 id="h-look">${esc(o.presets.title)}</h2><p class="hint">${esc(o.presets.hint)}</p>
+        <div class="presets">${Object.keys(PRESETS).map(presetCard).join("")}</div></section>
+
+      <section class="ctl" aria-labelledby="h-logo"><h2 id="h-logo">${esc(o.logo.title)}</h2><p class="hint">${esc(o.logo.hint)}</p>
+        <div class="row"><div class="slot ${S.logo ? "filled" : ""}">${S.logo ? `<span style="font:700 26px Geist;color:#2F6B58">SM</span>` : esc(o.logo.add)}</div>
+        <div class="row">${S.logo ? `<button class="btn btn--small" type="button">${esc(o.logo.change)}</button><button class="link" type="button" data-act="toggle" data-v="logo">${esc(o.logo.remove)}</button>` : `<button class="btn btn--small" type="button" data-act="toggle" data-v="logo">${esc(o.logo.add)}</button>`}</div></div></section>
+
+      <section class="ctl" aria-labelledby="h-colour"><h2 id="h-colour">${esc(o.colour.title)}</h2><p class="hint">${esc(o.colour.hint)}</p>
+        <div class="swatches" role="group" aria-label="${esc(o.colour.title)}">${swatches.map((h, i) => `<button type="button" class="sw" style="background:${h}" aria-pressed="${L.accent.toUpperCase() === h.toUpperCase()}" aria-label="${i === 0 ? esc(fill(o.colour.presetColour, { preset: pname })) : h}" data-act="accent" data-v="${h}"></button>`).join("")}</div>
+        ${on ? `<p class="ok">${esc(on === WHITE ? o.colour.readsWith.white : o.colour.readsWith.ink)}</p>` : ""}
+        <details class="exact" ${S.colourError || S.exactText ? "open" : ""}><summary>${esc(o.colour.exact)}</summary>
+          <label for="exact" class="sr">${esc(o.colour.exactLabel)}</label>
+          <p class="hint" style="margin-top:8px">${esc(o.colour.exactHint)}</p>
+          <div class="row"><input id="exact" class="input" style="max-width:180px;font-family:ui-monospace,monospace" value="${esc(S.exactText || L.accent)}" spellcheck="false"><button class="btn btn--small" type="button" data-act="exact">${esc(o.colour.use)}</button></div>
+          ${colourErr}</details></section>
+
+      <section class="ctl" aria-labelledby="h-cover"><h2 id="h-cover">${esc(o.cover.title)}</h2><p class="hint">${esc(o.cover.hint)}</p>
+        <div class="slot wide ${S.cover ? "filled" : ""}" style="${S.cover ? `background:${coverSvg} center/cover` : ""}">${S.cover ? "" : esc(o.cover.add)}</div>
+        <div class="row" style="margin-top:10px">${S.cover ? `<button class="btn btn--small" type="button">${esc(o.cover.change)}</button><button class="link" type="button" data-act="toggle" data-v="cover">${esc(o.cover.remove)}</button><span class="hint" style="margin:0">${esc(o.cover.cropNote)}</span>` : `<button class="btn btn--small" type="button" data-act="toggle" data-v="cover">${esc(o.cover.add)}</button>`}</div></section>
+
+      <section class="ctl" aria-labelledby="h-asst"><h2 id="h-asst">${esc(o.assistant.title)}</h2><p class="hint">${esc(o.assistant.hint)}</p>
+        <div class="row" style="align-items:flex-start"><div class="slot ${S.avatar ? "filled" : ""}" style="border-radius:50%">${S.avatar ? avatarSvg.replace(/width="30" height="30"/, 'width="96" height="96"') : `<span style="font:700 26px Geist">${esc(initials(S.assistantName || "A"))}</span>`}</div>
+          <div style="flex:1;min-width:200px"><div class="row">${S.avatar ? `<button class="btn btn--small" type="button">${esc(o.assistant.change)}</button><button class="link" type="button" data-act="toggle" data-v="avatar">${esc(o.assistant.remove)}</button>` : `<button class="btn btn--small" type="button" data-act="toggle" data-v="avatar">${esc(o.assistant.add)}</button>`}</div>
+          ${S.avatar ? "" : `<p class="hint">${esc(o.assistant.noPhoto)}</p>`}
+          <label for="aname" style="display:block;margin-top:10px;font-weight:500">${esc(o.assistant.name)}</label><input id="aname" class="input" data-in="assistantName" value="${esc(S.assistantName)}" maxlength="60"></div></div></section>
+
+      <section class="ctl" aria-labelledby="h-wel"><h2 id="h-wel">${esc(o.welcome.title)}</h2><p class="hint">${esc(o.welcome.hint)}</p>
+        <label for="wel" class="sr">${esc(o.welcome.label)}</label><input id="wel" class="input" data-in="welcome" value="${esc(S.welcome)}" maxlength="140"><div class="count">${S.welcome.length} / 140</div>
+        <h3 style="margin-top:14px">${esc(o.welcome.media)}</h3><p class="hint">${esc(o.welcome.mediaHint)}</p>
+        ${item ? `<div class="opt" style="cursor:default"><span style="flex:1"><strong>${esc(item.title)}</strong><br><span class="tag">${item.kind === "image" ? "Picture" : "Sound"}</span></span><button class="btn btn--small" type="button" data-act="picker">${esc(o.welcome.choose)}</button><button class="link" type="button" data-act="media" data-v="">${esc(o.welcome.remove)}</button></div>`
+          : `<button class="btn btn--small" type="button" data-act="picker">${esc(o.welcome.choose)}</button>`}</section>
+
+      <section class="ctl" aria-labelledby="h-q"><h2 id="h-q">${esc(o.questions.title)}</h2><p class="hint">${esc(o.questions.hint)}</p>
+        <ol class="qlist">${S.questions.map((q, i) => `<li><label class="sr" for="q${i}">${esc(o.questions.title)} ${i + 1}</label><input id="q${i}" class="input" data-q="${i}" value="${esc(q)}" maxlength="80"><button class="link" type="button" data-act="qdel" data-v="${i}" aria-label="${esc(o.questions.remove)}: ${esc(q)}">${esc(o.questions.remove)}</button></li>`).join("")}</ol>
+        ${S.questions.length < 4 ? `<button class="btn btn--small" type="button" style="margin-top:8px" data-act="qadd">${esc(o.questions.add)}</button>` : `<p class="hint">${esc(o.questions.limit)}</p>`}</section>
+
+      <section class="ctl" aria-labelledby="h-font"><h2 id="h-font">${esc(o.font.title)}</h2><p class="hint">${esc(o.font.hint)}</p>
+        <div class="opts" role="radiogroup" aria-labelledby="h-font">${fontRows}</div></section>
+
+      <section class="ctl" aria-labelledby="h-theme"><h2 id="h-theme">${esc(o.theme.title)}</h2><p class="hint">${esc(o.theme.hint)}</p>
+        <div class="seg" role="group" aria-labelledby="h-theme">${["light", "dark", "auto"].map(k => `<button type="button" aria-pressed="${theme === k}" data-act="theme" data-v="${k}">${esc(o.theme[k])}</button>`).join("")}</div></section>
+
+      <section class="ctl" aria-labelledby="h-bub"><h2 id="h-bub">${esc(o.bubble.title)}</h2><p class="hint">${esc(o.bubble.hint)}</p>
+        <p style="margin:0 0 6px;font-weight:500">${esc(o.bubble.colour)}</p>
+        <div class="seg" role="group" aria-label="${esc(o.bubble.colour)}"><button type="button" aria-pressed="${S.bubbleColour === "brand"}" data-act="bcol" data-v="brand">${esc(o.bubble.sameColour)}</button><button type="button" aria-pressed="${S.bubbleColour === "ink"}" data-act="bcol" data-v="ink">${esc(o.bubble.ink)}</button></div>
+        <p style="margin:14px 0 6px;font-weight:500">${esc(o.bubble.position)}</p>
+        <div class="seg" role="group" aria-label="${esc(o.bubble.position)}"><button type="button" aria-pressed="${S.bubblePos === "left"}" data-act="bpos" data-v="left">${esc(o.bubble.left)}</button><button type="button" aria-pressed="${S.bubblePos === "right"}" data-act="bpos" data-v="right">${esc(o.bubble.right)}</button></div>
+        <label for="btext" style="display:block;margin:14px 0 6px;font-weight:500">${esc(o.bubble.greeting)}</label><input id="btext" class="input" style="max-width:260px" data-in="bubbleText" value="${esc(S.bubbleText)}" maxlength="24"><p class="hint">${esc(o.bubble.greetingHint)}</p></section>
+
+      <div class="backline"><button class="btn" type="button" data-act="back">${esc(o.back.button)}</button><p class="hint">${esc(fill(o.back.hint, { preset: pname }))}</p>
+        ${S.backToast ? `<p class="ok" role="status">${esc(fill(o.back.done, { preset: pname }))}</p>` : ""}</div>
+    </main>
+
+    <aside class="pv" aria-label="${esc(o.preview.label)}">${previewControls()}<div class="pv-stage">${previewHtml()}</div><p class="pv-note">${esc(o.preview.draftNote)}</p></aside>
+  </div>
+  <div class="mobile-preview"><button class="btn btn--primary" type="button" data-act="sheet">${esc(o.preview.open)}</button></div>
+  ${S.sheet ? `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(o.preview.label)}"><div class="sheet-head">${previewControls(true)}<button class="btn btn--small" type="button" style="margin-left:auto" data-act="sheet">${esc(o.preview.close)}</button></div><div class="sheet-body">${previewHtml()}</div></div>` : ""}
+  ${S.picker ? pickerHtml() : ""}`;
+}
+function previewControls(inSheet) {
+  const o = T.owner.preview;
+  return `<div class="pv-head">${inSheet ? "" : `<span class="label">${esc(o.label)}</span>`}
+    <div class="seg" role="group" aria-label="${esc(o.label)}">${["start", "chat", "bubble"].map(k => `<button type="button" aria-pressed="${S.screen === k}" data-act="screen" data-v="${k}">${esc(o[k])}</button>`).join("")}</div>
+    ${inSheet ? "" : `<div class="seg" role="group" aria-label="${esc(o.label)}">${["phone", "desktop"].map(k => `<button type="button" aria-pressed="${S.device === k}" data-act="device" data-v="${k}">${esc(o[k])}</button>`).join("")}</div>`}</div>`;
+}
+function pickerHtml() {
+  const o = T.owner.welcome;
+  const ok = LIBRARY.filter(i => i.kind === "image" || i.kind === "audio");
+  return `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pk"><div class="card"><h2 id="pk">${esc(o.pickTitle)}</h2><p class="hint">${esc(o.pickHint)}</p>
+    <div class="lib">${ok.map(i => `<button type="button" class="opt" data-act="media" data-v="${i.id}"><span style="flex:1"><strong>${esc(i.title)}</strong><br><span class="tag">${i.kind === "image" ? "Picture" : "Sound · " + esc(i.length)}</span></span></button>`).join("")}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" type="button" data-act="picker">${esc(o.cancel)}</button><a href="#" style="margin-left:auto">${esc(o.openLibrary)}</a></div></div></div>`;
+}
+
+/* ---------- Reviewer bar ---------- */
+function revHtml() {
+  const b = (label, act, v, pressed) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${pressed}">${label}</button>`;
+  return `<div class="rev" role="region" aria-label="Reviewer controls"><b>CP1 mock</b>
+    <span class="grp">page language: ${b("English", "lang", "en", S.lang === "en")}${b("हिंदी", "lang", "hi", S.lang === "hi")}</span>
+    <span class="grp">crisis: ${b("compact line", "helpline", "0", !S.helpline)}${b("helpline (full)", "helpline", "1", S.helpline)}${b("show a crisis reply", "crisisReply", "", S.crisisReply)}</span>
+    <span class="grp">${b("colour that fails", "failcolour", "", S.colourError === "refused")}${b("device is dark", "devdark", "", S.devicePrefersDark)}</span>
+    <span class="grp">${b("all controls set", "allset", "", false)}${b("reset mock", "reset", "", false)}</span></div>`;
+}
+
+/* ---------- Render and events ---------- */
+const INITIAL = JSON.stringify(S);
+function render() {
+  const focusId = document.activeElement?.id;
+  const sel = document.activeElement?.selectionStart;
+  // #solo=1: only the visitor page, full screen, for the axe and contrast checks.
+  if (S.solo) {
+    document.getElementById("app").innerHTML = `<div style="height:100vh">${S.screen === "bubble" ? bubbleHtml() : pageHtml(true)}</div>`;
+    return;
+  }
+  document.getElementById("app").innerHTML = revHtml() + ownerHtml();
+  // Like the real chat: the latest message is in view.
+  if (S.screen === "chat") document.querySelectorAll(".cp .body").forEach(b => { b.scrollTop = b.scrollHeight; });
+  if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); if (sel != null && el.setSelectionRange) el.setSelectionRange(sel, sel); } }
+}
+const changed = () => { S.changes += 1; S.publish = "idle"; S.backToast = false; };
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]");
+  if (!t) { if (e.target.closest("a[href='#']")) e.preventDefault(); return; }
+  e.preventDefault();
+  const v = t.dataset.v;
+  switch (t.dataset.act) {
+    case "preset": S.preset = v; changed(); break;
+    case "accent": S.accent = v.toUpperCase() === PRESETS[S.preset].accent.toUpperCase() ? null : v.toUpperCase(); S.colourError = null; S.exactText = ""; changed(); break;
+    case "exact": {
+      const raw = document.getElementById("exact").value.trim();
+      const hex = (raw.startsWith("#") ? raw : "#" + raw).toUpperCase();
+      S.exactText = hex;
+      if (!hexOk(hex)) S.colourError = "invalid";
+      else if (!onAccent(hex)) S.colourError = "refused";
+      else { S.colourError = null; S.accent = hex; S.exactText = ""; changed(); }
+      break;
+    }
+    case "failcolour": S.exactText = "#208C7C"; S.colourError = "refused"; break;
+    case "toggle": S[v] = !S[v]; changed(); break;
+    case "font": S.font = v === PRESETS[S.preset].font ? null : v; changed(); break;
+    case "theme": S.theme = v === "light" ? null : v; changed(); break;
+    case "bcol": S.bubbleColour = v; changed(); break;
+    case "bpos": S.bubblePos = v; changed(); break;
+    case "qdel": S.questions.splice(Number(v), 1); changed(); break;
+    case "qadd": S.questions.push(""); break;
+    case "picker": S.picker = !S.picker; break;
+    case "media": S.media = v || null; S.picker = false; changed(); break;
+    case "publish": S.publish = "publishing"; render(); setTimeout(() => { S.publish = "done"; S.changes = 0; render(); }, 900); return;
+    case "back": S.accent = null; S.font = null; S.theme = null; S.bubbleColour = "brand"; S.colourError = null; S.exactText = ""; changed(); S.backToast = true; break;
+    case "screen": S.screen = v; break;
+    case "device": S.device = v; break;
+    case "sheet": S.sheet = !S.sheet; break;
+    case "lang": S.lang = v; break;
+    case "helpline": S.helpline = v === "1"; break;
+    case "crisisReply": S.crisisReply = !S.crisisReply; if (S.crisisReply) S.screen = "chat"; break;
+    case "devdark": S.devicePrefersDark = !S.devicePrefersDark; break;
+    case "allset": Object.assign(S, { cover: true, avatar: true, logo: true, media: "m2", accent: "#7A2E5B", font: "friendly" }); changed(); break;
+    case "reset": Object.assign(S, JSON.parse(INITIAL)); break;
+  }
+  render();
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.in) { S[t.dataset.in] = t.value; changed(); render(); }
+  else if (t.dataset.q != null) { S.questions[Number(t.dataset.q)] = t.value; changed(); render(); }
+});
+/* Deep links for screenshots: look.html#preset=warm&theme=dark&screen=chat&lang=hi */
+function fromHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  for (const [k, v] of h) {
+    if (["helpline", "crisisReply", "cover", "avatar", "sheet", "devicePrefersDark", "solo"].includes(k)) S[k] = v === "1";
+    else if (k === "media") S.media = v;
+    else if (k === "fail") { S.exactText = "#208C7C"; S.colourError = "refused"; }
+    else if (k in S) S[k] = v === "null" ? null : v;
+  }
+}
+fromHash();
+window.addEventListener("hashchange", () => { fromHash(); render(); });
+render();
+</script>
+</body>
+</html>
