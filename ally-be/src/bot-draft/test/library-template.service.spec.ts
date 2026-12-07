@@ -80,7 +80,7 @@ describe('Ally template chatbots', () => {
   );
   afterEach(() => jest.restoreAllMocks());
 
-  it('has fourteen templates, each built on a real use-case template and with knowledge', () => {
+  it('has seventeen templates, each built on a real use-case template and with knowledge', () => {
     expect(LIBRARY_TEMPLATES.map((t) => t.id)).toEqual([
       'lib-helpline-front-door',
       'lib-clinic-front-desk',
@@ -98,6 +98,9 @@ describe('Ally template chatbots', () => {
       'lib-ssi-be-kind',
       'lib-ssi-worried-child',
       'lib-ssi-session-prep',
+      'lib-ssi-stress-can-help',
+      'lib-ssi-values',
+      'lib-ssi-reaching-out',
     ]);
     for (const t of LIBRARY_TEMPLATES) {
       expect(templateById(t.base)).toBeDefined();
@@ -385,7 +388,7 @@ describe('Ally template chatbots', () => {
       text.split('\n').filter((line) => /^Step \d+\./.test(line));
 
     it('keep the pack of their base, and say first that they are an automated assistant', () => {
-      expect(SSI).toHaveLength(5);
+      expect(SSI).toHaveLength(8);
       for (const t of SSI) {
         expect(t.base.startsWith('ssi_')).toBe(true);
         expect(t.pack).toBe(templateById(t.base)!.pack);
@@ -466,6 +469,29 @@ describe('Ally template chatbots', () => {
       expect(templateById(t.base)!.lists.map((l) => l.key)).toEqual([
         'support_contacts',
       ]);
+    });
+
+    it('keeps the stress session to stress that helps: long or overwhelming stress goes to a person', () => {
+      const t = libraryTemplateById('lib-ssi-stress-can-help')!;
+      const guide = t.documents.find((d) => /guide/i.test(d.title))!.text;
+      expect(guide).toMatch(
+        /Stress that goes on for weeks, or that feels like too much, is different/,
+      );
+      expect(t.rules).toContain(
+        "Don't ask for, or keep, a student's full name, phone number, address or school.",
+      );
+      // In the trials the two ideas helped together, not alone: the guide teaches both.
+      expect(guide).toMatch(/Put the two ideas together/);
+    });
+
+    it('offers the help-seeking session a first message to send, and a call only on request', () => {
+      const t = libraryTemplateById('lib-ssi-reaching-out')!;
+      const guide = t.documents.find((d) => /guide/i.test(d.title))!.text;
+      expect(guide).toMatch(/What will you say first\?/);
+      expect(templateById(t.base)!.lists.map((l) => l.key)).toContain(
+        'callback_requests',
+      );
+      expect(t.rules).toContain("Don't ask why someone wants help.");
     });
 
     it('sets up Small steps with its guide, about note and help, over its base', async () => {

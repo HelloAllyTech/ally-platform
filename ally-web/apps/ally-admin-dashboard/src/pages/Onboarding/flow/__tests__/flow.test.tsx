@@ -71,13 +71,16 @@ describe("groups", () => {
     expect(templateOf(support, null)).toBeNull();
   });
 
-  it("People who need support offers the five single-session templates as chips after NP1's", () => {
+  it("People who need support offers the eight single-session templates as chips after NP1's", () => {
     const ssi = [
       "ssi_small_steps",
       "ssi_be_kind",
       "ssi_worried_child",
       "ssi_you_can_change",
       "ssi_session_prep",
+      "ssi_stress_can_help",
+      "ssi_values",
+      "ssi_reaching_out",
     ];
     const support = groupsOf({
       suggested: null,
