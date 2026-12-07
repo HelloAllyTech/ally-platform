@@ -11,5 +11,3 @@ export const HUB_SETTINGS_SECTIONS = [
   { key: "types", label: hubCopy.settings.sections.types },
   { key: "old-roadmap", label: hubCopy.settings.sections.oldRoadmap },
 ] as const;
-
-export type HubSettingsSectionKey = (typeof HUB_SETTINGS_SECTIONS)[number]["key"];
