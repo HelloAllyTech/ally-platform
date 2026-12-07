@@ -22,7 +22,7 @@ export interface MediaKeys {
 
 /**
  * One file in an assistant's media library (MM1, "What it can send"). See the migration
- * `CreateChatbotMedia1994520000000`.
+ * `CreateChatbotMedia1994560000000`.
  */
 @Entity('chatbot_media')
 @Index('idx_chatbot_media_chatbot', ['chatbotId'])
