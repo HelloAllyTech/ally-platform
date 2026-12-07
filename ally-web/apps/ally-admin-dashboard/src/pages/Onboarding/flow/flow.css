@@ -181,6 +181,17 @@
   background: var(--ally-accent-soft);
   box-shadow: inset 0 0 0 1px var(--ally-accent);
 }
+.ally-flow__icon {
+  display: inline-flex;
+  color: var(--ally-ink);
+  margin-bottom: 4px;
+}
+.ally-flow__icon-disc {
+  fill: var(--ally-accent-soft);
+}
+.ally-flow__icon .ally-flow__icon-accent {
+  stroke: var(--ally-accent);
+}
 .ally-flow__card-title {
   font-weight: 600;
 }
