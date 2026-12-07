@@ -2,9 +2,10 @@
 
 Read this file, then `plan.md`, then the current chunk brief, before any Product Hub work.
 
-**Current chunks: 02 and 03**, in parallel (`chunks/chunk-02.md`, `chunks/chunk-03.md`), on top of
-chunk 01, which is on `master`. Chunk 01 (Foundations: the Settings model and API) is built;
-read `notes/CHUNK-01-NOTES.md` for the tables, the version model and the API.
+<!-- docs-path-lint: planned -->
+**Current chunk: 04** (`chunks/chunk-04.md`, written by the chunk 04 session as its first commit).
+Chunks 01–03 are on `master`; read their notes (`notes/CHUNK-0N-NOTES.md`) for the API, the Hub
+shell and the Old Roadmap dry run. Chunk 05 onwards needs Strategy port chunks 14–16.
 
 ## What we are building
 
