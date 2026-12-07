@@ -548,7 +548,7 @@ const ITEMS = [
     examples: ["Is parking free there?", "Do you do home visits in Bandra?", "Where do I send my reports?"] },
   { id: "m2", kind: "audio", title: "Welcome from Dr Mehta (Hindi)", sendWhen: "someone writes to us in Hindi for the first time", caption: "डॉ. मेहता की ओर से स्वागत", languages: ["hi"], on: true, status: "changed", size: "1.1 MB", length: "0:48" },
   { id: "m3", kind: "video", title: "What happens at your first session", sendWhen: "someone has just booked their first session, or asks what the first visit is like", caption: "Two minutes on what to expect, and what to bring.", languages: ["en", "hi"], on: true, status: "new", size: "11.8 MB", length: "2:05" },
-  { id: "m4", kind: "document", title: "Fees and timings", sendWhen: "someone asks about fees, prices or opening hours", caption: "", languages: [], on: false, status: "off", size: "240 KB", fromDocs: true },
+  { id: "m4", kind: "document", title: "Fees and timings", sendWhen: "someone asks about fees, prices or opening hours", caption: "", languages: [], on: true, status: "live", size: "240 KB", fromDocs: true },
 ];
 const LANG = { en: "English", hi: "Hindi", mr: "Marathi" };
 const DOCS = [
@@ -765,6 +765,7 @@ function show() {
     renderPending();
     if (s === "empty") { renderEmpty(); $("#pending").textContent = ""; $("#publish").disabled = true; }
     else renderList(s === "viewer");
+    $("#publish").hidden = s === "viewer";
     if (s === "add") { renderAdd(); $("#scrim").classList.add("on"); $("#add").classList.add("on"); }
     if (s === "pick") { renderPick(); $("#scrim").classList.add("on"); $("#pick").classList.add("on"); }
     if (s === "edit") { renderEdit(state.editId || "m1"); $("#scrim").classList.add("on"); $("#drawer").classList.add("on"); }

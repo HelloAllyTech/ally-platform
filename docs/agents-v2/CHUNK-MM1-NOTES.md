@@ -7,8 +7,8 @@ Branch `feat/agents-v2-mm1`, worktree `~/Desktop/ally/ally-platform-mm1`, from m
 | Step | State | Where |
 |---|---|---|
 | Stop 1: Step 0 findings and plan | Approved 7 Dec, with decisions | `MM1-STEP0.md` §4 |
-| Stop 2: clickable mock (library at 1440 and 390, chat page, WhatsApp transcript) | Waiting for review | `mm1/mock/` |
-| Stop 3: texts | Not started | `TEXTS-MM1.md` |
+| Stop 2: clickable mock (library at 1440 and 390, chat page, WhatsApp transcript) | Approved 7 Dec: a recording's caption goes at the end of the reply on WhatsApp; "Fees and timings" is now On in the library to match the chat page (re-shot) | `mm1/mock/` |
+| Stop 3: texts | Waiting for review | `TEXTS-MM1.md` |
 | Build | Not started | |
 
 ## For CP1: the library's data shape
