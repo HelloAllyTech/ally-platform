@@ -124,11 +124,14 @@ export const ReadyScreen: React.FC<{
   const people = access.data?.length ?? 0;
   const ease = flow.state.ease ?? null;
 
-  const complete = () => {
+  const trackCompletion = () => {
     if (!completed.current) {
       completed.current = true;
       trackAdminAction("onboarding", "screen_7_completed");
     }
+  };
+  const completeAndGoHome = () => {
+    trackCompletion();
     onHome();
   };
 
@@ -138,7 +141,7 @@ export const ReadyScreen: React.FC<{
       const out = await publish({ id: draftId, access: "invite" }).unwrap();
       setLink(out.link);
       void flow.update({ event: "live" });
-      complete();
+      trackCompletion();
     } catch (error) {
       setProblem(fill(C.notYet, { reason: messageOf(error) ?? FLOW_COPY.failed }));
     }
@@ -215,7 +218,7 @@ export const ReadyScreen: React.FC<{
             >
               {turningOn ? C.turningOn : C.turnOn}
             </Button>
-            <Button variant={ButtonVariant.SECONDARY} type="button" onClick={complete}>
+            <Button variant={ButtonVariant.SECONDARY} type="button" onClick={completeAndGoHome}>
               {C.keepTesting}
             </Button>
           </div>
@@ -239,7 +242,7 @@ export const ReadyScreen: React.FC<{
         </div>
         <p className="ally-small">{ease ? C.thanks : C.easyHint}</p>
       </div>
-      <Actions onBack={on ? undefined : onBack} primary={C.home} onPrimary={complete} />
+      <Actions onBack={on ? undefined : onBack} primary={C.home} onPrimary={completeAndGoHome} />
     </section>
   );
 };
