@@ -43,7 +43,6 @@ export const CAPTURE_LIMITS = {
 
 /** AI task registry rows (`taskId`) and their `llm_usage` labels (LlmTask). */
 export const PRODUCT_HUB_UNDERSTAND_TASK_ID = 'product-hub-understand-capture';
-export const PRODUCT_HUB_DICTATION_TASK_ID = 'product-hub-dictation';
 
 /** Why nothing was understood, so the screen can say so plainly. */
 export const UNDERSTAND_SKIPS = ['daily_cap', 'failed'] as const;

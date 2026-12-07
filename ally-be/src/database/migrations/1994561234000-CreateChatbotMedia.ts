@@ -12,8 +12,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * sent in this conversation", and `fitted = false` rows are the owner's "may not have fitted" note.
  * Hand-written SQL.
  */
-export class CreateChatbotMedia1994560000000 implements MigrationInterface {
-  name = 'CreateChatbotMedia1994560000000';
+export class CreateChatbotMedia1994561234000 implements MigrationInterface {
+  name = 'CreateChatbotMedia1994561234000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

@@ -10,7 +10,7 @@ Owners add photos, videos, recordings and PDFs under **What it knows → What it
 **ally-be**
 
 - **The library:**
-  - The `chatbot_media` and `chatbot_media_sends` tables (migration `1994560000000-CreateChatbotMedia`).
+  - The `chatbot_media` and `chatbot_media_sends` tables (migration `1994561234000-CreateChatbotMedia`).
   - Uploads are checked by their bytes; a renamed program is refused.
   - Files are converted with ffmpeg: MP4 H.264 Baseline, M4A, JPEG plus WebP, and a video poster.
   - Stored privately in the audio bucket, served by signed links, with a 200 MB cap per assistant.

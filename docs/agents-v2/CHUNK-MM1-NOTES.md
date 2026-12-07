@@ -67,7 +67,7 @@ The fields CP1 needs (id, kind, title, caption and alt text) are the same in bot
 
 ### ally-be
 
-**The library: `chatbot/media/`, the entity `chatbot/entity/chatbot-media.entity.ts`, and the migration `1994560000000-CreateChatbotMedia`.**
+**The library: `chatbot/media/`, the entity `chatbot/entity/chatbot-media.entity.ts`, and the migration `1994561234000-CreateChatbotMedia`.**
 
 - **Tables:**
   - `chatbot_media` holds the draft fields, `live` (the published copy), `removed_at`, `mismatch_since`, and the file's bucket, keys, sizes and sha256.

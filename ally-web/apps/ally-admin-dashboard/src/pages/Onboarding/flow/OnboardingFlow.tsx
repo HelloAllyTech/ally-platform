@@ -12,6 +12,7 @@ import { Input } from "@components/input";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 
+import { CardIcon } from "./CardIcon";
 import { FLOW_COPY } from "./copy";
 import { groupsOf, SCRATCH, templateOf } from "./groups";
 import { KeepSafeScreen } from "./KeepSafe";
@@ -86,7 +87,7 @@ export const OnboardingFlow: React.FC = () => {
 
   if (flow.loading || catalogue.isLoading) {
     return (
-      <div className="ally-v2 ally-flow" aria-busy="true">
+      <div className="ally-v2 ally-gb ally-flow" aria-busy="true">
         <Frame screen={screen} />
       </div>
     );
@@ -186,7 +187,7 @@ export const OnboardingFlow: React.FC = () => {
   })();
 
   return (
-    <div className="ally-v2 ally-flow">
+    <div className="ally-v2 ally-gb ally-flow">
       <Frame screen={screen} saved={Boolean(draftId)} />
       <div className={`ally-flow__layout${preview ? " ally-flow__layout--preview" : ""}`}>
         <main className="ally-flow__stage" ref={heading}>
@@ -283,7 +284,7 @@ const Preview: React.FC<{ flow: Flow; name: string; greeting: string; initial: s
 );
 
 /**
- * Screen 1: six cards, each with an example question. A card with several examples asks "Closest
+ * Screen 1: the template cards, each with an example question. A card with several examples asks "Closest
  * to" on the same screen. Continue makes the draft (only now), keeps the choice and opens screen 2.
  */
 const HelpWithScreen: React.FC<{
@@ -352,6 +353,7 @@ const HelpWithScreen: React.FC<{
               setClosest(g.templates.length === 1 ? g.templates[0].id : null);
             }}
           >
+            <CardIcon id={g.id} />
             <span className="ally-flow__card-title">{g.title}</span>
             <span className="ally-flow__card-q">{g.question}</span>
           </Button>
@@ -367,6 +369,7 @@ const HelpWithScreen: React.FC<{
             setClosest(null);
           }}
         >
+          <CardIcon id={SCRATCH} />
           <span className="ally-flow__card-title">{C.scratchTitle}</span>
           <span className="ally-flow__card-q">{C.scratchQuestion}</span>
         </Button>

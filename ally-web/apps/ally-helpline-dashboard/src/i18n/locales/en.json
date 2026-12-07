@@ -4823,7 +4823,11 @@
         "lastActive": "Last active",
         "itemsDone": "Items done",
         "itemsTotal": "Items in the course",
-        "percent": "Percent done"
+        "percent": "Percent done",
+        "modules": "Modules",
+        "nowOn": "Now on",
+        "modulesDone": "Modules done",
+        "modulesTotal": "Modules in the course"
       },
       "items": "{{done}} of {{total}} items · {{percent}}%",
       "searchPlaceholder": "Search by name",
@@ -4831,7 +4835,8 @@
       "showAll": "Show all {{count}}",
       "showFewer": "Show fewer",
       "download": "Download CSV",
-      "truncated": "Showing the first {{count}} learners."
+      "truncated": "Showing the first {{count}} learners.",
+      "modules": "{{done}} of {{total}}"
     }
   }
 }

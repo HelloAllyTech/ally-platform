@@ -139,7 +139,13 @@ const CELLS = [
   { typeKey: 'bug', pieceKey: 'opportunity_case', requirement: 'required' },
 ];
 
-function fakeDb(fixtures: Fixture[]) {
+/** An earlier run, as the latest row in the runs table, with its items. */
+interface Previous {
+  run: Record<string, any>;
+  items: Record<string, any>[];
+}
+
+function fakeDb(fixtures: Fixture[], previous?: Previous) {
   const statements: string[] = [];
   const items: Record<string, any>[] = [];
   const run: Record<string, any> = { status: 'running', costUsd: 0 };
@@ -197,8 +203,21 @@ function fakeDb(fixtures: Fixture[]) {
     // ── The assessment tables ──
     if (has(sql, `WHERE "status" = 'running' LIMIT 1`)) return [];
     if (has(sql, `"updatedAt" < now()`)) return [];
-    if (has(sql, 'INSERT INTO "product_hub_assessment_runs"'))
+    if (
+      has(sql, 'ORDER BY "createdAt" DESC LIMIT 1') &&
+      !has(sql, '"createdAt" <')
+    )
+      return previous ? [previous.run] : [];
+    if (has(sql, 'AND ("graded" OR "overrideLanding"'))
+      return previous?.items ?? [];
+    if (has(sql, 'INSERT INTO "product_hub_assessment_runs"')) {
+      Object.assign(run, {
+        toGradeCount: params[6],
+        costUsd: Number(params[8]),
+        gradedCount: params[9],
+      });
       return [{ id: 'run-1' }];
+    }
     if (has(sql, 'INSERT INTO "product_hub_assessment_items"')) {
       items.push({
         id: `item-${params[1]}`,
@@ -209,7 +228,13 @@ function fakeDb(fixtures: Fixture[]) {
         requirements: JSON.parse(params[13]),
         skipReason: params[14],
         ownerUserId: params[8],
-        graded: false,
+        graded: params[15],
+        verdicts: JSON.parse(params[16]),
+        pendingQuestions: JSON.parse(params[17]),
+        costUsd: params[19],
+        overrideLanding: params[20],
+        leftOut: params[21],
+        looksRight: params[22],
       });
       return [];
     }
@@ -353,7 +378,7 @@ async function runToEnd(
 }
 
 describe('Old Roadmap dry run', () => {
-  it('produces every landing, grades only ideas and Opportunities, and keeps end-person text from the model', async () => {
+  it('produces every landing, grades only ideas, and keeps end-person text from the model', async () => {
     const db = fakeDb(FIXTURES);
     const g = grader();
     await runToEnd(service(db, g), db);
@@ -368,11 +393,15 @@ describe('Old Roadmap dry run', () => {
     expect(by.c).toMatchObject({
       landing: 'opportunity',
       landingReason: 'released',
-      graded: true,
+      skipReason: 'built',
+      graded: false,
+      costUsd: 0,
     });
     expect(by.d).toMatchObject({
       landing: 'opportunity',
       landingReason: 'building_or_later',
+      skipReason: 'built',
+      graded: false,
     });
     expect(by.e).toMatchObject({
       landing: 'note',
@@ -386,8 +415,9 @@ describe('Old Roadmap dry run', () => {
     });
     expect(by.h).toMatchObject({ landing: 'idea', graded: true });
 
-    // One call per graded item; never for notes or the app user's report.
-    expect(g.calls.sort()).toEqual(['c', 'd', 'f', 'h']);
+    // One call per graded item; never for notes, built or released work, or the app user's report.
+    expect(g.calls.sort()).toEqual(['f', 'h']);
+    expect(db.run.toGradeCount).toBe(2);
     expect(db.run.status).toBe('done');
     expect(db.run.costUsd).toBeGreaterThan(0);
   });
@@ -418,9 +448,13 @@ describe('Old Roadmap dry run', () => {
       kind: 'expertise',
       tags: ['Strategy'],
     });
-    // An Opportunity is picked up as it is: nobody is asked to justify it again.
+    // Built work lands as an Opportunity as it is: not graded, nobody asked to justify it again.
     const c = db.items.find((i) => i.opportunityId === 'c')!;
-    expect(c.pendingQuestions).toEqual([]);
+    expect(c).toMatchObject({
+      graded: false,
+      verdicts: [],
+      pendingQuestions: [],
+    });
   });
 
   it('writes nothing outside its own assessment tables', async () => {
@@ -504,8 +538,140 @@ describe('Old Roadmap dry run', () => {
     await runToEnd(service(db, g), db);
     expect(
       db.items.filter((i) => i.skipReason === 'grading_failed'),
-    ).toHaveLength(4);
+    ).toHaveLength(2);
     expect(db.run.status).toBe('done');
+  });
+
+  describe('picking up an interrupted check', () => {
+    const SAME = {
+      opportunity_case: { criteriaSetId: 'set-oc', version: 1 },
+      strategy_fit: { criteriaSetId: 'set-sf', version: 1 },
+    };
+    const graded = (
+      opportunityId: string,
+      landing: string,
+      costUsd: number,
+    ) => ({
+      opportunityId,
+      landing,
+      typeKey: 'feature',
+      graded: true,
+      verdicts: [
+        {
+          pieceKey: 'opportunity_case',
+          criterionKey: 'who_it_affects',
+          verdict: 'met',
+        },
+      ],
+      pendingQuestions: [],
+      sources: [{ id: 'description', kind: 'answer', label: 'Description' }],
+      costUsd,
+      overrideLanding: null,
+      leftOut: false,
+      looksRight: false,
+    });
+    const previous = (
+      criteriaVersions: unknown,
+      costEach = 0.002,
+    ): Previous => ({
+      run: {
+        id: 'run-0',
+        status: 'interrupted',
+        criteriaVersions,
+        matrixVersion: 1,
+      },
+      items: [
+        // Graded by a check from before built work stopped being graded; the owner had also
+        // marked it as looking right.
+        { ...graded('c', 'opportunity', costEach), looksRight: true },
+        graded('f', 'idea', costEach),
+        // Not graded yet, but the owner had already marked it.
+        { ...graded('h', 'idea', 0), graded: false, leftOut: true },
+      ],
+    });
+
+    it('takes over the graded items, their costs and the review, and grades only the rest', async () => {
+      const db = fakeDb(FIXTURES, previous(SAME));
+      const g = grader();
+      const svc = service(db, g);
+      const spy = jest.spyOn(svc, 'process');
+      const started = await svc.start(1);
+      await spy.mock.results[0].value;
+
+      expect(started).toMatchObject({ resumedFrom: 'run-0', resumedCount: 1 });
+      // f was graded before the restart: only h goes to the model.
+      expect(g.calls.sort()).toEqual(['h']);
+      const f = db.items.find((i) => i.opportunityId === 'f')!;
+      expect(f).toMatchObject({ graded: true, costUsd: 0.002 });
+      expect(f.verdicts[0].criterionKey).toBe('who_it_affects');
+      expect(db.items.find((i) => i.opportunityId === 'h')!.leftOut).toBe(true);
+      // The cap counts the carried cost: the run starts with it, and grading starts from it.
+      expect(spy.mock.calls[0][4]).toBe(0.002);
+      expect(db.run.costUsd).toBeGreaterThan(0.002);
+      expect(db.run.status).toBe('done');
+    });
+
+    it('never carries an old grade for built or released work, but keeps the review', async () => {
+      const db = fakeDb(FIXTURES, previous(SAME));
+      const svc = service(db, grader());
+      const spy = jest.spyOn(svc, 'process');
+      await svc.start(1);
+      await spy.mock.results[0].value;
+
+      const c = db.items.find((i) => i.opportunityId === 'c')!;
+      expect(c).toMatchObject({
+        skipReason: 'built',
+        graded: false,
+        verdicts: [],
+        costUsd: 0,
+        looksRight: true,
+      });
+      // Only f's grade carries: the run starts with one graded of two to grade (f and h).
+      expect(db.run.gradedCount).toBe(1);
+      expect(db.run.toGradeCount).toBe(2);
+    });
+
+    it('starts fresh when the criteria changed since the interrupted check', async () => {
+      const db = fakeDb(
+        FIXTURES,
+        previous({
+          ...SAME,
+          opportunity_case: { criteriaSetId: 'set-oc-old', version: 0 },
+        }),
+      );
+      const g = grader();
+      const svc = service(db, g);
+      const spy = jest.spyOn(svc, 'process');
+      const started = await svc.start(1);
+      await spy.mock.results[0].value;
+
+      expect(started).toMatchObject({ resumedFrom: null, resumedCount: 0 });
+      expect(g.calls.sort()).toEqual(['f', 'h']);
+      expect(db.items.find((i) => i.opportunityId === 'h')!.leftOut).toBe(
+        false,
+      );
+      expect(spy.mock.calls[0][4]).toBe(0);
+    });
+
+    it('starts fresh after a check that finished, or was stopped by hand', async () => {
+      for (const status of ['done', 'stopped']) {
+        const prev = previous(SAME);
+        prev.run.status = status;
+        const db = fakeDb(FIXTURES, prev);
+        const g = grader();
+        const started = await service(db, g).start(1);
+        expect(started.resumedFrom).toBeNull();
+      }
+    });
+
+    it('keeps the $10 cap across both checks', async () => {
+      // $10 already spent on f: grading h as well would pass $10.
+      const db = fakeDb(FIXTURES, previous(SAME, 10));
+      await expect(service(db, grader()).start(1)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(db.statements.some((sql) => sql.includes('INSERT'))).toBe(false);
+    });
   });
 
   it('needs Settings access for every action', async () => {

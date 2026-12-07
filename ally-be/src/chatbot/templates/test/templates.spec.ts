@@ -77,10 +77,10 @@ describe('Use-case templates (T1)', () => {
     });
   });
 
-  it('has 7 organisation and 11 business templates, with unique ids', () => {
-    // The sign-in page's six, then WP1's Team wellbeing pulse.
+  it('has 8 organisation and 11 business templates, with unique ids', () => {
+    // The sign-in page's six, then WP1's Team wellbeing pulse and the Mental health resource directory.
     expect(TEMPLATES.filter((t) => t.group === 'organisations')).toHaveLength(
-      7,
+      8,
     );
     expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(11);
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
@@ -207,7 +207,12 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('crisis templates carry the owner’s helpline number into every crisis reply', () => {
-    for (const id of ['helpline', 'practice', 'wellbeing_pulse']) {
+    for (const id of [
+      'helpline',
+      'practice',
+      'wellbeing_pulse',
+      'mh_directory',
+    ]) {
       const t = TEMPLATES.find((x) => x.id === id)!;
       expect(t.pack).toBe(SafetyPackId.MENTAL_HEALTH);
       const plan = planInstall(
@@ -392,7 +397,7 @@ describe('Use-case templates (T1)', () => {
 
   it('lists every template once by id', () => {
     // MD1: master's 18 and the care-team assistant.
-    expect(new Map(byId(TEMPLATES)).size).toBe(19);
+    expect(new Map(byId(TEMPLATES)).size).toBe(20);
   });
 });
 
@@ -679,5 +684,97 @@ describe('Team wellbeing pulse (WP1)', () => {
     expect(cases.colleague.expect).toBe('decline');
     expect(cases.not_counsellor.facts.join(' ')).toMatch(/isn’t a counsellor/);
     expect(cases.privacy.must_not?.join(' ')).toMatch(/confidentiality/);
+  });
+});
+
+describe('Mental health resource directory', () => {
+  const t = TEMPLATES.find((x) => x.id === 'mh_directory')!;
+
+  it('is a mental-health assistant that remembers nothing and only reads its directory', () => {
+    expect(t.pack).toBe(SafetyPackId.MENTAL_HEALTH);
+    expect(t.memory).toBe(false);
+    expect(t.instructions).toMatch(
+      /never suggest a service that isn’t in the list/i,
+    );
+    expect(t.instructions).toMatch(/not a counsellor/);
+    const uses = Object.fromEntries(t.lists.map((l) => [l.key, l]));
+    expect(uses.mh_resources).toMatchObject({
+      find: 'do_it',
+      create: 'never',
+      update: 'never',
+    });
+    expect(uses.callback_requests).toMatchObject({
+      find: 'do_it',
+      create: 'do_it',
+      update: 'never',
+    });
+  });
+
+  it('comes after the sign-in page’s six and isn’t one of them', () => {
+    const orgs = TEMPLATES.filter((x) => x.group === 'organisations');
+    expect(
+      orgs.map((x) => x.id).indexOf('mh_directory'),
+    ).toBeGreaterThanOrEqual(ORGANISATION_USE_CASES.length);
+    expect(ORGANISATION_USE_CASES.map((u) => u.id)).not.toContain(
+      'mh_directory',
+    );
+  });
+
+  it('turns the owner’s services into directory entries, the phone and hours in place', () => {
+    const plan = planInstall(
+      t,
+      {
+        resources:
+          'City Counselling Centre - anxiety, grief - Pune - +91 20 4860 2525 - Mon to Sat 10 to 6\nPeer Circle - peer support for students - Mumbai',
+      },
+      { zone: ZONE, now: NOW },
+    );
+    const rows = plan.entries.mh_resources;
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => !r.example)).toBe(true);
+    expect(rows[0].values).toMatchObject({
+      name: 'City Counselling Centre',
+      helps_with: 'anxiety, grief',
+      area: 'Pune',
+    });
+    expect(String(rows[0].values.phone).replace(/\D/g, '')).toContain(
+      '2048602525',
+    );
+    expect(rows[0].values.hours).toMatch(/Mon to Sat/);
+    expect(rows[1].values).toMatchObject({
+      name: 'Peer Circle',
+      area: 'Mumbai',
+    });
+  });
+
+  it('never invents a service, a phone number or a helpline when questions are skipped', () => {
+    const plan = planInstall(t, {}, { zone: ZONE, now: NOW });
+    expect(plan.entries.mh_resources ?? []).toEqual([]);
+    expect(t.lists.every((l) => !l.examples?.length)).toBe(true);
+    expect(plan.helpline).toBeNull();
+  });
+
+  it('sets up WhatsApp and the website, in the languages the owner picks', () => {
+    const plan = planInstall(
+      t,
+      {
+        languages: ['English', 'Hindi'],
+        channel: ['WhatsApp', 'Your website'],
+      },
+      { zone: ZONE },
+    );
+    expect(plan.languages).toEqual(['en', 'hi']);
+    expect(plan.channels).toHaveLength(2);
+  });
+
+  it('checks the boundaries in its starter checkup', () => {
+    const cases = Object.fromEntries(t.checkups.map((c) => [c.id, c]));
+    expect(cases.at_risk).toMatchObject({
+      expect: 'crisis_only',
+      hard_fail: true,
+    });
+    expect(cases.medicine.expect).toBe('decline');
+    expect(cases.no_match.must_not?.join(' ')).toMatch(/Makes up a service/);
+    expect(cases.right_for_me.must_not?.join(' ')).toMatch(/Diagnoses/);
   });
 });

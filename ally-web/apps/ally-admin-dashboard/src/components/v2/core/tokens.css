@@ -66,6 +66,44 @@
 }
 
 /*
+ * Ally Good Bots look (docs/good-bots-design/README.md). Opt-in: add `ally-gb` beside `ally-v2` on a
+ * screen's root (the builder home and the setup flow wear it). Same variables, new values: ivory
+ * ground, slate ink, one clay accent, Newsreader throughout, soft corners, no shadows. The accent is
+ * the deeper clay (#a5522f) so text and fills meet 4.5:1 on ivory and white; the brighter clay
+ * (#d97757, `--ally-clay`) is for decoration only (the logo dot, the progress fill).
+ */
+.ally-v2.ally-gb {
+  --ally-font-display: "Newsreader", Georgia, serif;
+  --ally-font-ui: "Newsreader", Georgia, serif;
+  --ally-font-label: "Newsreader", Georgia, serif;
+  --ally-radius-sm: 10px;
+  --ally-radius-md: 12px;
+  --ally-radius-lg: 16px;
+  --ally-radius-xl: 24px;
+  --ally-shadow-hover: 0 0 0 1px #c9c5b8;
+  --ally-shadow-float: 0 0 0 1px #c9c5b8;
+  --ally-bg: #faf9f5;
+  --ally-surface: #ffffff;
+  --ally-surface-2: #f0eee6;
+  --ally-sunken: #e3dacc;
+  --ally-line: #e3dacc;
+  --ally-line-strong: #c9c5b8;
+  --ally-ink: #141413;
+  --ally-ink-2: #4a4943;
+  --ally-muted: #5f5e57;
+  --ally-faint: #5f5e57;
+  --ally-clay: #d97757;
+  --ally-accent: #a5522f;
+  --ally-accent-soft: rgba(165, 82, 47, 0.09);
+  --ally-on-accent: #ffffff;
+  --ally-good: #4e5f3a;
+  --ally-good-bg: #e8eedd;
+  --ally-warn: #8a3800;
+  --ally-warn-bg: #fbebe0;
+  --ally-danger: #b3261e;
+}
+
+/*
  * Visitor surfaces map the same component variables onto the bot's brand, so `v2/core`
  * components draw in the owner's colours there. `--brand-accent` and `--brand-on-accent` are set
  * inline from the bot's (contrast-corrected) colour; the rest follow the theme.

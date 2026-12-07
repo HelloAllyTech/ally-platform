@@ -665,6 +665,9 @@ describe("TSQ-089 completion by learner", () => {
     totalItems: 10,
     completedAt: status === "completed" ? "2026-12-02T10:00:00.000Z" : null,
     lastActivityAt: "2026-12-05T10:00:00.000Z",
+    modulesDone: status === "completed" ? 8 : status === "inProgress" ? 3 : 0,
+    modulesTotal: 8,
+    currentModule: status === "inProgress" ? `Module ${i}` : null,
   });
   const data = {
     rows: [
@@ -684,6 +687,14 @@ describe("TSQ-089 completion by learner", () => {
     expect(screen.getAllByText(/courseLearners\.items .*"percent":40/)).toHaveLength(1);
     fireEvent.click(screen.getByTestId("statistics-course-learners-toggle"));
     expect(screen.getByText("Learner 12")).toBeTruthy();
+  });
+
+  it("shows modules done and the module each one is on", () => {
+    draw("TSQ-089", data);
+    fireEvent.click(screen.getByTestId("statistics-course-learners-toggle"));
+    expect(screen.getByText("Module 10")).toBeTruthy();
+    expect(screen.getByText("Module 11")).toBeTruthy();
+    expect(screen.getAllByText(/courseLearners\.modules .*"done":3,"total":8/)).toHaveLength(2);
   });
 
   it("finds a learner by name", () => {

@@ -1,7 +1,7 @@
 import type { TemplateCard, TemplateCatalogue } from "@types";
 
 /**
- * UX3 Part 2, screen 1: six cards, each with a question people really ask, folding the examples
+ * UX3 Part 2, screen 1: four cards for nonprofits and social enterprises, each with a question people really ask, folding the examples
  * (templates) into what the owner recognises. A card with one example picks it; a card with several
  * asks "Closest to" on the same screen. Languages and Updates are tailoring, not starting points.
  * The ids are ally-be's template ids (`chatbot/templates/templates.ts`); one missing from the
@@ -12,7 +12,7 @@ export const GROUPS = [
     id: "support",
     title: "People who need support",
     question: "“Is someone there to talk to tonight?”",
-    templates: ["helpline", "practice"],
+    templates: ["helpline", "practice", "mh_directory"],
   },
   {
     id: "services",
@@ -27,23 +27,11 @@ export const GROUPS = [
     templates: ["supporters"],
   },
   {
-    id: "customers",
-    title: "Customers and bookings",
-    question: "“Are you open on Sunday?”",
-    templates: ["clinic", "salon", "restaurant", "gym", "coaching", "store", "real_estate"],
-  },
-  {
     id: "team",
     title: "Your own team",
     question: "“How many leave days do I get?”",
     // WP1: Team wellbeing pulse, check-ins for the organisation's own staff.
     templates: ["training", "handbook", "wellbeing_pulse"],
-  },
-  {
-    id: "firm",
-    title: "Questions about your firm",
-    question: "“What do you charge for a tax return?”",
-    templates: ["finance_legal", "support"],
   },
 ] as const;
 

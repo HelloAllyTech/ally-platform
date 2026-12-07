@@ -67,6 +67,14 @@ export interface CourseLearnersData {
     /** ISO time the learner finished the course; only for a finished one. */
     completedAt: string | null;
     lastActivityAt: string | null;
+    /** Modules with every item finished, out of the course's modules that hold items. */
+    modulesDone: number;
+    modulesTotal: number;
+    /**
+     * The first module, in reading order, the learner has not finished. Null
+     * when they have finished every module or have not begun the course.
+     */
+    currentModule: string | null;
   }>;
   /** True when the course has more learners than were listed. */
   truncated: boolean;
@@ -341,26 +349,98 @@ export class TenantDepthRepository {
         LIMIT ${COURSE_LEARNER_ROWS + 1}`,
       [tenantId, tenantCode, courseId],
     );
+    const listed = rows.slice(0, COURSE_LEARNER_ROWS);
+    const modules = await this.getCourseModuleProgress(
+      tenantId,
+      tenantCode,
+      courseId,
+      listed.map((r) => Number(r.uid)),
+    );
     const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
     return {
-      rows: rows.slice(0, COURSE_LEARNER_ROWS).map((r) => {
+      rows: listed.map((r) => {
         const completedItems = num(r.completed_items);
-        return {
-          learnerId: Number(r.uid),
-          name: r.name ?? '',
-          status: r.completed_at
+        const status: CourseLearnersData['rows'][number]['status'] =
+          r.completed_at
             ? 'completed'
             : r.started_at || completedItems > 0
               ? 'inProgress'
-              : 'notStarted',
+              : 'notStarted';
+        const done = modules.doneByLearner.get(Number(r.uid)) ?? new Set();
+        const next = modules.order.find((m) => !done.has(m.sectionId));
+        return {
+          learnerId: Number(r.uid),
+          name: r.name ?? '',
+          status,
           completedItems,
           totalItems: num(r.total_items),
           completedAt: iso(r.completed_at),
           lastActivityAt: iso(r.last_at),
+          modulesDone: modules.order.filter((m) => done.has(m.sectionId))
+            .length,
+          modulesTotal: modules.order.length,
+          currentModule: status === 'inProgress' && next ? next.title : null,
         };
       }),
       truncated: rows.length > COURSE_LEARNER_ROWS,
     };
+  }
+
+  /**
+   * A course's modules in reading order, and which of them each listed learner
+   * has finished. A module counts as finished when every item in it is
+   * (the rule Learners across modules uses).
+   */
+  private async getCourseModuleProgress(
+    tenantId: string,
+    tenantCode: string,
+    courseId: string,
+    learnerIds: number[],
+  ): Promise<{
+    order: Array<{ sectionId: string; title: string }>;
+    doneByLearner: Map<number, Set<string>>;
+  }> {
+    const sections: Array<{ section_id: string; title: string }> =
+      await this.dataSource.query(
+        `SELECT s.id::text AS section_id, s.title
+           FROM track_sections s
+          WHERE s."trackId" = $1::uuid AND s."deletedAt" IS NULL
+            AND EXISTS (SELECT 1 FROM track_items i
+                         WHERE i."trackSectionId" = s.id AND i."deletedAt" IS NULL)
+          ORDER BY s."order"`,
+        [courseId],
+      );
+    const order = inModuleOrder(
+      sections.map((s) => ({ sectionId: s.section_id, title: s.title })),
+    );
+    const doneByLearner = new Map<number, Set<string>>();
+    if (learnerIds.length === 0 || order.length === 0) {
+      return { order, doneByLearner };
+    }
+    const finished: Array<{ uid: number; section_id: string }> =
+      await this.dataSource.query(
+        `SELECT e."userId" AS uid, s.id::text AS section_id
+           FROM track_enrollments e
+           JOIN track_sections s ON s."trackId" = e."trackId" AND s."deletedAt" IS NULL
+           JOIN track_items i ON i."trackSectionId" = s.id AND i."deletedAt" IS NULL
+           LEFT JOIN track_item_progress p ON p."trackItemId" = i.id
+                                          AND p."trackEnrollmentId" = e.id
+                                          AND p."deletedAt" IS NULL
+                                          AND p.status = 'COMPLETED'
+          WHERE e."trackId" = $3::uuid AND e."deletedAt" IS NULL
+            AND e."tenantId"::text IN ($1, $2)
+            AND e."userId" = ANY($4::int[])
+          GROUP BY e."userId", s.id
+         HAVING COUNT(DISTINCT p."trackItemId") >= COUNT(DISTINCT i.id)`,
+        [tenantId, tenantCode, courseId, learnerIds],
+      );
+    finished.forEach((r) => {
+      const uid = Number(r.uid);
+      const set = doneByLearner.get(uid) ?? new Set<string>();
+      set.add(r.section_id);
+      doneByLearner.set(uid, set);
+    });
+    return { order, doneByLearner };
   }
 
   /**

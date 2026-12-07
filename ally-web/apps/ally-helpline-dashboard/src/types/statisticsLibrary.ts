@@ -512,6 +512,11 @@ export interface CourseLearnersData {
     /** ISO time the learner finished; only for a finished one. */
     completedAt: string | null;
     lastActivityAt: string | null;
+    /** Modules with every item finished, out of the course's modules. */
+    modulesDone: number;
+    modulesTotal: number;
+    /** The first unfinished module; null when finished or not begun. */
+    currentModule: string | null;
   }>;
   /** True when the course has more learners than were listed. */
   truncated: boolean;

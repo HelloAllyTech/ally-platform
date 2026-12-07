@@ -100,23 +100,8 @@
       "why": "GR1: run by hand (ts-node) only to re-record pack-rules.golden.json after an approved behaviour change; nothing imports it."
     },
     {
-      "path": "ally-ai/app/core/strategy_eval/gateway.py",
-      "name": "_t_*",
-      "why": "Used: the strategy eval's stand-in gateway dispatches each tool by name (`getattr(self, f\"_t_{name}\")`), which vulture can't follow."
-    },
-    {
       "path": "ally-ai/app/core/strategy_eval/*",
-      "why": "Used by scripts/strategy_agent_eval.py and tests/core/strategy_eval/test_harness.py (the strategy agent's eval harness); the scan reads app/ only. Added on master; ignored so unrelated pull requests pass."
-    },
-    {
-      "path": "ally-be/src/product-hub/capture/capture.constants.ts",
-      "name": "PRODUCT_HUB_DICTATION_TASK_ID",
-      "why": "Added on master by the product hub (chunk 04): names the AI task registry row 'product-hub-dictation', which the registry writes as a literal; not imported yet. Ignored so unrelated pull requests pass. Its owner should use it or delete it."
-    },
-    {
-      "path": "ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/home/*.tsx",
-      "name": "default",
-      "why": "Added on master by the product hub: ProductHub.tsx imports HubHome and IdeaPage by name, so the default exports are unused. Ignored so unrelated pull requests pass. Their owner should drop them."
+      "why": "Offline eval harness for the Strategy Agent, run by ally-ai/scripts/strategy_agent_eval.py and tests/core/strategy_eval; the gateway's _t_* tools are dispatched by name at runtime, so the scanner sees no caller."
     }
   ]
 }
