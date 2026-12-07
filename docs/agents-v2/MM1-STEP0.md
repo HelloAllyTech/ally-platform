@@ -1,6 +1,6 @@
 # MM1 Step 0: findings and plan (7 Dec 2026)
 
-> Stop 1 of `chunk-mm1.md`. What I found, what I plan to build, and the questions only Shehbaz can answer. Nothing is built yet.
+> Stop 1 of `chunk-mm1.md`. What I found, what I plan to build, and the questions only Shehbaz can answer. **Approved 7 Dec**; the decisions are in §4.
 
 ## For CP1: the library's data shape (read this first)
 
@@ -214,3 +214,12 @@ How an upload is checked:
 3. **Documents:** only PDF, or also Word, Excel and PowerPoint as WhatsApp allows? (PDF previews everywhere. Office files only download on the page.)
 4. **A mismatched attachment:** log it only (my recommendation, no AI cost), or block it?
 5. **`send_source_file`:** keep it unchanged beside `send_media` (my recommendation), or fold it into `send_media` now?
+
+## 4. Decisions (Shehbaz, 7 Dec)
+
+1. **"What it can send"** is a third part of **What it knows**, beside What it learned and Lists.
+2. **The storage cap is 200 MB per assistant.**
+3. **Documents are PDF only for now.** Images, video and audio work as planned.
+4. **A file that doesn't fit its line is logged, not blocked.** The library shows a note on that item ("Sent N times when it may not have fitted") with the examples. This needs `media_mismatch` rows stored per item with the question and the reply, not just logged.
+5. **`send_source_file` stays unchanged** beside `send_media`, and they share one send path.
+6. **The chat page being light-only is fine;** CP1 adds dark. The design review is in the claude.ai project, not the repo. `DESIGN.md` and the code were the right sources.

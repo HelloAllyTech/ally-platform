@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What it can send · MM1 mock</title>
+<!--
+  MM1 Stop 2: a clickable mock of the media library (What it knows → What it can send), media in
+  the chat page, and a WhatsApp transcript, for approval before anything is built.
+  Self-contained: no network calls except the admin skin's fonts, which fall back if offline.
+  The example is the fictional Sukoon Clinic. Nothing here is wired to Ally.
+  Every fixed text is in the T object below; TEXTS-MM1.md (Stop 3) is generated from it.
+  Reviewer bar (bottom left, not part of the design): jump to any screen, switch the admin to dark,
+  the role (editor or viewer), the WhatsApp route (Meta or Gupshup) and which upload refusal shows.
+  ?clean hides the reviewer bar (for screenshots). The screen is kept in the address (#screen).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Admin skin (Carbon white, IBM Plex), as in UX3's and WA-G's mocks ---------- */
+:root {
+  --ally-font: "IBM Plex Serif", Georgia, serif;
+  --ally-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --ally-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ally-bg: #ffffff; --ally-surface: #ffffff; --ally-surface-2: #f4f4f4; --ally-sunken: #e8e8e8;
+  --ally-line: #e0e0e0; --ally-line-strong: #c6c6c6;
+  --ally-ink: #161616; --ally-ink-2: #393939; --ally-muted: #525252; --ally-faint: #5e5e5e;
+  --ally-accent: #0f62fe; --ally-accent-soft: rgba(15, 98, 254, 0.08);
+  --ally-good: #198038; --ally-good-bg: #defbe6;
+  --ally-warn: #8a3800; --ally-warn-bg: #fff2e8;
+  --ally-info: #0043ce; --ally-info-bg: #edf5ff;
+  --ally-danger: #da1e28;
+  --ally-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rise: 220ms;
+}
+html[data-admin-theme="dark"] {
+  --ally-bg: #161616; --ally-surface: #262626; --ally-surface-2: #1f1f1f; --ally-sunken: #393939;
+  --ally-line: #393939; --ally-line-strong: #6f6f6f;
+  --ally-ink: #f4f4f4; --ally-ink-2: #e0e0e0; --ally-muted: #c6c6c6; --ally-faint: #a8a8a8;
+  --ally-accent: #78a9ff; --ally-accent-soft: rgba(120, 169, 255, 0.14);
+  --ally-good: #42be65; --ally-good-bg: #044317;
+  --ally-warn: #ffb784; --ally-warn-bg: #3e1a00;
+  --ally-info: #a6c8ff; --ally-info-bg: #001d6c;
+  --ally-danger: #ff8389;
+}
+@media (prefers-reduced-motion: reduce) { :root { --rise: 0ms; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--ally-bg); color: var(--ally-ink); font-family: var(--ally-font); font-size: 16px; line-height: 1.5; }
+button, input, textarea, select { font: inherit; color: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--ally-accent); outline-offset: 2px; }
+
+.view { display: none; }
+.view.on { display: block; animation: rise var(--rise) var(--ally-ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Admin frame */
+.top { display: flex; align-items: center; gap: 14px; padding: 10px 24px; border-bottom: 1px solid var(--ally-line); flex-wrap: wrap; }
+.top__brand { font-weight: 600; }
+.top__bot { color: var(--ally-muted); }
+.top__live { font-family: var(--ally-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ally-good); border: 1px solid currentColor; padding: 1px 8px; }
+.top__pub { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.top__pending { font-size: 14px; color: var(--ally-muted); }
+.btn { min-height: 44px; padding: 0 18px; border: 1px solid transparent; background: var(--ally-ink); color: var(--ally-bg); cursor: pointer; font-family: var(--ally-ui); font-weight: 500; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+.btn--primary { background: var(--ally-accent); color: #fff; }
+html[data-admin-theme="dark"] .btn--primary { color: #161616; }
+.btn--secondary { background: var(--ally-surface); color: var(--ally-ink); border-color: var(--ally-line-strong); }
+.btn--ghost { background: transparent; color: var(--ally-accent); padding: 0 8px; }
+.btn--danger { background: transparent; color: var(--ally-danger); padding: 0 8px; }
+.btn--small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.btn[disabled] { background: var(--ally-sunken); color: var(--ally-faint); cursor: not-allowed; border-color: transparent; }
+
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 57px); }
+.nav { border-right: 1px solid var(--ally-line); padding: 20px 0; }
+.nav a { display: block; padding: 10px 24px; color: var(--ally-ink-2); text-decoration: none; font-family: var(--ally-ui); font-size: 15px; border-left: 3px solid transparent; }
+.nav a[aria-current="page"] { border-left-color: var(--ally-accent); background: var(--ally-surface-2); color: var(--ally-ink); font-weight: 600; }
+.main { padding: 32px 40px 120px; max-width: 1060px; }
+h1 { font-size: 32px; line-height: 1.15; font-weight: 400; margin: 0 0 6px; letter-spacing: -0.01em; }
+.sub { color: var(--ally-muted); margin: 0 0 24px; font-family: var(--ally-ui); font-size: 15px; }
+.parts { display: flex; gap: 4px; border-bottom: 1px solid var(--ally-line); margin-bottom: 28px; overflow-x: auto; }
+.parts button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; cursor: pointer; font-family: var(--ally-ui); font-size: 15px; color: var(--ally-muted); white-space: nowrap; min-height: 44px; }
+.parts button[aria-selected="true"] { color: var(--ally-ink); border-bottom-color: var(--ally-accent); font-weight: 600; }
+
+.intro { font-family: var(--ally-ui); font-size: 15px; color: var(--ally-ink-2); max-width: 680px; margin: 0 0 18px; }
+.bar-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.storage { flex: 1; min-width: 220px; font-family: var(--ally-ui); font-size: 13px; color: var(--ally-muted); }
+.storage__track { height: 6px; background: var(--ally-sunken); margin-top: 6px; }
+.storage__fill { height: 100%; background: var(--ally-accent); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ally-line); }
+.item { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--ally-line); align-items: start; }
+.thumb { width: 72px; height: 72px; background: var(--ally-surface-2); border: 1px solid var(--ally-line); display: grid; place-items: center; overflow: hidden; position: relative; }
+.thumb svg { width: 100%; height: 100%; display: block; }
+.thumb .kind { width: 28px; height: 28px; color: var(--ally-muted); }
+.thumb__len { position: absolute; right: 3px; bottom: 3px; background: rgba(0,0,0,.72); color: #fff; font-family: var(--ally-mono); font-size: 10px; padding: 0 4px; }
+.item__title { font-family: var(--ally-ui); font-weight: 600; font-size: 16px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.item__when { font-family: var(--ally-ui); font-size: 15px; color: var(--ally-ink-2); margin: 4px 0 4px; }
+.item__when b { font-weight: 500; color: var(--ally-muted); }
+.item__meta { font-family: var(--ally-mono); font-size: 12px; color: var(--ally-faint); letter-spacing: .02em; }
+.item__side { display: flex; align-items: center; gap: 10px; }
+.chip { font-family: var(--ally-mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; padding: 1px 7px; border: 1px solid currentColor; white-space: nowrap; }
+.chip--live { color: var(--ally-good); }
+.chip--new, .chip--changed { color: var(--ally-info); }
+.chip--removed { color: var(--ally-danger); }
+.chip--off { color: var(--ally-faint); }
+.item--off .item__title, .item--off .item__when { color: var(--ally-faint); }
+.item--removed { opacity: .7; }
+.item--removed .item__title span:first-child { text-decoration: line-through; }
+
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--ally-ui); font-size: 14px; color: var(--ally-muted); min-height: 44px; background: none; border: 0; padding: 0; }
+.switch__track { width: 40px; height: 22px; border-radius: 11px; background: var(--ally-line-strong); position: relative; transition: background 120ms; }
+.switch__track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 120ms var(--ally-ease); }
+.switch[aria-checked="true"] .switch__track { background: var(--ally-good); }
+.switch[aria-checked="true"] .switch__track::after { transform: translateX(18px); }
+.switch[disabled] { cursor: default; opacity: .6; }
+
+.note { margin-top: 10px; border-left: 3px solid var(--ally-warn); background: var(--ally-warn-bg); padding: 10px 12px; font-family: var(--ally-ui); font-size: 14px; color: var(--ally-ink); }
+.note button { background: none; border: 0; padding: 0; color: var(--ally-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; min-height: 32px; }
+.note ol { margin: 8px 0 4px; padding-left: 20px; }
+.note li { margin-bottom: 6px; }
+.note q { font-style: italic; }
+.footnote { font-family: var(--ally-ui); font-size: 14px; color: var(--ally-muted); margin-top: 16px; }
+.info { border-left: 3px solid var(--ally-accent); background: var(--ally-info-bg); padding: 10px 14px; font-family: var(--ally-ui); font-size: 14px; margin-bottom: 18px; }
+
+/* Empty state */
+.empty { border: 1px dashed var(--ally-line-strong); padding: 32px; max-width: 680px; font-family: var(--ally-ui); }
+.empty h2 { font-family: var(--ally-font); font-weight: 400; font-size: 24px; margin: 0 0 8px; }
+.empty ul { margin: 10px 0 20px; padding-left: 20px; color: var(--ally-ink-2); }
+
+/* Drawer (1440) / sheet (390) */
+.scrim { position: fixed; inset: 0; background: rgba(22,22,22,.45); display: none; z-index: 20; }
+.scrim.on { display: block; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 520px; max-width: 100%; background: var(--ally-surface); border-left: 1px solid var(--ally-line); z-index: 21; display: none; flex-direction: column; animation: slideL var(--rise) var(--ally-ease) both; }
+.drawer.on { display: flex; }
+@keyframes slideL { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer__head { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--ally-line); }
+.drawer__head h2 { font-weight: 400; font-size: 22px; margin: 0; flex: 1; }
+.drawer__saved { font-family: var(--ally-ui); font-size: 13px; color: var(--ally-muted); display: flex; align-items: center; gap: 6px; }
+.drawer__saved::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ally-good); }
+.drawer__body { padding: 20px 24px 40px; overflow-y: auto; flex: 1; font-family: var(--ally-ui); }
+.x { width: 44px; height: 44px; border: 0; background: none; cursor: pointer; font-size: 22px; color: var(--ally-muted); }
+.preview { display: flex; gap: 14px; align-items: center; margin-bottom: 22px; }
+.preview .thumb { width: 96px; height: 96px; }
+.field { margin-bottom: 20px; }
+.field label, .field .lab { display: block; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+.field .req { color: var(--ally-muted); font-weight: 400; font-size: 13px; }
+.hint, .field .hint { font-size: 13px; color: var(--ally-muted); margin: 0 0 6px; }
+.input { width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--ally-line-strong); background: var(--ally-surface-2); font-family: var(--ally-ui); font-size: 15px; }
+textarea.input { min-height: 72px; resize: vertical; }
+.count { font-family: var(--ally-mono); font-size: 11px; color: var(--ally-faint); text-align: right; margin-top: 2px; }
+.err { color: var(--ally-danger); font-size: 13px; margin-top: 4px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ally-line-strong); background: var(--ally-surface); cursor: pointer; font-size: 14px; }
+.chips button[aria-pressed="true"] { background: var(--ally-ink); color: var(--ally-bg); border-color: var(--ally-ink); }
+.try { border: 1px solid var(--ally-line); padding: 16px; margin: 8px 0 22px; background: var(--ally-surface-2); }
+.try h3 { margin: 0 0 4px; font-size: 16px; font-family: var(--ally-ui); }
+.try__row { display: flex; gap: 8px; margin-top: 8px; }
+.try__row .input { flex: 1; background: var(--ally-surface); }
+.result { margin-top: 12px; padding: 12px; background: var(--ally-surface); border: 1px solid var(--ally-line); font-size: 14px; }
+.result__head { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.result--yes .result__head { color: var(--ally-good); }
+.result--no .result__head { color: var(--ally-warn); }
+.result__reply { color: var(--ally-ink-2); margin: 6px 0 0; }
+.result__hint { color: var(--ally-muted); margin: 6px 0 0; }
+.danger-zone { border-top: 1px solid var(--ally-line); padding-top: 16px; margin-top: 8px; }
+
+/* Add dialog */
+.dialog { position: fixed; z-index: 21; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); overflow-y: auto; background: var(--ally-surface); border: 1px solid var(--ally-line); display: none; font-family: var(--ally-ui); }
+.dialog.on { display: block; }
+.dialog__head { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--ally-line); }
+.dialog__head h2 { font-family: var(--ally-font); font-weight: 400; font-size: 22px; margin: 0; flex: 1; }
+.dialog__body { padding: 20px; }
+.drop { border: 2px dashed var(--ally-line-strong); padding: 32px 20px; text-align: center; background: var(--ally-surface-2); }
+.drop strong { display: block; font-size: 17px; margin-bottom: 4px; }
+.drop .btn { margin-top: 12px; }
+.limits { list-style: none; margin: 16px 0 0; padding: 0; font-size: 14px; color: var(--ally-muted); }
+.limits li { padding: 4px 0; display: flex; gap: 8px; }
+.limits b { color: var(--ally-ink); font-weight: 500; min-width: 92px; }
+.refused { margin-top: 16px; border-left: 3px solid var(--ally-danger); background: var(--ally-warn-bg); padding: 12px 14px; font-size: 14px; }
+.refused strong { display: block; margin-bottom: 2px; }
+.progress { margin-top: 16px; font-size: 14px; color: var(--ally-ink-2); }
+.progress__track { height: 4px; background: var(--ally-sunken); margin-top: 8px; overflow: hidden; }
+.progress__fill { height: 100%; width: 62%; background: var(--ally-accent); }
+.docs { list-style: none; margin: 0; padding: 0; }
+.docs li { border-bottom: 1px solid var(--ally-line); }
+.docs label { display: flex; gap: 12px; align-items: center; padding: 12px 4px; cursor: pointer; min-height: 52px; }
+.docs .meta { font-family: var(--ally-mono); font-size: 12px; color: var(--ally-faint); }
+.docs .dis { color: var(--ally-faint); cursor: not-allowed; }
+.dialog__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--ally-line); }
+
+/* ---------- Visitor chat page (brand surface: always light, Sukoon's teal) ---------- */
+.bp { --brand-accent: #1f6f62; --brand-on-accent: #ffffff; --brand-bg: #fbfaf7; --brand-surface: #ffffff; --brand-ink: #17171c; --brand-muted: #5f5e66; --brand-line: #e6e3dc;
+  background: var(--brand-bg); color: var(--brand-ink); min-height: 100vh; font-family: var(--ally-ui); }
+.bp__col { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; }
+.bp__head { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--brand-line); background: var(--brand-surface); position: sticky; top: 0; z-index: 2; }
+.bp__logo { width: 36px; height: 36px; border-radius: 10px; background: var(--brand-accent); color: #fff; display: grid; place-items: center; font-weight: 600; }
+.bp__name { font-weight: 600; }
+.bp__by { font-size: 12px; color: var(--brand-muted); }
+.bp__msgs { flex: 1; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.msg { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.msg--user { align-items: flex-end; }
+.bubble { max-width: 88%; margin: 0; padding: 14px 18px; border-radius: 24px; font-size: 16px; line-height: 1.55; }
+.bubble--a { background: var(--brand-surface); border: 1px solid var(--brand-line); }
+.bubble--u { background: var(--brand-accent); color: var(--brand-on-accent); border-bottom-right-radius: 8px; }
+.sources { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.source { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--brand-line); background: var(--brand-surface); color: var(--brand-muted); font-size: 14px; text-decoration: none; }
+/* Media under the reply */
+.media { max-width: 88%; width: 360px; border: 1px solid var(--brand-line); border-radius: 18px; overflow: hidden; background: var(--brand-surface); margin: 0; }
+.media__img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border: 0; padding: 0; cursor: zoom-in; background: #e9efe9; }
+.media__img svg { width: 100%; height: 100%; display: block; }
+.media figcaption, .media__cap { padding: 10px 14px 12px; font-size: 14px; color: var(--brand-ink); }
+.media__title { display: block; font-weight: 600; font-size: 14px; }
+.media video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0e1d1a; }
+.media__audio { padding: 12px 14px 4px; }
+.media__audio audio { width: 100%; height: 40px; }
+.doc { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; color: var(--brand-ink); min-height: 64px; }
+.doc__icon { width: 40px; height: 48px; border-radius: 6px; background: #b3261e; color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 600; flex: none; }
+.doc__name { font-weight: 600; font-size: 15px; }
+.doc__meta { font-size: 13px; color: var(--brand-muted); }
+.doc__open { margin-left: auto; color: var(--brand-accent); font-weight: 500; font-size: 14px; }
+.bp__composer { padding: 12px 24px 20px; border-top: 1px solid var(--brand-line); background: var(--brand-surface); position: sticky; bottom: 0; }
+.bp__box { display: flex; gap: 8px; border: 1px solid var(--brand-line); border-radius: 24px; padding: 6px 6px 6px 18px; align-items: center; }
+.bp__box input { flex: 1; border: 0; outline: none; font-size: 16px; background: transparent; min-height: 40px; }
+.bp__send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--brand-accent); color: #fff; cursor: pointer; }
+/* Lightbox */
+.lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(10,12,12,.92); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+.lightbox.on { display: flex; }
+.lightbox__img { width: min(1100px, 100%); aspect-ratio: 4 / 3; max-height: calc(100vh - 140px); }
+.lightbox__img svg { width: 100%; height: 100%; }
+.lightbox p { color: #fff; font-family: var(--ally-ui); max-width: 700px; text-align: center; margin: 12px 0 0; }
+.lightbox .x { position: absolute; top: 8px; right: 8px; color: #fff; }
+
+/* ---------- WhatsApp transcript ---------- */
+.wa-wrap { display: grid; grid-template-columns: 420px 1fr; gap: 40px; padding: 32px 40px 120px; font-family: var(--ally-ui); max-width: 1180px; margin: 0 auto; }
+.wa { width: 100%; max-width: 420px; border: 1px solid #d1d7db; border-radius: 28px; overflow: hidden; background: #efeae2; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, sans-serif; }
+.wa__head { background: #075e54; color: #fff; padding: 12px 16px; display: flex; gap: 12px; align-items: center; }
+.wa__av { width: 36px; height: 36px; border-radius: 50%; background: #1f6f62; display: grid; place-items: center; font-weight: 600; }
+.wa__name { font-weight: 600; font-size: 16px; }
+.wa__status { font-size: 12px; opacity: .85; }
+.wa__body { padding: 14px 10px 18px; display: flex; flex-direction: column; gap: 6px; min-height: 560px; }
+.wa__day { align-self: center; background: #fff; color: #54656f; font-size: 12px; padding: 4px 10px; border-radius: 8px; margin: 4px 0 8px; box-shadow: 0 1px .5px rgba(11,20,26,.13); }
+.wb { max-width: 82%; padding: 6px 8px 4px 9px; border-radius: 8px; font-size: 14.5px; line-height: 1.35; color: #111b21; box-shadow: 0 1px .5px rgba(11,20,26,.13); position: relative; }
+.wb--in { background: #fff; align-self: flex-start; border-top-left-radius: 0; }
+.wb--out { background: #d9fdd3; align-self: flex-end; border-top-right-radius: 0; }
+.wb__time { float: right; font-size: 11px; color: #667781; margin: 6px 0 -2px 10px; display: inline-flex; gap: 3px; align-items: center; }
+.wb__ticks { color: #53bdeb; letter-spacing: -3px; }
+.wb__media { margin: -2px -4px 4px -5px; border-radius: 6px; overflow: hidden; width: 260px; max-width: 100%; aspect-ratio: 4/3; position: relative; }
+.wb__media svg { width: 100%; height: 100%; display: block; }
+.wb__media--video { aspect-ratio: 16/9; }
+.wb__play { position: absolute; inset: 0; display: grid; place-items: center; }
+.wb__play span { width: 48px; height: 48px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; font-size: 18px; }
+.wb__len { position: absolute; left: 6px; bottom: 6px; color: #fff; font-size: 12px; text-shadow: 0 0 3px rgba(0,0,0,.6); }
+.wb__audio { display: flex; align-items: center; gap: 10px; width: 250px; padding: 4px 2px 0; }
+.wb__audio .pl { width: 34px; height: 34px; border-radius: 50%; background: #00a884; color: #fff; display: grid; place-items: center; font-size: 13px; flex: none; }
+.wave { flex: 1; height: 26px; display: flex; align-items: center; gap: 2px; }
+.wave i { display: block; width: 3px; background: #8696a0; border-radius: 2px; }
+.wb__alen { font-size: 11px; color: #667781; margin-top: 2px; padding-left: 44px; }
+.wb__doc { display: flex; gap: 10px; align-items: center; background: rgba(11,20,26,.05); border-radius: 6px; padding: 10px; margin: -2px -4px 4px -5px; width: 260px; max-width: calc(100% + 9px); }
+.wb__doc .doc__icon { width: 30px; height: 36px; font-size: 9px; }
+.wb__doc .n { font-size: 14px; color: #111b21; }
+.wb__doc .m { font-size: 12px; color: #667781; }
+.notes { max-width: 560px; }
+.notes h1 { margin-bottom: 8px; }
+.notes ol { padding-left: 20px; }
+.notes li { margin-bottom: 10px; color: var(--ally-ink-2); font-size: 15px; }
+.notes code { font-family: var(--ally-mono); font-size: 13px; background: var(--ally-surface-2); padding: 0 4px; }
+.route { display: inline-block; font-family: var(--ally-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--ally-line-strong); padding: 2px 8px; margin-bottom: 12px; }
+
+/* ---------- Reviewer bar (not part of the design) ---------- */
+.rev { position: fixed; left: 12px; bottom: 12px; z-index: 50; background: #fffbe6; color: #161616; border: 1px solid #c9b458; padding: 8px 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 24px); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.rev select, .rev button { font: inherit; padding: 2px 4px; }
+html.clean .rev { display: none; }
+
+/* ---------- Phones (390) ---------- */
+@media (max-width: 720px) {
+  .top { padding: 10px 16px; gap: 8px 12px; }
+  .top__pub { margin-left: 0; width: 100%; justify-content: space-between; }
+  .shell { display: block; }
+  .nav { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--ally-line); padding: 0; }
+  .nav a { border-left: 0; border-bottom: 3px solid transparent; padding: 12px 14px; white-space: nowrap; }
+  .nav a[aria-current="page"] { border-bottom-color: var(--ally-accent); background: none; }
+  .main { padding: 20px 16px 120px; }
+  h1 { font-size: 26px; }
+  .item { grid-template-columns: 56px 1fr; gap: 12px; }
+  .thumb { width: 56px; height: 56px; }
+  .item__side { grid-column: 1 / -1; justify-content: space-between; padding-left: 68px; }
+  .actions .btn { flex: 1; justify-content: center; }
+  .drawer { width: 100%; top: 0; border-left: 0; }
+  .drawer__head, .drawer__body { padding-left: 16px; padding-right: 16px; }
+  .try__row { flex-direction: column; }
+  .bp__head, .bp__msgs, .bp__composer { padding-left: 16px; padding-right: 16px; }
+  .media { width: 100%; max-width: 92%; }
+  .wa-wrap { grid-template-columns: 1fr; padding: 16px; gap: 24px; }
+  .wa { justify-self: center; }
+  /* Phones can't drop files: the button alone. */
+  .drop strong, .drop > span, .drop br { display: none; }
+  .drop .btn { margin-top: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= ADMIN: What it knows → What it can send ======================= -->
+<div class="view" id="v-admin" data-screen="list empty add pick edit viewer">
+  <header class="top">
+    <span class="top__brand">Ally</span>
+    <span class="top__bot">Sukoon Clinic</span>
+    <span class="top__live" data-t="live"></span>
+    <div class="top__pub">
+      <span class="top__pending" id="pending"></span>
+      <button class="btn btn--primary btn--small" id="publish" data-t="publish"></button>
+    </div>
+  </header>
+  <div class="shell">
+    <nav class="nav" aria-label="Sections">
+      <a href="#" data-t="nav.home"></a><a href="#" data-t="nav.edit"></a><a href="#" data-t="nav.inbox"></a>
+      <a href="#" data-t="nav.share"></a><a href="#" aria-current="page" data-t="nav.knowledge"></a><a href="#" data-t="nav.settings"></a>
+    </nav>
+    <main class="main" id="main">
+      <h1 data-t="nav.knowledge"></h1>
+      <p class="sub" data-t="knowledgeSub"></p>
+      <div class="parts" role="tablist" aria-label="Parts of this section">
+        <button role="tab" aria-selected="false" data-t="parts.knows"></button>
+        <button role="tab" aria-selected="false" data-t="parts.lists"></button>
+        <button role="tab" aria-selected="true" id="part-tab-media" data-t="parts.media"></button>
+      </div>
+      <section role="tabpanel" aria-labelledby="part-tab-media" id="panel"></section>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Edit drawer -->
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <div class="drawer__head">
+    <h2 id="drawer-title" data-t="edit.title"></h2>
+    <span class="drawer__saved" data-t="saved"></span>
+    <button class="x" aria-label="Close" data-close>×</button>
+  </div>
+  <div class="drawer__body" id="drawer-body"></div>
+</aside>
+
+<!-- Add dialog -->
+<div class="dialog" id="add" role="dialog" aria-modal="true" aria-labelledby="add-title">
+  <div class="dialog__head"><h2 id="add-title" data-t="add.title"></h2><button class="x" aria-label="Close" data-close>×</button></div>
+  <div class="dialog__body" id="add-body"></div>
+</div>
+
+<!-- Pick from documents dialog -->
+<div class="dialog" id="pick" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+  <div class="dialog__head"><h2 id="pick-title" data-t="pick.title"></h2><button class="x" aria-label="Close" data-close>×</button></div>
+  <div class="dialog__body">
+    <p class="sub" style="margin-bottom:12px" data-t="pick.sub"></p>
+    <ul class="docs" id="docs"></ul>
+  </div>
+  <div class="dialog__foot"><button class="btn btn--secondary" data-close data-t="cancel"></button><button class="btn btn--primary" data-t="pick.add" id="pick-add"></button></div>
+</div>
+
+<!-- ======================= VISITOR: chat page ======================= -->
+<div class="view" id="v-chat" data-screen="chat">
+  <div class="bp">
+    <div class="bp__col">
+      <header class="bp__head"><div class="bp__logo" aria-hidden="true">S</div><div><div class="bp__name">Sukoon Clinic</div><div class="bp__by" data-t="chat.by"></div></div></header>
+      <main class="bp__msgs" id="chat" aria-live="polite"></main>
+      <div class="bp__composer"><div class="bp__box"><input aria-label="Message" placeholder="Ask anything"><button class="bp__send" aria-label="Send">↑</button></div></div>
+    </div>
+  </div>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo">
+  <button class="x" aria-label="Close" data-close>×</button>
+  <div class="lightbox__img" id="lightbox-img"></div>
+  <p id="lightbox-cap"></p>
+</div>
+
+<!-- ======================= WHATSAPP transcript ======================= -->
+<div class="view" id="v-wa" data-screen="whatsapp">
+  <div class="wa-wrap">
+    <div class="wa" role="img" aria-label="A WhatsApp conversation with Sukoon Clinic's assistant">
+      <div class="wa__head"><div class="wa__av">S</div><div><div class="wa__name">Sukoon Clinic</div><div class="wa__status">online</div></div></div>
+      <div class="wa__body" id="wa"></div>
+    </div>
+    <div class="notes">
+      <span class="route" id="route"></span>
+      <h1>On WhatsApp</h1>
+      <ol id="wa-notes"></ol>
+    </div>
+  </div>
+</div>
+
+<div class="rev" id="rev">
+  <b>Mock</b>
+  <select id="rev-screen" aria-label="Screen">
+    <option value="list">Library (editor)</option>
+    <option value="empty">Library, empty</option>
+    <option value="add">Add a file</option>
+    <option value="pick">Choose from documents</option>
+    <option value="edit">Edit an item + Try it</option>
+    <option value="viewer">Library (viewer)</option>
+    <option value="chat">Chat page</option>
+    <option value="whatsapp">WhatsApp transcript</option>
+  </select>
+  <label><input type="checkbox" id="rev-dark"> admin dark</label>
+  <select id="rev-refuse" aria-label="Upload state">
+    <option value="none">upload: start</option>
+    <option value="busy">upload: preparing</option>
+    <option value="wrong_type">refused: wrong type</option>
+    <option value="disguised">refused: renamed program</option>
+    <option value="too_big">refused: too big</option>
+    <option value="too_long">refused: video too long</option>
+    <option value="over_cap">refused: over 200 MB</option>
+  </select>
+  <select id="rev-try" aria-label="Try it result">
+    <option value="yes">Try it: attached</option>
+    <option value="no">Try it: not attached</option>
+    <option value="idle">Try it: not run</option>
+  </select>
+  <select id="rev-route" aria-label="WhatsApp route">
+    <option value="meta">Meta</option>
+    <option value="gupshup">Gupshup</option>
+  </select>
+</div>
+
+<script>
+/* ======================= Every fixed text (TEXTS-MM1.md is generated from this) ======================= */
+const T = {
+  live: "Live",
+  publish: "Publish changes",
+  pending: "{n} changes not published",
+  pendingOne: "1 change not published",
+  nav: { home: "Home", edit: "Edit", inbox: "Inbox", share: "Share", knowledge: "What it knows", settings: "Settings" },
+  knowledgeSub: "What your assistant learned, where it came from, your own lists, and what it can send.",
+  parts: { knows: "What it learned", lists: "Lists", media: "What it can send" },
+  library: {
+    intro: "Photos, videos, recordings and PDFs your assistant can send with a reply. It sends one only when the conversation matches its “Send this when…” line, and never with a safety reply.",
+    storage: "{used} of 200 MB used",
+    add: "Add a file",
+    fromDocs: "Choose from your documents",
+    sendWhen: "Send this when",
+    allLanguages: "All languages",
+    on: "On", off: "Off",
+    edit: "Edit",
+    status: { live: "Live", new: "Not published yet", changed: "Changes not published", removed: "Removed when you publish", off: "Off" },
+    kinds: { image: "Photo", video: "Video", audio: "Recording", document: "PDF" },
+    footnote: "Changes reach people when you publish them.",
+    mismatch: "Sent {n} times when it may not have fitted.",
+    mismatchOne: "Sent once when it may not have fitted.",
+    mismatchShow: "See examples",
+    mismatchHide: "Hide examples",
+    mismatchExample: "Asked: {question}",
+    mismatchFix: "If these were wrong, make “Send this when…” more specific.",
+    viewerNote: "You can see what your assistant sends. Editors and owners can change it.",
+  },
+  empty: {
+    title: "Nothing to send yet",
+    body: "Add a file and say when to send it. Your assistant picks the right moment. For example:",
+    examples: [
+      "A map of how to find you, sent when someone asks where you are",
+      "A welcome recording in Hindi, sent when someone first writes in Hindi",
+      "Your price list as a PDF, sent when someone asks about fees",
+    ],
+  },
+  add: {
+    title: "Add a file",
+    drop: "Drop a file here",
+    or: "or",
+    choose: "Choose a file",
+    limits: [
+      ["Photos", "JPG, PNG or WebP, up to 5 MB"],
+      ["Videos", "MP4 or MOV, up to 3 minutes"],
+      ["Recordings", "MP3, M4A, OGG, WAV or AMR, up to 16 MB"],
+      ["PDFs", "up to 25 MB"],
+    ],
+    busy: "Preparing “{name}” so it plays on every phone…",
+    busyNote: "Videos can take up to a minute.",
+    refused: {
+      wrong_type: ["We can't send this kind of file.", "Choose a photo, video, recording or PDF."],
+      disguised: ["This file isn't what its name says.", "“{name}” isn't a photo, video, recording or PDF, so we didn't keep it."],
+      too_big: ["This file is too big.", "{kind} can be up to {limit}. This one is {size}."],
+      too_long: ["This video is too long.", "Videos can be up to 3 minutes, so they fit on WhatsApp. This one is {length}."],
+      over_cap: ["There's no room for this file.", "Your assistant has {left} left of its 200 MB. Remove a file you no longer need, then try again."],
+    },
+    tryAgain: "Choose another file",
+  },
+  pick: {
+    title: "Choose from your documents",
+    sub: "PDFs your assistant already reads from. It will send the file itself.",
+    add: "Add to what it can send",
+    already: "Already added",
+    notPdf: "Only PDFs can be sent",
+  },
+  edit: {
+    title: "Edit",
+    newTitle: "Add details",
+    replace: "Replace file",
+    fields: {
+      title: ["Title", "What you and your team call it."],
+      sendWhen: ["Send this when…", "One line about the moment it helps. For example: when someone asks where we are."],
+      caption: ["Caption", "Shown with it. Optional."],
+      captionAudio: ["Caption", "Shown with it on your page. WhatsApp doesn't show captions on recordings, so there it goes in the reply instead. Optional."],
+      alt: ["Describe the photo", "For people who can't see it. Required for photos."],
+      languages: ["Languages it suits", "Your assistant only sends it in a conversation in these languages."],
+      on: ["Send it", "Turn off to keep it without sending it."],
+    },
+    required: "Required",
+    requiredSendWhen: "Say when to send it, so your assistant knows the right moment.",
+    requiredAlt: "Describe the photo, so everyone can follow your reply.",
+    try: {
+      title: "Try it",
+      sub: "Ask something that should send this.",
+      placeholder: "Where is the clinic?",
+      run: "Try it",
+      yes: "Attached",
+      no: "Not attached",
+      noHint: "Your assistant didn't think this fitted. Try making “Send this when…” closer to how people ask.",
+      draftNote: "Uses your unpublished changes.",
+    },
+    remove: "Remove from what it can send",
+    removeNote: "People stop getting it when you publish. You can undo until then.",
+  },
+  saved: "Saved",
+  cancel: "Cancel",
+  chat: {
+    by: "Assistant by Ally",
+    enlarge: "Open the photo larger",
+    open: "Open",
+    pdf: "PDF",
+    close: "Close",
+  },
+};
+
+/* ======================= Example data ======================= */
+const ICON = {
+  image: '<svg class="kind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="M3 18l6-5 4 3 3-2 5 4"/></svg>',
+  video: '<svg class="kind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="14" height="14"/><path d="M17 10l4-3v10l-4-3z"/></svg>',
+  audio: '<svg class="kind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',
+  document: '<svg class="kind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg>',
+};
+// A drawn map (the example photo), and a video poster. Fictional; no real place.
+const MAP = '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#e7ede4"/><path d="M0 210 L400 170" stroke="#fff" stroke-width="26"/><path d="M150 0 L190 300" stroke="#fff" stroke-width="20"/><path d="M0 80 Q200 120 400 60" stroke="#fff" stroke-width="12" fill="none"/><rect x="30" y="20" width="90" height="50" fill="#d6e3d3"/><rect x="230" y="200" width="120" height="70" fill="#d6e3d3"/><circle cx="300" cy="80" r="40" fill="#bcd6e6"/><text x="214" y="166" font-family="sans-serif" font-size="13" fill="#5f5e66">Lake Road</text><rect x="196" y="112" width="44" height="30" fill="#c9d8c6" stroke="#9fb39b"/><text x="198" y="108" font-family="sans-serif" font-size="11" fill="#5f5e66">Pharmacy</text><path d="M232 96 c0-12 18-12 18 0 c0 10-9 18-9 22 c0-4-9-12-9-22z" fill="#1f6f62"/><circle cx="241" cy="96" r="4" fill="#fff"/></svg>';
+const POSTER = '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#1f6f62"/><stop offset="1" stop-color="#0e3a33"/></linearGradient></defs><rect width="320" height="180" fill="url(#pg)"/><circle cx="110" cy="96" r="34" fill="#f2d8c3"/><rect x="72" y="128" width="76" height="60" rx="30" fill="#e9e4da"/><rect x="186" y="58" width="96" height="64" rx="6" fill="#ffffff22"/><text x="194" y="94" font-family="sans-serif" font-size="12" fill="#fff">Your first visit</text></svg>';
+const posterUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(POSTER.replace(' aria-hidden="true"', ' xmlns="http://www.w3.org/2000/svg"'));
+
+const ITEMS = [
+  { id: "m1", kind: "image", title: "Map to the clinic", sendWhen: "someone asks where we are or how to reach us", caption: "The entrance is on the lane behind Lakeview Pharmacy.", alt: "Map of Lake Road with a pin on Sukoon Clinic, behind Lakeview Pharmacy", languages: [], on: true, status: "live", size: "412 KB", mismatch: 3,
+    examples: ["Is parking free there?", "Do you do home visits in Bandra?", "Where do I send my reports?"] },
+  { id: "m2", kind: "audio", title: "Welcome from Dr Mehta (Hindi)", sendWhen: "someone writes to us in Hindi for the first time", caption: "डॉ. मेहता की ओर से स्वागत", languages: ["hi"], on: true, status: "changed", size: "1.1 MB", length: "0:48" },
+  { id: "m3", kind: "video", title: "What happens at your first session", sendWhen: "someone has just booked their first session, or asks what the first visit is like", caption: "Two minutes on what to expect, and what to bring.", languages: ["en", "hi"], on: true, status: "new", size: "11.8 MB", length: "2:05" },
+  { id: "m4", kind: "document", title: "Fees and timings", sendWhen: "someone asks about fees, prices or opening hours", caption: "", languages: [], on: false, status: "off", size: "240 KB", fromDocs: true },
+];
+const LANG = { en: "English", hi: "Hindi", mr: "Marathi" };
+const DOCS = [
+  { name: "Fees and timings.pdf", meta: "PDF · 240 KB", state: "already" },
+  { name: "Consent form.pdf", meta: "PDF · 180 KB" },
+  { name: "Insurance we accept.pdf", meta: "PDF · 96 KB" },
+  { name: "About us (website)", meta: "Web page", state: "notPdf" },
+];
+
+/* ======================= Helpers ======================= */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const t = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), T);
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? `{${k}}`));
+document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+const params = new URLSearchParams(location.search);
+if (params.has("clean")) document.documentElement.classList.add("clean");
+
+const state = {
+  screen: (location.hash.slice(1) || "list"),
+  dark: params.get("dark") === "1",
+  refuse: params.get("refuse") || "none",
+  tryRes: params.get("try") || "yes",
+  route: params.get("route") || "meta",
+  open: {},
+};
+
+function thumb(it, big) {
+  const inner = it.kind === "image" ? MAP : it.kind === "video" ? POSTER : ICON[it.kind];
+  const len = it.length ? `<span class="thumb__len">${it.length}</span>` : "";
+  return `<div class="thumb" aria-hidden="true">${inner}${len}</div>`;
+}
+function langs(it) { return it.languages.length ? it.languages.map((l) => LANG[l]).join(", ") : T.library.allLanguages; }
+
+/* ======================= Admin: the library ======================= */
+function renderPending() {
+  const n = ITEMS.filter((i) => i.status === "new" || i.status === "changed" || i.status === "removed").length;
+  $("#pending").textContent = n === 1 ? T.pendingOne : fill(T.pending, { n });
+  $("#publish").disabled = n === 0;
+}
+function renderList(viewer) {
+  const L = T.library;
+  const rows = ITEMS.map((it) => {
+    const st = it.on ? it.status : "off";
+    const chip = `<span class="chip chip--${st}">${L.status[st]}</span>`;
+    const sw = `<button class="switch" role="switch" aria-checked="${it.on}" aria-label="${esc(L.on)}: ${esc(it.title)}" ${viewer ? "disabled" : ""} data-toggle="${it.id}"><span class="switch__track"></span>${it.on ? L.on : L.off}</button>`;
+    const edit = viewer ? "" : `<button class="btn btn--secondary btn--small" data-edit="${it.id}">${L.edit}</button>`;
+    let note = "";
+    if (it.mismatch) {
+      const open = state.open[it.id];
+      note = `<div class="note">${it.mismatch === 1 ? L.mismatchOne : fill(L.mismatch, { n: it.mismatch })} <button aria-expanded="${!!open}" data-mm="${it.id}">${open ? L.mismatchHide : L.mismatchShow}</button>
+        ${open ? `<ol>${it.examples.map((q) => `<li>${fill(L.mismatchExample, { question: `<q>${esc(q)}</q>` })}</li>`).join("")}</ol><div>${L.mismatchFix}</div>` : ""}</div>`;
+    }
+    return `<li class="item ${it.on ? "" : "item--off"} ${it.status === "removed" ? "item--removed" : ""}">
+      ${thumb(it)}
+      <div>
+        <div class="item__title"><span>${esc(it.title)}</span>${chip}</div>
+        <p class="item__when"><b>${L.sendWhen}:</b> ${esc(it.sendWhen)}</p>
+        <div class="item__meta">${L.kinds[it.kind]} · ${it.size}${it.length ? " · " + it.length : ""} · ${langs(it)}</div>
+        ${note}
+      </div>
+      <div class="item__side">${sw}${edit}</div>
+    </li>`;
+  }).join("");
+  $("#panel").innerHTML = `
+    ${viewer ? `<div class="info">${L.viewerNote}</div>` : ""}
+    <p class="intro">${L.intro}</p>
+    <div class="bar-row">
+      <div class="storage">${fill(L.storage, { used: "13.6 MB" })}<div class="storage__track"><div class="storage__fill" style="width:6.8%"></div></div></div>
+      ${viewer ? "" : `<div class="actions"><button class="btn btn--primary" data-open="add">${L.add}</button><button class="btn btn--secondary" data-open="pick">${L.fromDocs}</button></div>`}
+    </div>
+    <ul class="items">${rows}</ul>
+    <p class="footnote">${L.footnote}</p>`;
+}
+function renderEmpty() {
+  const E = T.empty;
+  $("#panel").innerHTML = `<p class="intro">${T.library.intro}</p>
+    <div class="empty"><h2>${E.title}</h2><p>${E.body}</p><ul>${E.examples.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>
+    <div class="actions"><button class="btn btn--primary" data-open="add">${T.library.add}</button><button class="btn btn--secondary" data-open="pick">${T.library.fromDocs}</button></div></div>`;
+}
+function renderAdd() {
+  const A = T.add;
+  const r = state.refuse;
+  let extra = "";
+  if (r === "busy") {
+    extra = `<div class="progress" role="status">${fill(A.busy, { name: "first-visit.mov" })}<div class="progress__track"><div class="progress__fill"></div></div><div class="hint" style="margin-top:6px;color:var(--ally-muted)">${A.busyNote}</div></div>`;
+  } else if (r !== "none") {
+    const vals = {
+      disguised: { name: "clinic-photo.jpg" },
+      too_big: { kind: "Photos", limit: "5 MB", size: "8.2 MB" },
+      too_long: { length: "6 minutes 40 seconds" },
+      over_cap: { left: "3.1 MB" },
+    }[r] || {};
+    const [head, body] = A.refused[r];
+    extra = `<div class="refused" role="alert"><strong>${head}</strong>${esc(fill(body, vals))}</div>`;
+  }
+  $("#add-body").innerHTML = `<div class="drop"><strong>${A.drop}</strong><span>${A.or}</span><br><button class="btn btn--primary">${r === "none" || r === "busy" ? A.choose : A.tryAgain}</button></div>
+    ${extra}
+    <ul class="limits">${A.limits.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join("")}</ul>`;
+}
+function renderPick() {
+  $("#docs").innerHTML = DOCS.map((d, i) => {
+    const dis = d.state === "already" || d.state === "notPdf";
+    return `<li><label class="${dis ? "dis" : ""}"><input type="radio" name="doc" ${dis ? "disabled" : ""} ${i === 1 ? "checked" : ""}>${ICON.document.replace('class="kind"', 'width="22" height="22"')}<span><span>${esc(d.name)}</span><br><span class="meta">${d.meta}${dis ? " · " + T.pick[d.state] : ""}</span></span></label></li>`;
+  }).join("");
+}
+function renderEdit(id) {
+  const it = ITEMS.find((i) => i.id === id) || ITEMS[0];
+  const E = T.edit, F = E.fields;
+  const cap = it.kind === "audio" ? F.captionAudio : F.caption;
+  const langChips = [["all", T.library.allLanguages], ["en", "English"], ["hi", "Hindi"], ["mr", "Marathi"]]
+    .map(([k, label]) => `<button aria-pressed="${k === "all" ? it.languages.length === 0 : it.languages.includes(k)}">${label}</button>`).join("");
+  const res = state.tryRes;
+  const result = res === "idle" ? "" : res === "yes"
+    ? `<div class="result result--yes" role="status"><div class="result__head">✓ ${E.try.yes}: ${esc(it.title)}</div><p class="result__reply">“We're at 14 Lake Road, Bandra West, next to Lakeview Pharmacy. I've sent a map below.”</p></div>`
+    : `<div class="result result--no" role="status"><div class="result__head">${E.try.no}</div><p class="result__reply">“We're at 14 Lake Road, Bandra West, next to Lakeview Pharmacy.”</p><p class="result__hint">${E.try.noHint}</p></div>`;
+  $("#drawer-body").innerHTML = `
+    <div class="preview">${thumb(it)}<div><div style="font-weight:600">${T.library.kinds[it.kind]} · ${it.size}</div><button class="btn btn--ghost btn--small">${E.replace}</button></div></div>
+    <div class="field"><label for="f-title">${F.title[0]} <span class="req">· ${E.required}</span></label><p class="hint">${F.title[1]}</p><input id="f-title" class="input" value="${esc(it.title)}" maxlength="80"></div>
+    <div class="field"><label for="f-when">${F.sendWhen[0]} <span class="req">· ${E.required}</span></label><p class="hint">${F.sendWhen[1]}</p><input id="f-when" class="input" value="${esc(it.sendWhen)}" maxlength="160"><div class="count">${it.sendWhen.length} / 160</div></div>
+    ${it.kind === "image" ? `<div class="field"><label for="f-alt">${F.alt[0]} <span class="req">· ${E.required}</span></label><p class="hint">${F.alt[1]}</p><textarea id="f-alt" class="input" maxlength="250">${esc(it.alt)}</textarea></div>` : ""}
+    <div class="field"><label for="f-cap">${cap[0]}</label><p class="hint">${cap[1]}</p><textarea id="f-cap" class="input" maxlength="1024">${esc(it.caption)}</textarea></div>
+    <div class="field"><span class="lab" id="l-lang">${F.languages[0]}</span><p class="hint">${F.languages[1]}</p><div class="chips" role="group" aria-labelledby="l-lang">${langChips}</div></div>
+    <div class="field"><span class="lab">${F.on[0]}</span><p class="hint">${F.on[1]}</p><button class="switch" role="switch" aria-checked="${it.on}"><span class="switch__track"></span>${it.on ? T.library.on : T.library.off}</button></div>
+    <div class="try"><h3>${E.try.title}</h3><p class="hint" style="margin:0">${E.try.sub} ${E.try.draftNote}</p>
+      <div class="try__row"><input class="input" aria-label="${esc(E.try.sub)}" value="${esc(E.try.placeholder)}"><button class="btn btn--primary">${E.try.run}</button></div>${result}</div>
+    <div class="danger-zone"><button class="btn btn--danger">${E.remove}</button><p class="hint" style="color:var(--ally-muted);margin:4px 8px 0">${E.removeNote}</p></div>`;
+}
+
+/* ======================= Visitor: chat page ======================= */
+let silentUrl = null;
+function silentWav(seconds) {
+  // A short silent recording, made here so the native player has something to play (no network).
+  const rate = 8000, n = rate * seconds, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function renderChat() {
+  silentUrl = silentUrl || silentWav(48);
+  const [map, audio, video, pdf] = ITEMS;
+  const C = T.chat;
+  const src = (label) => `<ul class="sources"><li><a class="source" href="#">${ICON.document.replace('class="kind"', 'width="14" height="14"')}${label}</a></li></ul>`;
+  $("#chat").innerHTML = `
+    <div class="msg msg--user"><p class="bubble bubble--u">Where is the clinic?</p></div>
+    <div class="msg"><p class="bubble bubble--a">We're at 14 Lake Road, Bandra West, Mumbai, next to Lakeview Pharmacy. I've sent a map below.</p>
+      <figure class="media"><button class="media__img" data-zoom aria-label="${esc(C.enlarge)}: ${esc(map.alt)}"><span role="img" aria-label="${esc(map.alt)}">${MAP}</span></button><figcaption>${esc(map.caption)}</figcaption></figure>
+      ${src("sukoonclinic.in · Contact")}</div>
+
+    <div class="msg msg--user"><p class="bubble bubble--u">I just booked for Thursday. What happens at the first session?</p></div>
+    <div class="msg"><p class="bubble bubble--a">Your first session is about 50 minutes. Dr Mehta will ask what brings you in and what you'd like to change; there's nothing to prepare. Here's a short video about the visit.</p>
+      <figure class="media"><video controls preload="none" poster="${posterUrl}" aria-label="${esc(video.title)}"></video><figcaption><span class="media__title">${esc(video.title)} · ${video.length}</span>${esc(video.caption)}</figcaption></figure>
+      ${src("sukoonclinic.in · First visit")}</div>
+
+    <div class="msg msg--user"><p class="bubble bubble--u">नमस्ते, क्या आप हिंदी में बात करते हैं?</p></div>
+    <div class="msg"><p class="bubble bubble--a" lang="hi">नमस्ते! हाँ, आप हिंदी में बात कर सकते हैं। डॉ. मेहता का एक छोटा स्वागत संदेश नीचे है।</p>
+      <figure class="media" lang="hi"><div class="media__audio"><audio controls preload="none" src="${silentUrl}" aria-label="${esc(audio.title)}"></audio></div><figcaption>${esc(audio.caption)} · ${audio.length}</figcaption></figure></div>
+
+    <div class="msg msg--user"><p class="bubble bubble--u">What are your fees?</p></div>
+    <div class="msg"><p class="bubble bubble--a">A 50-minute session is ₹2,000, and the first consultation is ₹1,500. The clinic is open Monday to Saturday, 10 am to 7 pm. Here's the full list.</p>
+      <div class="media"><a class="doc" href="#" aria-label="${esc(pdf.title)}, ${C.pdf}, ${pdf.size}. ${C.open}"><span class="doc__icon" aria-hidden="true">PDF</span><span><span class="doc__name">${esc(pdf.title)}</span><br><span class="doc__meta">${C.pdf} · ${pdf.size}</span></span><span class="doc__open" aria-hidden="true">${C.open}</span></a></div>
+      ${src("Fees and timings.pdf")}</div>`;
+}
+
+/* ======================= WhatsApp transcript ======================= */
+function renderWa() {
+  const tick = '<span class="wb__ticks">✓✓</span>';
+  const time = (s, out) => `<span class="wb__time">${s}${out ? " " + tick : ""}</span>`;
+  const wave = Array.from({ length: 34 }, (_, i) => `<i style="height:${6 + Math.round(Math.abs(Math.sin(i * 1.7)) * 16)}px"></i>`).join("");
+  $("#wa").innerHTML = `
+    <div class="wa__day">TODAY</div>
+    <div class="wb wb--in">Where is the clinic? ${time("10:02")}</div>
+    <div class="wb wb--out">We're at 14 Lake Road, Bandra West, Mumbai, next to Lakeview Pharmacy. I've sent a map below.${time("10:02", 1)}</div>
+    <div class="wb wb--out"><div class="wb__media">${MAP}</div>The entrance is on the lane behind Lakeview Pharmacy.${time("10:02", 1)}</div>
+
+    <div class="wb wb--in">नमस्ते, क्या आप हिंदी में बात करते हैं? ${time("10:05")}</div>
+    <div class="wb wb--out" lang="hi">नमस्ते! हाँ, आप हिंदी में बात कर सकते हैं। डॉ. मेहता का एक छोटा स्वागत संदेश नीचे है।<br><i>डॉ. मेहता की ओर से स्वागत</i>${time("10:05", 1)}</div>
+    <div class="wb wb--out"><div class="wb__audio"><span class="pl">▶</span><div class="wave">${wave}</div></div><div class="wb__alen">0:48 ${time("10:05", 1)}</div></div>
+
+    <div class="wb wb--in">What are your fees? ${time("10:09")}</div>
+    <div class="wb wb--out">A 50-minute session is ₹2,000, and the first consultation is ₹1,500. Open Monday to Saturday, 10 am to 7 pm. Here's the full list.${time("10:09", 1)}</div>
+    <div class="wb wb--out"><div class="wb__doc"><span class="doc__icon">PDF</span><div><div class="n">Fees and timings.pdf</div><div class="m">1 page · PDF · 240 KB</div></div></div>${time("10:09", 1)}</div>
+
+    <div class="wb wb--in">Booked for Thursday 4 pm, yes please ${time("10:12")}</div>
+    <div class="wb wb--out">Done: you're booked with Dr Mehta on Thursday at 4 pm. Here's a short video about the first visit.${time("10:12", 1)}</div>
+    <div class="wb wb--out"><div class="wb__media wb__media--video">${POSTER}<div class="wb__play"><span>▶</span></div><span class="wb__len">2:05</span></div>Two minutes on what to expect, and what to bring.${time("10:12", 1)}</div>`;
+  $("#route").textContent = state.route === "meta" ? "Route: Meta Cloud API" : "Route: Gupshup";
+  const notes = [
+    "The reply text goes first, then the file, as its own WhatsApp message (photo, video, recording or document), never the other way round.",
+    "The caption goes with photos, videos and PDFs, in the reply's language. A recording can't carry a caption on WhatsApp, so its caption is added to the end of the reply before it (here, in italics).",
+    "At most one file per reply, and the same file isn't sent twice in a conversation unless the person asks again.",
+    "Never with a crisis, emergency, safeguarding, limit or refusal reply, and nothing to someone flagged at risk in the last 24 hours.",
+    "Only inside WhatsApp's 24-hour window. Outside it, a file needs an approved template with a media header (later, not in MM1).",
+    state.route === "meta"
+      ? "Meta: sent by a 10-minute private link. Each send gets a new link, so Meta's 10-minute cache never sends an old file."
+      : "Gupshup: the same message, built by the same code as Meta's (WA-G), posted to Gupshup's v3 message API by the same 10-minute link.",
+    "The Inbox shows each file with its title (“Sent: Map to the clinic”) and delivery ticks.",
+  ];
+  $("#wa-notes").innerHTML = notes.map((n) => `<li>${n}</li>`).join("");
+}
+
+/* ======================= Wiring ======================= */
+function closeAll() {
+  ["#scrim", "#drawer", "#add", "#pick", "#lightbox"].forEach((s) => $(s).classList.remove("on"));
+}
+function show() {
+  document.documentElement.dataset.adminTheme = state.dark ? "dark" : "light";
+  const s = state.screen;
+  closeAll();
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.dataset.screen.split(" ").includes(s)));
+  if ($("#v-admin").classList.contains("on")) {
+    renderPending();
+    if (s === "empty") { renderEmpty(); $("#pending").textContent = ""; $("#publish").disabled = true; }
+    else renderList(s === "viewer");
+    if (s === "add") { renderAdd(); $("#scrim").classList.add("on"); $("#add").classList.add("on"); }
+    if (s === "pick") { renderPick(); $("#scrim").classList.add("on"); $("#pick").classList.add("on"); }
+    if (s === "edit") { renderEdit(state.editId || "m1"); $("#scrim").classList.add("on"); $("#drawer").classList.add("on"); }
+  }
+  if (s === "chat") renderChat();
+  if (s === "whatsapp") renderWa();
+  $("#rev-screen").value = s; $("#rev-dark").checked = state.dark; $("#rev-refuse").value = state.refuse; $("#rev-try").value = state.tryRes; $("#rev-route").value = state.route;
+}
+function go(screen) { state.screen = screen; history.replaceState(null, "", location.search + "#" + screen); show(); }
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("button, a");
+  if (!el) return;
+  if (el.matches("a[href='#']")) e.preventDefault();
+  if (el.dataset.open) go(el.dataset.open);
+  else if (el.dataset.edit) { state.editId = el.dataset.edit; go("edit"); }
+  else if (el.dataset.toggle) { const it = ITEMS.find((i) => i.id === el.dataset.toggle); it.on = !it.on; if (it.status === "live" || it.status === "off") it.status = it.on ? "changed" : "changed"; show(); }
+  else if (el.dataset.mm) { state.open[el.dataset.mm] = !state.open[el.dataset.mm]; show(); }
+  else if (el.hasAttribute("data-close")) { if (state.screen === "chat") closeAll(); else go("list"); }
+  else if (el.hasAttribute("data-zoom")) { $("#lightbox-img").innerHTML = MAP; $("#lightbox-cap").textContent = ITEMS[0].caption; $("#lightbox").classList.add("on"); $("#lightbox .x").focus(); }
+  else if (el.id === "pick-add") go("list");
+  else if (el.closest(".chips")) { el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") !== "true"); }
+});
+$("#scrim").addEventListener("click", () => go("list"));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (state.screen === "chat") closeAll(); else if (["add", "pick", "edit"].includes(state.screen)) go("list"); } });
+$("#rev-screen").onchange = (e) => go(e.target.value);
+$("#rev-dark").onchange = (e) => { state.dark = e.target.checked; show(); };
+$("#rev-refuse").onchange = (e) => { state.refuse = e.target.value; go("add"); };
+$("#rev-try").onchange = (e) => { state.tryRes = e.target.value; go("edit"); };
+$("#rev-route").onchange = (e) => { state.route = e.target.value; go("whatsapp"); };
+// Opening the mismatch examples by default in the edit-less list makes the note visible in shots.
+if (params.get("examples") === "1") state.open.m1 = true;
+window.addEventListener("hashchange", () => { state.screen = location.hash.slice(1) || "list"; show(); });
+show();
+</script>
+</body>
+</html>
