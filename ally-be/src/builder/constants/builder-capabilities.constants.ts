@@ -1314,6 +1314,30 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'product-hub',
+    name: 'Product Hub (Roadmap successor, in development)',
+    whatItIs:
+      "The Roadmap's successor, being built behind a Dark toggle. So far only its Settings: " +
+      'the pieces an idea is built from, their versioned criteria, idea types and which pieces ' +
+      'each needs, expertise tags and who holds them, and who makes each decision.',
+    reuseWhen:
+      'A request needs the agreed criteria an idea must meet, which pieces (PRD, design doc, ' +
+      'engineering doc) an idea type needs, or who on the team holds an expertise or a decision.',
+    extendVia:
+      'ProductHubSettingsService (getAll, effectiveHolder); the rules in ' +
+      'product-hub-settings.rules.ts. Criteria and the matrix are versioned, never edited in place.',
+    modules: ['ally-be:src/product-hub'],
+    docs: ['ally-be:DATA_SCHEMA.md'],
+    keywords: [
+      'product hub',
+      'hub settings',
+      'criteria',
+      'idea types',
+      'expertise',
+      'pieces',
+    ],
+  },
+  {
     id: 'resources-directory',
     name: 'Resources directory',
     whatItIs:

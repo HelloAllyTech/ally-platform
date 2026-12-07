@@ -555,6 +555,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/product-roadmap/` (daily pairs: `ally-be/src/product-roadmap/service/roadmap-pair.service.ts`) · `ally-be/src/product-planning/` · `ally-ai/app/core/roadmap/` · `ally-web/apps/ally-admin-dashboard/src/pages/Roadmap/`
 **Deep doc:** [Roadmap idea quality](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/roadmap-idea-quality.md)
 
+### Product Hub
+<!-- concept: product-hub -->
+**Is:** The [Roadmap](#roadmap)'s successor, being built: people write ideas, agents interview them until each of the idea's pieces locks against agreed criteria, and then the idea becomes an Opportunity on a Roadmap feed.
+**Also called:** the Hub, `product-hub`, Hub Settings · **Not to be confused with:** the [Roadmap](#roadmap), which stays live and unchanged until the Hub's cut-over; the [Strategy Agent](#strategy-agent), whose model the Hub's Strategy fit piece will read.
+**Composed of:** So far only its **Settings** (chunk 01): pieces (Opportunity case, Strategy fit, PRD, Design doc, Engineering doc, or one a team adds, each naming the agent that interviews it and its default expertise), each piece's criteria (label, plain-words check, who may answer, evidence rule, required), the types (Feature, Improvement, Bug, Platform health, Research) and the types × pieces matrix, expertise tags and the people who hold them, and who makes each decision (with a backup and a reminder delay). Criteria and the matrix are versioned: an edit adds a version and never changes an old one, so an idea can keep the rules it started under. Every edit is audited. Rules such as "a type needs at least one required piece" and "a piece in use is archived, not deleted" are checked in code. Hub content lives only in the database; no model is called yet.
+**Status:** Dark — gate: `FeatureToggleKey.PRODUCT_HUB` (platformOnly; reads Settings) and `FeatureToggleKey.PRODUCT_HUB_SETTINGS` (platformOnly; edits them, with PRODUCT_HUB). Both are granted person by person, with no backfill. There are no screens yet (chunk 02).
+**Code:** `ally-be/src/product-hub/` · `ally-be/src/database/migrations/1994520000000-CreateProductHubSettings.ts`
+**Deep doc:** [Product Hub build plan](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/product-hub/plan.md) · [DATA_SCHEMA §3.30](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
+
 ### PM Agent
 <!-- concept: pm-agent -->
 **Is:** An admin AI product manager that studies analytics, code and the roadmap and produces a short feed of recommendation and question *cards*; a recommendation is filed straight to the [Roadmap](#roadmap)'s To build, marked as from the PM Agent. It never builds.

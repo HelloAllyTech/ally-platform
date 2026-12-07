@@ -23,6 +23,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { AnalyticsAgentModule } from './analytics-agent/analytics-agent.module';
 import { PmAgentModule } from './pm-agent/pm-agent.module';
 import { StrategyAgentModule } from './strategy-agent/strategy-agent.module';
+import { ProductHubModule } from './product-hub/product-hub.module';
 import { ProductManualAgentModule } from './product-manual/product-manual-agent.module';
 import { ProductManualModule } from './product-manual/product-manual.module';
 import { HandbookModule } from './handbook/handbook.module';
@@ -125,6 +126,7 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
     PmAgentModule,
     // The Strategy Agent (docs/strategy-agent/spec.md): Roadmap → Strategy, Dark behind its toggle.
     StrategyAgentModule,
+    ProductHubModule,
     BugHunterApprovalsModule,
     BuilderModule,
     ContextLibraryModule,
