@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
+import { PLATFORM_TIER_ROLES } from 'src/common/constants/user.constants';
 import {
   PRODUCT_HUB_AGENTS,
   PRODUCT_HUB_DECISION_ALLOWED_ROLES,
@@ -215,6 +216,40 @@ export class ProductHubSettingsService {
           }
         : null,
     };
+  }
+
+  /**
+   * The people Settings can name: platform-tier admins, the only people who can reach the Hub
+   * (the same rule `isEligiblePerson` checks on every write). Id and name only, sorted by name.
+   * One small indexed query, run only on this toggle-gated route.
+   */
+  async peopleOptions(): Promise<PersonRef[]> {
+    const rows: Array<{ id: number; name: string | null }> =
+      await this.dataSource.manager.query(
+        `SELECT DISTINCT u."id", u."name"
+           FROM "users" u
+           JOIN "user_groups" ug ON ug."userId" = u."id"
+           JOIN "groups" g ON g."id" = ug."groupId"
+          WHERE g."name" = ANY($1::varchar[])`,
+        [PLATFORM_TIER_ROLES],
+      );
+    return (
+      rows
+        .map((r) => ({
+          userId: Number(r.id),
+          name: (r.name ?? '').trim() || null,
+        }))
+        // Named people by name; anyone without a name last, by id.
+        .sort((a, b) =>
+          a.name && b.name
+            ? a.name.localeCompare(b.name)
+            : a.name
+              ? -1
+              : b.name
+                ? 1
+                : a.userId - b.userId,
+        )
+    );
   }
 
   /** Every criteria version of a piece, newest first (no items). */

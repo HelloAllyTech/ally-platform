@@ -58,6 +58,15 @@ export class ProductHubSettingsController {
     return this.settings.getAll(req.user.id);
   }
 
+  @Get('people-options')
+  @ApiOperation({
+    summary:
+      'Who can be named in Settings: platform admins, by name (no email or contact details)',
+  })
+  peopleOptions() {
+    return this.settings.peopleOptions();
+  }
+
   @Get('audit')
   @ApiOperation({ summary: 'Recent Settings edits, newest first' })
   audit(@Query('limit') limit?: string) {

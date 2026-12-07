@@ -1,3 +1,4 @@
+import { PLATFORM_TIER_ROLES } from 'src/common/constants/user.constants';
 import {
   BadRequestException,
   ConflictException,
@@ -653,5 +654,28 @@ describe('ProductHubSettingsService', () => {
         ),
       ).rejects.toThrow('someone other than the holder');
     });
+  });
+});
+
+describe('ProductHubSettingsService.peopleOptions', () => {
+  it('lists platform-tier admins by id and name only, sorted by name', async () => {
+    const query = jest.fn(async () => [
+      { id: '7', name: ' Zoe ', email: 'z@example.com' },
+      { id: 3, name: 'Asha' },
+      { id: 9, name: null },
+    ]);
+    const service = new ProductHubSettingsService(
+      { manager: { query } } as never,
+      {} as never,
+    );
+    const options = await service.peopleOptions();
+    expect(options).toEqual([
+      { userId: 3, name: 'Asha' },
+      { userId: 7, name: 'Zoe' },
+      { userId: 9, name: null },
+    ]);
+    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).not.toMatch(/email|phone/i);
+    expect(params).toEqual([PLATFORM_TIER_ROLES]);
   });
 });
