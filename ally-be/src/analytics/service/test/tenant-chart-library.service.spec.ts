@@ -101,6 +101,7 @@ describe('TenantChartLibraryService', () => {
     } as unknown as jest.Mocked<FoundationalSkillsTransferRepository>;
     depth = {
       getLearnersAcrossModules: jest.fn(),
+      getCourseLearners: jest.fn(),
       getModuleDifficulty: jest.fn(),
       getRoleplayTable: jest.fn(),
       getRoleplaySkills: jest.fn(),
@@ -213,6 +214,7 @@ describe('TenantChartLibraryService', () => {
         'TSQ-086',
         'TSQ-087',
         'TSQ-088',
+        'TSQ-089',
       ]);
       const byId = Object.fromEntries(lib.charts.map((c) => [c.id, c]));
       expect(byId['TSQ-001'].state).toBe('available');
@@ -1257,6 +1259,7 @@ describe('TenantChartLibraryService', () => {
         learners: [],
         truncated: false,
       });
+      depth.getCourseLearners.mockResolvedValue({ rows: [], truncated: false });
       depth.getModuleDifficulty.mockResolvedValue({ modules: [], levels: [] });
       depth.getRoleplayTable.mockResolvedValue({ rows: [] });
       depth.getScoreSpread.mockResolvedValue({ rows: [] });
@@ -1268,6 +1271,7 @@ describe('TenantChartLibraryService', () => {
       depth.getCohorts.mockResolvedValue({ rows: [] });
       const ids = [
         'TSQ-088',
+        'TSQ-089',
         'TSQ-047',
         'TSQ-083',
         'TSQ-085',
@@ -1279,6 +1283,11 @@ describe('TenantChartLibraryService', () => {
         await service.getChartData(TENANT, id, { courseId: COURSE });
       }
       expect(depth.getLearnersAcrossModules).toHaveBeenCalledWith(
+        TENANT,
+        'internal1',
+        COURSE,
+      );
+      expect(depth.getCourseLearners).toHaveBeenCalledWith(
         TENANT,
         'internal1',
         COURSE,

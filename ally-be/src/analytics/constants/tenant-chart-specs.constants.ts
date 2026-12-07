@@ -68,6 +68,7 @@ export const SCOPE_AWARE_CHARTS: ReadonlySet<string> = new Set([
   'TSQ-086', // Learner change
   'TSQ-087', // Trust in scores
   'TSQ-088', // Learners across modules
+  'TSQ-089', // Completion by learner
   'TSQ-055', // Score by attempt number
   'TSQ-065', // Skill trend
   'TSQ-063', // Practice rhythm

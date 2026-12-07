@@ -14,6 +14,7 @@ import type {
   NewCharacterData,
   BehavioursAgainstGroupData,
   CohortsData,
+  CourseLearnersData,
   LearnerChangeData,
   LearnersAcrossModulesData,
   ModuleDifficultyData,
@@ -2700,6 +2701,192 @@ const learnerCoursesTakeaway = (data: LearnerCoursesData, t: TFunction) =>
       })
     : null;
 
+// TSQ-089 Completion by learner
+
+/** Rows shown before "Show all". */
+const COURSE_LEARNER_PREVIEW = 10;
+
+const csvCell = (v: string | number | null | undefined): string => {
+  if (v === null || v === undefined) return "";
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+const itemsPercent = (done: number, total: number) =>
+  total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+
+const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
+  const { t, i18n } = useTranslation();
+  const [search, setSearch] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  if (data.rows.length === 0) {
+    return (
+      <p className="text-sm text-typography-600">{t("statisticsLibrary.courseLearners.none")}</p>
+    );
+  }
+  const needle = search.trim().toLowerCase();
+  const matching = needle
+    ? data.rows.filter(r => r.name.toLowerCase().includes(needle))
+    : data.rows;
+  const shown = showAll ? matching : matching.slice(0, COURSE_LEARNER_PREVIEW);
+  const date = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleDateString(i18n.language, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "—";
+  const status = (s: CourseLearnersData["rows"][number]["status"]) =>
+    t(`statisticsLibrary.learnerCourses.status.${s}`);
+
+  const onDownload = () => {
+    const isoDate = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+    const header = [
+      t("statisticsLibrary.courseLearners.columns.learner"),
+      t("statisticsLibrary.courseLearners.columns.status"),
+      t("statisticsLibrary.courseLearners.columns.itemsDone"),
+      t("statisticsLibrary.courseLearners.columns.itemsTotal"),
+      t("statisticsLibrary.courseLearners.columns.percent"),
+      t("statisticsLibrary.courseLearners.columns.completedOn"),
+      t("statisticsLibrary.courseLearners.columns.lastActive"),
+    ];
+    const lines = data.rows.map(r =>
+      [
+        r.name,
+        status(r.status),
+        r.completedItems,
+        r.totalItems,
+        itemsPercent(r.completedItems, r.totalItems),
+        isoDate(r.completedAt),
+        isoDate(r.lastActivityAt),
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+    const csv = [header.map(csvCell).join(","), ...lines].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "course-completion-by-learner.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="statistics-course-learners">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <label className="flex max-w-xs flex-1 flex-col gap-1 text-xs text-typography-600">
+          {t("statisticsLibrary.table.search")}
+          <input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder={t("statisticsLibrary.courseLearners.searchPlaceholder")}
+            className="min-h-11 rounded border border-border-light px-3 text-sm text-typography-900"
+            data-testid="statistics-course-learners-search"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={onDownload}
+          className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
+          data-testid="statistics-course-learners-download"
+        >
+          {t("statisticsLibrary.courseLearners.download")}
+        </button>
+      </div>
+      {matching.length === 0 ? (
+        <p className="text-sm text-typography-600">
+          {t("statisticsLibrary.courseLearners.noMatch", { search: search.trim() })}
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="text-xs text-typography-600">
+              <tr>
+                {["learner", "status", "progress", "completedOn", "lastActive"].map(c => (
+                  <th key={c} className={TH}>
+                    {t(`statisticsLibrary.courseLearners.columns.${c}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map(r => {
+                const percent = itemsPercent(r.completedItems, r.totalItems);
+                return (
+                  <tr key={r.learnerId} className="border-t border-border-light">
+                    <td className={`${TD} font-medium text-typography-900`}>{r.name}</td>
+                    <td className={TD}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="inline-block h-3 w-3 flex-none rounded-full"
+                          style={{ background: STATUS_COLOUR[r.status] }}
+                          aria-hidden="true"
+                        />
+                        {status(r.status)}
+                      </span>
+                    </td>
+                    <td className={TD}>
+                      <span className="flex min-w-[160px] items-center gap-2">
+                        <span className="h-2 flex-1 rounded-md bg-background-tertiary">
+                          <span
+                            className="block h-2 rounded-md"
+                            style={{ width: `${percent}%`, background: STATUS_COLOUR[r.status] }}
+                          />
+                        </span>
+                        <span className="flex-none text-xs text-typography-600">
+                          {t("statisticsLibrary.courseLearners.items", {
+                            done: r.completedItems,
+                            total: r.totalItems,
+                            percent,
+                          })}
+                        </span>
+                      </span>
+                    </td>
+                    <td className={TD}>{date(r.completedAt)}</td>
+                    <td className={TD}>{date(r.lastActivityAt)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-typography-500">
+        <span>
+          {data.truncated &&
+            t("statisticsLibrary.courseLearners.truncated", { count: data.rows.length })}
+        </span>
+        {matching.length > COURSE_LEARNER_PREVIEW && (
+          <button
+            type="button"
+            onClick={() => setShowAll(v => !v)}
+            className="min-h-11 rounded border border-border-light bg-white px-4 text-sm font-medium text-typography-900"
+            data-testid="statistics-course-learners-toggle"
+          >
+            {showAll
+              ? t("statisticsLibrary.courseLearners.showFewer")
+              : t("statisticsLibrary.courseLearners.showAll", { count: matching.length })}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const courseLearnersTakeaway = (data: CourseLearnersData, t: TFunction) =>
+  data.rows.length === 0
+    ? null
+    : t("statisticsLibrary.takeaway.courseLearners", {
+        done: data.rows.filter(r => r.status === "completed").length,
+        inProgress: data.rows.filter(r => r.status === "inProgress").length,
+        notStarted: data.rows.filter(r => r.status === "notStarted").length,
+      });
+
 // ── Pinned cards ───────────────────────────────────────────────
 
 /** "9 more than the previous period", with whether that is good news. */
@@ -2826,6 +3013,7 @@ export const CHART_RENDERERS: Record<string, ChartRenderer> = {
   "TSQ-063": { kind: "data", Component: Measures, takeaway: practiceRhythmTakeaway },
   "TSQ-065": { kind: "data", Component: SkillTrend, takeaway: skillTrendTakeaway },
   "TSQ-088": { kind: "data", Component: LearnersAcrossModules, takeaway: learnersAcrossTakeaway },
+  "TSQ-089": { kind: "data", Component: CourseLearners, takeaway: courseLearnersTakeaway },
   "TSQ-047": { kind: "data", Component: ModuleDifficulty, takeaway: moduleDifficultyTakeaway },
   "TSQ-083": { kind: "data", Component: RoleplayTable },
   "TSQ-085": { kind: "data", Component: ScoreSpread },

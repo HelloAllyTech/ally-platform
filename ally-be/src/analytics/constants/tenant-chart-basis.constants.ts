@@ -120,6 +120,7 @@ export const CHART_BASIS: Readonly<Record<string, ChartBasis>> = {
   'TSQ-085': b('scoredSessions', 'allTime', 'scoredSession', 'typical'),
   'TSQ-086': b('scoredSessions', 'allTime', 'scoredSession', 'change'),
   'TSQ-088': b('courseItems', 'allTime', 'typical'),
+  'TSQ-089': b('courseAssignments', 'today'),
   // Learner
   'TSQ-062': b('learnerProfile', 'today'),
   'TSQ-063': b('activity', 'selected', 'completedSession'),

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { StatisticsChartEntry } from "@types";
@@ -99,6 +99,7 @@ describe("every offered chart has a renderer", () => {
       "TSQ-086",
       "TSQ-087",
       "TSQ-088",
+      "TSQ-089",
       "TSQ-049",
       "TSQ-050",
       "TSQ-051",
@@ -157,6 +158,7 @@ describe("empty states say so plainly", () => {
     ],
     ["TSQ-050", { learners: 0, rows: [] }, "behaviours.none"],
     ["TSQ-088", { modules: [], learners: [], truncated: false }, "across.none"],
+    ["TSQ-089", { rows: [], truncated: false }, "courseLearners.none"],
     ["TSQ-047", { modules: [], levels: [] }, "difficulty.none"],
     ["TSQ-083", { rows: [] }, "roleplays.none"],
     ["TSQ-085", { rows: [] }, "spread.none"],
@@ -651,5 +653,56 @@ describe("pinned cards", () => {
       const renderer = CHART_RENDERERS[id];
       expect(renderer.kind === "data" && "pin" in renderer && renderer.pin).toBeFalsy();
     });
+  });
+});
+
+describe("TSQ-089 completion by learner", () => {
+  const row = (i: number, status: "completed" | "inProgress" | "notStarted") => ({
+    learnerId: i,
+    name: `Learner ${i}`,
+    status,
+    completedItems: status === "completed" ? 10 : status === "inProgress" ? 4 : 0,
+    totalItems: 10,
+    completedAt: status === "completed" ? "2026-12-02T10:00:00.000Z" : null,
+    lastActivityAt: "2026-12-05T10:00:00.000Z",
+  });
+  const data = {
+    rows: [
+      ...Array.from({ length: 9 }, (_, i) => row(i + 1, "completed")),
+      row(10, "inProgress"),
+      row(11, "inProgress"),
+      row(12, "notStarted"),
+    ],
+    truncated: false,
+  };
+
+  it("lists learners by name with status and progress, ten at first", () => {
+    draw("TSQ-089", data);
+    expect(screen.getByTestId("statistics-course-learners")).toBeTruthy();
+    expect(screen.getByText("Learner 1")).toBeTruthy();
+    expect(screen.queryByText("Learner 12")).toBeNull();
+    expect(screen.getAllByText(/courseLearners\.items .*"percent":40/)).toHaveLength(1);
+    fireEvent.click(screen.getByTestId("statistics-course-learners-toggle"));
+    expect(screen.getByText("Learner 12")).toBeTruthy();
+  });
+
+  it("finds a learner by name", () => {
+    draw("TSQ-089", data);
+    fireEvent.change(screen.getByTestId("statistics-course-learners-search"), {
+      target: { value: "learner 11" },
+    });
+    expect(screen.getByText("Learner 11")).toBeTruthy();
+    expect(screen.queryByText("Learner 1")).toBeNull();
+    fireEvent.change(screen.getByTestId("statistics-course-learners-search"), {
+      target: { value: "nobody" },
+    });
+    expect(screen.getByText(/courseLearners\.noMatch/)).toBeTruthy();
+  });
+
+  it("says how many finished, are part-way and have not begun", () => {
+    const text = takeaway("TSQ-089", data);
+    expect(text).toContain('"done":9');
+    expect(text).toContain('"inProgress":2');
+    expect(text).toContain('"notStarted":1');
   });
 });
