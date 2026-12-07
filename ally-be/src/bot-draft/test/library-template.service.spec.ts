@@ -80,7 +80,7 @@ describe('Ally template chatbots', () => {
   );
   afterEach(() => jest.restoreAllMocks());
 
-  it('has nine templates, each built on a real use-case template and with knowledge', () => {
+  it('has fourteen templates, each built on a real use-case template and with knowledge', () => {
     expect(LIBRARY_TEMPLATES.map((t) => t.id)).toEqual([
       'lib-helpline-front-door',
       'lib-clinic-front-desk',
@@ -92,6 +92,12 @@ describe('Ally template chatbots', () => {
       'lib-waiting-list',
       'lib-workshops-events',
       'lib-partners-funders',
+      // The single-session templates (SSI).
+      'lib-ssi-small-steps',
+      'lib-ssi-you-can-change',
+      'lib-ssi-be-kind',
+      'lib-ssi-worried-child',
+      'lib-ssi-session-prep',
     ]);
     for (const t of LIBRARY_TEMPLATES) {
       expect(templateById(t.base)).toBeDefined();
@@ -369,6 +375,122 @@ describe('Ally template chatbots', () => {
       expect(t.persona.instructions).toMatch(/Never invent a figure/);
       expect(t.rules.join(' ')).toMatch(/bank details/);
       expect(t.rules.join(' ')).toMatch(/the team decides/);
+    });
+  });
+
+  describe('single-session templates (SSI)', () => {
+    const SSI = LIBRARY_TEMPLATES.filter((t) => t.id.startsWith('lib-ssi-'));
+    /** A guide's steps, in order: "Step 1. Welcome" … */
+    const stepsOf = (text: string) =>
+      text.split('\n').filter((line) => /^Step \d+\./.test(line));
+
+    it('keep the pack of their base, and say first that they are an automated assistant', () => {
+      expect(SSI).toHaveLength(5);
+      for (const t of SSI) {
+        expect(t.base.startsWith('ssi_')).toBe(true);
+        expect(t.pack).toBe(templateById(t.base)!.pack);
+        expect(t.persona.greeting).toMatch(/automated assistant/);
+        expect(t.persona.instructions).toMatch(/automated assistant/);
+        expect(t.persona.instructions).toMatch(/one step at a time/);
+        expect(t.persona.greeting.length).toBeLessThanOrEqual(600);
+        expect(t.rules).toEqual(
+          expect.arrayContaining([
+            "Don't diagnose, or say someone has a condition.",
+            "Don't give a step, an idea or a fact that isn't in the session guide.",
+          ]),
+        );
+      }
+    });
+
+    it('each has one guide: numbered steps in order, a welcome first and a safety step last', () => {
+      for (const t of SSI) {
+        const guides = t.documents.filter((d) => /guide/i.test(d.title));
+        expect(guides).toHaveLength(1);
+        const steps = stepsOf(guides[0].text);
+        expect(steps.length).toBeGreaterThanOrEqual(7);
+        expect(steps.length).toBeLessThanOrEqual(10);
+        steps.forEach((step, i) => expect(step).toMatch(`Step ${i + 1}.`));
+        expect(steps[0]).toMatch(/Welcome/);
+        expect(steps[steps.length - 1]).toMatch(/\(safety step\)/);
+        // Clinical sign-off is asked for at the top of every guide.
+        expect(guides[0].text).toMatch(/clinical reviewer/);
+        // The guide's last step closes the session: no open-ended chatting on.
+        expect(guides[0].text.trim()).toMatch(/Then end( the session)?\.$/);
+      }
+    });
+
+    it('rate before and after, and spend the most time on the plan (the part with the most evidence)', () => {
+      for (const t of SSI.filter((x) => x.id !== 'lib-ssi-session-prep')) {
+        const guide = t.documents.find((d) => /guide/i.test(d.title))!.text;
+        const steps = stepsOf(guide);
+        expect(steps[1]).toMatch(/Where you are now/);
+        expect(steps[steps.length - 2]).toMatch(/Where you are now/);
+        expect(guide).toMatch(/\(the most important step: take your time\)/);
+        // Example stories are marked as examples, for the owner to replace with real ones.
+        expect(guide).toMatch(/These are examples:/);
+        expect(guide).toMatch(/with their permission\.\]/);
+      }
+    });
+
+    it('never name a medicine, a diagnosis or a country’s number, and never call it therapy', () => {
+      for (const t of SSI) {
+        // Every document: no country's number. The guides: no medicine, diagnosis or condition
+        // (the About note may say the assistant doesn't diagnose or advise on medicines).
+        for (const d of t.documents) {
+          expect(d.text).not.toMatch(
+            /\b(112|988|999|911|14416|Tele-?MANAS)\b/i,
+          );
+        }
+        for (const d of t.documents.filter((x) => /guide/i.test(x.title))) {
+          expect(d.text).not.toMatch(
+            /\b(tablet|pill|medicine|medication|dose|mg|diagnos(is|e|ed))\b/i,
+          );
+          expect(d.text).not.toMatch(
+            /\b(depression|anxiety disorder|disorder)\b/i,
+          );
+        }
+        const about = t.documents.find((d) => d.title === 'About this session');
+        if (about)
+          expect(about.text).toMatch(/It is not therapy or counselling/);
+      }
+    });
+
+    it('never asks a student for their number, name or school', () => {
+      const t = libraryTemplateById('lib-ssi-you-can-change')!;
+      expect(t.persona.greeting).toMatch(
+        /don't share your full name, phone number/,
+      );
+      expect(t.rules).toContain(
+        "Don't ask for, or keep, a student's full name, phone number, address or school.",
+      );
+      expect(templateById(t.base)!.lists.map((l) => l.key)).toEqual([
+        'support_contacts',
+      ]);
+    });
+
+    it('sets up Small steps with its guide, about note and help, over its base', async () => {
+      const h = harness();
+      const result = await h.service.apply(h.ctx(), 'lib-ssi-small-steps', {
+        name: 'Saathi Collective',
+        helpline: '1800 123 4567',
+      });
+      expect(result.applied).toBe(true);
+      expect(h.templates.installOnDraft).toHaveBeenCalledWith(
+        expect.anything(),
+        'ssi_small_steps',
+        { helpline: '1800 123 4567' },
+      );
+      const config = (
+        result.draft as unknown as { draftConfig: Record<string, unknown> }
+      ).draftConfig;
+      expect(String(config.instructions)).toContain('Saathi Collective');
+      expect(String(config.introduction)).toMatch(/automated assistant/);
+      expect(h.knowledge.createForChatbot).toHaveBeenCalledTimes(3);
+      const texts = (
+        h.knowledge.createForChatbot.mock.calls as unknown[][]
+      ).map((call) => (call[1] as { text: string }).text);
+      expect(texts.join('\n')).toContain('Saathi Collective');
+      expect(texts.join('\n')).not.toContain('[Organisation name]');
     });
   });
 

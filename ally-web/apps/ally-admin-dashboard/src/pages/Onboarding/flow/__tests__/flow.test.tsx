@@ -71,6 +71,42 @@ describe("groups", () => {
     expect(templateOf(support, null)).toBeNull();
   });
 
+  it("People who need support offers the five single-session templates as chips after NP1's", () => {
+    const ssi = [
+      "ssi_small_steps",
+      "ssi_be_kind",
+      "ssi_worried_child",
+      "ssi_you_can_change",
+      "ssi_session_prep",
+    ];
+    const support = groupsOf({
+      suggested: null,
+      groups: [
+        {
+          id: "organisations",
+          name: "",
+          templates: [
+            card("helpline"),
+            card("mh_directory"),
+            card("waitlist"),
+            ...ssi.map(id => card(id)),
+          ],
+        },
+        { id: "businesses", name: "", templates: [card("practice")] },
+      ],
+    } as unknown as TemplateCatalogue).find(g => g.id === "support")!;
+    expect(support.templates.map(t => t.id)).toEqual([
+      "helpline",
+      "practice",
+      "mh_directory",
+      "waitlist",
+      ...ssi,
+    ]);
+    expect(templateOf(support, "ssi_worried_child")?.id).toBe("ssi_worried_child");
+    // Still four cards: the sessions are chips on an existing one, not a fifth card.
+    expect(GROUPS).toHaveLength(4);
+  });
+
   it("WP1: Your own team offers Team wellbeing pulse as a chip beside the handbook ones", () => {
     const team = groupsOf({
       suggested: null,

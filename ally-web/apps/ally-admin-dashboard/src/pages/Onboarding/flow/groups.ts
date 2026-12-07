@@ -12,8 +12,21 @@ export const GROUPS = [
     id: "support",
     title: "People who need support",
     question: "“Is someone there to talk to tonight?”",
-    // NP1: support groups, families and carers, and the waiting list.
-    templates: ["helpline", "practice", "mh_directory", "support_groups", "carers", "waitlist"],
+    // NP1: support groups, families and carers, and the waiting list. Then the single-session
+    // templates: one short guided self-help session each (docs/agents-v2/SSI-RESEARCH.md).
+    templates: [
+      "helpline",
+      "practice",
+      "mh_directory",
+      "support_groups",
+      "carers",
+      "waitlist",
+      "ssi_small_steps",
+      "ssi_be_kind",
+      "ssi_worried_child",
+      "ssi_you_can_change",
+      "ssi_session_prep",
+    ],
   },
   {
     id: "services",
