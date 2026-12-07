@@ -85,4 +85,4 @@ Fetch as `https://tech.helloally.ai/#/wiki/<path>`, or raw Markdown at `https://
 - `index.md` — human navigation catalog — ROUTING.md supersedes it for agents
 - `log.md` — append-only history — read only when auditing what changed
 
-_52 pages, 112,144 words total. Loading all of it would cost roughly 149,525 tokens — which is the entire reason this index exists._
+_52 pages, 112,191 words total. Loading all of it would cost roughly 149,588 tokens — which is the entire reason this index exists._
