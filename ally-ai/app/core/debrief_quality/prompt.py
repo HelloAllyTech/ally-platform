@@ -192,7 +192,7 @@ def build_judge_prompt(
         lines.append(f"{tag}{who}: {turn.get('text', '')}")
     lines.append("</transcript>")
     neutral = normalise_labels(speaker_labels) == NEUTRAL
-    template = rubric or DEFAULT_JUDGE_RUBRIC
+    template = (rubric or "").strip() or DEFAULT_JUDGE_RUBRIC
     if neutral:
         template = neutral_speakers(template)
     body = render(
