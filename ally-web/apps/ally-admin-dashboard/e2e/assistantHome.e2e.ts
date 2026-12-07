@@ -41,10 +41,11 @@ test.describe("good bot home sections", () => {
       if (section === "knowledge-lists") await mockLists(page, { start: "booked" });
       await open(page, section);
       if (section === "conversations") await expect(page.getByTestId("inbox-list")).toBeVisible();
-      // The link and QR code moved from Overview to Channels, with the page's phone preview.
+      // The link and QR code moved from Overview to Channels. CP1: the page is four tabs, Link and
+      // QR first; its look (with the preview) is the Look tab.
       if (section === "channels") {
         await expect(page.getByTestId("share-qr")).toBeVisible();
-        await expect(page.getByTestId("phone-preview")).toBeVisible();
+        await expect(page.getByTestId("chat-page-tabs")).toBeVisible();
       }
       await expect(page).toHaveScreenshot(`home-${section}.png`, { fullPage: true });
       await expectNoSeriousA11yIssues(page);

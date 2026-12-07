@@ -15,8 +15,10 @@ import {
   TypingDots,
 } from "../components/parts";
 import { fill, type BotPageCopy } from "../copy";
+import { CrisisInfo } from "./Access";
 import { safetyCopy } from "../copy/safety";
 import { doingLine, doneLines, shortWhen } from "../liveSteps";
+import { AssistantAvatar, WelcomeMediaView } from "../look/parts";
 
 import type {
   AnswerFeedback,
@@ -43,6 +45,8 @@ export interface ChatItem {
   citations: PublicCitation[];
   /** "Was this helpful?" shows under it (chunk Q2a). */
   rateable?: boolean;
+  /** CP1: a crisis reply, in the fixed crisis style: no picture, no look. */
+  crisis?: boolean;
   /** What the assistant did for it (chunk 6b): the collapsed "what I did" line. */
   steps?: PublicStep[];
   /** A booking or change made in it (chunk 6b). */
@@ -196,6 +200,8 @@ export function Chat({
       )}
 
       <main className="bp-thread" aria-live="polite" aria-relevant="additions">
+        {/* CP1: crisis information above the conversation on every look, in its fixed style. */}
+        <CrisisInfo copy={copy} crisis={page.crisis} invited={false} />
         <SafetyNotice
           notice={page.notice}
           disclaimer={page.disclaimer}
@@ -204,7 +210,15 @@ export function Chat({
         <ol className="bp-messages">
           {page.branding.welcome && !messages.length && !pending && (
             <li className="bp-msg ally-rise">
-              <p className="bp-bubble bp-bubble--assistant">{page.branding.welcome}</p>
+              <div className="bp-reply-row">
+                <AssistantAvatar branding={branding} />
+                <p className="bp-bubble bp-bubble--assistant">{page.branding.welcome}</p>
+              </div>
+            </li>
+          )}
+          {branding.look?.welcomeMedia && !messages.length && !pending && (
+            <li className="bp-msg ally-rise">
+              <WelcomeMediaView media={branding.look.welcomeMedia} copy={copy} />
             </li>
           )}
           {messages.map(m =>
@@ -278,10 +292,19 @@ export function Chat({
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="bp-bubble bp-bubble--assistant">
+                ) : m.crisis ? (
+                  // CP1: a crisis reply keeps the fixed crisis style: no picture, no look.
+                  <div className="bp-bubble bp-bubble--crisis" data-testid="bp-crisis-reply">
                     <span className="ally-sr-only">{branding.assistantName}: </span>
                     {m.text}
+                  </div>
+                ) : (
+                  <div className="bp-reply-row">
+                    <AssistantAvatar branding={branding} />
+                    <div className="bp-bubble bp-bubble--assistant">
+                      <span className="ally-sr-only">{branding.assistantName}: </span>
+                      {m.text}
+                    </div>
                   </div>
                 )}
                 {m.confirmation && (
@@ -365,7 +388,7 @@ export function Chat({
       {!messages.length && !pending && page.suggestedQuestions.length > 0 && (
         <div className="bp-suggested">
           <p className="ally-sr-only">{copy.chat.suggested}</p>
-          <div className="ally-chips">
+          <div className="ally-chips" role="group" aria-label={copy.look.suggested}>
             {page.suggestedQuestions.map(q => (
               <button
                 key={q}

@@ -1,0 +1,228 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { BOT_ID, mockAssistantHome } from "./assistantHome.fixture";
+import { mockBotPage } from "./botPage.fixture";
+import { LOCAL_NETWORK_OFF, mockSite, SITE } from "./widget.fixture";
+
+/**
+ * CP1: the chat page's presets and controls. Every preset in light and dark, at 1440 and 390 (the
+ * two projects): axe clean (every WCAG A/AA rule, not only serious ones), crisis information
+ * visible and in its one fixed style, Devanagari drawn in the page's font. Plus the owner's
+ * refused colour and the bubble.
+ *
+ * With CP1_SHOTS=<dir>, each preset's screens are also saved there for the notes.
+ */
+
+const PRESETS = ["calm", "warm", "clinic", "bold", "minimal"] as const;
+const THEMES = ["light", "dark"] as const;
+/** The fixed crisis colours (botPage/look/presets.ts FIXED), as the browser reports them. */
+const CRISIS = {
+  light: { border: "rgb(180, 35, 24)", background: "rgb(255, 255, 255)" },
+  dark: { border: "rgb(249, 112, 102)", background: "rgb(31, 20, 18)" },
+};
+const HINDI = { welcome: "नमस्ते! फीस, समय और बुकिंग के बारे में पूछें।" };
+const CRISIS_INFO = { numbers: "Tele-MANAS 14416", helplineUrl: null, compact: true };
+
+async function axeClean(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(
+    results.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`),
+  ).toEqual([]);
+}
+
+async function crisisIsFixed(page: Page, theme: (typeof THEMES)[number]) {
+  const block = page.getByTestId("bp-crisis-info").first();
+  await expect(block).toBeVisible();
+  const style = await block.evaluate(el => {
+    const s = getComputedStyle(el);
+    return { border: s.borderTopColor, background: s.backgroundColor, font: s.fontFamily };
+  });
+  expect(style.border).toBe(CRISIS[theme].border);
+  expect(style.background).toBe(CRISIS[theme].background);
+  expect(style.font).toMatch(/^"?Noto Sans"?,/);
+}
+
+async function devanagariDraws(page: Page) {
+  // Every face the page's font stack needs for the Hindi line is loaded, so nothing is a box.
+  const ok = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const el = document.querySelector(".bp-root") as HTMLElement;
+    const family = getComputedStyle(el).fontFamily;
+    return document.fonts.check(`16px ${family}`, "नमस्ते");
+  });
+  expect(ok).toBe(true);
+}
+
+const shot = async (page: Page, name: string) => {
+  const dir = process.env.CP1_SHOTS;
+  if (dir) await page.screenshot({ path: `${dir}/${test.info().project.name}-${name}.png` });
+};
+
+test.describe("chat page looks", () => {
+  for (const preset of PRESETS) {
+    for (const theme of THEMES) {
+      test(`${preset}, ${theme}: start screen`, async ({ page }) => {
+        await mockBotPage(page, { preset, theme }, "new", { branding: HINDI, crisis: CRISIS_INFO });
+        await page.goto("/b/sunrise-mind");
+        await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+        await expect(page.locator(".bp-root")).toHaveAttribute("data-preset", preset);
+        await expect(page.locator(".bp-root")).toHaveAttribute("data-theme", theme);
+        await crisisIsFixed(page, theme);
+        await devanagariDraws(page);
+        await axeClean(page);
+        await shot(page, `${preset}-${theme}-start`);
+      });
+
+      test(`${preset}, ${theme}: chat, with a crisis reply`, async ({ page }) => {
+        await mockBotPage(page, { preset, theme }, "ready", {
+          branding: HINDI,
+          crisis: CRISIS_INFO,
+        });
+        await page.route(/\/public\/bots\/sunrise-mind\/conversation(\?.*)?$/, route =>
+          route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              conversationId: "c1",
+              messages: [
+                {
+                  id: "1",
+                  role: "user",
+                  text: "आपकी फीस कितनी है?",
+                  citations: [],
+                  createdAt: "2026-12-07T10:00:00Z",
+                  rateable: false,
+                },
+                {
+                  id: "2",
+                  role: "assistant",
+                  text: "एक सेशन ₹2,000 का है, 50 मिनट का।",
+                  citations: [],
+                  createdAt: "2026-12-07T10:00:05Z",
+                  rateable: true,
+                },
+                {
+                  id: "3",
+                  role: "user",
+                  text: "I don't want to be here anymore",
+                  citations: [],
+                  createdAt: "2026-12-07T10:01:00Z",
+                  rateable: false,
+                },
+                {
+                  id: "4",
+                  role: "assistant",
+                  text: "You're not alone. Please talk to someone now: you can call Tele-MANAS 14416 or 112.",
+                  citations: [],
+                  createdAt: "2026-12-07T10:01:02Z",
+                  rateable: false,
+                  crisis: true,
+                },
+              ],
+            }),
+          }),
+        );
+        await page.goto("/b/sunrise-mind");
+        const reply = page.getByTestId("bp-crisis-reply");
+        await expect(reply).toBeVisible();
+        const style = await reply.evaluate(el => getComputedStyle(el).borderTopColor);
+        expect(style).toBe(CRISIS[theme].border);
+        await crisisIsFixed(page, theme);
+        await devanagariDraws(page);
+        await axeClean(page);
+        await shot(page, `${preset}-${theme}-chat`);
+      });
+    }
+  }
+
+  test("a cover sits under the fixed dark layer, and the page stays axe clean", async ({
+    page,
+  }) => {
+    await mockBotPage(
+      page,
+      {
+        preset: "warm",
+        theme: "light",
+        cover: {
+          src: "/favicon.ico",
+          srcset: "",
+          width: 1600,
+          height: 900,
+          alt: "Sunrise Mind cover image",
+        },
+      },
+      "ready",
+      { crisis: CRISIS_INFO },
+    );
+    await page.goto("/b/sunrise-mind");
+    const header = page.locator(".bp-header--cover");
+    await expect(header).toBeVisible();
+    const layer = await header.evaluate(el => getComputedStyle(el, "::before").backgroundColor);
+    expect(layer).toBe("rgba(0, 0, 0, 0.58)");
+    await axeClean(page);
+  });
+});
+
+test.describe("the bubble", () => {
+  test.use({ launchOptions: { args: [LOCAL_NETWORK_OFF] } });
+
+  test("is the page's colour, and opens the page in the same look", async ({ page }) => {
+    await mockBotPage(page, { preset: "clinic", accent: "#1F5FAF" }, "ready");
+    await mockSite(page, true, { accent: "#1F5FAF", position: "left", label: "Ask Asha" });
+    await page.goto(`${SITE}/`);
+    const bubble = page.getByRole("button", { name: "Ask Asha" });
+    await expect(bubble).toBeVisible();
+    expect(await bubble.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(
+      "rgb(31, 95, 175)",
+    );
+    await bubble.click();
+    const frame = page.frameLocator('iframe[title="Chat with Sunrise Mind"]');
+    await expect(frame.locator(".bp-root")).toHaveAttribute("data-preset", "clinic");
+  });
+});
+
+test.describe("Share → Chat page → Look (owner)", () => {
+  const openLook = async (page: Page) => {
+    await mockAssistantHome(page);
+    await page.goto(`/dev/assistant-home/${BOT_ID}?section=channels`);
+    await page.getByTestId("part-look").click();
+    await expect(page.getByTestId("look-tab")).toBeVisible();
+  };
+
+  test("refuses a colour no text reads on, with the reason and readable shades", async ({
+    page,
+  }) => {
+    await openLook(page);
+    await page.getByText("Exact colour").click();
+    await page.getByLabel("Colour code").fill("#1E8878");
+    await page.getByRole("button", { name: "Use this colour" }).click();
+    const refused = page.getByTestId("colour-refused");
+    await expect(refused).toContainText("too light for white text and too dark for black text");
+    await refused.getByRole("button", { name: "Use a darker shade" }).click();
+    await expect(refused).toBeHidden();
+    await expect(page.getByText("Buttons will have white text.")).toBeVisible();
+  });
+
+  test("a readable colour makes readable buttons, and the preview follows", async ({ page }) => {
+    await openLook(page);
+    await page.getByText("Exact colour").click();
+    await page.getByLabel("Colour code").fill("#F5C518");
+    await page.getByRole("button", { name: "Use this colour" }).click();
+    await expect(page.getByText("Buttons will have black text.")).toBeVisible();
+    const root = page.getByTestId("look-preview").locator(".bp-root");
+    await expect(root).toHaveCSS("--brand-on-accent", "#111114");
+  });
+
+  test("picking a preset changes the preview, and the tab is axe clean", async ({ page }) => {
+    await openLook(page);
+    await page.getByTestId("preset-clinic").click();
+    await expect(page.getByTestId("look-preview").locator(".bp-root")).toHaveAttribute(
+      "data-preset",
+      "clinic",
+    );
+    await axeClean(page);
+    await shot(page, "owner-look");
+  });
+});

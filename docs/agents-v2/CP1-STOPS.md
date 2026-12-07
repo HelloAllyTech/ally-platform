@@ -1,6 +1,6 @@
 # CP1: the three stops (mock, texts, retired fields)
 
-> Stops 1–3 of `chunk-cp1.md`. **Waiting for Shehbaz.** Nothing is built yet beyond the mock. Once these are approved I build, then write `CHUNK-CP1-NOTES.md`.
+> Stops 1–3 of `chunk-cp1.md`. **Approved by Shehbaz on 7 Dec 2026**, with the answers in "Decisions" at the end.
 
 ## How to review
 
@@ -17,7 +17,7 @@
 | **Calm** | Soft greens and space | 20 | Plain, on the page | Clean | `#2F6B58` | Helpline front door, Wellbeing pulse |
 | **Warm** | Cream and terracotta, rounded | 22 | Tinted | Friendly | `#B4441F` | Community information |
 | **Clinic** | Cool white and blue | 10 | Solid, in the brand colour | Plain | `#1F5FAF` | Clinic front desk |
-| **Bold** | White and black, strong type | 14 | Solid ink | Rounded | `#5B2BD1` | None yet (shops, gyms later) |
+| **Bold** | White and black, strong type | 14 | Solid ink | Rounded | `#5B2BD1` | Coworking, coaching, events (business templates; none is installable yet) |
 | **Minimal** | Today's page, tidied | 8 | A line under it | Classic | `#264D8E` (Ally's) | A blank assistant, and every page that exists today |
 
 Every preset has its own light and dark colours. Existing pages become **Minimal** with their colour and logo. The one visible change is the heading font: Instrument Serif has no Devanagari, so Minimal uses Noto Serif.
@@ -103,3 +103,13 @@ Stage 7 ("Assistants" build, `ff3adb4d1`, "Channels: … limited page look") ret
 3. **Fonts:** this needs new dependencies: `@fontsource/baloo-2`, `mukta`, `noto-sans`, `noto-serif` and `noto-serif-devanagari`, plus the Noto Sans faces for the eight other scripts. These are additions, not upgrades. OK?
 4. **Bubble colour:** just "Brand colour" or "Dark", instead of a free colour. Is that enough?
 5. **Location:** should the look become a **Look** tab under Share → Chat page (as the brief says), splitting today's Page group into Link and QR, Look, Before the chat and Limits? Or should it stay one long page with a Look section?
+
+## Decisions (Shehbaz, 7 Dec)
+
+1. **Presets:** the five as named. "Suggested for": Bold → business templates that suit it (coworking, coaching, events); the rest as proposed.
+2. **Colour:** refuse an unreadable brand colour with the reason and the "Use a darker / lighter shade" buttons. Existing pages keep their current colour (no silent change).
+3. **Fonts:** OK. Load only the chosen font and only the scripts a page needs. Record the added weight per page, and the load time on a slow 3G profile, in the notes.
+4. **Bubble:** "Brand colour or Dark" is enough.
+5. **Location:** Look is its own tab under Share → Chat page (Link and QR / Look / Before the chat / Limits).
+6. **Retired fields:** avatar, cover and dark come back as proposed; heading style is replaced by Font; subtitle, disclaimer and footer link stay retired.
+7. **Texts:** `TEXTS-CP1.md` approved as generated.

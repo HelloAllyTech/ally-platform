@@ -28,9 +28,39 @@ export interface BotPageBrand {
   shareImage: string | null;
   landingImages: { hero: string | null; gallery: string[] };
   peoplePhotos: Record<string, string>;
+  /** CP1: absent on pages saved before it (they show as Minimal). */
+  preset?: PagePreset;
+  font?: PageFont | null;
+  avatar?: string | null;
+  welcomeMediaId?: string | null;
+  bubbleColour?: "brand" | "ink";
 }
 
-export type BotImageKind = "logo" | "cover" | "share" | "landing" | "person";
+/** CP1: the chat page's presets and fonts (ally-be `chatbot/type/page-look.ts`). */
+export type PagePreset = "calm" | "warm" | "clinic" | "bold" | "minimal";
+export type PageFont = "clean" | "plain" | "classic" | "friendly" | "rounded";
+
+/**
+ * CP1: the whole look as one value: the working copy's `pageLook` once the assistant is live, and
+ * the page view's `look` (what people see now).
+ */
+export interface PageLook {
+  preset: PagePreset;
+  /** The owner's colour; null for the preset's. */
+  accent: string | null;
+  font: PageFont | null;
+  theme: BrandTheme;
+  logo: string | null;
+  coverImage: string | null;
+  avatar: string | null;
+  welcome: string;
+  welcomeMediaId: string | null;
+  bubbleColour: "brand" | "ink";
+  bubblePosition: "left" | "right";
+  bubbleLabel: string;
+}
+
+export type BotImageKind = "logo" | "cover" | "share" | "landing" | "person" | "avatar";
 
 /** `GET /v1/chatbots/:id/images`: an image with short-lived signed URLs. */
 export interface BotImageView {
@@ -61,6 +91,8 @@ export interface BotPageSettings {
   prechat: PrechatField[];
   limits: BotPageLimits;
   language: BotPageLanguage;
+  /** The website bubble (chunk 13); its position and words are part of CP1's Look. */
+  widget?: { position: "left" | "right"; label: string };
 }
 
 /** `GET /v1/chatbots/:id/page`: the page, or its defaults before the first save. */
@@ -78,6 +110,10 @@ export interface BotPageView {
   publicAllowed: boolean;
   live: { ok: boolean; reason?: "page_off" | "bot_not_live" | "public_blocked" | "platform_off" };
   dailyCapReached: boolean;
+  /** CP1: the published look. Absent from servers before CP1. */
+  look?: PageLook;
+  /** CP1: the page shows a helpline's full crisis block (else the compact line). */
+  helplineCrisis?: boolean;
 }
 
 /** A bot page conversation's pre-chat answers, as stored on it. */
