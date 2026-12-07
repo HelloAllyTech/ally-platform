@@ -86,7 +86,7 @@ export const OnboardingFlow: React.FC = () => {
 
   if (flow.loading || catalogue.isLoading) {
     return (
-      <div className="ally-v2 ally-flow" aria-busy="true">
+      <div className="ally-v2 ally-gb ally-flow" aria-busy="true">
         <Frame screen={screen} />
       </div>
     );
@@ -186,7 +186,7 @@ export const OnboardingFlow: React.FC = () => {
   })();
 
   return (
-    <div className="ally-v2 ally-flow">
+    <div className="ally-v2 ally-gb ally-flow">
       <Frame screen={screen} saved={Boolean(draftId)} />
       <div className={`ally-flow__layout${preview ? " ally-flow__layout--preview" : ""}`}>
         <main className="ally-flow__stage" ref={heading}>
