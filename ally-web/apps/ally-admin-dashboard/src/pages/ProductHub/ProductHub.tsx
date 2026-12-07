@@ -2,8 +2,10 @@ import React from "react";
 
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import { HubHome } from "./home/HubHome";
+import { IdeaPage } from "./home/IdeaPage";
 import { HubHeader } from "./HubHeader";
-import { HubHomePage, HubNeedsYouPage, HubRoadmapPage } from "./HubPages";
+import { HubNeedsYouPage, HubRoadmapPage } from "./HubPages";
 import { HUB_SEGMENTS, hubPath } from "./hubRoutes";
 import { HubSettings } from "./settings/HubSettings";
 
@@ -19,7 +21,8 @@ export const ProductHub: React.FC = () => (
     <HubHeader />
     <div className="min-h-0 flex-1">
       <Routes>
-        <Route index element={<HubHomePage />} />
+        <Route index element={<HubHome />} />
+        <Route path={`${HUB_SEGMENTS.ideas}/:id`} element={<IdeaPage />} />
         <Route path={HUB_SEGMENTS.needsYou} element={<HubNeedsYouPage />} />
         <Route path={HUB_SEGMENTS.roadmap} element={<HubRoadmapPage />} />
         <Route path={`${HUB_SEGMENTS.settings}/*`} element={<HubSettings />} />

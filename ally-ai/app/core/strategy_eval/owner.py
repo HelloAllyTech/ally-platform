@@ -138,7 +138,10 @@ class OwnerReply(BaseModel):
         default_factory=list,
         description="Ids of the strategy points that settle this answer.",
     )
-    reason: str = Field(description="One sentence: why this answer, from the strategy.")
+    # Optional: a live model sometimes leaves it out on not_sure, and nothing scores it.
+    reason: str = Field(
+        "", description="One sentence: why this answer, from the strategy."
+    )
 
 
 OWNER_SYSTEM = load_prompt("owner.txt")

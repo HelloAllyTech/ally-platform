@@ -388,6 +388,7 @@ export const baseAPI = createApi({
     TAG_TYPES.HANDBOOK_SETTINGS,
     TAG_TYPES.PRODUCT_HUB_SETTINGS,
     TAG_TYPES.PRODUCT_HUB_OLD_ROADMAP,
+    TAG_TYPES.PRODUCT_HUB_IDEAS,
   ],
   endpoints: () => ({}),
 });

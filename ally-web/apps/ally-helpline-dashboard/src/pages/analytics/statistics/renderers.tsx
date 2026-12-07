@@ -2748,6 +2748,9 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
       t("statisticsLibrary.courseLearners.columns.itemsDone"),
       t("statisticsLibrary.courseLearners.columns.itemsTotal"),
       t("statisticsLibrary.courseLearners.columns.percent"),
+      t("statisticsLibrary.courseLearners.columns.modulesDone"),
+      t("statisticsLibrary.courseLearners.columns.modulesTotal"),
+      t("statisticsLibrary.courseLearners.columns.nowOn"),
       t("statisticsLibrary.courseLearners.columns.completedOn"),
       t("statisticsLibrary.courseLearners.columns.lastActive"),
     ];
@@ -2758,6 +2761,9 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
         r.completedItems,
         r.totalItems,
         itemsPercent(r.completedItems, r.totalItems),
+        r.modulesDone,
+        r.modulesTotal,
+        r.currentModule ?? "",
         isoDate(r.completedAt),
         isoDate(r.lastActivityAt),
       ]
@@ -2804,10 +2810,18 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="text-xs text-typography-600">
               <tr>
-                {["learner", "status", "progress", "completedOn", "lastActive"].map(c => (
+                {[
+                  "learner",
+                  "status",
+                  "progress",
+                  "modules",
+                  "nowOn",
+                  "completedOn",
+                  "lastActive",
+                ].map(c => (
                   <th key={c} className={TH}>
                     {t(`statisticsLibrary.courseLearners.columns.${c}`)}
                   </th>
@@ -2845,6 +2859,19 @@ const CourseLearners = ({ data }: DataRendererProps<CourseLearnersData>) => {
                             percent,
                           })}
                         </span>
+                      </span>
+                    </td>
+                    <td className={TD}>
+                      {r.modulesTotal > 0
+                        ? t("statisticsLibrary.courseLearners.modules", {
+                            done: r.modulesDone,
+                            total: r.modulesTotal,
+                          })
+                        : "—"}
+                    </td>
+                    <td className={`${TD} max-w-[14rem]`}>
+                      <span className="block truncate" title={r.currentModule ?? undefined}>
+                        {r.currentModule ?? "—"}
                       </span>
                     </td>
                     <td className={TD}>{date(r.completedAt)}</td>
