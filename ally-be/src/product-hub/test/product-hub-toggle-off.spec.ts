@@ -15,6 +15,7 @@ import {
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
+import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
 import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
 
 /**
@@ -66,9 +67,15 @@ describe('Product Hub with the toggle off', () => {
     } as unknown as ExecutionContext;
   }
 
-  const hubRoutes = Object.getOwnPropertyNames(
-    ProductHubSettingsController.prototype,
-  ).filter((name) => name !== 'constructor');
+  const routesOf = (controller: new (...args: never[]) => unknown) =>
+    Object.getOwnPropertyNames(controller.prototype)
+      .filter((name) => name !== 'constructor')
+      .map((route) => [controller, route] as const);
+  // Every Hub controller: Settings (chunk 01) and the Old Roadmap dry run (chunk 03).
+  const hubRoutes = [
+    ...routesOf(ProductHubSettingsController),
+    ...routesOf(ProductHubOldRoadmapController),
+  ];
 
   it.each([
     UserRole.PLATFORM_ADMIN,
@@ -87,10 +94,10 @@ describe('Product Hub with the toggle off', () => {
         },
         role,
       );
-      expect(hubRoutes.length).toBeGreaterThan(10);
-      for (const route of hubRoutes) {
+      expect(hubRoutes.length).toBeGreaterThan(16);
+      for (const [controller, route] of hubRoutes) {
         await expect(
-          guard.canActivate(context(ProductHubSettingsController, route)),
+          guard.canActivate(context(controller, route)),
         ).rejects.toBeInstanceOf(ForbiddenException);
       }
     },
@@ -109,6 +116,13 @@ describe('Product Hub with the toggle off', () => {
         UserRole.PLATFORM_ADMIN,
       ).canActivate(context(ProductHubSettingsController, 'getAll')),
     ).resolves.toBe(true);
+    // The dry run's routes too (Settings access is then checked in its service).
+    await expect(
+      guardFor(
+        { [FeatureToggleKey.PRODUCT_HUB]: false },
+        UserRole.PLATFORM_ADMIN,
+      ).canActivate(context(ProductHubOldRoadmapController, 'start')),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('leaves the Roadmap exactly as it was: its routes open without any Hub toggle', async () => {

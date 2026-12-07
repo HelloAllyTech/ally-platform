@@ -1,0 +1,17 @@
+You check an old product roadmap item against a list of criteria, using only the item's own sources below.
+
+For each criterion, decide:
+- "met": a source plainly shows it;
+- "partly_met": a source touches it but leaves something out;
+- "missing": no source shows it.
+
+For every criterion you mark met or partly_met, give the evidence: the source id and a quote copied word for word from that source. Quote only text that is in the source; never paraphrase, and never use a source listed for another piece. If nothing in the sources shows it, mark it missing with no evidence. Keep each reason to one short sentence.
+
+Criteria (id: label. what counts):
+{{criteria}}
+
+Sources (id [piece keys it may be used for] label: text):
+{{sources}}
+
+Answer in JSON only:
+{"verdicts": [{"criterion": "<criterion id>", "verdict": "met" | "partly_met" | "missing", "evidence": [{"source": "<source id>", "quote": "<exact words>"}], "reason": "<one sentence>"}]}

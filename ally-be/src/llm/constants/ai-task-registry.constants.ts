@@ -2173,6 +2173,25 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configPath: 'openai.imageModel',
   },
   {
+    id: 'product-hub-assess-item',
+    task: LlmTask.PRODUCT_HUB_ASSESS_ITEM,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'The Product Hub owner starts an Old Roadmap dry run by hand (Hub Settings › Old Roadmap)',
+    detail:
+      'One call per old Roadmap item that would land as an idea or an Opportunity: grades each ' +
+      'mapped criterion as met, partly met or missing, with exact quotes. Code checks every quote ' +
+      "and applies the criterion's evidence rule; the model never marks a criterion met alone. " +
+      'Notes and end-person text (app bug reports, Debrief items) are never sent. JSON mode. ' +
+      'The run refuses to start over $10 estimated and stops before the call that would pass $10.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'product_hub_assess_item',
+  },
+  {
     id: 'image-studio-compose',
     task: LlmTask.IMAGE_STUDIO_COMPOSE,
     runtime: LlmRuntime.ALLY_BE,

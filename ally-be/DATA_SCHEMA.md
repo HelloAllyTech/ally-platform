@@ -1485,6 +1485,11 @@ CHECK. **Not multi-tenant**: one Hub for all of Ally. **Hub content (ideas, answ
 only in the database**; these Settings rows are generic process wording. Reading needs the
 platform-only `product_hub` toggle; editing also needs `product_hub_settings`.
 
+**Old Roadmap dry run (chunk 03, migration `1994530000000-CreateProductHubAssessment`):** reads
+`roadmap_opportunities` and the plan, PR and release rows behind them (SELECT only, never
+`reporterContext`), and writes only the two `product_hub_assessment_*` tables below. Started by hand
+by a Settings editor; one model call per graded item, capped at $10 a run in code.
+
 **Versions (plan.md HP5):** criteria and the matrix are append-only. An edit inserts version n + 1
 and moves `isCurrent`; the rows of an older version are never updated, so later chunks can pin an
 idea to the version its interview started under. Each table holds that in the database:
@@ -1504,6 +1509,8 @@ UNIQUE on the version number and a partial UNIQUE on the current one.
 | `product_hub_matrix_cells` | (`matrixVersionId` FK CASCADE, `typeId` FK RESTRICT, `pieceId` FK RESTRICT) PK, `requirement` (CHECK `required`/`required_if_ui`/`optional`) | **A missing cell means `not_used`**, which is never stored. Every type that isn't archived has at least one `required` cell (code). |
 | `product_hub_decisions` | `key` PK (CHECK the six decisions), `holderKind` (CHECK `role`/`person`), `holderRole`, `holderUserId`, `backupKind`, `backupRole`, `backupUserId`, `updatedBy` | One row per decision (PRD §7.3), seeded with role defaults. CHECKs keep role and person exclusive. Which roles a decision may name is code (`PRODUCT_HUB_DECISION_ALLOWED_ROLES`). `assign_leader` is overridden to the product owner while `ownerAssignsLeaders` is on. No FK on the user ids: code checks them on write. |
 | `product_hub_settings_audit` | `id` (uuid), `area` (CHECK), `action`, `targetId`, `version`, `detail` (jsonb before/after), `actorUserId`, `createdAt` (timestamptz) | One row per Settings edit, written in the edit's transaction. Edits are serialised by advisory lock `1994520001`. |
+| `product_hub_assessment_runs` | `id` (uuid), `status` (CHECK `running`/`done`/`stopped_at_cap`/`stopped`/`interrupted`/`failed`), `criteriaVersions` (jsonb `{pieceKey: {criteriaSetId, version}}`), `matrixVersion`, `model`, `capUsd`, `estimateUsd`, `costUsd`, `itemCount`, `toGradeCount`, `gradedCount`, `startedBy`, `finishedAt` | Chunk 03: one Old Roadmap dry run. **Partial UNIQUE on `status = 'running'`**: one run at a time. Re-running makes a new run. |
+| `product_hub_assessment_items` | `id` (uuid), `runId` (FK CASCADE), `opportunityId` (no FK), `code`, `title`, `oldType`/`oldStage`/`oldPlanStage`/`oldReviewState`, `ownerUserId`, `typeKey`, `landing` (CHECK `note`/`opportunity`/`idea`), `landingReason` (CHECK), `alsoMatched`, `requirements`, `graded`, `skipReason` (CHECK), `verdicts`, `pendingQuestions`, `sources` (labels only), `costUsd`, `overrideLanding`, `leftOut`, `looksRight`, `reviewedBy`, `reviewedAt` | **UNIQUE (`runId`, `opportunityId`).** How one old Roadmap item would come across. Written only by the dry run; the owner's review is the only edit. Nothing is written back to `roadmap_*`. |
 
 ---
 

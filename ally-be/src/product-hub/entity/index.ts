@@ -1,3 +1,5 @@
+import { ProductHubAssessmentItem } from './product-hub-assessment-item.entity';
+import { ProductHubAssessmentRun } from './product-hub-assessment-run.entity';
 import { ProductHubCriteriaSet } from './product-hub-criteria-set.entity';
 import { ProductHubCriterion } from './product-hub-criterion.entity';
 import { ProductHubDecisionRow } from './product-hub-decision.entity';
@@ -12,6 +14,8 @@ import { ProductHubSettings } from './product-hub-settings.entity';
 import { ProductHubType } from './product-hub-type.entity';
 
 export {
+  ProductHubAssessmentItem,
+  ProductHubAssessmentRun,
   ProductHubCriteriaSet,
   ProductHubCriterion,
   ProductHubDecisionRow,
@@ -39,4 +43,6 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubMatrixCell,
   ProductHubDecisionRow,
   ProductHubSettingsAudit,
+  ProductHubAssessmentRun,
+  ProductHubAssessmentItem,
 ];
