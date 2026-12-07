@@ -7,6 +7,7 @@ import {
   useSaveOnboardingMutation,
 } from "@api";
 import type { OnboardingPatch, OnboardingState } from "@api";
+import { useAdminActionTracking } from "../../../hooks/useAdminAnalytics";
 
 import { isInternalSource } from "../create/logic";
 
@@ -25,6 +26,7 @@ export const useFlow = (draftId: string | null) => {
   const skip = !draftId;
   const onboarding = useGetOnboardingQuery(draftId ?? "", { skip });
   const [save] = useSaveOnboardingMutation();
+  const { trackAdminAction } = useAdminActionTracking();
   // Polled while something is being read, so the reading line moves on its own.
   const [poll, setPoll] = useState(0);
   const draftQuery = useGetBotDraftQuery(draftId ?? "", { skip, pollingInterval: poll });
@@ -67,8 +69,15 @@ export const useFlow = (draftId: string | null) => {
 
   const state: OnboardingState = onboarding.data?.onboarding ?? { screen: 1 };
   const update = useCallback(
-    (patch: OnboardingPatch) => (draftId ? save({ id: draftId, ...patch }) : undefined),
-    [draftId, save],
+    (patch: OnboardingPatch) => {
+      if (!draftId) return undefined;
+      const currentScreen = state.screen || 1;
+      if (typeof patch.screen === "number" && patch.screen > currentScreen) {
+        trackAdminAction("onboarding", `screen_${currentScreen}_completed`);
+      }
+      return save({ id: draftId, ...patch });
+    },
+    [draftId, save, state.screen, trackAdminAction],
   );
 
   return {

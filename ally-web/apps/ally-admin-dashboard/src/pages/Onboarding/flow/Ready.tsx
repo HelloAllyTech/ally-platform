@@ -18,6 +18,7 @@ import { ACCESS_COPY } from "../../Credits/copy";
 import { copyToClipboard } from "../../WhatsAppBot/shared";
 import { messageOf } from "../create/logic";
 import { Qr } from "../screens/Live";
+import { useAdminActionTracking } from "../../../hooks/useAdminAnalytics";
 
 import type { Flow } from "./useFlow";
 
@@ -109,6 +110,8 @@ export const ReadyScreen: React.FC<{
 }> = ({ flow, draftId, chatbotId, name, onBack, onHome }) => {
   const [publish, { isLoading: turningOn }] = usePublishBotDraftMutation();
   const [published, setLink] = useState<string | null>(null);
+  const { trackAdminAction } = useAdminActionTracking();
+  const completed = useRef(false);
   // After a reload, the link is the chat page's own.
   const { data: page } = useGetBotPageQuery(chatbotId, { skip: !flow.state.liveAt });
   const link = published ?? (page?.saved ? page.link : null);
@@ -121,12 +124,21 @@ export const ReadyScreen: React.FC<{
   const people = access.data?.length ?? 0;
   const ease = flow.state.ease ?? null;
 
+  const complete = () => {
+    if (!completed.current) {
+      completed.current = true;
+      trackAdminAction("onboarding", "screen_7_completed");
+    }
+    onHome();
+  };
+
   const turnOn = async () => {
     setProblem(null);
     try {
       const out = await publish({ id: draftId, access: "invite" }).unwrap();
       setLink(out.link);
       void flow.update({ event: "live" });
+      complete();
     } catch (error) {
       setProblem(fill(C.notYet, { reason: messageOf(error) ?? FLOW_COPY.failed }));
     }
@@ -154,7 +166,6 @@ export const ReadyScreen: React.FC<{
             {C.onNote}
           </p>
           <WhoCanChat chatbotId={chatbotId} />
-          {/* The link only works for people on the list: shown once someone is. */}
           {link && people > 0 && (
             <div className="ally-flow__share" data-testid="flow-share">
               <div ref={qr} className="ally-flow__qr">
@@ -204,22 +215,15 @@ export const ReadyScreen: React.FC<{
             >
               {turningOn ? C.turningOn : C.turnOn}
             </Button>
-            <Button variant={ButtonVariant.SECONDARY} type="button" onClick={onHome}>
+            <Button variant={ButtonVariant.SECONDARY} type="button" onClick={complete}>
               {C.keepTesting}
             </Button>
           </div>
         </>
       )}
-      {problem && (
-        <p className="ally-error" role="alert">
-          {problem}
-        </p>
-      )}
-
+      {problem && <p className="ally-error" role="alert">{problem}</p>}
       <div className="ally-flow__easy">
-        <p id="flow-easy" className="ally-field__label">
-          {C.easy}
-        </p>
+        <p id="flow-easy" className="ally-field__label">{C.easy}</p>
         <div className="ally-flow__scale" role="group" aria-labelledby="flow-easy">
           {[1, 2, 3, 4, 5].map(n => (
             <Button
@@ -235,8 +239,7 @@ export const ReadyScreen: React.FC<{
         </div>
         <p className="ally-small">{ease ? C.thanks : C.easyHint}</p>
       </div>
-
-      <Actions onBack={on ? undefined : onBack} primary={C.home} onPrimary={onHome} />
+      <Actions onBack={on ? undefined : onBack} primary={C.home} onPrimary={complete} />
     </section>
   );
 };
