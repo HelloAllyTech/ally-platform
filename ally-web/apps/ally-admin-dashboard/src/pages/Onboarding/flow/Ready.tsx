@@ -147,6 +147,16 @@ export const ReadyScreen: React.FC<{
     }
   };
 
+  const downloadQr = () => {
+    const img = qr.current?.querySelector("img");
+    if (!img) return;
+    const a = document.createElement("a");
+    a.href = img.src;
+    a.download = "chat-page-qr.png";
+    a.click();
+    markShared("shared");
+  };
+
   return (
     <section className="ally-flow__screen" data-testid="flow-ready">
       <p className="ally-flow__eyebrow">{C.eyebrow}</p>
