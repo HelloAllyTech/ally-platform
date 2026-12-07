@@ -896,7 +896,8 @@ describe("Login", () => {
             </MemoryRouter>
           </Provider>,
         );
-        expect(mockNavigate).toHaveBeenCalledWith("/assistants/new?group=services&go=1", {
+        // Services has two examples (NP1 added Workshops and events), so step 1 asks "Closest to".
+        expect(mockNavigate).toHaveBeenCalledWith("/assistants/new?group=services", {
           replace: true,
         });
         expect(sessionStorage.getItem("ally.assistants.pendingStart")).toBeNull();
