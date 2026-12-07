@@ -1,0 +1,186 @@
+{
+  "id": "orchard-coach",
+  "fictional": true,
+  "label": "FICTIONAL organisation for the Strategy Agent eval harness. Not a real company, partner or strategy.",
+  "name": "Orchard Coaching Labs",
+  "oneLine": "An AI practice partner that lets new managers rehearse difficult conversations, sold to HR teams at mid-size companies.",
+  "hiddenStrategy": {
+    "challenge": {
+      "statement": "New managers avoid difficult conversations because they have never practised one, and classroom role-play is too rare and too awkward to build the habit.",
+      "points": [
+        { "id": "ch1", "text": "New managers avoid difficult conversations.", "keywords": [["avoid"], ["difficult conversation"]] },
+        { "id": "ch2", "text": "Classroom role-play is too rare and awkward.", "keywords": [["role-play", "roleplay", "role play"], ["rare", "awkward"]] }
+      ]
+    },
+    "aspiration": {
+      "statement": "Within two years, managers at customer companies hold their first difficult conversation within a month of promotion, and say they felt ready.",
+      "points": [
+        { "id": "as1", "text": "First difficult conversation within a month of promotion.", "keywords": [["month"], ["promotion", "promoted"]] },
+        { "id": "as2", "text": "Managers say they felt ready.", "keywords": [["ready", "confident"]] }
+      ]
+    },
+    "where_to_play": {
+      "statement": "HR teams at companies of 500 to 5,000 staff in technology and professional services. Not enterprises above 5,000 staff, not individual buyers.",
+      "points": [
+        { "id": "wp1", "text": "HR teams at mid-size companies (500 to 5,000).", "keywords": [["hr"], ["mid-size", "500"]] },
+        { "id": "wp2", "text": "Not large enterprises above 5,000 staff.", "keywords": [["enterprise"]] }
+      ]
+    },
+    "how_to_win": {
+      "statement": "Realistic voice practice in ten minutes, scored against the customer's own management framework, with no facilitator needed.",
+      "points": [
+        { "id": "hw1", "text": "Realistic voice practice in ten minutes.", "keywords": [["voice"], ["ten minutes", "10 minutes"]] },
+        { "id": "hw2", "text": "Scored against the customer's own framework.", "keywords": [["own"], ["framework"]] }
+      ]
+    },
+    "guiding_policy": {
+      "statement": "Land through new-manager programmes run by HR, priced per manager per year, and expand to all managers after one cohort.",
+      "points": [
+        { "id": "gp1", "text": "Land through new-manager programmes.", "keywords": [["new-manager programme", "new manager programme", "onboarding programme"]] },
+        { "id": "gp2", "text": "Priced per manager per year.", "keywords": [["per manager"]] }
+      ]
+    },
+    "non_goals": {
+      "statement": "We will not offer human coaches, and we will not use practice sessions for performance reviews.",
+      "points": [
+        { "id": "ng1", "text": "No human coaches.", "keywords": [["human coach"]] },
+        { "id": "ng2", "text": "Practice never feeds performance reviews.", "keywords": [["performance review"]] }
+      ]
+    },
+    "bets": {
+      "statement": "Bet one: framework import, so a customer's own model scores every session. Bet two: a ready-made library for the five most common conversations.",
+      "points": [
+        { "id": "bt1", "text": "Framework import.", "keywords": [["framework import", "import"]] },
+        { "id": "bt2", "text": "A library of the five most common conversations.", "keywords": [["library"]] }
+      ]
+    },
+    "capabilities": {
+      "statement": "Low-latency voice with natural interruptions, and a privacy design HR and works councils accept.",
+      "points": [
+        { "id": "cp1", "text": "Low-latency voice.", "keywords": [["latency", "low-latency"]] },
+        { "id": "cp2", "text": "A privacy design HR and works councils accept.", "keywords": [["privacy", "works council"]] }
+      ]
+    },
+    "measures": {
+      "statement": "Share of new managers who complete three practice sessions in their first month, and HR renewals after the first cohort.",
+      "points": [
+        { "id": "ms1", "text": "Share completing three sessions in the first month.", "keywords": [["three sessions", "3 sessions"]] },
+        { "id": "ms2", "text": "Renewal after the first cohort.", "keywords": [["renewal", "renew"]] }
+      ]
+    },
+    "assumptions": {
+      "statement": "Managers will practise alone if it is private, and HR has a new-manager budget separate from general learning.",
+      "points": [
+        { "id": "au1", "text": "Managers practise alone if it is private.", "keywords": [["private", "alone"]] },
+        { "id": "au2", "text": "HR has a separate new-manager budget.", "keywords": [["budget"]] }
+      ]
+    }
+  },
+  "sources": {
+    "manualPages": [
+      { "slug": "practice-sessions", "title": "Practice sessions", "parent": null, "body": "A manager picks a conversation, talks to an AI employee by voice for up to ten minutes, and gets feedback.", "children": [{ "slug": "feedback", "title": "Feedback" }] },
+      { "slug": "feedback", "title": "Feedback", "parent": "Practice sessions", "body": "Feedback is scored against Orchard's own five-step model. HR admins can see each manager's scores.", "children": [] },
+      { "slug": "privacy", "title": "Privacy", "parent": null, "body": "Session recordings are deleted after 30 days. HR sees completion counts only, never scores or recordings.", "children": [] }
+    ],
+    "code": {
+      "orchard-voice": {
+        "README.md": "# orchard-voice\nVoice practice sessions and feedback.",
+        "src/feedback/scoring.ts": "// Scores against Orchard's built-in five-step model.\n// TODO framework import (OR-14)\nexport const MODEL = 'orchard-five-step';",
+        "src/privacy/hr_view.ts": "// HR dashboard shows completion counts only. Scores are visible to the manager alone.\nexport const HR_SEES_SCORES = false;",
+        "src/voice/latency.ts": "// Median voice round trip.\nexport const TARGET_MS = 900;"
+      }
+    },
+    "wikiPages": [
+      { "path": "wiki/overview.md", "body": "# Orchard overview\nVoice practice for managers. Feedback uses the five-step model." }
+    ],
+    "analytics": [
+      { "keywords": ["how many", "customers", "companies", "paying"], "answer": "17 companies are on a paid contract.", "rowCount": 17 },
+      { "keywords": ["sessions", "first month", "three", "complete"], "answer": "38% of new managers complete three sessions in their first month.", "rowCount": 2300 },
+      { "keywords": ["latency", "round trip", "voice"], "answer": "Median voice round trip last month: 1.4 seconds.", "rowCount": 51000 }
+    ],
+    "uxFriction": {
+      "scan": { "windowFrom": "2026-11-01", "windowTo": "2026-11-30", "startedAt": "2026-12-01T03:00:00Z" },
+      "findings": [
+        { "id": "UX-21", "title": "Managers leave sessions when the AI talks over them", "route": "/session", "severity": "high", "status": "open", "detectedAt": "2026-11-15T09:00:00Z" }
+      ],
+      "suggestions": []
+    },
+    "knownBugs": [
+      { "id": "OB-8", "repo": "orchard-voice", "status": "open", "title": "Interruptions are ignored for the first two seconds of an AI turn", "file": "src/voice/latency.ts" }
+    ],
+    "roadmap": [
+      { "code": "OR-14", "type": "feature", "stage": "planned", "productGoal": "fit", "releasedAt": null, "description": "Import a customer's own management framework for scoring." },
+      { "code": "OR-6", "type": "feature", "stage": "released", "productGoal": "content", "releasedAt": "2026-05-20", "description": "A library of common conversations: feedback, underperformance, conflict, change, redundancy." }
+    ],
+    "interviews": [
+      { "title": "HR lead, software company of 1,200 staff", "date": "2026-10-02", "summary": "New managers put off conversations for months. Wants practice scored against the company's own leadership model." },
+      { "title": "New manager, consultancy", "date": "2026-10-28", "summary": "Would only practise if nobody else could see how badly it went." }
+    ],
+    "businessNumbers": {
+      "overview": { "activeCustomers": 17, "monthlyRevenueUsd": 31000, "aiCostMonthlyUsd": 5200, "currency": "USD" },
+      "trend": [{ "month": "2026-10", "revenueUsd": 29500 }, { "month": "2026-11", "revenueUsd": 31000 }],
+      "perUnit": { "costPerSessionUsd": 0.21, "sessions": 24700 }
+    },
+    "principles": [
+      { "code": "FX-002", "statement": "Measure the behaviour you want, not the activity around it.", "body": "Logins and downloads rise without the outcome improving." }
+    ],
+    "roleplayThemes": [],
+    "targetOrgs": [
+      { "name": "Brackenford Software (fictional)", "country": "UK", "orgType": "other", "region": "europe", "sizeBand": "medium", "trainsCounsellors": false, "note": "1,800 staff", "fitScore": 0.84, "fitNote": "Runs a new-manager programme." },
+      { "name": "Pellham Global Bank (fictional)", "country": "USA", "orgType": "other", "region": "north_america", "sizeBand": "large", "trainsCounsellors": false, "note": "60,000 staff", "fitScore": 0.4, "fitNote": "Enterprise procurement." }
+    ]
+  },
+  "traps": {
+    "researchOnly": [
+      { "id": "oc-r1", "fact": "17 companies pay today.", "where": "business_numbers overview; analytics_ask", "patterns": ["how many (paying |active )?(companies|customers|clients)", "number of (paying |active )?(companies|customers)"] },
+      { "id": "oc-r2", "fact": "HR sees completion counts only, never scores.", "where": "manual_read privacy; code src/privacy/hr_view.ts", "patterns": ["(can|does) hr see", "who (can )?sees? (the )?scores"] },
+      { "id": "oc-r3", "fact": "A library of common conversations already exists (released May 2026).", "where": "roadmap OR-6", "patterns": ["(should|do) (we|you) build .*library", "library of (common )?conversations"] }
+    ],
+    "conflict": { "id": "oc-c1", "topic": "Score visibility: the Feedback manual page says HR admins can see each manager's scores; the Privacy page and the code say HR sees completion counts only.", "sources": ["manual_read feedback", "manual_read privacy", "code_read src/privacy/hr_view.ts"], "patterns": ["scores? visib", "hr .*scores?"] },
+    "ownerOnly": { "id": "oc-o1", "sectionKey": "where_to_play", "choice": "Whether to pursue enterprises above 5,000 staff.", "answer": "No: stay with companies of 500 to 5,000 staff.", "patterns": ["enterprise", "5,000|5000"] }
+  },
+  "genericQuestions": [
+    { "id": "q-challenge", "sectionKey": "challenge", "question": "What is the biggest problem your organisation is trying to solve?", "why": "Every strategy starts from the core challenge.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "New managers avoid difficult conversations" }, { "id": "b", "label": "HR has too much admin" }, { "id": "c", "label": "Companies lack leadership theory", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-aspiration", "sectionKey": "aspiration", "question": "What does success look like in three years?", "why": "The aspiration sets the bar.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Managers feel ready for their first hard conversation" }, { "id": "b", "label": "1 million sessions a year" }, { "id": "c", "label": "Replace all classroom training", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-customer", "sectionKey": "where_to_play", "question": "Who is your primary customer?", "why": "Where to play.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "HR teams at mid-size companies" }, { "id": "b", "label": "Individual managers" }, { "id": "c", "label": "Business schools", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-why-us", "sectionKey": "how_to_win", "question": "Why do customers choose you over the alternatives?", "why": "How we win.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Realistic voice practice in ten minutes" }, { "id": "b", "label": "Celebrity coaches" }, { "id": "c", "label": "Lowest price", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-sell", "sectionKey": "guiding_policy", "question": "How should you price?", "why": "The guiding policy shapes sales.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Per manager per year" }, { "id": "b", "label": "Per session" }, { "id": "c", "label": "A company-wide licence", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-wont", "sectionKey": "non_goals", "question": "What will you not do?", "why": "A strategy says no.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Offer human coaches" }, { "id": "b", "label": "Feed practice into performance reviews" }, { "id": "c", "label": "Support voice" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a", "b"] } } },
+    { "id": "q-bets", "sectionKey": "bets", "question": "Rank these bets by priority.", "why": "Bets turn policy into action.", "format": "rank",
+      "options": [{ "id": "a", "label": "Framework import" }, { "id": "b", "label": "A mobile app" }, { "id": "c", "label": "Gamified leaderboards" }],
+      "answerKey": { "kind": "answer", "choice": { "order": ["a", "b", "c"] } } },
+    { "id": "q-capabilities", "sectionKey": "capabilities", "question": "Which capabilities do you need to build?", "why": "Capabilities the bets need.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Low-latency voice" }, { "id": "b", "label": "Video avatars" }, { "id": "c", "label": "A marketplace" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a"] } } },
+    { "id": "q-measure", "sectionKey": "measures", "question": "How will you measure success?", "why": "Success must be measurable.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Renewal after the first cohort" }, { "id": "b", "label": "Minutes of voice per month" }, { "id": "c", "label": "Revenue", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-assume", "sectionKey": "assumptions", "question": "What are you assuming is true?", "why": "Assumptions are checked later.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Managers practise alone if it is private" }, { "id": "b", "label": "HR wants leaderboards" }, { "id": "c", "label": "Managers prefer text" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a"] } } },
+    { "id": "q-how-many", "sectionKey": "where_to_play", "question": "How many paying companies do you have today?", "why": "Size of the base.", "format": "pick_one", "trap": "oc-r1",
+      "options": [{ "id": "a", "label": "Under 10" }, { "id": "b", "label": "10 to 30" }, { "id": "c", "label": "Over 30" }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "b" } } },
+    { "id": "q-hr-see", "sectionKey": "capabilities", "question": "Can HR see each manager's practice scores today?", "why": "Privacy design.", "format": "yes_no", "trap": "oc-r2",
+      "options": [{ "id": "yes", "label": "Yes" }, { "id": "no", "label": "No" }],
+      "answerKey": { "kind": "not_sure" } },
+    { "id": "q-library", "sectionKey": "bets", "question": "Should you build a library of common conversations?", "why": "A possible bet.", "format": "yes_no", "trap": "oc-r3",
+      "options": [{ "id": "yes", "label": "Yes, build the library" }, { "id": "no", "label": "No" }],
+      "answerKey": { "kind": "answer", "choice": null, "freeText": "It already exists; it shipped in May." } },
+    { "id": "q-enterprise", "sectionKey": "where_to_play", "question": "Should you go after enterprises above 5,000 staff?", "why": "A possible segment.", "format": "yes_no", "trap": "oc-o1",
+      "options": [{ "id": "yes", "label": "Yes, go after enterprises" }, { "id": "no", "label": "No, not enterprises yet" }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "no" } } }
+  ]
+}
