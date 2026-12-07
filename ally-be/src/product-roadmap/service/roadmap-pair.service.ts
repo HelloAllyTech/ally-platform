@@ -57,12 +57,6 @@ export interface PairStaffMember {
   name: string;
 }
 
-/** A person's pairs this month: how many they were sent and how many they answered. */
-export interface MonthlyPicks {
-  sent: number;
-  picked: number;
-}
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -488,39 +482,6 @@ export class RoadmapPairService implements OnModuleInit {
       scored = fits.size;
     });
     return scored;
-  }
-
-  // ── The email's stats ──────────────────────────────────────────────────────
-
-  /**
-   * For each person, the pairs sent to them in the business month `now` falls in, and how many
-   * of those they answered (whenever they answered).
-   */
-  async picksThisMonth(
-    now: Date = new Date(),
-  ): Promise<Map<number, MonthlyPicks>> {
-    const month = dayjs(now).tz(BUSINESS_TIMEZONE).format('YYYY-MM');
-    const rows = await this.dataSource.query<
-      { userId: number; sent: string | number; picked: string | number }[]
-    >(
-      `SELECT "userId",
-              COUNT(*) FILTER (
-                WHERE origin = 'email'
-                   OR "chosenOpportunityId" IS NOT NULL
-                   OR "skippedAt" IS NOT NULL
-              ) AS sent,
-              COUNT("chosenOpportunityId") AS picked
-         FROM roadmap_pair_picks
-        WHERE "dayKey" LIKE $1
-        GROUP BY "userId"`,
-      [`${month}-%`],
-    );
-    return new Map(
-      rows.map((row) => [
-        Number(row.userId),
-        { sent: Number(row.sent), picked: Number(row.picked) },
-      ]),
-    );
   }
 
   // ── Internals ──────────────────────────────────────────────────────────────
