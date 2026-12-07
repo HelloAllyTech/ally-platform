@@ -62,6 +62,11 @@ export class CustomFieldValueResponseDto {
   @ApiProperty()
   displayOrder!: number;
 
+  @ApiProperty({
+    description: 'An answer is required before the summary or note is finished',
+  })
+  required!: boolean;
+
   @ApiPropertyOptional({ nullable: true })
   value!: string | null;
 }

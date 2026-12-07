@@ -65,6 +65,7 @@ class CustomFieldDefinition {
     this.options,
     this.showInTable = false,
     this.filterable = true,
+    this.required = false,
   });
 
   final String id;
@@ -78,6 +79,10 @@ class CustomFieldDefinition {
   /// RN's `filterable?: boolean` — `?? true` matches its own
   /// `filterableDefs`'s `d.filterable !== false` (absent means filterable).
   final bool filterable;
+
+  /// ally-be's `custom_field_definitions.required`: an answer is needed
+  /// before the summary is finished. Absent (older backends) means not.
+  final bool required;
 
   List<CustomFieldOption> get sortedOptions {
     final list = List<CustomFieldOption>.from(options ?? const []);
@@ -96,6 +101,7 @@ class CustomFieldDefinition {
         .toList(),
     showInTable: json['showInTable'] as bool? ?? false,
     filterable: json['filterable'] as bool? ?? true,
+    required: json['required'] as bool? ?? false,
   );
 }
 

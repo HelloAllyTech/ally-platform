@@ -1,5 +1,6 @@
-import { FC, useState, useEffect, useRef } from "react";
+import { FC, ReactNode, useState, useEffect, useRef } from "react";
 
+import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
 import {
@@ -18,12 +19,7 @@ import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { useCustomFieldsEnabled } from "@hooks";
 import { RootState } from "@store";
-import {
-  CustomFieldEditPermission,
-  CustomFieldType,
-  CustomFieldValue,
-  SingleSelectOption,
-} from "@types";
+import { CustomFieldType, CustomFieldValue, SingleSelectOption } from "@types";
 
 import {
   formatCustomFieldDate,
@@ -31,6 +27,7 @@ import {
   parseCustomFieldDate,
   toCustomFieldDate,
 } from "./customFieldDate";
+import { canEditCustomField, isBlankAnswer } from "./requiredFields";
 import { optionLabel, resolveOptionId, resolveOptionIds } from "./selectValues";
 
 interface CustomFieldValuesPanelProps {
@@ -45,6 +42,11 @@ interface CustomFieldValuesPanelProps {
   // Visual language. "default" is unchanged (post-call summary, call detail).
   // "carbon" renders IBM Carbon-style raw controls for the manual "New note" drawer.
   variant?: "default" | "carbon";
+  /**
+   * Show unanswered required fields as errors (red), after the counsellor
+   * tried to finish. Before that they carry a quieter "Answer required" hint.
+   */
+  highlightMissing?: boolean;
 }
 
 const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
@@ -56,7 +58,9 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
   externalLocalValues,
   onValueChange,
   variant = "default",
+  highlightMissing = false,
 }) => {
+  const { t } = useTranslation();
   const { permissions } = useSelector((state: RootState) => state.user);
   const isAdmin = permissions?.includes(Permissions.MANAGE_CUSTOM_FIELD_DEFINITIONS);
   const effectiveIsCounsellor = isCounsellor ?? !isAdmin;
@@ -116,14 +120,16 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
 
   if (visibleFieldValues.length === 0) return null;
 
-  const canEditField = (field: CustomFieldValue): boolean => {
-    if (!canEdit) return false;
-    if (field.editPermission === CustomFieldEditPermission.BOTH) return true;
-    if (field.editPermission === CustomFieldEditPermission.ADMIN_ONLY) return isAdmin;
-    if (field.editPermission === CustomFieldEditPermission.COUNSELLOR_ONLY)
-      return effectiveIsCounsellor;
-    return false;
-  };
+  const canEditField = (field: CustomFieldValue): boolean =>
+    canEditCustomField(field, {
+      canEdit,
+      isAdmin: Boolean(isAdmin),
+      isCounsellor: effectiveIsCounsellor,
+    });
+
+  // A required field's label carries an asterisk wherever it is shown.
+  const fieldLabel = (field: CustomFieldValue): string =>
+    field.required ? `${field.name} *` : field.name;
 
   const renderField = (field: CustomFieldValue, isEditable: boolean, value: string | null) => {
     if (field.fieldType === CustomFieldType.TEXT || field.fieldType === CustomFieldType.NUMBER) {
@@ -131,7 +137,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
         <div key={field.fieldDefinitionId}>
           <div className="flex items-center">
             <span className="font-medium text-lg text-typography-800 md:whitespace-nowrap">
-              {`${field.name}: `}
+              {`${fieldLabel(field)}: `}
             </span>
             <div className="flex-1 min-w-0">
               <TextField
@@ -157,7 +163,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className="flex gap-1 items-center">
           <span className="font-medium text-lg text-typography-800 md:whitespace-nowrap">
-            {`${field.name}: `}
+            {`${fieldLabel(field)}: `}
           </span>
           <DropdownField
             // The summary scrolls inside its own panel; an inline list near its
@@ -183,7 +189,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
         <div key={field.fieldDefinitionId}>
           <div className="flex items-center">
             <span className="font-medium text-lg text-typography-800 md:whitespace-nowrap">
-              {`${field.name}: `}
+              {`${fieldLabel(field)}: `}
             </span>
             {isEditable ? (
               <div className="flex-1 min-w-0">
@@ -219,7 +225,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className="flex items-center gap-1">
           <span className="font-medium text-lg text-typography-800 md:whitespace-nowrap">
-            {`${field.name}: `}
+            {`${fieldLabel(field)}: `}
           </span>
           {isEditable ? (
             <DatePicker
@@ -257,7 +263,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
       return (
         <div key={field.fieldDefinitionId} className="flex gap-1 items-center">
           <span className="font-medium text-lg text-typography-800 md:whitespace-nowrap">
-            {`${field.name}: `}
+            {`${fieldLabel(field)}: `}
           </span>
           <DropdownField
             portal
@@ -288,7 +294,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
     isEditable: boolean,
     value: string | null,
   ) => {
-    const labelEl = <label className={carbonField.label}>{field.name}</label>;
+    const labelEl = <label className={carbonField.label}>{fieldLabel(field)}</label>;
 
     if (field.fieldType === CustomFieldType.TEXT || field.fieldType === CustomFieldType.NUMBER) {
       return (
@@ -402,7 +408,33 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
     return null;
   };
 
-  const renderer = variant === "carbon" ? renderCarbonField : renderField;
+  const baseRenderer = variant === "carbon" ? renderCarbonField : renderField;
+
+  // An unanswered required field the counsellor can answer gets a hint under
+  // it, red once they have tried to finish. Read-only viewers see the field as
+  // it is: the answer isn't theirs to give.
+  const renderer = (
+    field: CustomFieldValue,
+    isEditable: boolean,
+    value: string | null,
+  ): ReactNode => {
+    const node = baseRenderer(field, isEditable, value);
+    if (!node || !field.required || !isEditable || !isBlankAnswer(value)) return node;
+    return (
+      <div
+        key={field.fieldDefinitionId}
+        data-testid={`required-missing-${field.fieldDefinitionId}`}
+        className={`flex flex-col gap-1 rounded-md ${highlightMissing ? "ring-1 ring-status-alarmDot p-1" : ""}`}
+      >
+        {node}
+        <p
+          className={`text-xs ${highlightMissing ? "text-status-alarmFg" : "text-status-ochreFg"}`}
+        >
+          {t("customFields.requiredUnanswered")}
+        </p>
+      </div>
+    );
+  };
 
   if (filterSectionKey) {
     return (

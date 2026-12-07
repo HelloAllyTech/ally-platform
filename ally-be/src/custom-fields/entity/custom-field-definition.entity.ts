@@ -113,6 +113,14 @@ export class CustomFieldDefinition extends BaseEntity {
   @Column({ default: true })
   filterable!: boolean;
 
+  /**
+   * An answer is required before a session's summary or a new note is
+   * finished (enforced by the web and mobile clients, which autosave each
+   * answer as it is given). Off by default.
+   */
+  @Column({ default: false })
+  required!: boolean;
+
   @Column({ default: true })
   isActive!: boolean;
 

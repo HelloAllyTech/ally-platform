@@ -28,6 +28,7 @@ import {
 import type { PendingEdits } from "@hooks";
 import { spokenDateToCustomFieldDate } from "@pages/calls/components/custom-fields/customFieldDate";
 import CustomFieldValuesPanel from "@pages/calls/components/custom-fields/CustomFieldValuesPanel";
+import { missingRequiredFields } from "@pages/calls/components/custom-fields/requiredFields";
 import SummaryFieldInput from "@pages/post-call-summary/components/SummaryFieldInput";
 import {
   getSummaryFields,
@@ -230,6 +231,7 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
       noteIdRef.current = null;
       creatingRef.current = null;
       transcriptRef.current = "";
+      setTriedToFinish(false);
       setVoiceOpen(false);
       setHasTimedOut(false);
       setIsSlow(false);
@@ -273,10 +275,30 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
           editPermission: def.editPermission,
           fillMode: def.fillMode,
           displayOrder: def.displayOrder,
+          required: def.required ?? false,
           value: null,
         })),
     [definitions],
   );
+
+  // Required answers. Read through a ref in async handlers: dictation fills
+  // values via state, after the handler that checks them started running.
+  const [triedToFinish, setTriedToFinish] = useState(false);
+  const localValuesRef = useRef(localValues);
+  localValuesRef.current = localValues;
+
+  /** True when nothing required is missing; otherwise flags it and says what. */
+  const blockIfRequiredMissing = (values: Record<string, string | null>): boolean => {
+    const missing = missingRequiredFields(customFieldValues, values, {
+      canEdit: true,
+      isAdmin,
+      isCounsellor,
+    });
+    if (missing.length === 0) return true;
+    setTriedToFinish(true);
+    toast.error(t("customFields.requiredMissing", { fields: missing.map(f => f.name).join(", ") }));
+    return false;
+  };
 
   // The set of fields voice dictation can fill — built-in editable fields the
   // user may edit plus org custom fields they may edit — each paired with a
@@ -567,6 +589,9 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
       if (filledLabels.length > 0 && onNoteReady) {
         try {
           await autosave.flush();
+          // Hand over only once every required answer is in: the logs sidebar
+          // it hands to can be closed freely, so the drawer is where we insist.
+          if (!blockIfRequiredMissing(localValuesRef.current)) return;
           onNoteReady(await ensureNote());
         } catch {
           // The save-error toast already fired; keep the drawer open.
@@ -657,6 +682,10 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
       toast.warning(t("calls.createNote.voice.closeBlocked"));
       return;
     }
+    // Once a note exists, it can't be left without its required answers. An
+    // untouched drawer (no note yet) still closes freely.
+    const noteStarted = noteIdRef.current != null || creatingRef.current != null;
+    if (noteStarted && !blockIfRequiredMissing(localValues)) return;
     void autosave.flush().catch(() => {});
     resetRecorder();
     setVoiceOpen(false);
@@ -736,6 +765,7 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
                 externalFieldValues={customFieldValues}
                 externalLocalValues={localValues}
                 onValueChange={handleValueChange}
+                highlightMissing={triedToFinish}
               />
             </div>
           </section>

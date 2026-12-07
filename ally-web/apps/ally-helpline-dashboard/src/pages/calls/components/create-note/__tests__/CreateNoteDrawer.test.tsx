@@ -469,6 +469,81 @@ describe("CreateNoteDrawer", () => {
     );
   });
 
+  describe("a required custom field", () => {
+    const MISSING = "Answer Risk of running away before you finish";
+    const withRequired = () =>
+      mockUseGetDefinitions.mockReturnValue({
+        data: [
+          customDef("cf-notes", "Notes", "sessionSummary"),
+          { ...customDef("cf-risk", "Risk of running away", "sessionSummary"), required: true },
+        ],
+        isLoading: false,
+      });
+
+    it("keeps a started note open until it is answered", async () => {
+      withRequired();
+      const onClose = vi.fn();
+      render(<CreateNoteDrawer open onClose={onClose} />);
+
+      fireEvent.change(screen.getByTestId("custom-cf-notes"), {
+        target: { value: "Spoke about exams" },
+      });
+      await waitFor(() => expect(mockCreateNote).toHaveBeenCalled());
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(MISSING);
+    });
+
+    it("closes once the required field is answered", async () => {
+      withRequired();
+      const onClose = vi.fn();
+      render(<CreateNoteDrawer open onClose={onClose} />);
+
+      fireEvent.change(screen.getByTestId("custom-cf-notes"), {
+        target: { value: "Spoke about exams" },
+      });
+      fireEvent.change(screen.getByTestId("custom-cf-risk"), { target: { value: "false" } });
+      await waitFor(() => expect(mockCreateNote).toHaveBeenCalled());
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(onClose).toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("still closes an untouched drawer: there is no note to finish", () => {
+      withRequired();
+      const onClose = vi.fn();
+      render(<CreateNoteDrawer open onClose={onClose} />);
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it("doesn't hand a dictated note over while the required answer is missing", async () => {
+      withRequired();
+      mockUseGetSummaryFields.mockReturnValue({ data: ["age"], isLoading: false });
+      mockGenerateNoteFromAudio.mockReturnValue({
+        unwrap: () =>
+          Promise.resolve({
+            transcript: "Client felt anxious.",
+            values: [{ id: "age", value: "18-24" }],
+          }),
+      });
+      recorderState.status = "stopped";
+      recorderState.blob = new Blob(["x"], { type: "audio/webm" });
+      const onNoteReady = vi.fn();
+
+      render(<CreateNoteDrawer open onClose={vi.fn()} onNoteReady={onNoteReady} />);
+      fireEvent.click(screen.getByTestId("drawer-header-button-voice-note"));
+      fireEvent.click(screen.getByTestId("voice-generate"));
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(MISSING));
+      expect(onNoteReady).not.toHaveBeenCalled();
+    });
+  });
+
   it("hands the saved note over to its details once dictation filled it", async () => {
     mockUseGetSummaryFields.mockReturnValue({ data: ["age"], isLoading: false });
     mockGenerateNoteFromAudio.mockReturnValue({

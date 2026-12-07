@@ -93,6 +93,14 @@ export class CreateCustomFieldDefinitionDto {
   @IsBoolean()
   filterable?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      'An answer is required before a session summary or new note is finished',
+  })
+  @IsOptional()
+  @IsBoolean()
+  required?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
@@ -149,6 +157,14 @@ export class UpdateCustomFieldDefinitionDto {
   @IsOptional()
   @IsBoolean()
   filterable?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'An answer is required before a session summary or new note is finished',
+  })
+  @IsOptional()
+  @IsBoolean()
+  required?: boolean;
 
   @ApiPropertyOptional()
   @IsOptional()

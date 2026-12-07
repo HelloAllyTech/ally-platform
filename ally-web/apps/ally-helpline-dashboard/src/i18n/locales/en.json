@@ -130,6 +130,10 @@
     "saving": "Saving..."
   },
   "customFields": {
+    "requireAnswer": "Answer required",
+    "requireAnswerDesc": "Counsellors must answer this before they finish a session summary or a new note",
+    "requiredUnanswered": "Answer required",
+    "requiredMissing": "Answer {{fields}} before you finish",
     "editTitle": "Edit custom field",
     "addTitle": "Add custom field",
     "selectFieldType": "Select field type",

@@ -130,6 +130,10 @@
     "saving": "सहेजना..."
   },
   "customFields": {
+    "requireAnswer": "उत्तर आवश्यक",
+    "requireAnswerDesc": "सत्र सारांश या नया नोट पूरा करने से पहले काउंसलर को इसका उत्तर देना होगा",
+    "requiredUnanswered": "उत्तर आवश्यक है",
+    "requiredMissing": "पूरा करने से पहले {{fields}} का उत्तर दें",
     "editTitle": "कस्टम फ़ील्ड संपादित करें",
     "addTitle": "कस्टम फ़ील्ड जोड़ें",
     "selectFieldType": "क्षेत्र प्रकार चुनें",

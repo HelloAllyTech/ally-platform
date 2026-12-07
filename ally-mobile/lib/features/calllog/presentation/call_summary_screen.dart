@@ -1143,8 +1143,36 @@ class _SummaryTabState extends ConsumerState<_SummaryTab> with AutomaticKeepAliv
       setState(() => _isSaving = false);
       // Stay on the screen when something failed to save, so the counsellor
       // sees the error and can retry instead of losing the edit.
-      if (builtinsSaved && customSaved) widget.onSaveButtonPress();
+      if (!builtinsSaved || !customSaved) return;
+      // What was answered is saved above; a required answer still missing
+      // keeps the counsellor here (same rule as the web summary's Save).
+      final missing = _missingRequiredFields();
+      if (missing.isNotEmpty) {
+        showToast(
+          ref.tr('summary.requiredMissing', {'fields': missing.map((d) => d.name).join(', ')}),
+          type: ToastType.error,
+        );
+        return;
+      }
+      widget.onSaveButtonPress();
     }
+  }
+
+  /// Required custom fields this person can answer and hasn't. A required
+  /// field they can't edit never blocks them: the answer isn't theirs.
+  List<CustomFieldDefinition> _missingRequiredFields() {
+    final permissions = ref.read(userPermissionsProvider).value ?? const <String>[];
+    final isAdmin = permissions.contains(UserPermissions.manageCustomFieldDefinitions);
+    final currentUserId = ref.read(currentUserProvider).value?.id;
+    final counselorId = ref.read(callSummaryProvider(_chatId)).value?.counselorId;
+    final isCounsellorForCall = counselorId != null && counselorId == currentUserId;
+    return [
+      for (final def in _customFieldDefs)
+        if (def.required &&
+            _canEditCustomField(def, isAdmin: isAdmin, isCounsellorForCall: isCounsellorForCall) &&
+            isBlankCustomFieldAnswer(_customFieldValues[def.id]))
+          def,
+    ];
   }
 
   Future<void> _retrySummary() async {
@@ -1456,6 +1484,14 @@ class _SummaryTabState extends ConsumerState<_SummaryTab> with AutomaticKeepAliv
       ],
     );
   }
+}
+
+/// No answer: nothing saved, an empty string, or an empty multi-select.
+@visibleForTesting
+bool isBlankCustomFieldAnswer(String? value) {
+  if (value == null) return true;
+  final v = value.trim();
+  return v.isEmpty || v == '[]';
 }
 
 /// Mirrors RN's `SectionWrapper`'s `canEditField` callback.
@@ -2265,7 +2301,8 @@ class _CustomFieldEditor extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final def = definition;
-    final label = def.name;
+    // A required field's label carries "*", as on web.
+    final label = def.required ? '${def.name} *' : def.name;
     void typed(String text) => (onTyped ?? onChanged)?.call(def.id, text.isEmpty ? null : text);
 
     switch (def.fieldType) {

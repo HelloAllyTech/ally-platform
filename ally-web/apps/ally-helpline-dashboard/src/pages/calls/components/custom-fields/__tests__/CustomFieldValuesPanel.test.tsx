@@ -160,3 +160,71 @@ describe("CustomFieldValuesPanel — carbon (New note drawer) values", () => {
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("uuid-run");
   });
 });
+
+describe("CustomFieldValuesPanel — required fields", () => {
+  const required = (value: string | null) => ({ ...booleanField(value), required: true });
+
+  it("marks a required field and asks for an answer while it's blank", () => {
+    render(
+      <CustomFieldValuesPanel
+        chatId={1}
+        canEdit
+        isCounsellor
+        externalFieldValues={[required(null)]}
+        externalLocalValues={{}}
+        onValueChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Risk assessed *:")).toBeInTheDocument();
+    expect(screen.getByText("Answer required")).toBeInTheDocument();
+    expect(screen.getByTestId("required-missing-cf-bool-1").className).not.toContain("ring-1");
+  });
+
+  it("turns the unanswered field red once the counsellor tried to finish", () => {
+    render(
+      <CustomFieldValuesPanel
+        chatId={1}
+        canEdit
+        isCounsellor
+        highlightMissing
+        externalFieldValues={[required(null)]}
+        externalLocalValues={{}}
+        onValueChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("required-missing-cf-bool-1").className).toContain("ring-1");
+  });
+
+  it("drops the prompt once answered, even with No", () => {
+    render(
+      <CustomFieldValuesPanel
+        chatId={1}
+        canEdit
+        isCounsellor
+        highlightMissing
+        externalFieldValues={[required(null)]}
+        externalLocalValues={{ "cf-bool-1": "false" }}
+        onValueChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("Answer required")).not.toBeInTheDocument();
+  });
+
+  it("doesn't ask someone who can't answer the field", () => {
+    render(
+      <CustomFieldValuesPanel
+        chatId={1}
+        canEdit={false}
+        isCounsellor
+        externalFieldValues={[required(null)]}
+        externalLocalValues={{}}
+        onValueChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("Answer required")).not.toBeInTheDocument();
+  });
+});

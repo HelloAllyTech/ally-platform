@@ -130,6 +130,10 @@
     "saving": "साठवित आहे..."
   },
   "customFields": {
+    "requireAnswer": "उत्तर आवश्यक",
+    "requireAnswerDesc": "सत्र सारांश किंवा नवीन नोट पूर्ण करण्यापूर्वी समुपदेशकांनी याचे उत्तर देणे आवश्यक आहे",
+    "requiredUnanswered": "उत्तर आवश्यक आहे",
+    "requiredMissing": "पूर्ण करण्यापूर्वी {{fields}} चे उत्तर द्या",
     "editTitle": "कस्टम फील्ड संपादित करा",
     "addTitle": "कस्टम फील्ड जोडा",
     "selectFieldType": "फील्ड प्रकार निवडा",

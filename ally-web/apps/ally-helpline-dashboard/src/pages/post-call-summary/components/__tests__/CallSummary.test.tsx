@@ -229,8 +229,11 @@ vi.mock("../SummaryFieldInput", () => ({
 // tests can drive onValueChange the way a user typing would, and read back
 // externalLocalValues to see what CallSummary currently thinks the field holds.
 vi.mock("@pages/calls/components/custom-fields/CustomFieldValuesPanel", () => ({
-  default: ({ externalFieldValues, externalLocalValues, onValueChange }: any) => (
-    <div>
+  default: ({ externalFieldValues, externalLocalValues, onValueChange, highlightMissing }: any) => (
+    <div
+      data-testid="custom-fields-panel"
+      data-highlight-missing={String(Boolean(highlightMissing))}
+    >
       {(externalFieldValues ?? []).map((f: any) => (
         <input
           key={f.fieldDefinitionId}
@@ -1020,5 +1023,61 @@ describe("CallSummary — switching sessions must not carry the previous one's s
     // "--" is the no-summary-loaded placeholder: A's value has been dropped and
     // nothing has been adopted in its place.
     expect(screen.getByLabelText("Key Concerns")).toHaveValue("--");
+  });
+});
+
+describe("CallSummary — a required custom field must be answered before Save finishes", () => {
+  const summaryCall = {
+    summaryStatus: ChatSummaryStatus.SUCCESS,
+    counselorId: 1,
+    details: { callInfo: { notes: "" }, summary: { callQuality: 85, tags: [] } },
+  };
+  const riskField = (value: string | null) => ({
+    fieldDefinitionId: "cf-risk",
+    name: "Ongoing Risk, Running Away",
+    fieldType: CustomFieldType.BOOLEAN,
+    sectionKey: "section",
+    sectionLabel: "Section",
+    editPermission: CustomFieldEditPermission.BOTH,
+    required: true,
+    value,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetCustomFieldsEnabled.mockImplementation(() => customFieldsActiveResult);
+    mockUseSelector.mockReturnValue({ user: { userId: 1 }, permissions: [] });
+  });
+
+  it("keeps the counsellor on the summary and names the unanswered field", async () => {
+    mockGetCustomFieldValues.mockReturnValue({ data: [riskField(null)] });
+
+    render(<CallSummary chatId={1} callSummary={summaryCall} canEditCustomFields={true} />);
+    fireEvent.click(screen.getByRole("button", { name: "Save report" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Ongoing Risk, Running Away"),
+      ),
+    );
+    expect(mockNavigate).not.toHaveBeenCalled();
+    // The panel is told to flag it (the red state itself: panel tests).
+    expect(screen.getByTestId("custom-fields-panel")).toHaveAttribute(
+      "data-highlight-missing",
+      "true",
+    );
+  });
+
+  it("finishes normally once it is answered, even with No", async () => {
+    mockGetCustomFieldValues.mockReturnValue({ data: [riskField("false")] });
+
+    render(<CallSummary chatId={1} callSummary={summaryCall} canEditCustomFields={true} />);
+    fireEvent.click(screen.getByRole("button", { name: "Save report" }));
+
+    await waitFor(() => expect(toast.error).not.toHaveBeenCalled());
+    expect(screen.getByTestId("custom-fields-panel")).toHaveAttribute(
+      "data-highlight-missing",
+      "false",
+    );
   });
 });
