@@ -550,3 +550,20 @@
   padding: 4px 10px;
   font-size: 14px;
 }
+
+/* Good Bots look: a clay dot before the brand, and a clay progress fill. */
+.ally-gb .ally-flow__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ally-gb .ally-flow__brand::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ally-clay);
+}
+.ally-gb .ally-flow__progress i {
+  background: var(--ally-clay);
+}

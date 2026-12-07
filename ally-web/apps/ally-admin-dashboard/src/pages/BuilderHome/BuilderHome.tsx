@@ -121,7 +121,7 @@ export const BuilderHome: React.FC = () => {
   ) : null;
 
   return (
-    <div className="ally-v2 ally-list-page" data-testid="builder-home">
+    <div className="ally-v2 ally-gb ally-list-page" data-testid="builder-home">
       {headerSlot ? (
         createPortal(
           <>

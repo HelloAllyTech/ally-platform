@@ -20,7 +20,7 @@ export const CreateGate: React.FC<{ children: React.ReactNode }> = ({ children }
   if (wide || copilotStatus.data?.enabled) return <>{children}</>;
   if (copilotStatus.isLoading) return null;
   return (
-    <div className="ally-v2 ally-list-page" data-testid="create-narrow">
+    <div className="ally-v2 ally-gb ally-list-page" data-testid="create-narrow">
       <div className="ally-card ally-list-page__choice" role="status">
         <div>
           <h1 className="ally-heading">{BUILDER_HOME.narrow.title}</h1>
