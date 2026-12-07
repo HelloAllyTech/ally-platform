@@ -84,6 +84,7 @@ const run = (over: Record<string, unknown> = {}) => ({
   thinAndStale: 1,
   resumedFrom: null,
   resumable: false,
+  resumableCount: 0,
   criteria: { met: 3, partlyMet: 1, total: 8 },
   ...over,
 });
@@ -324,6 +325,35 @@ describe("Old Roadmap: a finished check", () => {
   });
 });
 
+describe("Old Roadmap: built or released work", () => {
+  it("shows it as an Opportunity that isn't graded, and the owner can still move it", async () => {
+    const built = {
+      landing: "opportunity",
+      effectiveLanding: "opportunity",
+      landingReason: "released",
+      oldStage: "released",
+      graded: false,
+      skipReason: "built",
+    };
+    withRun(run(), [listItem(built)], detail({ ...built, pieces: [], pendingQuestions: [] }));
+    api.review.fn.mockReturnValue(resolved(detail({ ...built, overrideLanding: "note" })));
+    render(<OldRoadmap canEdit />);
+    expect(screen.getByText(/not checked: built work isn't graded/)).toBeInTheDocument();
+    expect(screen.getByText(/already built or released/)).toBeInTheDocument();
+    expect(screen.queryByTestId("old-roadmap-piece-case")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Lands as" }), {
+      target: { value: "note" },
+    });
+    await waitFor(() =>
+      expect(api.review.fn).toHaveBeenLastCalledWith({
+        runId: "run-1",
+        itemId: "item-1",
+        landsAs: "note",
+      }),
+    );
+  });
+});
+
 describe("Old Roadmap: a running check", () => {
   it("shows progress and cost so far, re-reads while it runs, and stops on request", async () => {
     withRun(run({ status: "running", gradedCount: 1, costUsd: 0.05, finishedAt: null }));
@@ -361,11 +391,12 @@ describe("Old Roadmap: picking up an interrupted check", () => {
   });
 
   it("an interrupted check says checking again picks up from it", () => {
-    withRun(run({ status: "interrupted", gradedCount: 184, resumable: true }));
+    // 184 graded, but built work's grades no longer carry: only 40 would.
+    withRun(run({ status: "interrupted", gradedCount: 184, resumable: true, resumableCount: 40 }));
     render(<OldRoadmap canEdit />);
     expect(screen.getByText(/Cut off by a restart/)).toBeInTheDocument();
     expect(screen.getByTestId("old-roadmap-resumable")).toHaveTextContent(
-      "Checking again picks up from here: 184 already graded",
+      "Checking again picks up from here: 40 already graded",
     );
     expect(screen.getByRole("button", { name: "Check again" })).toBeEnabled();
   });

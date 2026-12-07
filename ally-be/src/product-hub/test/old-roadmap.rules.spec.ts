@@ -15,6 +15,7 @@ import {
   skipReason,
   verifyQuote,
 } from '../old-roadmap/old-roadmap.rules';
+import type { OldRoadmapLandingReason } from '../old-roadmap/old-roadmap.constants';
 
 const NOW = new Date('2026-12-07T00:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -126,12 +127,23 @@ describe('Old Roadmap landing rules', () => {
     ).toEqual([]);
   });
 
-  it('never grades notes or end-person text', () => {
-    expect(skipReason('note', 'staff')).toBe('note');
-    expect(skipReason('idea', 'consumer')).toBe('end_person_text');
-    expect(skipReason('opportunity', 'debrief')).toBe('end_person_text');
-    expect(skipReason('idea', 'staff')).toBeNull();
-    expect(skipReason('idea', 'pm_agent')).toBeNull();
+  it('never grades notes, built or released work, or end-person text', () => {
+    const d = (
+      landing: 'note' | 'idea' | 'opportunity',
+      reason: OldRoadmapLandingReason,
+    ) => ({ landing, reason });
+    expect(skipReason(d('note', 'archived'), 'staff')).toBe('note');
+    expect(skipReason(d('idea', 'everything_else'), 'consumer')).toBe(
+      'end_person_text',
+    );
+    expect(skipReason(d('opportunity', 'released'), 'staff')).toBe('built');
+    expect(skipReason(d('opportunity', 'building_or_later'), 'staff')).toBe(
+      'built',
+    );
+    // Built wins over end-person text: neither is graded, and built is why it lands as it does.
+    expect(skipReason(d('opportunity', 'released'), 'debrief')).toBe('built');
+    expect(skipReason(d('idea', 'everything_else'), 'staff')).toBeNull();
+    expect(skipReason(d('idea', 'everything_else'), 'pm_agent')).toBeNull();
   });
 
   it('maps old types onto Hub types', () => {

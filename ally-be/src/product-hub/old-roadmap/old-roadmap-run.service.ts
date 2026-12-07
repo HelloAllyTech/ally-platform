@@ -16,6 +16,7 @@ import type { ProductHubRequirement } from '../constants/product-hub.constants';
 import { ProductHubAccessService } from '../service/product-hub-access.service';
 import {
   AssessmentRunStatus,
+  BUILT_LANDING_REASONS,
   OLD_ROADMAP_LANDINGS,
   OLD_ROADMAP_LIMITS,
   OldRoadmapLanding,
@@ -167,7 +168,7 @@ export class OldRoadmapRunService {
         decision,
         typeKey,
         requirements,
-        skip: skipReason(decision.landing, row.source),
+        skip: skipReason(decision, row.source),
       };
     });
     const criteriaVersions: CriteriaVersions = Object.fromEntries(
@@ -571,7 +572,10 @@ export class OldRoadmapRunService {
     return {
       ...this.runView(run),
       resumedFrom: await this.resumedFrom(run),
-      resumable: await this.resumable(run),
+      ...(await this.resumableCount(run).then((n) => ({
+        resumable: n > 0,
+        resumableCount: n,
+      }))),
       byLanding,
       thinAndStale: counts.reduce(
         (n: number, c: any) => n + num(c.thinAndStale),
@@ -814,17 +818,21 @@ export class OldRoadmapRunService {
     return graded ? { runId: prev.id, graded } : null;
   }
 
-  /** Whether starting a check now would pick up from this (interrupted, latest) run. */
-  private async resumable(run: any): Promise<boolean> {
-    if (run.status !== 'interrupted' || !num(run.gradedCount)) return false;
+  /**
+   * How many graded items a check started now would take over from this run: 0 unless it is
+   * interrupted, the latest, and graded against today's versions. Built or released items are no
+   * longer graded, so their grades from a run before that rule never carry and are not counted.
+   */
+  private async resumableCount(run: any): Promise<number> {
+    if (run.status !== 'interrupted' || !num(run.gradedCount)) return 0;
     const [newer] = await this.query(
       `SELECT "id" FROM "product_hub_assessment_runs" WHERE "createdAt" > (SELECT "createdAt" FROM "product_hub_assessment_runs" WHERE "id" = $1)
         LIMIT 1`,
       [run.id],
     );
-    if (newer) return false;
+    if (newer) return 0;
     const hub = await this.loadHubModel();
-    return sameVersions(run, {
+    const same = sameVersions(run, {
       criteriaVersions: Object.fromEntries(
         hub.pieces.map((p) => [
           p.key,
@@ -833,6 +841,13 @@ export class OldRoadmapRunService {
       ),
       matrixVersion: hub.matrixVersion,
     });
+    if (!same) return 0;
+    const [row] = await this.query(
+      `SELECT count(*)::int AS "graded" FROM "product_hub_assessment_items"
+        WHERE "runId" = $1 AND "graded" AND "landingReason" <> ALL($2)`,
+      [run.id, [...BUILT_LANDING_REASONS]],
+    );
+    return num(row?.graded);
   }
 
   private runView(r: any) {

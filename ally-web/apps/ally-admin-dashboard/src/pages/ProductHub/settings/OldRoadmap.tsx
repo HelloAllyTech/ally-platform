@@ -370,7 +370,7 @@ const RunHeader: React.FC<{ run: OldRoadmapRunSummary }> = ({ run }) => {
             {detail && <div className="text-xs text-typography-700">{detail}</div>}
             {run.resumable && (
               <div className="text-xs text-typography-700" data-testid="old-roadmap-resumable">
-                {c.resumable(run.gradedCount)}
+                {c.resumable(run.resumableCount)}
               </div>
             )}
           </>

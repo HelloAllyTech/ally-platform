@@ -317,6 +317,7 @@ export const oldRoadmapCopy = {
   looksRightTag: "Looks right",
   notChecked: {
     note: "not checked: notes aren't graded",
+    built: "not checked: built work isn't graded",
     end_person_text: "not checked: written by an app user",
     not_reached: "not checked: the check stopped first",
     grading_failed: "not checked: grading failed",
@@ -348,6 +349,8 @@ export const oldRoadmapCopy = {
     `Also true, but a rule earlier in the order decided: ${reasons}`,
   skipped: {
     note: "Notes aren't checked against criteria.",
+    built:
+      "Not checked: it is already built or released, so it comes over as an Opportunity as it is and nothing is asked about it.",
     end_person_text:
       "Not checked: an app user wrote it, and what end users write never goes to a model. It comes over with nothing pre-filled.",
     not_reached: "Not checked: the check stopped before it reached this item.",
