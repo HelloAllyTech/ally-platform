@@ -5,10 +5,12 @@ on:
     branches: [master]
     paths:
       - "ally-web/**"
+      - ".github/workflows/test-ally-web.yml"
   push:
     branches: [master]
     paths:
       - "ally-web/**"
+      - ".github/workflows/test-ally-web.yml"
 
 permissions:
   contents: read
@@ -156,7 +158,9 @@ jobs:
       npm_config_cache: /tmp/npm-cache
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - name: Restore npm cache
+        id: npm-cache
+        uses: actions/cache/restore@v4
         with:
           path: /tmp/npm-cache
           key: npm-playwright-${{ hashFiles('ally-web/package-lock.json') }}
@@ -165,8 +169,16 @@ jobs:
         run: npm ci
         env:
           NX_NO_CLOUD: "true"
+      # One shard saves, so four jobs don't race to reserve the same key.
+      - name: Save npm cache
+        if: matrix.shard == 1 && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/npm-cache
+          key: npm-playwright-${{ hashFiles('ally-web/package-lock.json') }}
       - name: Run browser tests
-        run: npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts --shard=${{ matrix.shard }}/4
+        run: npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts --shard="$SHARD/4"
         env:
+          SHARD: ${{ matrix.shard }}
           NX_NO_CLOUD: "true"
           HOME: /root
