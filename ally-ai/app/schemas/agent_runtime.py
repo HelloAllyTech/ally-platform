@@ -263,7 +263,7 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "fees, what the organisation does and where."
         ),
     )
-    media_items: List["MediaItem"] = Field(
+    media_items: List[MediaItem] = Field(
         default_factory=list,
         max_length=20,
         description=(
