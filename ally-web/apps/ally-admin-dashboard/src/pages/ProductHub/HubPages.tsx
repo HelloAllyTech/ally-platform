@@ -6,19 +6,8 @@ import { hasFeature, hasPermissions } from "@utils";
 
 import { hubCopy } from "./copy";
 import { HubEmptyPage } from "./HubEmptyPage";
-import { hubPath } from "./hubRoutes";
 
 const e = hubCopy.empty;
-
-export const HubHomePage: React.FC = () => (
-  <HubEmptyPage
-    testId="product-hub-home"
-    title={e.home.title}
-    what={e.home.what}
-    now={e.home.now}
-    action={{ label: e.home.action, to: hubPath.settings() }}
-  />
-);
 
 export const HubNeedsYouPage: React.FC = () => (
   <HubEmptyPage

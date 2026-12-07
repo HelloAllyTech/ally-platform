@@ -9,8 +9,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * "No", so counsellors left it untouched and nothing was saved — about 80% of
  * one org's sessions have no answer to its running-away risk question.
  */
-export class AddRequiredToCustomFieldDefinitions1994540000000 implements MigrationInterface {
-  name = 'AddRequiredToCustomFieldDefinitions1994540000000';
+export class AddRequiredToCustomFieldDefinitions1994550000000 implements MigrationInterface {
+  name = 'AddRequiredToCustomFieldDefinitions1994550000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

@@ -49,6 +49,40 @@ interface HubModel {
   matrixVersion: number | null;
 }
 
+/** What a new run takes over from the interrupted run before it. */
+interface Carried {
+  runId: string;
+  byOpp: Map<string, Record<string, any>>;
+}
+
+type CriteriaVersions = Record<
+  string,
+  { criteriaSetId: string; version: number }
+>;
+
+/** Two runs graded against the same Settings: same criteria set per piece, same matrix. */
+function sameVersions(
+  a: {
+    criteriaVersions: CriteriaVersions | null;
+    matrixVersion: number | null;
+  },
+  b: { criteriaVersions: CriteriaVersions; matrixVersion: number | null },
+): boolean {
+  const ak = Object.keys(a.criteriaVersions ?? {}).sort();
+  const bk = Object.keys(b.criteriaVersions).sort();
+  if (ak.join('|') !== bk.join('|')) return false;
+  if ((a.matrixVersion ?? null) !== (b.matrixVersion ?? null)) return false;
+  return bk.every(
+    (k) =>
+      a.criteriaVersions![k]?.criteriaSetId ===
+        b.criteriaVersions[k].criteriaSetId &&
+      Number(a.criteriaVersions![k]?.version) ===
+        Number(b.criteriaVersions[k].version),
+  );
+}
+
+const json = (v: unknown, fallback: unknown) => JSON.stringify(v ?? fallback);
+
 interface RunItemRow {
   id: string;
   opportunityId: string;
@@ -92,8 +126,18 @@ export class OldRoadmapRunService {
    * Starts a run and returns once its items are recorded; grading carries on in the background
    * of this one request. Refuses while another run is going, and when the estimate is over the
    * cap.
+   *
+   * Resume: when the latest run was interrupted (a deploy restarted ally-be) and was graded against
+   * the same criteria and matrix versions, the new run takes over its graded items, their costs and
+   * the owner's review of them, and grades only the rest. The cap counts both: the new run starts
+   * with the carried cost already spent.
    */
-  async start(actor: number): Promise<{ runId: string; estimateUsd: number }> {
+  async start(actor: number): Promise<{
+    runId: string;
+    estimateUsd: number;
+    resumedFrom: string | null;
+    resumedCount: number;
+  }> {
     await this.access.assertEdit(actor);
     await this.closeInterruptedRuns();
     const running = await this.query(
@@ -126,7 +170,32 @@ export class OldRoadmapRunService {
         skip: skipReason(decision.landing, row.source),
       };
     });
-    const toGrade = planned.filter((p) => !p.skip);
+    const criteriaVersions: CriteriaVersions = Object.fromEntries(
+      hub.pieces.map((p) => [
+        p.key,
+        { criteriaSetId: p.criteriaSetId, version: p.version },
+      ]),
+    );
+    const carried = await this.carriedFromInterrupted(
+      criteriaVersions,
+      hub.matrixVersion,
+    );
+    const withCarry = planned.map((p) => {
+      const prev = carried?.byOpp.get(p.row.id);
+      // A grade carries over only if the item is still graded the same way: same landing (which
+      // decides its questions) and same type (which decides its pieces).
+      const carryGrade =
+        !p.skip &&
+        !!prev?.graded &&
+        prev.landing === p.decision.landing &&
+        prev.typeKey === p.typeKey;
+      return { ...p, prev, carryGrade };
+    });
+    const toGrade = withCarry.filter((p) => !p.skip && !p.carryGrade);
+    const carriedGrades = withCarry.filter((p) => p.carryGrade);
+    const carriedUsd = money(
+      carriedGrades.reduce((n, p) => n + num(p.prev?.costUsd), 0),
+    );
 
     const model = await this.graderPort().model();
     const criteriaChars = hub.pieces
@@ -137,25 +206,19 @@ export class OldRoadmapRunService {
       TEMPLATE_CHARS + criteriaChars + OLD_ROADMAP_LIMITS.ITEM_CHARS_MAX,
       OLD_ROADMAP_LIMITS.MAX_OUTPUT_TOKENS,
     );
-    const estimateUsd = money(perItem * toGrade.length);
+    const estimateUsd = money(carriedUsd + perItem * toGrade.length);
     if (estimateUsd > OLD_ROADMAP_LIMITS.RUN_CAP_USD) {
       throw new BadRequestException(
         `This check could cost up to $${estimateUsd.toFixed(2)} on ${model}, over the $${OLD_ROADMAP_LIMITS.RUN_CAP_USD} limit. Pick a cheaper model for "Product Hub: grade an old Roadmap item" in the Skills Store, then try again.`,
       );
     }
 
-    const criteriaVersions = Object.fromEntries(
-      hub.pieces.map((p) => [
-        p.key,
-        { criteriaSetId: p.criteriaSetId, version: p.version },
-      ]),
-    );
     const runId: string = await this.dataSource.transaction(async (m) => {
       const [run] = await m.query(
         `INSERT INTO "product_hub_assessment_runs"
            ("status", "criteriaVersions", "matrixVersion", "model", "capUsd", "estimateUsd",
-            "itemCount", "toGradeCount", "startedBy")
-         VALUES ('running', $1, $2, $3, $4, $5, $6, $7, $8) RETURNING "id"`,
+            "itemCount", "toGradeCount", "startedBy", "costUsd", "gradedCount")
+         VALUES ('running', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING "id"`,
         [
           JSON.stringify(criteriaVersions),
           hub.matrixVersion,
@@ -163,17 +226,24 @@ export class OldRoadmapRunService {
           OLD_ROADMAP_LIMITS.RUN_CAP_USD,
           estimateUsd,
           rows.length,
-          toGrade.length,
+          toGrade.length + carriedGrades.length,
           actor,
+          carriedUsd,
+          carriedGrades.length,
         ],
       );
-      for (const p of planned) {
+      for (const p of withCarry) {
+        const prev = p.prev;
+        const grade = p.carryGrade ? prev : null;
         await m.query(
           `INSERT INTO "product_hub_assessment_items"
              ("runId", "opportunityId", "code", "title", "oldType", "oldStage", "oldPlanStage",
               "oldReviewState", "ownerUserId", "typeKey", "landing", "landingReason",
-              "alsoMatched", "requirements", "skipReason")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+              "alsoMatched", "requirements", "skipReason", "graded", "verdicts",
+              "pendingQuestions", "sources", "costUsd", "overrideLanding", "leftOut",
+              "looksRight", "reviewedBy", "reviewedAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                   $18, $19, $20, $21, $22, $23, $24, $25)`,
           [
             run.id,
             p.row.id,
@@ -190,6 +260,17 @@ export class OldRoadmapRunService {
             JSON.stringify(p.decision.alsoMatched),
             JSON.stringify(p.requirements),
             p.skip,
+            !!grade,
+            json(grade?.verdicts, []),
+            json(grade?.pendingQuestions, []),
+            json(grade?.sources, []),
+            money(num(grade?.costUsd)),
+            // The owner's review of the item in the interrupted run carries over too.
+            prev?.overrideLanding ?? null,
+            !!prev?.leftOut,
+            !!prev?.looksRight,
+            prev?.reviewedBy ?? null,
+            prev?.reviewedAt ?? null,
           ],
         );
       }
@@ -204,8 +285,48 @@ export class OldRoadmapRunService {
       hub,
       toGrade.map((p) => p.row),
       model,
+      carriedUsd,
     ).finally(() => this.active.delete(runId));
-    return { runId, estimateUsd };
+    return {
+      runId,
+      estimateUsd,
+      resumedFrom: carried?.runId ?? null,
+      resumedCount: carriedGrades.length,
+    };
+  }
+
+  /**
+   * The latest run, if it was interrupted and graded against these same versions: its graded
+   * items and the owner's review, by old Roadmap item. Otherwise null, and the check starts fresh.
+   */
+  private async carriedFromInterrupted(
+    criteriaVersions: CriteriaVersions,
+    matrixVersion: number | null,
+  ): Promise<Carried | null> {
+    const [last] = await this.query(
+      `SELECT "id", "status", "criteriaVersions", "matrixVersion"
+         FROM "product_hub_assessment_runs" ORDER BY "createdAt" DESC LIMIT 1`,
+    );
+    if (
+      !last ||
+      last.status !== 'interrupted' ||
+      !sameVersions(last, { criteriaVersions, matrixVersion })
+    ) {
+      return null;
+    }
+    const rows = await this.query(
+      `SELECT "opportunityId", "landing", "typeKey", "graded", "verdicts", "pendingQuestions",
+              "sources", "costUsd", "overrideLanding", "leftOut", "looksRight", "reviewedBy",
+              "reviewedAt"
+         FROM "product_hub_assessment_items"
+        WHERE "runId" = $1
+          AND ("graded" OR "overrideLanding" IS NOT NULL OR "leftOut" OR "looksRight")`,
+      [last.id],
+    );
+    return {
+      runId: last.id,
+      byOpp: new Map(rows.map((r: any) => [r.opportunityId, r])),
+    };
   }
 
   /** Grades every item still to grade. Exposed for tests, which await it. */
@@ -214,9 +335,11 @@ export class OldRoadmapRunService {
     hub: HubModel,
     rows: OldRoadmapRow[],
     model: string,
+    /** Cost already carried over from an interrupted run: the cap counts it. */
+    alreadySpent = 0,
   ): Promise<AssessmentRunStatus> {
     const cap: number = OLD_ROADMAP_LIMITS.RUN_CAP_USD;
-    let spent = 0;
+    let spent = alreadySpent;
     let reserved = 0;
     /** The dearest call so far. Each new call reserves at least this, so calls in flight can't
      *  together pass the cap even when the provider counts more than the prompt-size estimate. */
@@ -447,6 +570,8 @@ export class OldRoadmapRunService {
     );
     return {
       ...this.runView(run),
+      resumedFrom: await this.resumedFrom(run),
+      resumable: await this.resumable(run),
       byLanding,
       thinAndStale: counts.reduce(
         (n: number, c: any) => n + num(c.thinAndStale),
@@ -651,6 +776,63 @@ export class OldRoadmapRunService {
         [run.id],
       );
     }
+  }
+
+  /**
+   * The run this one picked up from, and how many graded items it took over. Worked out from the
+   * two runs (the rule start() applied), so no extra column is needed.
+   */
+  private async resumedFrom(
+    run: any,
+  ): Promise<{ runId: string; graded: number } | null> {
+    const [prev] = await this.query(
+      `SELECT "id", "status", "criteriaVersions", "matrixVersion"
+         FROM "product_hub_assessment_runs"
+        WHERE "createdAt" < (SELECT "createdAt" FROM "product_hub_assessment_runs" WHERE "id" = $1)
+        ORDER BY "createdAt" DESC LIMIT 1`,
+      [run.id],
+    );
+    if (
+      !prev ||
+      prev.status !== 'interrupted' ||
+      !sameVersions(prev, {
+        criteriaVersions: run.criteriaVersions ?? {},
+        matrixVersion: run.matrixVersion ?? null,
+      })
+    ) {
+      return null;
+    }
+    const [row] = await this.query(
+      `SELECT count(*)::int AS "graded" FROM "product_hub_assessment_items" r
+        WHERE r."runId" = $1 AND r."graded" AND EXISTS (
+          SELECT 1 FROM "product_hub_assessment_items" p
+           WHERE p."runId" = $2 AND p."opportunityId" = r."opportunityId" AND p."graded"
+             AND p."landing" = r."landing" AND p."typeKey" = r."typeKey")`,
+      [run.id, prev.id],
+    );
+    const graded = num(row?.graded);
+    return graded ? { runId: prev.id, graded } : null;
+  }
+
+  /** Whether starting a check now would pick up from this (interrupted, latest) run. */
+  private async resumable(run: any): Promise<boolean> {
+    if (run.status !== 'interrupted' || !num(run.gradedCount)) return false;
+    const [newer] = await this.query(
+      `SELECT "id" FROM "product_hub_assessment_runs" WHERE "createdAt" > (SELECT "createdAt" FROM "product_hub_assessment_runs" WHERE "id" = $1)
+        LIMIT 1`,
+      [run.id],
+    );
+    if (newer) return false;
+    const hub = await this.loadHubModel();
+    return sameVersions(run, {
+      criteriaVersions: Object.fromEntries(
+        hub.pieces.map((p) => [
+          p.key,
+          { criteriaSetId: p.criteriaSetId, version: p.version },
+        ]),
+      ),
+      matrixVersion: hub.matrixVersion,
+    });
   }
 
   private runView(r: any) {

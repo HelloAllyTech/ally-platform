@@ -80,36 +80,53 @@ describe('TenantDepthRepository', () => {
   });
 
   describe('completion by learner', () => {
-    it('gives each learner a status and progress, with the finish date only when finished', async () => {
-      query.mockResolvedValue([
-        {
-          uid: 1,
-          name: 'Asha',
-          completed_items: 10,
-          total_items: 10,
-          started_at: '2026-11-01T00:00:00Z',
-          completed_at: '2026-11-20T00:00:00Z',
-          last_at: '2026-11-20T00:00:00Z',
-        },
-        {
-          uid: 2,
-          name: 'Ravi',
-          completed_items: '4',
-          total_items: '10',
-          started_at: null,
-          completed_at: null,
-          last_at: '2026-11-25T00:00:00Z',
-        },
-        {
-          uid: 3,
-          name: null,
-          completed_items: 0,
-          total_items: 10,
-          started_at: null,
-          completed_at: null,
-          last_at: null,
-        },
-      ]);
+    const learners = [
+      {
+        uid: 1,
+        name: 'Asha',
+        completed_items: 10,
+        total_items: 10,
+        started_at: '2026-11-01T00:00:00Z',
+        completed_at: '2026-11-20T00:00:00Z',
+        last_at: '2026-11-20T00:00:00Z',
+      },
+      {
+        uid: 2,
+        name: 'Ravi',
+        completed_items: '4',
+        total_items: '10',
+        started_at: null,
+        completed_at: null,
+        last_at: '2026-11-25T00:00:00Z',
+      },
+      {
+        uid: 3,
+        name: null,
+        completed_items: 0,
+        total_items: 10,
+        started_at: null,
+        completed_at: null,
+        last_at: null,
+      },
+    ];
+    // Stored order differs from the numbers; reading order follows the numbers.
+    const sections = [
+      { section_id: 's2', title: 'Module 2' },
+      { section_id: 's1', title: 'Module 1' },
+      { section_id: 's3', title: 'Module 3' },
+    ];
+    const finished = [
+      { uid: 1, section_id: 's1' },
+      { uid: 1, section_id: 's2' },
+      { uid: 1, section_id: 's3' },
+      { uid: 2, section_id: 's1' },
+    ];
+
+    it('gives each learner status, progress, modules done and the module they are on', async () => {
+      query
+        .mockResolvedValueOnce(learners)
+        .mockResolvedValueOnce(sections)
+        .mockResolvedValueOnce(finished);
       const out = await repo.getCourseLearners('t', 'code', 'c1');
       expect(out.rows).toEqual([
         {
@@ -120,6 +137,9 @@ describe('TenantDepthRepository', () => {
           totalItems: 10,
           completedAt: '2026-11-20T00:00:00.000Z',
           lastActivityAt: '2026-11-20T00:00:00.000Z',
+          modulesDone: 3,
+          modulesTotal: 3,
+          currentModule: null,
         },
         {
           learnerId: 2,
@@ -129,6 +149,9 @@ describe('TenantDepthRepository', () => {
           totalItems: 10,
           completedAt: null,
           lastActivityAt: '2026-11-25T00:00:00.000Z',
+          modulesDone: 1,
+          modulesTotal: 3,
+          currentModule: 'Module 2',
         },
         {
           learnerId: 3,
@@ -138,6 +161,9 @@ describe('TenantDepthRepository', () => {
           totalItems: 10,
           completedAt: null,
           lastActivityAt: null,
+          modulesDone: 0,
+          modulesTotal: 3,
+          currentModule: null,
         },
       ]);
       expect(out.truncated).toBe(false);
@@ -147,23 +173,35 @@ describe('TenantDepthRepository', () => {
         'e."tenantId"::text IN ($1, $2)',
       );
       expect(query.mock.calls[0][0]).toContain("g.name = 'LEARNER'");
+      expect(query.mock.calls[1][1]).toEqual(['c1']);
+      expect(query.mock.calls[2][1]).toEqual(['t', 'code', 'c1', [1, 2, 3]]);
     });
 
     it('lists up to 500 learners and says when there are more', async () => {
-      query.mockResolvedValue(
-        Array.from({ length: 501 }, (_, i) => ({
-          uid: i,
-          name: `L${i}`,
-          completed_items: 1,
-          total_items: 2,
-          started_at: '2026-11-01T00:00:00Z',
-          completed_at: null,
-          last_at: null,
-        })),
-      );
+      query
+        .mockResolvedValueOnce(
+          Array.from({ length: 501 }, (_, i) => ({
+            uid: i,
+            name: `L${i}`,
+            completed_items: 1,
+            total_items: 2,
+            started_at: '2026-11-01T00:00:00Z',
+            completed_at: null,
+            last_at: null,
+          })),
+        )
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([]);
       const out = await repo.getCourseLearners('t', 'code', 'c1');
       expect(out.rows).toHaveLength(500);
       expect(out.truncated).toBe(true);
+      // A course without modules asks nothing more.
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(out.rows[0]).toMatchObject({
+        modulesDone: 0,
+        modulesTotal: 0,
+        currentModule: null,
+      });
     });
   });
 

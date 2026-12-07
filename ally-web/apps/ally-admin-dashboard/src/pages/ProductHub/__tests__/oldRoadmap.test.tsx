@@ -82,6 +82,8 @@ const run = (over: Record<string, unknown> = {}) => ({
     note: { items: 2, leftOut: 1, graded: 0 },
   },
   thinAndStale: 1,
+  resumedFrom: null,
+  resumable: false,
   criteria: { met: 3, partlyMet: 1, total: 8 },
   ...over,
 });
@@ -338,6 +340,41 @@ describe("Old Roadmap: a running check", () => {
     render(<OldRoadmap canEdit />);
     expect(screen.getByText(/Stopped at the cost limit/)).toBeInTheDocument();
     expect(api.runArgs).toHaveBeenCalledWith("run-1", { pollingInterval: 0 });
+  });
+});
+
+describe("Old Roadmap: picking up an interrupted check", () => {
+  it("a check that picked up from the last one says how many it took over", () => {
+    withRun(
+      run({
+        status: "running",
+        gradedCount: 184,
+        toGradeCount: 482,
+        resumedFrom: { runId: "run-0", graded: 184 },
+      }),
+    );
+    render(<OldRoadmap canEdit />);
+    expect(screen.getByTestId("old-roadmap-resumed")).toHaveTextContent(
+      "Picks up from the last check: 184 already graded.",
+    );
+    expect(screen.getByText(/Checked 184 of 482/)).toBeInTheDocument();
+  });
+
+  it("an interrupted check says checking again picks up from it", () => {
+    withRun(run({ status: "interrupted", gradedCount: 184, resumable: true }));
+    render(<OldRoadmap canEdit />);
+    expect(screen.getByText(/Cut off by a restart/)).toBeInTheDocument();
+    expect(screen.getByTestId("old-roadmap-resumable")).toHaveTextContent(
+      "Checking again picks up from here: 184 already graded",
+    );
+    expect(screen.getByRole("button", { name: "Check again" })).toBeEnabled();
+  });
+
+  it("says nothing about picking up when Settings changed since", () => {
+    withRun(run({ status: "interrupted", gradedCount: 184, resumable: false }));
+    render(<OldRoadmap canEdit />);
+    expect(screen.queryByTestId("old-roadmap-resumable")).toBeNull();
+    expect(screen.queryByTestId("old-roadmap-resumed")).toBeNull();
   });
 });
 

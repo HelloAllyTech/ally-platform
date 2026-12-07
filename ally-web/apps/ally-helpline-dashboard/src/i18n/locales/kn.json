@@ -4823,7 +4823,11 @@
         "lastActive": "ಕೊನೆಯ ಬಾರಿ ಸಕ್ರಿಯ",
         "itemsDone": "ಮುಗಿಸಿದ ಐಟಂಗಳು",
         "itemsTotal": "ಕೋರ್ಸ್‌ನ ಐಟಂಗಳು",
-        "percent": "ಮುಗಿದ ಶೇಕಡಾ"
+        "percent": "ಮುಗಿದ ಶೇಕಡಾ",
+        "modules": "ಮಾಡ್ಯೂಲ್‌ಗಳು",
+        "nowOn": "ಈಗ ಇದರಲ್ಲಿ",
+        "modulesDone": "ಮುಗಿಸಿದ ಮಾಡ್ಯೂಲ್‌ಗಳು",
+        "modulesTotal": "ಕೋರ್ಸ್‌ನ ಮಾಡ್ಯೂಲ್‌ಗಳು"
       },
       "items": "{{total}} ರಲ್ಲಿ {{done}} ಐಟಂಗಳು · {{percent}}%",
       "searchPlaceholder": "ಹೆಸರಿನಿಂದ ಹುಡುಕಿ",
@@ -4831,7 +4835,8 @@
       "showAll": "ಎಲ್ಲಾ {{count}} ತೋರಿಸಿ",
       "showFewer": "ಕಡಿಮೆ ತೋರಿಸಿ",
       "download": "CSV ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-      "truncated": "ಮೊದಲ {{count}} ಕಲಿಯುವವರನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ."
+      "truncated": "ಮೊದಲ {{count}} ಕಲಿಯುವವರನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
+      "modules": "{{total}} ರಲ್ಲಿ {{done}}"
     }
   }
 }

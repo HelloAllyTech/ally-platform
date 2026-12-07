@@ -4823,7 +4823,11 @@
         "lastActive": "आख़िरी बार सक्रिय",
         "itemsDone": "पूरे किए गए आइटम",
         "itemsTotal": "कोर्स में आइटम",
-        "percent": "पूरा प्रतिशत"
+        "percent": "पूरा प्रतिशत",
+        "modules": "मॉड्यूल",
+        "nowOn": "अभी इस पर",
+        "modulesDone": "पूरे किए गए मॉड्यूल",
+        "modulesTotal": "कोर्स में मॉड्यूल"
       },
       "items": "{{total}} में से {{done}} आइटम · {{percent}}%",
       "searchPlaceholder": "नाम से खोजें",
@@ -4831,7 +4835,8 @@
       "showAll": "सभी {{count}} दिखाएँ",
       "showFewer": "कम दिखाएँ",
       "download": "CSV डाउनलोड करें",
-      "truncated": "पहले {{count}} शिक्षार्थी दिखाए जा रहे हैं।"
+      "truncated": "पहले {{count}} शिक्षार्थी दिखाए जा रहे हैं।",
+      "modules": "{{total}} में से {{done}}"
     }
   }
 }

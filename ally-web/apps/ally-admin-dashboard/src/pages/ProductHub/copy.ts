@@ -34,12 +34,6 @@ export const hubCopy = {
     interviews: "User Interviews",
   },
   empty: {
-    home: {
-      title: "Home",
-      what: "This is where you'll write down an idea, or say it, and the Idea agent will talk it through with you. Your ideas and notes will sit here too.",
-      now: "Writing ideas comes next. For now, set out what a good idea has to show in Settings.",
-      action: "Open Settings",
-    },
     needsYou: {
       title: "Needs you",
       what: "Questions people pass to you, and decisions waiting on you, will appear here, newest first.",
@@ -293,6 +287,9 @@ export const oldRoadmapCopy = {
     failed: "The check failed. Items it reached are shown.",
   } as Record<string, string>,
   checkedOn: (when: string) => `Checked ${when}`,
+  resumed: (n: number) => `Picks up from the last check: ${n} already graded.`,
+  resumable: (n: number) =>
+    `Checking again picks up from here: ${n} already graded, so only the rest are checked and the cost limit counts both.`,
   counts: {
     checked: "items checked",
     idea: "become ideas, pieces pre-filled",
@@ -410,3 +407,88 @@ export const oldPlanStageLabel: Record<string, string> = {
 
 /** "$3.10": cents always shown, so small costs don't read as nothing. */
 export const usd = (n: number) => `$${(Number.isFinite(n) ? n : 0).toFixed(2)}`;
+
+/**
+ * Hub Home: capture, what was understood, My ideas and My notes (chunk 04). Canvas boards "Home"
+ * and "Home · phone".
+ */
+export const homeCopy = {
+  greeting: (name: string) => (name ? `Hi ${name.split(/\s+/)[0]}` : "Hi"),
+  prompt: "What's getting in your way, or what should we build?",
+  inputLabel: "Your idea or pain point",
+  placeholder: "Type, or press the mic to speak",
+  placeholderPhone: "Type or press the mic",
+  send: "Send",
+  sending: "Saving and reading it…",
+  sendFailed: "Couldn't save that. Your words are still in the box. Try again.",
+  you: "You",
+  hub: "Product Hub",
+  understoodTitle: "What I understood",
+  savedAsIdea: "I've saved it as an idea.",
+  savedAsNote: "I've kept it as a note.",
+  understoodLead: "Here's what I understood:",
+  notUnderstood: {
+    failed:
+      "I saved it, but couldn't read it just now, so I took the title from your words. Pick a type and an area.",
+    daily_cap:
+      "I saved it. I've read as many as I can today, so I took the title from your words. Pick a type and an area.",
+  },
+  title: "Title",
+  type: "Type",
+  area: "Area",
+  pickType: "Pick a type",
+  noType: "No type yet",
+  noArea: "No area yet",
+  areaPlaceholder: "For example: Courses › Assessments",
+  edit: "Change",
+  save: "Save",
+  cancel: "Cancel",
+  editFailed: "Couldn't save that change. Try again.",
+  titleRequired: "A title can't be empty.",
+  similarLead: (who: string, when: string) => `${who} noted something close on ${when}:`,
+  similarYou: "You",
+  someone: "Someone",
+  linkEvidence: "Link it as evidence",
+  linked: "Linked as evidence",
+  unlink: "Unlink",
+  notRelated: "Not related",
+  linkFailed: "Couldn't link it. Try again.",
+  interviewLead:
+    "An interview helps turn this into an Opportunity. I'll ask one question at a time and look things up myself first. You can stop and come back any time.",
+  startInterview: "Start the interview",
+  keepAsNote: "Keep as a note",
+  makeIdea: "Make it an idea",
+  actionFailed: "Couldn't do that. Try again.",
+  interviewsSoon:
+    "Interviews come soon. I've marked this idea ready, and it'll be first in line when they arrive.",
+  readyForInterview: "Ready for interview",
+  newIdea: "New",
+  myIdeas: "My ideas",
+  myNotes: "My notes",
+  noIdeas: "Ideas you keep will be listed here. Write one in the box to start.",
+  noNotes:
+    "Notes you keep will be listed here. A note is something worth remembering that isn't an idea yet.",
+  notesHint:
+    "Notes stay searchable. The Hub shows them next to new ideas that share the same pain.",
+  listFailed: "Couldn't load this list.",
+  retry: "Try again",
+  interview: "Interview",
+  spoken: "Spoken",
+  openIdea: (title: string) => `Open ${title}`,
+};
+
+/** An idea's own page (chunk 04). */
+export const ideaCopy = {
+  back: "Back to Home",
+  theirWords: "In your words",
+  spokenNote: "Spoken, then turned into text",
+  captured: (when: string) => `Captured ${when}`,
+  kindIdea: "Idea",
+  kindNote: "Note",
+  evidence: "Linked as evidence",
+  noEvidence: "Nothing linked yet.",
+  similar: "Notes that look similar",
+  noSimilar: "No earlier notes look similar.",
+  notFound: "We couldn't find that idea.",
+  loadFailed: "Couldn't load this idea.",
+};
