@@ -8,7 +8,7 @@
 
 ## Why
 
-OpenAI shuts down GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini in the API on **14 Jan 2027**. The crisis classifier's code default is `gpt-4o-mini` (`ai/core/config.py`), and TF3 found the crisis check running on it on a fresh database. If production uses the default, every classifier call fails from 14 Jan and only the keyword rules remain.
+OpenAI shuts down GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini in the API on **14 Jan 2027**. The crisis classifier's code default is `gpt-4o-mini` (`ally-ai/app/core/config.py`), and TF3 found the crisis check running on it on a fresh database. If production uses the default, every classifier call fails from 14 Jan and only the keyword rules remain.
 
 ## 1. Find every use
 
