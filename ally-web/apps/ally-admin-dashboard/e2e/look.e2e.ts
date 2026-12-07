@@ -45,10 +45,24 @@ async function crisisIsFixed(page: Page, theme: (typeof THEMES)[number]) {
 }
 
 async function devanagariDraws(page: Page) {
-  // The Hindi on the page is drawn by a loaded face whose range covers Devanagari (U+0900), not a
-  // fallback box: the font's own Devanagari subset or the Noto Devanagari face its stack names.
-  const covered = await page.evaluate(async () => {
-    await document.fonts.ready;
+  // The Hindi line's font stack names a face that covers Devanagari (U+0900), so it is drawn in a
+  // real Indian-script font, never boxes. (Whether the file downloads depends on the server: the
+  // e2e server can't serve font files, so this checks the declaration; the download was measured
+  // on a served build, CHUNK-CP1-NOTES.md "Fonts".)
+  const covered = await page.evaluate(() => {
+    // The element holding a Devanagari text node (messages also hold a hidden sender span).
+    const walker = document.createTreeWalker(
+      document.querySelector(".bp-root")!,
+      NodeFilter.SHOW_TEXT,
+    );
+    let hindi: HTMLElement | null = null;
+    for (let node = walker.nextNode(); node && !hindi; node = walker.nextNode()) {
+      if (/[\u0900-\u097F]/.test(node.textContent ?? "")) hindi = node.parentElement;
+    }
+    if (!hindi) return false;
+    const stack = getComputedStyle(hindi)
+      .fontFamily.split(",")
+      .map(f => f.trim().replace(/^["']|["']$/g, ""));
     const inRange = (range: string) =>
       range.split(",").some(part => {
         const [lo, hi] = part.trim().replace(/^U\+/i, "").split("-");
@@ -56,7 +70,9 @@ async function devanagariDraws(page: Page) {
         const z = parseInt((hi ?? lo).replace(/\?/g, "F"), 16);
         return a <= 0x0915 && 0x0915 <= z;
       });
-    return [...document.fonts].some(f => f.status === "loaded" && inRange(f.unicodeRange));
+    return [...document.fonts].some(
+      f => stack.includes(f.family.replace(/^["']|["']$/g, "")) && inRange(f.unicodeRange),
+    );
   });
   expect(covered).toBe(true);
 }

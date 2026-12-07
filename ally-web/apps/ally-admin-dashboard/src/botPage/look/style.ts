@@ -41,8 +41,12 @@ export function resolveLook(branding: BotPageBranding, deviceDark = false): Reso
   const preset: PresetId = isPreset(look?.preset) ? look!.preset! : "minimal";
   const accentRaw = look?.accent ?? branding.accentColour;
   const accent = isHexColour(accentRaw) ? accentRaw : PRESETS[preset].accent;
+  // A page with no preset was saved before CP1: light, whatever stale theme it still sends
+  // (ally-be reads it the same way).
   const theme: ThemeChoice =
-    look?.theme === "dark" || look?.theme === "auto" ? look.theme : "light";
+    isPreset(look?.preset) && (look?.theme === "dark" || look?.theme === "auto")
+      ? look.theme
+      : "light";
   const mode: Mode = theme === "auto" ? (deviceDark ? "dark" : "light") : theme;
   return {
     preset,

@@ -184,6 +184,8 @@ test("a blank suggested question is never saved, and the rest saves on leaving",
 test("a question before the chat stays until it has words", async ({ page }) => {
   const { saves } = await mockAssistantHome(page);
   await open(page, "channels");
+  // CP1: the questions before a chat are their own tab under Chat page.
+  await page.getByTestId("part-prechat").click();
   await page.getByRole("button", { name: "Add a question" }).click();
   await page.waitForTimeout(1500);
   await expect(page.getByRole("textbox", { name: "Question 3", exact: true })).toHaveValue("");

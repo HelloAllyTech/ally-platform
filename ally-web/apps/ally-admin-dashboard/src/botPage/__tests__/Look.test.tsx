@@ -61,10 +61,15 @@ describe("the look resolver", () => {
   });
 
   it("follows the device only when asked", () => {
-    expect(resolveLook(branding({ theme: "auto" }), true).mode).toBe("dark");
-    expect(resolveLook(branding({ theme: "auto" }), false).mode).toBe("light");
-    expect(resolveLook(branding({ theme: "light" }), true).mode).toBe("light");
-    expect(resolveLook(branding({ theme: "dark" }), false).mode).toBe("dark");
+    const calm = (theme: "light" | "dark" | "auto") => branding({ preset: "calm", theme });
+    expect(resolveLook(calm("auto"), true).mode).toBe("dark");
+    expect(resolveLook(calm("auto"), false).mode).toBe("light");
+    expect(resolveLook(calm("light"), true).mode).toBe("light");
+    expect(resolveLook(calm("dark"), false).mode).toBe("dark");
+  });
+
+  it("keeps a page with no preset light, whatever stale theme it sends (as ally-be does)", () => {
+    expect(resolveLook(branding({ theme: "dark" }), true).mode).toBe("light");
   });
 
   it("puts dark text on a light brand colour", () => {
