@@ -120,12 +120,12 @@ describe("BuilderHome", () => {
 
   it("offers New assistant as one button at the right end of the tab row, above the chatbots to open", () => {
     renderHome();
-    const create = screen.getByRole("button", { name: "New assistant" });
+    const create = screen.getByRole("button", { name: "Make a bot" });
     const bar = screen.getByTestId("builder-home").querySelector(".ally-list-page__tabbar");
     expect(bar?.contains(create)).toBe(true);
     expect(bar?.lastElementChild).toBe(create);
     expect(screen.getByRole("tablist").contains(create)).toBe(false);
-    expect(screen.queryByRole("heading", { name: "New assistant" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Make a bot" })).toBeNull();
     expect(screen.getByTestId("choice-open")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Open a chatbot" })).toBeNull();
   });
@@ -136,11 +136,11 @@ describe("BuilderHome", () => {
     document.body.appendChild(slot);
     try {
       renderHome();
-      expect(slot.querySelector("h1")?.textContent).toBe("Assistants");
-      expect(within(slot).queryByRole("button", { name: "New assistant" })).toBeNull();
+      expect(slot.querySelector("h1")?.textContent).toBe("Good Bots");
+      expect(within(slot).queryByRole("button", { name: "Make a bot" })).toBeNull();
       const page = screen.getByTestId("builder-home");
       expect(page.querySelector("h1")).toBeNull();
-      expect(within(page).getByRole("button", { name: "New assistant" })).toBeTruthy();
+      expect(within(page).getByRole("button", { name: "Make a bot" })).toBeTruthy();
     } finally {
       slot.remove();
     }
@@ -160,7 +160,7 @@ describe("BuilderHome", () => {
     renderHome("/assistants?tab=defaults");
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
       "All",
-      "Active",
+      "On shift",
       "Archived",
     ]);
     for (const name of ["Inbox", "Connectors", "Channels", "Defaults", "Knowledge library"]) {
@@ -197,14 +197,14 @@ describe("BuilderHome", () => {
     renderHome();
     expect(screen.getByText("Policy helper")).toBeTruthy();
     // UX3 (U13): On / Not on yet / Paused everywhere.
-    expect(screen.getAllByText("On").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("On shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("5 messages, last 30 days").length).toBeGreaterThan(0);
   });
 
   it("hides Create from someone who cannot create", () => {
     mockList = { chatbots: [bot(), bot({ id: "bot-2", name: "Second" })], canCreate: false };
     renderHome();
-    expect(screen.queryByRole("button", { name: "New assistant" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Make a bot" })).toBeNull();
     expect(screen.getByText("Second")).toBeTruthy();
   });
 
@@ -299,7 +299,7 @@ describe("BuilderHome", () => {
     };
     renderHome();
     expect(screen.queryByText("Unfinished")).toBeNull();
-    expect(screen.getAllByText("Not on yet")).toHaveLength(2);
+    expect(screen.getAllByText("Still learning")).toHaveLength(2);
   });
 
   it("does not show a blank draft's card", () => {
@@ -370,8 +370,8 @@ describe("BuilderHome", () => {
       mockArchived = { chatbots: [old()] };
       renderHome();
       archivedCalls.mockClear();
-      fireEvent.click(screen.getByRole("tab", { name: "Active" }));
-      expect(selected()).toBe("Active");
+      fireEvent.click(screen.getByRole("tab", { name: "On shift" }));
+      expect(selected()).toBe("On shift");
       expect(screen.getByText("Policy helper")).toBeTruthy();
       expect(screen.queryByText("Old helper")).toBeNull();
       expect(archivedCalls).not.toHaveBeenCalled();
@@ -391,8 +391,8 @@ describe("BuilderHome", () => {
     it("moves between the tabs with the arrow keys", () => {
       renderHome();
       fireEvent.keyDown(screen.getByRole("tab", { name: "All" }), { key: "ArrowRight" });
-      expect(selected()).toBe("Active");
-      fireEvent.keyDown(screen.getByRole("tab", { name: "Active" }), { key: "ArrowLeft" });
+      expect(selected()).toBe("On shift");
+      fireEvent.keyDown(screen.getByRole("tab", { name: "On shift" }), { key: "ArrowLeft" });
       expect(selected()).toBe("All");
     });
 
@@ -431,7 +431,7 @@ describe("BuilderHome", () => {
     it("shows one empty state on All when there is nothing at all", () => {
       mockList = { chatbots: [], canCreate: true };
       renderHome();
-      expect(screen.getByText("You don't have any assistants yet.")).toBeTruthy();
+      expect(screen.getByText("You don't have any good bots yet.")).toBeTruthy();
       expect(screen.queryByTestId("archived-empty")).toBeNull();
     });
   });
@@ -439,7 +439,7 @@ describe("BuilderHome", () => {
   describe("Create", () => {
     it("goes to the create screen on a wide screen", () => {
       renderHome();
-      fireEvent.click(screen.getByRole("button", { name: "New assistant" }));
+      fireEvent.click(screen.getByRole("button", { name: "Make a bot" }));
       expect(screen.getByTestId("where").textContent).toBe("/assistants/new");
     });
 
@@ -447,7 +447,7 @@ describe("BuilderHome", () => {
     it("opens the new onboarding at any width, a phone too", () => {
       setWidth(390);
       renderHome();
-      fireEvent.click(screen.getByRole("button", { name: "New assistant" }));
+      fireEvent.click(screen.getByRole("button", { name: "Make a bot" }));
       expect(screen.getByTestId("where").textContent).toBe("/assistants/new");
       expect(screen.queryByTestId("narrow-note")).toBeNull();
     });

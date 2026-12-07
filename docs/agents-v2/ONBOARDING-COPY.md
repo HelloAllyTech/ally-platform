@@ -1331,7 +1331,7 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Assistant** 
 
 **The assistant's home (UX2):**
 - Sections: Home · Edit · Inbox · Share · What it knows · Settings. Home's subtitle: What to do next, and how your assistant is doing.
-- Status: On / Paused / Not on yet
+- Status: On shift / Paused / Still learning (Good Bots wording, approved 7 Dec)
 
 
 **Tell Ally in your words (UX2, §5):**

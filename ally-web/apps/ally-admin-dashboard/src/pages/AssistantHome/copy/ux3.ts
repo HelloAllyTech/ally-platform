@@ -5,7 +5,7 @@
  */
 export const UX3_COPY = {
   /** U13: one set of words for where an assistant stands, everywhere. */
-  status: { live: "On", draft: "Not on yet", paused: "Paused" },
+  status: { live: "On shift", draft: "Still learning", paused: "Paused" },
 
   /** U10: the header, once it's on: published, or changes waiting. */
   header: {

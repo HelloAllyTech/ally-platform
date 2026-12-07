@@ -26,7 +26,7 @@ export const HOME = {
   },
   tryIt: "Try it",
   openPage: "Open page",
-  status: { live: "On", paused: "Paused", draft: "Not on yet" },
+  status: { live: "On shift", paused: "Paused", draft: "Still learning" },
   sections: {
     overview: "Home",
     knows: "What it knows",
