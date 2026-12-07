@@ -51,7 +51,7 @@ describe("LiveState", () => {
     );
   });
 
-  it("says nothing for an assistant that isn't on, and offers no button to a viewer", () => {
+  it("says nothing for a good bot that isn't on, and offers no button to a viewer", () => {
     h.wc = { draftId: "d1", live: false };
     const { container } = render(<LiveState botId="b1" canEdit />);
     expect(container.textContent).toBe("");
@@ -66,7 +66,7 @@ describe("LiveState", () => {
 describe("awayMessage", () => {
   it("is the owner's own words, or Ally's default line", () => {
     expect(awayMessage("We're closed for Diwali.")).toBe("We're closed for Diwali.");
-    expect(awayMessage("  ")).toBe("This assistant isn't available right now.");
-    expect(awayMessage(undefined)).toBe("This assistant isn't available right now.");
+    expect(awayMessage("  ")).toBe("This good bot isn't available right now.");
+    expect(awayMessage(undefined)).toBe("This good bot isn't available right now.");
   });
 });

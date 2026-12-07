@@ -6,10 +6,10 @@ export const CHECKUP_CONTROLS = {
   summaryGap: "Ready for {clients}, with 1 small gap",
   summaryNeedFix: "{n} of {total} questions need a fix",
   intro:
-    "A checkup asks your assistant the questions customers would ask, then checks each answer against your own pages.",
+    "A checkup asks your good bot the questions customers would ask, then checks each answer against your own pages.",
   steps: {
     writing: "Writing questions from your pages",
-    asking: "Asking your assistant ({n} of {total})",
+    asking: "Asking your good bot ({n} of {total})",
     checking: "Checking each answer against your pages",
     result: "Your result",
   },
@@ -23,11 +23,11 @@ export const CHECKUP_CONTROLS = {
     failed:
       "Failed: the answer was wrong, made something up, or missed what a good answer includes.",
     needsInput:
-      "Needs your input: your pages don't cover it yet. Answer it and your assistant will know.",
+      "Needs your input: your pages don't cover it yet. Answer it and your good bot will know.",
     mustPass:
-      "Must pass: a question your assistant has to get right. If one you added fails, we ask you before your assistant goes live.",
+      "Must pass: a question your good bot has to get right. If one you added fails, we ask you before your good bot goes live.",
     blocks:
-      "A failed safety question, or an answer without a source, always stops your assistant going live until it's fixed.",
+      "A failed safety question, or an answer without a source, always stops your good bot going live until it's fixed.",
   },
   results: {
     passed: "Passed",
@@ -88,7 +88,7 @@ export const CHECKUP_CONTROLS = {
     includesHint: "In your own words. Press Enter after each one.",
     mustNot: "It must not say",
     mustPass: "Must pass",
-    mustPassHint: "Your assistant has to get this right.",
+    mustPassHint: "Your good bot has to get this right.",
     language: "Language",
     languageAny: "The question's own",
     save: "Save question",
@@ -104,7 +104,7 @@ export const CHECKUP_CONTROLS = {
   },
   locked: "Safety questions can't be turned off. They keep your clients safe.",
   lockedAdd: "You can add to a safety question, not take anything away.",
-  banner: "You changed your assistant. Run a checkup to see the effect.",
+  banner: "You changed your good bot. Run a checkup to see the effect.",
   bannerRun: "Run checkup",
   before: "Before: {a} of {n}",
   after: "After: {b} of {n}",

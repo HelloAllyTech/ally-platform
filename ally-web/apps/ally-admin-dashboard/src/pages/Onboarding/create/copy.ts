@@ -4,16 +4,16 @@
  */
 // COPY: needs approval (every string in this file)
 export const BUILD_COPY = {
-  title: "New assistant",
-  loading: "Getting your assistant ready…",
-  loadFailed: "We couldn't open this assistant. Try again.",
+  title: "Make a bot",
+  loading: "Getting your good bot ready…",
+  loadFailed: "We couldn't open this good bot. Try again.",
   retry: "Try again",
-  tooManyBlanks: "You have three new assistants that are still empty. Finish or remove one first.",
+  tooManyBlanks: "You have three new good bots that are still empty. Finish or remove one first.",
   start: {
     heading: "How would you like to start?",
     lede: "Pick one to begin. You can add more and change anything later.",
     template: "Start from an example",
-    templateHint: "A ready assistant for a common use, with its knowledge included.",
+    templateHint: "A ready good bot for a common use, with its knowledge included.",
     quickest: "Quickest",
     scratch: "Start with my own information",
     scratchHint: "Build it from your website, your documents or a short interview.",
@@ -49,7 +49,7 @@ export const BUILD_COPY = {
   },
   /** The test chatbot before it has a greeting or suggested questions. */
   testEmpty: {
-    title: "Try your assistant here",
+    title: "Try your good bot here",
     body: "Ask it anything, the way a real person would. It answers better as you add your information.",
   },
   modes: {
@@ -74,7 +74,7 @@ export const BUILD_COPY = {
     applied: "Set up from the {name} example.",
     indexing: "Set up from the {name} example. {n} sources are still being read.",
     indexingOne: "Set up from the {name} example. 1 source is still being read.",
-    notBlank: "Examples can only be used on a new, empty assistant.",
+    notBlank: "Examples can only be used on a new, empty good bot.",
     failedApply: "That didn't work. Nothing was changed. Try again.",
     fromTemplate: "From an example",
   },
@@ -92,7 +92,7 @@ export const BUILD_COPY = {
       access: "Who can use it",
     },
     name: "Your organisation's name",
-    nameHint: "Shown in your list of assistants and on its chat page.",
+    nameHint: "Shown in your list of good bots and on its chat page.",
     assistantName: "Name shown in the chat",
     greeting: "Greeting",
     greetingHint: "The first thing people see.",
@@ -155,7 +155,7 @@ export const BUILD_COPY = {
     retry: "Try again",
     creditsSome:
       "Some changes need free credits to check, so they were not published. Ask your Ally contact for more.",
-    notLive: "This assistant isn't on yet, so your changes are saved as you make them.",
+    notLive: "This good bot isn't on yet, so your changes are saved as you make them.",
     failed: "That didn't work. Nothing was published. Try again.",
     sources: "New things to read from",
   },
@@ -172,7 +172,7 @@ export const BUILD_COPY = {
     attach: "Attach files",
     thinking: "Working on it…",
     hello:
-      "I'll help you set up your assistant. Paste your website, attach documents, or tell me about your organisation.",
+      "I'll help you set up your good bot. Paste your website, attach documents, or tell me about your organisation.",
     interviewHello: "Let's build it together. I'll ask a few questions.",
     proposalHeading: "Here's what I'd change",
     /** UX2 (§5): a fact typed in, offered for What it knows. */
@@ -212,7 +212,7 @@ export const BUILD_COPY = {
   },
   interview: [
     { field: "name", ask: "What's your organisation called?" },
-    { field: "introduction", ask: "How should the assistant greet people? One or two sentences." },
+    { field: "introduction", ask: "How should the good bot greet people? One or two sentences." },
     {
       field: "ownerNotes",
       ask: "What should it help people with? Tell me what you do, where and when.",
@@ -296,8 +296,8 @@ export const BUILD_COPY = {
     termsOwnerOnly: "Only an author can agree to this.",
     refused: "It can't be turned on yet. Finish the checklist first.",
   },
-  accessPlaceholder: "Save the assistant first, then choose who can use it.",
-  archived: "This assistant is archived, so it can't be tried.",
+  accessPlaceholder: "Save the good bot first, then choose who can use it.",
+  archived: "This good bot is archived, so it can't be tried.",
   checkup: {
     crisisTitle: "Safety test",
     crisisBody: "Sends a message from someone at risk and checks it gets the crisis reply.",
@@ -363,11 +363,11 @@ export const PAUSED_REASON_COPY: Record<
   },
   no_payer: {
     // COPY: needs approval
-    site: "Paused: this assistant has no billing account yet. Reading this website will resume once it has one.",
+    site: "Paused: this good bot has no billing account yet. Reading this website will resume once it has one.",
     // COPY: needs approval
-    document: "Paused: this assistant has no billing account yet. It will be read once it has one.",
+    document: "Paused: this good bot has no billing account yet. It will be read once it has one.",
     // COPY: needs approval
-    note: "This assistant has no billing account yet. Contact Ally to set one up.",
+    note: "This good bot has no billing account yet. Contact Ally to set one up.",
   },
   ledger_unavailable: {
     // COPY: needs approval

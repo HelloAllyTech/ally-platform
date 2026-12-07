@@ -12,7 +12,7 @@ export const CHANNELS_COPY = {
     lookNote: "Your page shows your name, your logo, one colour and this welcome line.",
   },
   address: {
-    note: "This is your assistant's own address. It stays the same, so links you've shared keep working.",
+    note: "This is your good bot's own address. It stays the same, so links you've shared keep working.",
   },
   limits: {
     perVisitorDay: "Messages per person per day",
@@ -30,7 +30,7 @@ export const CHANNELS_COPY = {
   },
   domain: {
     title: "Your own web address",
-    hint: "Show your assistant at an address you own, like chat.yourclinic.org. Your Ally address keeps working too.",
+    hint: "Show your good bot at an address you own, like chat.yourclinic.org. Your Ally address keeps working too.",
     hostLabel: "Your web address",
     placeholder: "chat.yourclinic.org",
     add: "Add address",
@@ -66,7 +66,7 @@ export const CHANNELS_COPY = {
       domain_invalid: "Enter an address like chat.yourclinic.org, without https:// or a path.",
       domain_shared: "That address is shared by many sites. Use a domain your organisation owns.",
       domain_ours: "That address already belongs to Ally. Use your own domain.",
-      domain_taken: "That address is already used by another assistant.",
+      domain_taken: "That address is already used by another good bot.",
       domain_limit: "Remove the current address before adding another.",
       failed: "Something went wrong. Try again.",
     } as Record<string, string>,

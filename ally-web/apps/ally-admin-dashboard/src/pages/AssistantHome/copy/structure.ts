@@ -14,10 +14,10 @@ export const STRUCTURE = {
     settings: "Settings",
   },
   subtitles: {
-    build: "How your assistant introduces itself and answers, and a test that it answers well.",
-    channels: "Where people reach your assistant, and who can use it.",
-    knowledge: "What your assistant learned, where it came from, and your own lists.",
-    settings: "Safety, quick replies, hand over, memory, your team and removing the assistant.",
+    build: "How your good bot introduces itself and answers, and a test that it answers well.",
+    channels: "Where people reach your good bot, and who can use it.",
+    knowledge: "What your good bot learned, where it came from, and your own lists.",
+    settings: "Safety, quick replies, hand over, memory, your team and removing the good bot.",
   },
   parts: {
     personality: "How it answers",
@@ -46,11 +46,11 @@ export const STRUCTURE = {
     howTitle: "How it works",
     handoverTitle: "Hand over",
     memoryTitle: "Memory",
-    peopleTitle: "People who help run this assistant",
-    archivedTitle: "What an archived assistant says",
+    peopleTitle: "People who help run this good bot",
+    archivedTitle: "What an archived good bot says",
     archivedHint:
-      "Shown to anyone who messages this assistant after you archive it. The crisis link is always added and can't be removed.",
-    archivedPlaceholder: "This assistant is no longer available.",
+      "Shown to anyone who messages this good bot after you archive it. The crisis link is always added and can't be removed.",
+    archivedPlaceholder: "This good bot is no longer available.",
     archiveTitle: "Archive or remove",
   },
 } as const;

@@ -12,12 +12,12 @@ import { USER_LISTS } from "./userLists";
  * safety card, Look and feel, the copied toast) come from onboarding's COPY instead.
  */
 export const HOME = {
-  breadcrumb: "Assistants",
+  breadcrumb: "Good Bots",
   /** A removed assistant, opened from the Archived list: read-only. */
   archived: {
     badge: "Removed",
-    back: "Archived assistants",
-    restore: "Restore assistant",
+    back: "Archived good bots",
+    restore: "Restore good bot",
     restored:
       "{name} is back, paused. Turn it on from its Overview, and reconnect WhatsApp under Share if it used a number.",
     restoreFailed: "Couldn't restore it. Try again.",
@@ -40,16 +40,16 @@ export const HOME = {
     share: "Share",
   },
   subtitles: {
-    overview: "What to do next, and how your assistant is doing.",
-    knows: "Everything your assistant answers from.",
-    lists: "Lists your assistant reads from and adds to.",
+    overview: "What to do next, and how your good bot is doing.",
+    knows: "Everything your good bot answers from.",
+    lists: "Lists your good bot reads from and adds to.",
     personality: "How it introduces itself and how it talks.",
-    safety: "Rules your assistant always follows.",
-    how: "Everything your assistant follows, and the parts you can change.",
+    safety: "Rules your good bot always follows.",
+    how: "Everything your good bot follows, and the parts you can change.",
     page: "How your page looks, and what it asks before a chat.",
-    checkup: "A check that your assistant answers well and stays safe.",
+    checkup: "A check that your good bot answers well and stays safe.",
     conversations: "Chats from every channel. Take one over to reply yourself.",
-    share: "Who can use your assistant, and where.",
+    share: "Who can use your good bot, and where.",
   },
   saving: {
     asYouGo: "Changes save as you go",
@@ -58,9 +58,9 @@ export const HOME = {
     failed: "Couldn't save. Try again.",
   },
   overview: {
-    live: "Your assistant is live. People can chat with it on its page, your website and WhatsApp.",
-    paused: "Your assistant is paused. People see a note that it's away.",
-    draft: "Your assistant isn't live yet",
+    live: "Your good bot is live. People can chat with it on its page, your website and WhatsApp.",
+    paused: "Your good bot is paused. People see a note that it's away.",
+    draft: "Your good bot isn't live yet",
     pause: "Pause",
     turnOn: "Turn on",
     link: "Your link",
@@ -77,10 +77,10 @@ export const HOME = {
     unanswered: "Couldn't answer",
     allNumbers: "All numbers",
     seeAllNumbers: "See all numbers",
-    remove: "Remove assistant",
+    remove: "Remove good bot",
     removeTitle: "Remove {name}?",
     removeBody:
-      "Its page stops working and nobody can chat with it. Any WhatsApp number it uses is freed for another assistant. Its conversations are kept.",
+      "Its page stops working and nobody can chat with it. Any WhatsApp number it uses is freed for another good bot. Its conversations are kept.",
     removeConfirm: "Remove",
     removeKeep: "Keep it",
     removeFailed: "Couldn't remove it. Try again.",
@@ -103,21 +103,21 @@ export const HOME = {
     correctionLabel: "What's right?",
     saveCorrection: "Save correction",
     cancel: "Cancel",
-    correctedPage: "Corrected. Your assistant now uses your words.",
+    correctedPage: "Corrected. Your good bot now uses your words.",
     correctedNotes:
       "Saved to your notes. We couldn't find this line on the page, so the original may still come up.",
-    notesHint: "Anything else your assistant should know. It reads these alongside your website.",
+    notesHint: "Anything else your good bot should know. It reads these alongside your website.",
     notesPlaceholder: "For example: we're closed on public holidays.",
     documentsHint: "Pages we read, and files you added.",
     manageDocuments: "Upload or remove documents",
     ready: "Ready",
     reading: "Reading",
     failed: "Couldn't read",
-    noFacts: "Nothing was read from a website for this assistant.",
+    noFacts: "Nothing was read from a website for this good bot.",
   },
   personality: {
     name: "Name",
-    nameHint: "The name your assistant uses.",
+    nameHint: "The name your good bot uses.",
     introduction: "Introduction",
     introductionHint: "The first thing it says.",
     tone: "Tone",
@@ -230,13 +230,13 @@ export const HOME = {
   },
   sources: {
     title: "Pages it learned from",
-    hint: "Remove a page and your assistant stops using it.",
+    hint: "Remove a page and your good bot stops using it.",
     details: "{n} details",
     remove: "Remove",
     keep: "Keep it",
     removed: "Removed",
     putBack: "Put back",
-    confirm: "Remove {page}? Your assistant will forget {n} details that came only from this page.",
+    confirm: "Remove {page}? Your good bot will forget {n} details that came only from this page.",
   },
   avoid: {
     label: "Anything it shouldn't talk about?",
@@ -245,7 +245,7 @@ export const HOME = {
   },
   safety: {
     ownRules: "Your own rules",
-    ownRulesHint: "Things your assistant must never do, on top of the rules above.",
+    ownRulesHint: "Things your good bot must never do, on top of the rules above.",
     addRule: "Add a rule",
     rulePlaceholder: "Never…",
     edit: "Edit",
@@ -279,8 +279,8 @@ export const HOME = {
     turnOn: "Turn on",
     turnOff: "Turn off",
     /** One switch: the page follows the assistant's own, in Overview. */
-    followsLive: "It's on whenever your assistant is live. Turn it on or pause it from Home.",
-    pausedNote: "Your assistant is paused, so people who open it see a note that it's away.",
+    followsLive: "It's on whenever your good bot is live. Turn it on or pause it from Home.",
+    pausedNote: "Your good bot is paused, so people who open it see a note that it's away.",
     toOverview: "Go to Home",
     prechat: "Questions before the chat",
     prechatHint: "Asked one at a time before the chat starts. Up to 8.",
@@ -310,13 +310,13 @@ export const HOME = {
   share: {
     title: "Who can use it",
     onPage: "On your page",
-    onPageHint: "People who can open your assistant's page.",
+    onPageHint: "People who can open your good bot's page.",
     onWhatsApp: "On WhatsApp",
-    onWhatsAppHint: "Numbers that can message your assistant on WhatsApp.",
+    onWhatsAppHint: "Numbers that can message your good bot on WhatsApp.",
     whatsAppMessages: "Messages on WhatsApp",
     numbers: "WhatsApp numbers",
     // UX2 (P17): the panel says who it's for, and points to the other list.
-    team: "People who help run this assistant",
+    team: "People who help run this good bot",
     teamHint: "To let people chat with it, go to Share → Who can use it.",
   },
   /** The field names the deck lists for WhatsApp's messages. */
@@ -324,18 +324,18 @@ export const HOME = {
     unknownNumber: "What it says to a number it doesn't know",
     unsupportedMedia: "What it says when it can't read a message",
   },
-  loadFailed: "We couldn't load this assistant. Try again.",
+  loadFailed: "We couldn't load this good bot. Try again.",
   tryPanel: {
-    title: "Try your assistant",
+    title: "Try your good bot",
     hint: "Chats here aren't saved.",
     close: "Close",
     newChat: "New chat",
   },
   admin: {
     engine: "Engine",
-    engineHint: "How this assistant answers. Only platform admins see this.",
+    engineHint: "How this good bot answers. Only platform admins see this.",
     settings: "Settings",
-    settingsHint: "This assistant's own engine settings. Only platform admins see this.",
+    settingsHint: "This good bot's own engine settings. Only platform admins see this.",
   },
   lists: LISTS,
   userLists: USER_LISTS,
@@ -343,20 +343,20 @@ export const HOME = {
   help: {
     label: "What is {section}?",
     overview:
-      "How many people your assistant talked to, how often it answered from your information, and the questions it couldn't answer yet. Answer those and it learns them.",
+      "How many people your good bot talked to, how often it answered from your information, and the questions it couldn't answer yet. Answer those and it learns them.",
     knows:
-      "Your assistant only answers from what's here: the pages it read, your notes and your documents. If something is wrong, correct it here and the next answer uses your words.",
-    personality: "How your assistant sounds. It never changes what it knows or its safety rules.",
+      "Your good bot only answers from what's here: the pages it read, your notes and your documents. If something is wrong, correct it here and the next answer uses your words.",
+    personality: "How your good bot sounds. It never changes what it knows or its safety rules.",
     safety:
       "Ally's safety rules for your kind of practice are always on. You can add rules of your own and topics it should never talk about. You can't turn Ally's rules off.",
-    how: "Everything your assistant follows, in the order it applies. The parts marked as yours can be edited here.",
-    page: "Your page is where people chat with your assistant. Choose how it looks and what it asks first.",
+    how: "Everything your good bot follows, in the order it applies. The parts marked as yours can be edited here.",
+    page: "Your page is where people chat with your good bot. Choose how it looks and what it asks first.",
     checkup:
-      "A checkup asks your assistant the questions customers would ask, then checks each answer against your own pages.",
+      "A checkup asks your good bot the questions customers would ask, then checks each answer against your own pages.",
     conversations:
-      "Every chat from your page, your website and WhatsApp. Take one over to reply yourself; your assistant waits in that chat until you hand it back.",
+      "Every chat from your page, your website and WhatsApp. Take one over to reply yourself; your good bot waits in that chat until you hand it back.",
     share:
-      "Who can use your assistant on your page, on your website and on WhatsApp, and who on your team can change it.",
+      "Who can use your good bot on your page, on your website and on WhatsApp, and who on your team can change it.",
   },
   /** The header's `···` menu (chunk 20d-2). */
   more: {

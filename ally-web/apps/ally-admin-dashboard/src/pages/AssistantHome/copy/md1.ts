@@ -7,12 +7,12 @@ export const MD1 = {
   /** Channels: in place of the public page, bubble, own address and WhatsApp. */
   internalOnly: {
     title: "Only your staff",
-    body: "This is a care team assistant, so only the staff you invite from your organisation can use it. It has no public page, website bubble, web address of its own or WhatsApp number.",
+    body: "This is a care team good bot, so only the staff you invite from your organisation can use it. It has no public page, website bubble, web address of its own or WhatsApp number.",
   },
   /** Who can use it: the one choice, locked. */
   access: "Staff of your organisation you've invited. This can't be changed.",
   /** How it works: memory, locked. */
-  memory: "A care team assistant never remembers people between chats.",
+  memory: "A care team good bot never remembers people between chats.",
   /** Safety: the clinical lead's approval and the crisis procedure. */
   panel: {
     title: "Clinical lead",

@@ -180,10 +180,10 @@ describe("Inbox", () => {
     expect(screen.getByText(INBOX.pickChat)).toBeTruthy();
   });
 
-  it("names a chat the assistant passed on (chunk 3b)", () => {
+  it("names a chat the good bot passed on (chunk 3b)", () => {
     h.items.current = [item({ needsPersonReason: "assistant" })];
     open();
-    expect(screen.getByText("Waiting for you · Your assistant passed it on")).toBeTruthy();
+    expect(screen.getByText("Waiting for you · Your good bot passed it on")).toBeTruthy();
   });
 
   it("takes a chat over, replies, and hands it back", async () => {
@@ -272,7 +272,7 @@ describe("Inbox", () => {
     ).toBe(true);
   });
 
-  it("inside one assistant's home, held to that assistant (no assistant filter)", () => {
+  it("inside one good bot's home, held to that good bot (no good bot filter)", () => {
     render(
       <MemoryRouter initialEntries={["/chatbots/b1?section=conversations"]}>
         <Inbox chatbotId="b1" />
@@ -331,7 +331,7 @@ describe("Inbox", () => {
     expect([INBOX.soundTipOn, INBOX.soundTipOff]).toContain(sound.getAttribute("title"));
   });
 
-  it("inside an assistant's home, doesn't repeat the Inbox title (20d-2)", () => {
+  it("inside a good bot's home, doesn't repeat the Inbox title (20d-2)", () => {
     render(
       <MemoryRouter initialEntries={["/x"]}>
         <Inbox chatbotId="b1" />

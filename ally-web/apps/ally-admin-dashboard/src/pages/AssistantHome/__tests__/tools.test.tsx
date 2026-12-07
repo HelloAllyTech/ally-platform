@@ -45,7 +45,7 @@ vi.mock("@api", async importOriginal => ({
   }),
   useGetReadyMadeListsQuery: () => ({ data: null }),
   useGetHowItWorksQuery: () => ({ data: h.how }),
-  // TF1 round 2: the count is the owner's documents, never the assistant's working ones.
+  // TF1 round 2: the count is the owner's documents, never the good bot's working ones.
   useGetChatbotDocumentsQuery: () => ({
     data: [
       { id: "d1", title: "Fees.pdf", status: "indexed", isGlobal: false, archived: false },
@@ -141,7 +141,7 @@ beforeEach(() => {
 });
 
 describe("Tools", () => {
-  it("is called Tools, with the assistant's own tools before the lists", () => {
+  it("is called Tools, with the good bot's own tools before the lists", () => {
     show();
     expect(screen.getByRole("heading", { name: t.title })).toBeTruthy();
     const tabs = screen.getAllByRole("tab").map(tab => tab.textContent);
@@ -211,24 +211,24 @@ describe("Tools", () => {
     expect(screen.getByRole("button", { name: t.choices.edit })).toBeTruthy();
   });
 
-  it("says where a booked list is booked, and how to let the assistant book it", () => {
+  it("says where a booked list is booked, and how to let the good bot book it", () => {
     h.lists.current = [
       SLOTS,
       { ...APPOINTMENTS, abilities: { find: "do_it", create: "do_it", update: "never" } },
     ];
     const { unmount } = show();
     fireEvent.click(screen.getByRole("tab", { name: /Slots/ }));
-    fireEvent.click(screen.getByRole("button", { name: /What your assistant can do/ }));
+    fireEvent.click(screen.getByRole("button", { name: /What your good bot can do/ }));
     expect(screen.getByTestId("list-booked-through").textContent).toBe(
-      "Your assistant books these through Appointments: each booking is added there.",
+      "Your good bot books these through Appointments: each booking is added there.",
     );
     unmount();
     h.lists.current = [SLOTS, APPOINTMENTS];
     show();
     fireEvent.click(screen.getByRole("tab", { name: /Slots/ }));
-    fireEvent.click(screen.getByRole("button", { name: /What your assistant can do/ }));
+    fireEvent.click(screen.getByRole("button", { name: /What your good bot can do/ }));
     expect(screen.getByTestId("list-booked-through").textContent).toBe(
-      "To let your assistant book these, turn on Add entries in Appointments.",
+      "To let your good bot book these, turn on Add entries in Appointments.",
     );
   });
 

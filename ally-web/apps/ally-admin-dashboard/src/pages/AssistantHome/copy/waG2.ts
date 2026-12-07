@@ -113,7 +113,7 @@ export const WA_G2 = {
     gupshup_own_wrong_app:
       "Gupshup doesn't know that App ID on this account. Check it on the app's Settings page.",
     gupshup_own_unreachable: "We couldn't reach Gupshup just now. Try again in a few minutes.",
-    gupshup_own_taken: "That number is already connected to an assistant in Ally.",
+    gupshup_own_taken: "That number is already connected to a good bot in Ally.",
     gupshup_own_confirm: "Tick the box once nothing else answers this number.",
     gupshup_own_expiry: "Enter the date Gupshup shows for when the secret expires.",
   },

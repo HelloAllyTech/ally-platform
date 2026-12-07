@@ -118,7 +118,7 @@ describe("BuilderHome", () => {
     delete window.matchMedia;
   });
 
-  it("offers New assistant as one button at the right end of the tab row, above the chatbots to open", () => {
+  it("offers Make a bot as one button at the right end of the tab row, above the chatbots to open", () => {
     renderHome();
     const create = screen.getByRole("button", { name: "Make a bot" });
     const bar = screen.getByTestId("builder-home").querySelector(".ally-list-page__tabbar");
@@ -385,7 +385,7 @@ describe("BuilderHome", () => {
       expect(screen.getByText("Old helper")).toBeTruthy();
       expect(screen.queryByText("Policy helper")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "More for Old helper" }));
-      expect(screen.queryByRole("menuitem", { name: "Remove assistant" })).toBeNull();
+      expect(screen.queryByRole("menuitem", { name: "Remove good bot" })).toBeNull();
     });
 
     it("moves between the tabs with the arrow keys", () => {
@@ -419,7 +419,7 @@ describe("BuilderHome", () => {
       renderHome("/assistants?view=archived");
       expect(screen.queryByRole("button", { name: "More for Not mine" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "More for Old helper" }));
-      fireEvent.click(screen.getByRole("menuitem", { name: "Restore assistant" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Restore good bot" }));
       await waitFor(() => expect(mockRestore).toHaveBeenCalledWith("bot-9"));
     });
 
@@ -457,7 +457,7 @@ describe("BuilderHome", () => {
     mockArchive.mockClear();
     renderHome();
     fireEvent.click(screen.getByRole("button", { name: "More for Policy helper" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove assistant" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove good bot" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(mockArchive).toHaveBeenCalledWith("bot-1");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

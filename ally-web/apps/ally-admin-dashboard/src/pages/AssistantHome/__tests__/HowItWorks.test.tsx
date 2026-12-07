@@ -133,7 +133,7 @@ describe("How it works", () => {
     expect(tools.textContent).toContain("Menu: look up entries.");
   });
 
-  it("says in one sentence what each list's playbook makes the assistant do (Q3-fast 2b)", () => {
+  it("says in one sentence what each list's playbook makes the good bot do (Q3-fast 2b)", () => {
     (h.how.current as { tools: unknown; playbooks: unknown }).tools = [
       { list: "Appointments", can: ["find", "create"] },
     ];
@@ -144,7 +144,7 @@ describe("How it works", () => {
     const lines = screen.getAllByTestId("how-playbook");
     expect(lines).toHaveLength(1);
     expect(lines[0].textContent).toBe(
-      "Because you added Appointments, your assistant finds free times, confirms the exact time and books it.",
+      "Because you added Appointments, your good bot finds free times, confirms the exact time and books it.",
     );
   });
 
@@ -169,7 +169,7 @@ describe("How it works", () => {
     expect(screen.getByLabelText(t.instructionsLabel)).toBeDisabled();
   });
 
-  it("says the purpose's honest limit from what the assistant may do now (chunk 5b)", () => {
+  it("says the purpose's honest limit from what the good bot may do now (chunk 5b)", () => {
     const how = h.how.current as {
       parts: unknown[];
       purpose: string | null;

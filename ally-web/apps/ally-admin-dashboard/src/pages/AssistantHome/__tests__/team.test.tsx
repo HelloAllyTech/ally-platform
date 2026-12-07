@@ -121,7 +121,7 @@ describe("remove, leave and make someone else the author", () => {
     render(<TeamList botId="bot-1" canManage myUserId={7} />);
     expect(screen.queryByRole("button", { name: "Remove Shehbaz" })).toBeNull();
     expect(screen.getByRole("button", { name: "Remove Meera" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Leave this assistant" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave this good bot" })).toBeNull();
     expect(screen.getByTestId("team-only-author")).toHaveTextContent(
       "You're the only author. Make someone else the author before you leave.",
     );
@@ -131,10 +131,10 @@ describe("remove, leave and make someone else the author", () => {
     members = [members[0], { ...(members[1] as object), role: "owner", roles: ["owner"] }];
     leave.mockReturnValue(refused("creator_must_transfer"));
     render(<TeamList botId="bot-1" canManage myUserId={7} />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave this assistant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave this good bot" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Leave" })));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "You made this assistant. Make someone else the author before you leave.",
+      "You made this good bot. Make someone else the author before you leave.",
     );
   });
 
@@ -142,7 +142,7 @@ describe("remove, leave and make someone else the author", () => {
     leave.mockReturnValue(ok());
     const onLeft = vi.fn();
     render(<TeamList botId="bot-1" canManage={false} myUserId={8} onLeft={onLeft} />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave this assistant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave this good bot" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Leave" })));
     expect(leave).toHaveBeenCalledWith({ id: "bot-1" });
     expect(onLeft).toHaveBeenCalled();
@@ -155,7 +155,7 @@ describe("remove, leave and make someone else the author", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove" })));
     expect(removeMember).toHaveBeenCalledWith({ id: "bot-1", userId: 7 });
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "This person made the assistant. They need to make someone else the author first.",
+      "This person made the good bot. They need to make someone else the author first.",
     );
   });
 
@@ -212,7 +212,7 @@ describe("invites", () => {
       within(screen.getByTestId("team-invites")).getByRole("radio", { name: /Editor/ }),
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send invite" })));
-    expect(screen.getByRole("alert")).toHaveTextContent("They already help run this assistant.");
+    expect(screen.getByRole("alert")).toHaveTextContent("They already help run this good bot.");
   });
 
   it("an email with no Ally login is refused, and says what to do (UX2 stop 3)", async () => {

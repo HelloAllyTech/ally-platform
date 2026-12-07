@@ -47,10 +47,10 @@ export const LISTS = {
     checkOk: "It's working.",
     stop: "Stop using it here",
     stopQuestion:
-      "Stop using {number} for this assistant? People who message it get no reply until it's connected again.",
+      "Stop using {number} for this good bot? People who message it get no reply until it's connected again.",
     stopConfirm: "Stop using it",
     keep: "Keep it",
-    ownerOnly: "Only the assistant's author can connect a number.",
+    ownerOnly: "Only the good bot's author can connect a number.",
     empty: "No number yet.",
   },
   team: {

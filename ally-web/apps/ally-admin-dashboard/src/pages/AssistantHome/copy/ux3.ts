@@ -28,10 +28,10 @@ export const UX3_COPY = {
   /** U18: what people see while it's paused, quoted exactly (ally-be `off-message.ts`). */
   paused: {
     page: "Your page is paused",
-    home: "Your assistant is paused. People see: “{message}”, then the crisis numbers.",
+    home: "Your good bot is paused. People see: “{message}”, then the crisis numbers.",
     people: "People see: “{message}”, then the crisis numbers.",
     /** ally-be DEFAULT_OFF_MESSAGE.en, used when the owner hasn't written their own. */
-    defaultMessage: "This assistant isn't available right now.",
+    defaultMessage: "This good bot isn't available right now.",
   },
 
   /** U19: the small-number rule How it's doing uses, said the same way in This week. */
@@ -57,7 +57,7 @@ export const UX3_COPY = {
     // COPY: approved 3 Dec (FX1 U26)
     required: "· required",
     chatPage: "Your chat page",
-    staffAssistants: "{n} assistants",
+    staffAssistants: "{n} good bots",
   },
 
   /** U12, U14: the Assistants list card. */
