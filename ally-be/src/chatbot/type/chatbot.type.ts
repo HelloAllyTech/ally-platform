@@ -85,6 +85,21 @@ export type ChatbotSettingsOverride = Partial<
    */
   memory?: { on?: boolean; neverStore?: string[]; notice?: string | null };
   /**
+   * MD1: a care-team assistant's clinical lead, crisis procedure and the clinical lead's approval
+   * of its documents (`care-team/care-team-settings.ts`). Written only by its template and its
+   * own routes; a settings save never changes it.
+   */
+  careTeam?: {
+    clinicalLead?: { name: string; email: string | null } | null;
+    procedure?: string | null;
+    approval?: {
+      name: string;
+      at: string;
+      byUserId: number | null;
+      documentIds: string[];
+    } | null;
+  };
+  /**
    * Where the business is (chunk 6b): an IANA zone, Asia/Kolkata when unset. Used by lists,
    * `{today}`, Repeat weekly and memory's dates (`assistantZone`). Per bot only, like `memory`.
    */

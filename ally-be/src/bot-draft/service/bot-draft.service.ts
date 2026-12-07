@@ -40,6 +40,8 @@ import {
 } from '../enum/bot-draft.enum';
 import {
   assertDraftKeepsPack,
+  CARE_TEAM_PACK_FIXED_MESSAGE,
+  changesCareTeamPack,
   SafetyLockedError,
 } from '../safety-pack/safety-lock';
 import {
@@ -547,6 +549,12 @@ export class BotDraftService {
     }
     const was = packFor(draft.draftConfig.safetyPackId);
     if (was?.id === next.id) return draft;
+    if (changesCareTeamPack(was?.id, next.id)) {
+      throw new ForbiddenException({
+        errorCode: 'care_team_pack_fixed',
+        message: CARE_TEAM_PACK_FIXED_MESSAGE,
+      });
+    }
     const lessStrict = Boolean(was && next.strength < was.strength);
     const why = (reason ?? '').trim();
     if (lessStrict && why.length < MIN_PACK_REASON) {
@@ -607,17 +615,32 @@ export class BotDraftService {
     return saved;
   }
 
-  /** Set the industry and its pack (server-side only), and put the pack's disclaimer on the page. */
+  /**
+   * Set the industry and its pack (server-side only), and put the pack's disclaimer on the page.
+   * MD1 (P17): the care-team pack only with `careTeamTemplate` (its template, in setup), and a draft
+   * that has it keeps it whatever setup classifies.
+   */
   async setSafety(
     draft: BotDraftEntity,
     industry: BotDraftEntity['industry'],
     packId: SafetyPackId,
+    { careTeamTemplate = false }: { careTeamTemplate?: boolean } = {},
   ): Promise<BotDraftEntity> {
     const pack = packFor(packId)!;
     const was = packFor(draft.draftConfig.safetyPackId);
+    if (
+      changesCareTeamPack(was?.id, pack.id) &&
+      !(careTeamTemplate && pack.id === SafetyPackId.CARE_TEAM_INTERNAL)
+    ) {
+      return draft;
+    }
     // A pack is only ever raised: re-classifying can't weaken what is already on.
     const chosen =
-      was && was.strength > pack.strength && draft.safetyPack ? was : pack;
+      pack.id === SafetyPackId.CARE_TEAM_INTERNAL
+        ? pack
+        : was && was.strength > pack.strength && draft.safetyPack
+          ? was
+          : pack;
     const disclaimer = chosen.disclaimer
       ? draft.draftConfig.branding.disclaimer?.includes(chosen.disclaimer)
         ? draft.draftConfig.branding.disclaimer

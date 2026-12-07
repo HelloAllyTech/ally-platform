@@ -62,6 +62,12 @@ export const OPT_IN_SWITCHES = {
    * Numbers already connected this way keep working when it is turned off.
    */
   gupshupOwnSetup: 'ASSISTANT_GUPSHUP_OWN_SETUP_ENABLED',
+  /**
+   * MD1: the "Care team assistant (internal)" template in setup. Off until a clinical reviewer
+   * signs off the Care team safety pack and its must-pass cases (MD1 stop 3). Assistants already
+   * set up with it keep working when it is turned off.
+   */
+  careTeam: 'ASSISTANT_CARE_TEAM_ENABLED',
 } as const;
 
 export function optInSwitchOn(

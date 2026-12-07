@@ -9,6 +9,9 @@ import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
 
 import type { HumanContact, SafetyValues } from "./useSafetySettings";
 
+/** MD1: ally-be `CARE_TEAM_MAX_RETENTION_DAYS`. */
+const CARE_TEAM_MAX_RETENTION_DAYS = 30;
+
 type Save = (patch: Partial<Record<keyof SafetyValues, unknown>>) => Promise<string | null>;
 
 const Problem: React.FC<{ text: string | null; id?: string }> = ({ text, id }) =>
@@ -302,15 +305,25 @@ export const SafetyPrivacyFields: React.FC<{
   values: SafetyValues;
   disabled: boolean;
   save: Save;
-}> = ({ values, disabled, save }) => (
+  /** MD1: a care-team assistant keeps chats 30 days at most. */
+  careTeam?: boolean;
+}> = ({ values, disabled, save, careTeam = false }) => (
   <>
     <AudienceAgeField value={values.audienceAge} disabled={disabled} save={save} />
     <HumanContactField value={values.humanContact} disabled={disabled} save={save} />
     <NumberField
       label={C.retention.label}
       hint={C.retention.hint}
-      value={values.retentionDays ?? SAFETY_DEFAULTS.retentionDays}
+      value={
+        careTeam
+          ? Math.min(
+              values.retentionDays ?? CARE_TEAM_MAX_RETENTION_DAYS,
+              CARE_TEAM_MAX_RETENTION_DAYS,
+            )
+          : (values.retentionDays ?? SAFETY_DEFAULTS.retentionDays)
+      }
       {...SAFETY_LIMITS.retentionDays}
+      {...(careTeam ? { max: CARE_TEAM_MAX_RETENTION_DAYS } : {})}
       field="retentionDays"
       disabled={disabled}
       save={save}

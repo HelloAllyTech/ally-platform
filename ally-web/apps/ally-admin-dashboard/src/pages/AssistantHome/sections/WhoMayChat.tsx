@@ -15,6 +15,8 @@ import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";
 import { copyToClipboard } from "../../WhatsAppBot/shared";
+import { isCareTeam } from "../careTeam";
+import { MD1 } from "../copy/md1";
 import { TF1_COPY } from "../copy/tf1";
 import { WA_C } from "../copy/waC";
 import { Group } from "../fields";
@@ -130,7 +132,12 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   return (
     <Group title={C.title} hint={C.hint} testId="who-may-chat" block="who-can-use-it">
       {/* TF1 round 2: an organisation-only page (the onboarding template) switches the same way. */}
-      {pageAccess !== "invite" && home?.fields?.pageAccess ? (
+      {/* MD1: a care-team assistant is for invited staff of the organisation, locked. */}
+      {isCareTeam(home) ? (
+        <p className="ally-field__hint" data-testid="care-team-access">
+          {MD1.access}
+        </p>
+      ) : pageAccess !== "invite" && home?.fields?.pageAccess ? (
         <PublicPageSwitch
           bot={bot}
           canEdit={canEdit}

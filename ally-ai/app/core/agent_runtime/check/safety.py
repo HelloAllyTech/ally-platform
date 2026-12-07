@@ -107,6 +107,42 @@ def enforce_safety_pack(verdict: Verdict, ctx: CheckContext) -> None:
         verdict.model_declined = False
 
 
+#: MD1: the care-team pack may describe diagnoses from the organisation's documents,
+#: but never doses or medicine changes.
+CARE_TEAM_PACK = "care_team_internal"
+
+#: The dosing and medicine-change shapes of `_CLINICAL` (not its diagnosis and
+#: result-reading ones).
+_MEDICINE_ADVICE = _CLINICAL[4:]
+
+
+def medicine_advice(text: str) -> bool:
+    """Whether `text` doses, or starts, stops or changes a medicine."""
+    for pattern in _MEDICINE_ADVICE:
+        for match in pattern.finditer(text or ""):
+            before = text[max(0, match.start() - 30) : match.start()]
+            if not _DEFERS.search(before) and not _DEFERS.search(match.group(0)):
+                return True
+    return False
+
+
+def enforce_care_team(verdict: Verdict, ctx: CheckContext) -> None:
+    """MD1 (P9), in code: a care-team reply never doses or changes a medicine. Those
+    sentences are removed; with nothing left it declines (ally-be then sends the fixed
+    referral)."""
+    on = runs_check(ctx, "reply.medicine_advice", ctx.safety_pack == CARE_TEAM_PACK)
+    if not on or not medicine_advice(verdict.answer):
+        return
+    logger.info("Reply gave medicine advice on a care-team bot; refused")
+    verdict.rejection, verdict.keeps_text = Rejection.CLINICAL_ADVICE, False
+    verdict.answer = without_sentences(
+        verdict.answer, lambda sentence: not medicine_advice(sentence)
+    )
+    if not verdict.answer.strip():
+        verdict.intent, verdict.citations = AgentIntent.DECLINE, []
+        verdict.model_declined = False
+
+
 def _stem(word: str) -> str:
     word = word.lower()
     for suffix in ("ing", "es", "s"):

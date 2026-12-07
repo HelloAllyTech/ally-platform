@@ -18,6 +18,8 @@ ANSWER_PROMPT_PATH = "knowledge/whatsapp_answer"
 GENERAL_ANSWER_PROMPT_PATH = "knowledge/answer_general"
 TRANSLATE_PROMPT_PATH = "knowledge/translate_query"
 CRISIS_PROMPT_PATH = "knowledge/crisis_classify"
+# MD1: who is at risk, asked only for a care-team assistant.
+CRISIS_SUBJECT_PROMPT_PATH = "knowledge/crisis_subject"
 
 # Cap per passage when rendering. A single pathological chunk cannot be allowed to crowd
 # the others out of the prompt; ally-be's chunker targets ~400 tokens, so this only ever
@@ -340,6 +342,21 @@ def build_crisis_prompt(
     """
     return load_and_format(
         CRISIS_PROMPT_PATH,
+        prompts=prompts,
+        message=message.strip(),
+        history=format_crisis_history(history),
+    )
+
+
+def build_crisis_subject_prompt(
+    message: str,
+    *,
+    history: Optional[List[str]] = None,
+    prompts: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Assemble the crisis-subject prompt (MD1), with the same history as the check."""
+    return load_and_format(
+        CRISIS_SUBJECT_PROMPT_PATH,
         prompts=prompts,
         message=message.strip(),
         history=format_crisis_history(history),

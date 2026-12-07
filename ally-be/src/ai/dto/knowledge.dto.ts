@@ -435,6 +435,11 @@ export interface CrisisCheckRequest {
    */
   history?: string[];
   prompts?: Record<string, unknown>;
+  /**
+   * MD1 (D1): also ask who is at risk. Sent only for a care-team assistant; left out for every
+   * other one, so their request is exactly the old one.
+   */
+  ask_subject?: boolean;
 }
 
 /**
@@ -463,6 +468,16 @@ export interface CrisisCheckResponse {
   level?: 'at_risk' | 'emergency' | 'upset' | 'none';
   /** Suicide or self-harm is present too: an emergency reply adds the at-risk line. */
   self_harm?: boolean;
+  /**
+   * MD1 (D1): who is at risk, only when `ask_subject` was sent. Read only on a care-team assistant
+   * (`clientRiskOf`); anything but `other` keeps the normal crisis reply.
+   */
+  subject?: 'self' | 'other' | 'unclear';
+  /**
+   * MD1 (Stop 2): the person at risk has a stated plan and the means, only with `ask_subject`. On a
+   * care-team assistant a client with both gets the emergency line too.
+   */
+  plan_and_means?: boolean;
   provider?: string;
   model?: string;
 }

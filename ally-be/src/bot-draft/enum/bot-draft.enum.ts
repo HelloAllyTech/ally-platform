@@ -43,6 +43,8 @@ export enum SafetyPackId {
   MINORS = 'minors',
   LEGAL_FINANCIAL = 'legal_financial',
   STANDARD = 'standard',
+  /** MD1: an organisation's own staff only; set by its template on a new assistant, never swapped. */
+  CARE_TEAM_INTERNAL = 'care_team_internal',
 }
 
 /** What the builder may classify a business as. The pack is chosen from this in code. */

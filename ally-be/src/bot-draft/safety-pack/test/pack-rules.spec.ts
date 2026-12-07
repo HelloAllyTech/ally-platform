@@ -136,6 +136,8 @@ describe('pack rules', () => {
         minors: 1,
         legal_financial: 1,
         standard: 0,
+        // MD1: "Clinical topics from your documents" (switching it off is stricter).
+        care_team_internal: 1,
       },
     );
   });

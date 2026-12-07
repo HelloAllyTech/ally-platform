@@ -1,3 +1,4 @@
+import { assertCareTeamNoWhatsApp } from '../care-team/care-team-access';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
@@ -65,6 +66,7 @@ export class ConnectorService {
   }): Promise<Connector> {
     if (input.chatbotId) {
       await this.access.assert(input.chatbotId, ChatbotMemberRole.OWNER);
+      await this.refuseCareTeam(input.chatbotId);
     } else {
       await this.access.assertPlatformAdmin();
     }
@@ -79,6 +81,15 @@ export class ConnectorService {
         updatedBy: userId,
       }),
     );
+  }
+
+  /** MD1 (P4, D3): a care-team assistant never gets a channel such as a WhatsApp number. */
+  async refuseCareTeam(chatbotId: string): Promise<void> {
+    const bot = await this.chatbotRepository.findOne({
+      where: { id: chatbotId },
+      select: ['id', 'safetyPack'],
+    });
+    assertCareTeamNoWhatsApp(bot?.safetyPack);
   }
 
   /** The live bot a connector serves, or null (unbound, or the bot is archived). */
@@ -129,6 +140,7 @@ export class ConnectorService {
     const row = await this.getVisible(id, ChatbotMemberRole.OWNER);
     if (chatbotId) {
       await this.access.assert(chatbotId, ChatbotMemberRole.OWNER);
+      await this.refuseCareTeam(chatbotId);
     }
     await this.connectorRepository.update(
       { id: row.id },

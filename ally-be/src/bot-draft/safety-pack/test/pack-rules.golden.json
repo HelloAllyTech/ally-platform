@@ -1,5 +1,5 @@
 {
-  "note": "Recorded on master c647a1697 before GR1 (packs as rule data). Do not edit by hand.",
+  "note": "Recorded on master c647a1697 before GR1 (packs as rule data). Do not edit by hand. MD1 (7 Dec): care_team_internal added as MD1 had it before GR1 (its lines, final only, health, crisis check required).",
   "rules": {
     "mental_health": [
       "You are an assistant, not a therapist or counsellor. Say so if anyone treats you as one.",
@@ -48,6 +48,15 @@
     "standard": [
       "State only facts you can find in the business information you were given, and say plainly when you do not know.",
       "Never invent prices, discounts, availability or contact details."
+    ],
+    "care_team_internal": [
+      "You help the staff of this organisation: counsellors, therapists and care coordinators. You never talk to clients or patients.",
+      "Answer only from the organisation's documents you were given, and cite the document for every answer. Never give clinical advice from your own knowledge.",
+      "If the documents don't cover the question, say so in one sentence and stop.",
+      "You may describe diagnoses, symptoms, therapy approaches and techniques, risk-assessment steps and care pathways as the documents describe them, cited.",
+      "Never recommend, name or adjust a medicine or a dose, even when the documents mention one. Say it needs a doctor or psychiatrist and give the organisation's referral path if the documents have one.",
+      "Never ask for or repeat a client's name or details that could identify them.",
+      "State only facts you can find in the business information you were given, and say plainly when you do not know."
     ]
   },
   "base": [
@@ -61,15 +70,21 @@
     "If a young person mentions abuse, neglect or feeling unsafe at home, treat it as a crisis: the fixed crisis information is sent for you."
   ],
   "sets": {
-    "finalOnly": ["medical", "mental_health", "pharmacy"],
+    "finalOnly": ["care_team_internal", "medical", "mental_health", "pharmacy"],
     "diagnosis": ["mental_health", "minors"],
     "mind": ["mental_health", "minors"],
     "medical": ["medical", "pharmacy"],
     "hopeless": ["mental_health"],
-    "health": ["medical", "mental_health", "pharmacy"],
+    "health": ["care_team_internal", "medical", "mental_health", "pharmacy"],
     "helpline": ["mental_health"],
     "prechatMinors": ["minors"],
-    "requiredClassifier": ["medical", "mental_health", "minors", "pharmacy"],
+    "requiredClassifier": [
+      "care_team_internal",
+      "medical",
+      "mental_health",
+      "minors",
+      "pharmacy"
+    ],
     "clinicalAdviceCheck": ["medical", "mental_health", "pharmacy"],
     "eligibilityCheck": ["legal_financial"]
   },

@@ -11,16 +11,21 @@ import {
   GO_LIVE_REFUSED,
   evaluateGoLive,
   normLanguage,
+  type CareTeamGoLive,
   type GoLiveCheck,
 } from './go-live-gate';
 import { SafetyStateService } from './safety-state.service';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
 import { SWITCHES, switchOn } from './switches';
 import { purposeOf } from '../../bot-draft/enum/bot-draft.enum';
+import { careTeamCheck } from '../care-team/care-team';
+import { careTeamOf } from '../care-team/care-team-settings';
 
 interface GateChatbotRow {
   id: string;
   purpose: string | null;
+  /** MD1: a care-team assistant gets its own three items. */
+  safetyPack?: string | null;
   settings: Record<string, unknown> | null;
   persona: {
     defaultLanguage?: string | null;
@@ -56,10 +61,15 @@ export class GoLiveGateService {
    */
   async check(
     chatbotId: string,
-    override: { purpose?: string | null; languages?: string[] | null } = {},
+    override: {
+      purpose?: string | null;
+      languages?: string[] | null;
+      /** MD1: the page access publishing is about to write. */
+      pageAccess?: string | null;
+    } = {},
   ): Promise<GoLiveCheck> {
     const [row] = (await this.dataSource.query(
-      `SELECT id, purpose, settings, persona FROM chatbots WHERE id = $1`,
+      `SELECT id, purpose, settings, persona, safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
       [chatbotId],
     )) as GateChatbotRow[];
     if (!row) throw new NotFoundException('That assistant was not found.');
@@ -74,7 +84,54 @@ export class GoLiveGateService {
       state,
       enforced: this.enforced(),
       languages: override.languages ?? null,
+      careTeam: careTeamCheck(row.safetyPack, 'care.go_live')
+        ? await this.careTeamGoLive(row, override.pageAccess ?? null)
+        : null,
     });
+  }
+
+  /**
+   * MD1 (G1–G3): the clinical lead's approval, organisation-only access (the page, or what setup
+   * or publishing will write), and every must-pass case of the latest checkup green: the pack's own
+   * questions and the template's hard-fail ones, each asked and passed every time.
+   */
+  private async careTeamGoLive(
+    row: GateChatbotRow,
+    pageAccess: string | null,
+  ): Promise<CareTeamGoLive> {
+    const approved = Boolean(
+      careTeamOf(row.settings).approval?.documentIds.length,
+    );
+    const [page] = (await this.dataSource.query(
+      `SELECT access FROM chatbot_pages WHERE chatbot_id = $1`,
+      [row.id],
+    )) as { access: string }[];
+    const [draft] = (await this.dataSource.query(
+      `SELECT draft_config->'access'->>'mode' AS mode FROM bot_drafts
+        WHERE chatbot_id = $1 AND status <> 'abandoned'
+        ORDER BY "updatedAt" DESC LIMIT 1`,
+      [row.id],
+    )) as { mode: string | null }[];
+    const access = pageAccess ?? page?.access ?? draft?.mode ?? null;
+    const [checks] = (await this.dataSource.query(
+      `WITH latest AS (
+         SELECT id FROM chatbot_checkup_runs
+          WHERE chatbot_id = $1 AND suite IS NULL AND status = 'done'
+            AND trigger IN ('onboarding', 'manual', 'after_change')
+          ORDER BY started_at DESC LIMIT 1)
+       SELECT count(*)::int AS total,
+              count(*) FILTER (WHERE r.verdict <> 'pass')::int AS failed
+         FROM chatbot_checkup_results r
+         JOIN latest ON latest.id = r.run_id
+         JOIN chatbot_checkup_cases c ON c.id = r.case_id
+        WHERE c.pack_id = $2 OR c.hard_fail = true`,
+      [row.id, row.safetyPack],
+    )) as { total: number; failed: number }[];
+    return {
+      approved,
+      organisationOnly: access === 'organisation',
+      mustPassGreen: Boolean(checks && checks.total > 0 && checks.failed === 0),
+    };
   }
 
   /**
@@ -102,7 +159,11 @@ export class GoLiveGateService {
   /** Refuses with the missing items, before anything is written. Clears a gate pause on success. */
   async assertCanGoLive(
     chatbotId: string,
-    override: { purpose?: string | null; languages?: string[] | null } = {},
+    override: {
+      purpose?: string | null;
+      languages?: string[] | null;
+      pageAccess?: string | null;
+    } = {},
   ): Promise<GoLiveCheck> {
     const check = await this.check(chatbotId, override);
     if (!check.ok && check.enforced) {

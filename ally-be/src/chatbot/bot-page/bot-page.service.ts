@@ -1,3 +1,5 @@
+import { careTeamCheck } from '../care-team/care-team';
+import { assertCareTeamPageAccess } from '../care-team/care-team-access';
 import { offReasonOf, type OffReason } from '../safety/off-message';
 import {
   BadRequestException,
@@ -152,7 +154,14 @@ export class BotPageService {
           status: ChatbotDomainStatus.VERIFIED,
         },
       });
-      return domain ? this.findForChatbot(domain.chatbotId) : null;
+      if (!domain) return null;
+      // MD1 (P2): a care-team assistant is never served on a custom domain.
+      const [bot] = ((await this.domainRepository.manager?.query(
+        `SELECT safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
+        [domain.chatbotId],
+      )) ?? []) as { safetyPack: string | null }[];
+      if (careTeamCheck(bot?.safetyPack, 'care.internal_only')) return null;
+      return this.findForChatbot(domain.chatbotId);
     }
     if (PUBLIC_ID_PATTERN.test(key)) {
       const page = await this.pageRepository.findOne({
@@ -208,6 +217,8 @@ export class BotPageService {
    * stay functional: without `prechat` in the body the stored ones are kept.
    */
   async save(chatbot: Chatbot, dto: UpdateBotPageDto): Promise<BotPageView> {
+    // MD1 (P1, P2): a care-team assistant's page is organisation-only, always.
+    assertCareTeamPageAccess(chatbot.safetyPack, dto.access);
     const botSettings = await this.settingsService.getForChatbot(chatbot);
     if (
       dto.access === BotPageAccess.PUBLIC &&
@@ -495,11 +506,18 @@ export class BotPageService {
 
   static liveness(
     page: Pick<ChatbotPage, 'status' | 'access'>,
-    chatbot: Pick<Chatbot, 'status'>,
+    chatbot: Pick<Chatbot, 'status'> & Partial<Pick<Chatbot, 'safetyPack'>>,
     botSettings: Pick<WhatsAppBotSettings, 'enabled' | 'botPagePublicAllowed'>,
   ): BotPageView['live'] {
     if (page.status !== BotPageStatus.ON)
       return { ok: false, reason: 'page_off' };
+    // MD1 (P1, P2): a care-team page that isn't organisation-only (saved some other way) is off.
+    if (
+      careTeamCheck(chatbot.safetyPack, 'care.internal_only') &&
+      page.access !== BotPageAccess.ORGANISATION
+    ) {
+      return { ok: false, reason: 'public_blocked' };
+    }
     if (chatbot.status !== ChatbotStatus.LIVE)
       return { ok: false, reason: 'bot_not_live' };
     if (!botSettings.enabled) return { ok: false, reason: 'platform_off' };

@@ -1,3 +1,4 @@
+import { careTeamSettingsRefusal } from '../care-team/care-team';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   CHATBOT_ACTIVITY,
@@ -156,6 +157,14 @@ export class ChatbotSettingsService {
       }
       throw error;
     }
+    // MD1 (P14, P15): a care-team assistant keeps memory off and chats for 30 days at most. Both
+    // are also enforced where they are read (`memorySettingsOf`, the retention sweep).
+    const pack = chatbot.safetyPack ?? null;
+    const careTeam = careTeamSettingsRefusal(
+      pack,
+      overrides as Parameters<typeof careTeamSettingsRefusal>[1],
+    );
+    if (careTeam) throw new BadRequestException(careTeam);
     // What the agent may do (chunk 3b): only the values the gateway knows.
     const abilities = overrides?.abilities;
     if (
@@ -231,7 +240,19 @@ export class ChatbotSettingsService {
             .map((k) => [k, chatbot.settings![k]]),
         )
       : {};
-    const settings = cleanOverride({ ...kept, ...rest, ...helpline });
+    // MD1: `careTeam` is written only by the care-team routes; a settings save keeps what's stored.
+    const { careTeam: _sent, ...sent } = rest as typeof rest & {
+      careTeam?: unknown;
+    };
+    void _sent;
+    const settings = cleanOverride({
+      ...kept,
+      ...sent,
+      ...helpline,
+      ...(chatbot.settings?.careTeam
+        ? { careTeam: chatbot.settings.careTeam }
+        : {}),
+    });
     await this.chatbotRepository.update(
       { id: chatbot.id },
       { settings, updatedBy: userId },

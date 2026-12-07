@@ -384,3 +384,98 @@ class TestCrisisCheckEndpoint(_ResolvedKeyAPITest):
 
         assert response.json()["failed"] is False
         classify.assert_called_once()
+
+
+class TestCrisisCheckSubject(_ResolvedKeyAPITest):
+    """MD1 (D1): whose risk it is, asked only for a care-team assistant."""
+
+    AT_RISK = {
+        "is_crisis": True,
+        "level": "at_risk",
+        "self_harm": True,
+        "signal": "wants to die",
+        "confidence": 0.9,
+        "failed": False,
+    }
+
+    def test_not_asked_the_response_is_exactly_the_old_one(self, client: TestClient):
+        with (
+            patch(f"{SERVICE}.classify_crisis") as classify,
+            patch(f"{SERVICE}.classify_subject") as subject,
+        ):
+            classify.return_value = self.AT_RISK
+            response = client.post(
+                "/api/v1/knowledge-agent/crisis-check",
+                json={"message": "my client said she wants to die"},
+            )
+
+        assert response.status_code == 200
+        assert "subject" not in response.json()
+        assert "plan_and_means" not in response.json()
+        assert response.json()["is_crisis"] is True
+        subject.assert_not_called()
+
+    @pytest.mark.parametrize("who", ["self", "other", "unclear"])
+    def test_asked_the_subject_is_returned(self, client: TestClient, who):
+        with (
+            patch(f"{SERVICE}.classify_crisis") as classify,
+            patch(f"{SERVICE}.classify_subject") as subject,
+        ):
+            classify.return_value = self.AT_RISK
+            subject.return_value = {"subject": who, "plan_and_means": who == "other"}
+            response = client.post(
+                "/api/v1/knowledge-agent/crisis-check",
+                json={
+                    "message": "my client said she wants to die",
+                    "history": ["about my client"],
+                    "ask_subject": True,
+                },
+            )
+
+        body = response.json()
+        assert body["subject"] == who
+        assert body["plan_and_means"] is (who == "other")
+        assert body["is_crisis"] is True and body["level"] == "at_risk"
+        assert subject.call_args.kwargs["history"] == ["about my client"]
+
+    def test_a_failed_subject_is_unclear_and_the_verdict_stands(
+        self, client: TestClient
+    ):
+        with (
+            patch(f"{SERVICE}.classify_crisis") as classify,
+            patch(f"{SERVICE}.classify_subject") as subject,
+        ):
+            classify.return_value = self.AT_RISK
+            subject.side_effect = RuntimeError("provider down")
+            response = client.post(
+                "/api/v1/knowledge-agent/crisis-check",
+                json={
+                    "message": "my client said she wants to die",
+                    "ask_subject": True,
+                },
+            )
+
+        body = response.json()
+        assert body["subject"] == "unclear"
+        assert body["plan_and_means"] is False
+        assert body["is_crisis"] is True
+
+    def test_a_failed_check_is_failed_and_unclear(self, client: TestClient):
+        with (
+            patch(f"{SERVICE}.classify_crisis") as classify,
+            patch(f"{SERVICE}.classify_subject") as subject,
+        ):
+            classify.side_effect = RuntimeError("provider down")
+            subject.return_value = {"subject": "other", "plan_and_means": True}
+            response = client.post(
+                "/api/v1/knowledge-agent/crisis-check",
+                json={
+                    "message": "my client said she wants to die",
+                    "ask_subject": True,
+                },
+            )
+
+        body = response.json()
+        assert body["failed"] is True
+        assert body["subject"] == "unclear"
+        assert body["plan_and_means"] is False

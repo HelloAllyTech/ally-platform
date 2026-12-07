@@ -1,4 +1,5 @@
 import type { Chatbot } from '../entity/chatbot.entity';
+import { careTeamCheck } from '../care-team/care-team';
 
 export interface MemorySettings {
   on: boolean;
@@ -10,11 +11,14 @@ export interface MemorySettings {
 
 /** The bot's memory settings, from its own stored override. Off unless switched on. */
 export function memorySettingsOf(
-  chatbot: Pick<Chatbot, 'settings'>,
+  chatbot: Pick<Chatbot, 'settings'> & Partial<Pick<Chatbot, 'safetyPack'>>,
 ): MemorySettings {
   const stored = chatbot.settings?.memory;
   return {
-    on: stored?.on === true,
+    // MD1 (P14): never on a care-team assistant, whatever is stored.
+    on:
+      stored?.on === true &&
+      !careTeamCheck(chatbot.safetyPack, 'care.memory_off'),
     neverStore: Array.isArray(stored?.neverStore)
       ? stored.neverStore.filter((n) => typeof n === 'string')
       : [],

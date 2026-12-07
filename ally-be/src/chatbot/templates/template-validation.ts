@@ -43,6 +43,8 @@ export const AROUND_THE_YES =
   /without (asking|checking|confirm)|no need to (ask|check|confirm)|straight ?away|right away|immediately (book|save|cancel)|skip (the )?confirm|don.t (ask|wait) (for|to) (a |the )?(yes|confirm)|assume (they|the person) (agree|said yes)/i;
 
 const GROUPS = ['organisations', 'businesses'];
+/** MD1: the care-team group, its answer target and its pack belong to its own template only. */
+const CARE_TEAM_TEMPLATE = 'care_team';
 const ABILITIES = ['do_it', 'never'];
 // TF1 round 2 (S-1): 'phone' asks a helpline number on its own, so only a number reaches crisis replies.
 const KINDS = ['text', 'long_text', 'yes_no', 'choices', 'phone'];
@@ -57,6 +59,7 @@ const FILLS = [
   'languages',
   'channel',
   'list',
+  'care_team',
 ];
 
 const ZONE = 'Asia/Kolkata';
@@ -102,8 +105,15 @@ export function validateTemplate(manifest: unknown): TemplateIssue[] {
       'The key is lowercase letters, numbers and underscores, starting with a letter (2–40 characters).',
     );
   }
-  if (!GROUPS.includes(t.group as string)) {
+  const careTeam = t.id === CARE_TEAM_TEMPLATE;
+  if (
+    !GROUPS.includes(t.group as string) &&
+    !(careTeam && t.group === 'care_teams')
+  ) {
     err('group', 'Choose “For organisations” or “For businesses”.');
+  }
+  if (t.pack === SafetyPackId.CARE_TEAM_INTERNAL && !careTeam) {
+    err('pack', 'Care team safety belongs to the care team assistant only.');
   }
   text('name', t.name, TEMPLATE_LIMITS.name, 'The name');
   text('one_liner', t.one_liner, TEMPLATE_LIMITS.one_liner, 'The one-liner');
@@ -374,7 +384,11 @@ function checkFill(
   listKeys: string[],
   err: (path: string, message: string) => void,
 ) {
-  if (!isObject(fill) || !FILLS.includes(fill.to as string)) {
+  if (
+    !isObject(fill) ||
+    !FILLS.includes(fill.to as string) ||
+    (fill.to === 'care_team' && t.id !== CARE_TEAM_TEMPLATE)
+  ) {
     return err(at, 'Choose where the answer goes.');
   }
   const f = fill as unknown as SetupFill & Record<string, unknown>;
@@ -410,7 +424,8 @@ function checkFill(
   }
   if (
     f.to === 'pack' &&
-    !Object.values(SafetyPackId).includes(f.pack as SafetyPackId)
+    (!Object.values(SafetyPackId).includes(f.pack as SafetyPackId) ||
+      f.pack === SafetyPackId.CARE_TEAM_INTERNAL)
   ) {
     err(at, 'Choose a safety pack.');
   }

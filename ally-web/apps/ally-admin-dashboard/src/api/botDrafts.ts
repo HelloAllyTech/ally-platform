@@ -162,7 +162,11 @@ export type GoLiveItem =
   | "human_contact"
   | "purpose"
   | "safety_terms"
-  | "crisis_check";
+  | "crisis_check"
+  // MD1: a care-team assistant's own three.
+  | "clinical_approval"
+  | "organisation_only"
+  | "pack_checks";
 
 export interface GoLiveLanguageRow {
   language: string;
@@ -185,6 +189,16 @@ export interface GoLiveChecklist {
   pausedByGate: { at: string; missing: string[] } | null;
 }
 
+/** MD1: `GET /v1/chatbots/:id/care-team` (ally-be chatbot/care-team/care-team.service.ts). */
+export interface CareTeamView {
+  clinicalLead: { name: string; email: string | null } | null;
+  procedure: string | null;
+  approval: { name: string; at: string; byUserId: number | null; documentIds: string[] } | null;
+  documents: { id: string; title: string; approved: boolean }[];
+  /** Documents added since the last approval: staff aren't answered from them yet. */
+  waiting: number;
+}
+
 export interface SafetyTerms {
   version: string;
   text: string;
@@ -205,6 +219,7 @@ const WC = {
   goLive: (chatbotId: string) => `/v1/chatbots/${chatbotId}/go-live`,
   terms: (chatbotId: string) => `/v1/chatbots/${chatbotId}/safety-terms`,
   crisisCheck: (chatbotId: string) => `/v1/chatbots/${chatbotId}/crisis-check`,
+  careTeam: (chatbotId: string) => `/v1/chatbots/${chatbotId}/care-team`,
 };
 
 /** UX3 Part 2: ally-be `bot-draft/onboarding/onboarding-state.ts`. */
@@ -645,6 +660,32 @@ export const botDraftsApi = baseAPI.injectEndpoints({
       providesTags: [TAG_TYPES.CHECKLIST],
     }),
 
+    /** MD1: a care-team assistant's clinical lead, crisis procedure and approved documents. */
+    getCareTeam: builder.query<CareTeamView, string>({
+      query: chatbotId => ({ url: WC.careTeam(chatbotId), method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.CHECKLIST],
+    }),
+
+    /** MD1: owners only. The clinical lead approves every document there is now. */
+    approveCareTeamDocuments: builder.mutation<CareTeamView, { chatbotId: string; name: string }>({
+      query: ({ chatbotId, name }) => ({
+        url: `${WC.careTeam(chatbotId)}/approval`,
+        method: HttpMethod.POST,
+        body: { name },
+      }),
+      invalidatesTags: [TAG_TYPES.CHECKLIST],
+    }),
+
+    /** MD1: owners only. */
+    setCareTeamProcedure: builder.mutation<CareTeamView, { chatbotId: string; procedure: string }>({
+      query: ({ chatbotId, procedure }) => ({
+        url: `${WC.careTeam(chatbotId)}/procedure`,
+        method: HttpMethod.PUT,
+        body: { procedure },
+      }),
+      invalidatesTags: [TAG_TYPES.CHECKLIST],
+    }),
+
     getSafetyTerms: builder.query<SafetyTerms, string>({
       query: chatbotId => ({ url: WC.terms(chatbotId), method: HttpMethod.GET }),
     }),
@@ -711,6 +752,9 @@ export const {
   useGetGoLiveChecklistQuery,
   useGetSafetyTermsQuery,
   useAcceptSafetyTermsMutation,
+  useGetCareTeamQuery,
+  useApproveCareTeamDocumentsMutation,
+  useSetCareTeamProcedureMutation,
   useRunCrisisCheckMutation,
   useWriteLikelyQuestionsMutation,
   useGetSafetyMessagesQuery,

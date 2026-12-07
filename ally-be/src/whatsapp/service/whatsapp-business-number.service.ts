@@ -493,6 +493,8 @@ export class WhatsAppBusinessNumberService {
   ): Promise<WaBusinessNumberView> {
     if (input.chatbotId) {
       await this.access.assert(input.chatbotId, ChatbotMemberRole.OWNER);
+      // MD1 (D3): refused before Meta is asked anything.
+      await this.connectors.refuseCareTeam(input.chatbotId);
     } else {
       await this.access.assertPlatformAdmin();
     }

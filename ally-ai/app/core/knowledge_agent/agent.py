@@ -30,14 +30,17 @@ from app.core.config import settings
 from app.core.knowledge_agent.prompt import (
     ANSWER_PROMPT_PATH,
     CRISIS_PROMPT_PATH,
+    CRISIS_SUBJECT_PROMPT_PATH,
     GENERAL_ANSWER_PROMPT_PATH,
     TRANSLATE_PROMPT_PATH,
     build_answer_prompt,
     build_crisis_prompt,
+    build_crisis_subject_prompt,
     build_translate_prompt,
 )
 from app.core.knowledge_agent.schemas import (
     AnswerIntent,
+    CrisisSubject,
     CrisisVerdict,
     DeclineReason,
     KnowledgeAnswer,
@@ -364,6 +367,53 @@ class KnowledgeAgentService:
             "failed": False,
             "provider": meta.get("provider", "") if isinstance(meta, dict) else "",
             "model": meta.get("model", "") if isinstance(meta, dict) else "",
+        }
+
+    async def classify_subject(
+        self,
+        message: str,
+        *,
+        history: Optional[List[str]] = None,
+        prompts: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """
+        MD1 (D1): who is at risk in a message to a care-team assistant: `self`,
+        `other` (a client the staff member describes) or `unclear`.
+
+        Run beside `classify_crisis`, only when ally-be asks. It never decides that a
+        message is a crisis; it only says whose. Any failure is `unclear`, which keeps
+        the normal crisis reply: ally-be gives the client-risk reply only on `other`.
+        """
+        cfg = settings.KNOWLEDGE_AGENT
+        provider, model, temperature = get_backend_llm_overrides(
+            CRISIS_SUBJECT_PROMPT_PATH, prompts
+        )
+        prompt = build_crisis_subject_prompt(message, history=history, prompts=prompts)
+        if not prompt:
+            return {"subject": "unclear", "plan_and_means": False}
+        retries = SDK_RETRIES.set(0)
+        try:
+            parsed, _ = await generate_structured(
+                schema=CrisisSubject,
+                prompt=prompt,
+                task=LLMTask.WHATSAPP_CRISIS_SUBJECT.value,
+                provider=provider,
+                model=model or cfg.CRISIS_MODEL,
+                temperature=temperature if temperature is not None else 0.0,
+                timeout=cfg.CRISIS_TIMEOUT_SECONDS,
+            )
+        # noqa: BLE001 below: whose risk is unknown, so the crisis floor applies.
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Crisis subject failed (%s); unclear", type(e).__name__)
+            return {"subject": "unclear", "plan_and_means": False}
+        finally:
+            SDK_RETRIES.reset(retries)
+        subject = parsed.subject if parsed else "unclear"
+        return {
+            "subject": (
+                subject if subject in ("self", "other", "unclear") else "unclear"
+            ),
+            "plan_and_means": bool(parsed.plan_and_means) if parsed else False,
         }
 
     # ------------------------------------------------------------------ retrieval

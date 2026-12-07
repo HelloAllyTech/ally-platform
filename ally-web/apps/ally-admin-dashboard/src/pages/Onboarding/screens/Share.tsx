@@ -57,9 +57,15 @@ export const ShareScreen: React.FC<{
   onOpenCheckup,
   onCorrectPack,
 }) => {
-  const [access, setAccess] = useState<Access>(view.draft.access.mode ?? "invite");
+  const [access, setAccess] = useState<Access>(
+    view.draft.safetyPackId === "care_team_internal"
+      ? "organisation"
+      : (view.draft.access.mode ?? "invite"),
+  );
   const [emails, setEmails] = useState(view.draft.access.emails.join(", "));
-  const options: { id: Access; label: string; help: string; disabled?: boolean }[] = [
+  // MD1: a care-team assistant goes live for staff of the organisation only, nothing else.
+  const careTeam = view.draft.safetyPackId === "care_team_internal";
+  const allOptions: { id: Access; label: string; help: string; disabled?: boolean }[] = [
     {
       id: "public",
       label: COPY.share.public,
@@ -69,6 +75,7 @@ export const ShareScreen: React.FC<{
     { id: "organisation", label: COPY.share.organisation, help: COPY.share.organisationHelp },
     { id: "invite", label: COPY.share.invite, help: COPY.share.inviteHelp },
   ];
+  const options = careTeam ? allOptions.filter(o => o.id === "organisation") : allOptions;
   const list = parseEmails(emails);
   const ready = (access !== "invite" || list.length > 0) && !publishing;
   // T1: a template's examples still in a list are asked about once before going live.

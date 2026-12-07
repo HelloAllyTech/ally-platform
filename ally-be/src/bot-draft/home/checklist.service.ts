@@ -206,7 +206,11 @@ export class ChecklistService {
     if (!found) return { template: null, templateGroup: null, answers: [] };
     return {
       template: found.template.name,
-      templateGroup: found.template.group,
+      // MD1: the care-team group gets the organisations' suggestions.
+      templateGroup:
+        found.template.group === 'care_teams'
+          ? 'organisations'
+          : found.template.group,
       answers: answersView(
         found.template,
         (install.setup_answers ?? {}) as Parameters<typeof answersView>[1],

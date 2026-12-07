@@ -1,3 +1,5 @@
+import { CareTeamController } from './care-team/care-team.controller';
+import { CareTeamService } from './care-team/care-team.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiModule } from '../ai/ai.module';
@@ -178,8 +180,11 @@ import {
     StaffChatbotsController,
     // Safety core (stage 4): go-live checklist, safety terms, unpublish backfill.
     GoLiveController,
+    // MD1: a care-team assistant's clinical approval and crisis procedure.
+    CareTeamController,
   ],
   providers: [
+    CareTeamService,
     // Assistant book P8: the retrieval tester (K8).
     KnowledgeTesterService,
     GlobalSettingsRepository,
