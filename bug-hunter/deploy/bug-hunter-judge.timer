@@ -1,0 +1,9 @@
+[Unit]
+Description=Bug Hunter v2 AI verdict reviewer every 15 minutes
+
+[Timer]
+OnCalendar=*:7/15
+Persistent=false
+
+[Install]
+WantedBy=timers.target
