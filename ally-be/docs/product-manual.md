@@ -13,7 +13,7 @@ Scoped in a six-round interview with the product owner (2026-11-25). Decisions t
 | Access | All staff with the `product_manual` toggle (default on for every admin tier) + roadmap v2 role ≠ none |
 | Spine | Organised by **user journey / job-to-be-done**; role and surface are tags and filtered views |
 | Source of truth | Database only (`manual_pages` + `manual_revisions`) |
-| Freshness | No blocking AI gate. Coding agents **propose**; a **weekly agent verifies and flags** (it never edits, Rule 7); the **chat agent edits live**; every edit is a revision in the visible change log with one-click revert |
+| Freshness | No blocking AI gate. Coding agents **propose**; a **weekly agent applies proposals, then verifies and flags pages** (it never edits a page it is only verifying, Rule 7); the **chat agent edits live**; every edit is a revision in the visible change log with one-click revert |
 | Budget | `monthly_budget_usd` default 100, IST calendar month; at the cap the agent stops and the tab shows a banner |
 | CI | A no-AI PR trailer check: `Manual: proposal <id>` or `Manual: none — <reason>` |
 | Release state | Manual describes master; a page edited since the last release carries a **"ships in next release"** badge |
@@ -181,14 +181,13 @@ never write secrets, strategy or personal data into a page.
 
 ### Weekly agent (`ManualWeeklyAgentService`)
 
-Registered on the shared `weekly` scheduled-task tick (Mondays 02:00 UTC) via
+A **daily proposals-only pass** (`product-manual-daily-proposals`, shared `daily` tick, 00:05 UTC) applies open proposals so a change does not wait for Monday: it does nothing while the agent is off or the queue is empty, checks no page, and shares the run lock (it never overlaps the weekly run). The full run is registered on the shared `weekly` scheduled-task tick (Mondays 02:00 UTC) via
 `scheduledTaskRegistry.register('weekly', 'product-manual-weekly', …)`. A run: advisory lock + the
 `uq_manual_runs_one_running` index; skip if disabled or budget exhausted (records a `skipped` run);
-per-run cap = `min(remaining month, monthly/4)`; work order = pages only: those with the oldest
+per-run cap = `min(remaining month, monthly/4)`; work order = **every open proposal oldest first** (own cap `MAX_PROPOSALS_PER_RUN`, not counted against the page allowance), then pages: those with the oldest
 `verified_at` (never-verified first), then pages whose last revision is older than the newest code in the
-matching surface. **The agent is verify-only (Rule 7).** For each page: read the code it describes, then
-`mark_verified`, or `flag_discrepancy` for one sentence the code contradicts. It has no edit tool, and open
-proposals are left open for an admin.
+matching surface. **Pages are verify-only (Rule 7); proposals are applied.** For a proposal item the agent gets the edit tools, reads the page and the code, writes only what the proposal states, then `apply_proposal` (or `dismiss_proposal` with a reason if the code contradicts it). For each page: read the code it describes, then
+`mark_verified`, or `flag_discrepancy` for one sentence the code contradicts. On a page item it has no edit tool.
 Stops cleanly when the cap is reached; leaves a one-paragraph summary on the run and on
 `manual_settings.last_run`. `POST /admin/run` runs the same code.
 
@@ -254,9 +253,9 @@ These came from running the agents against the real model, not from reading code
    page of 8+ lines (or 600+ characters) is now refused unless at least 60% of its non-empty lines survive and it keeps
    at least half its length (`pageLossRefusal` in `src/product-manual/util/manual-edit-guard.util.ts`). Small pages are
    free to rewrite; a real change (a row, a paragraph, a section) passes. Revert and import do not go through the tool.
-7. **The weekly agent only verifies; it never edits.** Six of six live production edits were wrong: it judged a claim
+7. **The weekly agent only verifies pages; it never edits one it is verifying.** Six of six live production edits were wrong: it judged a claim
    against one surface (web only, ignoring mobile), took "I did not find it" as "it is not there", and deleted true
-   statements. So it has no `edit_manual_page`/`create_manual_page`, and it does not apply or dismiss proposals.
+   statements. So it has no `edit_manual_page`/`create_manual_page`, and it does not apply or dismiss proposals while verifying a page. Applying a **proposal** (a stated change, 2026-12-07) is allowed again: the proposal supplies the claim, so the model is no longer judging the page on its own reading of the code.
    When code it read contradicts one exact sentence it calls `flag_discrepancy` (exact sentence from the page, what the
    code shows, surfaces checked, files read this run), which files an `edit` proposal with `source = 'weekly_agent'`,
    deduplicated, for an admin; a page it flagged is never marked verified. Page changes come from the chat (an admin
