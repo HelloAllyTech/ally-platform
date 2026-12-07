@@ -20,7 +20,9 @@ import { BughunterDbService } from './bughunter-db.service';
  *   review (any other done: a person's verdict or dismissal), waiting on a person
  *   (needs_you), still open (anything else: backlog, queued, running, failed, pr_open).
  * - weeks are Monday-starting, in IST, by the day the bug was taken in.
- * - verdicts: the active one per report (not superseded, not retracted).
+ * - verdicts: the active one per report (not superseded, not retracted, not simulated).
+ *   The charts count people's verdicts and PR outcomes; the AI reviewer's applied
+ *   verdicts (source 'ai') are counted apart, with its drafts waiting on a person.
  * - a staff report's result time: when Bug Hunter's report or PR appeared, whichever came
  *   first; not `finished_at`, which a later verdict moves.
  */
@@ -42,6 +44,7 @@ export interface BugRow {
 export interface VerdictRow {
   diagnosis: string;
   fix: string;
+  source?: string;
 }
 
 export interface ReportCostRow {
@@ -90,6 +93,8 @@ export interface BugHunterMetrics {
     diagnosis: { correct: number; wrong: number; notABug: number };
     fix: { worked: number; neededEdits: number; wrong: number; none: number };
   };
+  /** The AI reviewer: verdicts it applied, and drafts waiting for a person. */
+  ai: { applied: number; draftsWaiting: number };
   staffReports: {
     count: number;
     medianStartSeconds: number | null;
@@ -176,6 +181,7 @@ export function computeBugHunterMetrics(
   verdicts: VerdictRow[],
   reports: ReportCostRow[],
   now: Date = new Date(),
+  aiDraftsWaiting = 0,
 ): BugHunterMetrics {
   const totals = { ...zero(), checked: 0 };
   const weeks = new Map<string, BugHunterMetrics['weeks'][number]>();
@@ -267,7 +273,8 @@ export function computeBugHunterMetrics(
 
   const diagnosis = { correct: 0, wrong: 0, notABug: 0 };
   const fix = { worked: 0, neededEdits: 0, wrong: 0, none: 0 };
-  for (const v of verdicts) {
+  const byPeople = verdicts.filter((v) => v.source !== 'ai');
+  for (const v of byPeople) {
     if (v.diagnosis === 'correct') diagnosis.correct += 1;
     else if (v.diagnosis === 'wrong') diagnosis.wrong += 1;
     else if (v.diagnosis === 'not_a_bug') diagnosis.notABug += 1;
@@ -300,7 +307,11 @@ export function computeBugHunterMetrics(
       .map((w) => ({ ...w, costUsd: round2(w.costUsd) }))
       .sort((a, b) => a.week.localeCompare(b.week)),
     sources: [...sources.values()].sort((a, b) => b.checked - a.checked),
-    verdicts: { judged: verdicts.length, diagnosis, fix },
+    verdicts: { judged: byPeople.length, diagnosis, fix },
+    ai: {
+      applied: verdicts.length - byPeople.length,
+      draftsWaiting: aiDraftsWaiting,
+    },
     staffReports: {
       count: staff.length,
       medianStartSeconds: median(
@@ -342,12 +353,23 @@ export class BugHunterMetricsService {
            LEFT JOIN bughunter.reports r ON r.id = b.report_id`,
       ),
       ds.query(
-        `SELECT diagnosis, fix FROM bughunter.verdicts
+        `SELECT diagnosis, fix, source FROM bughunter.verdicts
           WHERE superseded_by IS NULL AND retracted_at IS NULL
             AND source <> 'simulated'`,
       ),
       ds.query(`SELECT created_at, cost_usd FROM bughunter.reports`),
     ]);
-    return computeBugHunterMetrics(bugs, verdicts, reports, now);
+    // before bug-hunter's migration 0011 runs here there is no drafts table: zero
+    const drafts = await ds
+      .query(
+        `SELECT count(*)::int AS n FROM bughunter.verdict_drafts d
+          WHERE d.status = 'pending'
+            AND NOT EXISTS (SELECT 1 FROM bughunter.verdicts v
+                             WHERE v.report_id = d.report_id
+                               AND v.superseded_by IS NULL)`,
+      )
+      .then((rows: { n: number }[]) => Number(rows[0]?.n ?? 0))
+      .catch(() => 0);
+    return computeBugHunterMetrics(bugs, verdicts, reports, now, drafts);
   }
 }

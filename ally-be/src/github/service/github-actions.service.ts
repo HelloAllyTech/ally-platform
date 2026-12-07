@@ -885,6 +885,37 @@ export class GithubActionsService {
    * "Base branch was modified" and "At least 1 approving review is required"
    * are both things the admin can act on and neither is an outage.
    */
+  /**
+   * Commits on a pull request that are not merges (a merge of the base branch into
+   * the PR is not an edit). Bug Hunter opens its PRs with exactly one, so more means a
+   * person changed its fix. `null` when GitHub cannot be asked.
+   */
+  async countAuthoredCommits(
+    repo: string,
+    number: number,
+  ): Promise<number | null> {
+    this.requireConfigured();
+    try {
+      const { data } = await axios.get(
+        this.url(repo, `pulls/${number}/commits`),
+        {
+          headers: this.headers,
+          timeout: 15_000,
+          params: { per_page: 100 },
+        },
+      );
+      if (!Array.isArray(data)) return null;
+      return data.filter(
+        (c: { parents?: unknown[] }) => (c?.parents?.length ?? 0) < 2,
+      ).length;
+    } catch (error) {
+      this.logger.warn(
+        `Could not count the commits of ${repo}#${number}: ${(error as Error)?.message}`,
+      );
+      return null;
+    }
+  }
+
   async mergePullRequest(
     repo: string,
     number: number,

@@ -58,6 +58,25 @@ export interface BugHunterV2ReportDetail extends Omit<BugHunterV2ReportItem, "ve
     disputed?: boolean;
   } | null;
   verdicts: BugHunterV2Verdict[];
+  /** The AI reviewer's judgement (bug-hunter `judge`); null when it has none. */
+  aiDraft?: BugHunterV2AiDraft | null;
+}
+
+/**
+ * pending: waiting for a person (pre-fills the form) · applied: already the active
+ * verdict (a confident "correct" with no patch) · used: a person has since decided.
+ */
+export interface BugHunterV2AiDraft {
+  id: number;
+  diagnosis: BugHunterV2Diagnosis;
+  fix: BugHunterV2FixVerdict;
+  confidence: "high" | "medium" | "low";
+  reason: string;
+  checked: string[];
+  heldBecause: string | null;
+  model: string;
+  status: "pending" | "applied" | "used";
+  createdAt: string;
 }
 
 export interface BugHunterV2VerdictInput {
@@ -120,4 +139,6 @@ export interface BugHunterV2Metrics {
     buckets: { underOneDay: number; oneToThree: number; threeToSeven: number; overSeven: number };
   };
   cost: { totalUsd: number; runs: number; perRunUsd: number | null; perFixUsd: number | null };
+  /** The AI reviewer: verdicts it applied, and its drafts waiting for a person. */
+  ai?: { applied: number; draftsWaiting: number };
 }

@@ -3366,6 +3366,13 @@ export const en = {
       current: "Current verdict",
       superseded: "Replaced",
       by: "by admin",
+      byAi: "by the AI reviewer",
+      aiDraftTitle: "Drafted by the AI reviewer",
+      aiDraftBody:
+        "The form is filled in with its judgement. Check it against the report, change anything you disagree with, then save. Nothing is taught to Bug Hunter until you do.",
+      aiConfidence: "Confidence",
+      aiHeld: "Waiting for you because",
+      aiChecked: "Lines it read",
     },
     v1Bug: {
       readOnly:

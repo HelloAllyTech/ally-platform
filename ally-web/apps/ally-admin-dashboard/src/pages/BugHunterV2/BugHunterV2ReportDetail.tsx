@@ -166,7 +166,12 @@ export const BugHunterV2ReportDetail: FC = () => {
         </Section>
       )}
 
-      <VerdictForm reportId={r.id} hasPatch={Boolean(r.patchDiff)} current={current} />
+      <VerdictForm
+        reportId={r.id}
+        hasPatch={Boolean(r.patchDiff)}
+        current={current}
+        aiDraft={r.aiDraft ?? null}
+      />
 
       {r.verdicts.length > 0 && (
         <Section title={strings.sections.history}>
@@ -179,7 +184,10 @@ export const BugHunterV2ReportDetail: FC = () => {
                 — {v.reason}{" "}
                 <span className="text-xs">
                   ({v.active ? strings.verdict.current : strings.verdict.superseded},{" "}
-                  {strings.verdict.by} #{v.decidedBy}, {formatDateTime(v.decidedAt)})
+                  {v.source === "ai"
+                    ? strings.verdict.byAi
+                    : `${strings.verdict.by} #${v.decidedBy}`}
+                  , {formatDateTime(v.decidedAt)})
                 </span>
               </li>
             ))}

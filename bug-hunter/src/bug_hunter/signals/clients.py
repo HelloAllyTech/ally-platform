@@ -104,7 +104,13 @@ class HttpGitHubReader:
 
     def pull_request(self, number):
         pr = self._get(f"/repos/{self.repo}/pulls/{int(number)}")
-        return {"state": pr.get("state"), "merged": bool(pr.get("merged"))}
+        out = {"state": pr.get("state"), "merged": bool(pr.get("merged"))}
+        if out["merged"]:
+            commits = self._get(f"/repos/{self.repo}/pulls/{int(number)}/commits")
+            out["authored_commits"] = sum(
+                1 for c in commits if len(c.get("parents") or []) < 2
+            )
+        return out
 
     def failed_job_logs(self, run_id):
         return "\n".join(j["log"] for j in self.failed_jobs(run_id))
