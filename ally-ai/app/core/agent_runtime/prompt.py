@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence
 
+from app.core.agent_runtime.tools import send_media
 from app.core.agent_runtime.tools.base import Tool
 from app.core.config import settings
 from app.core.knowledge_agent.prompt import (
@@ -79,7 +80,11 @@ def format_searches(records: Sequence[Dict[str, Any]]) -> str:
                 if record.get("ok")
                 else f"failed ({record.get('error') or 'error'}), not done"
             )
-            lines.append(f"- `{record.get('tool')}`: {done}")
+            said = record.get("said")
+            # MM1: ally-be's own line for the result, when the tool has one.
+            lines.append(
+                f"- `{record.get('tool')}`: {done}" + (f" ({said})" if said else "")
+            )
             continue
         added = record.get("added") or []
         found = (
@@ -134,8 +139,12 @@ def _format_list_call(record: Dict[str, Any]) -> str:
     return f"{tool}: {found} → {_numbers(added)}" if added else f"{tool}: none found"
 
 
-def format_tools(tools: Sequence[Tool]) -> str:
-    """Each tool's name, what it does and its input fields: the step schema's fields."""
+def format_tools(
+    tools: Sequence[Tool],
+    media_items: Optional[Sequence[Dict[str, Any]]] = None,
+) -> str:
+    """Each tool's name, what it does and its input fields: the step schema's fields.
+    MM1: `send_media` is followed by the "What you can send" list it picks from."""
     if not tools:
         return "(no tools left: reply now with what you have)"
     blocks: List[str] = []
@@ -146,6 +155,10 @@ def format_tools(tools: Sequence[Tool]) -> str:
             for name, info in tool.input_model.model_fields.items()
         )
         blocks.append(f"- `{tool.name}`: {tool.description} Input: {fields}.")
+        if tool.name == send_media.NAME:
+            listed = send_media.media_block(media_items)
+            if listed:
+                blocks.append(listed)
     return "\n".join(blocks)
 
 
@@ -185,6 +198,7 @@ def build_agent_prompt(
     takes_details: bool = False,
     mood: str = "",
     playbooks: str = "",
+    media_items: Optional[Sequence[Dict[str, Any]]] = None,
 ) -> str:
     """The agent step's prompt. Empty when the template is missing (the caller
     refuses to run unguided)."""
@@ -204,7 +218,7 @@ def build_agent_prompt(
         feedback=format_feedback(feedback),
         answer_scope=format_answer_scope(answer_mode),
         searches=format_searches(searches),
-        tools=format_tools(tools),
+        tools=format_tools(tools, media_items),
         tool_budget=tool_budget,
         knowledge_topics=format_topics(knowledge_topics),
         decline_text=(decline_text or "").strip() or "I don't have that information.",

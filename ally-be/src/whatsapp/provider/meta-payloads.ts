@@ -61,7 +61,7 @@ export function interactiveContent(
 }
 
 /**
- * WA-A §2: an image or document by link. The caller checks `whatsappMediaProblem` first. WA-G: a
+ * WA-A §2: an image or document by link (MM1: also a video or a recording). The caller checks `whatsappMediaProblem` first. WA-G: a
  * file already uploaded to the provider goes by `mediaId` instead of its link.
  */
 export function mediaContent(
@@ -71,7 +71,10 @@ export function mediaContent(
   const body: Record<string, unknown> = mediaId
     ? { id: mediaId }
     : { link: media.link };
-  if (media.caption?.trim()) body.caption = media.caption.trim();
+  // Audio has no caption on WhatsApp (MM1: its caption goes in the reply text instead).
+  if (media.caption?.trim() && media.kind !== 'audio') {
+    body.caption = media.caption.trim();
+  }
   if (media.kind === 'document' && media.filename) {
     body.filename = media.filename;
   }

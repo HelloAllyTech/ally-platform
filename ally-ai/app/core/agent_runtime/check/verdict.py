@@ -91,6 +91,9 @@ class CheckContext:
     #: The run can look up the person's own records (Q4 H8); without it, a reply never
     #: offers to.
     looks_up: bool = False
+    #: MM1: a file goes with this reply (`send_media` or `send_source_file` accepted).
+    #: Without one, a sentence promising a file is removed.
+    sent_file: bool = False
 
     @property
     def found(self) -> List[Dict[str, Any]]:

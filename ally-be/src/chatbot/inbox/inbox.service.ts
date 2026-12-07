@@ -436,11 +436,13 @@ export class InboxService {
         transcript: a.transcript ?? null,
         transcriptError: a.transcriptError ?? null,
         durationSec: a.durationSec ?? null,
+        // MM1: a file the assistant sent from its library or sources, shown "Sent: {title}".
+        title: a.libraryTitle ?? null,
         url:
-          a.key && bucket && this.s3
+          a.key && (a.bucket || bucket) && this.s3
             ? await this.s3
                 .generatePresignedUrl({
-                  bucket,
+                  bucket: (a.bucket || bucket)!,
                   key: a.key,
                   operation: 'get',
                   expiresIn: WA_MEDIA_SIGNED_SECONDS,

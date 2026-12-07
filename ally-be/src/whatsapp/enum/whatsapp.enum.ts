@@ -31,6 +31,8 @@ export enum WaHandledBy {
   FILE_NOT_READ = 'file_not_read',
   /** WA-A: one of the assistant's own source documents, sent after its reply (`send_source_file`). */
   SOURCE_FILE = 'source_file',
+  /** MM1: a file from the assistant's media library, sent after its reply (`send_media`). */
+  MEDIA = 'media',
   /** WA-B: a message Ally started (a confirmation, a reminder, a follow-up), sent by `OutboundSender`. */
   OUTBOUND = 'outbound',
   /**

@@ -40,6 +40,7 @@ export * from "./strategyAgent";
 export * from "./whatsappBot";
 export * from "./chatbots";
 export * from "./botPage";
+export * from "./mediaLibrary";
 export * from "./assistantHome";
 export * from "./userLists";
 export * from "./templates";

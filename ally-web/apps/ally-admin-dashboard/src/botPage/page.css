@@ -867,3 +867,193 @@ body {
   gap: 8px;
   margin-top: 10px;
 }
+
+/*
+ * MM1: a file under the reply (mock: docs/agents-v2/mm1/mock/media.html, screen 7). At most 360 px
+ * wide, the bubble's width on a phone. Light only, like the rest of the page.
+ */
+.bp-media {
+  box-sizing: border-box;
+  width: 360px;
+  max-width: 88%;
+  margin: 0;
+  border: 1px solid var(--brand-line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  font: 400 14px/1.45 var(--ally-font-ui);
+}
+.bp-media__img {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--brand-line);
+  cursor: zoom-in;
+}
+.bp-media__img img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.bp-media__img:focus-visible,
+.bp-doc:focus-visible,
+.bp-media__retry:focus-visible,
+.bp-lightbox__close:focus-visible {
+  outline: 2px solid var(--brand-accent, currentColor);
+  outline-offset: -4px;
+}
+.bp-media__cap {
+  margin: 0;
+  padding: 10px 14px 12px;
+}
+.bp-media__title {
+  display: block;
+  font-weight: 600;
+}
+.bp-media video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0e1d1a;
+}
+.bp-media__audio {
+  padding: 12px 14px 4px;
+}
+.bp-media__audio audio {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+}
+.bp-media--note {
+  padding: 12px 14px;
+}
+.bp-media__note {
+  margin: 0;
+  color: var(--brand-muted);
+}
+.bp-media__retry {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bp-doc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+.bp-doc__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 48px;
+  border-radius: 6px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.bp-doc__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bp-doc__name {
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.bp-doc__meta {
+  font-size: 13px;
+  color: var(--brand-muted);
+}
+.bp-doc__open {
+  margin-left: auto;
+  color: var(--brand-accent);
+  font-weight: 500;
+}
+.bp-media .bp-doc + .bp-media__cap {
+  padding-top: 0;
+}
+@media (max-width: 420px) {
+  .bp-media {
+    width: 100%;
+    max-width: 92%;
+  }
+}
+
+/* The photo larger (drawn on <body>, outside .brand-surface: its own colours and fallbacks). */
+.bp-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 16px 16px;
+  box-sizing: border-box;
+  background: rgba(10, 12, 12, 0.92);
+  animation: bp-lightbox-in 160ms ease-out;
+}
+.bp-lightbox__img {
+  display: block;
+  max-width: min(1100px, 100%);
+  max-height: calc(100vh - 140px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.bp-lightbox__cap {
+  max-width: 700px;
+  margin: 12px 0 0;
+  color: #fff;
+  text-align: center;
+  font: 400 15px/1.5 var(--ally-font-ui, system-ui, sans-serif);
+}
+.bp-lightbox__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font:
+    400 28px/1 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.bp-lightbox__close:focus-visible {
+  outline-color: #fff;
+  outline-offset: 2px;
+}
+@keyframes bp-lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-lightbox {
+    animation: none;
+  }
+}

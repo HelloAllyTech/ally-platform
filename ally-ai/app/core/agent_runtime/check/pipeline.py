@@ -26,6 +26,7 @@ from app.core.agent_runtime.check.text import (
     looks_factual,
     marker_numbers,
     plain_text,
+    promises_file,
     says_it_has_nothing,
     without_contact_details,
     without_sentences,
@@ -78,6 +79,7 @@ def check_reply(
     upset: bool = False,
     books: bool = False,
     looks_up: bool = False,
+    sent_file: bool = False,
 ) -> Tuple[AnswerResult, Optional[Rejection]]:
     """The run's result, and the rejection reason when the check refused the draft;
     None when it went through as the model meant it.
@@ -121,9 +123,11 @@ def check_reply(
         upset=upset,
         books=books,
         looks_up=looks_up,
+        sent_file=sent_file,
     )
     verdict = _read_draft(step, ctx)
     say_memory_is_off(verdict, ctx)
+    drop_file_promises(verdict, ctx)
     # A list's times are cited from the run's records before grounding (chunk 6).
     cite_offered_times(verdict, ctx)
     _ground(verdict, step, ctx)
@@ -385,6 +389,20 @@ def say_memory_is_off(verdict: Verdict, ctx: CheckContext) -> None:
         if not verdict.citations:
             # About the person's own details: a personal reply, uncited, like 8a's.
             verdict.intent = AgentIntent.SMALLTALK
+
+
+def drop_file_promises(verdict: Verdict, ctx: CheckContext) -> None:
+    """MM1: no file goes with this reply, so a sentence promising one is removed
+    (nothing replaces it). Logged; never the whole reply: if every sentence was a
+    promise, the reply is kept as it is for the rest of the check to judge."""
+    if ctx.sent_file or not verdict.answer.strip():
+        return
+    if not promises_file(verdict.answer):
+        return
+    kept = without_sentences(verdict.answer, lambda s: not promises_file(s))
+    if kept.strip():
+        logger.info("media_promise_removed")
+        verdict.answer = kept
 
 
 def relays_refusal(verdict: Verdict, ctx: CheckContext) -> bool:

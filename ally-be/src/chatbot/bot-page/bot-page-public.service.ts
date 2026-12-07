@@ -1,3 +1,8 @@
+import {
+  MediaDeliveryService,
+  PAGE_MEDIA,
+  type PublicMedia,
+} from '../media/media-delivery.service';
 import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 import { LedgerService } from 'src/billing/service/ledger.service';
 import { careTeamCheck } from '../care-team/care-team';
@@ -274,6 +279,8 @@ export interface PublicMessage {
    */
   confirmation?: PublicConfirmation;
   parts?: ReplyParts;
+  /** MM1: the library file this reply carried, with links signed again for this load. */
+  media?: PublicMedia;
 }
 
 /** What a reply showed beside its text, kept on its stored message for a reload (N-11). */
@@ -301,6 +308,8 @@ export interface PublicFinal {
   confirmation?: PublicConfirmation;
   /** BT1: chips and cards built from what the run's tools did; each button carries its token. */
   parts?: ReplyParts;
+  /** MM1: the library file that goes with this reply (a photo, video, recording or PDF). */
+  media?: PublicMedia;
   /**
    * Stage 6: the turn was blocked and `reply` is the fixed notification (no model call), or on a
    * crisis keyword the crisis reply. The page shows it with the crisis information.
@@ -373,6 +382,7 @@ export const WEB_CHANNEL: ChatChannel = {
     streaming: true,
     showsSources: true,
     maxReplyChars: BOT_PAGE_BOUNDS.maxReplyChars,
+    media: true,
   },
 };
 
@@ -446,6 +456,8 @@ export class BotPagePublicService {
     @Optional() private readonly waSignIn?: WaSignInService,
     // CR4: an invited person's own share, shown on the page. Optional for older wiring.
     @Optional() private readonly ledger?: LedgerService,
+    // MM1: a reply's library file. Optional for older wiring.
+    @Optional() private readonly mediaDelivery?: MediaDeliveryService,
   ) {}
 
   async page(slug: string): Promise<AvailableBotPage> {
@@ -773,38 +785,52 @@ export class BotPagePublicService {
       current.id,
       BOT_PAGE_BOUNDS.resumeMessages,
     );
-    return {
-      conversationId: current.id,
-      name,
-      messages: rows
-        .filter((row) => row.text?.trim())
-        .map((row) => ({
-          id: row.id,
-          role:
-            row.role === ConversationMessageRole.USER
-              ? 'user'
-              : row.role === ConversationMessageRole.AGENT_HUMAN
-                ? 'agent_human'
-                : 'assistant',
-          ...(row.role === ConversationMessageRole.AGENT_HUMAN
-            ? { sender: String(row.retrievalMeta?.sender_label ?? '') }
-            : {}),
-          text: row.text,
-          citations: publicCitations(row.citations, {
-            pages: careTeamCheck(
-              available.chatbot.safetyPack,
-              'page.citation_pages',
-            ),
-          }),
-          createdAt: row.createdAt.toISOString(),
-          rateable:
-            row.role !== ConversationMessageRole.USER &&
-            RATEABLE.has(row.handledBy ?? ''),
-          ...(row.role === ConversationMessageRole.ASSISTANT
-            ? pageCardOf(row.retrievalMeta)
-            : {}),
-        })),
-    };
+    const messages: PublicMessage[] = rows
+      .filter((row) => row.text?.trim())
+      .map((row) => ({
+        id: row.id,
+        role:
+          row.role === ConversationMessageRole.USER
+            ? 'user'
+            : row.role === ConversationMessageRole.AGENT_HUMAN
+              ? 'agent_human'
+              : 'assistant',
+        ...(row.role === ConversationMessageRole.AGENT_HUMAN
+          ? { sender: String(row.retrievalMeta?.sender_label ?? '') }
+          : {}),
+        text: row.text,
+        citations: publicCitations(row.citations, {
+          pages: careTeamCheck(
+            available.chatbot.safetyPack,
+            'page.citation_pages',
+          ),
+        }),
+        createdAt: row.createdAt.toISOString(),
+        rateable:
+          row.role !== ConversationMessageRole.USER &&
+          RATEABLE.has(row.handledBy ?? ''),
+        ...(row.role === ConversationMessageRole.ASSISTANT
+          ? pageCardOf(row.retrievalMeta)
+          : {}),
+      }));
+    // MM1: each reply's file, with links signed again for this load.
+    if (this.mediaDelivery) {
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      await Promise.all(
+        messages.map(async (message) => {
+          const stored = byId.get(message.id)?.retrievalMeta?.[PAGE_MEDIA] as
+            | { id?: string; title?: string }
+            | undefined;
+          if (message.role !== 'assistant' || !stored?.id) return;
+          const media = await this.mediaDelivery!.storedView(
+            available.chatbot.id,
+            stored,
+          );
+          if (media) message.media = media;
+        }),
+      );
+    }
+    return { conversationId: current.id, name, messages };
   }
 
   /**
@@ -1259,16 +1285,36 @@ export class BotPagePublicService {
         .filter((m) => m.role === 'user')
         .map((m) => m.content),
     });
+    // MM1: the library file the run chose, if this reply may carry one.
+    const chosen = fixed
+      ? null
+      : await this.mediaDelivery?.forReply({
+          chatbotId: chatbot.id,
+          conversationId: conversation.id,
+          contactId: contact.id,
+          decision,
+          question: text,
+          channel: 'page',
+        });
+    const media = chosen ? await this.mediaDelivery!.publicView(chosen) : null;
+    if (chosen) await this.mediaDelivery!.attachToMessage(outbound.id, chosen);
     // TF1 round 2 (Sahyog N-11): the card goes with the stored reply, so a reload shows it again.
-    if (confirmation || (parts && Object.keys(parts).length)) {
+    if (confirmation || (parts && Object.keys(parts).length) || media) {
       await this.conversations
         .updateMessage(outbound.id, {
           retrievalMeta: {
             ...(decision.retrievalMeta ?? {}),
-            [PAGE_CARD]: {
-              ...(confirmation ? { confirmation } : {}),
-              ...(parts && Object.keys(parts).length ? { parts } : {}),
-            },
+            ...(confirmation || (parts && Object.keys(parts).length)
+              ? {
+                  [PAGE_CARD]: {
+                    ...(confirmation ? { confirmation } : {}),
+                    ...(parts && Object.keys(parts).length ? { parts } : {}),
+                  },
+                }
+              : {}),
+            ...(media
+              ? { [PAGE_MEDIA]: { id: media.id, title: media.title } }
+              : {}),
           },
         })
         .catch(() => undefined);
@@ -1284,6 +1330,7 @@ export class BotPagePublicService {
       ...(steps.length ? { steps } : {}),
       ...(confirmation ? { confirmation } : {}),
       ...(parts && Object.keys(parts).length ? { parts } : {}),
+      ...(media ? { media } : {}),
       ...(decision.blocked === 'OUT_OF_CREDITS' ||
       decision.blocked === 'REMOVED_FROM_LIST'
         ? { blocked: decision.blocked }

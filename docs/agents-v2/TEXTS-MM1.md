@@ -1,6 +1,6 @@
 # MM1: new fixed texts, for approval (Stop 3)
 
-Every fixed text chunk MM1 adds, in one place: what owners see, what visitors see, what the server returns, and what the model reads. Nothing here is built yet. Once approved, the code holds these texts in:
+Every fixed text chunk MM1 adds, in one place: what owners see, what visitors see, what the server returns, and what the model reads. **Approved by Shehbaz on 7 Dec 2026** as written. Once approved, the code holds these texts in:
 
 | Texts | Where |
 |---|---|
@@ -202,7 +202,7 @@ It follows the convention used by `hand_over` and `send_source_file`.
 
 | Part | Text | OK / change |
 |---|---|---|
-| Description | Attach one of the organisation's own files (a photo, video, recording or PDF) to your reply, from the list under "What you can send". Attach one only when its "send when" line clearly fits this message, or the step you just completed (for example, a booking you just confirmed). At most one per reply. Your reply must still answer fully on its own; the file adds to it. Say in a few words what you've sent (for example, "I've sent a map below"). Never attach a file to a reply about someone's safety, an emergency or a refusal. If it says the file was already sent, don't attach it again unless they asked for it again. | |
+| Description | Attach one of the organisation's own files (a photo, video, recording or PDF) to your reply, from the list under "What you can send". Before every reply, read that list: when an item's "send when" line fits this message or the step you just completed (for example, a booking you just confirmed), attach it first, then reply. At most one per reply. Your reply must still answer fully on its own; the file adds to it. Say in a few words what you've sent (for example, "I've sent a map below"). Never attach a file to a reply about someone's safety, an emergency or a refusal, or when the line only touches the subject. If it says the file was already sent, don't attach it again unless they asked for it again. | ✓ 7 Dec (revised after the media eval: the first wording attached the right file 7 of 10) |
 | `ref` | The file's reference from "What you can send", for example m1. | |
 | `asked_again` | True only if the person asked for this same file again. | |
 

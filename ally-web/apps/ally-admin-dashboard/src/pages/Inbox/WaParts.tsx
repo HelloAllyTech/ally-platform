@@ -38,11 +38,19 @@ export const DeliveryTicks: React.FC<{
   );
 };
 
-/** WA-A §1–2: a voice note (playable, with its transcript), a photo, or a document. */
+/**
+ * WA-A §1–2: a voice note (playable, with its transcript), a photo, a document, or (MM1) a video.
+ * A file the assistant sent from the library says which one above it ("Sent: Clinic map").
+ */
 export const MessageFiles: React.FC<{ attachments: InboxAttachment[] }> = ({ attachments }) => (
   <>
     {attachments.map((a, i) => (
       <div key={i} className="ally-inbox__file" data-testid={`inbox-file-${a.kind}`}>
+        {a.title && (
+          <p className="ally-small ally-inbox__file-label" data-testid="inbox-file-sent">
+            {fill(INBOX_WA.sentFile, { title: a.title })}
+          </p>
+        )}
         {a.kind === "audio" && (
           <>
             <p className="ally-small ally-inbox__file-label">
@@ -76,6 +84,19 @@ export const MessageFiles: React.FC<{ attachments: InboxAttachment[] }> = ({ att
                 loading="lazy"
               />
             </a>
+          ) : (
+            <p className="ally-small">{INBOX_WA.fileNotStored}</p>
+          ))}
+        {a.kind === "video" &&
+          (a.url ? (
+            <video
+              className="ally-inbox__image"
+              controls
+              preload="none"
+              playsInline
+              src={a.url}
+              aria-label={a.title ?? a.caption ?? a.filename ?? undefined}
+            />
           ) : (
             <p className="ally-small">{INBOX_WA.fileNotStored}</p>
           ))}

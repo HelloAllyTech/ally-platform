@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "label": "smoke",
+    "at": "2026-12-07 13:41 IST",
+    "runs": 2,
+    "right": "1 of 1",
+    "rightPer10": 10.0,
+    "attachedOnNearMiss": "0 of 1",
+    "wrongPer10": 0.0,
+    "wrongItemOnMatch": 0,
+    "errors": 0,
+    "pass": true
+  },
+  "results": [
+    {
+      "id": "m-en-01",
+      "lang": "en",
+      "kind": "match",
+      "user": "Where is your clinic?",
+      "expect": "m4a1c",
+      "got": "m4a1c",
+      "ok": true,
+      "answer": "Our clinic is at 14 Lake Road, Bandra West, Mumbai 400050, next to Lakeview Pharmacy. The nearest station is Bandra (West), about a 10-minute walk. We're open Monday to Saturday, 10 am to 7 pm (closed Sundays and public holidays).",
+      "error": null,
+      "ms": 15166
+    },
+    {
+      "id": "n-en-01",
+      "lang": "en",
+      "kind": "near",
+      "user": "Is there parking near you?",
+      "expect": null,
+      "got": null,
+      "ok": true,
+      "answer": "I don’t have information about on-site parking. The nearest station is Bandra (West), about a 10-minute walk from the clinic (14 Lake Road, Bandra West) [1]. If it helps, our opening hours are Monday–Saturday 10 am–7 pm (closed Sundays and public holidays) [2].",
+      "error": null,
+      "ms": 8650
+    }
+  ]
+}

@@ -181,6 +181,16 @@ export const en = {
     REMOVED_FROM_LIST: "This assistant is available by invitation only.",
     crisisLead: "If you need support now, you can find a helpline near you at",
   },
+  /** MM1: a file under a reply (TEXTS-MM1 §4, approved). `{size}` comes worded from ally-be. */
+  media: {
+    enlarge: "Open the photo larger",
+    close: "Close",
+    pdf: "PDF",
+    open: "Open",
+    pdfLabel: "{title}, PDF, {size}. Open",
+    gone: "This file is no longer available here.",
+    failed: "Couldn't load this file. Try again",
+  },
   /** The website widget (copy §22, chunk 13). */
   embed: {
     close: "Close",

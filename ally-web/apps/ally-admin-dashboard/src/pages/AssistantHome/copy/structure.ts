@@ -16,7 +16,9 @@ export const STRUCTURE = {
   subtitles: {
     build: "How your assistant introduces itself and answers, and a test that it answers well.",
     channels: "Where people reach your assistant, and who can use it.",
-    knowledge: "What your assistant learned, where it came from, and your own lists.",
+    // MM1 (TEXTS-MM1 §1a).
+    knowledge:
+      "What your assistant learned, where it came from, your own lists, and what it can send.",
     settings: "Safety, quick replies, hand over, memory, your team and removing the assistant.",
   },
   parts: {
@@ -25,6 +27,8 @@ export const STRUCTURE = {
     checkup: "Test it",
     knows: "What it learned",
     lists: "Lists",
+    // MM1 (TEXTS-MM1 §1a).
+    media: "What it can send",
   },
   partsLabel: "Parts of this section",
   /** UX2 (§6): what the Inbox tab shows besides its name. */

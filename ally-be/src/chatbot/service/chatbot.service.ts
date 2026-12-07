@@ -1,3 +1,7 @@
+import {
+  MediaDeliveryService,
+  type PublicMedia,
+} from '../media/media-delivery.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   CHATBOT_UPDATE_COPY,
@@ -169,6 +173,8 @@ export interface ChatbotTestOverride {
 }
 
 export interface ChatbotTestResult {
+  /** MM1: the library item this reply attached (Try it tests the unpublished changes). */
+  media?: PublicMedia;
   reply: string;
   handledBy: WaHandledBy;
   citations: Record<string, any>[];
@@ -312,6 +318,8 @@ export class ChatbotService {
     @Optional() private readonly parts?: ActionPartsService,
     // TF1 round 2: going live and pausing, for the assistant's History. Optional for specs.
     @Optional() private readonly emitter?: EventEmitter2,
+    // MM1: the library item a Try it run chose, shown under its reply. Optional for specs.
+    @Optional() private readonly mediaDelivery?: MediaDeliveryService,
   ) {}
 
   // ───────────────────────────────────────────────────────────── read
@@ -1246,6 +1254,19 @@ export class ChatbotService {
       answered: false,
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
+    // MM1: the file this reply would carry, as the page shows it. Nothing is recorded for Try it.
+    const media = await this.mediaDelivery?.forReply({
+      chatbotId: id,
+      conversationId,
+      contactId: null,
+      decision,
+      question: said ?? '',
+      channel: 'preview',
+    });
+    if (media) {
+      const view = await this.mediaDelivery!.publicView(media);
+      if (view) result.media = view;
+    }
     if (decision.tapDone) {
       result.confirmation = {
         ...decision.tapDone,

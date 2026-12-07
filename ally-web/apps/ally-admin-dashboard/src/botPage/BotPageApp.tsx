@@ -63,6 +63,8 @@ const toItem = (m: PublicMessage): ChatItem => ({
   // TF1 round 2 (Sahyog N-11): the card the reply showed, drawn again after a reload.
   ...(m.confirmation ? { confirmation: m.confirmation } : {}),
   ...(m.parts ? { parts: m.parts } : {}),
+  // MM1: the file sent with the reply, drawn again after a reload (with fresh links).
+  ...(m.media ? { media: m.media } : {}),
 });
 
 /** A send that didn't reach us or failed on our side: kept as not sent, with Send again (N-14). */
@@ -637,6 +639,7 @@ export function BotPageApp({
             steps: final.steps,
             confirmation: final.confirmation,
             parts: final.parts,
+            ...(final.media ? { media: final.media } : {}),
           },
           // UX2 (§8): the memory consent question, its own card after the reply.
           ...(final.consent

@@ -48,7 +48,8 @@ export interface InboxMessage {
 export type InboxDeliveryStatus = "sent" | "delivered" | "read" | "failed";
 
 export interface InboxAttachment {
-  kind: "audio" | "image" | "document";
+  /** MM1: `video` for a library video the assistant sent. */
+  kind: "audio" | "image" | "document" | "video";
   mimeType: string;
   filename: string | null;
   caption: string | null;
@@ -58,6 +59,8 @@ export interface InboxAttachment {
   durationSec: number | null;
   /** Null when the file couldn't be stored (the message is still shown). */
   url: string | null;
+  /** MM1: the library item's (or source file's) title, on a file the assistant sent. */
+  title?: string | null;
 }
 
 export interface InboxThread extends InboxItem {

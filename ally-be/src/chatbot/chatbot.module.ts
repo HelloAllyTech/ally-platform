@@ -1,3 +1,8 @@
+import { ChatbotMedia } from './entity/chatbot-media.entity';
+import { MediaLibraryController } from './media/media-library.controller';
+import { MediaLibraryService } from './media/media-library.service';
+import { MediaDeliveryService } from './media/media-delivery.service';
+import { SendMediaTool } from './agent-tools/send-media.tool';
 import { CareTeamController } from './care-team/care-team.controller';
 import { CareTeamService } from './care-team/care-team.service';
 import { Module } from '@nestjs/common';
@@ -149,6 +154,8 @@ import {
       // Stage 8: owners' grants to Ally staff, and the staff view log.
       ChatbotAccessGrant,
       ChatbotStaffView,
+      // The media library (MM1).
+      ChatbotMedia,
     ]),
     AiModule,
     PromptModule,
@@ -161,6 +168,8 @@ import {
   ],
   controllers: [
     ChatbotController,
+    // The media library, "What it can send" (MM1).
+    MediaLibraryController,
     ConnectorController,
     InboxController,
     AgentGatewayController,
@@ -220,14 +229,20 @@ import {
     AgentGatewayService,
     HandOverTool,
     SendSourceFileTool,
+    // MM1: the media library, its tool and what each reply carries.
+    MediaLibraryService,
+    MediaDeliveryService,
+    SendMediaTool,
     {
       provide: AGENT_GATEWAY_TOOLS,
-      // WA-A §2: send_source_file, opt-in per assistant like hand_over.
-      useFactory: (handOver: HandOverTool, sendFile: SendSourceFileTool) => [
-        handOver,
-        sendFile,
-      ],
-      inject: [HandOverTool, SendSourceFileTool],
+      // WA-A §2: send_source_file, opt-in per assistant like hand_over. MM1: send_media, on while
+      // the library has published, active items.
+      useFactory: (
+        handOver: HandOverTool,
+        sendFile: SendSourceFileTool,
+        sendMedia: SendMediaTool,
+      ) => [handOver, sendFile, sendMedia],
+      inject: [HandOverTool, SendSourceFileTool, SendMediaTool],
     },
     AgentToolRegistry,
     ListToolsService,
@@ -264,6 +279,9 @@ import {
   ],
   exports: [
     CostLockService,
+    // MM1: the bot page and WhatsApp send a reply's library file; CP1's welcome reads an item.
+    MediaLibraryService,
+    MediaDeliveryService,
     // The Checkup (chunk 20a-2) asks questions through Preview's path.
     ChatbotService,
     ConnectorRegistry,

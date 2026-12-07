@@ -158,4 +158,6 @@ export const INBOX_WA = {
   addButtons: "Add reply buttons",
   buttonsHint: "Up to 3 buttons, 20 characters each. A tap comes back as its words.",
   buttonLabel: "Button {n}",
+  /** MM1 (TEXTS-MM1 §5, approved): above a file the assistant sent. */
+  sentFile: "Sent: {title}",
 };

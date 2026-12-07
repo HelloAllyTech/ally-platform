@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { MediaView } from "../components/media";
 import {
   ConfirmationCard,
   ErrorText,
@@ -23,6 +24,7 @@ import type {
   PublicBotPage,
   PublicCitation,
   PublicConfirmation,
+  PublicMedia,
   PublicShare,
   PublicStep,
   ReplyParts,
@@ -58,6 +60,8 @@ export interface ChatItem {
   inPlace?: boolean;
   /** UX2 (§8): the memory consent question, its own small card with two buttons. */
   consent?: { yes?: string; no?: string };
+  /** MM1: a file from the owner's library, under the reply's bubble. */
+  media?: PublicMedia;
 }
 
 /** The reply being written: what the agent is doing, and the checked text revealed so far. */
@@ -284,6 +288,7 @@ export function Chat({
                     {m.text}
                   </div>
                 )}
+                {m.media && <MediaView media={m.media} copy={copy} />}
                 {m.confirmation && (
                   <ConfirmationCard
                     confirmation={m.confirmation}

@@ -28,7 +28,15 @@ export const LiveState: React.FC<{ botId: string; canEdit: boolean }> = ({ botId
   const [apply, { isLoading: publishing }] = useApplyWorkingCopyMutation();
   const [said, setSaid] = useState<"done" | "failed" | null>(null);
   if (!draftId || !pending) return null;
-  const n = pending.changes.length;
+  // MM1: the media library is one pending field, but each file's change counts as one.
+  const n = pending.changes.reduce(
+    (sum, change) =>
+      sum +
+      (change.field === "media" && Array.isArray(change.working)
+        ? Math.max(1, change.working.length)
+        : 1),
+    0,
+  );
 
   const publish = async () => {
     setSaid(null);

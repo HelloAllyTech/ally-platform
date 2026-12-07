@@ -311,6 +311,8 @@ export const TryIt: React.FC<{
           // BT1: the same chips and cards as the page; a Confirm's done card says "Test only".
           ...(result.confirmation ? { confirmation: result.confirmation } : {}),
           ...(result.parts ? { parts: result.parts } : {}),
+          // MM1: a file from the library, under the reply as on the page.
+          ...(result.media ? { media: result.media } : {}),
         },
         ...testOnlyNotice(result),
       ]);

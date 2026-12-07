@@ -1,4 +1,8 @@
 import {
+  pendingMedia,
+  publishMedia,
+} from '../../chatbot/media/media-library.service';
+import {
   BadRequestException,
   ConflictException,
   Inject,
@@ -72,6 +76,7 @@ import {
   SAFETY_RELEVANT,
   settingsHash,
   SOURCES_FIELD,
+  MEDIA_FIELD,
   STAGED_FIELDS,
   workingValues,
   type PendingChange,
@@ -329,6 +334,22 @@ export class WorkingCopyService {
         liveVersion: fieldVersion(null),
         workingVersion: fieldVersion(rows.map((r) => r.id)),
         safetyRelevant: true,
+        liveChangedElsewhere: false,
+      });
+    }
+    // MM1: the media library's changes, one line per file (TEXTS-MM1 §1e).
+    const media = await pendingMedia(
+      this.chatbotDocuments.manager,
+      draft.chatbotId ?? '',
+    ).catch(() => []);
+    if (media.length) {
+      changes.push({
+        field: MEDIA_FIELD,
+        live: null,
+        working: media,
+        liveVersion: fieldVersion(null),
+        workingVersion: fieldVersion(media),
+        safetyRelevant: false,
         liveChangedElsewhere: false,
       });
     }
@@ -760,7 +781,7 @@ export class WorkingCopyService {
     const after = await this.liveValues(freshChatbot, draft);
     const base = { ...(draft.liveBase ?? {}) };
     for (const field of applied) {
-      if (field !== SOURCES_FIELD) {
+      if (field !== SOURCES_FIELD && field !== MEDIA_FIELD) {
         base[field] = fieldVersion(after[field as StagedField]);
       }
     }
@@ -874,6 +895,10 @@ export class WorkingCopyService {
           source: { ...fresh.source, ownerNotesDocumentId: id },
         });
       }
+      return;
+    }
+    if (field === MEDIA_FIELD) {
+      await publishMedia(this.chatbotDocuments.manager, chatbot.id);
       return;
     }
     if (field === SOURCES_FIELD) {

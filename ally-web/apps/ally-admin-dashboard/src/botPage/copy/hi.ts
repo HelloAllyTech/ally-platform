@@ -177,6 +177,16 @@ export const hi: BotPageCopy = {
       cancelled: "रद्द कर दिया",
     },
   },
+  // MM1 (TEXTS-MM1 §4): the Hindi draft.
+  media: {
+    enlarge: "फ़ोटो बड़ा करके देखें",
+    close: "बंद करें",
+    pdf: "PDF",
+    open: "खोलें",
+    pdfLabel: "{title}, PDF, {size}. खोलें",
+    gone: "यह फ़ाइल अब यहाँ उपलब्ध नहीं है।",
+    failed: "यह फ़ाइल लोड नहीं हो सकी। फिर से कोशिश करें",
+  },
   embed: {
     close: "बंद करें",
   },
