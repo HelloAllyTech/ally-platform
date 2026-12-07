@@ -56,14 +56,6 @@ export type BugOutcome =
   | 'waitingOnPerson'
   | 'stillOpen';
 
-export const OUTCOMES: BugOutcome[] = [
-  'fixMerged',
-  'closedByBugHunter',
-  'closedAfterReview',
-  'waitingOnPerson',
-  'stillOpen',
-];
-
 type OutcomeCounts = Record<BugOutcome, number>;
 
 export interface BugHunterMetrics {
