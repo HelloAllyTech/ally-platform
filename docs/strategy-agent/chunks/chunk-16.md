@@ -32,7 +32,12 @@ reuse: the researcher, the question engine and the critic.
    - selector scores (impact, owner-only, readiness, effort);
    - the **deterministic rank** and diversity pass, ported from `strategy-ranker.ts` as a pure
      function with the same tests;
-   - formats validated against the format registry's schemas (the contract file from chunk 14).
+   - formats validated against the format registry's schemas (the contract file from chunk 14);
+   - **each draft carries an insight** (chunk 19): the drafter is given what recent cards already
+     taught, and the gateway's `propose_questions` keeps ally-be's rules (an `ally`, `users` or
+     `market` insight cites evidence that exists; one citing nothing has no percentages; a bad
+     insight is dropped, never the question; insights never change the rank). The quality judge
+     should also flag an insight that steers the owner towards an option.
 4. **Code question run (P8).** For questions the quick code tools can't settle ("what breaks if we
    change Y?"):
    - a gateway tool, `ask_code_question`, starts a read-only opencode run on Builder's runner, built on

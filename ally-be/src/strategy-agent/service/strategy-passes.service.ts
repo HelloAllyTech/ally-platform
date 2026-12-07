@@ -17,6 +17,7 @@ import {
   cleanQuestionDraft,
   DRIFT_TOOL,
   INTERPRET_TOOL,
+  INSIGHT_RULES,
   QUESTIONS_TOOL,
   REVIEW_TOOL,
   REVISION_TOOL,
@@ -133,6 +134,7 @@ export class StrategyPassesService {
             `<questions>\n${[...live, ...bench]
               .map((q) => `- [${q.id}] (${q.status}) ${q.text}`)
               .join('\n')}\n</questions>`,
+            await this.taughtBlock(),
             this.cardRules(),
           ].join('\n\n'),
           choices: settings.models,
@@ -477,6 +479,7 @@ export class StrategyPassesService {
         taskId: STRATEGY_TASK_IDS.QUESTIONS,
         promptCode: 'strategy_agent_questions',
         tool: QUESTIONS_TOOL,
+        maxTokens: STRATEGY_RUNTIME.QUESTIONS_MAX_TOKENS,
         user: [
           `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
           `<issues>\n${issues.map((i) => `- [${i.id}] (${i.severity}, ${i.criterion}) ${i.summary}`).join('\n') || '(none)'}\n</issues>`,
@@ -497,6 +500,7 @@ export class StrategyPassesService {
               .map((t) => `- ${t}`)
               .join('\n') || '(none)'
           }`,
+          await this.taughtBlock(),
           this.cardRules(),
           input.discovery
             ? 'This is the first set of questions. Start with the foundations: the challenge, the aspiration, who Ally serves and how it wins. Mix easy and hard questions.'
@@ -713,7 +717,29 @@ export class StrategyPassesService {
           `- ${key} (${f.minOptions}–${f.maxOptions} options): ${f.describe}`,
       )
       .join('\n');
-    return `Card rules: text at most 200 characters, option labels at most 80, every option with a one-line consequence. Formats:\n${formats}`;
+    return [
+      `Card rules: text at most 200 characters, option labels at most 80, every option with a one-line consequence. Formats:\n${formats}`,
+      INSIGHT_RULES,
+    ].join('\n\n');
+  }
+
+  /**
+   * What recent cards already taught, so each new card teaches something new (chunk 19). Only
+   * context: if it can't be read, the pass goes on without it rather than hold up the answers.
+   */
+  private async taughtBlock(): Promise<string> {
+    let insights: Array<{ kind: string; takeaway: string }> = [];
+    try {
+      insights = await this.feed.recentInsights();
+    } catch (error) {
+      this.logger.warn(
+        `[STRATEGY_AGENT] recent insights unavailable: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    return `<taught>\n${
+      insights.map((i) => `- (${i.kind}) ${i.takeaway}`).join('\n') ||
+      '(nothing yet)'
+    }\n</taught>`;
   }
 
   private async writerInput(

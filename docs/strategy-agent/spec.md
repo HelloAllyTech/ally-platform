@@ -194,7 +194,8 @@ Each card has:
 - the question;
 - **why I'm asking**;
 - **what it affects**: links to elements;
-- evidence chips that open the source.
+- evidence chips that open the source;
+- **an insight**: one thing the owner can learn from the card (added on the owner's request on 2026-12-07, chunk 19). Every question is also a chance to learn something about AI, technology, product, UX, strategy, a best practice or principle, Ally, Ally's users or its market. It shows a one-sentence takeaway, with the detail and its sources on request. It teaches and never argues for an option. An insight about Ally, its users or its market cites evidence; any other is labelled general knowledge. Code drops an insight that breaks these rules, never the question, and insights don't change ranking.
 
 **Options:**
 
@@ -348,7 +349,7 @@ Each card has:
 | `strategy_elements` | Current model: section, statement, status, confidence, source ids, `lastReviewedAt`, `recheckAfter` |
 | `strategy_document_versions` | Snapshot of the model, rendered Markdown, score, change summary with provenance, run id |
 | `strategy_evidence` | Source type and reference, claim, scrubbed excerpt, confidence, `observedAt`, `staleAfter` |
-| `strategy_questions` | Text, why, affected element ids, format, options (JSON: label, consequence, evidence ids), status (bench, live, answered, skipped, superseded), slot, score breakdown, run id |
+| `strategy_questions` | Text, why, affected element ids, format, options (JSON: label, consequence, evidence ids), insight (JSON: kind, takeaway, detail, concept, evidence ids), status (bench, live, answered, skipped, superseded), slot, score breakdown, run id |
 | `strategy_answers` | Append-only decision log: question, chosen options, free text, confidence, answered at |
 | `strategy_edits` | Owner's direct edits and section comments |
 | `strategy_issues` | Criterion, severity, element ids, evidence ids, status, resolved by |
@@ -427,6 +428,7 @@ Each card has:
 | 10 | Roleplay themes | De-identification pipeline and security review |
 | 11 | Launch integration | Replace Vision & strategy, sync roadmap goals, retire the PM lane, toggle Live |
 | 12 | Target organisations | The owner's list of organisations Ally wants as clients: upload, segments, focus, web research for fit within a share of the limit (added 2026-12-04; `chunks/chunk-12.md`) |
+| 19 | Learn from every question | Every card carries an insight the owner can learn from (added 2026-12-07; `chunks/chunk-19.md`) |
 
 Evals (04) come before the agent's logic on purpose, as in Bug Hunter v2.
 
