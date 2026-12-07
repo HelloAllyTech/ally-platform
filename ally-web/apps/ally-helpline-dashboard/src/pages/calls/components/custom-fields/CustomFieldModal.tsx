@@ -75,6 +75,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
   );
   const [showInTable, setShowInTable] = useState<boolean>(editingField?.showInTable ?? true);
   const [filterable, setFilterable] = useState<boolean>(editingField?.filterable ?? true);
+  const [required, setRequired] = useState<boolean>(editingField?.required ?? false);
 
   const sections = useMemo(() => getSummarySections(t), [t]);
   const { data: enabledTypes } = useGetEnabledCustomFieldTypesQuery();
@@ -145,6 +146,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
           options: TYPES_WITH_OPTIONS.includes(selectedType) ? options : undefined,
           showInTable,
           filterable,
+          required,
         }).unwrap();
         toast.success("Custom field updated");
       } else {
@@ -156,6 +158,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
           options: TYPES_WITH_OPTIONS.includes(selectedType) ? options : undefined,
           showInTable,
           filterable,
+          required,
         };
         await createDefinition(payload).unwrap();
         toast.success("Custom field created");
@@ -174,6 +177,7 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
     setOptions([{ id: uuidv4(), label: "", order: 0 }]);
     setShowInTable(true);
     setFilterable(true);
+    setRequired(false);
     onClose();
   };
 
@@ -331,6 +335,23 @@ const CustomFieldModal: FC<CustomFieldModalProps> = ({ open, onClose, editingFie
                 labelText={t("customFields.allowFiltering")}
                 toggled={filterable}
                 onToggle={checked => setFilterable(checked)}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
+              <div>
+                <p className="text-sm font-medium text-typography-700">
+                  {t("customFields.requireAnswer")}
+                </p>
+                <p className="text-xs text-typography-400">{t("customFields.requireAnswerDesc")}</p>
+              </div>
+              <CarbonToggle
+                id="cf-required"
+                size="sm"
+                hideLabel
+                labelText={t("customFields.requireAnswer")}
+                toggled={required}
+                onToggle={checked => setRequired(checked)}
               />
             </div>
           </div>
