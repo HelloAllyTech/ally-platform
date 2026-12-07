@@ -1,3 +1,4 @@
+import { isUuid } from '../util/strategy-ids.util';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
@@ -182,7 +183,7 @@ export class StrategyModelService {
         continue;
       }
 
-      if (!change.elementId) continue;
+      if (!isUuid(change.elementId)) continue;
       const element = await this.elements.findOne({
         where: { id: change.elementId, retiredAt: IsNull() },
       });

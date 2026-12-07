@@ -156,12 +156,14 @@ export class StrategyPassesService {
       const applied = await this.model.applyChanges(changes, 'owner', {
         recheckDays: settings.recheckDays,
       });
+      // Only cards the model was shown: a mistyped or cut-off id is dropped, not queried.
+      const shownIds = new Set([...live, ...bench].map((q) => q.id));
       const stale = (Array.isArray(value.supersede) ? value.supersede : [])
         .map((s: any) => ({
           id: String(s?.questionId ?? ''),
           reason: String(s?.reason ?? ''),
         }))
-        .filter((s: { id: string }) => s.id);
+        .filter((s: { id: string }) => shownIds.has(s.id));
       for (const s of stale.slice(0, 10)) {
         await this.feed.supersede(
           [s.id],

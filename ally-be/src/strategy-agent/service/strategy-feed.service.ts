@@ -1,3 +1,4 @@
+import { onlyUuids } from '../util/strategy-ids.util';
 import {
   BadRequestException,
   ConflictException,
@@ -206,10 +207,11 @@ export class StrategyFeedService {
 
   /** Retire cards whose premise changed (fast pass) or that a deep pass replaced. */
   async supersede(ids: string[], reason: string): Promise<number> {
-    if (!ids.length) return 0;
+    const valid = onlyUuids(ids);
+    if (!valid.length) return 0;
     const result = await this.questions.update(
       {
-        id: In(ids),
+        id: In(valid),
         status: In([StrategyQuestionStatus.LIVE, StrategyQuestionStatus.BENCH]),
       },
       {
