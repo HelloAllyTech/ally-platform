@@ -12,9 +12,9 @@ import { Input } from "@components/input";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
 
+import { CardIcon } from "./CardIcon";
 import { FLOW_COPY } from "./copy";
 import { groupsOf, SCRATCH, templateOf } from "./groups";
-import { CardIcon } from "./CardIcon";
 import { KeepSafeScreen } from "./KeepSafe";
 import { MissingScreen } from "./Missing";
 import { Actions, fill } from "./parts";
