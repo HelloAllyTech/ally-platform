@@ -724,7 +724,7 @@ describe('ManualChatToolsService proposal kinds', () => {
   it('tells the weekly agent it cannot edit, must check every surface, and that not finding code is not evidence', () => {
     const c = require('../constants/manual-agent.constants');
     const prompt = c.MANUAL_WEEKLY_SYSTEM_PROMPT;
-    expect(prompt).toContain('You CANNOT edit the manual');
+    expect(prompt).toContain('you CANNOT edit it');
     expect(prompt).toContain('Check every surface the page names');
     expect(prompt).toContain(
       'Not finding something in the code is NOT evidence',

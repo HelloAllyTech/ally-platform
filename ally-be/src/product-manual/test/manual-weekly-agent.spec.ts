@@ -50,6 +50,46 @@ describe('ManualRunLedger', () => {
   });
 });
 
+describe('orderWorkQueue proposal cap', () => {
+  it('gives proposals their own cap so 30 of them do not crowd out the page allowance', () => {
+    const proposals = Array.from({ length: 30 }, (_, i) => ({
+      id: `p${i}`,
+      pageSlug: null,
+      createdAt: daysAgo(40 - i),
+    })) as any[];
+    const pages = [page('x'), page('y'), page('z')];
+    const { items, more } = orderWorkQueue({
+      proposals,
+      pages,
+      codeChangedAt: new Map(),
+      now: new Date(),
+      limit: 2,
+      maxProposals: 100,
+    });
+    expect(items).toHaveLength(32);
+    expect(items.slice(0, 30).every((i) => i.kind === 'proposal')).toBe(true);
+    expect(more).toBe(true);
+  });
+
+  it('flags proposals left over when they exceed their cap', () => {
+    const proposals = Array.from({ length: 3 }, (_, i) => ({
+      id: `p${i}`,
+      pageSlug: null,
+      createdAt: daysAgo(10 - i),
+    })) as any[];
+    const { items, more } = orderWorkQueue({
+      proposals,
+      pages: [],
+      codeChangedAt: new Map(),
+      now: new Date(),
+      limit: 5,
+      maxProposals: 2,
+    });
+    expect(items).toHaveLength(2);
+    expect(more).toBe(true);
+  });
+});
+
 describe('orderWorkQueue', () => {
   it('orders proposals oldest first, then never-verified, then stale, then code-changed pages', () => {
     const proposals = [
@@ -172,16 +212,7 @@ function setup(
     claimWeek: jest.fn().mockResolvedValue(true),
   };
   const proposals = {
-    listOpen: jest.fn().mockResolvedValue([
-      {
-        id: 'prop-1',
-        kind: 'edit',
-        pageSlug: 'a',
-        summary: 'Rename',
-        source: 'coding_agent',
-        createdAt: daysAgo(2),
-      },
-    ]),
+    listOpen: jest.fn().mockResolvedValue([]),
   };
   const pages = {
     list: jest.fn().mockResolvedValue([page('a'), page('b')]),
@@ -498,13 +529,36 @@ describe('ManualSchedulerRegistrationService.tick', () => {
     };
     const runs = { claimWeek: jest.fn().mockResolvedValue(claimed) };
     const settings = { get: jest.fn().mockResolvedValue({ enabled }) };
+    const proposals = { listOpen: jest.fn().mockResolvedValue([{ id: 'p' }]) };
     const svc = new ManualSchedulerRegistrationService(
       weekly as never,
       runs as never,
       settings as never,
+      proposals as never,
     );
-    return { svc, weekly, runs };
+    return { svc, weekly, runs, proposals };
   };
+
+  it('daily tick applies open proposals only, without claiming the week', async () => {
+    const m = make(true, true);
+    await m.svc.dailyProposalsTick();
+    expect(m.weekly.run).toHaveBeenCalledWith({
+      trigger: 'scheduled',
+      triggeredBy: null,
+      proposalsOnly: true,
+    });
+    expect(m.runs.claimWeek).not.toHaveBeenCalled();
+  });
+
+  it('daily tick does nothing when switched off or when no proposal is open', async () => {
+    const off = make(false, true);
+    await off.svc.dailyProposalsTick();
+    expect(off.weekly.run).not.toHaveBeenCalled();
+    const empty = make(true, true);
+    empty.proposals.listOpen.mockResolvedValue([]);
+    await empty.svc.dailyProposalsTick();
+    expect(empty.weekly.run).not.toHaveBeenCalled();
+  });
 
   it('claims the IST week and runs once; a replica that loses the claim does nothing', async () => {
     const winner = make(true, true);
@@ -532,18 +586,41 @@ describe('ManualSchedulerRegistrationService.tick', () => {
 });
 
 describe('ManualWeeklyAgentService without code access', () => {
-  it('checks nothing and says so in the summary', async () => {
-    const { service, runs, requests, tools } = setup();
+  it('without code access applies edit proposals, leaves gaps open and checks no page', async () => {
+    const { service, runs, requests, tools, proposalsMock } = setup() as any;
     tools.codeSearchAvailable.mockReturnValue(false);
+    proposalsMock.listOpen.mockResolvedValue([
+      {
+        id: 'edit-1',
+        kind: 'edit',
+        pageSlug: 'a',
+        summary: 'Rename',
+        source: 'coding_agent',
+        createdAt: daysAgo(1),
+      },
+      {
+        id: 'gap-1',
+        kind: 'gap',
+        pageSlug: null,
+        summary: 'How?',
+        source: 'chat',
+        createdAt: daysAgo(2),
+      },
+    ]);
     await service.run({ trigger: 'scheduled', triggeredBy: null });
-    // No code to read: no page is worked, no proposal is worked, no model call at all.
-    expect(requests).toHaveLength(0);
+    // Only the edit proposal is worked; the gap and every page are left alone.
+    const items = requests
+      .slice(0, -1)
+      .map((r: ManualLoopRequest) => String(r.messages[0].content));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toContain('proposal edit-1');
     const summary = runs.finish.mock.calls[0][1].summary as string;
     expect(
       summary.startsWith(
-        "Code access isn't set up, so no page could be checked against the code.",
+        "Code access isn't set up, so only proposals were applied.",
       ),
     ).toBe(true);
+    expect(summary).toContain('1 question from the chat was left open');
   });
 
   it('shares one files-read set across the work items of a run', async () => {
@@ -557,18 +634,34 @@ describe('ManualWeeklyAgentService without code access', () => {
   });
 });
 
-describe('ManualWeeklyAgentService never works proposals', () => {
-  it('leaves every open proposal open: only pages become work items, and the agent cannot edit', async () => {
-    const { service, requests, tools, proposalsMock } = setup() as any;
+describe('ManualWeeklyAgentService applies proposals but only verifies pages', () => {
+  it('a proposals-only run works the proposals and checks no page', async () => {
+    const { service, requests, proposalsMock } = setup() as any;
     proposalsMock.listOpen.mockResolvedValue([
       {
-        id: 'gap-1',
-        kind: 'gap',
-        pageSlug: null,
-        summary: 'How?',
-        source: 'chat',
-        createdAt: daysAgo(3),
+        id: 'edit-1',
+        kind: 'edit',
+        pageSlug: 'a',
+        summary: 'Rename',
+        source: 'coding_agent',
+        createdAt: daysAgo(1),
       },
+    ]);
+    await service.run({
+      trigger: 'scheduled',
+      triggeredBy: null,
+      proposalsOnly: true,
+    });
+    const items = requests
+      .slice(0, -1)
+      .map((r: ManualLoopRequest) => String(r.messages[0].content));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toContain('proposal edit-1');
+  });
+
+  it('works every open proposal first, with edits allowed only on proposal items', async () => {
+    const { service, requests, tools, proposalsMock } = setup() as any;
+    proposalsMock.listOpen.mockResolvedValue([
       {
         id: 'edit-1',
         kind: 'edit',
@@ -582,18 +675,21 @@ describe('ManualWeeklyAgentService never works proposals', () => {
     const items = requests
       .slice(0, -1)
       .map((r: ManualLoopRequest) => String(r.messages[0].content));
-    expect(items).toHaveLength(2);
+    expect(items[0]).toContain('proposal edit-1');
     expect(
-      items.every((t: string) => t.startsWith('Work item: verify the page')),
+      items
+        .slice(1)
+        .every((t: string) => t.startsWith('Work item: verify the page')),
     ).toBe(true);
-    expect(items.join('\n')).not.toContain('edit-1');
     const contexts = tools.getToolDefinitions.mock.calls.map(
       (c: any[]) => c[0],
     );
+    expect(contexts[0]).toMatchObject({ editsAllowed: true });
+    expect(contexts[0].proposal).toMatchObject({ id: 'edit-1' });
     expect(
-      contexts.every(
-        (c: any) => c.editsAllowed === false && c.proposal === null,
-      ),
+      contexts
+        .slice(1)
+        .every((c: any) => c.editsAllowed === false && c.proposal === null),
     ).toBe(true);
   });
 
