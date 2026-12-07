@@ -130,6 +130,32 @@ export interface StrategyEvidenceChip {
   label: string;
 }
 
+/** What a card's insight teaches about. `ally`, `users` and `market` always come with evidence. */
+export type StrategyInsightKind =
+  | "ai"
+  | "technology"
+  | "product"
+  | "ux"
+  | "strategy"
+  | "principle"
+  | "ally"
+  | "users"
+  | "market";
+
+/** What the owner can learn from a card: every question is also a chance to learn something. */
+export interface StrategyQuestionInsight {
+  /** Typed as a string too, so a kind added on the server still shows. */
+  kind: StrategyInsightKind | (string & Record<never, never>);
+  /** One sentence. */
+  takeaway: string;
+  /** The idea, an example, and how it bears on the question; may be empty. */
+  detail: string;
+  /** The idea's well-known name, if it has one. */
+  concept: string | null;
+  /** Empty for general knowledge. */
+  evidence: StrategyEvidenceChip[];
+}
+
 /** One live card in the owner's feed. */
 export interface StrategyQuestionView {
   id: string;
@@ -145,6 +171,8 @@ export interface StrategyQuestionView {
   formatConfig: StrategyFormatConfig | null;
   options: StrategyQuestionOption[];
   evidence: StrategyEvidenceChip[];
+  /** What the owner can learn from this card; null on older cards. Optional for older servers. */
+  insight?: StrategyQuestionInsight | null;
   /** issue | unknown | recheck | drift | comment | structure | … */
   originKind: string;
   liveAt: string | null;

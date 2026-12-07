@@ -88,6 +88,13 @@ Returns `{ id, sourceType, sourceRef, claim, excerpt, confidence, observedAt }`,
   formatConfig: null | { min?: number; max?: number; minLabel?: string; maxLabel?: string; maxPicks?: number };
   options: Array<{ id: string; label: string; consequence?: string; evidenceIds?: string[]; contrarian?: boolean }>;
   evidence: Array<{ id: string; sourceType: string; label: string }>;
+  insight: null | {                      // what the owner can learn from the card (chunk 19); null on older cards
+    kind: 'ai' | 'technology' | 'product' | 'ux' | 'strategy' | 'principle' | 'ally' | 'users' | 'market';
+    takeaway: string;                    // one sentence
+    detail: string;                      // the idea, an example, how it bears on the question; may be ''
+    concept: string | null;              // the idea's well-known name, if it has one
+    evidence: Array<{ id: string; sourceType: string; label: string }>;  // [] = general knowledge
+  };
   originKind: string;                    // issue | unknown | recheck | drift | comment | structure | …
   liveAt: string | null;
 }

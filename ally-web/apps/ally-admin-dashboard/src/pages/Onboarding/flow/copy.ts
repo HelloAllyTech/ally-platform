@@ -24,10 +24,11 @@ export const FLOW_COPY = {
   helpWith: {
     title: "How do you want to start?",
     lede: "Pick a template, or start from scratch. You can change anything later.",
-    templates: "Start from a template",
+    search: "Search templates",
     scratchTitle: "Start from scratch",
     scratchQuestion: "A blank good bot. You decide everything.",
-    closest: "Closest to",
+    more: "Show more ({n} left)",
+    none: "No template matches that. Try another word, or start from scratch.",
     starting: "Starting…",
   },
 

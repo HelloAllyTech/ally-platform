@@ -35,6 +35,7 @@ import {
 } from "../answer";
 import { copy } from "../copy";
 import { EvidenceChip } from "./EvidenceChip";
+import { QuestionInsight } from "./QuestionInsight";
 
 const q = copy.questions;
 
@@ -62,7 +63,8 @@ const Kbd: React.FC<{ n: number }> = ({ n }) => (
 /**
  * One strategy question, drawn for its format (spec §7.3): pick one, yes/no, this-or-that with
  * "how sure", pick several, rank, scale and share 100 points. Every card says why it is asked,
- * which sections it affects and its evidence, and always offers Something else, Not sure and Skip.
+ * which sections it affects and its evidence, teaches one thing worth knowing (its insight), and
+ * always offers Something else, Not sure and Skip.
  * With the card focused, keys 1–N choose an option (or a point on a short scale).
  */
 export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
@@ -514,6 +516,14 @@ export const StrategyQuestionCard: React.FC<StrategyQuestionCardProps> = ({
             />
           ))}
         </div>
+      )}
+      {question.insight?.takeaway && (
+        <QuestionInsight
+          idPrefix={titleId}
+          insight={question.insight}
+          onOpenEvidence={onOpenEvidence}
+          disabled={sending}
+        />
       )}
 
       {body}
