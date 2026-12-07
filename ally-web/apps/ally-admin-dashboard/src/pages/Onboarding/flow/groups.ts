@@ -47,6 +47,9 @@ export const GROUPS = [
   },
 ] as const;
 
+/** The choice on screen 1 that picks no template: a blank assistant. */
+export const SCRATCH = "scratch";
+
 export type GroupId = (typeof GROUPS)[number]["id"];
 
 export interface GroupView {
