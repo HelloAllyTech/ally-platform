@@ -40,7 +40,7 @@ The rules are in `ally-be/src/bot-draft/safety-pack/pack-rules.ts` (`CARE_TEAM_I
 
 | Where | What |
 |---|---|
-| `ally-be/src/chatbot/care-team/care-team.ts` | Pack id, `careTeamCheck`, every fixed reply (en, hi, hi-latn), the run lines, `clientRiskOf` (D1 + plan and means), the medicine detector and advice check, the footer, retention and settings refusals |
+| `ally-be/src/chatbot/care-team/care-team.ts` | `careTeamCheck`, every fixed reply (en, hi, hi-latn), the run lines, `clientRiskOf` (D1 + plan and means), the medicine detector and advice check, the footer, retention and settings refusals |
 | `…/care-team/care-team-engine.ts` | `forModels` (masking), `crisisAskFor` (`ask_subject`), `agreedSubject`, `subjectFor` (keyword + classifier), `withCareTeamFooter`, `careTeamProcedure` |
 | `…/care-team/care-team-access.ts` | Page organisation-only, no WhatsApp, no domain: refusals |
 | `…/care-team/care-team-settings.ts` | `settings.careTeam` (clinical lead, procedure, approval), the setup's settings, `approvedDocumentIds` (D6) |

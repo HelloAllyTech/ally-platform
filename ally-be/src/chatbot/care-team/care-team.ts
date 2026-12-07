@@ -11,20 +11,14 @@ import type { ReplyLanguage } from '../engine/reply-language';
  * counsellors, therapists and care coordinators: it answers only from the organisation's approved
  * documents, refers every medicine question to a doctor or psychiatrist, and is never public.
  *
- * Everything that makes the pack different lives here, so the rest of the code asks one question
- * (`isCareTeamPack`) and every other assistant is untouched. Texts are `TEXTS-MD1.md`, word for
- * word; fixed translations, never generated.
+ * Its texts and helpers live here. Texts are `TEXTS-MD1.md`, word for word; fixed translations,
+ * never generated.
  */
-export const CARE_TEAM_PACK = 'care_team_internal';
-
-export const isCareTeamPack = (pack: string | null | undefined): boolean =>
-  pack === CARE_TEAM_PACK;
-
 /**
  * MD1 on GR1's rules: what an assistant does comes from its pack's rules, each naming the code
  * checks that enforce it (`bot-draft/safety-pack/pack-rules.ts`). Every care-team behaviour asks
  * for its check, so it follows the pack's rule set. Only "which pack is this" (the pack lock, the
- * template) still asks `isCareTeamPack`.
+ * template, the screens) still compares the pack id.
  */
 export const careTeamCheck = (
   pack: string | null | undefined,
@@ -149,8 +143,6 @@ export function withRunLines(block: string, lines: string[]): string {
 }
 
 // ── who is at risk (D1) ───────────────────────────────────────────────────────────────────────
-
-export type RiskSubject = 'self' | 'other' | 'unclear';
 
 /**
  * D1: the client-risk reply, or null for the normal crisis reply. Only on this pack, only a crisis

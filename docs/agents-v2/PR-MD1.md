@@ -50,6 +50,6 @@ Existing tests changed for the new pack or template (lists that name every pack 
 
 Not run: the eval set against a live assistant, Playwright.
 
-Manual: none: dark behind `ASSISTANT_CARE_TEAM_ENABLED` (off by default); no screen anyone can reach changes until it is turned on after the clinical sign-off.
+Manual: none — dark behind `ASSISTANT_CARE_TEAM_ENABLED` (off by default); no screen anyone can reach changes until it is turned on after the clinical sign-off.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

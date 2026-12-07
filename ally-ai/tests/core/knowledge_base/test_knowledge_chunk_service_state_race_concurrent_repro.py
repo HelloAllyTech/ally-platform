@@ -67,10 +67,15 @@ async def test_bulk_upsert_reads_live_before_state_override_written():
 
     # Embedding succeeds and the upsert writes
     embedding_service.embed_many.return_value = [[0.1]]
-    vector_db.create_documents_bulk.return_value = {"succeeded": [CHUNK_A], "failed": []}
+    vector_db.create_documents_bulk.return_value = {
+        "succeeded": [CHUNK_A],
+        "failed": [],
+    }
 
     # Start retiring the document, pause before the override is updated
-    retire_task = asyncio.create_task(service.set_document_state(DOC_ID, state="retired"))
+    retire_task = asyncio.create_task(
+        service.set_document_state(DOC_ID, state="retired")
+    )
     await update_started.wait()
 
     # While retire is blocked, upsert a new chunk without an explicit state
