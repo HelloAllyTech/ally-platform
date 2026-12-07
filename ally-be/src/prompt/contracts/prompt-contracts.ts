@@ -1443,7 +1443,8 @@ export const STRATEGY_AGENT_INTERPRETER = strategyAgentPrompt(
   'Interpreter',
   "System prompt for the Strategy Agent's fast pass: turns the owner's newest answers into changes " +
     "to the strategy model (decided elements carry the owner's confidence), lists stale questions and " +
-    'proposes at most two follow-ups, through submit_interpretation. Fenced inputs are data.',
+    'proposes at most two follow-ups, each with a short insight for the owner, through ' +
+    'submit_interpretation. Fenced inputs are data.',
 );
 
 /** src/prompts/strategy_agent/researcher.txt */
@@ -1485,8 +1486,9 @@ export const STRATEGY_AGENT_QUESTIONS = strategyAgentPrompt(
   'questions',
   'Question designer',
   "System prompt for the Strategy Agent's question designer: drafts candidate cards (format, options " +
-    'with consequences, why, scores for impact, owner-only, readiness and effort) for the feed, which ' +
-    'code then pre-checks against research and ranks (submit_questions).',
+    'with consequences, why, a short insight that teaches the owner without steering, scores for ' +
+    'impact, owner-only, readiness and effort) for the feed, which code then pre-checks against ' +
+    'research and ranks (submit_questions).',
 );
 
 /** src/prompts/strategy_agent/drift.txt */

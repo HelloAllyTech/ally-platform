@@ -215,7 +215,7 @@ Every writer goes through one ally-be endpoint that requires the base version it
 | Builder eval publish | The version live when the suite started, recorded on the suite |
 | Revert | The current version; the UI and the endpoint use this one path |
 
-Migrations no longer write prompt text. A new prompt arrives as a Git default through sync; a change to an existing prompt goes through the writer API. A CI check rejects migrations that touch `prompts_versions`.
+Migrations no longer write prompt text. A new prompt arrives as a Git default through sync; a change to an existing prompt goes through the writer API. A CI check rejects migrations that touch `prompts_versions`, except the few the owner approved, which it lists (`OWNER_APPROVED` in `scripts/prompts/check-prompts.mjs`). The first is `1994580000000-PublishStrategyInsightPrompts.ts`. It puts new text live only where a prompt still serves its stored default, and otherwise adds it as a draft.
 
 ### Recording what ran
 

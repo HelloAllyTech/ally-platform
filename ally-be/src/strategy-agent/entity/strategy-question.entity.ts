@@ -7,6 +7,7 @@ import {
 } from '../enum/strategy-agent.enum';
 import type {
   StrategyFormatConfig,
+  StrategyInsight,
   StrategyQuestionOption,
   StrategyScoreBreakdown,
 } from '../type/strategy-agent.type';
@@ -52,6 +53,10 @@ export class StrategyQuestion extends BaseWithoutTenantEntity {
 
   @Column({ type: 'jsonb', default: () => `'[]'::jsonb` })
   evidenceIds!: string[];
+
+  /** What the owner can learn from this card (chunk 19); null on older cards. */
+  @Column({ type: 'jsonb', nullable: true })
+  insight?: StrategyInsight | null;
 
   @Column({ type: 'varchar', length: 30 })
   originKind!: StrategyQuestionOrigin;

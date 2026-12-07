@@ -499,3 +499,33 @@ def test_owner_reply_without_reason_parses():
     reply = OwnerReply.model_validate_json('{"kind": "not_sure", "settled_by": []}')
     assert reply.kind == "not_sure"
     assert reply.reason == ""
+
+
+def test_question_drafts_may_carry_an_insight_for_the_owner():
+    """Chunk 19: every card can teach the owner something; the port keeps it."""
+    draft = {
+        "question": "Which buyer should we win first?",
+        "why": "It sets where to play.",
+        "affects": ["where_to_play"],
+        "format": "pick_one",
+        "options": [{"label": "Helplines"}, {"label": "Universities"}],
+    }
+    insight = {
+        "kind": "product",
+        "takeaway": "A wedge is the narrow first use that earns the wider product.",
+        "detail": "Serving one job well first beats serving everyone a little.",
+        "concept": "Wedge strategy",
+        "evidenceIds": [],
+    }
+    assert contract.validate_input("propose_questions", {"questions": [draft]}) == []
+    assert (
+        contract.validate_input(
+            "propose_questions", {"questions": [draft | {"insight": insight}]}
+        )
+        == []
+    )
+    problems = contract.validate_input(
+        "propose_questions",
+        {"questions": [draft | {"insight": insight | {"kind": "gossip"}}]},
+    )
+    assert problems and "kind" in problems[0]

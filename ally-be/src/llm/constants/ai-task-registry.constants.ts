@@ -2531,7 +2531,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     trigger:
       'Discovery and every deep pass, to refill the bench behind the ten live cards',
     detail:
-      'One structured call (submit_questions) drafts up to 30 candidates; code pre-checks the lookup-able ones ' +
+      'One structured call (submit_questions) drafts up to 30 candidates, each with a short insight for the owner; ' +
+      'code pre-checks the lookup-able ones ' +
       'with the researcher and ranks the rest (impact, owner-only, readiness, effort, lessons, diversity).',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',

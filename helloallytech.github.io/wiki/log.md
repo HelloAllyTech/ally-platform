@@ -545,3 +545,6 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 
 ## [2026-12-07] update | Strategy Agent: the eval harness (port chunk 13).
 - `platform/concepts.md`: the Strategy Agent card names its offline eval harness in ally-ai and its fixtures and reports.
+
+## [2026-12-07] update | Strategy Agent: every question also teaches the owner (chunk 19).
+- `platform/concepts.md`: the Strategy Agent card says each question card carries an *insight* for the owner, and tells it apart from the agent's own *lessons* about how the owner likes to be asked.

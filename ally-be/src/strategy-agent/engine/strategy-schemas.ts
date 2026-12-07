@@ -1,16 +1,19 @@
 import {
   STRATEGY_FEED,
+  STRATEGY_INSIGHT,
   STRATEGY_RUBRIC,
 } from '../constants/strategy-agent.constants';
 import {
   StrategyElementStatus,
   StrategyIssueSeverity,
+  StrategyInsightKind,
   StrategyQuestionFormat,
   StrategyQuestionOrigin,
 } from '../enum/strategy-agent.enum';
 import type {
   StrategyChangeNote,
   StrategyElementChange,
+  StrategyInsight,
   StrategyQuestionDraft,
 } from '../type/strategy-agent.type';
 import { normaliseDraftFormat } from './strategy-formats';
@@ -59,6 +62,58 @@ const changeNote = {
     evidenceIds: { type: 'array', items: { type: 'string' } },
   },
   required: ['sectionKey', 'summary'],
+};
+
+/** Insights of these kinds are claims about Ally or the world, so they must cite evidence. */
+export const SOURCED_INSIGHT_KINDS: ReadonlySet<StrategyInsightKind> = new Set([
+  StrategyInsightKind.ALLY,
+  StrategyInsightKind.USERS,
+  StrategyInsightKind.MARKET,
+]);
+
+/**
+ * The rules every card's insight follows, sent with each request that drafts cards (chunk 19).
+ * The prompt text says how to teach well; these are the parts the code also relies on.
+ */
+export const INSIGHT_RULES = [
+  'Insight rules: every card also teaches the owner one thing, in `insight`. Each question is a chance for them to learn.',
+  "- kind: the one that fits best: ai, technology, product, ux, strategy, principle (a best practice or principle), ally, users (Ally's users) or market.",
+  '- It helps the owner think about this question. It never says or hints which option to pick, and it does not restate "why".',
+  '- Write for a smart founder who is not a specialist in the topic: plain words, and explain any term you use.',
+  '- An insight about Ally, its users or its market is built on evidence and cites its ids in insight.evidenceIds. Without evidence, teach a general idea instead.',
+  '- Never invent figures, names, quotes or citations. Give a percentage only from cited evidence.',
+  '- Teach something not already in <taught>, and vary the kinds across cards.',
+].join('\n');
+
+const insight = {
+  type: 'object',
+  description:
+    'What the owner can learn from this card. Teach an idea that helps them think about the ' +
+    'question; never argue for one of the options.',
+  properties: {
+    kind: {
+      type: 'string',
+      enum: Object.values(StrategyInsightKind),
+      description:
+        'ally, users and market are claims about Ally or the world and must cite evidenceIds.',
+    },
+    takeaway: {
+      type: 'string',
+      description: `One plain sentence, at most ${STRATEGY_INSIGHT.MAX_TAKEAWAY} characters.`,
+    },
+    detail: {
+      type: 'string',
+      description:
+        'Two to four sentences: the idea, a concrete example, and how it bears on this question.',
+    },
+    concept: {
+      type: 'string',
+      description:
+        'The well-known name of the idea, if it has one. Never invent a name or a citation.',
+    },
+    evidenceIds: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['kind', 'takeaway', 'detail'],
 };
 
 const questionDraft = {
@@ -118,6 +173,7 @@ const questionDraft = {
       description:
         'If part of this could be looked up instead of asked: what to look up.',
     },
+    insight,
   },
   required: [
     'text',
@@ -131,6 +187,7 @@ const questionDraft = {
     'ownerOnly',
     'readiness',
     'effort',
+    'insight',
   ],
 };
 
@@ -435,9 +492,46 @@ export function cleanChangeNotes(raw: unknown): StrategyChangeNote[] {
     .filter((n) => n.sectionKey && n.summary);
 }
 
+/** A percentage in an insight that cites nothing is most likely made up. */
+const UNSOURCED_FIGURE = /\d\s?%|\bper ?cent\b/i;
+
+/**
+ * A card's insight made safe to show (chunk 19), or null. Code holds the two rules a prompt can't:
+ * an insight about Ally, its users or its market cites evidence that exists (rule 5), and an insight
+ * that cites nothing carries no percentages. A null insight leaves the question itself untouched.
+ */
+export function cleanInsight(
+  raw: any,
+  knownEvidenceIds: Set<string>,
+): StrategyInsight | null {
+  if (!raw || typeof raw !== 'object') return null;
+  if (!(Object.values(StrategyInsightKind) as string[]).includes(raw.kind))
+    return null;
+  const kind = raw.kind as StrategyInsightKind;
+  const takeaway = s(raw.takeaway, STRATEGY_INSIGHT.MAX_TAKEAWAY);
+  if (takeaway.length < STRATEGY_INSIGHT.MIN_TAKEAWAY) return null;
+  const detail = s(raw.detail, STRATEGY_INSIGHT.MAX_DETAIL);
+  const concept = s(raw.concept, STRATEGY_INSIGHT.MAX_CONCEPT);
+  const evidenceIds = ids(
+    raw.evidenceIds,
+    STRATEGY_INSIGHT.MAX_EVIDENCE,
+  ).filter((id) => knownEvidenceIds.has(id));
+  if (SOURCED_INSIGHT_KINDS.has(kind) && !evidenceIds.length) return null;
+  if (!evidenceIds.length && UNSOURCED_FIGURE.test(`${takeaway} ${detail}`))
+    return null;
+  return {
+    kind,
+    takeaway,
+    detail,
+    ...(concept ? { concept } : {}),
+    evidenceIds,
+  };
+}
+
 /**
  * A drafted question made safe to store: known format, valid options, scores clamped, ids it
- * cites limited to what exists. Returns null for a draft that cannot be shown.
+ * cites limited to what exists. Returns null for a draft that cannot be shown. Its insight is
+ * cleaned on its own: an unusable insight is dropped, never the question.
  */
 export function cleanQuestionDraft(
   raw: any,
@@ -460,6 +554,7 @@ export function cleanQuestionDraft(
   const affects = ids(raw?.affects, 12).filter((k) => known.sectionKeys.has(k));
   const keepEvidence = (list: unknown) =>
     ids(list, 8).filter((id) => known.evidenceIds.has(id));
+  const insight = cleanInsight(raw?.insight, known.evidenceIds);
   return {
     text,
     why,
@@ -481,6 +576,7 @@ export function cleanQuestionDraft(
     readiness: num01(raw?.readiness, 0.7),
     effort: num01(raw?.effort, 0.4),
     ...(raw?.researchQuery ? { researchQuery: s(raw.researchQuery, 300) } : {}),
+    ...(insight ? { insight } : {}),
   };
 }
 

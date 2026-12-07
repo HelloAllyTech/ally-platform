@@ -1427,6 +1427,45 @@
                       }
                     }
                   }
+                },
+                "insight": {
+                  "type": "object",
+                  "description": "What the owner can learn from the card (chunk 19). Optional: a question is never refused for its insight; an unusable insight is dropped. ally, users and market insights must cite evidenceIds that exist, and an insight citing nothing carries no percentages.",
+                  "required": [
+                    "kind",
+                    "takeaway"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "ai",
+                        "technology",
+                        "product",
+                        "ux",
+                        "strategy",
+                        "principle",
+                        "ally",
+                        "users",
+                        "market"
+                      ]
+                    },
+                    "takeaway": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "concept": {
+                      "type": "string"
+                    },
+                    "evidenceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 }
               }
             }
