@@ -29,7 +29,7 @@ From `pyproject.toml` (package `lifeline-ai`, MIT license):
 
 ## Architecture & Key Modules
 
-The app is a FastAPI application (`app/main.py`) whose lifespan initializes the Weaviate client, the ally-core HTTP client, and OpenAI clients. Routers are mounted under an API prefix and a v1 prefix (`app/api/v1/api.py`).
+The app is a FastAPI application (`app/main.py`) whose lifespan initializes the Weaviate client, the ally-core HTTP client, and OpenAI clients. The lifespan also starts the model shutdown check (`app/core/model_shutdown.py`): at start-up and every 24 hours it compares every configured OpenAI model setting (`*_MODEL` settings and the default text-generation model) with OpenAI's model list, and logs an error (sent to Slack when alerts are on) for any model within 30 days of its `shutdown_date`, past it or missing, or when the check itself fails. It never stops the service. Routers are mounted under an API prefix and a v1 prefix (`app/api/v1/api.py`).
 
 **HTTP API endpoints** (`app/api/v1/endpoints/`):
 
