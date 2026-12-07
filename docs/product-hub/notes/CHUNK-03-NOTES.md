@@ -57,8 +57,8 @@ All under `/v1/product-hub/old-roadmap`, `PRODUCT_HUB` + `PRODUCT_HUB_SETTINGS`:
 | Method | Path | Returns |
 |---|---|---|
 | GET | `runs` | the last 20 runs |
-| POST | `runs` | `{ runId, estimateUsd }` (202). 409 while one runs; 400 over the cap |
-| GET | `runs/:runId` | the run, `byLanding` `{note, opportunity, idea}` × `{items, leftOut, graded}` (override wins), `thinAndStale`, `criteria {met, partlyMet, total}`, cost |
+| POST | `runs` | `{ runId, estimateUsd, resumedFrom, resumedCount }` (202). 409 while one runs; 400 over the cap (counting any cost carried over) |
+| GET | `runs/:runId` | the run, `byLanding` `{note, opportunity, idea}` × `{items, leftOut, graded}` (override wins), `thinAndStale`, `criteria {met, partlyMet, total}`, cost, `resumedFrom {runId, graded}` or null, `resumable` |
 | POST | `runs/:runId/stop` | 204; graded items are kept |
 | GET | `runs/:runId/items?landing=&offset=` | 100 a page: code, title, old stage, landing, reason, graded, skip reason, met/criteria, questions |
 | GET | `runs/:runId/items/:itemId` | pieces in Settings order, each criterion's verdict, quotes, note; pending questions and who they go to; sources used |
@@ -100,6 +100,21 @@ All under `/v1/product-hub/old-roadmap`, `PRODUCT_HUB` + `PRODUCT_HUB_SETTINGS`:
    call reserves its own worst case, or the dearest call so far if higher, and the run stops
    (`stopped_at_cap`) before a call that could pass $10. Items already graded are kept; the rest
    are marked `not_reached`.
+7. **Picking up an interrupted check.** A run lives in the ally-be process that started it, and
+   ally-be is deployed several times an hour, so a ~20-minute run is often cut off. A run still
+   `running` with no write for 15 minutes is marked `interrupted` (on the next read or start). When
+   a check starts and the **latest** run is `interrupted` and was graded against the same criteria
+   set per piece and the same matrix version, the new run takes over:
+   - each graded item whose landing and type haven't changed, with its verdicts, questions, sources
+     and cost (a changed landing or type is graded again);
+   - the owner's review of any item (lands as, left out, looks right).
+   It grades only the rest. The run starts with the carried cost already spent and counted in its
+   graded total, so the $10 cap covers both runs and "Checked X of Y" counts from where it was.
+   A changed criteria set or matrix, or a latest run that finished, was stopped by hand or stopped
+   at the cap, starts fresh. No column was added: `resumedFrom` is worked out from the run and the
+   one before it, by the same rule. The screen says "Picks up from the last check: N already
+   graded" on the new run, and on the interrupted one, while it is the latest and Settings still
+   match, that checking again picks up from it.
 
 ## The review screen
 
@@ -178,9 +193,10 @@ On local Docker Postgres (`ally_local`, 7 existing items + the 8 fixtures):
   real model are therefore **still to be measured**, on the owner's first run.
 - `roadmap_*`, `builder_sessions` and `item_linked_prs` were byte-identical before and after.
 
-**Still to do with the owner:** a run against a prod-like copy, or prod read-only with the owner's
-OK (the coordinating session arranges it). Record its item count, cost and share of criteria met
-here.
+**First prod run (2026-12-07, run `75ed0025`, started by the owner):** 666 items, 184 graded for
+$0.05 before an unrelated ally-be deploy restarted the process; marked `interrupted`. That run is
+why resume exists (How it works, 7). Starting a check again with the same Settings picks up its 184.
+The share of criteria met is still to be read from the finished run.
 
 ## How to try it locally
 

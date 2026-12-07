@@ -357,13 +357,23 @@ const RunHeader: React.FC<{ run: OldRoadmapRunSummary }> = ({ run }) => {
           {c.status[run.status] ?? run.status}
           {!running && when ? ` · ${c.checkedOn(when)}` : ""}
         </div>
+        {run.resumedFrom && (
+          <div data-testid="old-roadmap-resumed">{c.resumed(run.resumedFrom.graded)}</div>
+        )}
         {running ? (
           <>
             <div>{c.progress(run.gradedCount, run.toGradeCount, usd(run.costUsd))}</div>
             <div className="text-xs text-typography-700">{c.progressHint}</div>
           </>
         ) : (
-          detail && <div className="text-xs text-typography-700">{detail}</div>
+          <>
+            {detail && <div className="text-xs text-typography-700">{detail}</div>}
+            {run.resumable && (
+              <div className="text-xs text-typography-700" data-testid="old-roadmap-resumable">
+                {c.resumable(run.gradedCount)}
+              </div>
+            )}
+          </>
         )}
       </div>
       {running ? (

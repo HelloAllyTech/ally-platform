@@ -287,6 +287,9 @@ export const oldRoadmapCopy = {
     failed: "The check failed. Items it reached are shown.",
   } as Record<string, string>,
   checkedOn: (when: string) => `Checked ${when}`,
+  resumed: (n: number) => `Picks up from the last check: ${n} already graded.`,
+  resumable: (n: number) =>
+    `Checking again picks up from here: ${n} already graded, so only the rest are checked and the cost limit counts both.`,
   counts: {
     checked: "items checked",
     idea: "become ideas, pieces pre-filled",

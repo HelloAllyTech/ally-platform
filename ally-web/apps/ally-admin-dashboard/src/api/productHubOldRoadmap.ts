@@ -54,6 +54,11 @@ export interface OldRoadmapLandingCount {
 export interface OldRoadmapRunSummary extends OldRoadmapRun {
   byLanding: Record<OldRoadmapLanding, OldRoadmapLandingCount>;
   thinAndStale: number;
+  /** The interrupted check this one took over graded items from, and how many. */
+  resumedFrom: { runId: string; graded: number } | null;
+  /** This check was interrupted, is the latest, and today's Settings match: a new check picks
+   *  up its graded items. */
+  resumable: boolean;
   criteria: { met: number; partlyMet: number; total: number };
 }
 
@@ -180,7 +185,10 @@ export const productHubOldRoadmapApi = baseAPI.injectEndpoints({
       providesTags: all,
     }),
     /** Starts a check by hand. 409 while one runs; 400 when its estimate is over the cap. */
-    startOldRoadmapRun: builder.mutation<{ runId: string; estimateUsd: number }, void>({
+    startOldRoadmapRun: builder.mutation<
+      { runId: string; estimateUsd: number; resumedFrom: string | null; resumedCount: number },
+      void
+    >({
       query: () => ({ url: ApiEndpoints.PRODUCT_HUB.OLD_ROADMAP_RUNS, method: HttpMethod.POST }),
       invalidatesTags: onSuccess,
     }),
