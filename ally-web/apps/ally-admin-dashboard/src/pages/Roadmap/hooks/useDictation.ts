@@ -68,14 +68,22 @@ export const dictationErrorState = (error: unknown): DictationState => {
   return "failed";
 };
 
+/** Sends one clip and resolves with its words. */
+export type DictationTransport = (form: FormData) => Promise<{ text?: string | null }>;
+
 interface Options {
   /** The draft or idea the mic is on; its spend is charged there. */
   code?: string;
   onText: (text: string) => void;
+  /**
+   * Where the clip goes. Omitted: the Roadmap's `POST /v1/roadmap/dictation`, as always. The
+   * Product Hub passes its own route, which needs only the Hub toggle.
+   */
+  transport?: DictationTransport;
 }
 
-export const useDictation = ({ code, onText }: Options) => {
-  const [dictate] = useRoadmapDictateMutation();
+export const useDictation = ({ code, onText, transport }: Options) => {
+  const [roadmapDictate] = useRoadmapDictateMutation();
   const [state, setState] = useState<DictationState>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
   const [levels, setLevels] = useState<number[]>(() => Array(LEVEL_BARS).fill(0));
@@ -116,7 +124,7 @@ export const useDictation = ({ code, onText }: Options) => {
       );
       if (code) form.append("code", code);
       try {
-        const result = await dictate(form).unwrap();
+        const result = transport ? await transport(form) : await roadmapDictate(form).unwrap();
         const text = (result?.text ?? "").trim();
         if (!text) {
           set("nothingHeard");
@@ -128,7 +136,7 @@ export const useDictation = ({ code, onText }: Options) => {
         set(dictationErrorState(error));
       }
     },
-    [code, dictate],
+    [code, roadmapDictate, transport],
   );
 
   const stop = useCallback(() => {

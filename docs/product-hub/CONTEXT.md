@@ -3,9 +3,9 @@
 Read this file, then `plan.md`, then the current chunk brief, before any Product Hub work.
 
 <!-- docs-path-lint: planned -->
-**Current chunk: 04** (`chunks/chunk-04.md`, written by the chunk 04 session as its first commit).
-Chunks 01–03 are on `master`; read their notes in `notes/` for the API, the Hub
-shell and the Old Roadmap dry run. Chunk 05 onwards needs Strategy port chunks 14–16.
+**Current chunk: 05, not started.** Chunks 01–04 are on `master`; read their notes in `notes/` for
+the API, the Hub shell, the Old Roadmap dry run and capture (ideas and notes). Chunk 05 needs Strategy
+port chunk 16 on `master` first; its brief is written then, from `plan.md` §4 and CHUNK-04-NOTES.
 
 ## What we are building
 
