@@ -46,5 +46,5 @@ The deep pass, discovery, research and the question engine (chunk 16).
   resumes from its checkpoint without paying twice.
 - The `llm_usage` rows and budget figures match the old engine's accounting on the same run.
 - ally-ai tests and flake8, and ally-be tests, typecheck and lint pass.
-- `notes/CHUNK-15-NOTES.md` lists the library features used and any custom code kept, with the
+- `notes/CHUNK-15-NOTES.md` <!-- docs-path-lint: planned --> lists the library features used and any custom code kept, with the
   reason (P6), plus how to run it locally.

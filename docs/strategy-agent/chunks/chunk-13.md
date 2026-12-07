@@ -61,5 +61,5 @@ Any graph code (chunk 15 on), and any change to ally-be or the current engine.
 
 - The harness runs locally and in CI on the stub agent (CI runs a cheap subset), and the report is committed.
 - The trap fixtures catch a stub that asks a research-only question.
-- `notes/CHUNK-13-NOTES.md` has the code map, how to run it, the stub numbers, the proposed bars and
+- `notes/CHUNK-13-NOTES.md` <!-- docs-path-lint: planned --> has the code map, how to run it, the stub numbers, the proposed bars and
   open questions.

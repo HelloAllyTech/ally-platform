@@ -33,4 +33,4 @@ parts are documented for the Product Hub.
   deep passes, drift and targets with no ally-be model calls except lessons, themes and the digest.
 - Every `CONTEXT.md` rule still has a passing test.
 - ally-ai and ally-be test, lint, typecheck and build pass, and the admin tab works unchanged.
-- `notes/CHUNK-18-NOTES.md` closes the port, with lines removed versus added and library features used.
+- `notes/CHUNK-18-NOTES.md` <!-- docs-path-lint: planned --> closes the port, with lines removed versus added and library features used.

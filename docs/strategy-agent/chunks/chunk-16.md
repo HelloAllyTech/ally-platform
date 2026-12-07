@@ -68,6 +68,6 @@ Drift and target runs (chunk 17); deleting the old engine (chunk 18).
   `llm_usage`, and it is refused once the run's budget is spent.
 - The researcher, critic and question engine have their own tests with fake models and a fake
   gateway, and take no strategy-specific input in their signatures.
-- `notes/CHUNK-16-NOTES.md` lists library features versus custom code, the eval numbers, and a
+- `notes/CHUNK-16-NOTES.md` <!-- docs-path-lint: planned --> lists library features versus custom code, the eval numbers, and a
   section on how the Product Hub plugs criteria into the question engine.
 - The switch is flipped for `deep` and `discovery` once the notes are reviewed.

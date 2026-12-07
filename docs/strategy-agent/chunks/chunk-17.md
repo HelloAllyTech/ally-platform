@@ -27,4 +27,4 @@ organisation** sort and research. Lessons, roleplay themes and the digest stay i
 - With `drift`, `targets_sort` and `targets_research` set to `ai` locally, each run produces the same
   kinds of issues and target rows as the old engine on a recorded case, within its budget share.
 - The harness covers drift and targets, and the numbers are in the notes.
-- `notes/CHUNK-17-NOTES.md` is written and the switch is flipped for these kinds.
+- `notes/CHUNK-17-NOTES.md` <!-- docs-path-lint: planned --> is written and the switch is flipped for these kinds.

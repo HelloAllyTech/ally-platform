@@ -59,5 +59,5 @@ The current engine keeps calling the tools in-process.
   and only one code-search implementation is left in ally-be.
 - Debrief's gateway tests pass unchanged.
 - `ally-be/DATA_SCHEMA.md` and the concept card are updated if anything new is stored or gated.
-- `notes/CHUNK-14-NOTES.md` covers the module layout, the token decision, how the Hub will register
+- `notes/CHUNK-14-NOTES.md` <!-- docs-path-lint: planned --> covers the module layout, the token decision, how the Hub will register
   its tools, and open questions.
