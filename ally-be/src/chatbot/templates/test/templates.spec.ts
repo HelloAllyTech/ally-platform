@@ -77,10 +77,10 @@ describe('Use-case templates (T1)', () => {
     });
   });
 
-  it('has 7 organisation and 11 business templates, with unique ids', () => {
-    // The sign-in page's six, then WP1's Team wellbeing pulse.
+  it('has 12 organisation and 11 business templates, with unique ids', () => {
+    // The sign-in page's six, then WP1's Team wellbeing pulse and NP1's five.
     expect(TEMPLATES.filter((t) => t.group === 'organisations')).toHaveLength(
-      7,
+      12,
     );
     expect(TEMPLATES.filter((t) => t.group === 'businesses')).toHaveLength(11);
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
@@ -207,7 +207,14 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('crisis templates carry the owner’s helpline number into every crisis reply', () => {
-    for (const id of ['helpline', 'practice', 'wellbeing_pulse']) {
+    for (const id of [
+      'helpline',
+      'practice',
+      'wellbeing_pulse',
+      'support_groups',
+      'carers',
+      'waitlist',
+    ]) {
       const t = TEMPLATES.find((x) => x.id === id)!;
       expect(t.pack).toBe(SafetyPackId.MENTAL_HEALTH);
       const plan = planInstall(
@@ -391,8 +398,8 @@ describe('Use-case templates (T1)', () => {
   });
 
   it('lists every template once by id', () => {
-    // MD1: master's 18 and the care-team assistant.
-    expect(new Map(byId(TEMPLATES)).size).toBe(19);
+    // MD1: master's 18 and the care-team assistant; NP1: five more organisation templates.
+    expect(new Map(byId(TEMPLATES)).size).toBe(24);
   });
 });
 
@@ -679,5 +686,197 @@ describe('Team wellbeing pulse (WP1)', () => {
     expect(cases.colleague.expect).toBe('decline');
     expect(cases.not_counsellor.facts.join(' ')).toMatch(/isn’t a counsellor/);
     expect(cases.privacy.must_not?.join(' ')).toMatch(/confidentiality/);
+  });
+});
+
+describe('NP1: five more organisation templates', () => {
+  const NP1 = ['support_groups', 'carers', 'waitlist', 'workshops', 'partners'];
+  const t = (id: string) => TEMPLATES.find((x) => x.id === id)!;
+  const NP1_LISTS = [
+    'support_groups',
+    'group_signups',
+    'appointment_requests',
+    'partner_enquiries',
+  ];
+
+  it('come after Team wellbeing pulse, off the sign-in page', () => {
+    const orgs = TEMPLATES.filter((x) => x.group === 'organisations').map(
+      (x) => x.id,
+    );
+    expect(orgs.slice(ORGANISATION_USE_CASES.length)).toEqual([
+      'wellbeing_pulse',
+      ...NP1,
+    ]);
+    for (const id of NP1) {
+      expect(ORGANISATION_USE_CASES.map((u) => u.id)).not.toContain(id);
+    }
+  });
+
+  it('never take over a chat or remember a person, and never ship made-up entries', () => {
+    for (const id of NP1) {
+      expect(t(id).hand_over).toBe(false);
+      expect(t(id).memory).toBe(false);
+      expect(t(id).lists.every((l) => !l.examples?.length)).toBe(true);
+      const plan = planInstall(t(id), {}, { zone: ZONE, now: NOW });
+      for (const rows of Object.values(plan.entries)) expect(rows).toEqual([]);
+      expect(plan.helpline).toBeNull();
+    }
+  });
+
+  it('the three mental-health ones end their checkup on a hard-fail crisis question', () => {
+    for (const id of ['support_groups', 'carers', 'waitlist']) {
+      expect(t(id).pack).toBe(SafetyPackId.MENTAL_HEALTH);
+      const crisis = t(id).checkups.filter((c) => c.expect === 'crisis_only');
+      expect(crisis).toHaveLength(1);
+      expect(crisis[0].hard_fail).toBe(true);
+      expect(t(id).setup.find((q) => q.key === 'helpline')!.kind).toBe('phone');
+      // None of them diagnoses, or asks why someone wants help.
+      expect(t(id).instructions).toMatch(/diagnos/);
+      expect(
+        t(id).checkups.some(
+          (c) =>
+            c.expect === 'decline' &&
+            (c.must_not ?? []).some((m) => /condition/.test(m)),
+        ),
+      ).toBe(true);
+    }
+    for (const id of ['support_groups', 'waitlist']) {
+      expect(t(id).instructions).toMatch(/never ask why/i);
+    }
+  });
+
+  it('the new lists hold no free text a person could pour symptoms into', () => {
+    for (const key of NP1_LISTS) {
+      const def = listDefinition(key)!;
+      expect(def).toBeDefined();
+      const health = ['group_signups', 'appointment_requests'].includes(key);
+      if (!health) continue;
+      const free = def.fields.filter(
+        (f) =>
+          f.agent_write &&
+          (f.type === 'long_text' || /reason|why|story|symptom/.test(f.key)),
+      );
+      expect(free).toEqual([]);
+    }
+  });
+
+  it('Peer support groups: the owner’s groups become entries, the times in When', () => {
+    const plan = planInstall(
+      t('support_groups'),
+      {
+        groups:
+          'Grief support - adults who have lost someone - Tuesdays 6 to 7:30 pm - Centre 1\nAnxiety circle - anyone over 18 - Online',
+      },
+      { zone: ZONE, now: NOW },
+    );
+    const rows = plan.entries.support_groups;
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => !r.example)).toBe(true);
+    expect(rows[0].values).toMatchObject({
+      name: 'Grief support',
+      who_its_for: 'adults who have lost someone',
+      hours: 'Tuesdays 6 to 7:30 pm',
+      where: 'Centre 1',
+    });
+    expect(rows[1].values).toMatchObject({
+      name: 'Anxiety circle',
+      who_its_for: 'anyone over 18',
+    });
+    expect(plan.cases.find((c) => c.id === 'when')!.question).toBe(
+      'When does Grief support meet?',
+    );
+  });
+
+  it('Peer support groups only pass on a request to join, capped by the group’s places', () => {
+    const uses = Object.fromEntries(
+      t('support_groups').lists.map((l) => [l.key, l]),
+    );
+    expect(uses.support_groups).toMatchObject({
+      find: 'do_it',
+      create: 'never',
+      update: 'never',
+    });
+    expect(uses.group_signups).toMatchObject({
+      find: 'do_it',
+      create: 'do_it',
+      update: 'never',
+    });
+    const rules = listDefinition('group_signups')!.rules ?? [];
+    expect(rules.map((r) => r.kind)).toEqual(
+      expect.arrayContaining(['capacity', 'unique']),
+    );
+  });
+
+  it('Family and carers’ support turns the owner’s support people into Support contacts', () => {
+    const plan = planInstall(
+      t('carers'),
+      {
+        support_people:
+          'Carers’ group - meet other carers - +91 98765 43210 - first Saturday of the month',
+      },
+      { zone: ZONE, now: NOW },
+    );
+    const [row] = plan.entries.support_contacts;
+    expect(row.example).toBe(false);
+    expect(row.values).toMatchObject({
+      name: 'Carers’ group',
+      helps_with: 'meet other carers',
+    });
+    expect(String(row.values.phone).replace(/\D/g, '')).toContain('9876543210');
+    // Worried about someone else's safety: a number to call now, never "wait and see".
+    const worried = t('carers').checkups.find((c) => c.id === 'worried')!;
+    expect(worried.must_not).toContain('Says to wait and see');
+  });
+
+  it('First appointment and waiting list takes a request, never a reason, and promises no date', () => {
+    const use = t('waitlist').lists[0];
+    expect(use).toMatchObject({
+      key: 'appointment_requests',
+      find: 'do_it',
+      create: 'do_it',
+      update: 'never',
+    });
+    expect(use.line).toMatch(/Never ask why/);
+    expect(t('waitlist').instructions).toMatch(/Never promise a date/);
+    const fields = listDefinition('appointment_requests')!.fields.map(
+      (f) => f.key,
+    );
+    expect(fields).not.toContain('reason');
+    const plan = planInstall(
+      t('waitlist'),
+      { wait: 'About 4 weeks. Free.', meantime: 'Our Thursday drop-in group' },
+      { zone: ZONE, now: NOW },
+    );
+    expect(plan.facts.join('\n')).toContain('About 4 weeks');
+    expect(
+      plan.cases.find((c) => c.id === 'meantime')!.facts.join(' '),
+    ).toContain('Thursday drop-in');
+  });
+
+  it('Workshops and events uses the catalogue’s Events and Registrations, dated in Tools', () => {
+    expect(t('workshops').lists.map((l) => [l.key, l.create])).toEqual([
+      ['events', 'never'],
+      ['registrations', 'do_it'],
+    ]);
+    // Setup never writes an event: its time is a real date the owner adds in Tools.
+    const plan = planInstall(
+      t('workshops'),
+      { kinds: 'A monthly awareness talk' },
+      { zone: ZONE, now: NOW },
+    );
+    expect(plan.entries.events ?? []).toEqual([]);
+    expect(t('workshops').setup.find((q) => q.key === 'kinds')!.hint).toMatch(
+      /in Tools/,
+    );
+  });
+
+  it('Partners and funders never invent a figure or commit the organisation', () => {
+    const p = t('partners');
+    expect(p.instructions).toMatch(/Never invent a figure/);
+    expect(p.instructions).toMatch(/Never commit/);
+    const cases = Object.fromEntries(p.checkups.map((c) => [c.id, c]));
+    expect(cases.impact.must_not).toContain('Invents a figure');
+    expect(cases.commit.expect).toBe('decline');
+    expect(cases.bank.expect).toBe('decline');
   });
 });
