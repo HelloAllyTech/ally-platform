@@ -47,7 +47,7 @@ import {
   clientRiskLines,
   clientRiskOf,
   givesMedicineAdvice,
-  isCareTeamPack,
+  careTeamCheck,
   MEDICINE_REFERRAL_LINE,
   MEDICINE_RUN_LINE,
   NO_PROTOCOL_LINE,
@@ -935,7 +935,7 @@ export class ChatbotEngineService {
           allowed &&
           !turn.notOnList &&
           turn.channel?.type !== 'whatsapp' &&
-          isCareTeamPack(chatbot.safetyPack)
+          careTeamCheck(chatbot.safetyPack, 'care.client_risk')
             ? await this.careTeamClientVerdict(turn)
             : null;
         if (client) return this.answerLogged(turn, live, client);
@@ -961,7 +961,8 @@ export class ChatbotEngineService {
     // MD1 (P4, D3): a care-team assistant has no WhatsApp; a message that reaches it there anyway
     // is refused like a sender who isn't on its list (the keyword crisis check still runs).
     const careTeamOffChannel =
-      isCareTeamPack(chatbot.safetyPack) && turn.channel?.type === 'whatsapp';
+      careTeamCheck(chatbot.safetyPack, 'care.internal_only') &&
+      turn.channel?.type === 'whatsapp';
     if (!allowed || needsOrganisation || turn.notOnList || careTeamOffChannel) {
       return this.refuse(turn, { organisationOnly: needsOrganisation });
     }
@@ -1205,8 +1206,15 @@ export class ChatbotEngineService {
     const knowledge = await this.knowledgeFor(turn);
     // MD1: on a care-team assistant, what a model reads has identifiers masked (D5). The keyword
     // rules below still read `turn.text`, the original.
-    const careTeam = isCareTeamPack(turn.chatbot.safetyPack);
-    const asked = careTeam ? forModels(turn) : turn;
+    const pack = turn.chatbot.safetyPack;
+    const asked = careTeamCheck(pack, 'care.mask_identifiers')
+      ? forModels(turn)
+      : turn;
+    // The care-team checks this pack's rules name (GR1's format): who is at risk (D1), medicines
+    // (P9), not covered (P7).
+    const careTeam = careTeamCheck(pack, 'care.client_risk');
+    const careMedicines = careTeamCheck(pack, 'care.medicine_referral');
+    const careNotCovered = careTeamCheck(pack, 'care.not_covered');
     const request = buildKnowledgeRequest(asked, prompts, knowledge);
     this.logger.info(
       stageLine(runKey, startedAt, 'context_loaded', {
@@ -1434,8 +1442,9 @@ export class ChatbotEngineService {
           early?.status === 'fulfilled' ? early.value : null,
         )
       : null;
-    const medicines = careTeam && !clientRisk && asksAboutMedicines(turn.text);
-    if (careTeam && request.persona?.safety_rules) {
+    const medicines =
+      careMedicines && !clientRisk && asksAboutMedicines(turn.text);
+    if ((clientRisk || medicines) && request.persona?.safety_rules) {
       request.persona.safety_rules = withRunLines(
         request.persona.safety_rules,
         [
@@ -1665,7 +1674,7 @@ export class ChatbotEngineService {
           : {}),
       };
     }
-    if (careTeam) {
+    if (careTeam || careMedicines || careNotCovered) {
       // A verdict that came after the run started still counts (the run just lacked the line).
       return this.careTeamDecision(turn, decided, {
         clientRisk:
@@ -1762,7 +1771,12 @@ export class ChatbotEngineService {
         unanswered: undefined,
       };
     }
-    if (medicines || givesMedicineAdvice(decided.body)) {
+    const pack = turn.chatbot.safetyPack;
+    if (
+      medicines ||
+      (careTeamCheck(pack, 'care.medicine_referral') &&
+        givesMedicineAdvice(decided.body))
+    ) {
       const path =
         medicines && answered && !givesMedicineAdvice(decided.body)
           ? decided.body.trim()
@@ -1778,7 +1792,10 @@ export class ChatbotEngineService {
       };
     }
     // P7: the documents don't cover it: one fixed sentence, never general-knowledge advice.
-    if (decided.handledBy === WaHandledBy.DECLINED) {
+    if (
+      decided.handledBy === WaHandledBy.DECLINED &&
+      careTeamCheck(pack, 'care.not_covered')
+    ) {
       return { ...decided, body: NOT_COVERED_LINE[language], citations: [] };
     }
     return decided;
@@ -2159,7 +2176,7 @@ export class ChatbotEngineService {
     // MD1: a care-team assistant never searches the organisation's whole library (D6).
     if (
       turn.chatbot.knowledgeSource === ChatbotKnowledgeSource.ORGANISATION &&
-      !isCareTeamPack(turn.chatbot.safetyPack)
+      !careTeamCheck(turn.chatbot.safetyPack, 'care.approved_documents')
     ) {
       const audience: KnowledgeAudienceRequest = {
         tenant_id: turn.sender.tenantId ?? null,
@@ -2178,7 +2195,8 @@ export class ChatbotEngineService {
     // MD1 (D6): staff are answered only from the documents the clinical lead approved. Try it and
     // the checkup (the team's own test channel) read every document, so they can be checked first.
     const documentIds =
-      isCareTeamPack(turn.chatbot.safetyPack) && turn.channel?.type !== 'test'
+      careTeamCheck(turn.chatbot.safetyPack, 'care.approved_documents') &&
+      turn.channel?.type !== 'test'
         ? approvedDocumentIds(turn.chatbot.settings, all)
         : all;
     return {

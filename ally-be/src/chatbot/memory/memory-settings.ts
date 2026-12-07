@@ -1,5 +1,5 @@
 import type { Chatbot } from '../entity/chatbot.entity';
-import { isCareTeamPack } from '../care-team/care-team';
+import { careTeamCheck } from '../care-team/care-team';
 
 export interface MemorySettings {
   on: boolean;
@@ -16,7 +16,9 @@ export function memorySettingsOf(
   const stored = chatbot.settings?.memory;
   return {
     // MD1 (P14): never on a care-team assistant, whatever is stored.
-    on: stored?.on === true && !isCareTeamPack(chatbot.safetyPack),
+    on:
+      stored?.on === true &&
+      !careTeamCheck(chatbot.safetyPack, 'care.memory_off'),
     neverStore: Array.isArray(stored?.neverStore)
       ? stored.neverStore.filter((n) => typeof n === 'string')
       : [],

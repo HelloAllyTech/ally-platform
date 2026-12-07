@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { BotPageAccess } from '../enum/bot-page.enum';
-import { isCareTeamPack } from './care-team';
+import { careTeamCheck } from './care-team';
 
 /**
  * MD1 (P1–P4): a care-team assistant is for its organisation's own staff. Its bot page is
@@ -31,7 +31,10 @@ export function assertCareTeamPageAccess(
   pack: string | null | undefined,
   access: BotPageAccess | string | null | undefined,
 ): void {
-  if (isCareTeamPack(pack) && access !== BotPageAccess.ORGANISATION) {
+  if (
+    careTeamCheck(pack, 'care.internal_only') &&
+    access !== BotPageAccess.ORGANISATION
+  ) {
     throw careTeamRefusal('organisationOnly');
   }
 }
@@ -40,10 +43,12 @@ export function assertCareTeamPageAccess(
 export function assertCareTeamNoWhatsApp(
   pack: string | null | undefined,
 ): void {
-  if (isCareTeamPack(pack)) throw careTeamRefusal('noWhatsApp');
+  if (careTeamCheck(pack, 'care.internal_only'))
+    throw careTeamRefusal('noWhatsApp');
 }
 
 /** P2: nor its own web address. */
 export function assertCareTeamNoDomain(pack: string | null | undefined): void {
-  if (isCareTeamPack(pack)) throw careTeamRefusal('noDomain');
+  if (careTeamCheck(pack, 'care.internal_only'))
+    throw careTeamRefusal('noDomain');
 }

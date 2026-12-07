@@ -1,4 +1,4 @@
-import { CARE_TEAM_PACK } from '../care-team/care-team';
+import { careTeamCheck } from '../care-team/care-team';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
@@ -191,10 +191,14 @@ export class BotPageAccessService {
               EXISTS (SELECT 1 FROM chatbot_audience au
                        WHERE au.chatbot_id = b.id AND au.kind = $2 AND au.value = $3) AS listed
          FROM chatbot_pages p JOIN chatbots b ON b.id = p.chatbot_id
-        WHERE p.id = $1 AND b.safety_pack = $4`,
-      [pageId, ChatbotAudienceKind.EMAIL, email, CARE_TEAM_PACK],
+        WHERE p.id = $1`,
+      [pageId, ChatbotAudienceKind.EMAIL, email],
     )) ?? []) as { safetyPack: string; listed: boolean }[];
-    return !row || row.safetyPack !== CARE_TEAM_PACK || row.listed === true;
+    return (
+      !row ||
+      !careTeamCheck(row.safetyPack, 'care.internal_only') ||
+      row.listed === true
+    );
   }
 
   static normaliseValue(kind: BotPageAccessKind, raw: string): string {

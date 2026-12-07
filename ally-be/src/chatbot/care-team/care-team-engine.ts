@@ -7,7 +7,7 @@ import { crisisRequest } from '../engine/crisis-history';
 import type { ChatbotDecision, ChatTurn } from '../engine/chatbot-engine.types';
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import { replyLanguageOf } from '../engine/reply-language';
-import { isCareTeamPack, withFooter } from './care-team';
+import { careTeamCheck, withFooter } from './care-team';
 
 /**
  * MD1: how long a care-team turn waits for the crisis verdict before the run starts. The
@@ -35,10 +35,12 @@ export function crisisAskFor(
   turn: ChatTurn,
   prompts: Record<string, unknown>,
 ): CrisisCheckRequest {
-  if (!isCareTeamPack(turn.chatbot?.safetyPack)) {
-    return crisisRequest(turn, prompts);
-  }
-  return { ...crisisRequest(forModels(turn), prompts), ask_subject: true };
+  const pack = turn.chatbot?.safetyPack;
+  const masked = careTeamCheck(pack, 'care.mask_identifiers');
+  const ask = crisisRequest(masked ? forModels(turn) : turn, prompts);
+  return careTeamCheck(pack, 'care.client_risk')
+    ? { ...ask, ask_subject: true }
+    : ask;
 }
 
 /**
@@ -103,7 +105,7 @@ export function withCareTeamFooter(
   turn: ChatTurn,
   decision: ChatbotDecision,
 ): ChatbotDecision {
-  if (!isCareTeamPack(turn.chatbot?.safetyPack)) return decision;
+  if (!careTeamCheck(turn.chatbot?.safetyPack, 'care.footer')) return decision;
   if (decision.handledBy === WaHandledBy.CRISIS || !decision.body?.trim()) {
     return decision;
   }

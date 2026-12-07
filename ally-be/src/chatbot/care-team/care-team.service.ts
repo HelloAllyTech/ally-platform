@@ -9,7 +9,7 @@ import { DataSource } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
 import { ChatbotMemberRole } from '../enum/chatbot.enum';
 import { ChatbotAccessService } from '../service/chatbot-access.service';
-import { isCareTeamPack } from './care-team';
+import { careTeamCheck } from './care-team';
 import { careTeamOf, type CareTeamSettings } from './care-team-settings';
 
 /** MD1: TEXTS-MD1.md, approved 4 Dec 2026. */
@@ -103,7 +103,7 @@ export class CareTeamService {
       [chatbotId],
     )) as { settings: unknown; safetyPack: string | null }[];
     if (!row) throw new NotFoundException('That assistant was not found.');
-    if (!isCareTeamPack(row.safetyPack)) {
+    if (!careTeamCheck(row.safetyPack, 'care.approved_documents')) {
       throw new ForbiddenException({
         errorCode: 'not_care_team',
         message: CARE_TEAM_ROUTE_COPY.notCareTeam,

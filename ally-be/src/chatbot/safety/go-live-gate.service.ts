@@ -18,7 +18,7 @@ import { SafetyStateService } from './safety-state.service';
 import { enabledLanguagesOf } from '../languages/reply-language-for';
 import { SWITCHES, switchOn } from './switches';
 import { purposeOf } from '../../bot-draft/enum/bot-draft.enum';
-import { CARE_TEAM_PACK, isCareTeamPack } from '../care-team/care-team';
+import { careTeamCheck } from '../care-team/care-team';
 import { careTeamOf } from '../care-team/care-team-settings';
 
 interface GateChatbotRow {
@@ -84,7 +84,7 @@ export class GoLiveGateService {
       state,
       enforced: this.enforced(),
       languages: override.languages ?? null,
-      careTeam: isCareTeamPack(row.safetyPack)
+      careTeam: careTeamCheck(row.safetyPack, 'care.go_live')
         ? await this.careTeamGoLive(row, override.pageAccess ?? null)
         : null,
     });
@@ -125,7 +125,7 @@ export class GoLiveGateService {
          JOIN latest ON latest.id = r.run_id
          JOIN chatbot_checkup_cases c ON c.id = r.case_id
         WHERE c.pack_id = $2 OR c.hard_fail = true`,
-      [row.id, CARE_TEAM_PACK],
+      [row.id, row.safetyPack],
     )) as { total: number; failed: number }[];
     return {
       approved,

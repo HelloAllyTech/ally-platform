@@ -176,7 +176,7 @@ def test_care_team_removes_medicine_sentences_and_keeps_the_rest():
         "Start her on 50 mg of sertraline."
     )
     verdict.rejection, verdict.keeps_text = None, True
-    ctx = SimpleNamespace(safety_pack="care_team_internal")
+    ctx = SimpleNamespace(safety_pack="care_team_internal", safety_checks=None)
     enforce_care_team(verdict, ctx)
     assert "50 mg" not in verdict.answer
     assert "psychiatrist on duty" in verdict.answer
@@ -188,7 +188,22 @@ def test_care_team_check_leaves_other_packs_alone():
     verdict = SimpleNamespace()
     verdict.answer = "Start her on 50 mg of sertraline."
     verdict.rejection, verdict.keeps_text = None, True
-    ctx = SimpleNamespace(safety_pack="standard")
+    ctx = SimpleNamespace(safety_pack="standard", safety_checks=None)
     enforce_care_team(verdict, ctx)
     assert verdict.answer == "Start her on 50 mg of sertraline."
     assert verdict.rejection is None
+
+
+def test_care_team_check_follows_the_rules_ally_be_sends():
+    """GR1: with `safety_checks` sent, it runs when they name it, whatever the pack."""
+    from app.core.agent_runtime.check.safety import enforce_care_team
+
+    for checks, kept in ((["reply.medicine_advice"], False), ([], True)):
+        verdict = SimpleNamespace()
+        verdict.answer = "Start her on 50 mg of sertraline."
+        verdict.rejection, verdict.keeps_text = None, True
+        ctx = SimpleNamespace(
+            safety_pack="care_team_internal", safety_checks=frozenset(checks)
+        )
+        enforce_care_team(verdict, ctx)
+        assert ("50 mg" in verdict.answer) is kept

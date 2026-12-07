@@ -1,4 +1,4 @@
-import { isCareTeamPack } from '../care-team/care-team';
+import { careTeamCheck } from '../care-team/care-team';
 import { assertCareTeamPageAccess } from '../care-team/care-team-access';
 import { offReasonOf, type OffReason } from '../safety/off-message';
 import {
@@ -160,7 +160,7 @@ export class BotPageService {
         `SELECT safety_pack AS "safetyPack" FROM chatbots WHERE id = $1`,
         [domain.chatbotId],
       )) ?? []) as { safetyPack: string | null }[];
-      if (isCareTeamPack(bot?.safetyPack)) return null;
+      if (careTeamCheck(bot?.safetyPack, 'care.internal_only')) return null;
       return this.findForChatbot(domain.chatbotId);
     }
     if (PUBLIC_ID_PATTERN.test(key)) {
@@ -513,7 +513,7 @@ export class BotPageService {
       return { ok: false, reason: 'page_off' };
     // MD1 (P1, P2): a care-team page that isn't organisation-only (saved some other way) is off.
     if (
-      isCareTeamPack(chatbot.safetyPack) &&
+      careTeamCheck(chatbot.safetyPack, 'care.internal_only') &&
       page.access !== BotPageAccess.ORGANISATION
     ) {
       return { ok: false, reason: 'public_blocked' };

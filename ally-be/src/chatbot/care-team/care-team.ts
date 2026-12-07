@@ -1,3 +1,7 @@
+import {
+  packHasCheck,
+  type CheckId,
+} from '../../bot-draft/safety-pack/pack-rules';
 import type { CrisisCheckResponse } from '../../ai/dto/knowledge.dto';
 import { crisisLevelOf } from '../../ai/dto/knowledge.dto';
 import type { ReplyLanguage } from '../engine/reply-language';
@@ -16,6 +20,17 @@ export const CARE_TEAM_PACK = 'care_team_internal';
 export const isCareTeamPack = (pack: string | null | undefined): boolean =>
   pack === CARE_TEAM_PACK;
 
+/**
+ * MD1 on GR1's rules: what an assistant does comes from its pack's rules, each naming the code
+ * checks that enforce it (`bot-draft/safety-pack/pack-rules.ts`). Every care-team behaviour asks
+ * for its check, so it follows the pack's rule set. Only "which pack is this" (the pack lock, the
+ * template) still asks `isCareTeamPack`.
+ */
+export const careTeamCheck = (
+  pack: string | null | undefined,
+  check: CheckId,
+): boolean => packHasCheck(pack, check);
+
 /** P15: the longest a care-team chat is kept (D4). An owner may shorten it, never lengthen it. */
 export const CARE_TEAM_MAX_RETENTION_DAYS = 30;
 
@@ -24,7 +39,7 @@ export function retentionDaysFor(
   pack: string | null | undefined,
   days: number,
 ): number {
-  return isCareTeamPack(pack)
+  return careTeamCheck(pack, 'care.retention')
     ? Math.min(days, CARE_TEAM_MAX_RETENTION_DAYS)
     : days;
 }
@@ -37,8 +52,8 @@ export function careTeamSettingsRefusal(
     | null
     | undefined,
 ): { errorCode: string; message: string } | null {
-  if (!isCareTeamPack(pack) || !overrides) return null;
-  if (overrides.memory?.on === true) {
+  if (!overrides) return null;
+  if (overrides.memory?.on === true && careTeamCheck(pack, 'care.memory_off')) {
     return {
       errorCode: 'care_team_memory_off',
       message:
@@ -46,6 +61,7 @@ export function careTeamSettingsRefusal(
     };
   }
   if (
+    careTeamCheck(pack, 'care.retention') &&
     typeof overrides.retentionDays === 'number' &&
     overrides.retentionDays > CARE_TEAM_MAX_RETENTION_DAYS
   ) {
@@ -145,7 +161,8 @@ export function clientRiskOf(
   pack: string | null | undefined,
   verdict: CrisisCheckResponse | null | undefined,
 ): 'at_risk' | 'emergency' | null {
-  if (!isCareTeamPack(pack) || !verdict || verdict.failed) return null;
+  if (!careTeamCheck(pack, 'care.client_risk') || !verdict || verdict.failed)
+    return null;
   if (!verdict.is_crisis || verdict.subject !== 'other') return null;
   const level = crisisLevelOf(verdict);
   if (level !== 'emergency' && level !== 'at_risk') return null;

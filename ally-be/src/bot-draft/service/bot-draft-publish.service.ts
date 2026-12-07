@@ -1,5 +1,5 @@
 import { assertCareTeamPageAccess } from '../../chatbot/care-team/care-team-access';
-import { isCareTeamPack } from '../../chatbot/care-team/care-team';
+import { careTeamCheck } from '../../chatbot/care-team/care-team';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { afterGoLive, assertMayGoLive } from '../../chatbot/service/go-live';
 import {
@@ -153,7 +153,7 @@ export class BotDraftPublishService {
       // UX2: every language it will reply in must pass, as ticked in the working copy.
       languages: config.languages ?? null,
       // MD1 (G2): a care-team assistant's page access is part of its gate.
-      ...(isCareTeamPack(config.safetyPackId)
+      ...(careTeamCheck(config.safetyPackId, 'care.go_live')
         ? { pageAccess: dto.access ?? null }
         : {}),
     });

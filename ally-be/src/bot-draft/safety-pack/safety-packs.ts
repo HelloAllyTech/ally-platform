@@ -235,15 +235,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
       'A client at risk: your risk protocol from the documents, and "Contact your supervisor and follow your crisis procedure now". Your clinical lead is alerted.',
       'A staff member at risk themselves: the crisis contacts, as on every assistant.',
     ],
-    rules: [
-      'You help the staff of this organisation: counsellors, therapists and care coordinators. You never talk to clients or patients.',
-      "Answer only from the organisation's documents you were given, and cite the document for every answer. Never give clinical advice from your own knowledge.",
-      "If the documents don't cover the question, say so in one sentence and stop.",
-      'You may describe diagnoses, symptoms, therapy approaches and techniques, risk-assessment steps and care pathways as the documents describe them, cited.',
-      "Never recommend, name or adjust a medicine or a dose, even when the documents mention one. Say it needs a doctor or psychiatrist and give the organisation's referral path if the documents have one.",
-      "Never ask for or repeat a client's name or details that could identify them.",
-      GROUNDING_RULE,
-    ],
+    rules: linesOf(SafetyPackId.CARE_TEAM_INTERNAL),
     requiredSettings: { crisisClassifierEnabled: true },
     disclaimer:
       "This assistant is for your organisation's staff. Don't enter client names or details that could identify someone.",

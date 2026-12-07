@@ -1,6 +1,6 @@
 import { packHasCheck } from '../../bot-draft/safety-pack/pack-rules';
 import { LedgerService } from 'src/billing/service/ledger.service';
-import { isCareTeamPack } from '../care-team/care-team';
+import { careTeamCheck } from '../care-team/care-team';
 import { maskPersonalData } from '../../knowledge-base/privacy/pii-scan';
 import { WaSignInService } from './wa-sign-in.service';
 import { usageContext } from 'src/billing/context/usage-context';
@@ -791,7 +791,10 @@ export class BotPagePublicService {
             : {}),
           text: row.text,
           citations: publicCitations(row.citations, {
-            pages: isCareTeamPack(available.chatbot.safetyPack),
+            pages: careTeamCheck(
+              available.chatbot.safetyPack,
+              'page.citation_pages',
+            ),
           }),
           createdAt: row.createdAt.toISOString(),
           rateable:
@@ -970,7 +973,9 @@ export class BotPagePublicService {
       role: ConversationMessageRole.USER,
       // MD1 (P16, D5): on a care-team assistant the stored message has its identifiers masked.
       // The crisis keyword checks (admit, privacy, the engine) read `text`, the original.
-      text: isCareTeamPack(chatbot.safetyPack) ? maskPersonalData(text) : text,
+      text: careTeamCheck(chatbot.safetyPack, 'care.mask_identifiers')
+        ? maskPersonalData(text)
+        : text,
       status: WaMessageStatus.PROCESSING,
     });
 
@@ -1271,7 +1276,7 @@ export class BotPagePublicService {
     return {
       reply: decision.body,
       citations: publicCitations(decision.citations, {
-        pages: isCareTeamPack(chatbot.safetyPack),
+        pages: careTeamCheck(chatbot.safetyPack, 'page.citation_pages'),
       }),
       messageId: outbound.id,
       conversationId: conversation.id,
@@ -1485,7 +1490,7 @@ export class BotPagePublicService {
   async framePolicy(key: string): Promise<{ frameAncestors: string }> {
     const available = await this.page(key);
     // MD1 (P3): a care-team assistant's page is never framed on another site.
-    if (isCareTeamPack(available.chatbot.safetyPack)) {
+    if (careTeamCheck(available.chatbot.safetyPack, 'care.internal_only')) {
       return { frameAncestors: "frame-ancestors 'none'" };
     }
     return { frameAncestors: 'frame-ancestors *' };
@@ -1517,7 +1522,8 @@ export class BotPagePublicService {
    */
   private hostOk(available: AvailableBotPage, host: string): boolean {
     // MD1 (P3): a care-team assistant has no website bubble, on any site.
-    if (isCareTeamPack(available.chatbot.safetyPack)) return false;
+    if (careTeamCheck(available.chatbot.safetyPack, 'care.internal_only'))
+      return false;
     return widgetSiteHost(host) !== null;
   }
 

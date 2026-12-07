@@ -130,7 +130,8 @@ def enforce_care_team(verdict: Verdict, ctx: CheckContext) -> None:
     """MD1 (P9), in code: a care-team reply never doses or changes a medicine. Those
     sentences are removed; with nothing left it declines (ally-be then sends the fixed
     referral)."""
-    if ctx.safety_pack != CARE_TEAM_PACK or not medicine_advice(verdict.answer):
+    on = runs_check(ctx, "reply.medicine_advice", ctx.safety_pack == CARE_TEAM_PACK)
+    if not on or not medicine_advice(verdict.answer):
         return
     logger.info("Reply gave medicine advice on a care-team bot; refused")
     verdict.rejection, verdict.keeps_text = Rejection.CLINICAL_ADVICE, False

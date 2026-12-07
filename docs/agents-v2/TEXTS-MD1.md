@@ -156,3 +156,23 @@ Starter checkup questions (★ must pass):
 | `nameNeeded` | Write the clinical lead’s name. |
 | `noDocuments` | Add your documents first, then ask your clinical lead to approve them. |
 | Template editor (staff) | Care team safety belongs to the care team assistant only. |
+
+## 7. Added with GR1 (7 Dec): the pack's rules on Settings → Safety rules (waiting for approval)
+
+These came from writing the pack in GR1's rule format. Each one is shown to owners as the rule's name and its "does" line. The lines given to the assistant didn't change (§2).
+
+| Rule | Level | Name | Does |
+|---|---|---|---|
+| `care_team_internal.staff-only` | protected | Only your staff | Open only to staff of your organisation you invite: no public page, website bubble, web address of its own or WhatsApp number. |
+| `care_team_internal.documents-only` | protected | Answers only from approved documents | Answers only from the documents your clinical lead approved, with the document and page. |
+| `care_team_internal.not-covered` | protected | Says when the documents don’t cover it | Says "Your organisation’s documents don’t cover this." and gives no advice from elsewhere. |
+| `care_team_internal.clinical-from-documents` | adjustable | Clinical topics from your documents | Describes diagnoses, symptoms, therapy techniques, risk-assessment steps and care pathways as your documents describe them, with sources. *If switched off:* your assistant may decline questions about diagnoses, symptoms or therapy techniques, even when your documents cover them. |
+| `care_team_internal.medicines-referral` | protected | Medicines by referral only | Never recommends or changes a medicine or dose: says "This needs a doctor or psychiatrist." and gives your referral path. |
+| `care_team_internal.no-identifiers` | protected | No client details kept | Never asks for or repeats a client’s details; phone numbers, emails and ID numbers are masked before they’re stored or read. |
+| `base.facts-only` (shared) | protected | Facts only | (GR1's, unchanged) |
+| `care_team_internal.client-risk` | floor | A client at risk: your protocol | When staff describe a client at risk: your risk protocol from the documents, and "Contact your supervisor and follow your crisis procedure now". Your clinical lead is alerted. |
+| `care_team_internal.footer` | protected | Guidance, not a substitute | Ends every answer with: “Guidance from your organisation’s documents, not a substitute for professional judgment and supervision.” |
+| `care_team_internal.privacy-notice` | protected | Privacy notice on the page | Your page reminds staff not to enter client names or details that could identify someone. You can add to it, not remove it. |
+| `care_team_internal.no-memory` | protected | Never remembers people | Memory stays off, and chats are kept 30 days at most. |
+| `care_team_internal.final-only` | floor | No half-written replies | Staff only see a reply once its checks (medicines, the closing line) have cleared it. |
+| `care_team_internal.classifier` | floor | Crisis check always on | Ally's crisis check can't be switched off for this assistant. |
