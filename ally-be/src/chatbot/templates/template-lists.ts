@@ -230,6 +230,40 @@ export const TEMPLATE_LISTS: ReadyMadeList[] = [
     ],
     rules: [unique(['name'])],
   },
+  // Mental health resource directory: the services the assistant may point people to. Read only
+  // and never written from chat; `phone`, `hours` and `cost` are where setup's one-line answers
+  // land. `last_checked` lets the assistant say how fresh a detail is. COPY: needs approval
+  {
+    key: 'mh_resources',
+    name: 'Mental health resources',
+    agent_read: true,
+    settings: { title_field: 'name', default_sort: 'name' },
+    fields: [
+      text('name', 'Name', required),
+      select('kind', 'Kind', [
+        'Helpline',
+        'Counselling',
+        'Psychiatry',
+        'Support group',
+        'Peer support',
+        'Online service',
+        'Hospital',
+      ]),
+      text('helps_with', 'Helps with'),
+      text('who_its_for', 'Who it’s for'),
+      text('area', 'City or area'),
+      text('address', 'Address'),
+      phone('phone', 'Phone'),
+      phone('whatsapp', 'WhatsApp'),
+      field('website', 'Website', ListFieldType.URL),
+      text('hours', 'Hours'),
+      text('languages', 'Languages'),
+      text('cost', 'Cost'),
+      long('how_to_reach', 'How to reach them'),
+      field('last_checked', 'Last checked', ListFieldType.DATE),
+    ],
+    rules: [unique(['name', 'area'])],
+  },
 ];
 
 /** A list's definition by key: a ready-made one or a template-only one. */
