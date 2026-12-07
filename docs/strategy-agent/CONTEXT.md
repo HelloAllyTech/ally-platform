@@ -4,7 +4,7 @@ Read this file, then `spec.md`, then the current chunk brief, before any Strateg
 
 Chunks 01 to 11 were built together, except chunk 04's eval harness; see `docs/strategy-agent/notes/CHUNK-01-11-NOTES.md`. Chunk 12 (target organisations, `chunks/chunk-12.md`) was added on the owner's request; see `docs/strategy-agent/notes/CHUNK-12-NOTES.md`.
 
-**Current chunk: 13** (`chunks/chunk-13.md`). Chunks 13 to 18 move the engine to LangGraph in ally-ai and build the parts the Product Hub will reuse; read `port-langgraph.md` before any of them. Behaviour, tables, API and tab stay as `spec.md` says.
+**Current chunk: 14** (`chunks/chunk-14.md`). Chunk 13, the eval harness, is done: `notes/CHUNK-13-NOTES.md`. Chunks 13 to 18 move the engine to LangGraph in ally-ai and build the parts the Product Hub will reuse; read `port-langgraph.md` before any of them. Behaviour, tables, API and tab stay as `spec.md` says.
 
 ## What we are building
 
