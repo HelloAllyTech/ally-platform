@@ -1022,11 +1022,11 @@ export const en = {
   },
   // A1: custom logins — a login that can use only the features ticked (Chatbots only, say).
   customLogins: {
-    create: "Create a custom login",
+    create: "Add someone new, limited to a few features",
     edit: "Edit what they can use",
     editTitle: "What can {name} use?",
     intro:
-      "A login that can use only what you tick: their assistants and their account. It is not an Ally admin.",
+      "An Ally admin who can use only what you tick, for their own organisation. Tick just Assistants to give someone the assistant builder and nothing else.",
     name: "Name",
     email: "Email",
     organisation: "Organisation",
@@ -1038,11 +1038,11 @@ export const en = {
     chatbots: "Assistants",
     chatbotsHint:
       "Their own assistants, and ones they're added to. They land there after logging in.",
-    save: "Create login",
+    save: "Add admin",
     saveEdit: "Save",
     cancel: "Cancel",
     loading: "Loading…",
-    created: "Login created. They can log in with their email.",
+    created: "Ally admin added. They can log in with their email.",
     saved: "Saved.",
     pickOne: "Tick at least one thing they can use.",
     needName: "Write their name.",
@@ -1050,7 +1050,7 @@ export const en = {
     needOrganisation: "Choose an organisation.",
     failedCreate: "Couldn't create the account: {reason}",
     failedFeatures:
-      "The account was made, but its features couldn't be set: {reason}. Open it from Custom logins to finish.",
+      "The account was made, but its features couldn't be set: {reason}. Open them from Ally admins to finish.",
     // CR1 Part B: Users → Custom logins, the Assistant owner role.
     tabLabel: "Custom logins",
     listIntro:

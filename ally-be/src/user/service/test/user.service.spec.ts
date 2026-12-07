@@ -64,6 +64,7 @@ describe('UserService', () => {
   let mockDataSource: any;
   let mockTxnUserRepo: any;
   let mockTxnUserGroupRepo: any;
+  let mockTxnQuery: jest.Mock;
 
   const mockUser: User = {
     id: 1,
@@ -204,9 +205,11 @@ describe('UserService', () => {
       create: jest.fn((data) => data),
       save: jest.fn((data) => Promise.resolve(data)),
     };
+    mockTxnQuery = jest.fn().mockResolvedValue([]);
     mockDataSource = {
       transaction: jest.fn((cb) =>
         cb({
+          query: mockTxnQuery,
           getRepository: (entity: any) =>
             entity?.name === 'UserGroup'
               ? mockTxnUserGroupRepo
@@ -1216,14 +1219,14 @@ describe('UserService', () => {
       mockTenantService.findById.mockResolvedValue({ id: 'test-tenant' });
       mockGroupRepository.findOne = jest
         .fn()
-        .mockResolvedValue({ id: 7, name: UserRole.ASSISTANT_OWNER });
+        .mockResolvedValue({ id: 7, name: UserRole.PLATFORM_ADMIN });
       (ExecutionManager.getUserId as jest.Mock).mockReturnValue('123');
       mockPermissionsService.getUserPermissions.mockResolvedValue([
         PERMISSIONS.SYSTEM_ACCESS,
       ]);
     });
 
-    it('creates the user and the ASSISTANT_OWNER membership in one transaction', async () => {
+    it('creates the user as an Ally admin pinned to their organisation, in one transaction', async () => {
       const result = await service.createCustomLoginUser(input);
 
       expect(mockDataSource.transaction).toHaveBeenCalledTimes(1);
@@ -1232,6 +1235,15 @@ describe('UserService', () => {
         userId: 2,
         groupId: 7,
       });
+      // Same transaction: the organisation pin and the default-off toggles.
+      expect(mockTxnQuery).toHaveBeenCalledWith(
+        expect.stringContaining('INSERT INTO admin_tenants'),
+        [2, 'test-tenant'],
+      );
+      expect(mockTxnQuery).toHaveBeenCalledWith(
+        expect.stringContaining('INSERT INTO admin_feature_toggles'),
+        expect.arrayContaining([2]),
+      );
       expect(result.email).toBe(input.email);
       expect(result.tenantId).toBe('test-tenant');
     });
