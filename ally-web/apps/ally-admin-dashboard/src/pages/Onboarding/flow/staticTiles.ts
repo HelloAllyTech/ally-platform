@@ -63,6 +63,21 @@ export const STATIC_TILES: StartTile[] = [
     line: "Tells people how your sessions work and helps them arrive knowing what they want from the one session they may have.",
   },
   {
+    id: "ssi_stress_can_help",
+    name: "Stress can help: a session for exams and deadlines",
+    line: "A guided 15-minute session for students: how stress can help them rise to a challenge, ending with a plan for their next exam or deadline.",
+  },
+  {
+    id: "ssi_values",
+    name: "What matters to you",
+    line: "A guided 15-minute session on WhatsApp or your website: people name what matters most to them, write why, and plan one step that fits it.",
+  },
+  {
+    id: "ssi_reaching_out",
+    name: "Talking to someone: a session about getting help",
+    line: "A guided 15-minute session for people finding it hard to ask for help: who they could talk to, and a plan for the first message.",
+  },
+  {
     id: "services",
     name: "Services and eligibility",
     line: "Explain who can apply, what to bring and where to go, in plain words.",

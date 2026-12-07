@@ -7,7 +7,7 @@ import "@constants";
 
 import type { TemplateCatalogue } from "@types";
 
-import { SCRATCH } from "../groups";
+import { GROUPS, SCRATCH } from "../groups";
 import { Actions } from "../parts";
 import { ReadingLine } from "../ReadingLine";
 import { STATIC_TILES } from "../staticTiles";
@@ -87,6 +87,7 @@ describe("startTemplates", () => {
     expect(groupOf("workshops")).toBe("services");
     expect(groupOf("partners")).toBe("supporters");
     expect(groupOf("handbook")).toBe("team");
+    expect(groupOf("ssi_values")).toBe("support");
     expect(groupOf("zz_new")).toBe("more");
     expect(iconOf("helpline")).toBe("support");
     expect(iconOf("zz_new")).toBe("template");
@@ -102,6 +103,11 @@ describe("startTemplates", () => {
 });
 
 describe("the landing page's tiles", () => {
+  it("cover every curated template, so the landing page matches step 1", () => {
+    const ids = STATIC_TILES.map(t => t.id);
+    for (const g of GROUPS) for (const id of g.templates) expect(ids).toContain(id);
+  });
+
   it("are nonprofit templates only, each once, with words", () => {
     const ids = STATIC_TILES.map(t => t.id);
     expect(new Set(ids).size).toBe(ids.length);
