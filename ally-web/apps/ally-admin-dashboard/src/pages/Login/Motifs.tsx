@@ -43,8 +43,6 @@ export const TONES: Record<string, Tone> = {
   updates: onPastel(PALETTE.pink),
 };
 
-export const DEFAULT_TONE: Tone = TONES.helpline;
-
 const { ivory, accent, butter, sky, rose, sun, mint } = PALETTE;
 
 type MotifProps = { className?: string };

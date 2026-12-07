@@ -422,6 +422,12 @@ export async function mockBilling(page: Page) {
 
 /** The login screen is drawn at the URL opened; log in through it (as assistantsAccess does). */
 export async function logIn(page: Page) {
+  // The assistants login is a landing page: its sign-in form is in a pop-up that Log in opens.
+  const landing = page.getByTestId("landing-login");
+  await page.getByPlaceholder("Enter your email address").or(landing).first().waitFor();
+  if (!(await page.getByPlaceholder("Enter your email address").isVisible())) {
+    if (await landing.isVisible()) await landing.click();
+  }
   await page.getByPlaceholder("Enter your email address").fill("ops@ally.example");
   await page.getByRole("button", { name: /^(Next|Send code)$/ }).click();
   const digits = page.locator('input[inputmode="numeric"]');
