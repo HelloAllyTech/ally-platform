@@ -333,7 +333,6 @@ export class CourseCopilotMetricsService {
                       WHERE ev."sessionId" = s.id AND ev.type = $2), now()))) AS trainer_messages,
               EXISTS (SELECT 1 FROM track_enrollments e
                        WHERE e."trackId" = s."trackId" AND e."deletedAt" IS NULL
-                         AND COALESCE(e."isReview", false) = false
                          AND e."startedAt" IS NOT NULL ${learnerTest}) AS has_learners
          FROM course_copilot_sessions s
          LEFT JOIN tracks t ON t.id = s."trackId" AND t."deletedAt" IS NULL
@@ -434,7 +433,7 @@ export class CourseCopilotMetricsService {
          FROM track_enrollments e
          JOIN tracks t ON t.id = e."trackId" AND t."deletedAt" IS NULL AND t.status = $3
          LEFT JOIN copilot c ON c.id = e."trackId"
-        WHERE e."deletedAt" IS NULL AND COALESCE(e."isReview", false) = false
+        WHERE e."deletedAt" IS NULL
           AND e."startedAt" >= $1 ${test}
         GROUP BY 1`,
       [from, CourseCopilotMode.CREATE, TrackStatus.ACTIVE],
