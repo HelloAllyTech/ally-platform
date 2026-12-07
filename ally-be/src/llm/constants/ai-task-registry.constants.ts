@@ -2566,6 +2566,63 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'when it is an Anthropic model',
     promptOverride: 'strategy_agent_target_researcher',
   },
+  // Strategy Agent eval harness (ally-ai app/core/strategy_eval, chunk 13). Offline: an engineer runs
+  // scripts/strategy_agent_eval.py with --owner model / --judges model; CI runs it without models.
+  {
+    id: 'strategy-agent-eval-owner',
+    task: LlmTask.STRATEGY_AGENT_EVAL_OWNER,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An engineer runs the Strategy Agent eval harness live (scripts/strategy_agent_eval.py --owner model)',
+    detail:
+      "The simulated owner: one structured call per question card, given a fictional organisation's hidden " +
+      'strategy, answering in the card formats or Not sure (one retry if the choice does not fit the card). ' +
+      'Pinned, no fallback. Fixture data only.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4.1-mini',
+    configuredBy: 'OWNER_MODEL in app/core/strategy_eval/models.py',
+  },
+  {
+    id: 'strategy-agent-eval-research-judge',
+    task: LlmTask.STRATEGY_AGENT_EVAL_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'A live eval run (--judges model), for each question the planted facts do not already match',
+    detail:
+      'Could research have answered this question? yes / partly / no with a quote from the fixture sources. ' +
+      "A different model family from the agent's writer; pinned, temperature 0, cached per question.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'JUDGE_MODEL in app/core/strategy_eval/models.py',
+  },
+  {
+    id: 'strategy-agent-eval-quality-judge',
+    task: LlmTask.STRATEGY_AGENT_EVAL_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger: 'A live eval run (--judges model), once per question asked',
+    detail:
+      'Yes/no per failure type (generic, already answered, leading, double-barrelled), each with the quote ' +
+      'that shows it; a finding whose quote is not on the card is dropped in code. Pinned, temperature 0.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'JUDGE_MODEL in app/core/strategy_eval/models.py',
+  },
+  {
+    id: 'strategy-agent-eval-agreement-judge',
+    task: LlmTask.STRATEGY_AGENT_EVAL_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger: 'A live eval run (--judges model), after each answer round',
+    detail:
+      "Covered / contradicted / absent for each point of the fixture's hidden strategy, quoting the agent's " +
+      'document; an unquoted verdict is downgraded in code. Read beside a free keyword grader. Pinned, temperature 0.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
+    configuredBy: 'JUDGE_MODEL in app/core/strategy_eval/models.py',
+  },
   {
     id: 'foundational-skills-judge',
     task: LlmTask.FOUNDATIONAL_SKILLS_ASSESSMENT,

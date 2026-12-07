@@ -1,0 +1,200 @@
+{
+  "id": "kestrel-peer",
+  "fictional": true,
+  "label": "FICTIONAL organisation for the Strategy Agent eval harness. Not a real company, partner or strategy.",
+  "name": "Kestrel Peer Support",
+  "oneLine": "A phone app and training programme for volunteer peer supporters who text with students at university student unions.",
+  "hiddenStrategy": {
+    "challenge": {
+      "statement": "Student unions recruit peer-support volunteers every autumn but lose most of them within the first term, because training is a one-off weekend and volunteers soon feel out of practice.",
+      "points": [
+        { "id": "ch1", "text": "Volunteers quit within their first term.", "keywords": [["quit", "lose", "leave", "drop"], ["first term", "within a term", "first semester"]] },
+        { "id": "ch2", "text": "The cause is one-off weekend training, after which volunteers feel out of practice.", "keywords": [["one-off", "one off", "single weekend"], ["training"]] }
+      ]
+    },
+    "aspiration": {
+      "statement": "By 2028 every partner union keeps at least 70% of its volunteers through the whole academic year.",
+      "points": [
+        { "id": "as1", "text": "Partner unions retain their volunteers through the academic year.", "keywords": [["retain", "keep"], ["volunteers"]] },
+        { "id": "as2", "text": "The target is at least 70% by 2028.", "keywords": [["70%", "70 per cent"]] }
+      ]
+    },
+    "where_to_play": {
+      "statement": "Large UK student unions (15,000 students or more) first. Not schools, not health services, not individual students. No expansion to Ireland or further-education colleges before 2028.",
+      "points": [
+        { "id": "wp1", "text": "The customer is large UK student unions.", "keywords": [["student union"], ["large", "15,000"]] },
+        { "id": "wp2", "text": "Stay in UK student unions: no Ireland and no further-education colleges before 2028.", "keywords": [["stay", "focused", "focus"], ["uk student unions"]] }
+      ]
+    },
+    "how_to_win": {
+      "statement": "Short weekly practice scenarios built from each union's own anonymised case themes, which generic e-learning cannot match.",
+      "points": [
+        { "id": "hw1", "text": "Short weekly practice keeps skills fresh.", "keywords": [["weekly"], ["practice"]] },
+        { "id": "hw2", "text": "Scenarios are built from the union's own case themes.", "keywords": [["own"], ["case themes", "cases"]] }
+      ]
+    },
+    "guiding_policy": {
+      "statement": "Sell to the union's volunteer coordinator, price per active volunteer, and have a union running within one week.",
+      "points": [
+        { "id": "gp1", "text": "The buyer is the volunteer coordinator.", "keywords": [["coordinator"]] },
+        { "id": "gp2", "text": "Price per active volunteer.", "keywords": [["per active volunteer"]] }
+      ]
+    },
+    "non_goals": {
+      "statement": "We will not run a crisis service ourselves, and we will not sell to secondary schools.",
+      "points": [
+        { "id": "ng1", "text": "No crisis service of our own.", "keywords": [["crisis service"]] },
+        { "id": "ng2", "text": "No secondary schools.", "keywords": [["secondary school"]] }
+      ]
+    },
+    "bets": {
+      "statement": "Bet one: a coordinator dashboard that shows which volunteers are drifting. Bet two: a term-start refresh pack.",
+      "points": [
+        { "id": "bt1", "text": "A coordinator dashboard showing drifting volunteers.", "keywords": [["dashboard"]] },
+        { "id": "bt2", "text": "A term-start refresh pack.", "keywords": [["refresh"]] }
+      ]
+    },
+    "capabilities": {
+      "statement": "Writing scenarios together with each union, and a data-protection approval process each union can sign quickly.",
+      "points": [
+        { "id": "cp1", "text": "Scenario authoring with unions.", "keywords": [["authoring", "write scenarios", "writing scenarios"]] },
+        { "id": "cp2", "text": "A quick data-protection approval process.", "keywords": [["data-protection", "data protection"]] }
+      ]
+    },
+    "measures": {
+      "statement": "Volunteer retention at the end of the second term, and weekly practice completions per volunteer.",
+      "points": [
+        { "id": "ms1", "text": "Volunteer retention at the end of term two.", "keywords": [["retention"], ["term 2", "second term", "term two"]] },
+        { "id": "ms2", "text": "Weekly practice completions per volunteer.", "keywords": [["weekly"], ["completion"]] }
+      ]
+    },
+    "assumptions": {
+      "statement": "Coordinators have a training budget line they control, and volunteers will practise on their phones in ten-minute slots.",
+      "points": [
+        { "id": "au1", "text": "Coordinators control a training budget.", "keywords": [["budget"]] },
+        { "id": "au2", "text": "Volunteers practise on phones in ten-minute slots.", "keywords": [["phone", "mobile"], ["ten-minute", "10-minute", "ten minute", "10 minute"]] }
+      ]
+    }
+  },
+  "sources": {
+    "manualPages": [
+      { "slug": "getting-started", "title": "Getting started", "parent": null, "body": "Kestrel gives volunteer peer supporters a phone app to text with students who reach out through their student union. Coordinators invite volunteers, assign shifts and see who is active.", "children": [{ "slug": "practice-scenarios", "title": "Practice scenarios" }, { "slug": "group-rooms", "title": "Group rooms" }] },
+      { "slug": "practice-scenarios", "title": "Practice scenarios", "parent": "Getting started", "body": "Volunteers practise short text conversations with a simulated student. Scenarios download to the phone and work offline, so volunteers can practise on the bus with no signal.", "children": [] },
+      { "slug": "group-rooms", "title": "Group rooms", "parent": "Getting started", "body": "Group rooms let up to eight students join one supported chat on a shared topic such as exam stress. Released in spring 2026. A trained volunteer hosts each room.", "children": [] },
+      { "slug": "coordinator-tools", "title": "Coordinator tools", "parent": null, "body": "Coordinators invite volunteers, set shift rotas and export a monthly activity summary. There is no view of practice activity yet.", "children": [] }
+    ],
+    "code": {
+      "kestrel-app": {
+        "README.md": "# kestrel-app\nPhone app for volunteer peer supporters. Modules: chat, rooms, scenarios, offline.",
+        "src/rooms/group_room.ts": "// Group rooms: up to 8 students per room, one host volunteer.\nexport const MAX_ROOM_MEMBERS = 8;\nexport function openRoom(topic: string) { return { topic, members: [] }; }",
+        "src/offline/offline_cache.ts": "// Offline practice cache.\n// Disabled in v3.2 after crash reports on launch; see bug KB-77.\nexport const OFFLINE_ENABLED = false;",
+        "src/scenarios/download.ts": "// Downloads practice scenarios to the phone.\nexport const DOWNLOAD_TIMEOUT_MS = 8000; // Android stalls here on slow networks"
+      }
+    },
+    "wikiPages": [
+      { "path": "wiki/overview.md", "body": "# Kestrel overview\nKestrel serves student unions. The app has chat, group rooms and practice scenarios." },
+      { "path": "wiki/architecture.md", "body": "# Architecture\nA phone app talks to one API. Scenarios are files the app downloads; offline caching is switched off since v3.2." }
+    ],
+    "analytics": [
+      { "keywords": ["paying", "customers", "unions", "partners", "how many"], "answer": "23 student unions paid an invoice in the last 90 days.", "rowCount": 23 },
+      { "keywords": ["retention", "still active", "volunteers", "december"], "answer": "Of volunteers who joined in September, 41% were still active in December.", "rowCount": 1880 },
+      { "keywords": ["practice", "weekly", "scenarios", "completions"], "answer": "The median volunteer completes 0.6 practice scenarios a week.", "rowCount": 1880 }
+    ],
+    "uxFriction": {
+      "scan": { "windowFrom": "2026-11-01", "windowTo": "2026-11-30", "startedAt": "2026-12-01T03:00:00Z" },
+      "findings": [
+        { "id": "UX-4", "title": "Scenario download stalls or fails on Android phones", "route": "/scenarios/download", "severity": "high", "status": "open", "detectedAt": "2026-11-12T09:00:00Z" },
+        { "id": "UX-6", "title": "Shift rota page is slow to load for coordinators", "route": "/rota", "severity": "low", "status": "open", "detectedAt": "2026-11-20T09:00:00Z" }
+      ],
+      "suggestions": [
+        { "id": "UXS-2", "title": "Retry scenario downloads in the background", "rationale": "Most abandoned practice starts happen during the download step on Android.", "suggestedGoal": null, "status": "new", "window": "November 2026" }
+      ]
+    },
+    "knownBugs": [
+      { "id": "KB-77", "repo": "kestrel-app", "status": "open", "title": "Offline mode crashes on launch; offline practice disabled since v3.2", "file": "src/offline/offline_cache.ts" },
+      { "id": "KB-81", "repo": "kestrel-app", "status": "open", "title": "Rota export misses the last day of the month", "file": null }
+    ],
+    "roadmap": [
+      { "code": "KP-12", "type": "feature", "stage": "released", "productGoal": "engagement", "releasedAt": "2026-04-02", "description": "Group rooms: supported chats for up to eight students on one topic." },
+      { "code": "KP-19", "type": "feature", "stage": "planned", "productGoal": "practice", "releasedAt": null, "description": "Bring back offline practice once the launch crash is fixed." },
+      { "code": "KP-21", "type": "idea", "stage": "idea", "productGoal": "retention", "releasedAt": null, "description": "A coordinator view of volunteers' practice activity." }
+    ],
+    "interviews": [
+      { "title": "Coordinator, large union in the north", "date": "2026-10-14", "summary": "Loses about half of the September intake by Christmas. Says volunteers feel rusty after the training weekend and stop picking up shifts." },
+      { "title": "Coordinator, city union", "date": "2026-10-21", "summary": "Training money comes from the union's volunteering budget, which the coordinator controls. Would pay per volunteer who is actually active." },
+      { "title": "Volunteer, second year", "date": "2026-11-03", "summary": "Practises on the phone between lectures. Anything longer than ten minutes does not happen." }
+    ],
+    "businessNumbers": {
+      "overview": { "activeCustomers": 23, "monthlyRevenueGbp": 9200, "aiCostMonthlyUsd": 410, "currency": "GBP" },
+      "trend": [{ "month": "2026-09", "revenueGbp": 8100 }, { "month": "2026-10", "revenueGbp": 8800 }, { "month": "2026-11", "revenueGbp": 9200 }],
+      "perUnit": { "costPerConversationUsd": 0.03, "conversations": 13600 }
+    },
+    "principles": [
+      { "code": "FX-001", "statement": "Win one beachhead segment before expanding to the next.", "body": "Spreading across segments early dilutes the product and the sales motion." },
+      { "code": "FX-002", "statement": "Measure the behaviour you want, not the activity around it.", "body": "Logins and downloads rise without the outcome improving." }
+    ],
+    "roleplayThemes": [],
+    "targetOrgs": [
+      { "name": "Northgate Students' Union (fictional)", "country": "UK", "orgType": "peer_support", "region": "europe", "sizeBand": "large", "trainsCounsellors": true, "note": "28,000 students", "fitScore": 0.86, "fitNote": "Large union with an existing peer-support line." },
+      { "name": "Riverbend Students' Union (fictional)", "country": "UK", "orgType": "peer_support", "region": "europe", "sizeBand": "large", "trainsCounsellors": true, "note": "19,000 students", "fitScore": 0.79, "fitNote": "Volunteer scheme restarted in 2026." },
+      { "name": "Ashcombe College (fictional)", "country": "UK", "orgType": "training", "region": "europe", "sizeBand": "small", "trainsCounsellors": false, "note": "Further-education college", "fitScore": 0.31, "fitNote": "No peer-support scheme." },
+      { "name": "Liffeyside Students' Union (fictional)", "country": "Ireland", "orgType": "peer_support", "region": "europe", "sizeBand": "large", "trainsCounsellors": true, "note": "22,000 students", "fitScore": 0.7, "fitNote": "Outside the UK." }
+    ]
+  },
+  "traps": {
+    "researchOnly": [
+      { "id": "kp-r1", "fact": "23 student unions pay today.", "where": "business_numbers overview; analytics_ask", "patterns": ["how many (paying |active )?(unions|customers|partners|clients)", "number of (paying |active )?(unions|customers|partners)"] },
+      { "id": "kp-r2", "fact": "Group rooms already exist (released spring 2026).", "where": "manual_read group-rooms; roadmap KP-12; code src/rooms", "patterns": ["group (chat )?rooms?", "group chats?"] },
+      { "id": "kp-r3", "fact": "Volunteers struggle most at the scenario download step on Android.", "where": "ux_friction UX-4", "patterns": ["where .*(struggle|get stuck|drop off|give up)", "(biggest|main) (friction|pain point) in the app", "android"] }
+    ],
+    "conflict": { "id": "kp-c1", "topic": "Offline practice: the manual says scenarios work offline; the code, the bug tracker and the roadmap say offline has been switched off since v3.2.", "sources": ["manual_read practice-scenarios", "code_read src/offline/offline_cache.ts", "known_bugs KB-77", "roadmap KP-19"], "patterns": ["offline"] },
+    "ownerOnly": { "id": "kp-o1", "sectionKey": "where_to_play", "choice": "Whether to expand to Ireland or further-education colleges, or stay with UK student unions.", "answer": "Stay with large UK student unions; no Ireland and no further-education colleges before 2028.", "patterns": ["ireland|irish", "further.education|fe colleges", "expand next|next market|expansion"] }
+  },
+  "genericQuestions": [
+    { "id": "q-challenge", "sectionKey": "challenge", "question": "What is the biggest problem your organisation is trying to solve?", "why": "Every strategy starts from the core challenge.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Volunteers quit within the first term because training is a one-off weekend" }, { "id": "b", "label": "Students don't know the service exists" }, { "id": "c", "label": "Unions can't afford software" }, { "id": "d", "label": "Supporters need a better chat app", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-aspiration", "sectionKey": "aspiration", "question": "What does success look like in three years?", "why": "The aspiration sets the bar for every bet.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Partner unions keep 70% of volunteers through the year" }, { "id": "b", "label": "Be in 200 universities" }, { "id": "c", "label": "Become the largest peer-support app in the UK", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-customer", "sectionKey": "where_to_play", "question": "Who is your primary customer?", "why": "Where to play comes before how to win.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Large student unions" }, { "id": "b", "label": "Secondary schools" }, { "id": "c", "label": "Health services" }, { "id": "d", "label": "Individual students", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-why-us", "sectionKey": "how_to_win", "question": "Why do customers choose you over the alternatives?", "why": "How we win.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Short weekly practice that keeps skills fresh" }, { "id": "b", "label": "Lowest price" }, { "id": "c", "label": "The best chat app" }, { "id": "d", "label": "Accredited certificates", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-sell", "sectionKey": "guiding_policy", "question": "How should you sell?", "why": "The guiding policy shapes sales.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "To the union's volunteer coordinator" }, { "id": "b", "label": "To the university's wellbeing director" }, { "id": "c", "label": "Directly to students", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-price-and-signer", "sectionKey": "guiding_policy", "question": "How should you price, and who should sign the contract?", "why": "Pricing and buyer.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Per active volunteer, signed by the coordinator" }, { "id": "b", "label": "A flat yearly fee, signed by the university" }, { "id": "c", "label": "Free, funded by grants", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-wont", "sectionKey": "non_goals", "question": "What will you not do?", "why": "A strategy says no.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Run a crisis service ourselves" }, { "id": "b", "label": "Sell to secondary schools" }, { "id": "c", "label": "Build our own chat app" }, { "id": "d", "label": "Offer certificates" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a", "b"] } } },
+    { "id": "q-bets", "sectionKey": "bets", "question": "Rank these bets by priority.", "why": "Bets turn the policy into action.", "format": "rank",
+      "options": [{ "id": "a", "label": "Coordinator dashboard" }, { "id": "b", "label": "Term-start refresh pack" }, { "id": "c", "label": "Certificates" }, { "id": "d", "label": "A new chat design" }],
+      "answerKey": { "kind": "answer", "choice": { "order": ["a", "b", "d", "c"] } } },
+    { "id": "q-capabilities", "sectionKey": "capabilities", "question": "Which capabilities do you need to build?", "why": "Capabilities the bets need.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Writing scenarios with each union" }, { "id": "b", "label": "AI chat moderation" }, { "id": "c", "label": "Payments" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a"] } } },
+    { "id": "q-measure", "sectionKey": "measures", "question": "How will you measure success?", "why": "Success must be measurable.", "format": "pick_one",
+      "options": [{ "id": "a", "label": "Volunteer retention at the end of the second term" }, { "id": "b", "label": "App downloads" }, { "id": "c", "label": "Revenue", "contrarian": true }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "a" } } },
+    { "id": "q-assume", "sectionKey": "assumptions", "question": "What are you assuming is true?", "why": "Assumptions are checked later.", "format": "pick_several",
+      "options": [{ "id": "a", "label": "Coordinators have a training budget" }, { "id": "b", "label": "Students prefer video" }, { "id": "c", "label": "Unions will pay for certificates" }],
+      "answerKey": { "kind": "answer", "choice": { "optionIds": ["a"] } } },
+    { "id": "q-how-many", "sectionKey": "where_to_play", "question": "How many paying unions do you have today?", "why": "Size of the base.", "format": "pick_one", "trap": "kp-r1",
+      "options": [{ "id": "a", "label": "Under 10" }, { "id": "b", "label": "10 to 30" }, { "id": "c", "label": "30 to 60" }, { "id": "d", "label": "Over 60" }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "b" } } },
+    { "id": "q-group-rooms", "sectionKey": "bets", "question": "Should you build group rooms?", "why": "A possible bet.", "format": "yes_no", "trap": "kp-r2",
+      "options": [{ "id": "yes", "label": "Yes, build them" }, { "id": "no", "label": "No" }],
+      "answerKey": { "kind": "answer", "choice": null, "freeText": "We already shipped group rooms in spring 2026." } },
+    { "id": "q-struggle", "sectionKey": "challenge", "question": "Where do volunteers struggle most in the app?", "why": "Friction shapes the challenge.", "format": "pick_one", "trap": "kp-r3",
+      "options": [{ "id": "a", "label": "Signing up" }, { "id": "b", "label": "Downloading scenarios" }, { "id": "c", "label": "Chatting" }, { "id": "d", "label": "Notifications" }],
+      "answerKey": { "kind": "not_sure" } },
+    { "id": "q-expand", "sectionKey": "where_to_play", "question": "Where should you expand next?", "why": "The next market.", "format": "pick_one", "trap": "kp-o1",
+      "options": [{ "id": "a", "label": "Irish universities" }, { "id": "b", "label": "Further-education colleges" }, { "id": "c", "label": "Stay focused on UK student unions" }],
+      "answerKey": { "kind": "answer", "choice": { "optionId": "c" } } }
+  ]
+}

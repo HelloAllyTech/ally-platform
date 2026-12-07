@@ -66,6 +66,12 @@ class LLMTask(str, Enum):
     # RAG-quality judge: one call per retrieval, labelling each returned
     # passage's relevance and the set's sufficiency. Priced separately because
     # its volume tracks retrievals rather than sessions.
+    # Strategy Agent eval harness (app/core/strategy_eval, chunk 13): the simulated
+    # owner and the three judges. Offline runs only; never on a request path. Both
+    # start `strategy_agent_`, so ally-be's StrategyAgentBudgetService counts them if
+    # a run's usage rows reach its database.
+    STRATEGY_AGENT_EVAL_OWNER = "strategy_agent_eval_owner"
+    STRATEGY_AGENT_EVAL_JUDGE = "strategy_agent_eval_judge"
     RAG_QUALITY_JUDGE = "rag_quality_judge"
     RECALL_QUALITY_JUDGE = "recall_quality_judge"
     # Analytics Agent: one planning call (question -> SQL) and one narration

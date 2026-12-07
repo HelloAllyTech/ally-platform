@@ -202,6 +202,11 @@ export enum LlmTask {
   // roleplay themes). One label because the agent's monthly spending limit is read from llm_usage
   // rows carrying it (StrategyAgentBudgetService, IST month); `metadata.aiTaskId` tells the roles apart.
   STRATEGY_AGENT = 'strategy_agent',
+  // Strategy Agent eval harness (ally-ai app/core/strategy_eval, docs/strategy-agent/chunks/chunk-13.md):
+  // the simulated owner, and the three judges. Offline eval runs only. Both start `strategy_agent_`,
+  // so StrategyAgentBudgetService counts them if a run's usage rows reach this database.
+  STRATEGY_AGENT_EVAL_OWNER = 'strategy_agent_eval_owner',
+  STRATEGY_AGENT_EVAL_JUDGE = 'strategy_agent_eval_judge',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own

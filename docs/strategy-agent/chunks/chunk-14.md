@@ -1,6 +1,6 @@
 # Chunk 14: Agent gateway and source tools
 
-**Read first:** `CONTEXT.md` rules 1, 3, 8 and 9; `port-langgraph.md` §2–§3; `docs/debrief-harness/CONTRACT.md`
+**Read first:** `CONTEXT.md` rules 1, 3, 8 and 9; `port-langgraph.md` §2–§3; `notes/CHUNK-13-NOTES.md` (the contract file and the harness's rule-3 fake); `docs/debrief-harness/CONTRACT.md`
 §2 (gateway tools and the token); `ally-be/src/debrief/controller/debrief-gateway.controller.ts`,
 `ally-be/src/debrief/service/debrief-run-token.service.ts`; `ally-be/src/strategy-agent/tools/strategy-tools.service.ts`
 and `util/strategy-fence.util.ts`; for the code tools, `ally-be/src/builder/service/builder-github-read.service.ts`,
@@ -40,8 +40,13 @@ it as a **shared module**, without changing Debrief.
    stay as each caller has them, so no prompt changes. Add one quick tool that reads the repo
    knowledge packs and capability catalogue `builder-context-refresh` already stores, so "does X
    exist?" is often answered without a search.
-5. **The contract file** shared with chunk 13's fake gateway: one schema per tool (input, output,
-   refusals), with tests on both sides that read it.
+5. **The contract file** shared with chunk 13's fake gateway: `evals/strategy-agent/contract/gateway-tools.json`
+   (built in chunk 13: one schema per tool for input and result, plus the refusal and failure
+   shapes, in a small JSON Schema subset; see `docs/strategy-agent/notes/CHUNK-13-NOTES.md`). Add
+   ally-be tests that read it: every registered tool is in the file and each tool's result for a
+   test input fits its schema. The read tools' shapes were copied from today's code. The six write
+   tools are provisional: build them to the file, or change the file and the harness's tests
+   (`ally-ai/tests/core/strategy_eval/`) in the same PR.
 6. **Fence tests move with the tools:** no gateway tool can reach a denied table or column
    (`spec.md` §5.2), and an unknown tool or a tool outside the token is refused.
 

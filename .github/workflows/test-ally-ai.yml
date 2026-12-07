@@ -5,10 +5,14 @@ on:
     branches: [master]
     paths:
       - "ally-ai/**"
+      # The Strategy Agent eval harness's fixtures and gateway contract (chunk 13).
+      - "evals/strategy-agent/**"
   push:
     branches: [master]
     paths:
       - "ally-ai/**"
+      # The Strategy Agent eval harness's fixtures and gateway contract (chunk 13).
+      - "evals/strategy-agent/**"
 
 permissions:
   contents: read
@@ -41,6 +45,10 @@ jobs:
         run: poetry install --no-interaction --with dev
       - name: Run tests
         run: poetry run pytest tests/ -v
+      # The cheap subset of the Strategy Agent eval harness: the stub agent, the
+      # scripted owner and the code graders, one repeat. No model, no cost.
+      - name: Strategy Agent eval harness (stub, offline)
+        run: poetry run python scripts/strategy_agent_eval.py --k 1 --out "$RUNNER_TEMP/strategy-eval"
 
   lint:
     name: Lint & format (ally-ai)
