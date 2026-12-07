@@ -40,6 +40,7 @@ import { AllyGuideTab } from "./tabs/AllyGuideTab";
 import { AnalyticsAgentTab } from "./tabs/AnalyticsAgentTab";
 import { AnalyticsAuditTab } from "./tabs/AnalyticsAuditTab";
 import { AnalyticsAutomationTab } from "./tabs/AnalyticsAutomationTab";
+import { BugAgentTab } from "./tabs/BugAgentTab";
 import { GlossaryAdherenceTab } from "./tabs/GlossaryAdherenceTab";
 import { HighlightsTab } from "./tabs/HighlightsTab";
 import { LanguageQualityTab } from "./tabs/LanguageQualityTab";
@@ -239,6 +240,17 @@ const TABS: TabDef[] = [
         <FixSessionEngineCost />
       </div>
     ),
+  },
+  {
+    // Bug Hunter v2's success metrics: outcomes, verdicts, staff-report speed, what waits
+    // on people, cost. The id is the one the "Cost & engineering" group already lists.
+    // All-time, no pickers (see the component). Behind the toggle that opens Bug Hunter
+    // v2's own pages: the endpoint is gated on it, so anyone without it would only see 403s.
+    id: "bug-agent-performance",
+    label: "Bug Agent",
+    uses: { language: false, range: false },
+    render: () => <BugAgentTab />,
+    visibleTo: ({ features }) => hasFeature(features, FeatureToggleKey.BUG_HUNTER_V2_VERDICTS),
   },
   {
     id: "scribe",

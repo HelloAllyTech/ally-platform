@@ -7,6 +7,7 @@ import { BugHunterCompatController } from './controller/bug-hunter-compat.contro
 import { BugHunterApprovalsService } from './service/bug-hunter-approvals.service';
 import { BugHunterBoardService } from './service/bug-hunter-board.service';
 import { BugHunterCompatService } from './service/bug-hunter-compat.service';
+import { BugHunterMetricsService } from './service/bug-hunter-metrics.service';
 import { BughunterDbService } from './service/bughunter-db.service';
 
 @Module({
@@ -17,6 +18,7 @@ import { BughunterDbService } from './service/bughunter-db.service';
     BugHunterApprovalsService,
     BugHunterBoardService,
     BugHunterCompatService,
+    BugHunterMetricsService,
     BughunterDbService,
   ],
   // the roadmap's "file a bug" flow queues reported bugs for Bug Hunter v2 (chunk 10)

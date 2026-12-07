@@ -373,7 +373,11 @@ describe('BugHunterApprovalsController access', () => {
   );
 
   it('approve and reject stay switched off until pr mode', () => {
-    const controller = new BugHunterApprovalsController({} as any, {} as any);
+    const controller = new BugHunterApprovalsController(
+      {} as any,
+      {} as any,
+      {} as any,
+    );
     expect(() => controller.approve()).toThrow(ForbiddenException);
     expect(() => controller.reject()).toThrow(ForbiddenException);
   });
