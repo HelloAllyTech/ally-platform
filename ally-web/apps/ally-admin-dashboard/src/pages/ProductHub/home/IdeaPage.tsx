@@ -106,5 +106,3 @@ export const IdeaPage: React.FC = () => {
     </>,
   );
 };
-
-export default IdeaPage;
