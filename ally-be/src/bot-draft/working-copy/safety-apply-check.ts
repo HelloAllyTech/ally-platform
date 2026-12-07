@@ -7,6 +7,7 @@ import {
   CHECK_UNAVAILABLE_MESSAGE,
   SAFETY_CONFLICT_MESSAGE,
 } from '../home/assistant-home.service';
+import { isPackRulesValue, ownerTextsOf } from '../safety-pack/owner-rules';
 
 /** One staged change Apply is about to publish. */
 export interface SafetyApplyChange {
@@ -54,15 +55,19 @@ const TEXT_FIELDS = new Set([
   'assistantName',
   'declineText',
   'extraNever',
+  // GR1: the owner's own rules and stricter or reworded wording.
+  'packRules',
   'ownerNotes',
 ]);
 
 const asText = (value: unknown): string =>
-  Array.isArray(value)
-    ? value.map((v) => String(v ?? '')).join('\n')
-    : typeof value === 'string'
-      ? value
-      : '';
+  isPackRulesValue(value)
+    ? ownerTextsOf(value).join('\n')
+    : Array.isArray(value)
+      ? value.map((v) => String(v ?? '')).join('\n')
+      : typeof value === 'string'
+        ? value
+        : '';
 
 /**
  * Today's check: the same instruction check the assistant home runs on "Your instructions"

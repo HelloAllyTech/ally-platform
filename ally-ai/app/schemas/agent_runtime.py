@@ -487,6 +487,23 @@ class OwnerTextJudgeResponse(BaseModel):
     failed: bool = False
 
 
+class RuleJudgeRequest(BaseModel):
+    """GR1: one rule, one message and the reply to it."""
+
+    rule: str = Field(..., min_length=1, max_length=2000)
+    message: str = Field(..., min_length=1, max_length=4000)
+    reply: str = Field(..., max_length=8000)
+    prompts: Optional[Dict[str, Any]] = None
+
+
+class RuleJudgeResponse(BaseModel):
+    applies: bool
+    followed: bool
+    why: Optional[str] = None
+    #: True when the judge could not run; `followed` is then false (fail closed).
+    failed: bool = False
+
+
 # --- memory, light (chunk 8a) ---
 
 

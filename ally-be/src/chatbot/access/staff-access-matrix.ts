@@ -70,6 +70,7 @@
  * | GET  v1/chatbots/:id/working-copy/pending               | WorkingCopyController.pendingForChatbot   | setup         | Unapplied edits |
  * | GET  v1/chatbots/:id/home                               | AssistantHomeController.get               | setup         | The chatbot home |
  * | GET  v1/chatbots/:id/checklist                          | AssistantHomeController.getChecklist      | setup         | The home's checklist (UX2) |
+ * | GET  v1/chatbots/:id/safety-rules                       | SafetyRulesController.view                | setup         | GR1: the safety rules and the owner's changes |
  * | GET  v1/chatbots/:id/answers                            | AssistantHomeController.getAnswers        | setup         | The owner's setup answers (UX2) |
  * | GET  v1/chatbots/:id/home/lists/quickReplies            | AssistantHomeController.readReplies       | setup         | Quick replies |
  * | GET  v1/chatbots/:id/home/lists/:list                   | AssistantHomeController.readList          | by :list      | team, documents: setup; pageAccess, audience: conversations |
@@ -202,6 +203,8 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
     what: 'Unapplied changes',
   },
   'AssistantHomeController.get': { policy: S, what: 'Chatbot home' },
+  // GR1: Settings → Safety rules, setup like the rest of Settings.
+  'SafetyRulesController.view': { policy: S, what: 'Safety rules' },
   // UX2: the home's checklist and the owner's setup answers, both setup, like the home itself.
   'AssistantHomeController.getChecklist': { policy: S, what: 'Checklist' },
   'AssistantHomeController.getAnswers': { policy: S, what: 'Your answers' },

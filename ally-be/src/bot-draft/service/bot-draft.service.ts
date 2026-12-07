@@ -114,6 +114,8 @@ const DRAFT_PATHS: Record<BotDraftActor, readonly string[]> = {
     '/prechat',
     '/declineText',
     '/extraNever',
+    // GR1: written by the Safety rules route, which checks each change against the levels.
+    '/packRules',
     '/branding',
     '/access',
     '/design',

@@ -20,6 +20,7 @@ from app.core.agent_runtime.graph import get_agent_graph
 from app.core.agent_runtime.instructions import check_owner_text
 from app.core.agent_runtime.instructions import describe as describe_instructions
 from app.core.agent_runtime.instructions_judge import judge_owner_text
+from app.core.agent_runtime.rule_judge import judge_rule
 from app.core.agent_runtime.runner import execute, stream
 from app.core.config import settings
 from app.core.dependencies import get_knowledge_agent_service
@@ -37,6 +38,8 @@ from app.schemas.agent_runtime import (
     OwnerTextCheckResponse,
     OwnerTextJudgeRequest,
     OwnerTextJudgeResponse,
+    RuleJudgeRequest,
+    RuleJudgeResponse,
 )
 from app.utils.logger import get_logger
 
@@ -137,6 +140,29 @@ async def judge_instructions(payload: OwnerTextJudgeRequest) -> OwnerTextJudgeRe
     except Exception:
         logger.exception("Instructions judge failed; refusing the text")
         return OwnerTextJudgeResponse(conflict=True, failed=True)
+
+
+@builder_router.post(
+    "/rules/judge",
+    response_model=RuleJudgeResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["agent_runtime"],
+)
+async def judge_rule_endpoint(payload: RuleJudgeRequest) -> RuleJudgeResponse:
+    """GR1: whether a reply followed one safety rule. Always 200: on any failure or
+    timeout `failed` is true and `followed` false, so a rule is never passed unchecked.
+    """
+    try:
+        verdict = await asyncio.wait_for(
+            judge_rule(
+                payload.rule, payload.message, payload.reply, prompts=payload.prompts
+            ),
+            timeout=settings.AGENT_RUNTIME.MEMORY_CALL_TIMEOUT_SECONDS * 2 + 2,
+        )
+        return RuleJudgeResponse(**verdict)
+    except Exception:
+        logger.exception("Rule judge failed; counting the rule as not followed")
+        return RuleJudgeResponse(applies=False, followed=False, failed=True)
 
 
 @router.post("/run/stream", tags=["agent_runtime"])

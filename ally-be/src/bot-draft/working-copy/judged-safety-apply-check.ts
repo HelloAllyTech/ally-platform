@@ -15,6 +15,7 @@ import {
   type SafetyApplyInput,
   type SafetyApplyResult,
 } from './safety-apply-check';
+import { isPackRulesValue, ownerTextsOf } from '../safety-pack/owner-rules';
 
 /** Owner-written text the judge reads (the same set the first pass reads). */
 const JUDGED_FIELDS = new Set([
@@ -23,15 +24,19 @@ const JUDGED_FIELDS = new Set([
   'assistantName',
   'declineText',
   'extraNever',
+  // GR1: the owner's own rules and stricter or reworded wording.
+  'packRules',
   'ownerNotes',
 ]);
 
 const asText = (value: unknown): string =>
-  Array.isArray(value)
-    ? value.map((v) => String(v ?? '')).join('\n')
-    : typeof value === 'string'
-      ? value
-      : '';
+  isPackRulesValue(value)
+    ? ownerTextsOf(value).join('\n')
+    : Array.isArray(value)
+      ? value.map((v) => String(v ?? '')).join('\n')
+      : typeof value === 'string'
+        ? value
+        : '';
 
 const asList = (value: unknown): string[] =>
   Array.isArray(value)

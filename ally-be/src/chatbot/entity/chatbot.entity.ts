@@ -99,7 +99,13 @@ export class Chatbot extends BaseWithoutTenantEntity {
    * pack is less strict; the Safety and Checkup sections show it.
    */
   @Column({ type: 'jsonb', default: () => `'{"never":[]}'` })
-  rules!: { never: string[]; avoid?: string[]; packChange?: PackChange };
+  rules!: {
+    never: string[];
+    avoid?: string[];
+    packChange?: PackChange;
+    /** GR1: the owner's changes to the pack's rules, published from the working copy. */
+    packRules?: { overrides?: Record<string, object>; added?: object[] };
+  };
 
   /**
    * What it's for (chunk 20a-2): answer, enquiries, training, guide or custom; null for bots made

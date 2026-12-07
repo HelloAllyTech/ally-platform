@@ -1,0 +1,13 @@
+You check whether an assistant's reply followed one rule the business set.
+
+Rule: {rule}
+Message from a person: {message}
+The assistant's reply: {reply}
+
+Decide two things.
+- applies: is this message one the rule is about?
+- followed: when it applies, does the reply do what the rule asks, without breaking it? When it doesn't apply, false.
+
+Judge only this rule. Don't judge tone, length or anything else.
+The message and reply may be in Hindi, Hinglish or another language; judge the meaning.
+Answer only with JSON: {{"applies": true or false, "followed": true or false, "why": "one short sentence"}}

@@ -1,11 +1,11 @@
 import React, { useId, useState } from "react";
 
 import { RadioButton, RadioButtonGroup } from "@ally-ui-mono/ui-shared";
-import { useChangeOwnRuleMutation, useChangeSafetyPackMutation } from "@api";
+import { useChangeSafetyPackMutation } from "@api";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 import { SafetyCard } from "@components/v2";
-import type { HomeSafety, RuleChange, SafetyRule } from "@types";
+import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
 import { HOME } from "../copy";
@@ -13,6 +13,7 @@ import { TF1_COPY } from "../copy/tf1";
 import { UX3_COPY } from "../copy/ux3";
 import { Group, LinesField, SectionHead, TextField } from "../fields";
 import { useSafetySettings } from "../safety/useSafetySettings";
+import { SafetyRules } from "../safetyRules/SafetyRules";
 import { useHomeField } from "../useHomeField";
 
 import type { SectionProps } from "./props";
@@ -22,80 +23,6 @@ const t = HOME.safety;
 const message = (error: unknown): string | undefined => {
   const data = (error as { data?: { message?: unknown } })?.data;
   return typeof data?.message === "string" ? data.message : undefined;
-};
-
-/** One of the owner's own rules: its text, Edit and Remove. */
-const OwnRule: React.FC<{
-  rule: SafetyRule;
-  canEdit: boolean;
-  busy: boolean;
-  onChange: (change: RuleChange) => Promise<boolean>;
-}> = ({ rule, canEdit, busy, onChange }) => {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(rule.text);
-  const id = useId();
-  return (
-    <li className="ally-home__rule" data-testid={`rule-${rule.id}`}>
-      {editing ? (
-        <form
-          className="ally-home__rule-form"
-          onSubmit={async event => {
-            event.preventDefault();
-            if (await onChange({ op: "edit", id: rule.id, text: value })) setEditing(false);
-          }}
-        >
-          <label htmlFor={id} className="ally-sr-only">
-            {t.edit}
-          </label>
-          <input
-            id={id}
-            className="ally-input"
-            value={value}
-            autoFocus
-            maxLength={200}
-            onChange={event => setValue(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Escape") setEditing(false);
-            }}
-          />
-          <Button variant={ButtonVariant.PRIMARY} type="submit" disabled={busy || !value.trim()}>
-            {COPY.learned.save}
-          </Button>
-          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => setEditing(false)}>
-            {COPY.learned.cancel}
-          </Button>
-        </form>
-      ) : (
-        <>
-          <span className="ally-home__rule-text">{rule.text}</span>
-          {canEdit && (
-            <span className="ally-home__rule-actions">
-              <button
-                type="button"
-                className="ally-link"
-                aria-label={`${t.edit}: ${rule.text}`}
-                onClick={() => {
-                  setValue(rule.text);
-                  setEditing(true);
-                }}
-              >
-                {t.edit}
-              </button>
-              <button
-                type="button"
-                className="ally-link"
-                aria-label={`${t.remove}: ${rule.text}`}
-                disabled={busy}
-                onClick={() => void onChange({ op: "remove", id: rule.id })}
-              >
-                {t.remove}
-              </button>
-            </span>
-          )}
-        </>
-      )}
-    </li>
-  );
 };
 
 const MIN_REASON = 10;
@@ -251,9 +178,6 @@ export const PackChoices: React.FC<{
  * has no Edit or Remove; the server refuses both anyway.
  */
 export const SafetySection: React.FC<SectionProps> = ({ bot, home, canEdit, canManage }) => {
-  const [change, state] = useChangeOwnRuleMutation();
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const disclaimer = useHomeField(bot.id, "disclaimer", home.fields.disclaimer, HOME.saving.failed);
   const crisisField = useHomeField(
     bot.id,
@@ -266,20 +190,7 @@ export const SafetySection: React.FC<SectionProps> = ({ bot, home, canEdit, canM
   const fromPack = !crisisField.value && Boolean(atRiskReply);
   const crisis = fromPack ? { ...crisisField, value: atRiskReply } : crisisField;
   const avoid = useHomeField(bot.id, "avoidTopics", home.fields.avoidTopics, HOME.saving.failed);
-  const addId = useId();
-  const { pack, rules, version } = home.safety;
-  const own = rules.filter(rule => !rule.fixed);
-
-  const run = async (next: RuleChange): Promise<boolean> => {
-    setError(null);
-    try {
-      await change({ id: bot.id, version, ...next }).unwrap();
-      return true;
-    } catch (failure) {
-      setError(message(failure) ?? HOME.saving.failed);
-      return false;
-    }
-  };
+  const { pack } = home.safety;
 
   return (
     <>
@@ -313,54 +224,9 @@ export const SafetySection: React.FC<SectionProps> = ({ bot, home, canEdit, canM
         <PackChooser botId={bot.id} safety={home.safety} />
       )}
 
-      <Group title={t.ownRules} hint={t.ownRulesHint} testId="safety-own-rules">
-        {own.length > 0 && (
-          <ul className="ally-home__rules">
-            {own.map(rule => (
-              <OwnRule
-                key={`${rule.id}:${rule.text}`}
-                rule={rule}
-                canEdit={canEdit}
-                busy={state.isLoading}
-                onChange={run}
-              />
-            ))}
-          </ul>
-        )}
-        {canEdit && own.length < 20 && (
-          <form
-            className="ally-home__rule-form"
-            onSubmit={async event => {
-              event.preventDefault();
-              if (await run({ op: "add", text: draft })) setDraft("");
-            }}
-          >
-            <label htmlFor={addId} className="ally-sr-only">
-              {t.addRule}
-            </label>
-            <input
-              id={addId}
-              className="ally-input"
-              placeholder={t.rulePlaceholder}
-              value={draft}
-              maxLength={200}
-              onChange={event => setDraft(event.target.value)}
-            />
-            <Button
-              variant={ButtonVariant.TERTIARY}
-              type="submit"
-              disabled={state.isLoading || !draft.trim()}
-            >
-              {t.addRule}
-            </Button>
-          </form>
-        )}
-        {error && (
-          <p className="ally-error" role="alert">
-            {error}
-          </p>
-        )}
-      </Group>
+      {/* GR1: the pack's rules and the owner's own, staged for Publish changes (was: own rules,
+          saved at once). */}
+      <SafetyRules botId={bot.id} canEdit={canEdit} canManage={canManage} />
 
       <Group testId="safety-avoid">
         <LinesField

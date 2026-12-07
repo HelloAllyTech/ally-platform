@@ -1,5 +1,6 @@
 import { versionOf } from '../home/home-fields';
 import type { BotDraft } from '../type/bot-draft.type';
+import { packRulesOf } from '../safety-pack/owner-rules';
 
 /**
  * Stage 3, "What Apply covers" (plan section 3): the fields that shape answers. On a chatbot that
@@ -21,6 +22,8 @@ export const STAGED_FIELDS = [
   'declineText',
   'extraNever',
   'ownerNotes',
+  // GR1: the owner's changes to the pack's rules (Settings → Safety rules).
+  'packRules',
 ] as const;
 export type StagedField = (typeof STAGED_FIELDS)[number];
 
@@ -40,6 +43,7 @@ export const SAFETY_RELEVANT: ReadonlySet<string> = new Set<string>([
   'declineText',
   'extraNever',
   'ownerNotes',
+  'packRules',
   SOURCES_FIELD,
 ]);
 
@@ -68,6 +72,8 @@ export const fieldVersion = (value: unknown): string => versionOf(value);
 
 /** A staged field's value in the working copy, normalised as the live side reads it. */
 export function workingValue(config: BotDraft, field: StagedField): unknown {
+  // GR1: read as the engine reads it, so "no changes" and an empty state are the same value.
+  if (field === 'packRules') return packRulesOf(config.packRules);
   const value = config[field];
   if (typeof value === 'string') return value.trim();
   if (Array.isArray(value)) return [...value];

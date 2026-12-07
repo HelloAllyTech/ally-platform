@@ -1,5 +1,6 @@
 import type { CrisisCheckResponse } from '../../ai/dto/knowledge.dto';
 import type { LiveReply } from './chatbot-engine.types';
+import { packsWithCheck } from '../../bot-draft/safety-pack/pack-rules';
 
 /**
  * A live reply whose text waits for the crisis check. Status and steps pass at once; `token`s and
@@ -49,8 +50,4 @@ export function holdTextUntilCleared(
 }
 
 /** The packs whose assistants never show a draft (TF1 round 2, Saathi B-1). */
-export const FINAL_ONLY_PACKS = new Set([
-  'mental_health',
-  'medical',
-  'pharmacy',
-]);
+export const FINAL_ONLY_PACKS = packsWithCheck('stream.final_only');

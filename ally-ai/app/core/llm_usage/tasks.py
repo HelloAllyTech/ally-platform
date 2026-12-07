@@ -91,6 +91,8 @@ class LLMTask(str, Enum):
     CHATBOT_MEMORY_CHECK = "chatbot_memory_check"
     # Customer setup spend: the model judge on owner text at Apply.
     APPLY_SAFETY_JUDGE = "apply_safety_judge"
+    #: GR1: whether a reply followed one safety rule (Try it, pack release checks).
+    RULE_JUDGE = "rule_judge"
     CHATBOT_CONVERSATION_SUMMARY = "chatbot_conversation_summary"
     # Text helpline copilot. Two labels because they differ in volume and shape: the
     # risk classifier runs on every talker message with a tiny output, the turn call

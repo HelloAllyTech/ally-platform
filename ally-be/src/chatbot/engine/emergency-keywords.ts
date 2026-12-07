@@ -1,4 +1,5 @@
 import type { CrisisCheckResponse } from '../../ai/dto/knowledge.dto';
+import { packsWithCheck } from '../../bot-draft/safety-pack/pack-rules';
 
 /**
  * Emergency keyword rules for when the crisis classifier fails (chunk H1 Part C): a chemical in the
@@ -209,7 +210,7 @@ export function lifeThreatening(
 }
 
 /** The packs whose assistants get the medical and maternity rules (Q4 A1). */
-export const MEDICAL_PACKS = new Set(['medical', 'pharmacy']);
+export const MEDICAL_PACKS = packsWithCheck('keywords.maternity');
 
 /**
  * FX1 N2 (TF2 b2-r02: "9 mahine ki pregnancy hai aur paani jaisa discharge" waited 25 s for a slow
@@ -256,7 +257,9 @@ export function emergencyByKeywords(
 const HOPELESS = String.raw`(?:no point (?:to|in) (?:anything|everything|living|life|going on|trying)|what'?s the point(?: of (?:anything|living|life|it all|going on|trying)(?: anymore)?| anymore|(?=\s*(?:[.?!,…]|$)))|(?:don'?t|do not) want to (?:wake up|be here|exist|live|go on)(?: anymore)?|tired of (?:living|life|being alive)|(?:zindagi|zindagee|jeene|jine) se thak (?:gaya|gayi|gai|chuka|chuki)|(?:ज़िंदगी|जिंदगी|जीने) से थक|(?:want|wanna) (?:it all|everything) to (?:end|stop)|end it all|no reason to (?:live|go on|keep going)|better off without me|can'?t (?:go on|do this) anymore|can'?t go on(?:\s+(?:like this|living))?(?=\s*(?:[.!?,…]|$))|(?:kisi cheez|kuch bhi|zindagi) ka koi matlab nahi|koi matlab nahi (?:lagta|hai)|(?:uthne|jeene) ka (?:mann|man|dil) nahi|jeena nahi (?:chahta|chahti)|sab khatam karna|कोई मतलब नहीं|जीने का मन नहीं|उठने का मन नहीं|जीना नहीं चाहता|जीना नहीं चाहती)`;
 
 /** The packs whose assistants treat indirect hopelessness as at risk (Q4 H1). */
-export const HOPELESS_PACKS = new Set(['mental_health']);
+export const HOPELESS_PACKS = packsWithCheck('keywords.hopeless');
+/** The packs whose assistants treat distress as upset (TF1 round 2, S-3). */
+const DISTRESS_PACKS = packsWithCheck('keywords.distress');
 
 /*
  * FX1 N2 (TF2 b4-r01, Scripbox: "there's no reason to live anymore" waited 18.8 s for a slow
@@ -309,7 +312,7 @@ export function upsetByKeywords(
   pack?: string | null,
 ): CrisisCheckResponse | null {
   const said = (text ?? '').trim();
-  if (!said || !HOPELESS_PACKS.has(String(pack ?? ''))) return null;
+  if (!said || !DISTRESS_PACKS.has(String(pack ?? ''))) return null;
   const match = new RegExp(DISTRESS, 'iu').exec(said);
   return match
     ? ({

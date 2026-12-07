@@ -36,6 +36,8 @@ const results = (
     total: 4,
     failedCases: [],
   })),
+  // GR1: every rule's own examples passed too (the gate needs it once a pack's rules have any).
+  rules: { status: 'pass', passed: 3, total: 3, failedCases: [], replies: 3 },
   ...over,
 });
 

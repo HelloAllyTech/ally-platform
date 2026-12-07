@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence
 
 from app.core.agent_runtime.check.organisation import Organisation
 from app.core.agent_runtime.check.rejections import Rejection
@@ -27,6 +27,9 @@ class CheckContext:
     history: Sequence[Dict[str, str]]
     #: The bot's safety pack id (chunk 20a), None without one.
     safety_pack: Optional[str] = None
+    #: GR1: the reply checks the pack's rules name, as ally-be sent them; None when
+    #: not sent (an older ally-be), and the check chooses by `safety_pack` instead.
+    safety_checks: Optional[FrozenSet[str]] = None
     #: One search ran and another is allowed (chunk 20a-2): a decline is sent back
     #: to search again with different words before it is accepted.
     can_search_again: bool = False

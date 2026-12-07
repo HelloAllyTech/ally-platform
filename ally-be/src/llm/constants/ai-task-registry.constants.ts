@@ -1457,6 +1457,23 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     promptOverride: 'ally_ai_agent_instructions_judge',
   },
   {
+    id: 'safety-rule-judge',
+    task: LlmTask.RULE_JUDGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An owner tries a rule they are adding on the Safety rules page (Try it), or an Ally admin checks a safety pack release (GR1)',
+    detail:
+      'One call per message: reads the message and the assistant’s reply and says whether the ' +
+      'rule applies and was followed. A failure counts as not followed. Try it is paid from the ' +
+      'builder’s balance; a release check is paid by Ally. ally-ai endpoint /agent/rules/judge.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'KNOWLEDGE_AGENT__DEFAULT_MODEL / KNOWLEDGE_AGENT__DEFAULT_PROVIDER; per prompt: the Skills Store',
+    promptOverride: 'ally_ai_checkup_rule_judge',
+  },
+  {
     id: 'chatbot-conversation-summary',
     task: LlmTask.CHATBOT_CONVERSATION_SUMMARY,
     runtime: LlmRuntime.ALLY_AI,
