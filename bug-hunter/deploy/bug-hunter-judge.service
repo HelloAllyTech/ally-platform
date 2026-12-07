@@ -1,0 +1,18 @@
+# Bug Hunter v2: the AI verdict reviewer, then feedback (user, 2026-12-07). Its own timer,
+# so it runs without the 15-minute CI/issue poll being on. 3 reports a pass (~$0.25
+# each, the $15/day cap checked before each); skipped when the mode is off. Then
+# feedback, so its applied verdicts and the dashboard's reach memory within 15 minutes.
+[Unit]
+Description=Bug Hunter v2 AI verdict reviewer and feedback
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bughunter
+WorkingDirectory=/opt/ally-platform/bug-hunter
+EnvironmentFile=/etc/bug-hunter/env
+ExecStart=-/usr/bin/flock -n /var/lib/bug-hunter/run.lock /opt/bug-hunter/venv/bin/bug-hunter judge
+ExecStartPost=/usr/bin/flock -n /var/lib/bug-hunter/run.lock /opt/bug-hunter/venv/bin/bug-hunter feedback
+TimeoutStartSec=30min
+Nice=10

@@ -5,15 +5,16 @@ Bug Hunter v2 runs on its own machine on Ally's private network, never in GitHub
 The machine is an incus container with Docker inside (for the per-app test sandboxes),
 next to, but not on, the production host.
 
-Three systemd units do the work:
+Four systemd units do the work:
 
 | Unit | When | What |
 |---|---|---|
 | `bug-hunter-daily.timer` → `.service` | 03:30 IST | `bug-hunter daily --with-lenses --max-cost-usd 3`: new commits, CI failures, issues and error logs, a dry run until the rollout says `--live`; then `approvals expire` |
 | `bug-hunter-poll.timer` → `.service` | every 15 min | `daily --sources ci_failures,issues`, then `feedback` |
+| `bug-hunter-judge.timer` → `.service` | every 15 min (:07, :22, …) | `judge` (AI verdict reviewer, 3 reports, ~$0.25 each), then `feedback` |
 | `bug-hunter-worker.service` | always on | `bug-hunter worker`: runs queued bugs according to the mode (off, manual, autonomous) |
 
-The daily job and the poll share one `flock`, so they never overlap.
+The daily job, the poll and the reviewer share one `flock`, so they never overlap.
 
 ## 1. The container
 
@@ -90,7 +91,7 @@ issues are written only to the private reports repo (the code refuses a public o
 ```bash
 sudo -u bughunter /opt/bug-hunter/venv/bin/bug-hunter config check
 sudo -u bughunter /opt/bug-hunter/venv/bin/bug-hunter daily --dry-run   # by hand once
-systemctl enable --now bug-hunter-daily.timer bug-hunter-poll.timer
+systemctl enable --now bug-hunter-daily.timer bug-hunter-poll.timer bug-hunter-judge.timer
 systemctl enable --now bug-hunter-worker.service   # once the mode is set on the dashboard
 ```
 

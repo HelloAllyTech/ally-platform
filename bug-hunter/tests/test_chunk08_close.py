@@ -94,12 +94,18 @@ def test_deploy_units_share_one_lock_and_never_use_actions() -> None:
         "bug-hunter-daily.timer",
         "bug-hunter-poll.service",
         "bug-hunter-poll.timer",
+        "bug-hunter-judge.service",
+        "bug-hunter-judge.timer",
         "bug-hunter-worker.service",
         "provision.sh",
         "update.sh",
         "README.md",
     }
-    for name in ("bug-hunter-daily.service", "bug-hunter-poll.service"):
+    for name in (
+        "bug-hunter-daily.service",
+        "bug-hunter-poll.service",
+        "bug-hunter-judge.service",
+    ):
         assert "flock -n /var/lib/bug-hunter/run.lock" in units[name]
     for name in (n for n in units if n.endswith(".service")):
         assert "EnvironmentFile=/etc/bug-hunter/env" in units[name]
@@ -118,6 +124,12 @@ def test_deploy_units_share_one_lock_and_never_use_actions() -> None:
     daily = units["bug-hunter-daily.service"]
     assert daily.index("bug-hunter resolve") < daily.index("bug-hunter feedback")
     assert "checkout --quiet --detach" in units["update.sh"]
+    # the AI verdict reviewer has its own timer (user, 2026-12-07), then feedback; the
+    # poll no longer runs it
+    judge = units["bug-hunter-judge.service"]
+    assert judge.index("bug-hunter judge") < judge.index("bug-hunter feedback")
+    assert "bug-hunter judge" not in units["bug-hunter-poll.service"]
+    assert "OnCalendar=*:7/15" in units["bug-hunter-judge.timer"]
 
 
 def test_report_details_come_from_the_run(config, tmp_path) -> None:
