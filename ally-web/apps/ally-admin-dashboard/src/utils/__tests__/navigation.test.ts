@@ -357,6 +357,12 @@ describe("deriveNavigationItems", () => {
       const all = items([FeatureToggleKey.COMPETENCIES, FeatureToggleKey.ROLEPLAY_SESSION_LOGS]);
       expect(sidebarItemsToShow(all)).toEqual(all);
     });
+
+    it("never draws Assistants, though the item is still derived for routing", () => {
+      const all = items([FeatureToggleKey.WHATSAPP_BOT, FeatureToggleKey.SETTINGS]);
+      expect(all.map(i => i.id)).toContain(SIDEBAR_ITEMS.WHATSAPP_BOT);
+      expect(sidebarItemsToShow(all).map(i => i.id)).not.toContain(SIDEBAR_ITEMS.WHATSAPP_BOT);
+    });
   });
 
   describe("org-toggle tier (a tenant's own admins)", () => {
