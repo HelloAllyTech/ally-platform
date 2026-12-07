@@ -364,3 +364,17 @@ describe('MODEL_PRICING — completeness for every model prod can serve', () => 
     ).toBeCloseTo(2);
   });
 });
+
+describe('CM1: the crisis classifier models are priced as themselves', () => {
+  it('prices gpt-6-luna at its list rate', () => {
+    expect(
+      computeCostUsd('gpt-6-luna', 1_000_000, 1_000_000).costUsd,
+    ).toBeCloseTo(0.6);
+  });
+
+  it('prices gpt-5.6-luna as itself, not by the gpt-5 prefix', () => {
+    expect(
+      computeCostUsd('gpt-5.6-luna', 1_000_000, 1_000_000).costUsd,
+    ).toBeCloseTo(1.4);
+  });
+});

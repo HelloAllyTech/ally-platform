@@ -38,7 +38,17 @@ async function mockLogin(page: Page, features: string[]) {
 // The standard login's button is "Next"; the assistants login's is "Send code".
 const SEND_CODE = { name: /^(Next|Send code)$/ };
 
+// The assistants login is a landing page; its sign-in form is in a pop-up that Log in opens.
+async function openSignIn(page: Page) {
+  const email = page.getByPlaceholder("Enter your email address");
+  const landing = page.getByTestId("landing-login");
+  await email.or(landing).first().waitFor();
+  if (!(await email.isVisible()) && (await landing.isVisible())) await landing.click();
+  await expect(email).toBeVisible();
+}
+
 async function logIn(page: Page) {
+  await openSignIn(page);
   await page.getByPlaceholder("Enter your email address").fill("asha@clinic.example");
   await page.getByRole("button", SEND_CODE).click();
   const digits = page.locator('input[inputmode="numeric"]');
@@ -59,6 +69,8 @@ test("logged out: a deep link shows the login screen at that URL (no sign-up), a
 
   await page.goto(deepLink);
   // The login screen is drawn at the URL they opened: no redirect to /login.
+  await expect(page.getByTestId("assistants-landing")).toBeVisible();
+  await openSignIn(page);
   await expect(page.getByRole("button", { name: "Send code" })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/assistants/${BOT_ID}\\?section=lists&tool=memory$`));
   await expect(page.getByText(/sign\s*up/i)).toHaveCount(0);

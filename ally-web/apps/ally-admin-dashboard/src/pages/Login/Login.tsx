@@ -23,12 +23,19 @@ import { useUser } from "@hooks";
 import { RootState } from "@store";
 import { afterLoginPath, validateEmail, openLinkInNewTab } from "@utils";
 
-import { Capabilities } from "./Capabilities";
-import { HERO } from "./heroCopy";
+import { Drawer } from "./Drawer";
+import { LANDING } from "./heroCopy";
+import { LandingStart } from "./LandingStart";
 import { LegalDrawer, LegalKind } from "./LegalDrawer";
-import { UseCases } from "./UseCases";
 import { DIR } from "../Directory/copy";
+import {
+  forgetStart,
+  pendingStart,
+  rememberStart,
+  startPath,
+} from "../Onboarding/flow/pendingStart";
 
+const noop = () => undefined;
 const RESEND_CODE_COUNTDOWN = 60; // 60 seconds
 const DEFAULT_EXPIRES_IN = 10; // 10 minutes
 
@@ -48,7 +55,13 @@ export const Login: React.FC = () => {
   const goOn = useCallback(() => {
     if (!mounted.current) return;
     const shownAt = `${location.pathname}${location.search}${location.hash}`;
-    navigate(afterLoginPath(location.search, shownAt), { replace: true });
+    // A card picked on the assistants landing page carries on into that template.
+    const picked = pendingStart();
+    forgetStart();
+    navigate(
+      picked ? startPath(ROUTES.CHATBOT_NEW, picked) : afterLoginPath(location.search, shownAt),
+      { replace: true },
+    );
   }, [navigate, location.pathname, location.search, location.hash]);
   // A signed-out visitor to any assistants page gets this screen drawn there, in its own words and
   // layout. Sign-in itself (OTP, Google, `next`) is identical everywhere.
@@ -63,8 +76,11 @@ export const Login: React.FC = () => {
   const assistantsButton = isDirectoryLogin
     ? "!bg-[#0F766E] !text-[#FFFFFF] hover:!bg-[#0F766E]/90 disabled:!bg-[#0F766E]/30"
     : isAssistantsLogin
-      ? "!bg-[#C4532D] !text-[#FFFDF9] hover:!bg-[#C4532D]/90 disabled:!bg-[#C4532D]/30"
+      ? "!bg-[#0F62FE] !text-[#FFFFFF] hover:!bg-[#0043CE] disabled:!bg-[#0F62FE]/30"
       : "";
+  const legalLink = isDirectoryLogin
+    ? "text-[#C4532D] hover:text-[#A8431F]"
+    : "text-[#0F62FE] hover:text-[#0043CE]";
   const { user } = useSelector((state: RootState) => state.user);
 
   const [loginSection, setLoginSection] = useState<any>(LoginSection.EMAIL);
@@ -78,10 +94,10 @@ export const Login: React.FC = () => {
   // The assistants login has no checkbox: it always remembers the email (the session itself
   // already persists). The standard login keeps the opt-in.
   const [legalOpen, setLegalOpen] = useState<LegalKind | null>(null);
+  // The assistants landing page signs in in a pop-up, opened by a card or by Log in.
+  const [signInOpen, setSignInOpen] = useState<"card" | "login" | null>(null);
+  const closeSignIn = useCallback(() => setSignInOpen(null), []);
   const closeLegal = useCallback(() => setLegalOpen(null), []);
-  const focusEmail = useCallback(() => {
-    document.querySelector<HTMLInputElement>('input[type="email"]')?.focus();
-  }, []);
   const [rememberMe, setRememberMe] = useState<boolean>(hasOwnLogin);
 
   const [
@@ -267,33 +283,17 @@ export const Login: React.FC = () => {
           transition={{ duration: 0.4, ease: "easeInOut" }}
           className="flex flex-col gap-4"
         >
-          <h1 className="font-secondary text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] text-[#2B2520] sm:text-5xl lg:text-[56px]">
-            {copy.headline}
-            {isDirectoryLogin ? (
-              <span className="mt-2 inline-block bg-[#0F766E] px-2.5 pb-1 pt-0.5 leading-none text-[#FFFFFF]">
-                {copy.headlineEmphasis}
-              </span>
-            ) : (
-              <em className="font-semibold italic text-[#C4532D]">{copy.headlineEmphasis}</em>
-            )}
-          </h1>
-          {!isDirectoryLogin && (
-            <p className="max-w-xl text-lg leading-relaxed text-[#2B2520]/70">{HERO.blurb}</p>
-          )}
-          {!isDirectoryLogin && (
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="hero-proof">
-              {HERO.proof.map(item => (
-                <li
-                  key={item}
-                  className="flex items-center gap-1.5 rounded-full border border-[#2B2520]/15 px-3 py-1 text-sm text-[#2B2520]/80"
-                >
-                  <span className="text-[#C4532D]" aria-hidden="true">
-                    ✓
-                  </span>
-                  {item}
-                </li>
-              ))}
-            </ul>
+          {!isAssistantsLogin && (
+            <h1 className="font-secondary text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] text-[#2B2520] sm:text-5xl lg:text-[56px]">
+              {copy.headline}
+              {isDirectoryLogin ? (
+                <span className="mt-2 inline-block bg-[#0F766E] px-2.5 pb-1 pt-0.5 leading-none text-[#FFFFFF]">
+                  {copy.headlineEmphasis}
+                </span>
+              ) : (
+                <em className="font-semibold italic text-[#C4532D]">{copy.headlineEmphasis}</em>
+              )}
+            </h1>
           )}
           {isDirectoryLogin && (
             <p className="max-w-xl text-lg text-[#2B2520]/70">{DIR.login.blurb}</p>
@@ -368,7 +368,7 @@ export const Login: React.FC = () => {
             {en.auth.byTappingNext}{" "}
             <button
               type="button"
-              className="cursor-pointer text-[#C4532D] underline underline-offset-2 hover:text-[#A8431F]"
+              className={`cursor-pointer underline underline-offset-2 ${legalLink}`}
               onClick={() => setLegalOpen("terms")}
             >
               {en.auth.termsAndConditions}
@@ -376,7 +376,7 @@ export const Login: React.FC = () => {
             {en.auth.andAcknowledge}{" "}
             <button
               type="button"
-              className="cursor-pointer text-[#C4532D] underline underline-offset-2 hover:text-[#A8431F]"
+              className={`cursor-pointer underline underline-offset-2 ${legalLink}`}
               onClick={() => setLegalOpen("privacy")}
             >
               {en.auth.privacyPolicy}.
@@ -564,32 +564,32 @@ export const Login: React.FC = () => {
   if (isAssistantsLogin) {
     return (
       <div
-        className="min-h-dvh overflow-x-hidden bg-[#FAF6EE] px-5 font-primary text-[#2B2520] sm:px-8"
+        className="min-h-dvh bg-[#FFFFFF] font-primary text-[#2B2520]"
         data-testid="assistants-login"
       >
-        <div className="mx-auto flex w-full max-w-6xl flex-col">
-          <header className="flex items-center justify-between pt-6 md:pt-8">
-            <div
-              className="flex items-baseline gap-2 font-secondary text-2xl font-semibold tracking-[-0.03em] md:text-3xl"
-              data-testid="assistants-login-wordmark"
-            >
-              <span>{en.assistantsShell.login.wordmarkName}</span>
-              <span className="rounded-full bg-[#2B2520] px-3 py-0.5 text-base font-semibold leading-snug tracking-normal text-[#FAF6EE] md:text-lg">
-                {en.assistantsShell.login.wordmarkProduct}
-              </span>
-            </div>
-            <span className="hidden text-sm text-[#2B2520]/60 sm:block">{HERO.eyebrow}</span>
-          </header>
-          <main className="py-12 lg:py-20">
-            <div className="flex max-w-3xl flex-col gap-6">
-              <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>
-            </div>
-          </main>
-          <div className="flex flex-col gap-10 pb-16">
-            <UseCases onStart={focusEmail} />
-            <Capabilities />
+        <LandingStart
+          onChoose={group => {
+            rememberStart(group);
+            setSignInOpen("card");
+          }}
+          onLogIn={() => {
+            // Log in goes to the usual first screen, whatever was picked before.
+            forgetStart();
+            setSignInOpen("login");
+          }}
+        />
+        <Drawer
+          centered
+          open={signInOpen !== null}
+          title={signInOpen === "card" ? LANDING.signInToStart : LANDING.signIn}
+          // The Terms and Privacy drawers sit on top: Esc closes those first, not this.
+          onClose={legalOpen ? noop : closeSignIn}
+          testId="signin-dialog"
+        >
+          <div className="px-6 py-6">
+            <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>
           </div>
-        </div>
+        </Drawer>
         <LegalDrawer kind={legalOpen} onClose={closeLegal} />
       </div>
     );

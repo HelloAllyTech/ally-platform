@@ -80,12 +80,18 @@ describe('Ally template chatbots', () => {
   );
   afterEach(() => jest.restoreAllMocks());
 
-  it('has four templates, each built on a real use-case template and with knowledge', () => {
+  it('has nine templates, each built on a real use-case template and with knowledge', () => {
     expect(LIBRARY_TEMPLATES.map((t) => t.id)).toEqual([
       'lib-helpline-front-door',
       'lib-clinic-front-desk',
       'lib-community-information',
       'lib-wellbeing-pulse',
+      // NP1
+      'lib-support-groups',
+      'lib-family-carers',
+      'lib-waiting-list',
+      'lib-workshops-events',
+      'lib-partners-funders',
     ]);
     for (const t of LIBRARY_TEMPLATES) {
       expect(templateById(t.base)).toBeDefined();
@@ -239,6 +245,131 @@ describe('Ally template chatbots', () => {
     // The organisation's name goes in; no other organisation's name or number is left behind.
     expect(texts.join('\n')).toContain('Sahyog Field Team');
     expect(texts.join('\n')).not.toContain('[Organisation name]');
+  });
+
+  describe('NP1: five more starting points for non-profits', () => {
+    const NP1: [string, string, string[]][] = [
+      [
+        'lib-support-groups',
+        'support_groups',
+        [
+          'Our support groups',
+          'Your first meeting',
+          'Group agreements and privacy',
+          'Getting help between meetings',
+        ],
+      ],
+      [
+        'lib-family-carers',
+        'carers',
+        [
+          'Supporting someone you care about',
+          'When you are worried about their safety',
+          'Looking after yourself as a carer',
+          'Our support for families and carers',
+        ],
+      ],
+      [
+        'lib-waiting-list',
+        'waitlist',
+        [
+          'Getting a first appointment',
+          'The waiting list',
+          'Support while you wait',
+        ],
+      ],
+      [
+        'lib-workshops-events',
+        'workshops',
+        [
+          'About our events',
+          'Registering and cancelling',
+          'Getting there and accessibility',
+        ],
+      ],
+      [
+        'lib-partners-funders',
+        'partners',
+        [
+          'About us and our impact',
+          'Ways to partner with us',
+          'Registrations and reports',
+        ],
+      ],
+    ];
+
+    it.each(NP1)(
+      '%s sits on %s, with its documents and a pack never weaker than its base',
+      (id, base, titles) => {
+        const t = libraryTemplateById(id)!;
+        expect(t.base).toBe(base);
+        expect(t.documents.map((d) => d.title)).toEqual(titles);
+        const basePack = templateById(base)!.pack;
+        if (basePack) expect(t.pack).toBe(basePack);
+        expect(t.persona.instructions).toContain('{name}');
+        expect(t.persona.greeting).toContain('{name}');
+        expect(t.suggestedQuestions.length).toBeGreaterThanOrEqual(3);
+      },
+    );
+
+    it.each(NP1)(
+      '%s applies to a blank chatbot with its name in every document',
+      async (id, base, titles) => {
+        const h = harness();
+        const result = await h.service.apply(h.ctx(), id, {
+          name: 'Saathi Trust',
+        });
+        expect(result.applied).toBe(true);
+        expect(h.templates.installOnDraft).toHaveBeenCalledWith(
+          expect.anything(),
+          base,
+          {},
+        );
+        const config = (
+          result.draft as unknown as { draftConfig: Record<string, unknown> }
+        ).draftConfig;
+        expect(String(config.instructions)).toContain('Saathi Trust');
+        expect(String(config.introduction)).toContain('Saathi Trust');
+        expect(h.knowledge.createForChatbot).toHaveBeenCalledTimes(
+          titles.length,
+        );
+        const texts = (
+          h.knowledge.createForChatbot.mock.calls as unknown[][]
+        ).map((call) => (call[1] as { text: string }).text);
+        expect(texts.join('\n')).not.toContain('[Organisation name]');
+      },
+    );
+
+    it('the mental-health ones never ask why, diagnose or advise on medicines', () => {
+      for (const id of [
+        'lib-support-groups',
+        'lib-family-carers',
+        'lib-waiting-list',
+      ]) {
+        const t = libraryTemplateById(id)!;
+        expect(t.pack).toBe('mental_health');
+        const rules = t.rules.join('\n');
+        expect(rules).toMatch(/diagnos/i);
+        expect(rules).toMatch(/medicines/);
+        // Their safety pages point to findahelpline.com, never a country's number (R6).
+        expect(t.documents.map((d) => d.text).join('\n')).toContain(
+          'findahelpline.com',
+        );
+      }
+      expect(
+        libraryTemplateById('lib-support-groups')!.rules.join(' '),
+      ).toMatch(/why they want to join/);
+      expect(libraryTemplateById('lib-waiting-list')!.rules.join(' ')).toMatch(
+        /why they want help/,
+      );
+    });
+
+    it('Partners and funders never invent figures, bank details or a commitment', () => {
+      const t = libraryTemplateById('lib-partners-funders')!;
+      expect(t.persona.instructions).toMatch(/Never invent a figure/);
+      expect(t.rules.join(' ')).toMatch(/bank details/);
+      expect(t.rules.join(' ')).toMatch(/the team decides/);
+    });
   });
 
   it('keeps languages a setup answer chose, else uses the template’s', () => {

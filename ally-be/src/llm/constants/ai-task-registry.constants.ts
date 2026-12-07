@@ -1388,7 +1388,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       'but its cost is not. Biased towards false positives on purpose.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'KNOWLEDGE_AGENT__CRISIS_MODEL',
   },
   {
@@ -1403,7 +1403,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
       'changes the reply (the protocol instead of the crisis reply). A failure is "unclear".',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-6-luna',
     configuredBy: 'KNOWLEDGE_AGENT__CRISIS_MODEL',
     promptOverride: 'ally_ai_knowledge_crisis_subject',
   },

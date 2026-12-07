@@ -11,6 +11,8 @@ interface DrawerProps {
   testId: string;
   /** Colours for the header band; the cream default when omitted. */
   tone?: { bg: string; fg: string };
+  /** A pop-up in the middle of the page instead of a drawer from the right. */
+  centered?: boolean;
   children: React.ReactNode;
 }
 
@@ -19,7 +21,15 @@ interface DrawerProps {
  * Esc, the × button or a click outside, takes focus when it opens and gives it back to whatever
  * opened it.
  */
-export const Drawer: React.FC<DrawerProps> = ({ open, title, onClose, testId, tone, children }) => {
+export const Drawer: React.FC<DrawerProps> = ({
+  open,
+  title,
+  onClose,
+  testId,
+  tone,
+  centered = false,
+  children,
+}) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -52,10 +62,14 @@ export const Drawer: React.FC<DrawerProps> = ({ open, title, onClose, testId, to
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-[#FFFFFF] font-primary text-[#2B2520] shadow-2xl"
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
+            className={
+              centered
+                ? "absolute inset-x-4 top-[10dvh] mx-auto flex max-h-[80dvh] max-w-md flex-col bg-[#FFFFFF] font-primary text-[#2B2520] shadow-2xl"
+                : "absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-[#FFFFFF] font-primary text-[#2B2520] shadow-2xl"
+            }
+            initial={centered ? { opacity: 0, y: 16 } : { x: "100%" }}
+            animate={centered ? { opacity: 1, y: 0 } : { x: 0 }}
+            exit={centered ? { opacity: 0, y: 16 } : { x: "100%" }}
             transition={{ duration: 0.3, ease: "easeInOut" }}
           >
             <div
