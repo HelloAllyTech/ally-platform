@@ -12,7 +12,7 @@ export const GROUPS = [
     id: "support",
     title: "People who need support",
     question: "“Is someone there to talk to tonight?”",
-    templates: ["helpline", "practice"],
+    templates: ["helpline", "practice", "mh_directory"],
   },
   {
     id: "services",
