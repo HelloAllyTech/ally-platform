@@ -33,6 +33,7 @@ import {
 import { AppConfigService } from '../../config/config.service';
 import { LoggerService } from '../../logger/logger.service';
 import { NotificationErrorType } from '../../notification/type/notification.error.type';
+import { CrisisClassifierHealth } from '../util/crisis-classifier-health';
 import { ENDPOINTS } from '../constants/endpoints.constants';
 import type {
   BuilderChangeRequest,
@@ -180,6 +181,9 @@ export class AiService {
   logger = LoggerService.getInstance(AiService.name);
   private readonly alertThresholdTimeout = 3 * 60 * 1000; // 3 minutes
   private readonly maxTimeout = 5 * 60 * 1000; // 5 minutes
+  /** CM1: the live crisis classifier's failure rate (one per process). */
+  private readonly crisisHealth = new CrisisClassifierHealth();
+
   constructor(
     private config: AppConfigService,
     private eventEmitter: EventEmitter2,
@@ -845,6 +849,37 @@ export class AiService {
    * keyword rules standing alone.
    */
   async checkWhatsAppCrisis(
+    request: CrisisCheckRequest,
+    options: { onLate?: (verdict: CrisisCheckResponse) => void } = {},
+  ): Promise<CrisisCheckResponse> {
+    // CM1: count every outcome; a high failure rate (a shut-down model, an expired key) alerts.
+    let failed = true;
+    try {
+      const verdict = await this.checkWhatsAppCrisisWithRetry(request, options);
+      failed = Boolean(verdict?.failed);
+      return verdict;
+    } finally {
+      this.recordCrisisOutcome(failed);
+    }
+  }
+
+  /** CM1: one alert, throttled, with counts only: never the message. */
+  private recordCrisisOutcome(failed: boolean): void {
+    const alert = this.crisisHealth.record(failed);
+    if (!alert) return;
+    this.eventEmitter.emit('exception', {
+      statusCode: 500,
+      timestamp: new Date().toISOString(),
+      path: ENDPOINTS.KNOWLEDGE_AGENT_CRISIS_CHECK,
+      message:
+        `${alert.failed} of ${alert.total} crisis checks failed in the last ` +
+        `${alert.windowMinutes} min; only the keyword rules are catching crises. ` +
+        'Check the classifier model (KNOWLEDGE_AGENT__CRISIS_MODEL, the Skills Store row) and the key',
+      type: 'Crisis classifier failing',
+    } as NotificationErrorType);
+  }
+
+  private async checkWhatsAppCrisisWithRetry(
     request: CrisisCheckRequest,
     { onLate }: { onLate?: (verdict: CrisisCheckResponse) => void } = {},
   ): Promise<CrisisCheckResponse> {
