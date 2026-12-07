@@ -15,6 +15,7 @@ import {
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
+import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
 import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
 import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
 
@@ -71,10 +72,12 @@ describe('Product Hub with the toggle off', () => {
     Object.getOwnPropertyNames(controller.prototype)
       .filter((name) => name !== 'constructor')
       .map((route) => [controller, route] as const);
-  // Every Hub controller: Settings (chunk 01) and the Old Roadmap dry run (chunk 03).
+  // Every Hub controller: Settings (chunk 01), the Old Roadmap dry run (chunk 03) and capture
+  // (chunk 04).
   const hubRoutes = [
     ...routesOf(ProductHubSettingsController),
     ...routesOf(ProductHubOldRoadmapController),
+    ...routesOf(ProductHubIdeasController),
   ];
 
   it.each([
@@ -123,6 +126,21 @@ describe('Product Hub with the toggle off', () => {
         UserRole.PLATFORM_ADMIN,
       ).canActivate(context(ProductHubOldRoadmapController, 'start')),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    // Capture and the Hub mic too: PRODUCT_HUB alone opens them, no Roadmap role needed.
+    for (const route of ['capture', 'dictate', 'list']) {
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: false },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubIdeasController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubIdeasController, route)),
+      ).resolves.toBe(true);
+    }
   });
 
   it('leaves the Roadmap exactly as it was: its routes open without any Hub toggle', async () => {
@@ -130,7 +148,8 @@ describe('Product Hub with the toggle off', () => {
       { [FeatureToggleKey.PRODUCT_ROADMAP]: true },
       UserRole.PLATFORM_ADMIN,
     );
-    for (const route of ['create', 'list', 'detail', 'archive']) {
+    // The Roadmap's own mic included: the Hub mic is a separate route and leaves it alone.
+    for (const route of ['create', 'list', 'detail', 'archive', 'dictate']) {
       await expect(
         guard.canActivate(context(RoadmapDraftController, route)),
       ).resolves.toBe(true);

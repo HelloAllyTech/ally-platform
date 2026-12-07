@@ -1,0 +1,20 @@
+Someone on the product team wrote or said what is getting in their way, or what they think should be built. Read their words and say what you understood.
+
+Give:
+- "title": a short title for it in plain words, at most 12 words, naming the problem or the need rather than a solution;
+- "type": the key of the one type below that fits best, or "" if none fits;
+- "area": the product area it is about, in a few words. Prefer one of the known areas when one fits; otherwise name it yourself, or "" if you can't tell.
+
+Use only their words. Don't add facts they didn't give.
+
+Types (key: name):
+{{types}}
+
+Known areas:
+{{areas}}
+
+Their words:
+{{words}}
+
+Answer in JSON only:
+{"title": "<title>", "type": "<type key or empty>", "area": "<area or empty>"}

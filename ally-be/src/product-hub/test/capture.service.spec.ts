@@ -1,0 +1,363 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { CAPTURE_LIMITS } from '../capture/capture.constants';
+import { CaptureService } from '../capture/capture.service';
+import type {
+  CaptureStorePort,
+  IdeaPatch,
+  IdeaRow,
+  LinkRow,
+  SimilarRow,
+} from '../capture/capture.store';
+import type { CaptureUnderstanderPort } from '../capture/capture.understander';
+
+const ME = 7;
+const SOMEONE_ELSE = 8;
+const TYPES = [
+  {
+    id: '11111111-1111-4111-8111-111111111111',
+    key: 'feature',
+    name: 'Feature',
+  },
+  { id: '22222222-2222-4222-8222-222222222222', key: 'bug', name: 'Bug' },
+];
+
+/** In-memory store with the same scoping as CaptureStore. */
+class MemoryStore implements CaptureStorePort {
+  rows: (IdeaRow & { archivedAt?: Date | null })[] = [];
+  links_: {
+    ideaId: string;
+    linkedId: string;
+    kind: string;
+    createdBy: number;
+  }[] = [];
+  private n = 0;
+  async currentTypes() {
+    return TYPES;
+  }
+  async areas() {
+    return ['Courses › Assessments'];
+  }
+  async understandCallsSince(userId: number, since: Date) {
+    return this.rows.filter(
+      (r) =>
+        r.ownerUserId === userId &&
+        r.createdAt >= since &&
+        (r.understanding as { called?: boolean } | null)?.called === true,
+    ).length;
+  }
+  async insert(row: {
+    words: string;
+    source: 'typed' | 'spoken';
+    title: string;
+    ownerUserId: number;
+  }) {
+    this.n += 1;
+    const created: IdeaRow = {
+      id: `00000000-0000-4000-8000-${String(this.n).padStart(12, '0')}`,
+      kind: 'idea',
+      status: 'new',
+      typeId: null,
+      area: null,
+      understanding: null,
+      readyForInterviewAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ...row,
+    };
+    this.rows.push(created);
+    return { ...created };
+  }
+  async update(id: string, patch: IdeaPatch & { understanding?: unknown }) {
+    const row = this.rows.find((r) => r.id === id)!;
+    for (const [k, v] of Object.entries(patch)) {
+      if (v !== undefined) (row as unknown as Record<string, unknown>)[k] = v;
+    }
+  }
+  async find(id: string) {
+    const row = this.rows.find((r) => r.id === id && !r.archivedAt);
+    return row ? { ...row } : null;
+  }
+  async listOwn(userId: number, kind: 'idea' | 'note') {
+    return this.rows
+      .filter((r) => r.ownerUserId === userId && r.kind === kind)
+      .reverse();
+  }
+  async similarCandidates(excludeId: string): Promise<SimilarRow[]> {
+    return this.rows
+      .filter((r) => r.id !== excludeId)
+      .map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        title: r.title,
+        words: r.words,
+        ownerUserId: r.ownerUserId,
+        ownerName: r.ownerUserId === ME ? 'Me' : 'Priya',
+        createdAt: r.createdAt,
+      }));
+  }
+  async links(ideaId: string): Promise<LinkRow[]> {
+    return this.links_
+      .filter((l) => l.ideaId === ideaId)
+      .map((l) => {
+        const row = this.rows.find((r) => r.id === l.linkedId)!;
+        return {
+          linkedId: l.linkedId,
+          kind: l.kind,
+          title: row.title,
+          linkedKind: row.kind,
+          ownerName: 'Priya',
+          createdAt: new Date(),
+        };
+      });
+  }
+  async addLink(link: {
+    ideaId: string;
+    linkedId: string;
+    kind: string;
+    createdBy: number;
+  }) {
+    if (
+      !this.links_.some(
+        (l) => l.ideaId === link.ideaId && l.linkedId === link.linkedId,
+      )
+    )
+      this.links_.push(link);
+  }
+  async removeLink(ideaId: string, linkedId: string) {
+    this.links_ = this.links_.filter(
+      (l) => !(l.ideaId === ideaId && l.linkedId === linkedId),
+    );
+  }
+}
+
+const answer = (body: Record<string, unknown>) =>
+  jest.fn(async () => ({ text: JSON.stringify(body), model: 'gpt-4o-mini' }));
+
+function setup(
+  understand: CaptureUnderstanderPort['understand'] = answer({
+    title: 'Quiz scores for funder reports',
+    type: 'feature',
+    area: 'Courses › Assessments',
+  }),
+) {
+  const store = new MemoryStore();
+  const understander = { understand: jest.fn(understand) };
+  const service = new CaptureService(store, understander);
+  return { store, understander, service };
+}
+
+const WORDS =
+  'Trainers keep asking how to get quiz scores out for their funder reports. They screenshot it.';
+
+describe('CaptureService', () => {
+  it('saves the words as an idea and returns what was understood', async () => {
+    const { service, store, understander } = setup();
+    const result = await service.capture(ME, {
+      words: `  ${WORDS} `,
+      source: 'spoken',
+    });
+    expect(result.idea).toMatchObject({
+      kind: 'idea',
+      status: 'new',
+      title: 'Quiz scores for funder reports',
+      words: WORDS,
+      source: 'spoken',
+      type: TYPES[0],
+      area: 'Courses › Assessments',
+    });
+    expect(result.understood).toEqual({
+      called: true,
+      skipped: null,
+      title: true,
+      type: true,
+      area: true,
+    });
+    expect(understander.understand).toHaveBeenCalledWith(
+      expect.objectContaining({ words: WORDS, types: TYPES }),
+    );
+    expect(store.rows[0].understanding).toMatchObject({
+      called: true,
+      model: 'gpt-4o-mini',
+    });
+  });
+
+  it('refuses empty words and saves nothing', async () => {
+    const { service, store } = setup();
+    await expect(service.capture(ME, { words: '   ' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(store.rows).toHaveLength(0);
+  });
+
+  it('keeps the capture when the call fails: a title cut from the words, no type', async () => {
+    const { service, store } = setup(async () => {
+      throw new Error('timeout');
+    });
+    const result = await service.capture(ME, { words: WORDS });
+    expect(store.rows).toHaveLength(1);
+    expect(result.idea).toMatchObject({
+      title:
+        'Trainers keep asking how to get quiz scores out for their funder…',
+      type: null,
+      area: null,
+      source: 'typed',
+    });
+    expect(result.understood).toMatchObject({
+      called: true,
+      skipped: 'failed',
+      type: false,
+    });
+  });
+
+  it('drops a type the model made up', async () => {
+    const { service } = setup(answer({ title: 'x', type: 'epic', area: '' }));
+    const result = await service.capture(ME, { words: WORDS });
+    expect(result.idea.type).toBeNull();
+    expect(result.understood).toMatchObject({
+      title: true,
+      type: false,
+      area: false,
+    });
+  });
+
+  it('stops calling the model past the daily cap, and still saves', async () => {
+    const { service, store, understander } = setup();
+    for (let i = 0; i < CAPTURE_LIMITS.DAILY_UNDERSTAND_CAP; i += 1) {
+      await store.insert({
+        words: 'w',
+        source: 'typed',
+        title: 't',
+        ownerUserId: ME,
+      });
+      await store.update(store.rows[i].id, { understanding: { called: true } });
+    }
+    // Someone else's calls don't count against me.
+    await store.insert({
+      words: 'w',
+      source: 'typed',
+      title: 't',
+      ownerUserId: SOMEONE_ELSE,
+    });
+    const result = await service.capture(ME, { words: WORDS });
+    expect(understander.understand).not.toHaveBeenCalled();
+    expect(result.understood).toMatchObject({
+      called: false,
+      skipped: 'daily_cap',
+    });
+    expect(store.rows).toHaveLength(CAPTURE_LIMITS.DAILY_UNDERSTAND_CAP + 2);
+  });
+
+  it('shows similar earlier notes, including other people’s, and links one as evidence', async () => {
+    const { service, store } = setup();
+    const note = await store.insert({
+      words: 'Quarterly funder report is built by hand from quiz scores',
+      source: 'typed',
+      title: 'Funder report built by hand',
+      ownerUserId: SOMEONE_ELSE,
+    });
+    await store.update(note.id, { kind: 'note', status: null });
+    await store.insert({
+      words: 'Login OTP takes too long on Jio',
+      source: 'typed',
+      title: 'OTP slow',
+      ownerUserId: ME,
+    });
+    const result = await service.capture(ME, { words: WORDS });
+    expect(result.similar).toEqual([
+      expect.objectContaining({
+        id: note.id,
+        kind: 'note',
+        mine: false,
+        ownerName: 'Priya',
+        linked: false,
+      }),
+    ]);
+
+    await service.link(ME, result.idea.id, note.id);
+    const detail = await service.detail(ME, result.idea.id);
+    expect(detail.links).toEqual([
+      expect.objectContaining({ id: note.id, kind: 'note' }),
+    ]);
+    expect(detail.similar[0].linked).toBe(true);
+
+    await service.unlink(ME, result.idea.id, note.id);
+    expect((await service.detail(ME, result.idea.id)).links).toEqual([]);
+    await expect(
+      service.link(ME, result.idea.id, result.idea.id),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('keeps as a note, marks ready for interview, and turns a note back into an idea', async () => {
+    const { service } = setup();
+    const { idea } = await service.capture(ME, { words: WORDS });
+
+    const note = await service.keepAsNote(ME, idea.id);
+    expect(note).toMatchObject({ kind: 'note', status: null });
+    expect(await service.list(ME, 'note')).toHaveLength(1);
+    expect(await service.list(ME, 'idea')).toHaveLength(0);
+
+    const ready = await service.startInterview(
+      ME,
+      idea.id,
+      new Date('2026-12-07T10:00:00Z'),
+    );
+    expect(ready).toMatchObject({
+      kind: 'idea',
+      status: 'ready_for_interview',
+    });
+    expect(ready.readyForInterviewAt).toEqual(new Date('2026-12-07T10:00:00Z'));
+
+    await service.keepAsNote(ME, idea.id);
+    expect(await service.makeIdea(ME, idea.id)).toMatchObject({
+      kind: 'idea',
+      status: 'new',
+    });
+  });
+
+  it('edits the title, type and area, and refuses a type not in Settings', async () => {
+    const { service } = setup();
+    const { idea } = await service.capture(ME, { words: WORDS });
+    expect(
+      await service.edit(ME, idea.id, {
+        title: ' Funder exports ',
+        typeId: TYPES[1].id,
+        area: null,
+      }),
+    ).toMatchObject({ title: 'Funder exports', type: TYPES[1], area: null });
+    await expect(
+      service.edit(ME, idea.id, {
+        typeId: '33333333-3333-4333-8333-333333333333',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.edit(ME, idea.id, { title: '  ' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("never shows or changes someone else's capture", async () => {
+    const { service, store } = setup();
+    const theirs = await store.insert({
+      words: 'their words',
+      source: 'typed',
+      title: 'theirs',
+      ownerUserId: SOMEONE_ELSE,
+    });
+    const before = JSON.stringify(store.rows);
+    for (const call of [
+      () => service.detail(ME, theirs.id),
+      () => service.edit(ME, theirs.id, { title: 'mine now' }),
+      () => service.keepAsNote(ME, theirs.id),
+      () => service.makeIdea(ME, theirs.id),
+      () => service.startInterview(ME, theirs.id),
+      () => service.link(ME, theirs.id, theirs.id),
+      () => service.unlink(ME, theirs.id, theirs.id),
+    ]) {
+      await expect(call()).rejects.toBeInstanceOf(NotFoundException);
+    }
+    expect(JSON.stringify(store.rows)).toBe(before);
+    expect(await service.list(ME, 'idea')).toEqual([]);
+    await expect(service.list(ME, 'everything')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+});

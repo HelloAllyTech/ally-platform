@@ -1490,6 +1490,12 @@ platform-only `product_hub` toggle; editing also needs `product_hub_settings`.
 `reporterContext`), and writes only the two `product_hub_assessment_*` tables below. Started by hand
 by a Settings editor; one model call per graded item, capped at $10 a run in code.
 
+**Ideas, notes and capture (chunk 04, migration `1994540000000-CreateProductHubIdeas`):** what the
+toggle holder captures on Hub Home, typed or spoken, saved as an idea and kept as an idea or a note.
+One cheap model call per capture suggests a title, a type and an area (capped at 60 a person per IST
+day in code). Writes only `product_hub_ideas` and `product_hub_idea_links`; every route is scoped to
+the caller's own rows.
+
 **Versions (plan.md HP5):** criteria and the matrix are append-only. An edit inserts version n + 1
 and moves `isCurrent`; the rows of an older version are never updated, so later chunks can pin an
 idea to the version its interview started under. Each table holds that in the database:
@@ -1511,6 +1517,8 @@ UNIQUE on the version number and a partial UNIQUE on the current one.
 | `product_hub_settings_audit` | `id` (uuid), `area` (CHECK), `action`, `targetId`, `version`, `detail` (jsonb before/after), `actorUserId`, `createdAt` (timestamptz) | One row per Settings edit, written in the edit's transaction. Edits are serialised by advisory lock `1994520001`. |
 | `product_hub_assessment_runs` | `id` (uuid), `status` (CHECK `running`/`done`/`stopped_at_cap`/`stopped`/`interrupted`/`failed`), `criteriaVersions` (jsonb `{pieceKey: {criteriaSetId, version}}`), `matrixVersion`, `model`, `capUsd`, `estimateUsd`, `costUsd`, `itemCount`, `toGradeCount`, `gradedCount`, `startedBy`, `finishedAt` | Chunk 03: one Old Roadmap dry run. **Partial UNIQUE on `status = 'running'`**: one run at a time. Re-running makes a new run. |
 | `product_hub_assessment_items` | `id` (uuid), `runId` (FK CASCADE), `opportunityId` (no FK), `code`, `title`, `oldType`/`oldStage`/`oldPlanStage`/`oldReviewState`, `ownerUserId`, `typeKey`, `landing` (CHECK `note`/`opportunity`/`idea`), `landingReason` (CHECK), `alsoMatched`, `requirements`, `graded`, `skipReason` (CHECK), `verdicts`, `pendingQuestions`, `sources` (labels only), `costUsd`, `overrideLanding`, `leftOut`, `looksRight`, `reviewedBy`, `reviewedAt` | **UNIQUE (`runId`, `opportunityId`).** How one old Roadmap item would come across. Written only by the dry run; the owner's review is the only edit. Nothing is written back to `roadmap_*`. |
+| `product_hub_ideas` | `id` (uuid), `kind` (CHECK `idea`/`note`), `status` (CHECK: `new`/`ready_for_interview` for an idea, NULL for a note), `words` (the person's own words), `source` (CHECK `typed`/`spoken`), `title`, `typeId` (FK `product_hub_types` SET NULL), `area` (free text), `understanding` (jsonb: whether a call was made, the model and its raw answer, or why it was skipped), `ownerUserId` (FK `users` CASCADE), `readyForInterviewAt`, `archivedAt` | Chunk 04. **Hub content: database only.** Index (`ownerUserId`, `kind`, `createdAt`) for My ideas / My notes. "Start the interview" only sets `ready_for_interview` until the interviews land (chunks 05–06). |
+| `product_hub_idea_links` | `id` (uuid), `ideaId` (FK CASCADE), `linkedId` (FK CASCADE), `kind` (CHECK `evidence`), `createdBy` | **UNIQUE (`ideaId`, `linkedId`, `kind`)**, CHECK `ideaId <> linkedId`. "Link it as evidence": a capture pointing at an earlier, similar note or idea. |
 
 ---
 

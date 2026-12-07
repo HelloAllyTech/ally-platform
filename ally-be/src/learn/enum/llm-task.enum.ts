@@ -206,6 +206,10 @@ export enum LlmTask {
   // so Hub spend can be capped and read on its own. The Old Roadmap dry run grades one old item
   // per call (chunk 03), started by hand, capped at $10 a run in code.
   PRODUCT_HUB_ASSESS_ITEM = 'product_hub_assess_item',
+  // Hub Home capture (chunk 04): one cheap call per capture suggests a title, type and area,
+  // capped at 60 a person per IST day in code; and the Hub's own mic (speech to text).
+  PRODUCT_HUB_UNDERSTAND_CAPTURE = 'product_hub_understand_capture',
+  PRODUCT_HUB_DICTATION = 'product_hub_dictation',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own

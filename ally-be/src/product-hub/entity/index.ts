@@ -3,6 +3,8 @@ import { ProductHubAssessmentRun } from './product-hub-assessment-run.entity';
 import { ProductHubCriteriaSet } from './product-hub-criteria-set.entity';
 import { ProductHubCriterion } from './product-hub-criterion.entity';
 import { ProductHubDecisionRow } from './product-hub-decision.entity';
+import { ProductHubIdeaLink } from './product-hub-idea-link.entity';
+import { ProductHubIdea } from './product-hub-idea.entity';
 import { ProductHubExpertiseTag } from './product-hub-expertise-tag.entity';
 import { ProductHubMatrixCell } from './product-hub-matrix-cell.entity';
 import { ProductHubMatrixVersion } from './product-hub-matrix-version.entity';
@@ -20,6 +22,8 @@ export {
   ProductHubCriterion,
   ProductHubDecisionRow,
   ProductHubExpertiseTag,
+  ProductHubIdea,
+  ProductHubIdeaLink,
   ProductHubMatrixCell,
   ProductHubMatrixVersion,
   ProductHubPersonExpertise,
@@ -45,4 +49,6 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubSettingsAudit,
   ProductHubAssessmentRun,
   ProductHubAssessmentItem,
+  ProductHubIdea,
+  ProductHubIdeaLink,
 ];

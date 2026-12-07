@@ -35,7 +35,7 @@ they captured. Interviews come later (chunks 05–06, on the Strategy Agent port
    - **One cheap model call** proposes a short title, one of Settings' current, unarchived types, and
      an area. AI task registry row `product_hub_understand_capture`, `llm_usage` label
      `product_hub_understand_capture`, FAST tier, JSON mode, a generic seed prompt
-     (`src/prompts/product_hub/understand_capture.txt`), behind an interface tests fake.
+     (`ally-be/src/prompts/product_hub/understand_capture.txt`), behind an interface tests fake.
    - **Code checks the answer:** a type key that isn't a current type is dropped; the title and area
      are trimmed and capped. If the call fails, times out or is over the cap, the capture is still
      saved with a title cut from the words and no type, and the screen asks the person to pick one.
