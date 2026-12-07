@@ -78,7 +78,7 @@ test("empty, ready-made picker and the guided setup", async ({ page }, info) => 
 
   await page.getByRole("button", { name: "Add them" }).click();
   await expect(page.getByTestId("list-abilities")).toBeVisible();
-  await shot(page, "05-setup-assistant", p);
+  await shot(page, "05-setup-good bot", p);
 
   await page.getByRole("button", { name: "Next" }).click();
   await shot(page, "06-setup-try", p, false);
@@ -115,7 +115,7 @@ test("a list with entries, its form, details, rules and abilities", async ({ pag
   await page.getByTestId("list-rules").getByRole("button").first().click();
 
   await page.getByTestId("list-assistant").getByRole("button").first().click();
-  await shot(page, "11-assistant", p);
+  await shot(page, "11-good bot", p);
 
   await page.getByRole("tab", { name: /Slots/ }).click();
   await page.getByRole("button", { name: "Repeat weekly" }).first().click();
@@ -123,7 +123,7 @@ test("a list with entries, its form, details, rules and abilities", async ({ pag
   await shot(page, "12-repeat", p, false);
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Switch assistant" }).click();
+  await page.getByRole("button", { name: "Switch good bot" }).click();
   await shot(page, "13-switcher", p, false);
 });
 
