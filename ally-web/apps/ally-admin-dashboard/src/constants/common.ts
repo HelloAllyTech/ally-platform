@@ -952,6 +952,7 @@ export const ApiEndpoints = {
     REPORTS: "/v1/bug-hunter-approvals/reports",
     REPORT: (id: number) => `/v1/bug-hunter-approvals/reports/${id}`,
     VERDICT: (id: number) => `/v1/bug-hunter-approvals/reports/${id}/verdict`,
+    METRICS: "/v1/bug-hunter-approvals/metrics",
     // the old Bug Hunter's API shape over v2's queue (the exact-match page)
     COMPAT_SETTINGS: "/v1/bug-hunter-approvals/compat/settings",
     COMPAT_FINDINGS: "/v1/bug-hunter-approvals/compat/findings",

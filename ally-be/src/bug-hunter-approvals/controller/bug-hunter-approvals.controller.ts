@@ -28,6 +28,7 @@ import {
 import { CreateVerdictDto, ListReportsQueryDto } from '../dto/verdict.dto';
 import { BugHunterApprovalsService } from '../service/bug-hunter-approvals.service';
 import { BugHunterBoardService } from '../service/bug-hunter-board.service';
+import { BugHunterMetricsService } from '../service/bug-hunter-metrics.service';
 
 /**
  * Bug Hunter v2 (chunk 09): its suggested fixes and escalations, and the two-part
@@ -43,7 +44,18 @@ export class BugHunterApprovalsController {
   constructor(
     private readonly service: BugHunterApprovalsService,
     private readonly board: BugHunterBoardService,
+    private readonly metricsService: BugHunterMetricsService,
   ) {}
+
+  @Get('metrics')
+  @RequireFeatureToggle(FeatureToggleKey.BUG_HUNTER_V2_VERDICTS)
+  @ApiOperation({
+    summary:
+      'Success metrics for Analytics → Bug Agent: outcomes, PRs, verdicts, staff reports, cost',
+  })
+  metrics() {
+    return this.metricsService.metrics();
+  }
 
   @Get('settings')
   @RequireFeatureToggle(FeatureToggleKey.BUG_HUNTER_V2_VERDICTS)

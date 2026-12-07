@@ -1,5 +1,5 @@
 import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
-import { BugHunterV2ReportDetail, BugHunterV2VerdictInput } from "@types";
+import { BugHunterV2Metrics, BugHunterV2ReportDetail, BugHunterV2VerdictInput } from "@types";
 
 import { baseAPI } from "./baseApi";
 
@@ -15,6 +15,12 @@ export const bugHunterV2API = baseAPI.injectEndpoints({
       query: id => ({ url: ApiEndpoints.BUG_HUNTER_V2.REPORT(id), method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.BUG_HUNTER_V2_REPORTS],
     }),
+    // Analytics → Bug Agent. Recomputed on every read from Bug Hunter's own tables; a
+    // verdict recorded on a report changes the verdict chart, so it shares that tag.
+    getBugHunterV2Metrics: builder.query<BugHunterV2Metrics, void>({
+      query: () => ({ url: ApiEndpoints.BUG_HUNTER_V2.METRICS, method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.BUG_HUNTER_V2_REPORTS],
+    }),
     recordBugHunterV2Verdict: builder.mutation<unknown, BugHunterV2VerdictInput>({
       query: ({ id, ...body }) => ({
         url: ApiEndpoints.BUG_HUNTER_V2.VERDICT(id),
@@ -26,4 +32,8 @@ export const bugHunterV2API = baseAPI.injectEndpoints({
   }),
 });
 
-export const { useGetBugHunterV2ReportQuery, useRecordBugHunterV2VerdictMutation } = bugHunterV2API;
+export const {
+  useGetBugHunterV2ReportQuery,
+  useGetBugHunterV2MetricsQuery,
+  useRecordBugHunterV2VerdictMutation,
+} = bugHunterV2API;
