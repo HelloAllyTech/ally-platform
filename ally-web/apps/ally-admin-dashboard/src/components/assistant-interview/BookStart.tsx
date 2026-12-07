@@ -23,7 +23,7 @@ export const BookStart: React.FC<{
   }
   return (
     <section
-      className="ally-v2 ally-iv ally-iv--start"
+      className="ally-v2 ally-gb ally-iv ally-iv--start"
       data-testid="book-start"
       aria-labelledby="book-start-h"
     >

@@ -246,7 +246,11 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
     : state.stageLabel;
 
   return (
-    <section className="ally-v2 ally-iv" aria-label={IV.region} data-testid="interview-screen">
+    <section
+      className="ally-v2 ally-gb ally-iv"
+      aria-label={IV.region}
+      data-testid="interview-screen"
+    >
       <header className="ally-iv__head">
         <p className="ally-iv__stage" data-testid="interview-stage">
           {stageLine}

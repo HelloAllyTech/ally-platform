@@ -25,13 +25,13 @@ describe("resolveRouteMeta", () => {
   it("matches static paths before :param ones", () => {
     expect(resolveRouteMeta(ROUTES.BUILDER_SETTINGS).title).toBe("Settings");
     expect(resolveRouteMeta(ROUTES.BUILDER_SESSION("abc")).title).toBe("Session");
-    expect(resolveRouteMeta(ROUTES.CHATBOT_NEW).title).toBe("New assistant");
-    expect(resolveRouteMeta("/assistants/bot-1").title).toBe("Assistant");
+    expect(resolveRouteMeta(ROUTES.CHATBOT_NEW).title).toBe("Make a bot");
+    expect(resolveRouteMeta("/assistants/bot-1").title).toBe("Good bot");
   });
 
-  it("titles Assistants admin and each of its sections", () => {
-    expect(resolveRouteMeta(ROUTES.ASSISTANTS_ADMIN).title).toBe("Assistants admin");
-    expect(resolveRouteMeta(`${ROUTES.ASSISTANTS_ADMIN}/pricing`).title).toBe("Assistants admin");
+  it("titles Good Bots admin and each of its sections", () => {
+    expect(resolveRouteMeta(ROUTES.ASSISTANTS_ADMIN).title).toBe("Good Bots admin");
+    expect(resolveRouteMeta(`${ROUTES.ASSISTANTS_ADMIN}/pricing`).title).toBe("Good Bots admin");
     expect(resolveRouteMeta(`${ROUTES.ASSISTANTS_ADMIN}/pricing`).known).toBe(true);
   });
 
@@ -53,7 +53,7 @@ describe("resolveRouteMeta", () => {
     expect(drift.crumbs[0].label).toBe("Insights");
   });
 
-  it("marks the assistant pages full-bleed, and nothing else", () => {
+  it("marks the good bot pages full-bleed, and nothing else", () => {
     expect(resolveRouteMeta(ROUTES.WHATSAPP_BOT).fullBleed).toBe(true);
     expect(resolveRouteMeta(ROUTES.CHATBOT_NEW_SESSION("d1")).fullBleed).toBe(true);
     expect(resolveRouteMeta(ROUTES.BLOG).fullBleed).toBe(false);

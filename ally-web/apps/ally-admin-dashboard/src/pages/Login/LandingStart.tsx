@@ -22,7 +22,7 @@ export const LandingStart: React.FC<{
 }> = ({ onChoose, onLogIn }) => {
   const C = FLOW_COPY.helpWith;
   return (
-    <div className="ally-v2 ally-flow" data-testid="assistants-landing">
+    <div className="ally-v2 ally-gb ally-flow" data-testid="assistants-landing">
       <header className="ally-flow__top">
         <span className="ally-flow__brand" data-testid="assistants-login-wordmark">
           {FLOW_COPY.brand} <span className="ally-flow__step">assistants</span>

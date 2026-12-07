@@ -197,7 +197,7 @@ export const AssistantInvite: React.FC = () => {
   }
 
   return (
-    <main className="ally-v2 ally-home" data-testid="assistant-invite">
+    <main className="ally-v2 ally-gb ally-home" data-testid="assistant-invite">
       <div className="ally-home__stack" style={{ maxWidth: 520, margin: "10vh auto 0" }}>
         <h1 className="ally-heading">{t.title}</h1>
         {body}
