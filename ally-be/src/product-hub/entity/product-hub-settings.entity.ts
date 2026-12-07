@@ -1,0 +1,27 @@
+import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
+
+/**
+ * The Product Hub's singleton settings row (id = 1, CHECK in the migration). Platform-wide: one
+ * Hub for all of Ally, so no tenantId.
+ */
+@Entity('product_hub_settings')
+export class ProductHubSettings extends BaseWithoutTenantEntity {
+  @PrimaryColumn({ type: 'int', default: 1 })
+  id!: number;
+
+  /** Owns agent-created ideas and holds the decisions Settings sends to the product owner. */
+  @Column({ type: 'int', nullable: true })
+  productOwnerUserId?: number | null;
+
+  /** On: the product owner assigns every new Opportunity's leader instead of the idea owner. */
+  @Column({ type: 'boolean', default: false })
+  ownerAssignsLeaders!: boolean;
+
+  /** Working days before a passed question or waiting decision gets its one nudge (PRD §7.3). */
+  @Column({ type: 'int', default: 2 })
+  reminderWorkingDays!: number;
+
+  @Column({ type: 'int', nullable: true })
+  updatedBy?: number | null;
+}
