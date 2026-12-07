@@ -1611,6 +1611,15 @@ export const ApiEndpoints = {
     SETTINGS_PIECE_CRITERIA: (id: string) =>
       `/v1/product-hub/settings/pieces/${encodeURIComponent(id)}/criteria`,
     SETTINGS_MATRIX: "/v1/product-hub/settings/matrix",
+    OLD_ROADMAP_RUNS: "/v1/product-hub/old-roadmap/runs",
+    OLD_ROADMAP_RUN: (runId: string) =>
+      `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}`,
+    OLD_ROADMAP_RUN_STOP: (runId: string) =>
+      `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/stop`,
+    OLD_ROADMAP_ITEMS: (runId: string) =>
+      `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items`,
+    OLD_ROADMAP_ITEM: (runId: string, itemId: string) =>
+      `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemId)}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
@@ -2156,6 +2165,8 @@ export const TAG_TYPES = {
   HANDBOOK_SETTINGS: "handbookSettings",
   // The Product Hub's Settings. Also registered in baseApi.ts's `tagTypes`.
   PRODUCT_HUB_SETTINGS: "productHubSettings",
+  // The Old Roadmap dry run (chunk 03). Also registered in baseApi.ts's `tagTypes`.
+  PRODUCT_HUB_OLD_ROADMAP: "productHubOldRoadmap",
 };
 
 /**

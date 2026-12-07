@@ -7,6 +7,7 @@ import { useGetHubSettingsQuery } from "@api/productHub";
 
 import { hubCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { OldRoadmap } from "./OldRoadmap";
 import { PeopleSettings } from "./PeopleSettings";
 import { PiecesSettings } from "./PiecesSettings";
 import { HUB_SETTINGS_SECTIONS } from "./sections";
@@ -23,13 +24,6 @@ export const ReadOnlyNotice: React.FC = () => (
   >
     {s.readOnly}
   </p>
-);
-
-const OldRoadmapHolding: React.FC = () => (
-  <section className="flex flex-col gap-2 border border-border-light bg-white p-6">
-    <h2 className="m-0 text-xl font-medium">{s.notBuilt.title}</h2>
-    <p className="m-0 max-w-[60ch] text-sm text-typography-700">{s.notBuilt.body}</p>
-  </section>
 );
 
 /**
@@ -65,7 +59,7 @@ export const HubSettings: React.FC = () => {
           <Route path="people" element={<PeopleSettings settings={data} readOnly={readOnly} />} />
           <Route path="criteria" element={<PiecesSettings settings={data} readOnly={readOnly} />} />
           <Route path="types" element={<TypesSettings settings={data} readOnly={readOnly} />} />
-          <Route path="old-roadmap" element={<OldRoadmapHolding />} />
+          <Route path="old-roadmap" element={<OldRoadmap canEdit={!readOnly} />} />
           <Route path="*" element={<Navigate to={hubPath.settings("people")} replace />} />
         </Routes>
       </>

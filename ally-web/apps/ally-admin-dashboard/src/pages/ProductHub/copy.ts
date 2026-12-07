@@ -66,10 +66,6 @@ export const hubCopy = {
     loadFailed: "Settings didn't load.",
     retry: "Try again",
     loading: "Loading Settings…",
-    notBuilt: {
-      title: "Old Roadmap",
-      body: "How each item on the old Roadmap would land in the Hub will be shown here. Nothing on the old Roadmap changes.",
-    },
     saved: "Saved",
     saveFailed: "That didn't save.",
     conflict:
@@ -247,3 +243,170 @@ export const shortDate = (iso: string | null | undefined): string | null => {
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
+
+/**
+ * Settings › Old Roadmap (chunk 03, design board "OldRoadmap"): the dry run's review screen. Words
+ * the owner reads; the server's own refusals (cap, one at a time) are shown as it writes them.
+ */
+export const oldRoadmapCopy = {
+  title: "Bring over the old Roadmap",
+  dryRun: "Dry run · nothing written yet",
+  intro:
+    "Each old Roadmap item is checked against today's criteria, using what it already holds: its description, filing interview, brief, PRD, plan checks and Builder plan. Anything built or released becomes an Opportunity as it is, and nobody is asked to justify it again. Nothing on the old Roadmap changes.",
+  editorsOnly:
+    "Only people who can change Settings can check the old Roadmap and review how it would come across.",
+  loading: "Loading the last check…",
+  loadFailed: "The last check didn't load.",
+  retry: "Try again",
+  empty: {
+    title: "No check yet",
+    body: (cap: number) =>
+      `A check reads every old Roadmap item and asks a small model to match it against the criteria in Pieces & criteria. It costs at most $${cap}, and stops before it would go over.`,
+  },
+  start: "Check the old Roadmap",
+  starting: "Starting…",
+  startAgain: "Check again",
+  startAgainHint:
+    "Runs a new check against today's Settings. This check and your review of it stay as they are.",
+  stop: "Stop",
+  stopping: "Stopping…",
+  startFailed: "The check didn't start.",
+  stopFailed: "The check didn't stop.",
+  progress: (done: number, total: number, cost: string) =>
+    `Checked ${done} of ${total} · ${cost} so far`,
+  progressHint:
+    "This takes a few minutes. You can leave this page; the check carries on and the counts update here.",
+  status: {
+    running: "Checking",
+    done: "Finished",
+    stopped_at_cap: "Stopped at the cost limit",
+    stopped: "Stopped",
+    interrupted: "Cut off by a restart",
+    failed: "Failed",
+  } as Record<string, string>,
+  statusDetail: {
+    stopped_at_cap:
+      "The next item could have taken the check over its limit, so it stopped there. Items it reached are shown; the rest weren't checked.",
+    stopped: "Stopped by hand. Items it reached are shown; the rest weren't checked.",
+    interrupted:
+      "The server restarted during the check. Items it reached are shown; the rest weren't checked.",
+    failed: "The check failed. Items it reached are shown.",
+  } as Record<string, string>,
+  checkedOn: (when: string) => `Checked ${when}`,
+  counts: {
+    checked: "items checked",
+    idea: "become ideas, pieces pre-filled",
+    opportunity: "become Opportunities",
+    note: "become notes (not pursued)",
+    leftOut: (n: number) => `${n} left out`,
+  },
+  filter: "Filter",
+  filters: {
+    all: (n: number) => `All ${n}`,
+    idea: (n: number) => `Ideas ${n}`,
+    opportunity: (n: number) => `Opportunities ${n}`,
+    note: (n: number) => `Notes ${n}`,
+  },
+  list: "Old Roadmap items",
+  listEmpty: "No items here.",
+  showing: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+  previous: "Previous",
+  next: "Next",
+  landing: { idea: "Idea", opportunity: "Opportunity", note: "Note" } as Record<string, string>,
+  was: (stage: string) => `was ${stage}`,
+  questionsToAsk: (n: number) => (n === 1 ? "1 question to ask" : `${n} questions to ask`),
+  metOf: (met: number, total: number) => `${met} of ${total} met`,
+  leftOutTag: "Left out",
+  looksRightTag: "Looks right",
+  notChecked: {
+    note: "not checked: notes aren't graded",
+    end_person_text: "not checked: written by an app user",
+    not_reached: "not checked: the check stopped first",
+    grading_failed: "not checked: grading failed",
+  } as Record<string, string>,
+  pick: "Pick an item to see how it would come across.",
+  itemLoadFailed: "That item didn't load.",
+  type: { idea: "Idea", bug: "Bug" } as Record<string, string>,
+  from: (name: string) => `from ${name}`,
+  landsAs: "Lands as",
+  landsAsAuto: (what: string) => `${what} (as the rules say)`,
+  landsAsChanged: "You changed where this lands.",
+  landsSentence: {
+    idea: (owner: string | null) =>
+      owner
+        ? `Lands as an idea owned by ${owner}, with the pieces below pre-filled.`
+        : "Lands as an idea, with the pieces below pre-filled.",
+    opportunity: () => "Lands as an Opportunity as it is. Nobody is asked to justify it again.",
+    note: () => "Lands as a note: kept as an insight, not pursued.",
+  } as Record<string, (owner: string | null) => string>,
+  reason: {
+    archived: "It was archived.",
+    declined: "It was declined.",
+    released: "It was released.",
+    building_or_later: "Its plan had reached building or later.",
+    thin_and_stale: "It has only a description and nobody has touched it for 90 days.",
+    everything_else: "It isn't archived, declined, built or stale.",
+  } as Record<string, string>,
+  alsoMatched: (reasons: string) =>
+    `Also true, but a rule earlier in the order decided: ${reasons}`,
+  skipped: {
+    note: "Notes aren't checked against criteria.",
+    end_person_text:
+      "Not checked: an app user wrote it, and what end users write never goes to a model. It comes over with nothing pre-filled.",
+    not_reached: "Not checked: the check stopped before it reached this item.",
+    grading_failed:
+      "Not checked: the model's answer didn't come back in a usable shape. A new check will try it again.",
+  } as Record<string, string>,
+  piece: {
+    notStarted: "Not started",
+    allMet: "Met · would lock",
+    metOf: (met: number, total: number) => `${met} of ${total} met`,
+    requirement: {
+      required: "Required",
+      required_if_ui: "Required if it has screens",
+      optional: "Optional",
+    } as Record<string, string>,
+  },
+  verdict: { met: "Met", partly_met: "Partly met", missing: "Missing" } as Record<string, string>,
+  noEvidence: "Nothing in the item shows this",
+  questionsTo: (n: number, who: string) =>
+    `${n === 1 ? "1 question" : `${n} questions`} would go to ${who}. They aren't sent all at once: they show when the idea is opened.`,
+  questionsToSeveral: (n: number) =>
+    `${n === 1 ? "1 question" : `${n} questions`} would go to the idea owner or the experts named in Settings. They aren't sent all at once.`,
+  looksRight: "Looks right",
+  looksRightDone: "Marked as looking right",
+  undoLooksRight: "Undo",
+  leaveOut: "Leave this one out",
+  leftOut: "Left out of the cut-over",
+  putBack: "Put it back",
+  reviewFailed: "That change didn't save.",
+  bringOver: (n: number) => (n === 1 ? "Bring over 1 item" : `Bring over ${n} items`),
+  bringOverHint: (cost: string, n: number) =>
+    `The old Roadmap stays readable until you switch it off. Checking cost ${cost} for ${n} ${n === 1 ? "item" : "items"}.`,
+  bringOverButton: "Bring them over",
+  bringOverLater: "Comes in the cut-over",
+};
+
+/** Old Roadmap stage words, as the old Roadmap showed them. */
+export const oldStageLabel: Record<string, string> = {
+  new: "New",
+  prioritised: "Prioritised",
+  released: "Released",
+  archived: "Archived",
+};
+
+export const oldPlanStageLabel: Record<string, string> = {
+  idea: "Idea",
+  filed: "Filed",
+  prd: "PRD",
+  design: "Design",
+  ready: "Ready",
+  building: "Building",
+  launching: "Launching",
+  measuring: "Measuring",
+  learned: "Learned",
+  closed: "Closed",
+};
+
+/** "$3.10": cents always shown, so small costs don't read as nothing. */
+export const usd = (n: number) => `$${(Number.isFinite(n) ? n : 0).toFixed(2)}`;

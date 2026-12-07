@@ -2,8 +2,8 @@ import { hubCopy } from "../copy";
 
 /**
  * The Settings sections, in the order the left menu shows them. One list, so a new section is one
- * entry here plus its `<Route>` in HubSettings.tsx. "Old Roadmap" belongs to chunk 03: the link is
- * here, its screen is theirs to fill in (`HubSettings.tsx` shows a holding page until then).
+ * entry here plus its `<Route>` in HubSettings.tsx. "Old Roadmap" is chunk 03's dry run
+ * (`OldRoadmap.tsx`).
  */
 export const HUB_SETTINGS_SECTIONS = [
   { key: "people", label: hubCopy.settings.sections.people },

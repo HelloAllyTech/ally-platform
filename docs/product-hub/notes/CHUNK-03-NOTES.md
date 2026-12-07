@@ -4,7 +4,7 @@ Shows the owner how every old Roadmap item would come across before anything mov
 which pieces and criteria it already meets with the quote that shows it, what's missing, and the
 questions it would raise. **Nothing is written to ideas, notes, Opportunities or any `roadmap_*`
 table.** Landed on `master` in small commits (no PR); the coordinating session cuts releases.
-Backend: `e706ea43f`. The review screen follows once chunk 02's Hub shell is on `master`.
+Backend: `e706ea43f`. Review screen: the commit after it, on chunk 02's Hub shell (`a03bc24c3`).
 
 Manual: none (owner-only, Dark): the screen sits under Hub Settings, which only the owner can reach;
 nothing anyone else sees changes. Propose a Manual page at cut-over (chunk 10).
@@ -45,6 +45,10 @@ nothing anyone else sees changes. Propose a Manual page at cut-over (chunk 10).
 | `ally-be/src/llm/constants/ai-task-registry.constants.ts` | Row `product-hub-assess-item`, label `product_hub_assess_item`. |
 | `ally-be/scripts/product-hub/old-roadmap-fixtures.sql` | Local-only fixtures, one per landing rule. |
 | `ally-be/src/product-hub/test/old-roadmap.rules.spec.ts`, `old-roadmap-run.spec.ts` | Mapping, landing and evidence rules; a whole run; the write check; the cap. |
+| `ally-web/apps/ally-admin-dashboard/src/api/productHubOldRoadmap.ts` | RTK Query slice for the seven routes (tag `PRODUCT_HUB_OLD_ROADMAP`). |
+| `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/settings/OldRoadmap.tsx` | The review screen, in chunk 02's Settings shell at `/product-hub/settings/old-roadmap`. |
+| `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/copy.ts` (`oldRoadmapCopy`) | Every word the screen shows. |
+| `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/__tests__/oldRoadmap.test.tsx` | Editors-only, empty state, start and refusal, counts, list, pieces with quotes, filter, review, running and stopped checks. |
 
 ## API
 
@@ -96,6 +100,38 @@ All under `/v1/product-hub/old-roadmap`, `PRODUCT_HUB` + `PRODUCT_HUB_SETTINGS`:
    call reserves its own worst case, or the dearest call so far if higher, and the run stops
    (`stopped_at_cap`) before a call that could pass $10. Items already graded are kept; the rest
    are marked `not_reached`.
+
+## The review screen
+
+**Product Hub › Settings › Old Roadmap** (design board "OldRoadmap"). It reads and reviews only the
+dry run's own records.
+
+- **Without Settings access** the section shows one line ("Only people who can change Settings…")
+  and makes no request: every route needs `PRODUCT_HUB_SETTINGS`, so a read-only Hub user would only
+  get refusals. `HubSettings` passes `canEdit` down.
+- **No check yet:** what a check does, its $10 limit, and **Check the old Roadmap**. A check starts
+  only from that button. A refusal (over the cap, one already running) shows the server's own
+  sentence in a toast.
+- **A check:** its status line (Checking / Finished / Stopped at the cost limit / Stopped / Cut off
+  by a restart / Failed, each saying what was kept), progress and cost so far while it runs (the
+  run, list and open item are re-read every 4 s, only while it runs), **Stop**, and **Check again**
+  once it ends. A long-running AI job shows progress, keeps working when you leave, and says so
+  [FP-3136].
+- **Counts:** items checked, then ideas, Opportunities and notes; the owner's "Lands as" wins and
+  "n left out" shows under its landing.
+- **List** (filter All / Ideas / Opportunities / Notes, 100 a page): title, landing, "was
+  Prioritised · Building" and what checking found (questions to ask, "n of m met", or why it wasn't
+  checked). Questions show only while it lands as an idea.
+- **Item:** where it was, type and owner; the landing sentence with the rule that decided it, and
+  any later rule that also matched; **Lands as** (as the rules say, or one of the other two); each
+  piece the item's type uses with every criterion ✓ met / ◐ partly met / ○ missing, the first quote
+  and where it came from (all of it on hover), and code's note when it downgraded the model; who the
+  questions would go to; **Looks right** and **Leave this one out** (each undoable).
+- **Bring them over** is disabled, with "Comes in the cut-over", beside the count that would come
+  over and what checking cost.
+
+Not shown yet, on purpose: earlier checks (only the newest is shown; `GET runs` returns 20), and the
+item's sources list (the API returns it; the quotes already say where they came from).
 
 ## Mapping gaps found
 
@@ -155,12 +191,18 @@ docker exec -i ally-be-postgres-1 psql -U postgres -d ally_local < scripts/produ
 npx jest src/product-hub                          # rules, run, write check, cap, toggle off
 ```
 
-Then start ally-be, give yourself `PRODUCT_HUB` and `PRODUCT_HUB_SETTINGS` in Admin User
-Management, and call `POST /v1/product-hub/old-roadmap/runs`, then `GET runs/:runId` and
-`GET runs/:runId/items` (see API above). The review screen under **Product Hub › Settings › Old
-Roadmap** comes in a later commit, once chunk 02's Hub shell is on `master`; this section will say
-how to use it then. The prompt `product_hub_assess_item` appears in the Skills Store on the next
-start; pick its model there. Remove the fixtures with
+Then start ally-be and the admin dashboard as in CHUNK-02-NOTES "How to try it locally" (Redis and
+LocalStack up, `VITE_API_BASE_URL=http://localhost:8001`), give yourself `PRODUCT_HUB` and
+`PRODUCT_HUB_SETTINGS`, and open <http://localhost:8081/product-hub/settings/old-roadmap>. Press
+**Check the old Roadmap**: it calls the model for every item it grades, using the key in your
+`.env`. Pick its model first: the prompt `product_hub_assess_item` appears in the Skills Store on
+the next start. Then filter, open items, change **Lands as**, **Leave this one out** and **Looks
+right**; the counts follow.
+
+Checked locally on 2026-12-07 against the offline run above: the list, filters, item detail,
+override, leave out and put back all worked, every request returned 200, and the phone width
+stacks the list above the item. Starting a check from the screen was **not** tried in the browser
+(it spends on the model); the start, refusal, progress and stop paths are covered by the tests. Remove the fixtures with
 `DELETE FROM roadmap_opportunities WHERE description LIKE 'Dry-run fixture:%';`.
 
 ## Open questions for the owner
@@ -171,3 +213,15 @@ start; pick its model there. Remove the fixtures with
    per item in the review?
 3. Released but declined, archived but building: the first rule wins (note). Right?
 4. Should comments count as evidence (gap 6)?
+5. An item the owner moves from an Opportunity or a note to an idea has no questions worked out
+   (they are worked out only for items the rules land as ideas). Work them out at cut-over, or in
+   the review?
+
+## For the next chunks
+
+- **Chunk 10 (cut-over):** read `product_hub_assessment_items` of the run the owner picks, with
+  `COALESCE("overrideLanding", "landing")` and `"leftOut" = false`, and enable **Bring them over**.
+  Gaps 1, 3 and 9 above need the owner's answers first.
+- **Chunk 16 (critic):** adopt the `{verdicts: [{criterion, verdict, evidence, reason}]}` shape and
+  `applyGrades`' quote checks rather than a second copy.
+- `docs/product-hub/CONTEXT.md`'s "Current chunks" line is left to the coordinating session.
