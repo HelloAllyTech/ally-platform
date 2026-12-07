@@ -896,7 +896,7 @@ describe("Login", () => {
             </MemoryRouter>
           </Provider>,
         );
-        // Services has two examples since NP1, so step 1 asks which is closest.
+        // Services has two examples (NP1 added Workshops and events), so step 1 asks "Closest to".
         expect(mockNavigate).toHaveBeenCalledWith("/assistants/new?group=services", {
           replace: true,
         });

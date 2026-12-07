@@ -61,7 +61,7 @@ All five: **Guide purpose** ("one step at a time, in the source's order, always 
 
 ## Merging with NP1
 
-NP1 (five more organisation templates) and the signed-out landing page merged into master while this was in review. The SSI templates now follow NP1's in the catalogue and in the People who need support chips. NP1 also gave every onboarding card at least two examples, so the landing page's `startPath` (`pendingStart.ts`) no longer had a one-example card: its `=== 1` comparison stopped compiling and its test still expected Services to skip "Closest to". Both are fixed here. The rule is unchanged, and Services now asks which of its two examples is closest.
+NP1 (five more organisation templates) and the signed-out landing page merged into master while this was in review. The SSI templates now follow NP1's in the catalogue and in the People who need support chips.
 
 ## Open questions
 

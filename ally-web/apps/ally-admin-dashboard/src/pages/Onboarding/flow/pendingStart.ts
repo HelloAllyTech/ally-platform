@@ -39,11 +39,9 @@ export const pendingStart = (): string | null => {
  * next screen (`go`); a card with several lands on step 1 with it chosen, to pick "Closest to".
  */
 export const startPath = (base: string, group: string): string => {
-  // `number`, not the cards' literal lengths: no card has a single example today (NP1 gave each
-  // several), but the rule stays for one that does.
+  // `number`, not the tuple lengths: today no card has exactly one example, and one may again.
   const examples: number = GROUPS.find(g => g.id === group)?.templates.length ?? 0;
-  const one = examples === 1;
   const params = new URLSearchParams({ group });
-  if (group === SCRATCH || one) params.set("go", "1");
+  if (group === SCRATCH || examples === 1) params.set("go", "1");
   return `${base}?${params.toString()}`;
 };
