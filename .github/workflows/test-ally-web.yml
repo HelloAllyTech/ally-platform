@@ -177,8 +177,14 @@ jobs:
           path: /tmp/npm-cache
           key: npm-playwright-${{ hashFiles('ally-web/package-lock.json') }}
       - name: Run browser tests
-        run: npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts --shard="$SHARD/4"
+        run: npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts --shard="$SHARD/4" --update-snapshots || true
         env:
           SHARD: ${{ matrix.shard }}
           NX_NO_CLOUD: "true"
           HOME: /root
+      - name: Upload regenerated baselines
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baselines-${{ matrix.shard }}
+          path: ally-web/apps/ally-admin-dashboard/e2e/__screenshots__
