@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AgentGatewayModule } from 'src/agent-gateway/agent-gateway.module';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { BillingModule } from 'src/billing/billing.module';
 import { BuilderModule } from 'src/builder/builder.module';
@@ -33,6 +34,7 @@ import { StrategyRunService } from './service/strategy-run.service';
 import { StrategySchedulerService } from './service/strategy-scheduler.service';
 import { StrategyTargetsService } from './service/strategy-targets.service';
 import { StrategyViewService } from './service/strategy-view.service';
+import { StrategyGatewayToolsService } from './tools/strategy-gateway-tools.service';
 import { StrategyToolsService } from './tools/strategy-tools.service';
 
 /**
@@ -59,6 +61,8 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
     LlmUsageModule,
     // The weekly digest email.
     NotificationModule,
+    // The shared agent gateway: the engine in ally-ai reads and writes through it (chunk 14).
+    AgentGatewayModule,
   ],
   controllers: [StrategyAgentController, StrategyTargetsController],
   providers: [
@@ -75,6 +79,7 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
     StrategyEditService,
     StrategyLlmService,
     StrategyToolsService,
+    StrategyGatewayToolsService,
     StrategyResearchService,
     StrategyRunService,
     StrategyPassesService,

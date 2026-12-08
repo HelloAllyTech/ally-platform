@@ -233,6 +233,34 @@ class FakeGateway:
             out["path"] = prefix
         return out
 
+    def _t_code_knowledge(self, i: Dict[str, Any]) -> Dict[str, Any]:
+        """The quick code lookup. The fixture has no catalogue, so its "knowledge
+        packs" are the lines of its code files that mention the query's words
+        (ally-be: CodeToolsService.knowledge)."""
+        repo = i.get("repo")
+        if repo and repo not in self.sources["code"]:
+            return {"ok": False, "error": "unknown_repo"}
+        words = _words(i["query"])
+        maps = []
+        for r in [repo] if repo else list(self.sources["code"]):
+            lines = [
+                f"{path}: {line.strip()}"[:300]
+                for path, text in self.sources["code"][r].items()
+                for line in text.splitlines()
+                if words and any(w in line.lower() for w in words)
+            ][:12]
+            if lines:
+                maps.append(
+                    {"repo": r, "commitSha": None, "generatedAt": None, "lines": lines}
+                )
+        out: Dict[str, Any] = {"ok": True, "catalog": [], "repoMaps": maps}
+        if not maps:
+            out["note"] = (
+                "Nothing stored mentions that. Search the code before concluding "
+                "it does not exist."
+            )
+        return out
+
     def _t_wiki_search(self, i: Dict[str, Any]) -> Dict[str, Any]:
         pages = _ranked(
             i["query"], self.sources["wikiPages"], lambda p: f"{p['path']} {p['body']}"
