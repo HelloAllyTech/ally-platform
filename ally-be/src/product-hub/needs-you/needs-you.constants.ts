@@ -21,8 +21,19 @@ export const HUB_NOTIFICATION_KINDS = [
   'answered',
   'reminder',
   'withdrawn',
+  // Chunk 08: your idea is an Opportunity; you lead one; you choose one's leader.
+  'opportunity',
+  'leading',
+  'choose_leader',
 ] as const;
 export type HubNotificationKind = (typeof HUB_NOTIFICATION_KINDS)[number];
+
+/** Chunk 08: the updates the daily email carries (each once), besides the questions waiting. */
+export const EMAILED_UPDATE_KINDS: readonly HubNotificationKind[] = [
+  'opportunity',
+  'leading',
+  'choose_leader',
+];
 
 export const PASS_LIMITS = {
   /** Passes one card may take (the owner's pass plus passes on). A longer chain stops. */

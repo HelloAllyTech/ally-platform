@@ -9,7 +9,8 @@ import type { HubNotificationKind } from '../needs-you/needs-you.constants';
 
 /**
  * The Hub's own updates (chunk 07): a card passed to you, sent back to you, your passed card
- * answered, a reminder, a card no longer needed. Shown under Needs you. The platform's shared
+ * answered, a reminder, a card no longer needed; and (chunk 08) your idea is an Opportunity, you
+ * lead one, or you choose one's leader. Shown under Needs you. The platform's shared
  * notification tables are not written while the Hub is Dark (CONTEXT rule 9).
  */
 @Entity('product_hub_notifications')
@@ -38,6 +39,10 @@ export class ProductHubNotification {
 
   @Column({ type: 'timestamptz', nullable: true })
   readAt?: Date | null;
+
+  /** Chunk 08: when the daily email carried this update (Opportunity updates only). */
+  @Column({ type: 'timestamptz', nullable: true })
+  emailedAt?: Date | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

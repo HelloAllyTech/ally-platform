@@ -669,6 +669,42 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       );
     });
 
+    it('carries each Opportunity update once, in the one daily email (chunk 08)', async () => {
+      // ME has no card waiting, only an update: "your idea is an Opportunity".
+      await store.notify({
+        userId: ME,
+        kind: 'opportunity',
+        ideaId: 'idea-1',
+        questionId: null,
+        actorUserId: null,
+        text: 'Your idea "Quiz scores" is an Opportunity: OPP-0142. Choose its leader.',
+      });
+      // A chunk 07 update (a reminder kind) never makes an email by itself.
+      await store.notify({
+        userId: ME,
+        kind: 'answered',
+        ideaId: 'idea-1',
+        questionId: null,
+        actorUserId: OTHER,
+        text: 'P8 answered.',
+      });
+      const job = make();
+      await job.tick(new Date('2026-12-08T04:00:00Z'));
+      const mine = sent.filter((m) => m.to === 'p7@example.test');
+      expect(mine).toHaveLength(1);
+      expect(mine[0].subject).toBe('An update from the Product Hub');
+      expect(mine[0].body).toContain('OPP-0142. Choose its leader.');
+      expect(mine[0].body).not.toContain('P8 answered.');
+      expect(mine[0].body).not.toContain('questions only you can answer');
+      // The holder's question email is unchanged.
+      expect(sent.find((m) => m.to === 'p8@example.test')?.subject).toBe(
+        '1 question is waiting on you in the Product Hub',
+      );
+      // Next day: the update was carried once, so ME gets nothing.
+      await job.tick(new Date('2026-12-09T04:00:00Z'));
+      expect(sent.filter((m) => m.to === 'p7@example.test')).toHaveLength(1);
+    });
+
     it('never emails someone whose toggle is off, even with a card waiting', async () => {
       holders = [ME];
       await make().tick(new Date('2026-12-08T04:00:00Z'));
@@ -863,5 +899,20 @@ class MemoryNeedsYouStore implements NeedsYouStorePort {
   }
   async reminderWorkingDays() {
     return 2;
+  }
+  async unemailedUpdates(userId: number, kinds: readonly string[]) {
+    return this.notes
+      .filter(
+        (x) =>
+          x.userId === userId &&
+          kinds.includes(x.kind) &&
+          !x.readAt &&
+          !this.emailed.has(x.id),
+      )
+      .map((x) => ({ ...x, actorName: null }));
+  }
+  emailed = new Set<string>();
+  async markEmailed(ids: string[]) {
+    for (const id of ids) this.emailed.add(id);
   }
 }

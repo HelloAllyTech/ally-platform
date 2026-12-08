@@ -1,0 +1,798 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PieceStateService } from '../pieces/piece-state.service';
+import { ProductHubSettingsService } from '../service/product-hub-settings.service';
+import {
+  caseParagraph,
+  documentFileName,
+  documentMarkdown,
+  evidenceNumbers,
+  feedStatus,
+  leaderDecider,
+  mayChooseLeader,
+  opportunityMove,
+  opportunityReady,
+  shaping,
+  type CaseEvidence,
+} from '../opportunities/opportunities.rules';
+import type {
+  AnswerRow,
+  LeaderSettings,
+  OpportunityEventRow,
+  OpportunityStorePort,
+} from '../opportunities/opportunities.store';
+import { OpportunitiesService } from '../opportunities/opportunities.service';
+import {
+  deciderFrom,
+  OpportunityGenerator,
+} from '../opportunities/opportunity-generator';
+import type { NewNotification } from '../needs-you/needs-you.store';
+import {
+  FakeJudge,
+  IDEA,
+  ME,
+  MemoryStore,
+  OTHER,
+  PO,
+  World,
+} from './piece-world';
+
+const OUTSIDER = 11;
+const settingsService = () =>
+  Object.assign(new ProductHubSettingsService(null as never, null as never), {
+    peopleOptions: async () =>
+      [ME, OTHER, PO, OUTSIDER].map((userId) => ({
+        userId,
+        name: `P${userId}`,
+      })),
+  });
+
+const defaultLeaderSettings = (): LeaderSettings => ({
+  holderKind: 'role',
+  holderRole: 'idea_owner',
+  holderUserId: null,
+  backupKind: null,
+  backupRole: null,
+  backupUserId: null,
+  productOwnerUserId: PO,
+  ownerAssignsLeaders: false,
+  reminderWorkingDays: 2,
+});
+
+/** chunk 08's reads over the in-memory World (the same rows OpportunityStore reads). */
+class MemoryOpportunityStore implements OpportunityStorePort {
+  leader = defaultLeaderSettings();
+  answerRows: AnswerRow[] = [];
+  events: OpportunityStorePort['events'] = async (id) =>
+    this.w.oppEvents
+      .filter((e) => e.opportunityId === id)
+      .slice()
+      .reverse()
+      .map(
+        (e): OpportunityEventRow => ({
+          ...e,
+          actorName: e.actorUserId ? `P${e.actorUserId}` : null,
+          createdAt: new Date(),
+        }),
+      );
+  constructor(private readonly w: World) {}
+  async feed() {
+    return this.w.opps
+      .slice()
+      .reverse()
+      .map((o) => ({
+        id: o.id,
+        ideaId: o.ideaId,
+        code: o.code,
+        title: this.w.titles.get(o.ideaId) ?? 'An idea',
+        typeName: 'Feature',
+        area: null,
+        status: o.status,
+        leaderUserId: o.leaderUserId,
+        leaderName: o.leaderUserId ? `P${o.leaderUserId}` : null,
+        becameAt: o.becameAt,
+        updatedAt: o.updatedAt,
+        needed: this.w.ideaPieces.filter(
+          (p) => p.ideaId === o.ideaId && p.needed,
+        ).length,
+        locked: this.w.ideaPieces.filter(
+          (p) => p.ideaId === o.ideaId && p.needed && p.state === 'locked',
+        ).length,
+      }));
+  }
+  async byCode(code: string) {
+    const o = this.w.opps.find((x) => x.code === code.toUpperCase());
+    if (!o) return null;
+    const idea = this.w.ideas.get(o.ideaId)!;
+    return {
+      ...o,
+      title: this.w.titles.get(o.ideaId) ?? 'An idea',
+      words: 'words',
+      typeName: 'Feature',
+      area: 'Courses',
+      ownerUserId: idea.ownerUserId,
+      ideaCreatedAt: new Date(Date.now() - 6 * 86_400_000),
+    };
+  }
+  async answers() {
+    return this.answerRows;
+  }
+  async linkedIdeaOwners() {
+    return [OTHER];
+  }
+  async leaderSettings() {
+    return this.leader;
+  }
+  async names(ids: number[]) {
+    return new Map(ids.map((id) => [id, `P${id}`] as const));
+  }
+  /** Set to simulate someone else choosing first. */
+  raceWith: number | null = null;
+  async setLeader(input: {
+    opportunityId: string;
+    expectedLeader: number | null;
+    leaderUserId: number;
+    by: number;
+  }) {
+    const o = this.w.opps.find((x) => x.id === input.opportunityId)!;
+    if (this.raceWith != null) o.leaderUserId = this.raceWith;
+    if ((o.leaderUserId ?? null) !== input.expectedLeader) return false;
+    o.leaderUserId = input.leaderUserId;
+    o.leaderChosenBy = input.by;
+    o.leaderChosenAt = new Date();
+    this.w.oppEvents.push({
+      opportunityId: o.id,
+      kind: input.expectedLeader == null ? 'leader_chosen' : 'leader_changed',
+      actorUserId: input.by,
+      detail: { from: input.expectedLeader, to: input.leaderUserId },
+    });
+    return true;
+  }
+  async notify(row: NewNotification) {
+    this.w.notifications.push(row);
+  }
+}
+
+describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
+  describe('rules', () => {
+    it('is ready only when every needed piece is locked and no need is still unknown', () => {
+      expect(opportunityReady([])).toBe(false);
+      expect(
+        opportunityReady([
+          { needed: true, state: 'locked' },
+          { needed: false, state: 'open' },
+        ]),
+      ).toBe(true);
+      expect(
+        opportunityReady([
+          { needed: true, state: 'locked' },
+          { needed: null, state: 'open' },
+        ]),
+      ).toBe(false);
+      expect(
+        opportunityReady([
+          { needed: true, state: 'locked' },
+          { needed: true, state: 'open' },
+        ]),
+      ).toBe(false);
+    });
+
+    it('generates, returns or moves back only from the right states', () => {
+      const m = (ideaState: never, ready: boolean, hasOpportunity: boolean) =>
+        opportunityMove({ ideaState, ready, hasOpportunity });
+      expect(m('in_interview' as never, true, false)).toBe('generate');
+      expect(m('in_interview' as never, true, true)).toBe('return');
+      expect(m('opportunity' as never, false, true)).toBe('move_back');
+      expect(m('opportunity' as never, true, true)).toBeNull();
+      expect(m('in_interview' as never, false, false)).toBeNull();
+      expect(m('not_started' as never, true, false)).toBeNull();
+      expect(m('closed' as never, true, true)).toBeNull();
+    });
+
+    it('names the feed status from the row', () => {
+      expect(feedStatus({ status: 'active', leaderUserId: null })).toBe(
+        'needs_leader',
+      );
+      expect(feedStatus({ status: 'active', leaderUserId: ME })).toBe('led');
+      expect(feedStatus({ status: 'revisiting', leaderUserId: ME })).toBe(
+        'revisiting',
+      );
+    });
+
+    it('lets the idea owner choose by default, the product owner while "Product owner picks leaders" is on', () => {
+      const settings = settingsService();
+      const since = new Date('2026-12-07T05:00:00Z');
+      const effective = settings.effectiveHolder.bind(settings);
+      const owner = deciderFrom(defaultLeaderSettings(), effective, ME, since);
+      expect([owner.userId, owner.reason]).toEqual([ME, 'idea_owner']);
+      const po = deciderFrom(
+        { ...defaultLeaderSettings(), ownerAssignsLeaders: true },
+        effective,
+        ME,
+        since,
+      );
+      expect([po.userId, po.reason]).toEqual([PO, 'product_owner']);
+      const named = deciderFrom(
+        {
+          ...defaultLeaderSettings(),
+          holderKind: 'person',
+          holderRole: null,
+          holderUserId: OTHER,
+        },
+        effective,
+        ME,
+        since,
+      );
+      expect([named.userId, named.reason]).toEqual([OTHER, 'person']);
+      // No product owner set: nobody can choose until Settings names one.
+      const none = deciderFrom(
+        {
+          ...defaultLeaderSettings(),
+          ownerAssignsLeaders: true,
+          productOwnerUserId: null,
+        },
+        effective,
+        ME,
+        since,
+      );
+      expect(none.userId).toBeNull();
+      expect(mayChooseLeader(ME, none, new Date())).toBe(false);
+    });
+
+    it('lets the backup choose only after the reminder delay, in working days', () => {
+      // Friday 10:30 IST; two working days later is Tuesday.
+      const since = new Date('2026-12-04T05:00:00Z');
+      const d = leaderDecider({
+        holder: { kind: 'role', role: 'idea_owner', userId: null },
+        backup: { kind: 'person', role: null, userId: OTHER },
+        ideaOwnerUserId: ME,
+        productOwnerUserId: PO,
+        since,
+        backupAfterWorkingDays: 2,
+      });
+      expect(mayChooseLeader(ME, d, since)).toBe(true);
+      expect(mayChooseLeader(OTHER, d, new Date('2026-12-07T06:00:00Z'))).toBe(
+        false,
+      );
+      expect(mayChooseLeader(OTHER, d, new Date('2026-12-08T06:00:00Z'))).toBe(
+        true,
+      );
+      expect(mayChooseLeader(PO, d, new Date('2026-12-30T06:00:00Z'))).toBe(
+        false,
+      );
+    });
+
+    it("assembles the case from met evidence that counts: people's answers first, in Settings' order, once", () => {
+      const at = (n: number) => new Date(2026, 11, n);
+      const ev = (
+        criterionKey: string,
+        quote: string,
+        extra: Partial<CaseEvidence> = {},
+      ): CaseEvidence => ({
+        criterionKey,
+        kind: 'answer',
+        grade: 'met',
+        quote,
+        counts: true,
+        withdrawn: false,
+        createdAt: at(1),
+        ...extra,
+      });
+      const criteria = [
+        { key: 'outcome', label: 'o', required: true, position: 2 },
+        { key: 'who', label: 'w', required: true, position: 0 },
+        { key: 'pain', label: 'p', required: true, position: 1 },
+        { key: 'extra', label: 'x', required: false, position: 3 },
+      ];
+      const text = caseParagraph(criteria, [
+        ev('outcome', 'they paste totals into the template'),
+        ev('who', 'from a survey', { kind: 'source', createdAt: at(0) }),
+        ev('who', 'programme managers at partner orgs'),
+        ev('pain', 'withdrawn words', { withdrawn: true }),
+        ev('pain', "a colleague's answer", { counts: false }),
+        ev('pain', 'partly', { grade: 'partly_met' }),
+        ev('pain', 'They rebuild results by hand!'),
+        ev('extra', 'optional words'),
+      ]);
+      expect(text).toBe(
+        'Programme managers at partner orgs. They rebuild results by hand! They paste totals into the template.',
+      );
+      expect(caseParagraph(criteria, [])).toBe('');
+    });
+
+    it('counts the three evidence numbers from Hub rows', () => {
+      expect(
+        evidenceNumbers({
+          sourceRefs: ['ref:a', 'ref:a ', 'note:x', ''],
+          linkedIdeaOwners: [OTHER, OTHER],
+          ideaOwnerUserId: ME,
+        }),
+      ).toEqual([
+        { key: 'sources', value: 2, label: 'sources behind the case' },
+        { key: 'similar_ideas', value: 2, label: 'similar ideas linked' },
+        { key: 'people_raised', value: 2, label: 'people raised it' },
+      ]);
+      expect(
+        evidenceNumbers({
+          sourceRefs: ['ref:a'],
+          linkedIdeaOwners: [],
+          ideaOwnerUserId: ME,
+        }).map((n) => n.label),
+      ).toEqual([
+        'source behind the case',
+        'similar ideas linked',
+        'person raised it',
+      ]);
+    });
+
+    it('says who shaped it, how many answers and how many days to the locked case', () => {
+      const names = new Map<number, string | null>([
+        [ME, 'Ankita'],
+        [OTHER, 'Shubham'],
+        [PO, 'Priya'],
+      ]);
+      const s = shaping({
+        ideaOwnerUserId: ME,
+        firstMessageAt: new Date('2026-12-01T05:00:00Z'),
+        caseLockedAt: new Date('2026-12-07T06:00:00Z'),
+        answers: [
+          { userId: ME },
+          { userId: OTHER },
+          { userId: PO },
+          { userId: OTHER },
+          { userId: null },
+        ],
+        names,
+      });
+      expect(s.people.map((p) => [p.name, p.raisedIt])).toEqual([
+        ['Ankita', true],
+        ['Priya', false],
+        ['Shubham', false],
+      ]);
+      expect(s.answers).toBe(5);
+      expect(s.days).toBe(6);
+    });
+
+    it('writes a document as Markdown with only the evidence that counts', () => {
+      const md = documentMarkdown({
+        code: 'OPP-0142',
+        title: 'Quiz scores for funder reports',
+        pieceKey: 'opportunity_case',
+        pieceName: 'Opportunity case',
+        state: 'locked',
+        lockedAt: new Date('2026-12-03T05:00:00Z'),
+        criteriaVersion: 2,
+        met: 1,
+        total: 2,
+        sections: [
+          {
+            key: 'who',
+            label: 'Names the user group it affects',
+            check: 'A named group',
+            required: true,
+            verdict: 'met',
+            evidence: [
+              {
+                kind: 'answer',
+                grade: 'met',
+                text: 'Programme managers',
+                sourceLabel: null,
+                sourceRef: null,
+                by: 'Priya',
+                at: new Date('2026-12-02T05:00:00Z'),
+                counts: true,
+              },
+              {
+                kind: 'answer',
+                grade: 'met',
+                text: 'not counted',
+                sourceLabel: null,
+                sourceRef: null,
+                by: 'X',
+                at: new Date('2026-12-02T05:00:00Z'),
+                counts: false,
+              },
+            ],
+          },
+          {
+            key: 'scope',
+            label: 'Draws the scope line',
+            check: 'In and out',
+            required: false,
+            verdict: 'missing',
+            evidence: [],
+          },
+        ],
+      });
+      expect(md).toBe(
+        [
+          '# OPP-0142 · Quiz scores for funder reports',
+          '',
+          '## Opportunity case',
+          '',
+          'Locked 2026-12-03 · 1 of 2 checks met · criteria version 2',
+          '',
+          '### Names the user group it affects',
+          '',
+          '_Check: A named group_ · Met',
+          '',
+          '- Programme managers (Priya, 2026-12-02)',
+          '',
+          '### Draws the scope line (optional)',
+          '',
+          '_Check: In and out_ · Missing',
+          '',
+          'Nothing recorded yet.',
+          '',
+        ].join('\n'),
+      );
+      expect(documentFileName('OPP-0142', 'Engineering doc')).toBe(
+        'OPP-0142-engineering-doc.md',
+      );
+    });
+  });
+
+  describe('generating an Opportunity, in code', () => {
+    let w: World;
+    let holders: number[];
+    let oppStore: MemoryOpportunityStore;
+    let pieces: PieceStateService;
+    let service: OpportunitiesService;
+
+    const toggles = () =>
+      ({
+        hasToggle: jest.fn(async (u: number) => holders.includes(u)),
+        listEnabledHolderIds: jest.fn(async () => holders),
+      }) as never;
+
+    beforeEach(() => {
+      w = new World();
+      w.ideas.set(IDEA, {
+        id: IDEA,
+        ownerUserId: ME,
+        state: 'in_interview',
+        typeId: 't-feature',
+      });
+      w.titles.set(IDEA, 'Quiz scores for funder reports');
+      holders = [ME, OTHER, PO];
+      oppStore = new MemoryOpportunityStore(w);
+      const settings = settingsService();
+      const generator = new OpportunityGenerator(oppStore, settings, toggles());
+      const store = new MemoryStore(w);
+      pieces = new PieceStateService(store, new FakeJudge(), generator);
+      service = new OpportunitiesService(oppStore, store, settings, toggles());
+    });
+
+    const casePiece = () => w.ideaPieces.find((p) => p.pieceId === 'p-case')!;
+    const design = () => w.ideaPieces.find((p) => p.pieceId === 'p-design')!;
+    const lockCase = async () => {
+      await pieces.pin(ME, IDEA);
+      await pieces.recordEvidence(ME, IDEA, casePiece().id, {
+        criterionKey: 'who_it_affects',
+        kind: 'answer',
+        quote: 'programme managers rebuild quiz results by hand',
+      });
+      await pieces.recordEvidence(ME, IDEA, casePiece().id, {
+        criterionKey: 'how_we_know',
+        kind: 'source',
+        sourceRef: 'https://example.org/tickets',
+      });
+    };
+    const generate = async () => {
+      await lockCase();
+      await pieces.setNeeded(ME, IDEA, design().id, false);
+    };
+
+    it('waits while a needed piece is open or a need is still unknown', async () => {
+      await lockCase();
+      expect(casePiece().state).toBe('locked');
+      expect(w.opps).toEqual([]);
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+    });
+
+    it('makes the idea an Opportunity with the next OPP- code in the same write, and tells its owner to choose a leader', async () => {
+      await generate();
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.opps.map((o) => [o.code, o.status, o.leaderUserId])).toEqual([
+        ['OPP-0142', 'active', null],
+      ]);
+      expect(w.oppEvents.map((e) => e.kind)).toEqual(['generated']);
+      expect(w.notifications.map((n) => [n.userId, n.kind, n.text])).toEqual([
+        [
+          ME,
+          'opportunity',
+          'Your idea "Quiz scores for funder reports" is an Opportunity: OPP-0142. Choose its leader.',
+        ],
+      ]);
+      // Another write changes nothing: it is generated once.
+      await pieces.recordEvidence(ME, IDEA, casePiece().id, {
+        criterionKey: 'nice_to_have',
+        kind: 'answer',
+        quote: 'more words',
+      });
+      expect(w.opps).toHaveLength(1);
+      expect(w.seq).toBe(142);
+    });
+
+    it('withdraws cards still out and tells their holders, but only holders with the Hub', async () => {
+      await lockCase();
+      w.cards.push(
+        { id: 'q-asked', ideaId: IDEA, status: 'asked', holderUserId: null },
+        { id: 'q-other', ideaId: IDEA, status: 'passed', holderUserId: OTHER },
+        {
+          id: 'q-outsider',
+          ideaId: IDEA,
+          status: 'passed',
+          holderUserId: OUTSIDER,
+        },
+        { id: 'q-done', ideaId: IDEA, status: 'answered', holderUserId: null },
+      );
+      await pieces.setNeeded(ME, IDEA, design().id, false);
+      expect(w.cards.map((c) => [c.id, c.status, c.holderUserId])).toEqual([
+        ['q-asked', 'withdrawn', null],
+        ['q-other', 'withdrawn', null],
+        ['q-outsider', 'withdrawn', null],
+        ['q-done', 'answered', null],
+      ]);
+      expect(w.moves).toEqual([
+        { questionId: 'q-other', kind: 'withdrawn', fromUserId: OTHER },
+        { questionId: 'q-outsider', kind: 'withdrawn', fromUserId: OUTSIDER },
+      ]);
+      const withdrawn = w.notifications.filter((n) => n.kind === 'withdrawn');
+      expect(withdrawn.map((n) => [n.userId, n.questionId])).toEqual([
+        [OTHER, 'q-other'],
+      ]);
+      expect(withdrawn[0].text).toContain('became an Opportunity (OPP-0142)');
+    });
+
+    it('tells the product owner to choose when Settings gives them the decision', async () => {
+      oppStore.leader = {
+        ...defaultLeaderSettings(),
+        ownerAssignsLeaders: true,
+      };
+      await generate();
+      expect(w.notifications.map((n) => [n.userId, n.kind])).toEqual([
+        [ME, 'opportunity'],
+        [PO, 'choose_leader'],
+      ]);
+      expect(w.notifications[0].text).not.toContain('Choose its leader');
+    });
+
+    it('moves back when a person reopens a piece, and keeps its code when it locks again', async () => {
+      await generate();
+      await pieces.reopen(ME, IDEA, casePiece().id, {
+        criterionKeys: ['how_we_know'],
+        reason: 'The tickets were about another export.',
+      });
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.opps[0].status).toBe('revisiting');
+      expect((await service.feed(ME)).items[0].status).toBe('revisiting');
+      await pieces.recordEvidence(ME, IDEA, casePiece().id, {
+        criterionKey: 'how_we_know',
+        kind: 'source',
+        sourceRef: 'https://example.org/usage',
+      });
+      expect(w.ideas.get(IDEA)!.state).toBe('opportunity');
+      expect(w.opps.map((o) => [o.code, o.status])).toEqual([
+        ['OPP-0142', 'active'],
+      ]);
+      expect(w.seq).toBe(142);
+      expect(w.oppEvents.map((e) => e.kind)).toEqual([
+        'generated',
+        'moved_back',
+        'returned',
+      ]);
+      expect(w.notifications.slice(-1)[0].text).toBe(
+        'Your idea "Quiz scores for funder reports" is an Opportunity again (OPP-0142).',
+      );
+    });
+
+    it('takes consecutive codes for consecutive Opportunities', async () => {
+      await generate();
+      w.ideas.set('idea-2', {
+        id: 'idea-2',
+        ownerUserId: ME,
+        state: 'in_interview',
+        typeId: 't-feature',
+      });
+      await pieces.pin(ME, 'idea-2');
+      const p2 = w.ideaPieces.filter((p) => p.ideaId === 'idea-2');
+      const c2 = p2.find((p) => p.pieceId === 'p-case')!;
+      await pieces.recordEvidence(ME, 'idea-2', c2.id, {
+        criterionKey: 'who_it_affects',
+        kind: 'answer',
+        quote: 'supervisors',
+      });
+      await pieces.recordEvidence(ME, 'idea-2', c2.id, {
+        criterionKey: 'how_we_know',
+        kind: 'source',
+        sourceRef: 'https://example.org/x',
+      });
+      await pieces.setNeeded(
+        ME,
+        'idea-2',
+        p2.find((p) => p.pieceId === 'p-design')!.id,
+        false,
+      );
+      expect(w.opps.map((o) => o.code)).toEqual(['OPP-0142', 'OPP-0143']);
+      expect((await service.feed(ME)).items.map((i) => i.code)).toEqual([
+        'OPP-0143',
+        'OPP-0142',
+      ]);
+    });
+
+    it('generates nothing for an owner without the toggle', async () => {
+      holders = [OTHER];
+      await generate();
+      expect(w.opps).toEqual([]);
+      expect(w.ideas.get(IDEA)!.state).toBe('in_interview');
+      expect(w.notifications).toEqual([]);
+    });
+
+    describe('the Roadmap feed, the Opportunity and its documents', () => {
+      beforeEach(async () => {
+        await generate();
+        oppStore.answerRows = [
+          {
+            questionId: 'q-1',
+            text: 'Who rebuilds the results?',
+            answer: 'Totals per batch, not per learner.',
+            userId: OTHER,
+            name: `P${OTHER}`,
+            pieceName: 'Opportunity case',
+            at: new Date(),
+          },
+        ];
+      });
+
+      it('lists Opportunities with their leader, pieces and status', async () => {
+        const feed = await service.feed(ME);
+        expect(feed.items).toEqual([
+          expect.objectContaining({
+            code: 'OPP-0142',
+            title: 'Quiz scores for funder reports',
+            status: 'needs_leader',
+            leader: null,
+            pieces: { locked: 1, needed: 1 },
+          }),
+        ]);
+        expect(feed.counts).toEqual({ all: 1, needsLeader: 1, revisiting: 0 });
+      });
+
+      it('leads with the case and its evidence, then who shaped it, the leader and the documents', async () => {
+        const d = await service.detail(ME, 'opp-0142');
+        expect(d.case).toBe('Programme managers rebuild quiz results by hand.');
+        expect(d.evidence.map((n) => [n.key, n.value])).toEqual([
+          ['sources', 1],
+          ['similar_ideas', 1],
+          ['people_raised', 2],
+        ]);
+        expect(d.shapedBy.people.map((p) => [p.userId, p.raisedIt])).toEqual([
+          [ME, true],
+          [OTHER, false],
+        ]);
+        // One answered card plus the owner's recorded answer.
+        expect(d.shapedBy.answers).toBe(2);
+        expect(d.leader).toEqual(
+          expect.objectContaining({
+            current: null,
+            canChoose: true,
+            decider: { userId: ME, name: `P${ME}`, reason: 'idea_owner' },
+          }),
+        );
+        expect(
+          d.documents.map((x) => [x.pieceKey, x.state, x.met, x.total]),
+        ).toEqual([['opportunity_case', 'locked', 2, 3]]);
+        expect(d.decisions[0].answer).toBe(
+          'Totals per batch, not per learner.',
+        );
+      });
+
+      it('shows and downloads a document; an unknown one is a 404', async () => {
+        const doc = await service.document(ME, 'OPP-0142', 'opportunity_case');
+        expect(doc.fileName).toBe('OPP-0142-opportunity-case.md');
+        // Settings' order (all at position 0 here, so by key).
+        expect(doc.sections.map((s) => [s.key, s.verdict])).toEqual([
+          ['how_we_know', 'met'],
+          ['nice_to_have', 'missing'],
+          ['who_it_affects', 'met'],
+        ]);
+        expect(doc.markdown).toContain('- https://example.org/tickets');
+        const md = await service.markdown(ME, 'OPP-0142', 'opportunity_case');
+        expect(md.markdown).toBe(doc.markdown);
+        await expect(
+          service.document(ME, 'OPP-0142', 'design_doc'),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        await expect(service.detail(ME, 'OPP-9999')).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+      });
+
+      it('lets the idea owner choose a leader from toggle holders, logs it and tells the leader', async () => {
+        const options = await service.leaderOptions(ME, 'OPP-0142');
+        expect(
+          options.people.map((p) => [p.userId, p.suggested, p.why]),
+        ).toEqual([
+          [ME, true, 'raised it and answered 1'],
+          [OTHER, true, 'answered 1 question'],
+          [PO, false, null],
+        ]);
+        const d = await service.chooseLeader(ME, 'OPP-0142', OTHER);
+        expect(d.status).toBe('led');
+        expect(d.leader.current).toEqual({ userId: OTHER, name: `P${OTHER}` });
+        expect(w.notifications.slice(-1)[0]).toEqual(
+          expect.objectContaining({
+            userId: OTHER,
+            kind: 'leading',
+            actorUserId: ME,
+          }),
+        );
+        await service.chooseLeader(ME, 'OPP-0142', PO);
+        expect(
+          w.oppEvents
+            .filter((e) => e.kind.startsWith('leader'))
+            .map((e) => [e.kind, e.detail]),
+        ).toEqual([
+          ['leader_chosen', { from: null, to: OTHER }],
+          ['leader_changed', { from: OTHER, to: PO }],
+        ]);
+        // Choosing yourself tells nobody.
+        const before = w.notifications.length;
+        await service.chooseLeader(ME, 'OPP-0142', ME);
+        expect(w.notifications).toHaveLength(before);
+      });
+
+      it('refuses anyone Settings does not name, someone without the Hub, and a lost race', async () => {
+        await expect(
+          service.chooseLeader(OTHER, 'OPP-0142', OTHER),
+        ).rejects.toThrow(/Only the idea's owner chooses/);
+        await expect(
+          service.leaderOptions(PO, 'OPP-0142'),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await expect(
+          service.chooseLeader(ME, 'OPP-0142', OUTSIDER),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        await expect(
+          service.chooseLeader(ME, 'OPP-0142', 'x'),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        oppStore.raceWith = PO;
+        await expect(
+          service.chooseLeader(ME, 'OPP-0142', OTHER),
+        ).rejects.toBeInstanceOf(ConflictException);
+      });
+
+      it('hands the choice to the product owner while "Product owner picks leaders" is on', async () => {
+        oppStore.leader = {
+          ...defaultLeaderSettings(),
+          ownerAssignsLeaders: true,
+        };
+        await expect(
+          service.chooseLeader(ME, 'OPP-0142', OTHER),
+        ).rejects.toThrow(/Only the product owner chooses/);
+        const d = await service.chooseLeader(PO, 'OPP-0142', OTHER);
+        expect(d.leader.chosenBy).toEqual({ userId: PO, name: `P${PO}` });
+        expect((await service.detail(ME, 'OPP-0142')).leader.canChoose).toBe(
+          false,
+        );
+      });
+
+      it('refuses every read and write without the toggle', async () => {
+        holders = [OTHER];
+        for (const call of [
+          () => service.feed(ME),
+          () => service.detail(ME, 'OPP-0142'),
+          () => service.document(ME, 'OPP-0142', 'opportunity_case'),
+          () => service.markdown(ME, 'OPP-0142', 'opportunity_case'),
+          () => service.leaderOptions(ME, 'OPP-0142'),
+          () => service.chooseLeader(ME, 'OPP-0142', OTHER),
+        ]) {
+          await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+        }
+      });
+    });
+  });
+});

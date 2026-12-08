@@ -19,6 +19,7 @@ import { ProductHubInterviewController } from './controller/product-hub-intervie
 import { ProductHubNeedsYouController } from './controller/product-hub-needs-you.controller';
 import { ProductHubIdeasController } from './controller/product-hub-ideas.controller';
 import { ProductHubPiecesController } from './controller/product-hub-pieces.controller';
+import { ProductHubRoadmapController } from './controller/product-hub-roadmap.controller';
 import { ProductHubOldRoadmapController } from './controller/product-hub-old-roadmap.controller';
 import { ProductHubSettingsController } from './controller/product-hub-settings.controller';
 import { PRODUCT_HUB_ENTITIES } from './entity';
@@ -44,6 +45,15 @@ import { NeedsYouService } from './needs-you/needs-you.service';
 import { NEEDS_YOU_STORE, NeedsYouStore } from './needs-you/needs-you.store';
 import { ProductHubAccessService } from './service/product-hub-access.service';
 import { ProductHubSettingsService } from './service/product-hub-settings.service';
+import { OpportunitiesService } from './opportunities/opportunities.service';
+import {
+  OPPORTUNITY_STORE,
+  OpportunityStore,
+} from './opportunities/opportunities.store';
+import {
+  OPPORTUNITY_HOOK,
+  OpportunityGenerator,
+} from './opportunities/opportunity-generator';
 
 /**
  * The Product Hub (docs/product-hub/plan.md): the Roadmap's successor, behind the Dark
@@ -56,6 +66,8 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
  * Idea agent's tools on the shared agent gateway.
  * Chunk 07: passing questions and Needs you (`product_hub_question_moves`, `_notifications`,
  * `_daily_emails`), reminders and the daily email, for PRODUCT_HUB holders only.
+ * Chunk 08: Opportunities generated when an idea's pieces lock (`product_hub_opportunities`,
+ * `_opportunity_events`), the Roadmap feed, documents and choosing a leader.
  * FeatureToggleService comes from the global authorization module.
  */
 @Module({
@@ -78,6 +90,7 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
     ProductHubPiecesController,
     ProductHubInterviewController,
     ProductHubNeedsYouController,
+    ProductHubRoadmapController,
   ],
   providers: [
     ProductHubAccessService,
@@ -107,6 +120,12 @@ import { ProductHubSettingsService } from './service/product-hub-settings.servic
     { provide: HUB_MAILER, useClass: SesHubMailer },
     NeedsYouService,
     NeedsYouRemindersService,
+    // Chunk 08: Opportunities. The generator runs inside chunk 05's piece writes (one writer per
+    // idea); the service serves the Roadmap feed, documents and the leader choice.
+    { provide: OPPORTUNITY_STORE, useClass: OpportunityStore },
+    OpportunityGenerator,
+    { provide: OPPORTUNITY_HOOK, useExisting: OpportunityGenerator },
+    OpportunitiesService,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })
