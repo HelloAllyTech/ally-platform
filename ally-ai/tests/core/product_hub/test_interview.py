@@ -353,3 +353,243 @@ async def test_budget_stops_before_any_call():
     )
     assert out["status"] == "budget_spent"
     assert not gw.questions and not gem.seen
+
+
+# ── Chunk 09: Strategy fit and PRD on the same graph ──────────────────────────
+
+DECIDED = "11111111-1111-4111-8111-111111111111"
+HYPO = "22222222-2222-4222-8222-222222222222"
+
+STRATEGY_FIXTURE: Dict[str, Any] = {
+    "agent": "strategy",
+    "idea": FIXTURE["idea"],
+    "builtOn": [
+        {
+            "piece": "Opportunity case",
+            "settled": [
+                {"label": "Names the group", "evidence": "Counsellors in Pune"}
+            ],
+        }
+    ],
+    "strategy": [
+        {
+            "id": DECIDED,
+            "section": "Won't do",
+            "status": "decided",
+            "statement": "We will not build note-taking tools this year.",
+        },
+        {
+            "id": HYPO,
+            "section": "Bets",
+            "status": "hypothesis",
+            "statement": "Counsellors value speed over depth.",
+        },
+    ],
+    "criteria": [
+        {
+            "key": "names_bet",
+            "label": "Names a bet",
+            "check": "Points to a bet.",
+            "required": True,
+            "evidenceRule": "answer_and_source",
+        },
+        {
+            "key": "wont_do_check",
+            "label": "Checked against won't do",
+            "check": "No conflict.",
+            "required": True,
+            "evidenceRule": "source",
+        },
+    ],
+    "researchable": {},
+}
+
+
+def strategy_request(pass_="deep", run_id="run-1", agent="strategy", task=None):
+    req = request(pass_, run_id)
+    req.settings = {
+        **req.settings,
+        "agent": agent,
+        "usage_task": task
+        or f"product_hub_{'strategy_fit' if agent == 'strategy' else agent}",
+    }
+    if agent == "strategy":
+        req.research_tools = [
+            ToolDef(
+                name="hub_strategy_statements",
+                description="d",
+                input_schema={"type": "object", "properties": {}},
+            ),
+            *req.research_tools,
+        ]
+    return req
+
+
+async def run_req(gw, gpt, gem, req):
+    return await run_interview(
+        build_interview_graph(MemorySaver()),
+        req,
+        gateway=gw,
+        models_factory=lambda n, t: {"gpt-4.1-mini": gpt, "gemini-2.5-flash": gem}.get(
+            n
+        ),
+    )
+
+
+@pytest.mark.asyncio
+async def test_strategy_fit_files_a_decided_conflict_and_holds_its_check(_usage):
+    gw = FakeHubGateway(STRATEGY_FIXTURE)
+    gpt = chat(
+        "gpt-4.1-mini",
+        script=[
+            tool_call("hub_strategy_statements", {}),
+            tool_call(
+                "submit_findings",
+                {
+                    "findings": [],
+                    "conflicts": [
+                        {
+                            "elementId": DECIDED,
+                            "criterionKey": "wont_do_check",
+                            "reason": "The idea is a note-taking tool.",
+                        },
+                        {
+                            "elementId": HYPO,
+                            "criterionKey": "names_bet",
+                            "reason": "It may not be about speed.",
+                        },
+                    ],
+                },
+            ),
+        ],
+        structured=[
+            {
+                "candidates": [
+                    cand(["wont_do_check"], "Does this go against what we won't do?"),
+                    cand(["names_bet"], "Which bet does this serve?"),
+                ]
+            }
+        ],
+    )
+    gem = chat(
+        "gemini-2.5-flash",
+        structured=[
+            {
+                "verdicts": [
+                    {
+                        "criterion": "wont_do_check",
+                        "verdict": "met",
+                        "evidence": [
+                            {
+                                "source": f"strategy:{HYPO}",
+                                "quote": "Counsellors value speed",
+                            }
+                        ],
+                        "reason": "No clash.",
+                    }
+                ]
+            }
+        ],
+    )
+    out = await run_req(gw, gpt, gem, strategy_request())
+    assert out["status"] == "finished", out
+    # Code decides: the decided statement is filed, the hypothesis refused.
+    assert [(c["elementId"], c["status"]) for c in gw.conflicts] == [(DECIDED, "open")]
+    assert {
+        "tool": "hub_flag_strategy_conflict",
+        "refused": "not_decided",
+    } in gw.refusals
+    flags = [c for c in gw.calls if c["tool"] == "hub_flag_strategy_conflict"]
+    assert [c["call_id"] for c in flags] == [
+        "run-1:research:conflict:0",
+        "run-1:research:conflict:1",
+    ]
+    # Held: never met meanwhile, never asked of the idea's owner.
+    assert gw.verdict("wont_do_check") != "met"
+    assert [q["criterionKeys"] for q in gw.questions] == [["names_bet"]]
+    research = next(s for s in out["steps"] if s["name"] == "research")
+    assert research["log"][0]["conflicts"] == 1
+    # Its calls are labelled Strategy fit; the judge keeps its own label.
+    assert {r["task"] for r in _usage if r["model"] == "gpt-4.1-mini"} == {
+        "product_hub_strategy_fit"
+    }
+    assert {r["task"] for r in _usage if r["model"] == "gemini-2.5-flash"} == {
+        "product_hub_grade_piece"
+    }
+
+    # The strategy owner answers: the answer is a source, and the check is released.
+    gw.strategy_owner_answers("Make an exception for this idea")
+    ctx = await gw.call("hub_interview_context", {})
+    assert "wont_do_check" not in ctx["askedEnough"]
+    assert any(s["id"] == "strategy_answer:c1" for s in ctx["sources"])
+    msg = drafter_message(ctx)
+    assert "<built_on>" in msg and "Counsellors in Pune" in msg
+    assert "<with_the_strategy_owner>" in msg and "Make an exception" in msg
+
+
+@pytest.mark.asyncio
+async def test_other_agents_never_flag_conflicts():
+    gw = FakeHubGateway({**STRATEGY_FIXTURE, "agent": "prd"})
+    gpt = chat(
+        "gpt-4.1-mini",
+        script=[
+            tool_call(
+                "submit_findings",
+                {
+                    "findings": [],
+                    "conflicts": [
+                        {
+                            "elementId": DECIDED,
+                            "criterionKey": "names_bet",
+                            "reason": "r",
+                        }
+                    ],
+                },
+            )
+        ],
+        structured=[{"candidates": [cand(["names_bet"], "Which bet?")]}],
+    )
+    gem = chat("gemini-2.5-flash", structured=[{"verdicts": []}])
+    out = await run_req(gw, gpt, gem, strategy_request(agent="prd"))
+    assert out["status"] == "finished", out
+    assert not [c for c in gw.calls if c["tool"] == "hub_flag_strategy_conflict"]
+    assert not gw.conflicts
+    assert (await gw.call("hub_strategy_statements", {}))[
+        "refused"
+    ] == "not_strategy_fit"
+
+
+def test_a_run_books_only_a_known_hub_label():
+    from app.core.product_hub.runner import usage_task_of
+
+    assert usage_task_of(strategy_request(agent="prd")) == "product_hub_prd"
+    assert usage_task_of(strategy_request()) == "product_hub_strategy_fit"
+    assert usage_task_of(strategy_request(task="debrief_agent")) == (
+        "product_hub_interview"
+    )
+    assert usage_task_of(request()) == "product_hub_interview"
+
+
+def test_two_sources_needs_two_different_sources():
+    fx = {
+        **FIXTURE,
+        "criteria": [
+            {
+                "key": "independent_evidence",
+                "label": "Two sources",
+                "check": "Two.",
+                "required": True,
+                "evidenceRule": "two_sources",
+            }
+        ],
+    }
+    gw = FakeHubGateway(fx)
+    gw.evidence["independent_evidence"] = [
+        {"source": "research:a", "grade": "met", "kind": "source", "quote": "x"},
+        {"source": "research:a", "grade": "met", "kind": "source", "quote": "y"},
+    ]
+    assert gw.verdict("independent_evidence") == "partly_met"
+    gw.evidence["independent_evidence"].append(
+        {"source": "answer:q1", "grade": "met", "kind": "answer", "quote": "z"}
+    )
+    assert gw.verdict("independent_evidence") == "met"
