@@ -40,7 +40,7 @@ test("a chat: take over, then who has it", async ({ page }) => {
 });
 
 // What the assistant remembers (chunk 8a): beside the chat on a wide screen, a sheet on a phone.
-test("what the assistant remembers: by section, with its source; forget a line", async ({
+test("what the good bot remembers: by section, with its source; forget a line", async ({
   page,
 }, info) => {
   await mockInbox(page, { memory: true });
@@ -49,13 +49,13 @@ test("what the assistant remembers: by section, with its source; forget a line",
   const phone = info.project.name === "phone";
   if (phone) {
     await page
-      .getByRole("button", { name: "What your assistant remembers about this person" })
+      .getByRole("button", { name: "What your good bot remembers about this person" })
       .click();
   }
   const panel = page.getByTestId("memory-panel").locator("visible=true");
   await expect(panel.getByText("prefers evenings")).toBeVisible();
   await expect(
-    panel.getByRole("heading", { name: "What your assistant remembers about Asha" }),
+    panel.getByRole("heading", { name: "What your good bot remembers about Asha" }),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("inbox-memory.png", { fullPage: true });

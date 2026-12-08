@@ -127,10 +127,10 @@ describe("CommandPalette", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("finds Assistants by everyday words, with New assistant beside it (UX2)", () => {
+  it("finds Assistants by everyday words, with Make a bot beside it (UX2)", () => {
     nav.items.push({
       id: "whatsapp-bot",
-      label: "Assistants",
+      label: "Good Bots",
       path: "/assistants",
       section: "product",
     });
@@ -139,9 +139,9 @@ describe("CommandPalette", () => {
       openWithShortcut();
       fireEvent.change(screen.getByRole("combobox"), { target: { value: "chatbot" } });
       const found = screen.getAllByRole("option").map(o => o.textContent ?? "");
-      expect(found.some(t => t.startsWith("Assistants"))).toBe(true);
-      expect(found.some(t => t.startsWith("New assistant"))).toBe(true);
-      fireEvent.click(screen.getByRole("option", { name: /^New assistant/ }));
+      expect(found.some(t => t.startsWith("Good Bots"))).toBe(true);
+      expect(found.some(t => t.startsWith("Make a bot"))).toBe(true);
+      fireEvent.click(screen.getByRole("option", { name: /^Make a bot/ }));
       expect(screen.getByTestId("where")).toHaveTextContent("/assistants/new");
     } finally {
       nav.items.pop();

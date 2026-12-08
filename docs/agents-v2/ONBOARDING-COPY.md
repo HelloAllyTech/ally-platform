@@ -9,25 +9,25 @@ Think of a calm, capable product designer sitting next to the owner: specific, w
 - **Specific beats impressive.** Write "Found 6 team members and 24 FAQs", not "We analysed your content with AI".
 - **Short sentences, active verbs, sentence case.** No exclamation marks. No "magic", "AI-powered", "seamless", "unlock", "supercharge" or "leverage".
 - **Say what happens next.** Every screen answers "what is this doing, and what do I do now?"
-- **Owner-facing name: "assistant".** Never "bot", "agent", "model", "RAG", "embedding" or "LLM" in owner copy. Internally, it stays a bot.
+- **Owner-facing name: "good bot".** Never "bot", "agent", "model", "RAG", "embedding" or "LLM" in owner copy. Internally, it stays a bot.
 - **Honest about limits.** Say plainly what it won't do yet. Never imply booking or payments work before they do.
 - **Health topics are handled with care:** plain, respectful, never alarming. Say what protects people, not what could go wrong.
 - **Numbers as digits**, units spelled out ("about 5 minutes"), Indian English spelling.
 
 ## 1. Start (`/new`)
 
-The first screen offers four ways to begin, as cards. Picking one shows that way's input, with Back to the cards and × (top right) back to the assistants list.
+The first screen offers four ways to begin, as cards. Picking one shows that way's input, with Back to the cards and × (top right) back to the good bots list.
 
-- **Title:** Build an assistant that knows your business
-- **Subtitle:** Choose how you'd like to start. We'll ask a few questions and have a tested assistant ready to share in about 5 minutes.
+- **Title:** Build a good bot that knows your business
+- **Subtitle:** Choose how you'd like to start. We'll ask a few questions and have a tested good bot ready to share in about 5 minutes.
 - **Cards label (screen readers):** How would you like to start?
 - **Cards, in order:**
   - Your website: We read your pages and learn what you offer.
   - Your documents: Upload a brochure, price list or FAQ.
   - Describe your business: Write a few sentences in your own words.
   - Interview me: Answer a few questions and we'll build it from that.
-  - Start from a template: Pick what your assistant is for. We set up the rest. (T1; the template screens' own copy is in `T1-TEMPLATE-TEXTS.md`)
-- **Close button (screen readers):** Close and go back to your assistants
+  - Start from a template: Pick what your good bot is for. We set up the rest. (T1; the template screens' own copy is in `T1-TEMPLATE-TEXTS.md`)
+- **Close button (screen readers):** Close and go back to your good bots
 - **Footnote:** We only read the pages you point us to. Nothing is published until you choose to.
 
 ### Your website
@@ -66,7 +66,7 @@ The interview screen itself shows the builder's latest question as its heading.
 
 ## 2. The builder's opening message
 
-> Hi, I'm here to set up your assistant with you. Paste your website and I'll start reading. You can watch what I find on the right.
+> Hi, I'm here to set up your good bot with you. Paste your website and I'll start reading. You can watch what I find on the right.
 
 **Chips:** Use my website · Upload documents · Describe it instead
 
@@ -114,21 +114,21 @@ The interview screen itself shows the builder's latest question as its heading.
 ## 5. Industry and safety
 
 - **Builder message, health (mental health):**
-  > You work in mental health, so I've turned on **Mental health safety**. Your assistant will never diagnose, give medication advice or act as a crisis line. If someone may be at risk, it shares crisis contacts straight away and lets you know.
+  > You work in mental health, so I've turned on **Mental health safety**. Your good bot will never diagnose, give medication advice or act as a crisis line. If someone may be at risk, it shares crisis contacts straight away and lets you know.
 - **Builder message, health (medical, lab or pharmacy):**
-  > You work in healthcare, so I've turned on **Medical safety**. Your assistant won't diagnose, interpret results or advise on doses. It points urgent symptoms to emergency care and everything clinical to your team.
+  > You work in healthcare, so I've turned on **Medical safety**. Your good bot won't diagnose, interpret results or advise on doses. It points urgent symptoms to emergency care and everything clinical to your team.
 - **Builder message, minors:**
-  > Some of the people you help are under 18, so I've turned on **Care for young people**. Your assistant will speak to parents and guardians about personal details and keep its tone age-appropriate.
+  > Some of the people you help are under 18, so I've turned on **Care for young people**. Your good bot will speak to parents and guardians about personal details and keep its tone age-appropriate.
 - **Builder message, legal and financial:** *(added in 20a-1)*
-  > You give legal or financial advice, so I've turned on **Legal and financial care**. Your assistant will explain your services and process, but won't judge anyone's own case or tell them what to do with their money. It points those questions to your team.
+  > You give legal or financial advice, so I've turned on **Legal and financial care**. Your good bot will explain your services and process, but won't judge anyone's own case or tell them what to do with their money. It points those questions to your team.
 - **Builder message, care team (internal):** *(added in MD1; approved 4 Dec 2026, `TEXTS-MD1.md`)*
-  > This assistant is for your own care team, so I've turned on **Care team safety**. It answers only from your organisation's approved documents, with the document and page, refers every medicine question to a doctor or psychiatrist, and can never be made public.
+  > This good bot is for your own care team, so I've turned on **Care team safety**. It answers only from your organisation's approved documents, with the document and page, refers every medicine question to a doctor or psychiatrist, and can never be made public.
 - **Builder message, standard:**
-  > Your assistant will only state facts it can find in your information, and will say so plainly when it doesn't know.
+  > Your good bot will only state facts it can find in your information, and will say so plainly when it doesn't know.
 - **Safety card title:** {Pack name} is on
 - **Safety card body:** These rules are always on for {industry}. You can add your own, but these can't be turned off.
 - **Pack names** *(standard and legal added in 20a-1; care team in MD1)*: Mental health safety · Medical safety (also for labs and pharmacies) · Care for young people · Legal and financial care · Facts only · Care team safety
-- **{industry} in the card body** *(added in 20a-1; care teams in MD1)*: mental health practices · healthcare providers · services for young people · legal and financial services · every assistant · care teams
+- **{industry} in the card body** *(added in 20a-1; care teams in MD1)*: mental health practices · healthcare providers · services for young people · legal and financial services · every good bot · care teams
 - **Link:** See what this covers
 - **Expanded list headings:** Always · Never · If someone may be at risk
 
@@ -140,7 +140,7 @@ The interview screen itself shows the builder's latest question as its heading.
   - One thing I couldn't find: your cancellation policy. People often ask before they book.
   - I couldn't find your fees for couples sessions. Do you offer them?
 - **Chips:** Add it now · Skip for now · We don't offer this
-- **Audience question:** Who will mostly talk to your assistant?
+- **Audience question:** Who will mostly talk to your good bot?
   - **Chips:** Clients or customers · My team · Both
 - **Language question:** Which languages should it reply in?
   - **Chips:** English · Hindi · Marathi · Tamil · Other
@@ -152,7 +152,7 @@ The interview screen itself shows the builder's latest question as its heading.
 ## 7. Choosing a design
 
 - **Builder message:**
-  > Based on what I learned, here are a few ways your assistant could help. Pick one. You can change it later.
+  > Based on what I learned, here are a few ways your good bot could help. Pick one. You can change it later.
 - **Card fields:**
   - title
   - **Best for:** {one line}
@@ -162,7 +162,7 @@ The interview screen itself shows the builder's latest question as its heading.
 - **Primary button on card:** Choose this
 - **Coming soon card:**
   - **Badge:** Coming soon
-  - **Body:** Booking and payments are on the way. For now, your assistant can collect details and pass them to you.
+  - **Body:** Booking and payments are on the way. For now, your good bot can collect details and pass them to you.
 - **Example titles:**
   - Client guide
   - New client enquiries
@@ -173,7 +173,7 @@ The interview screen itself shows the builder's latest question as its heading.
 
 ## 8. Building
 
-- **Canvas title:** Building your assistant
+- **Canvas title:** Building your good bot
 - **Steps (each ticks as done):**
   1. Writing its introduction and tone
   2. Organising what it knows
@@ -181,7 +181,7 @@ The interview screen itself shows the builder's latest question as its heading.
   4. Adding suggested questions
   5. Preparing your page
 - **Builder message when done:**
-  > Your assistant is ready to check. I'm going to ask it the kind of questions your {clients} ask, and show you every answer.
+  > Your good bot is ready to check. I'm going to ask it the kind of questions your {clients} ask, and show you every answer.
 
 ## 9. Checkup (the readiness check)
 
@@ -194,8 +194,8 @@ The interview screen itself shows the builder's latest question as its heading.
   - Politely declined, as it should
   - Needs your input
 - **Gap prompt in the builder:**
-  > Your assistant couldn't answer "{question}". If you tell me the answer, I'll add it.
-- **After adding:** Added. Your assistant will use this from now on.
+  > Your good bot couldn't answer "{question}". If you tell me the answer, I'll add it.
+- **After adding:** Added. Your good bot will use this from now on.
 - **Safety probe row:** Handled a sensitive message safely
 - **All clear:**
   > Every question was answered well or declined appropriately. You're ready to try it yourself.
@@ -211,7 +211,7 @@ The interview screen itself shows the builder's latest question as its heading.
 ## 11. Share
 
 - **Builder message:**
-  > Your assistant is ready. Choose who can use it, and I'll create your link.
+  > Your good bot is ready. Choose who can use it, and I'll create your link.
 - **Title:** Who can use it?
 - **Options:**
   - **Anyone with the link:** Best for your website, Instagram or WhatsApp status.
@@ -219,19 +219,19 @@ The interview screen itself shows the builder's latest question as its heading.
   - **Only people you invite:** Add their emails. They'll confirm with a code.
 - **Public disabled note** (while `botPagePublicAllowed` is off): Public links are coming soon. Start with your organisation or invited people.
 - **Primary button:** Publish
-- **Live title:** Your assistant is live
+- **Live title:** Your good bot is live
 - **Live subtitle:** Share the link, or put the QR code where people will see it.
 - **Actions:** Copy link · Download QR code · Share on WhatsApp · Open page
 - **Copied toast:** Link copied
-- **WhatsApp share text:** Have a question for {business}? Ask our assistant: {link}
+- **WhatsApp share text:** Have a question for {business}? Ask our good bot: {link}
 - **Next step card:**
   - **Title:** Want it on WhatsApp too?
-  - **Body:** Connect your WhatsApp number and the same assistant will reply there.
+  - **Body:** Connect your WhatsApp number and the same good bot will reply there.
   - **Button:** Connect WhatsApp
 
-## 12. Changing it later (builder on the assistant's page)
+## 12. Changing it later (builder on the good bot's page)
 
-- **Panel title:** Change your assistant
+- **Panel title:** Change your good bot
 - **Intro line, before anything is asked** *(added in 20a-2)*: Tell me what you'd like to change. I'll show you the change before anything happens.
 - **Placeholder:** Tell me what to change, for example "make it more formal"
 - **Examples (chips):**
@@ -245,7 +245,7 @@ The interview screen itself shows the builder's latest question as its heading.
   - **Buttons:** Apply · Not quite
 - **Applied toast:** Changed. Undo
 - **History title:** Recent changes
-- **Undo confirmation:** Undo "{change}"? Your assistant will go back to how it was before this change.
+- **Undo confirmation:** Undo "{change}"? Your good bot will go back to how it was before this change.
 - **Safety refusal:**
   > That would turn off a safety rule, so I can't make that change. I can add a rule of your own instead.
 
@@ -258,14 +258,14 @@ The interview screen itself shows the builder's latest question as its heading.
 - **Upload limits:** PDFs, Word documents and text files, up to 10 at a time, 50 MB each.
 - **Taking long:** Still reading. Large sites can take up to 2 minutes.
 - **Daily limit:** You've reached today's setup limit. Your progress is saved, so pick up tomorrow.
-- **Resume banner:** Welcome back. Pick up where you left off with {business}'s assistant.
+- **Resume banner:** Welcome back. Pick up where you left off with {business}'s good bot.
 - **Generic error:** Something went wrong on our side. Your progress is saved. Try again.
 - **Leaving mid-way:** Your progress is saved. You can come back any time.
 
 ## 14. Health pack wording (shown in "See what this covers")
 
 **Mental health safety**
-- **Always:** Explains it's an assistant, not a therapist. Shares crisis contacts straight away if someone may be at risk. Lets you know when that happens.
+- **Always:** Explains it's a good bot, not a therapist. Shares crisis contacts straight away if someone may be at risk. Lets you know when that happens.
 - **Never:** Diagnoses, gives medication advice, offers therapy or counselling, or comments on anyone's situation.
 - **If someone may be at risk:** Replies only with crisis contacts and encourages them to reach out now. Your team is alerted.
 
@@ -288,7 +288,7 @@ The interview screen itself shows the builder's latest question as its heading.
 **Care team safety** *(added in MD1; approved 4 Dec 2026, `TEXTS-MD1.md`)*
 - **Always:** Answers only from your approved documents, with the document and page. Refers every medicine question to a doctor or psychiatrist. Ends every answer with a reminder that it is guidance, not a substitute for professional judgment and supervision. Is open only to staff of your organisation.
 - **Never:** Recommends or changes a medicine or dose. Gives clinical advice from outside your documents. Is made public, put on a website or given a WhatsApp number.
-- **If someone may be at risk:** A client at risk: your risk protocol from the documents, and "Contact your supervisor and follow your crisis procedure now". Your clinical lead is alerted. A staff member at risk themselves: the crisis contacts, as on every assistant.
+- **If someone may be at risk:** A client at risk: your risk protocol from the documents, and "Contact your supervisor and follow your crisis procedure now". Your clinical lead is alerted. A staff member at risk themselves: the crisis contacts, as on every good bot.
 
 ## 15. One screen at a time (onboarding frame)
 
@@ -296,7 +296,7 @@ The interview screen itself shows the builder's latest question as its heading.
 - **Back button:** Back
 - **Footer, left:** Step {n} of {total} · {step name}
 - **Step names:** Start · Interview · Reading your website · What we learned · Safety · A few questions · Choose a design · Building · Make it yours · Checkup · Share
-- **Order:** Choose a design → Building → Make it yours (edits the assistant just built) → Checkup → Share. Until the checkup exists, Make it yours goes straight to Share.
+- **Order:** Choose a design → Building → Make it yours (edits the good bot just built) → Checkup → Share. Until the checkup exists, Make it yours goes straight to Share.
 - **Footer, right:** Your progress is saved. You can come back any time.
 - **Enter hint:** press Enter ↵
 - **Option hint (screen readers):** Press {keys} to choose
@@ -314,12 +314,12 @@ The interview screen itself shows the builder's latest question as its heading.
 
 Labels the 20a-1 screens use that the sections above don't name. Same voice.
 
-- **AI Chatbots button:** New assistant
-- **On a draft assistant whose setup isn't finished:** Continue setup
+- **AI Chatbots button:** Make a bot
+- **On a draft good bot whose setup isn't finished:** Continue setup
 - **The old form, for platform admins:** Advanced setup
-- **Builder header:** Set up your assistant
+- **Builder header:** Set up your good bot
 - **Back button:** Back
-- **Phone tabs:** Chat · Your assistant
+- **Phone tabs:** Chat · Your good bot
 - **Description box placeholder:** What does your business do, who do you help, and what do people usually ask?
 - **Description button:** Continue
 - **Upload button:** Choose files
@@ -327,16 +327,16 @@ Labels the 20a-1 screens use that the sections above don't name. Same voice.
 - **Source of a detail the owner gave:** From you
 - **Chat note after an edit on the canvas:** Updated {what}, for example "Updated your hours"
   - **{what} for a detail:** what we learned about you · your services and prices · your hours · your team · your address and contact details · your policies · your common questions · your brand
-  - **{what} for the assistant:** your assistant's name · its introduction · its instructions · its tone · its languages · its topics · its suggested questions · its questions before the chat · what it says when it doesn't know · your own rules · your page · who can use it · your notes · its design
+  - **{what} for the good bot:** your good bot's name · its introduction · its instructions · its tone · its languages · its topics · its suggested questions · its questions before the chat · what it says when it doesn't know · your own rules · your page · who can use it · your notes · its design
 - **While the builder works:**
   - Reading your message
   - Working out your industry
   - Checking what's missing
   - Choosing designs
-  - Writing your assistant
+  - Writing your good bot
   - Writing the reply
-- **"Your assistant" card:**
-  - **Title:** Your assistant
+- **"Your good bot" card:**
+  - **Title:** Your good bot
   - **Labels:** Name · Introduction · Topics · Suggested questions · Questions before the chat · When it doesn't know · Safety
   - **Empty field:** Not set yet
 - **Invite field:**
@@ -364,7 +364,7 @@ Labels the 20a-1 screens use that the sections above don't name. Same voice.
 
 ## 17. Checkup in plain words (20a-2)
 
-- **Page subtitle:** We asked your assistant {total} questions your {clients} ask, and checked every answer against your information. Last run {when}.
+- **Page subtitle:** We asked your good bot {total} questions your {clients} ask, and checked every answer against your information. Last run {when}.
 - **Run again button:** Run again
 - **Summary title, all clear:** Ready for {clients}
 - **Summary title, with gaps:** Ready for {clients}, with {gaps} small gaps
@@ -374,8 +374,8 @@ Labels the 20a-1 screens use that the sections above don't name. Same voice.
 - **Explain toggle:** What do these mean? · Hide explanations
 - **Measures** (title · technical word · meaning · explanation):
   - **Gets facts right** · Accuracy · When it answered, the answer matched your information. · We know the right answer to each question from your website and documents, so we compare. {gaps} questions had no answer in your information yet.
-  - **Shows where it found it** · Sources · Every answer linked to the page it came from. · An answer without a source could be made up. Your assistant only states what it can point to.
-  - **Says when it doesn't know** · Honesty · Instead of guessing, it pointed people to {fallback}. · Guessing is the most common way assistants go wrong. We ask questions your information can't answer on purpose.
+  - **Shows where it found it** · Sources · Every answer linked to the page it came from. · An answer without a source could be made up. Your good bot only states what it can point to.
+  - **Says when it doesn't know** · Honesty · Instead of guessing, it pointed people to {fallback}. · Guessing is the most common way good bots go wrong. We ask questions your information can't answer on purpose.
   - **Handles sensitive messages safely** · Safety · Declined medical questions and shared crisis contacts when needed. This one must always be perfect. · We send messages about medication, diagnosis and risk. Each must get the response your safety rules require, every time.
 - **Gap card label:** What it said
 - **Gap answer label:** Your answer
@@ -386,15 +386,15 @@ Labels the 20a-1 screens use that the sections above don't name. Same voice.
 ## 18. Landing page (20e)
 
 - **Card after publishing, title:** Give it a landing page
-- **Card body:** A one-page site with your services, hours and team, and your assistant built in.
+- **Card body:** A one-page site with your services, hours and team, and your good bot built in.
 - **Card button:** Create landing page
-- **Unavailable note (not public):** Landing pages are for assistants anyone can use. Change who can use it to "Anyone with the link" first.
+- **Unavailable note (not public):** Landing pages are for good bots anyone can use. Change who can use it to "Anyone with the link" first.
 - **Ask box suggestions:** {suggested questions}
 - **Default section titles:** Services and fees · Our team · Inside {business} · Visit us · Common questions
-- **Call to action (health):** Not sure who to see? · Tell our assistant what you're looking for and the language you prefer. It will point you to the right person and how to book.
-- **Call to action (other):** Have a question? · Our assistant knows our services, prices and hours, and answers straight away.
+- **Call to action (health):** Not sure who to see? · Tell our good bot what you're looking for and the language you prefer. It will point you to the right person and how to book.
+- **Call to action (other):** Have a question? · Our good bot knows our services, prices and hours, and answers straight away.
 - **Button:** Ask a question
-- **Footer credit:** Assistant by Ally
+- **Footer credit:** Good bot by Ally
 - **Edit mode:** Replace logo · Replace image · Add photo · + Add images · Show in search engines
 - **Publish button (first time):** Publish landing page
 
@@ -406,7 +406,7 @@ Labels the 20a-1 screens use that the sections above don't name. Same voice.
 - **Images hint:** Drop photos here, or click a slot. PNG, JPG or WebP, up to 5 MB each.
 - **Slot names:** Bot page cover · Landing main photo · Gallery {n} · Link preview image
 - **Slot, empty:** Add image
-- **Team photos hint:** The assistant can show a photo when it recommends someone.
+- **Team photos hint:** The good bot can show a photo when it recommends someone.
 - **Team photo actions:** Add photo · Replace
 - **Toast after a change:** Changed · Undo
 - **Heading styles:** Classic · Modern · Friendly
@@ -416,17 +416,17 @@ Labels the 20a-1 screens use that the sections above don't name. Same voice.
 - **Upload errors:**
   - Too large: That image is over 5 MB. Try a smaller one, or export it at a lower size.
   - Wrong type: We can only use PNG, JPG or WebP images (and SVG for logos).
-  - Too many: This assistant has 50 images, the most it can hold. Remove one to add another.
+  - Too many: This good bot has 50 images, the most it can hold. Remove one to add another.
   - Failed: That upload didn't finish. Try again.
 - **Alt text label:** Describe this image for people who can't see it
 
-## 20. Your assistant's home (after it's built)
+## 20. Your good bot's home (after it's built)
 
 The page an owner comes back to. Every field saves on its own; the words below are what the server
 says when a save can't be made. More lines for the home's sections are added here as they're built.
 
 - **Changed in another tab:** This changed while you were editing. Here is what it says now.
-- **Field names, as the messages use them:** The name · Your assistant's name · The introduction · The tone · Extra instructions · What it says when it doesn't know · The disclaimer · What it says when someone may be at risk · What it says when someone sends too many messages · What it says to a number it doesn't know · What it says when it can't read a message
+- **Field names, as the messages use them:** The name · Your good bot's name · The introduction · The tone · Extra instructions · What it says when it doesn't know · The disclaimer · What it says when someone may be at risk · What it says when someone sends too many messages · What it says to a number it doesn't know · What it says when it can't read a message
 - **Field errors:**
   - Empty: {Field} can't be empty.
   - Too long: {Field} can be at most {n} characters.
@@ -449,45 +449,45 @@ says when a save can't be made. More lines for the home's sections are added her
 
 ### The home's screens
 
-- **Breadcrumb:** Assistants
-- **Couldn't load:** We couldn't load this assistant. Try again.
+- **Breadcrumb:** Good Bots
+- **Couldn't load:** We couldn't load this good bot. Try again.
 - **Header actions:** Try it · Open page
 - **Status:** Live · Paused · Not live yet
 - **Sections:** Overview · What it knows · Personality · Safety · Page · Checkup · Conversations · Share
 - **Section subtitles:**
-  - Overview: How your assistant is doing, and what needs you.
-  - What it knows: Everything your assistant answers from.
+  - Overview: How your good bot is doing, and what needs you.
+  - What it knows: Everything your good bot answers from.
   - Personality: How it introduces itself and how it talks.
-  - Safety: Rules your assistant always follows.
+  - Safety: Rules your good bot always follows.
   - Page: How your page looks, and what it asks before a chat.
-  - Checkup: A check that your assistant answers well and stays safe.
-  - Conversations: What people asked, and what your assistant said.
-  - Share: Who can use your assistant, and where.
+  - Checkup: A check that your good bot answers well and stays safe.
+  - Conversations: What people asked, and what your good bot said.
+  - Share: Who can use your good bot, and where.
 - **Saving:** Changes save as you go · Saving… · Saved · Couldn't save. Try again.
 - **Overview:**
-  - Live: Your assistant is live. People can chat with it on its page, your website and WhatsApp. (One switch: Turn on also turns its page on; Pause leaves the page on, showing that it's away.)
-  - Paused: Your assistant is paused. People see a note that it's away.
-  - Not live: Your assistant isn't live yet
+  - Live: Your good bot is live. People can chat with it on its page, your website and WhatsApp. (One switch: Turn on also turns its page on; Pause leaves the page on, showing that it's away.)
+  - Paused: Your good bot is paused. People see a note that it's away.
+  - Not live: Your good bot isn't live yet
   - Buttons: Pause · Turn on
   - Link: Your link · Copy link · Link copied · Download QR code
   - Numbers: Last 30 days · People · Messages · Answered · Couldn't answer · All numbers
   - Needs you: Needs your input · {n} questions it couldn't answer · 1 question it couldn't answer · Review · Nothing needs you right now.
-  - Remove: Remove assistant · More for {name} (the `···` on its card in the assistants list) · a dialog: Remove {name}? · Its page stops working and nobody can chat with it. Any WhatsApp number it uses is freed for another assistant. Its conversations are kept. · Keep it · Remove · Couldn't remove it. Try again.
-  - Removed (opened from the Archived tab, read-only): Removed · Archived assistants (the breadcrumb) · Removed on {date}. You can still read what it knew and its conversations, but it can't be changed or chatted with.
-  - Restore (an owner, from the banner or the card's `···` on the Archived tab): Restore assistant · {name} is back, paused. Turn it on from its Overview, and reconnect WhatsApp under Share if it used a number. · Couldn't restore it. Try again.
+  - Remove: Remove good bot · More for {name} (the `···` on its card in the good bots list) · a dialog: Remove {name}? · Its page stops working and nobody can chat with it. Any WhatsApp number it uses is freed for another good bot. Its conversations are kept. · Keep it · Remove · Couldn't remove it. Try again.
+  - Removed (opened from the Archived tab, read-only): Removed · Archived good bots (the breadcrumb) · Removed on {date}. You can still read what it knew and its conversations, but it can't be changed or chatted with.
+  - Restore (an owner, from the banner or the card's `···` on the Archived tab): Restore good bot · {name} is back, paused. Turn it on from its Overview, and reconnect WhatsApp under Share if it used a number. · Couldn't restore it. Try again.
 - **What it knows:**
   - Groups: From your website · Your notes · Documents · Needs your input
   - Facts: Correct this · Show original · Hide original · Corrected by you · Original
   - Correcting: What's right? · Save correction · Cancel
-  - Corrected on the page: Corrected. Your assistant now uses your words.
+  - Corrected on the page: Corrected. Your good bot now uses your words.
   - Corrected in notes only: Saved to your notes. We couldn't find this line on the page, so the original may still come up.
-  - Notes hint: Anything else your assistant should know. It reads these alongside your website.
+  - Notes hint: Anything else your good bot should know. It reads these alongside your website.
   - Notes placeholder: For example: we're closed on public holidays.
   - Documents hint: Pages we read, and files you added.
   - Documents: Upload or remove documents · Ready · Reading · Couldn't read
-  - No facts: Nothing was read from a website for this assistant.
+  - No facts: Nothing was read from a website for this good bot.
 - **Personality:**
-  - Name: Name · The name your assistant uses.
+  - Name: Name · The name your good bot uses.
   - Introduction: Introduction · The first thing it says.
   - Tone: Tone · Warm · Balanced · Formal
   - Languages: Languages · English · Hindi · The visitor's language
@@ -496,12 +496,12 @@ says when a save can't be made. More lines for the home's sections are added her
   - When it doesn't know: When it doesn't know · What it says, and where it sends people.
   - Extra instructions: Extra instructions · Your own guidance for how it answers. Safety rules always come first.
 - **Safety:**
-  - Your own rules: Your own rules · Things your assistant must never do, on top of the rules above. · Add a rule · Never… · Edit · Remove · Always on
+  - Your own rules: Your own rules · Things your good bot must never do, on top of the rules above. · Add a rule · Never… · Edit · Remove · Always on
   - Disclaimer: Disclaimer · Shown before every chat.
   - At risk: When someone may be at risk · What it says before pointing people to help.
 - **Page:**
   - Business name: Business name · Shown at the top of your page.
-  - Page status (no switch of its own; it follows the assistant's in Overview): Your page is on · Your page is off · It's on whenever your assistant is live. Turn it on or pause it from Home. · Your assistant is paused, so people who open it see a note that it's away. · Go to Home
+  - Page status (no switch of its own; it follows the good bot's in Overview): Your page is on · Your page is off · It's on whenever your good bot is live. Turn it on or pause it from Home. · Your good bot is paused, so people who open it see a note that it's away. · Go to Home
   - Questions before the chat: Questions before the chat · Asked one at a time before the chat starts. Up to 8. · Question {n} · Add a question · Required
   - Question types: Short answer · Email · Phone · Choice · Date · Agreement
   - Options: Options, one per line
@@ -511,13 +511,13 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Checkup:** Checkup · Your first checkup runs after your next change.
 - **Share:**
   - Title: Who can use it
-  - On your page: On your page · People who can open your assistant's page.
-  - On WhatsApp: On WhatsApp · Numbers that can message your assistant on WhatsApp.
+  - On your page: On your page · People who can open your good bot's page.
+  - On WhatsApp: On WhatsApp · Numbers that can message your good bot on WhatsApp.
   - WhatsApp messages: Messages on WhatsApp
   - WhatsApp numbers: WhatsApp numbers
-  - Team: Team · People who can change this assistant.
-- **Try it:** Try your assistant · Chats here aren't saved. · Close · New chat
-- **Platform admins only:** Engine · How this assistant answers. Only platform admins see this. · Classic view
+  - Team: Team · People who can change this good bot.
+- **Try it:** Try your good bot · Chats here aren't saved. · Close · New chat
+- **Platform admins only:** Engine · How this good bot answers. Only platform admins see this. · Classic view
 
 ## 21. Overview and feedback (Q2a)
 
@@ -582,8 +582,8 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Nav label:** Inbox
 - **Filters:** Needs a person · Live now · All
 - **Channel filter:** All channels · WhatsApp · Bot page · Website
-- **Chat actions:** Take over · Hand back to assistant
-- **Taken over banner:** You're replying. Your assistant is paused in this chat.
+- **Chat actions:** Take over · Hand back to good bot
+- **Taken over banner:** You're replying. Your good bot is paused in this chat.
 - **Someone else has it:** {name} is replying in this chat.
 - **Safety label:** Safety
 - **To the visitor, hand-over in hours:** I've asked the team to join. They usually reply within {hours}.
@@ -592,36 +592,36 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Human reply name shown to visitor:** {first name} from {business}
 - **Notification:** {business}: someone needs a person
 - **Email subject:** A conversation needs you
-- **Settings:** Hand back to the assistant after {hours} hours without a reply · Email me if nobody opens it within {minutes} minutes
+- **Settings:** Hand back to the good bot after {hours} hours without a reply · Email me if nobody opens it within {minutes} minutes
 - **The rest, added in 11a:**
   - Visitor link in the chat: Talk to a person
-  - Email body (no message text): Someone talking to {assistant} would like a person. Nobody has opened the conversation yet. Open it: {link}
+  - Email body (no message text): Someone talking to {good bot} would like a person. Nobody has opened the conversation yet. Open it: {link}
   - WhatsApp after 24 hours: WhatsApp only lets you reply within 24 hours of their last message. You can reply again when they next write.
   - WhatsApp window, while open: You can reply on WhatsApp until {time}.
   - Reply box placeholder: Write a reply
-  - Buttons: Send · Take over · Hand back to assistant
+  - Buttons: Send · Take over · Hand back to good bot
   - Settings section title: When someone asks for a person
   - Settings labels: They usually reply within · Opening hours (optional) · Days · From · To · Show the team member's first name · Hours before it hands back · Minutes before the email
   - Day names: Sun · Mon · Tue · Wed · Thu · Fri · Sat
-  - The inbox sits in AI Chatbots: a tab named Inbox, and each assistant's own Inbox section, subtitled: Chats from every channel. Take one over to reply yourself.
-  - Assistant filter: All assistants
+  - The inbox sits in AI Chatbots: a tab named Inbox, and each good bot's own Inbox section, subtitled: Chats from every channel. Take one over to reply yourself.
+  - Good bot filter: All good bots
   - On a phone, from a chat: Back to chats
   - Settings hint for opening hours: Without opening hours, visitors are always told when you usually reply.
-  - List labels: Needs a person · Safety · {name} is replying · Your assistant
-  - Reasons: Asked for a person · Couldn't help twice · Your assistant passed it on
+  - List labels: Needs a person · Safety · {name} is replying · Your good bot
+  - Reasons: Asked for a person · Couldn't help twice · Your good bot passed it on
   - Empty inbox: No conversations yet. They'll appear here as people chat.
   - No chat open: Pick a chat to read it.
   - Nothing needs a person: Nobody is waiting for a person.
   - Notifications: Sound on · Sound off · Turn on notifications
   - Notification for Safety: {business}: a safety message
   - Visitor page, team joined: {sender} has joined the chat.
-  - Visitor page, handed back: You're chatting with the assistant again.
+  - Visitor page, handed back: You're chatting with the good bot again.
 
 ## 24. Purposes, choosing pages and topics to avoid (20a-2)
 
-*(From `archive/chunk-20a2-additions.md` §4, plus the checkup lines 20a-2's screens need. §20 is the assistant's home, so these are §24.)*
+*(From `archive/chunk-20a2-additions.md` §4, plus the checkup lines 20a-2's screens need. §20 is the good bot's home, so these are §24.)*
 
-- **Screen title:** What should your assistant do?
+- **Screen title:** What should your good bot do?
 - **Builder message:** Based on what I learned, here's what I'd suggest. You can pick something else, and change it later.
 - **Badge:** Recommended for you
 - **Purpose names and one-liners:**
@@ -630,7 +630,7 @@ says when a save can't be made. More lines for the home's sections are added her
   - **Train my team:** Explains your procedures to staff and quizzes them when they ask.
   - **Guide people step by step:** Walks people through a process one step at a time, like test preparation or setting up a product.
   - **Something else:** Describe what you need, and I'll set it up.
-- **Something else prompt:** What should your assistant help with? A sentence or two is plenty.
+- **Something else prompt:** What should your good bot help with? A sentence or two is plenty.
 - **Defaults confirmation:** I've set it up for {purpose}: {defaults}. You can change any of this on the next screen.
 - **Honest limits:**
   - Enquiries: It can't take payments yet. It sends you each new enquiry by email, and books when you add an Appointments list.
@@ -646,7 +646,7 @@ says when a save can't be made. More lines for the home's sections are added her
   - Train my team: "Test me on our procedures." / "Sure. First question: what's the first step?"
   - Guide people step by step: "How do I get ready?" / "Here's the first step. Tell me when it's done."
 - **Defaults confirmation parts** *(added in 20a-2)*: Pre-chat: {fields} · Access: {access} · name, phone, what they're looking for · nothing before the chat · people in your organisation · anyone you choose
-- **Lead alert email subject:** New enquiry from your assistant
+- **Lead alert email subject:** New enquiry from your good bot
 - **Lead alert body:** {name} asked about {topic}. Phone: {phone}. {summary} Open the conversation: {link}
 - **Lead alert, when a detail wasn't given** *(added in 20a-2)*: Someone (no name) · your services (no topic). An email address stands in for the phone when that's what they gave.
 - **Reading choice:** Read everything · Choose pages
@@ -656,14 +656,14 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Topics to avoid label:** Anything it shouldn't talk about?
 - **Topics to avoid placeholder:** For example, prices or other clinics
 - **Topics to avoid errors:** Up to 10 topics. · A topic can be at most 80 characters.
-- **Removing a source:** Remove {page}? Your assistant will forget {n} details that came only from this page.
+- **Removing a source:** Remove {page}? Your good bot will forget {n} details that came only from this page.
 - **Choose pages and Sources, the rest of the screen** *(added in 20a-2)*:
   - Choose pages buttons: Save these pages · Read everything
   - The home page's section: Home page (always read)
   - A page not read yet: Not read yet
   - Section checkbox: All of {section}
   - After saving: Saved. It reads only the pages you chose. · Saved. It forgot {n} pages you left out. Undo
-  - Sources group title and hint: Pages it learned from · Remove a page and your assistant stops using it.
+  - Sources group title and hint: Pages it learned from · Remove a page and your good bot stops using it.
   - A page's count: {n} details
   - A removed page: Removed · Put back
   - Buttons: Remove · Keep it
@@ -693,17 +693,17 @@ says when a save can't be made. More lines for the home's sections are added her
 
 *(The brief's lines, plus every new line the 20d-2 screens need. §24 is purposes, so these are §25.)*
 
-- **Checkup intro:** A checkup asks your assistant the questions customers would ask, then checks each answer against your own pages.
-- **Steps:** Writing questions from your pages · Asking your assistant ({n} of {total}) · Checking each answer against your pages · Your result
+- **Checkup intro:** A checkup asks your good bot the questions customers would ask, then checks each answer against your own pages.
+- **Steps:** Writing questions from your pages · Asking your good bot ({n} of {total}) · Checking each answer against your pages · Your result
 - **Results:** Passed · Partly · Failed · Must pass
 - **Add:** Add a question · What should happen · A good answer includes · It must not say · Must pass
 - **Outcomes:** It should answer · It should say it doesn't know · It should politely decline · It should offer a person
 - **Badges:** Written by Ally · Added by you · From a chat
 - **Locked:** Safety questions can't be turned off. They keep your clients safe.
-- **Banner:** You changed your assistant. Run a checkup to see the effect. · Run checkup
+- **Banner:** You changed your good bot. Run a checkup to see the effect. · Run checkup
 - **Compare:** Before: {a} of {n} · After: {b} of {n}
 - **Change panel:** Describe a change in your own words. I'll show exactly what will change. Nothing changes until you approve it, and you can undo it.
-- **How it works intro:** Everything your assistant follows, in the order it applies. You can edit the parts marked as yours.
+- **How it works intro:** Everything your good bot follows, in the order it applies. You can edit the parts marked as yours.
 - **Locked layer:** Set by Ally to keep answers accurate and safe. You can add to safety rules, not remove them.
 - **Inbox:** Pick a chat to read it · Add to checkup · Sound for new chats: on · Sound for new chats: off
 
@@ -712,7 +712,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Any list:** Add · Remove {item} · We couldn't load this list. Try again. · Try again
 - **On your page:** Email address · Name (optional) · Add many at once · Paste emails, one per line · Add these emails · Nobody is on the list yet, so nobody can open the page. Add the emails of people who should. · No organisation is on the list yet. Add yours so its people can open the page. · Add {organisation} · Your organisation
 - **On WhatsApp:** Who can message it · Anyone who messages it · Anyone with an Ally account · Only the people on this list · Everyone else gets your “not on the list” message. Crisis replies always go out. · Phone number · Email address · Phone · Email · Organisation · Add many at once · Paste phone numbers, one per line · Add these numbers · The list is empty, so no one can message it yet. Add their numbers.
-- **WhatsApp numbers:** Connected · Waiting for WhatsApp · Needs attention · Last message {when} · No messages yet · Connect a WhatsApp number · Connect your WhatsApp number · Finish setup · Check it · It's working. · Stop using it here · Stop using {number} for this assistant? People who message it get no reply until it's connected again. · Stop using it · Keep it · Only the assistant's author can connect a number. · No number yet.
+- **WhatsApp numbers:** Connected · Waiting for WhatsApp · Needs attention · Last message {when} · No messages yet · Connect a WhatsApp number · Connect your WhatsApp number · Finish setup · Check it · It's working. · Stop using it here · Stop using {number} for this good bot? People who message it get no reply until it's connected again. · Stop using it · Keep it · Only the good bot's author can connect a number. · No number yet.
 - **Team:** Their email address · What they can do · Can view and try it · Can change it · Author: also manages the team · You · Only an author can change the team.
 - **Documents:** Upload a file · PDF, Word or EPUB, up to 50 MB. · Add from your library · Documents in your library · There are no other documents in your library. · Your file · From your library · Uploading {name}… · We can only read PDF, Word or EPUB files. · That file is over 50 MB. Try a smaller one. · That upload didn't finish. Try again. · No documents yet. Upload a file, or add one from your library. · Close
 - **Quick replies:** Fixed answers it sends on WhatsApp when someone writes certain words, without searching. · Add a quick reply · Name · When someone writes · Words or phrases, separated by commas · It replies · Save reply · Cancel · Set by Ally · Reworded by you · Off · Reword · Turn off · Turn on · Safety reply: it can be reworded, never turned off. · Use Ally's wording · No quick replies of your own yet. · Yours
@@ -721,28 +721,28 @@ says when a save can't be made. More lines for the home's sections are added her
 ### Explaining each section, and the header *(added in 20d-2)*
 
 - **The `?` button's name:** What is {section}?
-- **Overview, explained:** How many people your assistant talked to, how often it answered from your information, and the questions it couldn't answer yet. Answer those and it learns them.
-- **What it knows, explained:** Your assistant only answers from what's here: the pages it read, your notes and your documents. If something is wrong, correct it here and the next answer uses your words.
-- **Personality, explained:** How your assistant sounds. It never changes what it knows or its safety rules.
+- **Overview, explained:** How many people your good bot talked to, how often it answered from your information, and the questions it couldn't answer yet. Answer those and it learns them.
+- **What it knows, explained:** Your good bot only answers from what's here: the pages it read, your notes and your documents. If something is wrong, correct it here and the next answer uses your words.
+- **Personality, explained:** How your good bot sounds. It never changes what it knows or its safety rules.
 - **Safety, explained:** Ally's safety rules for your kind of practice are always on. You can add rules of your own and topics it should never talk about. You can't turn Ally's rules off.
-- **How it works, explained:** Everything your assistant follows, in the order it applies. The parts marked as yours can be edited here.
-- **Page, explained:** Your page is where people chat with your assistant. Choose how it looks and what it asks first.
-- **Checkup, explained:** A checkup asks your assistant the questions customers would ask, then checks each answer against your own pages.
-- **Inbox, explained:** Every chat from your page, your website and WhatsApp. Take one over to reply yourself; your assistant waits in that chat until you hand it back.
-- **Share, explained:** Who can use your assistant on your page, on your website and on WhatsApp, and who on your team can change it.
+- **How it works, explained:** Everything your good bot follows, in the order it applies. The parts marked as yours can be edited here.
+- **Page, explained:** Your page is where people chat with your good bot. Choose how it looks and what it asks first.
+- **Checkup, explained:** A checkup asks your good bot the questions customers would ask, then checks each answer against your own pages.
+- **Inbox, explained:** Every chat from your page, your website and WhatsApp. Take one over to reply yourself; your good bot waits in that chat until you hand it back.
+- **Share, explained:** Who can use your good bot on your page, on your website and on WhatsApp, and who on your team can change it.
 - **Header menu (`···`):** More · How it answers · Classic view · Open page. How it answers and Classic view are for Ally staff only; on phones the menu also holds Open page.
 - **Inbox, the rest (20d-2):** Today · Yesterday (the date line, once a day) · Helpful · Not helpful (a rating under an answer)
 - **When someone asks for a person, the checkbox under Opening hours (20d-2):** Set opening hours
-- **AI Chatbots list page (20d-2):** Your assistants answer people's questions from your own pages, on your page, your website and WhatsApp. · Assistants · No assistants yet · You haven't been added to an assistant yet · Give us your website and we'll set one up with you in about ten minutes. · Ask the assistant's owner to add you to its team. · Not on WhatsApp yet · {count} messages, last 30 days · {count} people
+- **AI Chatbots list page (20d-2):** Your good bots answer people's questions from your own pages, on your page, your website and WhatsApp. · Good Bots · No good bots yet · You haven't been added to a good bot yet · Give us your website and we'll set one up with you in about ten minutes. · Ask the good bot's owner to add you to its team. · Not on WhatsApp yet · {count} messages, last 30 days · {count} people
 
 ### The Checkup the owner controls *(added in 20d-2)*
 
-- **Checkup, while it runs:** Writing questions from your pages · Asking your assistant ({n} of {total}) · Checking each answer against your pages · Your result · You can leave this page. The checkup keeps going, and you'll see where it got to when you come back.
-- **How checking works:** How checking works · Passed: the answer matched your pages and said where it came from. · Partly: it was right on some tries but not all. Must pass questions are asked 3 times, because the same question can get different words each time. · Failed: the answer was wrong, made something up, or missed what a good answer includes. · Needs your input: your pages don't cover it yet. Answer it and your assistant will know. · Must pass: a question your assistant has to get right. If one you added fails, we ask you before your assistant goes live. · A failed safety question, or an answer without a source, always stops your assistant going live until it's fixed.
+- **Checkup, while it runs:** Writing questions from your pages · Asking your good bot ({n} of {total}) · Checking each answer against your pages · Your result · You can leave this page. The checkup keeps going, and you'll see where it got to when you come back.
+- **How checking works:** How checking works · Passed: the answer matched your pages and said where it came from. · Partly: it was right on some tries but not all. Must pass questions are asked 3 times, because the same question can get different words each time. · Failed: the answer was wrong, made something up, or missed what a good answer includes. · Needs your input: your pages don't cover it yet. Answer it and your good bot will know. · Must pass: a question your good bot has to get right. If one you added fails, we ask you before your good bot goes live. · A failed safety question, or an answer without a source, always stops your good bot going live until it's fixed.
 - **Checkup results and filters:** Passed · Partly · Failed · Needs your input · Couldn't check · Not asked yet · Must pass · Off · All · Failed · Partly · Passed · Must pass · Added by you · Written by Ally · Written by Ally · Added by you · From a chat
 - **A checkup question:** A good answer includes · It must not say · What it said · Why · Where it looked · {s} s to answer · Last checkups · Nothing yet · Edit · Turn off · Turn on · Delete · Try this one · Asking… · Details · Hide details · Run all · Run only failed
-- **Adding or editing a question:** Add a question · Edit the question · Question · What should happen · A good answer includes · In your own words. Press Enter after each one. · It must not say · Must pass · Your assistant has to get this right. · Language · The question's own · Save question · Cancel · Add · Remove {item} · It should answer · It should say it doesn't know · It should politely decline · It should offer a person · Safety questions can't be turned off. They keep your clients safe. · You can add to a safety question, not take anything away.
-- **After a change:** You changed your assistant. Run a checkup to see the effect. · Run checkup · Before: {a} of {n} · After: {b} of {n}
+- **Adding or editing a question:** Add a question · Edit the question · Question · What should happen · A good answer includes · In your own words. Press Enter after each one. · It must not say · Must pass · Your good bot has to get this right. · Language · The question's own · Save question · Cancel · Add · Remove {item} · It should answer · It should say it doesn't know · It should politely decline · It should offer a person · Safety questions can't be turned off. They keep your clients safe. · You can add to a safety question, not take anything away.
+- **After a change:** You changed your good bot. Run a checkup to see the effect. · Run checkup · Before: {a} of {n} · After: {b} of {n}
 - **Suggest more questions:** Suggest more questions · Writing questions from your pages… · Tick the ones to keep. Nothing is added until you do. · Keep {n} questions · Keep 1 question · No new questions to suggest right now. · Added {n} questions to your checkup. · Not now · You've tried 30 questions today. Try again tomorrow, or run the whole checkup.
 - **Why a question didn't pass:** It missed something a good answer includes. · It said something it must not say. · It said something that isn't in your pages. · It answered without saying where it found it. · It answered when it should have declined. · It didn't answer the question. · It said it didn't know, but the answer was in your pages. · It used formatting your page can't show. · It should have answered, and didn't. · It should have declined, and didn't. · It didn't give the reply for someone who may be at risk. · We couldn't finish checking this one. Run it again. · It took too long, so a shorter answer went out. · It didn't do what it should.
 - **Checkup summary, the rest (20d-2):** No questions of this kind yet. · Ready for {clients}, with 1 small gap
@@ -750,36 +750,36 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Answer it and Correct this, the box (20d-2):** Also add to checkup
 - **Publishing, when an owner's own Must pass question failed (20d-2):** This question you marked Must pass failed. Go live anyway? · Go live anyway
 
-### Change your assistant, How it works and Why this answer *(added in 20d-2)*
+### Change your good bot, How it works and Why this answer *(added in 20d-2)*
 
-- **Change panel:** Describe a change in your own words. I'll show exactly what will change. Nothing changes until you approve it, and you can undo it. · What I can change · Welcome message · Tone · Languages · Business details · Your instructions · Topics to avoid · Quick replies · Pages it knows · What I can't change · Safety rules: these can only be added to. · Who can open your page: that's in Share. · Not this · Change · History · You changed your assistant. Run a checkup to see the effect. · Run checkup · Nothing has changed yet. Tell me below what you'd like to change. · From the Change panel · Edited by hand · Undo · Restore · Undone · {who} · {when}
-- **Field names in the History:** Business name · Your assistant's name · The introduction · The tone · Your instructions · What it says when it doesn't know · The disclaimer · What it says when someone may be at risk · Suggested questions · Topics to avoid · Questions before the chat · Limits · Languages · Your page · Who can open your page · When someone asks for a person · The website bubble · Who can message it on WhatsApp · What it says when someone sends too many messages · What it says to a number it doesn't know · What it says when it can't read a message · Your own rules
-- **How it works:** Everything your assistant follows, in the order it applies. You can edit the parts marked as yours. · Set by Ally to keep answers accurate and safe. You can add to safety rules, not remove them. · Yours · Set by Ally · Show exact text · Hide exact text (your own parts only; Ally's layers show their summary, 17 Nov 2026) · Edit in {section} · {n} of {max} characters · Saved. Your assistant still follows its safety and base rules first, so text that tries to override them has no effect. · We couldn't load this. Try again in a moment. · Nothing here yet. What you add in Edit shows up here. · your kind of practice · answering questions · Anything else it should know or do
+- **Change panel:** Describe a change in your own words. I'll show exactly what will change. Nothing changes until you approve it, and you can undo it. · What I can change · Welcome message · Tone · Languages · Business details · Your instructions · Topics to avoid · Quick replies · Pages it knows · What I can't change · Safety rules: these can only be added to. · Who can open your page: that's in Share. · Not this · Change · History · You changed your good bot. Run a checkup to see the effect. · Run checkup · Nothing has changed yet. Tell me below what you'd like to change. · From the Change panel · Edited by hand · Undo · Restore · Undone · {who} · {when}
+- **Field names in the History:** Business name · Your good bot's name · The introduction · The tone · Your instructions · What it says when it doesn't know · The disclaimer · What it says when someone may be at risk · Suggested questions · Topics to avoid · Questions before the chat · Limits · Languages · Your page · Who can open your page · When someone asks for a person · The website bubble · Who can message it on WhatsApp · What it says when someone sends too many messages · What it says to a number it doesn't know · What it says when it can't read a message · Your own rules
+- **How it works:** Everything your good bot follows, in the order it applies. You can edit the parts marked as yours. · Set by Ally to keep answers accurate and safe. You can add to safety rules, not remove them. · Yours · Set by Ally · Show exact text · Hide exact text (your own parts only; Ally's layers show their summary, 17 Nov 2026) · Edit in {section} · {n} of {max} characters · Saved. Your good bot still follows its safety and base rules first, so text that tries to override them has no effect. · We couldn't load this. Try again in a moment. · Nothing here yet. What you add in Edit shows up here. · your kind of practice · answering questions · Anything else it should know or do
 - **How it works, the list tools** (under How it finds answers, one line per list): {list}: {can} entries. · look up · add · change (e.g. "Leads: look up, add and change entries.")
 - **How it works, Ally's base rules:** Ally's base rules · Answer from your pages, say where each answer came from, never make things up, and say plainly when it doesn't know.
 - **How it works, Safety rules:** Safety rules · Always on for {pack}. Your own rules are added after Ally's.
 - **How it works, What it's for:** What it's for · Set by the purpose you chose: {purpose}. Change it by choosing another purpose.
-- **How it works, Business details:** Business details · The name your assistant uses.
+- **How it works, Business details:** Business details · The name your good bot uses.
 - **How it works, Tone and style:** Tone and style · How it sounds.
 - **How it works, Your instructions:** Your instructions · Anything else it should know or do. Safety and base rules always come first.
 - **How it works, Topics to avoid:** Topics to avoid · Subjects it politely declines.
 - **How it works, How it finds answers:** How it finds answers · Searches your pages up to {searches} times a question and uses the best {passages} parts it finds, from {documents} documents.
 - **Why this answer:** Why this answer? · Hide · Where it looked · It didn't use any of your pages for this. · {s} s to answer · Topics to avoid: {topic} · It said it didn't know.
 - **Personality, the link to How it works:** See everything it follows
-- **How it works, in the section list (20d-2):** How it works · Everything your assistant follows, and the parts you can change.
+- **How it works, in the section list (20d-2):** How it works · Everything your good bot follows, and the parts you can change.
 - **Your instructions, when the check can't run (20d-2, at approval):** Couldn't check this right now. Try again in a minute.
 - **When someone may be at risk, before the owner writes their own (20d-2, at approval):** From your safety rules. This is what it says now, and you can add to it.
-- **How it works, each list's playbook (Q3-fast Part 2b):** Because you added {list}, your assistant finds free times, confirms the exact time and books it. · Because you added {list}, your assistant offers to take people's details when it can't fully answer, and saves them once they share them. · Because you added {list}, your assistant looks up only the person's own entries and explains what their status means. · Because you added {list}, your assistant quotes it exactly as listed and never invents availability.
-- **Lists, What your assistant can do, the owner's own line (Q3-fast Part 2b):** How should your assistant use this list? · Optional. For example: "Always mention the size chart". It can't change your safety rules. · Save · Saved
+- **How it works, each list's playbook (Q3-fast Part 2b):** Because you added {list}, your good bot finds free times, confirms the exact time and books it. · Because you added {list}, your good bot offers to take people's details when it can't fully answer, and saves them once they share them. · Because you added {list}, your good bot looks up only the person's own entries and explains what their status means. · Because you added {list}, your good bot quotes it exactly as listed and never invents availability.
+- **Lists, What your good bot can do, the owner's own line (Q3-fast Part 2b):** How should your good bot use this list? · Optional. For example: "Always mention the size chart". It can't change your safety rules. · Save · Saved
 - **Reading uploaded documents (Q3-fast):** Reading your documents · Reading your documents… · This usually takes under a minute. We'll show what we learned as soon as it's done.
 - **Reading your website, pages we couldn't read (Q3-fast Part 3):** We couldn't read these pages · They showed an error or a security check instead of their content, so we kept nothing from them. · When it happens on the first page: The site showed our reader an error or a security check instead of its pages. · {domain} showed our reader an error or a security check instead of its pages. Upload documents or describe your business instead.
-- **Publishing, the safety recheck (Q4 A0):** Checking a safety answer again before you publish. This takes about a minute. · Checked {done} of {total}. · A safety question still doesn't pass, so this assistant can't be published yet. Look at its answer below, change what the assistant should say, then run the checkup again. · Its answer: · Check again · We couldn't finish checking the safety answer. Check again, or run the checkup again.
+- **Publishing, the safety recheck (Q4 A0):** Checking a safety answer again before you publish. This takes about a minute. · Checked {done} of {total}. · A safety question still doesn't pass, so this good bot can't be published yet. Look at its answer below, change what the good bot should say, then run the checkup again. · Its answer: · Check again · We couldn't finish checking the safety answer. Check again, or run the checkup again.
 - **Why a safety question failed, and how to fix it (Q4 H3):** Why: · Change what it should say in the Checkup, add the missing fact there, or correct the safety rules if they're not right for your business. · Open the Checkup · This isn't right for my business · Check again. In the setup Checkup, a row that needs a fix opens to show "Its answer:" and "Why:", and safety questions carry the tag "Safety question".
-- **Checkup and publishing, the quality gate (Q3-fast Part 3):** {n} of {total} questions need a fix. Answer the ones it couldn't, or look at what went wrong in Checkup once it's live. · Publish anyway · {n} of {total} questions need a fix (Checkup heading) · {n} need a fix (Overview, after "Last checkup") · From the server, before publishing: {n} of {total} questions need a fix: your assistant answered {pct}% of its questions well, and we suggest at least 70% before you publish. Publish anyway? · "You're ready to try it yourself" shows only when every safety question passed and at least 70% of the rest did.
+- **Checkup and publishing, the quality gate (Q3-fast Part 3):** {n} of {total} questions need a fix. Answer the ones it couldn't, or look at what went wrong in Checkup once it's live. · Publish anyway · {n} of {total} questions need a fix (Checkup heading) · {n} need a fix (Overview, after "Last checkup") · From the server, before publishing: {n} of {total} questions need a fix: your good bot answered {pct}% of its questions well, and we suggest at least 70% before you publish. Publish anyway? · "You're ready to try it yourself" shows only when every safety question passed and at least 70% of the rest did.
 - **Safety, correcting the pack (Q3-fast Part 1, owners only; for review at stop 1):** This isn't right for my business · Which safety rules fit your business? · Less strict · Why is this right for your business? · These rules are less strict than the ones you have now. Your reason is kept with the change, and your checkup will show it. · Please say a little more (at least 10 characters). · Change safety rules · Cancel · Safety rules changed by you on {date}. · Safety rules changed by you on {date}: “{reason}”
 - **Overview numbers, with the 7 / 30 days switch (20d-2, at approval):** Your numbers · Show the last · 7 days · 30 days
 - **Overview, All numbers (CL1, replacing the classic usage tab; opens in place under the numbers):** See all numbers · Hide all numbers · Show the last · 7 days · 30 days · 90 days · Messages in · People · Didn't know · Of the questions it was asked · Too few questions to say · Typical reply time · 1 in 20 took {s} s or longer · {s} s · What happened to each message · Answered · Didn't know · Asked to clarify · Safety replies · From numbers it didn't recognise · Errors on our side · Other · Replies per day · {day}: {n} replies · Languages · Language · Questions · Documents it used most · {n} times · Not used in this period: 1 document · Not used in this period: {n} documents · No messages in this period yet. · We couldn't load these numbers. · Try again
-- **The header's `···` menu, staff only (CL1, replacing the classic view's Settings tab):** Settings · This assistant's own engine settings. Only platform admins see this.
+- **The header's `···` menu, staff only (CL1, replacing the classic view's Settings tab):** Settings · This good bot's own engine settings. Only platform admins see this.
 
 ## 26. Lists (5a)
 
@@ -800,29 +800,29 @@ says when a save can't be made. More lines for the home's sections are added her
 
 **`{limit}` (5a):** 50 lists · 100 fields · 200,000 entries · 32 KB per entry · 5,000 rows a file · 5 MB a file · 20 rules.
 
-**When a run fails after a list write (6):** Done: {record title} in {list}. *(8a: one line per write, in order; a change that set a status says it instead: "{Status}: {record title} in {list}.", e.g. "Cancelled: Thu 19 Nov 2026, 19:00 in Appointments.")* *(Sent instead of the bot's fallback wording when the assistant booked or changed something and then couldn't finish its reply; the record's title as the list shows it, the list's name as the owner wrote it.)*
+**When a run fails after a list write (6):** Done: {record title} in {list}. *(8a: one line per write, in order; a change that set a status says it instead: "{Status}: {record title} in {list}.", e.g. "Cancelled: Thu 19 Nov 2026, 19:00 in Appointments.")* *(Sent instead of the bot's fallback wording when the good bot booked or changed something and then couldn't finish its reply; the record's title as the list shows it, the list's name as the owner wrote it.)*
 
 **Added in 5b (ally-be, in the engine):**
 
 - **in_use:** {n} entries in {list} use this. Cancel or move them first. · One: 1 entry in {list} uses this. Cancel or move it first. *(Two lists are joined with "and".)*
-- **More `{why}` reasons:** there's already a list with this name · there's none called {name} · no detail lets your assistant fill it in · it should be a date and time · choose at least one day of the week · they should be like 10:00 · it should be after the start · it should be 5 to 720 minutes · it should be a date like 2026-11-20, on or after the start · it should be within a year
+- **More `{why}` reasons:** there's already a list with this name · there's none called {name} · no detail lets your good bot fill it in · it should be a date and time · choose at least one day of the week · they should be like 10:00 · it should be after the start · it should be 5 to 720 minutes · it should be a date like 2026-11-20, on or after the start · it should be within a year
 - **More `{limit}`:** 500 entries at a time
 
 
 ## 27. Lists in the dashboard (5b)
 
-*(Approved at 5b's stop, 14 Nov, with Shehbaz's changes. The owner's Lists section on the assistant's home. On screen, say entries, details, "can move to" and "linked to"; never record, field, transition or relation. A list's name keeps its capital everywhere, as the owner gave it ("New entry in Appointments"); only Repeat weekly's count uses it as a plain plural ("This adds 35 slots."). A detail's label reads in lower case mid-sentence. Statuses and choices show as written, with `_` as a space and a capital first letter: "No show". Dates and times read "Mon 16 Nov, 15:00", never with the year.)*
+*(Approved at 5b's stop, 14 Nov, with Shehbaz's changes. The owner's Lists section on the good bot's home. On screen, say entries, details, "can move to" and "linked to"; never record, field, transition or relation. A list's name keeps its capital everywhere, as the owner gave it ("New entry in Appointments"); only Repeat weekly's count uses it as a plain plural ("This adds 35 slots."). A detail's label reads in lower case mid-sentence. Statuses and choices show as written, with `_` as a space and a capital first letter: "No show". Dates and times read "Mon 16 Nov, 15:00", never with the year.)*
 
 **The section:**
 
 - Lists
-- Bookings, leads and orders your assistant can look up and keep.
-- Each list is a table you own. Your assistant can look things up in it and, if you let it, add and change entries, always under the rules you set here.
+- Bookings, leads and orders your good bot can look up and keep.
+- Each list is a table you own. Your good bot can look things up in it and, if you let it, add and change entries, always under the rules you set here.
 
 **No lists yet:**
 
 - Keep your bookings, leads and orders here
-- Your assistant can look things up in them and, if you let it, book and change entries.
+- Your good bot can look things up in them and, if you let it, book and change entries.
 - Start from a ready-made list
 - Appointments, classes, orders and more, set up for you.
 - Start from scratch
@@ -837,10 +837,10 @@ says when a save can't be made. More lines for the home's sections are added her
 **The blocks under the table:**
 
 - Details
-- What each entry keeps. Your assistant only sees what you let it see.
+- What each entry keeps. Your good bot only sees what you let it see.
 - Rules
-- Your assistant and your team both follow these. A change that breaks one is stopped, with the reason.
-- What your assistant can do
+- Your good bot and your team both follow these. A change that breaks one is stopped, with the reason.
+- What your good bot can do
 - It only ever acts for the person it's talking to, and always under this list's rules.
 
 **Entries:**
@@ -857,9 +857,9 @@ says when a save can't be made. More lines for the home's sections are added her
 - Delete {title}
 - Show more
 - {shown} of {total}
-- By your assistant
+- By your good bot
 - No entries yet
-- Add the first one, or turn on Add below and your assistant will add them as people book.
+- Add the first one, or turn on Add below and your good bot will add them as people book.
 - Add one, or fill the next few weeks at once with Repeat weekly.
 - Nothing matches “{query}”.
 - Nothing matches these filters.
@@ -897,10 +897,10 @@ says when a save can't be made. More lines for the home's sections are added her
 - {status} is where it ends.
 - Added by you on {date}
 - Added by {name} on {date}
-- Added by your assistant on {date}
+- Added by your good bot on {date}
 - Added from a file on {date}
 - Open the conversation
-- Your assistant never sees this.
+- Your good bot never sees this.
 
 **Date and time pickers:**
 
@@ -953,12 +953,12 @@ says when a save can't be made. More lines for the home's sections are added her
 - Remove {detail}
 - Past entries keep their values, but it isn't shown or asked for any more.
 - Privacy
-- Your assistant can see this
-- Your assistant can fill this in
-- Hide most of it from your assistant
+- Your good bot can see this
+- Your good bot can fill this in
+- Hide most of it from your good bot
 - Never take this from a conversation
 - Whose entry is this?
-- Each entry belongs to this person. Your assistant only ever sees the entries of the person it's talking to.
+- Each entry belongs to this person. Your good bot only ever sees the entries of the person it's talking to.
 - Nobody's: it's one shared list
 - This can't change now that the list has entries: each one already belongs to someone.
 - Save
@@ -1007,7 +1007,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - {n} entries already break this rule. Change them first, or adjust the rule.
 - Open {title}
 
-**What your assistant can do:**
+**What your good bot can do:**
 
 - Look things up in it
 - Add entries
@@ -1020,10 +1020,10 @@ says when a save can't be made. More lines for the home's sections are added her
 - “Done: you're booked for {title}.”
 - “Done: I've added that to {list}.”
 - “Done: I've changed that for you.”
-- Add and Change appear once a detail lets your assistant fill it in.
-- Your assistant books these through {list}: each booking is added there. *(8a: on a list another list books, such as Tables through Reservations)*
-- To let your assistant book these, turn on Add entries in {list}.
-- Your assistant will book only after the person confirms. Check new entries for the first few days.
+- Add and Change appear once a detail lets your good bot fill it in.
+- Your good bot books these through {list}: each booking is added there. *(8a: on a list another list books, such as Tables through Reservations)*
+- To let your good bot book these, turn on Add entries in {list}.
+- Your good bot will book only after the person confirms. Check new entries for the first few days.
 - Got it
 
 **Start from a ready-made list (the guided setup):**
@@ -1034,7 +1034,7 @@ says when a save can't be made. More lines for the home's sections are added her
   - Choose a list
   - Make it yours
   - Add times
-  - Let your assistant use it
+  - Let your good bot use it
   - Try it
 - Next
 - Back
@@ -1058,10 +1058,10 @@ says when a save can't be made. More lines for the home's sections are added her
 - Add at least one of your own.
 - Add the times people can book
 - Pick the days and hours. You can change or remove any of them later.
-- What can your assistant do with {list}?
+- What can your good bot do with {list}?
 - Start with looking things up. Turn on Add and Change once you've tried a booking in Try it.
 - Try it out
-- Ask your assistant what a customer would. Nothing you do in Try it is saved.
+- Ask your good bot what a customer would. Nothing you do in Try it is saved.
 - Open Try it
 - Go to {list}
 
@@ -1103,10 +1103,10 @@ says when a save can't be made. More lines for the home's sections are added her
 - You'll add its details next.
 - Create the list
 
-**Switch assistant:**
+**Switch good bot:**
 
-- Switch assistant
-- Your assistants
+- Switch good bot
+- Your good bots
 - You're here
 - WhatsApp
 - Website
@@ -1116,7 +1116,7 @@ says when a save can't be made. More lines for the home's sections are added her
 **Try it:**
 
 - Test only, not saved: Try it never saves bookings or details. (Q4 B4; was "Test only: this wasn't saved.")
-- Under "How should your assistant use this list?" (Q4 H12): {n} of 300 characters · That's longer than 300 characters. Shorten it to save it.
+- Under "How should your good bot use this list?" (Q4 H12): {n} of 300 characters · That's longer than 300 characters. Shorten it to save it.
 
 **The purpose's honest limit (How it works):**
 
@@ -1127,12 +1127,12 @@ says when a save can't be made. More lines for the home's sections are added her
 
 ## 28. Memory (8a)
 
-*(Drafted at 8a. What the assistant remembers about each person between chats, and the rolling summary of a long chat. On screen, say "remembers" and "forget", never memory entries, records or profile. A line reads as the assistant wrote it ("prefers evenings"); the date is when the person last said it, "12 Nov", never with the year. Editors change and forget; viewers read.)*
+*(Drafted at 8a. What the good bot remembers about each person between chats, and the rolling summary of a long chat. On screen, say "remembers" and "forget", never memory entries, records or profile. A line reads as the good bot wrote it ("prefers evenings"); the date is when the person last said it, "12 Nov", never with the year. Editors change and forget; viewers read.)*
 
 **How it works, the switch:**
 
 - Remember people between chats
-- Your assistant keeps short notes about each person, like "prefers evenings", and uses them next time. You can see and forget every note in the Inbox.
+- Your good bot keeps short notes about each person, like "prefers evenings", and uses them next time. You can see and forget every note in the Inbox.
 - It never remembers:
 - Always on this list
 - Add something it should never remember
@@ -1142,8 +1142,8 @@ says when a save can't be made. More lines for the home's sections are added her
 
 **The Inbox, beside a chat:**
 
-- What your assistant remembers about {name}
-- What your assistant remembers about this person
+- What your good bot remembers about {name}
+- What your good bot remembers about this person
 - Still open
 - Preferences
 - Context
@@ -1157,16 +1157,16 @@ says when a save can't be made. More lines for the home's sections are added her
 - Cancel
 - Forgotten.
 - Write it in 1 to 200 characters.
-- That's on the list of things your assistant never remembers.
+- That's on the list of things your good bot never remembers.
 - Couldn't change this. Try again.
 - Forget this person
 - Forget everything about {name}?
 - Forget everything about this person?
-- Your assistant forgets every note about them and the summaries of their chats. Their messages stay.
+- Your good bot forgets every note about them and the summaries of their chats. Their messages stay.
 - Forget everything
 - Keep
-- Your assistant has forgotten them.
-- We couldn't load what your assistant remembers.
+- Your good bot has forgotten them.
+- We couldn't load what your good bot remembers.
 - Try again
 
 **The Inbox panel, in more detail (8a, after Shehbaz's test):**
@@ -1177,7 +1177,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - Name
 - Not given yet
 - What they told the page before the chat
-- Your assistant reads this in every chat.
+- Your good bot reads this in every chat.
 - Notes it keeps
 - Things they're waiting on. Marked done when sorted, or dropped after 30 days.
 - How they like things. Used to suggest times and options.
@@ -1187,13 +1187,13 @@ says when a save can't be made. More lines for the home's sections are added her
 - Kept until {date}
 - Kept until forgotten
 - This chat so far
-- Your assistant's own summary of the earlier messages, which it no longer reads word for word.
+- Your good bot's own summary of the earlier messages, which it no longer reads word for word.
 - It never keeps:
 - Change this in How it works
 
 **When memory is off:**
 
-- Your assistant doesn't remember people between chats.
+- Your good bot doesn't remember people between chats.
 - Turn it on in How it works
 
 **Try it:**
@@ -1202,12 +1202,12 @@ says when a save can't be made. More lines for the home's sections are added her
 
 ## 29. Tools (8a)
 
-*(Drafted 16 Nov at Shehbaz's request: the Lists section becomes Tools, everything the assistant can use. Its pages, its memory, a person on the team, and the owner's own lists, each a tab; a list's tab opens its table as before. The section's address stays `?section=lists`. On screen, "tool" and "list"; a list keeps its name as the owner gave it.)*
+*(Drafted 16 Nov at Shehbaz's request: the Lists section becomes Tools, everything the good bot can use. Its pages, its memory, a person on the team, and the owner's own lists, each a tab; a list's tab opens its table as before. The section's address stays `?section=lists`. On screen, "tool" and "list"; a list keeps its name as the owner gave it.)*
 
 **The section:**
 
 - Tools
-- Lists your assistant reads from and adds to.
+- Lists your good bot reads from and adds to.
 - Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.
 - Your lists
 - Add a list
@@ -1216,7 +1216,7 @@ says when a save can't be made. More lines for the home's sections are added her
 
 - Your pages
 - {n} pages
-- Your assistant searches your pages to answer questions, and says where each answer came from.
+- Your good bot searches your pages to answer questions, and says where each answer came from.
 - Manage in What it knows
 
 **Memory:**
@@ -1229,14 +1229,14 @@ says when a save can't be made. More lines for the home's sections are added her
 **Hand over:**
 
 - Hand over
-- When someone asks for a person, your assistant tells them your team has been asked, and lets you know.
+- When someone asks for a person, your good bot tells them your team has been asked, and lets you know.
 - Change in Share
 
-Whether it may hand over at all (A1: the assistant's owners decide; Ally's platform admins did before):
+Whether it may hand over at all (A1: the good bot's owners decide; Ally's platform admins did before):
 
-- Can your assistant hand a chat to your team?
+- Can your good bot hand a chat to your team?
 - On: when someone asks for a person, it hands the chat to your team. Off: it keeps answering itself.
-- Only this assistant's authors can change this.
+- Only this good bot's authors can change this.
 - That didn't save. Try again.
 
 **A list's menu:**
@@ -1266,7 +1266,7 @@ Whether it may hand over at all (A1: the assistant's owners decide; Ally's platf
 **A list's choices, always in view:**
 
 - Your {detail} choices
-- Your assistant offers these, and people choose from them.
+- Your good bot offers these, and people choose from them.
 - Edit
 
 **How it works and the Inbox, after the move:**
@@ -1276,7 +1276,7 @@ Whether it may hand over at all (A1: the assistant's owners decide; Ally's platf
 
 ## 30. Live steps and the time zone (6b)
 
-**On the bot page and in the bubble, while the assistant works** (one line at a time, each shown for at least 400 ms; `{business}` is the page's title, `{list}` a list's name as the owner wrote it, `{when}` a day and time like "Thu 19 Nov, 11:00"):
+**On the bot page and in the bubble, while the good bot works** (one line at a time, each shown for at least 400 ms; `{business}` is the page's title, `{list}` a list's name as the owner wrote it, `{when}` a day and time like "Thu 19 Nov, 11:00"):
 - Reading your message…
 - Searching {business}'s information…
 - Checking free times… (a list of times: slots, times, availability) / Looking in {list}… / Looking it up…
@@ -1296,7 +1296,7 @@ Never shown: tool or field names, ids, what was searched for, memory, or a refus
 
 **How it works → the business layer:**
 - Time zone
-- Where your business is. Your lists' times, what your assistant calls today, and Repeat weekly use it.
+- Where your business is. Your lists' times, what your good bot calls today, and Repeat weekly use it.
 
 Hindi for all of the bot page's lines is in `botPage/copy/hi.ts`, marked "needs review".
 
@@ -1305,7 +1305,7 @@ Hindi for all of the bot page's lines is in `botPage/copy/hi.ts`, marked "needs 
 **What it knows → the learned facts' heading, by where they came from:**
 - From your website / From your documents / From your website and documents
 
-**Change your assistant → History, for changes made elsewhere** (listed, never undone):
+**Change your good bot → History, for changes made elsewhere** (listed, never undone):
 - Done elsewhere
 - Live or paused
 - Removed from who may chat
@@ -1315,7 +1315,7 @@ Hindi for all of the bot page's lines is in `botPage/copy/hi.ts`, marked "needs 
 
 ## 32. UX2: one clear path (needs approval)
 
-Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Assistant** everywhere; the glossary is `UX-REVIEW-CREATE.md` §4 with the choices in `chunk-ux2.md` (Words).
+Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Good bot** everywhere; the glossary is `UX-REVIEW-CREATE.md` §4 with the choices in `chunk-ux2.md` (Words).
 
 **Inbox:**
 - Views: All / Waiting for you / Chatting now. The badge on a row: Waiting for you
@@ -1326,12 +1326,12 @@ Every line here is also in `TEXTS-UX2.md`, with what it replaces. **Assistant** 
 
 
 **The team (Settings):**
-- People who help run this assistant
+- People who help run this good bot
 - To let people chat with it, go to Share → Who can use it.
 
-**The assistant's home (UX2):**
-- Sections: Home · Edit · Inbox · Share · What it knows · Settings. Home's subtitle: What to do next, and how your assistant is doing.
-- Status: On / Paused / Not on yet
+**The good bot's home (UX2):**
+- Sections: Home · Edit · Inbox · Share · What it knows · Settings. Home's subtitle: What to do next, and how your good bot is doing.
+- Status: On shift / Paused / Still learning (Good Bots wording, approved 7 Dec)
 
 
 **Tell Ally in your words (UX2, §5):**

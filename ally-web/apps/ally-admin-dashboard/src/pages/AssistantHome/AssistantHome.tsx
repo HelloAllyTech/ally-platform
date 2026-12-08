@@ -228,7 +228,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   if (isLoading || home.isLoading) {
     // The header and section at their final size, so nothing moves when they arrive.
     return (
-      <div className="ally-v2 ally-home ally-home--loading" aria-busy="true">
+      <div className="ally-v2 ally-gb ally-home ally-home--loading" aria-busy="true">
         <div className="ally-home__top ally-home__top--skeleton">
           <span className="ally-skeleton ally-skeleton--title" />
         </div>
@@ -420,7 +420,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
           {/* The embedded classic pieces report unsaved edits; the home saves as it goes. */}
           <UnsavedChangesContext.Provider value={noop}>
             <div
-              className="ally-v2 ally-home"
+              className="ally-v2 ally-gb ally-home"
               data-testid="assistant-home"
               data-section={section}
               data-part={part ?? undefined}

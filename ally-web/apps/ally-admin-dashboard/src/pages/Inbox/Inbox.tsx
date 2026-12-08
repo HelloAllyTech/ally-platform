@@ -127,7 +127,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
 
   return (
     <div
-      className="ally-v2 ally-inbox"
+      className="ally-v2 ally-gb ally-inbox"
       data-testid="inbox"
       data-chat-open={selected && currentBot ? "true" : undefined}
     >

@@ -25,7 +25,10 @@ export const ChatbotBuild: React.FC<{
   const wc = useGetChatbotWorkingCopyQuery(chatbotId);
   if (!wc.data) {
     return (
-      <div className="ally-v2 ally-build ally-build--loading" data-testid="chatbot-build-loading">
+      <div
+        className="ally-v2 ally-gb ally-build ally-build--loading"
+        data-testid="chatbot-build-loading"
+      >
         {wc.isError ? (
           <p className="ally-error" role="alert">
             {BUILD_COPY.loadFailed}{" "}
@@ -41,7 +44,7 @@ export const ChatbotBuild: React.FC<{
   }
   if (part === "checkup") {
     return (
-      <div className="ally-v2 ally-build">
+      <div className="ally-v2 ally-gb ally-build">
         <CheckupUpFront
           chatbotId={chatbotId}
           draftId={wc.data.draftId}

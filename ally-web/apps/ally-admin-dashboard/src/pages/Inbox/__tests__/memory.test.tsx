@@ -120,10 +120,10 @@ beforeEach(() => {
   };
 });
 
-describe("What your assistant remembers", () => {
+describe("What your good bot remembers", () => {
   it("shows each line by section, open items first, with its date and source", () => {
     const open = panel();
-    expect(screen.getByRole("heading", { name: "What your assistant remembers about Rahul" }));
+    expect(screen.getByRole("heading", { name: "What your good bot remembers about Rahul" }));
     const headings = screen.getAllByRole("heading", { level: 5 }).map(n => n.textContent);
     expect(headings).toEqual([
       "What they told the page before the chat",

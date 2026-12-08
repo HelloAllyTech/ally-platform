@@ -8,7 +8,7 @@
 export const USER_LISTS = {
   // UX3 (U24): one name per thing; the checklist says "Its lists", the tab says "Lists".
   title: "Lists",
-  subtitle: "Lists your assistant reads from and adds to.",
+  subtitle: "Lists your good bot reads from and adds to.",
   // COPY: approved 3 Dec (FX1 U24): no "Tools" anywhere.
   help: "Your lists are tables you own: it looks things up in them and, if you let it, books and changes entries, always under your rules.",
 
@@ -23,7 +23,7 @@ export const USER_LISTS = {
     // COPY: needs approval (TF1 round 2)
     documentsCountOne: "1 document",
     pagesBody:
-      "Your assistant searches your pages to answer questions, and says where each answer came from.",
+      "Your good bot searches your pages to answer questions, and says where each answer came from.",
     pagesManage: "Manage in What it knows",
     memory: "Memory",
     on: "On",
@@ -31,13 +31,13 @@ export const USER_LISTS = {
     memoryInbox: "See what it remembers in the Inbox",
     handover: "Hand over",
     handoverBody:
-      "When someone asks for a person, your assistant tells them your team has been asked, and lets you know.",
+      "When someone asks for a person, your good bot tells them your team has been asked, and lets you know.",
     handoverChange: "Change in Share",
     // A1: whether the assistant may hand a chat to a person moved from Ally to the owners.
-    handoverAbility: "Can your assistant hand a chat to your team?",
+    handoverAbility: "Can your good bot hand a chat to your team?",
     handoverAbilityHint:
       "On: when someone asks for a person, it hands the chat to your team. Off: it keeps answering itself.",
-    handoverAbilityOwners: "Only this assistant's authors can change this.",
+    handoverAbilityOwners: "Only this good bot's authors can change this.",
     handoverAbilityFailed: "That didn't save. Try again.",
   },
 
@@ -69,13 +69,13 @@ export const USER_LISTS = {
 
   choices: {
     title: "Your {detail} choices",
-    hint: "Your assistant offers these, and people choose from them.",
+    hint: "Your good bot offers these, and people choose from them.",
     edit: "Edit",
   },
 
   empty: {
     title: "Keep your bookings, leads and orders here",
-    body: "Your assistant can look things up in them and, if you let it, book and change entries.",
+    body: "Your good bot can look things up in them and, if you let it, book and change entries.",
     readyMade: "Start from a ready-made list",
     readyMadeHint: "Appointments, classes, orders and more, set up for you.",
     scratch: "Start from scratch",
@@ -91,11 +91,11 @@ export const USER_LISTS = {
 
   blocks: {
     details: "Details",
-    detailsHint: "What each entry keeps. Your assistant only sees what you let it see.",
+    detailsHint: "What each entry keeps. Your good bot only sees what you let it see.",
     rules: "Rules",
     rulesHint:
-      "Your assistant and your team both follow these. A change that breaks one is stopped, with the reason.",
-    assistant: "What your assistant can do",
+      "Your good bot and your team both follow these. A change that breaks one is stopped, with the reason.",
+    assistant: "What your good bot can do",
     assistantHint:
       "It only ever acts for the person it's talking to, and always under this list's rules.",
   },
@@ -113,10 +113,10 @@ export const USER_LISTS = {
     delete: "Delete {title}",
     more: "Show more",
     showing: "{shown} of {total}",
-    byAssistant: "By your assistant",
+    byAssistant: "By your good bot",
     emptyTitle: "No entries yet",
     emptyBody:
-      "Add the first one, or turn on Add below and your assistant will add them as people book.",
+      "Add the first one, or turn on Add below and your good bot will add them as people book.",
     emptyDated: "Add one, or fill the next few weeks at once with Repeat weekly.",
     noMatch: "Nothing matches “{query}”.",
     noMatchFilters: "Nothing matches these filters.",
@@ -155,10 +155,10 @@ export const USER_LISTS = {
     endsHere: "{status} is where it ends.",
     addedByYou: "Added by you on {date}",
     addedBy: "Added by {name} on {date}",
-    addedByAssistant: "Added by your assistant on {date}",
+    addedByAssistant: "Added by your good bot on {date}",
     addedByImport: "Added from a file on {date}",
     openConversation: "Open the conversation",
-    hiddenFromAssistant: "Your assistant never sees this.",
+    hiddenFromAssistant: "Your good bot never sees this.",
   },
 
   picker: {
@@ -212,13 +212,13 @@ export const USER_LISTS = {
     remove: "Remove {detail}",
     removeHint: "Past entries keep their values, but it isn't shown or asked for any more.",
     privacy: "Privacy",
-    see: "Your assistant can see this",
-    fill: "Your assistant can fill this in",
-    masked: "Hide most of it from your assistant",
+    see: "Your good bot can see this",
+    fill: "Your good bot can fill this in",
+    masked: "Hide most of it from your good bot",
     neverStore: "Never take this from a conversation",
     whose: "Whose entry is this?",
     whoseHint:
-      "Each entry belongs to this person. Your assistant only ever sees the entries of the person it's talking to.",
+      "Each entry belongs to this person. Your good bot only ever sees the entries of the person it's talking to.",
     whoseNobody: "Nobody's: it's one shared list",
     whoseLocked:
       "This can't change now that the list has entries: each one already belongs to someone.",
@@ -283,15 +283,15 @@ export const USER_LISTS = {
     exampleBook: "“Done: you're booked for {title}.”",
     exampleAdd: "“Done: I've added that to {list}.”",
     exampleChange: "“Done: I've changed that for you.”",
-    noFill: "Add and Change appear once a detail lets your assistant fill it in.",
+    noFill: "Add and Change appear once a detail lets your good bot fill it in.",
     // A list another list books (Tables, booked through Reservations) (chunk 8a).
-    bookedThrough: "Your assistant books these through {list}: each booking is added there.",
-    bookThroughOff: "To let your assistant book these, turn on Add entries in {list}.",
+    bookedThrough: "Your good bot books these through {list}: each booking is added there.",
+    bookThroughOff: "To let your good bot book these, turn on Add entries in {list}.",
     firstNote:
-      "Your assistant will book only after the person confirms. Check new entries for the first few days.",
+      "Your good bot will book only after the person confirms. Check new entries for the first few days.",
     gotIt: "Got it",
     // Q3-fast Part 2b: the owner's own line for the list, under its playbook.
-    instructionLabel: "How should your assistant use this list?",
+    instructionLabel: "How should your good bot use this list?",
     instructionHint:
       'Optional. For example: "Always mention the size chart". It can\'t change your safety rules.',
     instructionSave: "Save",
@@ -308,7 +308,7 @@ export const USER_LISTS = {
       choose: "Choose a list",
       yours: "Make it yours",
       times: "Add times",
-      assistant: "Let your assistant use it",
+      assistant: "Let your good bot use it",
       tryIt: "Try it",
     },
     next: "Next",
@@ -333,11 +333,11 @@ export const USER_LISTS = {
     needOne: "Add at least one of your own.",
     timesTitle: "Add the times people can book",
     timesBody: "Pick the days and hours. You can change or remove any of them later.",
-    assistantTitle: "What can your assistant do with {list}?",
+    assistantTitle: "What can your good bot do with {list}?",
     assistantBody:
       "Start with looking things up. Turn on Add and Change once you've tried a booking in Try it.",
     tryTitle: "Try it out",
-    tryBody: "Ask your assistant what a customer would. Nothing you do in Try it is saved.",
+    tryBody: "Ask your good bot what a customer would. Nothing you do in Try it is saved.",
     tryOpen: "Open Try it",
     finish: "Go to {list}",
   },
@@ -383,8 +383,8 @@ export const USER_LISTS = {
   },
 
   switcher: {
-    label: "Switch assistant",
-    title: "Your assistants",
+    label: "Switch good bot",
+    title: "Your good bots",
     current: "You're here",
     whatsApp: "WhatsApp",
     website: "Website",

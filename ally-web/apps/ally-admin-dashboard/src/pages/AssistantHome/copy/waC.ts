@@ -9,7 +9,7 @@ export const WA_C = {
 
   list: {
     title: "Campaigns",
-    hint: "Send one WhatsApp message to the people who agreed to hear from you. When they reply, your assistant answers with the campaign in mind.",
+    hint: "Send one WhatsApp message to the people who agreed to hear from you. When they reply, your good bot answers with the campaign in mind.",
     add: "New campaign",
     describe: "Describe it",
     empty: "No campaigns yet. Start one, or describe what you want to say and who to.",
@@ -77,7 +77,7 @@ export const WA_C = {
     sources: {
       text: "These words",
       person_name: "Their name",
-      assistant_name: "The assistant's name",
+      assistant_name: "The good bot's name",
       organisation_name: "Your organisation's name",
     } as Record<string, string>,
     save: "Save draft",
@@ -131,7 +131,7 @@ export const WA_C = {
     now: "Now",
     later: "At a time",
     at: "Date and time",
-    zoneNote: "In the assistant's time zone ({zone}).",
+    zoneNote: "In the good bot's time zone ({zone}).",
     send: "Send to {n} people",
     sendOne: "Send to 1 person",
     schedule: "Schedule for {n} people",
@@ -174,7 +174,7 @@ export const WA_C = {
   },
 
   noNumber:
-    "Connect a WhatsApp number first (Share → Link, QR and bubble). Campaigns go from the assistant's number.",
+    "Connect a WhatsApp number first (Share → Link, QR and bubble). Campaigns go from the good bot's number.",
 
   /** WA-C §4: inviting by phone, with sign-in by WhatsApp on the chat page. */
   invite: {

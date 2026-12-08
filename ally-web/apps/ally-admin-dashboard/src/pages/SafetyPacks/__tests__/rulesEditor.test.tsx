@@ -158,7 +158,7 @@ describe("Ally admin → the pack editor (GR1)", () => {
       fireEvent.click(screen.getByText("Retire this rule"));
     });
     expect(confirm).toHaveBeenCalledWith(
-      "Retire “Short, clear declines”? Assistants stop getting it when this version is released. Its id can't be used again.",
+      "Retire “Short, clear declines”? Good Bots stop getting it when this version is released. Its id can't be used again.",
     );
     expect(update).toHaveBeenCalledWith({ id: "rel-1", change: { ruleSet: [floor, dosing] } });
     confirm.mockRestore();

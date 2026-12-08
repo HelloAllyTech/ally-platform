@@ -100,7 +100,7 @@ test("keyboard only: start to published without a mouse", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Choose this" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Choose this" }).first().focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Building your assistant" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Building your good bot" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Make it yours" })).toBeVisible();
@@ -114,5 +114,5 @@ test("keyboard only: start to published without a mouse", async ({ page }) => {
   await page.keyboard.type("asha@example.com");
   await page.getByRole("heading", { name: "Who can use it?" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Your assistant is live" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your good bot is live" })).toBeVisible();
 });

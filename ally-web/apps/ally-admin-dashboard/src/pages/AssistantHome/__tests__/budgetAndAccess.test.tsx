@@ -248,7 +248,7 @@ describe("Budget and sharing", () => {
       };
       render(<BudgetLimits {...props()} />);
       expect(screen.getByTestId("sharing-list-only")).toHaveTextContent(
-        "Only the people you invited can reach this assistant",
+        "Only the people you invited can reach this good bot",
       );
     });
 
@@ -315,14 +315,14 @@ describe("Budget and sharing", () => {
             status: 403,
             data: {
               errorCode: "only_creator",
-              message: "Only Asha can change this assistant's budget.",
+              message: "Only Asha can change this good bot's budget.",
             },
           }),
       });
       render(<BudgetLimits {...props()} />);
       fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
       expect(await screen.findByTestId("sharing-note")).toHaveTextContent(
-        "Only Asha can change this assistant's budget.",
+        "Only Asha can change this good bot's budget.",
       );
     });
   });
@@ -449,7 +449,7 @@ describe("Who may chat", () => {
     ];
     render(<WhoMayChat {...props()} />);
     expect(screen.getByTestId("access-share-note")).toHaveTextContent(
-      "Each person you invite gets an equal share of this assistant's budget.",
+      "Each person you invite gets an equal share of this good bot's budget.",
     );
     expect(screen.queryByTestId("access-places")).toBeNull();
     expect(screen.queryByTestId("access-last-place")).toBeNull();
@@ -471,7 +471,7 @@ describe("Who may chat", () => {
       )}`,
     );
     expect(screen.getByTestId("access-team-pointer")).toHaveTextContent(
-      "People who help run this assistant",
+      "People who help run this good bot",
     );
   });
 

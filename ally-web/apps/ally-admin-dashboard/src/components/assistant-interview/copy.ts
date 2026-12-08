@@ -9,9 +9,9 @@ const n = (count: number, one: string, many: string) => (count === 1 ? one : man
 export const IV = {
   // SC §1
   start: {
-    heading: "Create an assistant",
+    heading: "Create a good bot",
     templateTitle: "Start from a template",
-    templateBody: "Pick a ready-made assistant and make it yours.",
+    templateBody: "Pick a ready-made good bot and make it yours.",
     scratchTitle: "Start from scratch",
     scratchBody: "Answer a few questions and we'll set it up with you.",
     // COPY: needs approval (the busy state of a start card)
@@ -27,7 +27,7 @@ export const IV = {
   // Story B3: the position read before each question (spike Q3, "Question 3 of 5: …").
   announcePosition: (stage: string, position: number, total: number) =>
     `${stage}, question ${position} of ${total}: `,
-  filledEmpty: "Your answers will fill in your assistant's setup as you go.",
+  filledEmpty: "Your answers will fill in your good bot's setup as you go.",
   filledLabel: "Filled so far:",
   // COPY: needs approval (accessible name of the strip and of each item's change button)
   filledRegion: "What your answers have set",
@@ -56,10 +56,10 @@ export const IV = {
   thinkingSlow: "Still thinking…",
   // SC §3
   locked: (left: number) => `The form opens once the 5 essentials are in. ${left} to go.`,
-  ready: "Your assistant is ready to try.",
+  ready: "Your good bot is ready to try.",
   tryNow: "Try it now",
   keepGoing: "Keep going",
-  readyPhone: "Your assistant is ready. Try it here, or open this on a laptop to fine-tune it.",
+  readyPhone: "Your good bot is ready. Try it here, or open this on a laptop to fine-tune it.",
   todo: (count: number) => `${count} ${n(count, "thing", "things")} left to add`,
   // SC §6
   aiDown:
@@ -78,7 +78,7 @@ export const IV = {
   // COPY: needs approval (resuming a scratch interview whose last turn asked nothing)
   carryOn: "Let's carry on.",
   // COPY: needs approval (the interview page's region name)
-  region: "Assistant interview",
+  region: "Good bot interview",
   // COPY: needs approval (shown while the first question loads, story A2)
   loading: "Getting your first question…",
   // COPY: needs approval (a reply with no question in it: the next step)
@@ -121,8 +121,8 @@ export const IV = {
     ownLabel: "Your own question",
     ask: "Ask",
     // COPY: needs approval (the answer panel)
-    answerHeading: "Your assistant's answer",
-    asking: "Asking your assistant…",
+    answerHeading: "Your good bot's answer",
+    asking: "Asking your good bot…",
     // COPY: needs approval
     from: "From",
     // COPY: needs approval

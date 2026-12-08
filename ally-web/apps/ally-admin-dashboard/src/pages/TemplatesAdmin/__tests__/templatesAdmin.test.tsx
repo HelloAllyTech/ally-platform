@@ -69,7 +69,7 @@ const manifest = (over: Partial<TemplateManifest> = {}): TemplateManifest => ({
   pack: "medical",
   hand_over: true,
   memory: false,
-  instructions: "You are the assistant for {name}. Answer from what {name} has told you.",
+  instructions: "You are the good bot for {name}. Answer from what {name} has told you.",
   lists: [
     {
       key: "services",
@@ -204,7 +204,7 @@ describe("keyFromName", () => {
 });
 
 describe("Templates list", () => {
-  it("shows every template with where it stands and how many assistants started from it", () => {
+  it("shows every template with where it stands and how many good bots started from it", () => {
     h.rows = [
       row({}),
       row({
@@ -238,12 +238,12 @@ describe("Templates list", () => {
     const salon = screen.getByTestId("template-row-salon");
     expect(within(salon).getByText("Built in, edited · live v2")).toBeInTheDocument();
     expect(within(salon).getByText("Draft v3 open")).toBeInTheDocument();
-    expect(within(salon).getByText("4 assistants")).toBeInTheDocument();
+    expect(within(salon).getByText("4 good bots")).toBeInTheDocument();
     expect(
       within(screen.getByTestId("template-row-dental")).getByText("Live · v1"),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByTestId("template-row-dental")).getByText("1 assistant"),
+      within(screen.getByTestId("template-row-dental")).getByText("1 good bot"),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("template-row-draft_only")).getByText("Not live"),
@@ -389,12 +389,12 @@ describe("Draft editor", () => {
     expect(save).toBeDisabled();
   });
 
-  it("publishes after a confirmation that says existing assistants don't change", async () => {
+  it("publishes after a confirmation that says existing good bots don't change", async () => {
     h.detail = detail({ draft: draft(), installs: 3 });
     renderPanel("/x?template=clinic");
     fireEvent.click(screen.getByTestId("template-publish"));
     expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringMatching(/3 assistants were already set up/),
+      expect.stringMatching(/3 good bots were already set up/),
     );
     await waitFor(() => expect(h.publish).toHaveBeenCalledWith({ key: "clinic" }));
     expect(await screen.findByText("Published. Owners see it now.")).toBeInTheDocument();
@@ -450,7 +450,7 @@ describe("Draft editor", () => {
     expect(screen.getByTestId("template-list-1")).toBeInTheDocument();
   });
 
-  it("won't let the assistant add or change on a list it can't fill in", () => {
+  it("won't let the good bot add or change on a list it can't fill in", () => {
     h.detail = detail({ draft: draft() });
     renderPanel("/x?template=clinic");
     fireEvent.click(screen.getByTestId("tab-lists"));

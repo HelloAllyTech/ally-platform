@@ -4,7 +4,7 @@
  */
 export const TEMPLATES_ADMIN_COPY = {
   intro:
-    "The use-case templates owners start from, in setup and under Tools. Edit a built-in, copy one, or build a new one. Nothing reaches owners until you publish, and publishing never changes an assistant that was already set up from a template.",
+    "The use-case templates owners start from, in setup and under Tools. Edit a built-in, copy one, or build a new one. Nothing reaches owners until you publish, and publishing never changes a good bot that was already set up from a template.",
   loading: "Loading templates…",
   loadFailed: "The templates didn't load. Try again.",
   tryAgain: "Try again",
@@ -24,7 +24,7 @@ export const TEMPLATES_ADMIN_COPY = {
     unpublished: "Not live",
   },
   draft: (v: number) => `Draft v${v} open`,
-  assistants: (n: number) => (n === 1 ? "1 assistant" : `${n} assistants`),
+  assistants: (n: number) => (n === 1 ? "1 good bot" : `${n} good bots`),
   none: "None yet",
   open: "Open",
   empty: "No templates yet.",
@@ -74,7 +74,7 @@ export const TEMPLATES_ADMIN_COPY = {
     publishConfirm: (name: string, installs: number) =>
       `Publish “${name}”? Owners see it in the catalogue at once.${
         installs
-          ? ` ${installs} ${installs === 1 ? "assistant was" : "assistants were"} already set up from it and won't change.`
+          ? ` ${installs} ${installs === 1 ? "good bot was" : "good bots were"} already set up from it and won't change.`
           : ""
       }`,
     published: "Published. Owners see it now.",
@@ -88,9 +88,9 @@ export const TEMPLATES_ADMIN_COPY = {
     discardConfirm: "Throw this draft away? The live template is not affected.",
     unpublish: "Take down",
     unpublishConfirmBuiltIn:
-      "Take down your edited version? New setups go back to the built-in one. Assistants already set up don't change.",
+      "Take down your edited version? New setups go back to the built-in one. Good Bots already set up don't change.",
     unpublishConfirmCustom:
-      "Take this template down? It leaves the catalogue. Assistants already set up from it keep working.",
+      "Take this template down? It leaves the catalogue. Good Bots already set up from it keep working.",
     unpublished: "Taken down.",
     ready: "No problems. This can be published.",
     warnings: (n: number) => (n === 1 ? "1 note" : `${n} notes`),
@@ -114,23 +114,23 @@ export const TEMPLATES_ADMIN_COPY = {
     audience: "Who it's for",
     icon: "Icon",
     iconHint: "An emoji. Organisation templates with a drawn picture keep it; others show this.",
-    purpose: "What the assistant is for",
+    purpose: "What the good bot is for",
     pack: "Safety pack",
     packHint:
-      "The least safety this template asks for. A setup only ever raises an assistant's pack, never lowers it.",
+      "The least safety this template asks for. A setup only ever raises a good bot's pack, never lowers it.",
     packNone: "None",
     handOver: "Offer to hand over to a person",
     handOverHint:
-      "Turns hand-over on for assistants set up from this template. It is never turned off.",
+      "Turns hand-over on for good bots set up from this template. It is never turned off.",
     memory: "Remember people between chats",
     memoryNotice: "What people are told the first time",
     memoryNoticeHint:
       "Shown instead of a yes/no question. Leave empty to ask. Adults only; for young people it should still ask.",
     organisationOnly: "Organisation members only",
-    organisationOnlyHint: "A new assistant starts open only to the organisation's members.",
+    organisationOnlyHint: "A new good bot starts open only to the organisation's members.",
     instructions: "Instructions",
     instructionsHint:
-      "Added to the assistant's extra instructions. {name} stands for the organisation's name and must appear. Never word these so the assistant skips the person's “yes” before an add, change or cancel.",
+      "Added to the good bot's extra instructions. {name} stands for the organisation's name and must appear. Never word these so the good bot skips the person's “yes” before an add, change or cancel.",
     suggestedFor: "Suggested for these industries",
     suggestedForHint:
       "Setup's industry names, separated by commas. The first match is shown first.",
@@ -138,7 +138,7 @@ export const TEMPLATES_ADMIN_COPY = {
 
   lists: {
     intro:
-      "The lists this template adds, and what the assistant may do with each. Lists the assistant already has are never changed. Every add, change or cancel still needs the person's “yes”.",
+      "The lists this template adds, and what the good bot may do with each. Lists the good bot already has are never changed. Every add, change or cancel still needs the person's “yes”.",
     add: "Add a list",
     choose: "Choose a list…",
     remove: "Remove",
@@ -150,17 +150,17 @@ export const TEMPLATES_ADMIN_COPY = {
     doIt: "Do it",
     never: "Never",
     abilityHint:
-      "“Do it” lets the assistant offer the action. It still asks the person to confirm before saving.",
-    noWrite: "The assistant can't fill in anything on this list, so it can only look things up.",
-    line: "How should your assistant use this list?",
-    lineHint: "What the assistant is told about this list. 21 to 300 characters.",
+      "“Do it” lets the good bot offer the action. It still asks the person to confirm before saving.",
+    noWrite: "The good bot can't fill in anything on this list, so it can only look things up.",
+    line: "How should your good bot use this list?",
+    lineHint: "What the good bot is told about this list. 21 to 300 characters.",
     count: (n: number, max: number) => `${n}/${max}`,
     onlyIf: "Add it",
     always: "Always",
     onlyIfYes: (ask: string) => `Only if the owner says yes to “${ask}”`,
     onlyIfHint: "A list that depends on a yes/no setup question.",
     examples: (n: number) => (n === 1 ? "1 example entry kept" : `${n} example entries kept`),
-    empty: "No lists. The assistant answers from documents alone.",
+    empty: "No lists. The good bot answers from documents alone.",
     pointsAt: (name: string) => `Points at ${name}, which must come first.`,
   },
 
@@ -186,7 +186,7 @@ export const TEMPLATES_ADMIN_COPY = {
     fills: "Where the answer goes",
     addFill: "Add a destination",
     fillTypes: {
-      fact: "A line the assistant answers from",
+      fact: "A line the good bot answers from",
       helpline: "The helpline number crisis replies give",
       entries: "Entries on a list, one per line",
       field: "The same value on every entry of a list",
@@ -208,7 +208,7 @@ export const TEMPLATES_ADMIN_COPY = {
 
   checkups: {
     intro:
-      "Starter questions added to the assistant's Checkup. {q:key} is a setup answer. A question that can't be filled in for an owner who skipped it is left out.",
+      "Starter questions added to the good bot's Checkup. {q:key} is a setup answer. A question that can't be filled in for an owner who skipped it is left out.",
     add: "Add a question",
     remove: "Remove",
     id: "Id",

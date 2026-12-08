@@ -2,7 +2,7 @@
 
 export const HOW = {
   intro:
-    "Everything your assistant follows, in the order it applies. You can edit the parts marked as yours.",
+    "Everything your good bot follows, in the order it applies. You can edit the parts marked as yours.",
   locked:
     "Set by Ally to keep answers accurate and safe. You can add to safety rules, not remove them.",
   yours: "Yours",
@@ -12,7 +12,7 @@ export const HOW = {
   editIn: "Edit in {section}",
   counter: "{n} of {max} characters",
   warning:
-    "Saved. Your assistant still follows its safety and base rules first, so text that tries to override them has no effect.",
+    "Saved. Your good bot still follows its safety and base rules first, so text that tries to override them has no effect.",
   unavailable: "We couldn't load this. Try again in a moment.",
   // UX2 (§7): an empty part says what goes there.
   none: "Nothing here yet. What you add in Edit shows up here.",
@@ -32,7 +32,7 @@ export const HOW = {
     },
     business: {
       title: "Business details",
-      summary: "The name your assistant uses.",
+      summary: "The name your good bot uses.",
     },
     tone: {
       title: "Tone and style",
@@ -62,13 +62,13 @@ export const HOW = {
   // Q3-fast Part 2b: one plain sentence per list's playbook.
   playbooks: {
     booking:
-      "Because you added {list}, your assistant finds free times, confirms the exact time and books it.",
+      "Because you added {list}, your good bot finds free times, confirms the exact time and books it.",
     details:
-      "Because you added {list}, your assistant offers to take people's details when it can't fully answer, and saves them once they share them.",
+      "Because you added {list}, your good bot offers to take people's details when it can't fully answer, and saves them once they share them.",
     orders:
-      "Because you added {list}, your assistant looks up only the person's own entries and explains what their status means.",
+      "Because you added {list}, your good bot looks up only the person's own entries and explains what their status means.",
     reference:
-      "Because you added {list}, your assistant quotes it exactly as listed and never invents availability.",
+      "Because you added {list}, your good bot quotes it exactly as listed and never invents availability.",
   },
   packAny: "your kind of practice",
   purposeNone: "answering questions",
@@ -76,7 +76,7 @@ export const HOW = {
   /** Where the business is (chunk 6b, copy §30). */
   timeZone: "Time zone",
   timeZoneHint:
-    "Where your business is. Your lists' times, what your assistant calls today, and Repeat weekly use it.",
+    "Where your business is. Your lists' times, what your good bot calls today, and Repeat weekly use it.",
 } as const;
 
 export const WHY = {

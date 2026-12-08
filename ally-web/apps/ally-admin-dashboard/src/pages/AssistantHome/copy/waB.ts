@@ -17,7 +17,7 @@ export const WA_B = {
 
   automatic: {
     title: "Automatic messages",
-    hint: "Messages your assistant starts on WhatsApp. Each is off until you turn it on. Nothing goes to someone who opted out, outside the hours below, or to anyone flagged at risk in the last 24 hours.",
+    hint: "Messages your good bot starts on WhatsApp. Each is off until you turn it on. Nothing goes to someone who opted out, outside the hours below, or to anyone flagged at risk in the last 24 hours.",
     confirmations: "Confirm a booking",
     confirmationsHint:
       "Right after someone books. Uses the booking_confirmed template when they haven't written in the last 24 hours.",
@@ -36,7 +36,7 @@ export const WA_B = {
 
   templates: {
     title: "WhatsApp templates",
-    hint: "WhatsApp lets your assistant start a conversation, or reply after 24 hours, only with a template Meta has approved. Approval usually takes from a few minutes to a day.",
+    hint: "WhatsApp lets your good bot start a conversation, or reply after 24 hours, only with a template Meta has approved. Approval usually takes from a few minutes to a day.",
     sync: "Get from Meta",
     syncing: "Getting…",
     synced: "Up to date with Meta",
@@ -80,14 +80,14 @@ export const WA_B = {
     buttons: "Quick-reply buttons (optional, one per line or separated by commas)",
     buttonsHint: "Up to 10, each up to 25 characters. For a reminder: Confirm, Change, Cancel.",
     healthNote:
-      "Health assistants can fill in only names, the date, the time and the place: a reminder never says what the appointment is for.",
+      "Health good bots can fill in only names, the date, the time and the place: a reminder never says what the appointment is for.",
     save: "Save as draft",
     submit: "Send to Meta for approval",
     resubmit: "Save and send to Meta again",
     saveFailed: "Couldn't save the template.",
     sources: {
       person_name: "The person's name",
-      assistant_name: "The assistant's name",
+      assistant_name: "The good bot's name",
       organisation_name: "Your organisation's name",
       entry_date: "The booking's date",
       entry_time: "The booking's time",
@@ -121,8 +121,7 @@ export const WA_B = {
       button_duplicate: "Two buttons say the same thing.",
       variable_unmapped: "Choose what fills each detail.",
       variable_source_unknown: "Choose what fills each detail from the list.",
-      variable_not_for_health:
-        "A health assistant's message can't say what the appointment is for.",
+      variable_not_for_health: "A health good bot's message can't say what the appointment is for.",
       variable_field_unknown:
         "One of the fields can't go in a message any more. Choose another, or one of the other details.",
     } as Record<string, string>,
@@ -130,7 +129,7 @@ export const WA_B = {
 
   contacts: {
     title: "WhatsApp contacts",
-    hint: "People who chat with your assistant, and people you import. You see each number's last 4 digits only.",
+    hint: "People who chat with your good bot, and people you import. You see each number's last 4 digits only.",
     search: "Search by name or number",
     tag: "Tag",
     anyTag: "Any tag",
@@ -263,7 +262,7 @@ export const WA_B = {
         "They haven't written in 24 hours, and there's no approved template for it.",
       template_not_approved: "The template isn't approved by Meta yet.",
       quiet_hours: "Held for quiet hours.",
-      no_credits: "No credits left for this assistant.",
+      no_credits: "No credits left for this good bot.",
       daily_limit: "Held: the number reached WhatsApp's daily limit.",
       duplicate: "Already sent.",
       confirmed_in_chat: "Already confirmed in the chat.",

@@ -143,6 +143,13 @@ export const BuilderHome: React.FC = () => {
             Only the creator can read their credits; for anyone else the banner draws nothing. */}
         <LowBudgetBanner />
 
+        <div className="ally-gb-hero">
+          <h2 className="ally-gb-hero__headline">
+            {c.headline.before} <em>{c.headline.em}</em>
+          </h2>
+          <p className="ally-gb-hero__sub">{c.subline}</p>
+        </div>
+
         <section data-testid="choice-open">
           <div className="ally-list-page__tabbar">
             <ViewTabs view={view} onChange={setView} />

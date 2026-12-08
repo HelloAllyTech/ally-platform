@@ -185,7 +185,7 @@ export const BILLING = {
   costs: {
     title: "Costs",
     intro:
-      "What every assistant costs Ally, in US dollars, from the model prices. Customers and owners never see these numbers.",
+      "What every good bot costs Ally, in US dollars, from the model prices. Customers and owners never see these numbers.",
     export: "Export CSV",
     exporting: "Exporting…",
     exportFailed: "The export didn't download. Try again.",
@@ -224,7 +224,7 @@ export const BILLING = {
       by: "By",
       period: "Period",
       dimensions: {
-        assistant: "Assistant",
+        assistant: "Good bot",
         publisher: "Publisher",
         kind: "Kind of work",
         model: "Model",
@@ -244,10 +244,10 @@ export const BILLING = {
         unpriced: "Unpriced",
       },
       empty: "Nothing recorded in this period.",
-      openHint: "Pick an assistant to see its cost by kind and its most expensive conversations.",
+      openHint: "Pick a good bot to see its cost by kind and its most expensive conversations.",
     },
     assistant: {
-      title: "Assistant",
+      title: "Good bot",
       total: "Total this period",
       byKind: "By kind of work",
       top: "Most expensive conversations",
@@ -256,7 +256,7 @@ export const BILLING = {
       messages: (n: number) => `${n} message${n === 1 ? "" : "s"}`,
       openInbox: "Open in Inbox",
       creator: (email: string) => `Created by ${email}`,
-      loadFailed: "Couldn't load this assistant's costs.",
+      loadFailed: "Couldn't load this good bot's costs.",
       close: "Close",
     },
     kinds: {
@@ -289,7 +289,7 @@ export const BILLING = {
       title: "Alerts in the last 7 days",
       kinds: {
         daily_budget: "Over the daily budget",
-        assistant_spike: "An assistant's cost spiked",
+        assistant_spike: "A good bot's cost spiked",
         conversation_cost: "An expensive conversation",
         unpriced_model: "A model has no price",
         usage_feed_off: "Usage stopped arriving",
@@ -330,7 +330,7 @@ export const BILLING = {
       conversationAlertHelp: "An alert when a single customer conversation costs more than this.",
       spikeMultiplier: "Spike multiplier (×)",
       spikeMultiplierHelp:
-        "An alert when an assistant costs this many times its 7-day daily average today. 1 or more.",
+        "An alert when a good bot costs this many times its 7-day daily average today. 1 or more.",
       spikeMin: "Spike minimum ($)",
       spikeMinHelp: "Spikes below this amount are ignored, so a few cents can't page anyone.",
       save: "Save settings",

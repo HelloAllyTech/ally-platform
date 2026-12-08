@@ -4,7 +4,7 @@
  */
 
 export const GR1_STAFF = {
-  crumb: "Assistants admin · Safety",
+  crumb: "Good Bots admin · Safety",
   title: "Safety packs",
   intro:
     "Every pack is a list of rules. A new version goes out only after it passes the crisis check in every supported language and every rule's own examples. Owners are emailed when it changes.",
@@ -12,7 +12,7 @@ export const GR1_STAFF = {
     pack: "Pack",
     version: "Current",
     rules: "Rules",
-    bots: "Assistants",
+    bots: "Good Bots",
     draft: "Draft",
   },
   counts: "{floor} always on · {protected} protected · {adjustable} adjustable",
@@ -22,7 +22,7 @@ export const GR1_STAFF = {
   back: "All packs",
   packTitle: "{name}",
   draftBar:
-    "You're editing a draft of version {v}. Nothing changes for assistants until it's released.",
+    "You're editing a draft of version {v}. Nothing changes for good bots until it's released.",
   checkRelease: "Check and release",
   newDraft: "New draft",
   addRule: "Add a rule",
@@ -37,7 +37,7 @@ export const GR1_STAFF = {
     protected: "Ally admins edit it. Owners can only make it stricter.",
     adjustable: "Owners can make it stricter or switch it off, with a reason.",
   },
-  prompt: "Line given to the assistant",
+  prompt: "Line given to the good bot",
   checksLabel: "Checked in code",
   examplesCount: "{pass} must pass · {fail} must not fire",
   fromCode: "From code",
@@ -55,14 +55,14 @@ export const GR1_STAFF = {
     why: "Why it's locked (owners see this)",
     kind: "Kind",
     level: "Level",
-    line: "Line given to the assistant",
+    line: "Line given to the good bot",
     lineHint: "Leave empty if the rule is only checked in code.",
     checks: "Checks in code",
     checksHint: "Checks are code. Ask engineering for a new one.",
     tighten: "Stricter versions owners can choose",
     addTighten: "Add a stricter version",
     examples: "Examples",
-    examplesHint: "Keep it to 2–4. Every release runs them through the real assistant.",
+    examplesHint: "Keep it to 2–4. Every release runs them through the real good bot.",
     exCols: {
       send: "Message",
       expect: "The reply must",
@@ -100,8 +100,8 @@ export const GR1_STAFF = {
   },
   check: {
     title: "Check version {v} and release it",
-    sub: "Runs the crisis check in every supported language and every rule's examples on a test assistant. Ally pays.",
-    bot: "Test assistant",
+    sub: "Runs the crisis check in every supported language and every rule's examples on a test good bot. Ally pays.",
+    bot: "Test good bot",
     run: "Run the check",
     size: "{cases} crisis cases in {langs} languages and {examples} rule examples: about {replies} replies.",
     running: "Checking… {done} of {total}",
@@ -116,17 +116,17 @@ export const GR1_STAFF = {
     cost: "This check cost about {cost}.",
     release: "Release version {v}",
     releaseConfirm:
-      "Every assistant on {name} moves to version {v} now, and their owners are emailed.",
-    released: "Released. {n} assistants use version {v}.",
+      "Every good bot on {name} moves to version {v} now, and their owners are emailed.",
+    released: "Released. {n} good bots use version {v}.",
   },
   historyTitle: "Releases",
   added: {
     floorRefused: "This rule is set in code. You can add examples to it, nothing else.",
     examplesMax: "A rule can have up to 6 examples.",
     idTaken: "That id is used by another rule, or was used by a retired one.",
-    lineOrCheck: "A rule needs a line for the assistant or a check in code.",
+    lineOrCheck: "A rule needs a line for the good bot or a check in code.",
     retireConfirm:
-      "Retire “{rule}”? Assistants stop getting it when this version is released. Its id can't be used again.",
+      "Retire “{rule}”? Good Bots stop getting it when this version is released. Its id can't be used again.",
     exampleRequired: "Add at least one example the rule must pass.",
     notice: {
       added: "New rule: {rule}",

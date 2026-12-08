@@ -15,7 +15,7 @@ export const WA_G = {
   start: {
     eyebrow: "WhatsApp",
     title: "Answer people on WhatsApp",
-    body: "Connect your organisation's WhatsApp number, and this assistant answers the people who message it.",
+    body: "Connect your organisation's WhatsApp number, and this good bot answers the people who message it.",
     honest:
       "Most of the time is Meta checking your business and name: plan on 1 to 3 days, mostly waiting. You can leave at any point; we keep your place and email you when something needs you.",
     action: "Start",
@@ -27,7 +27,7 @@ export const WA_G = {
     options: {
       business_app: {
         title: "Yes, in the WhatsApp Business app",
-        body: "You can keep using the app on your phone. You and the assistant both see the chats.",
+        body: "You can keep using the app on your phone. You and the good bot both see the chats.",
         more: [
           "Update the app first: it must be version 2.24.17 or later.",
           "Open the WhatsApp Business app at least once every 13 days, or the connection stops.",
@@ -40,7 +40,7 @@ export const WA_G = {
         body: "The number has to leave WhatsApp on that phone first. Its chats won't move across.",
         more: [
           "On the phone: WhatsApp → Settings → Account → Delete my account. Then come back here.",
-          "If you would rather keep it, use a different number for the assistant.",
+          "If you would rather keep it, use a different number for the good bot.",
         ],
       },
       new_number: {
@@ -168,7 +168,7 @@ export const WA_G = {
         time: "Usually 1 to 2 days",
       },
       assistant: {
-        label: "Connected to this assistant",
+        label: "Connected to this good bot",
         time: "As soon as your first message arrives",
       },
       templates: {
@@ -191,7 +191,7 @@ export const WA_G = {
       display_name_rejected:
         "Meta didn't approve the display name ({detail}). Choose a name that matches your organisation's own name, and ask again.",
       test_message: "Send a message to your number from your phone.",
-      templates_none: "Add a message template, so the assistant can send reminders.",
+      templates_none: "Add a message template, so the good bot can send reminders.",
       meta_templates: "Meta is reviewing your templates. Usually minutes, sometimes a day.",
       template_rejected:
         "Meta rejected a template ({detail}). Change it in WhatsApp templates and send it again.",
@@ -219,17 +219,17 @@ export const WA_G = {
   test: {
     eyebrow: "Test it",
     title: "Send a message to your number",
-    sub: "From your own phone, send any message to the number below. The assistant replies, and this step ticks.",
+    sub: "From your own phone, send any message to the number below. The good bot replies, and this step ticks.",
     scan: "Or scan this with your phone to open the chat.",
     waiting: "Waiting for your message…",
-    got: "Got it. Your message arrived and the assistant replied.",
+    got: "Got it. Your message arrived and the good bot replied.",
     notArriving:
-      "Nothing after a few minutes? Check you sent it to {number}, not to the assistant's test page.",
+      "Nothing after a few minutes? Check you sent it to {number}, not to the good bot's test page.",
   },
   done: {
     eyebrow: "It's connected",
     title: "It's connected",
-    sub: "People can message {number} on WhatsApp, and this assistant answers.",
+    sub: "People can message {number} on WhatsApp, and this good bot answers.",
     link: "Chat link",
     copyLink: "Copy link",
     downloadQr: "Download QR code",
@@ -273,7 +273,7 @@ export const WA_G_ADDED = {
     empty: "No setups in progress.",
     loadFailed: "Couldn't load the setups.",
     columns: {
-      assistant: "Assistant",
+      assistant: "Good bot",
       route: "Route",
       waitingOn: "Waiting for",
       since: "Since",

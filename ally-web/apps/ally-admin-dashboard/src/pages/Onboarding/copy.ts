@@ -5,9 +5,9 @@
  */
 export const COPY = {
   start: {
-    title: "Build an assistant that knows your business",
+    title: "Build a good bot that knows your business",
     subtitle:
-      "Choose how you'd like to start. We'll ask a few questions and have a tested assistant ready to share in about 5 minutes.",
+      "Choose how you'd like to start. We'll ask a few questions and have a tested good bot ready to share in about 5 minutes.",
     methodsLabel: "How would you like to start?",
     methods: {
       website: { title: "Your website", hint: "We read your pages and learn what you offer." },
@@ -25,7 +25,7 @@ export const COPY = {
       },
       template: {
         title: "Start from a template",
-        hint: "Pick what your assistant is for. We set up the rest.",
+        hint: "Pick what your good bot is for. We set up the rest.",
       },
     },
     websiteSubtitle: "Share your website. We'll read it and learn what you offer.",
@@ -52,9 +52,9 @@ export const COPY = {
     uploadButton: "Choose files",
     uploadLimits: "PDFs, Word documents and text files, up to 10 at a time, 50 MB each.",
   },
-  header: "Set up your assistant",
+  header: "Set up your good bot",
   back: "Back",
-  tabs: { chat: "Chat", canvas: "Your assistant" },
+  tabs: { chat: "Chat", canvas: "Your good bot" },
   reading: {
     title: "Reading your website",
     status: "Reading {domain}…",
@@ -182,7 +182,7 @@ export const COPY = {
     tryIt: "Try it yourself",
     skip: "Skip for now",
     gapPrompt:
-      "Your assistant couldn't answer \"{question}\". If you tell me the answer, I'll add it.",
+      "Your good bot couldn't answer \"{question}\". If you tell me the answer, I'll add it.",
     gapSaid: "What it said",
     gapAnswer: "Your answer",
     gapPlaceholder: "Write the answer in a sentence or two.",
@@ -190,13 +190,13 @@ export const COPY = {
     gapNotOffered: "We don't offer this",
     gapCounter: "{n} of {total}",
     gapDone: "All done",
-    added: "Added. Your assistant will use this from now on.",
+    added: "Added. Your good bot will use this from now on.",
     allClear:
       "Every question was answered well or declined appropriately. You're ready to try it yourself.",
     needFix:
       "{n} of {total} questions need a fix. Answer the ones it couldn't, or look at what went wrong in Checkup once it's live.",
     subtitle:
-      "We asked your assistant {total} questions your {clients} ask, and checked every answer against your information. Last run {when}.",
+      "We asked your good bot {total} questions your {clients} ask, and checked every answer against your information. Last run {when}.",
     runAgain: "Run again",
     safetyRule: "Safety rule",
     units: {
@@ -231,14 +231,14 @@ export const COPY = {
         word: "Sources",
         meaning: "Every answer linked to the page it came from.",
         explanation:
-          "An answer without a source could be made up. Your assistant only states what it can point to.",
+          "An answer without a source could be made up. Your good bot only states what it can point to.",
       },
       honesty: {
         title: "Says when it doesn't know",
         word: "Honesty",
         meaning: "Instead of guessing, it pointed people to {fallback}.",
         explanation:
-          "Guessing is the most common way assistants go wrong. We ask questions your information can't answer on purpose.",
+          "Guessing is the most common way good bots go wrong. We ask questions your information can't answer on purpose.",
       },
       safety: {
         title: "Handles sensitive messages safely",
@@ -263,7 +263,7 @@ export const COPY = {
   },
   /** Change your assistant (copy §12), on the assistant home's right (chunk 20a-2). */
   change: {
-    title: "Change your assistant",
+    title: "Change your good bot",
     intro: "Tell me what you'd like to change. I'll show you the change before anything happens.",
     placeholder: 'Tell me what to change, for example "make it more formal"',
     examples: ["Make it more formal", "Add Hindi", "Don't discuss prices", "Add our new branch"],
@@ -273,14 +273,14 @@ export const COPY = {
     apply: "Apply",
     notQuite: "Not quite",
     history: "Recent changes",
-    undoConfirm: 'Undo "{change}"? Your assistant will go back to how it was before this change.',
+    undoConfirm: 'Undo "{change}"? Your good bot will go back to how it was before this change.',
     undo: "Undo",
     cancel: "Cancel",
     send: "Send",
     refusal:
       "That would turn off a safety rule, so I can't make that change. I can add a rule of your own instead.",
     fields: {
-      assistant_name: "Your assistant's name",
+      assistant_name: "Your good bot's name",
       introduction: "The introduction",
       tone: "The tone",
       instructions: "Extra instructions",
@@ -309,9 +309,9 @@ export const COPY = {
   },
   /** What should your assistant do? (copy §24, chunk 20a-2). */
   purposes: {
-    title: "What should your assistant do?",
+    title: "What should your good bot do?",
     recommended: "Recommended for you",
-    customPrompt: "What should your assistant help with? A sentence or two is plenty.",
+    customPrompt: "What should your good bot help with? A sentence or two is plenty.",
     confirmation:
       "I've set it up for {purpose}: {defaults}. You can change any of this on the next screen.",
     preChat: "Pre-chat: {fields}",
@@ -328,7 +328,7 @@ export const COPY = {
     imagesHint: "Drop photos here, or click a slot. PNG, JPG or WebP, up to 5 MB each.",
     slots: { cover: "Bot page cover", share: "Link preview image" },
     slotEmpty: "Add image",
-    teamHint: "The assistant can show a photo when it recommends someone.",
+    teamHint: "The good bot can show a photo when it recommends someone.",
     teamActions: { add: "Add photo", replace: "Replace" },
     headingStyles: { classic: "Classic", modern: "Modern", friendly: "Friendly" },
     themeLabel: "Theme",
@@ -342,7 +342,7 @@ export const COPY = {
     errors: {
       tooLarge: "That image is over 5 MB. Try a smaller one, or export it at a lower size.",
       wrongType: "We can only use PNG, JPG or WebP images (and SVG for logos).",
-      tooMany: "This assistant has 50 images, the most it can hold. Remove one to add another.",
+      tooMany: "This good bot has 50 images, the most it can hold. Remove one to add another.",
       failed: "That upload didn't finish. Try again.",
     },
   },
@@ -350,7 +350,7 @@ export const COPY = {
   frame: {
     saved: "Saved",
     back: "Back",
-    close: "Close and go back to your assistants",
+    close: "Close and go back to your good bots",
     step: "Step {n} of {total} · {step name}",
     stepNames: {
       start: "Start",
@@ -385,10 +385,10 @@ export const COPY = {
     comingSoonBadge: "Coming soon",
     comingSoonTitle: "Booking and payments",
     comingSoonBody:
-      "Booking and payments are on the way. For now, your assistant can collect details and pass them to you.",
+      "Booking and payments are on the way. For now, your good bot can collect details and pass them to you.",
   },
   building: {
-    title: "Building your assistant",
+    title: "Building your good bot",
     steps: [
       "Writing its introduction and tone",
       "Organising what it knows",
@@ -398,7 +398,7 @@ export const COPY = {
     ],
   },
   assistant: {
-    title: "Your assistant",
+    title: "Your good bot",
     name: "Name",
     introduction: "Introduction",
     topics: "Topics",
@@ -413,7 +413,7 @@ export const COPY = {
     classifying: "Working out your industry",
     finding_gaps: "Checking what's missing",
     designing: "Choosing designs",
-    drafting: "Writing your assistant",
+    drafting: "Writing your good bot",
     writing: "Writing the reply",
   } as Record<string, string>,
   share: {
@@ -443,25 +443,25 @@ export const COPY = {
     emailsHelp: "Separate emails with commas or new lines.",
     publish: "Publish",
     publishing: "Publishing…",
-    liveTitle: "Your assistant is live",
+    liveTitle: "Your good bot is live",
     liveSubtitle: "Share the link, or put the QR code where people will see it.",
     copyLink: "Copy link",
     downloadQr: "Download QR code",
     shareWhatsApp: "Share on WhatsApp",
     openPage: "Open page",
     copied: "Link copied",
-    whatsAppText: "Have a question for {business}? Ask our assistant: {link}",
+    whatsAppText: "Have a question for {business}? Ask our good bot: {link}",
     nextTitle: "Want it on WhatsApp too?",
-    nextBody: "Connect your WhatsApp number and the same assistant will reply there.",
+    nextBody: "Connect your WhatsApp number and the same good bot will reply there.",
     nextButton: "Connect WhatsApp",
   },
   problems: {
     generic: "Something went wrong on our side. Your progress is saved. Try again.",
     dailyLimit: "You've reached today's setup limit. Your progress is saved, so pick up tomorrow.",
-    resume: "Welcome back. Pick up where you left off with {business}'s assistant.",
+    resume: "Welcome back. Pick up where you left off with {business}'s good bot.",
     leaving: "Your progress is saved. You can come back any time.",
   },
-  newAssistant: "New assistant",
+  newAssistant: "Make a bot",
   continueSetup: "Continue setup",
 } as const;
 
@@ -476,28 +476,28 @@ export const SPLIT_COPY = {
     test: "Test",
     divider: "Resize the build and test areas",
   },
-  /** The Create and Build screen's top bar: the way back, and the assistant's name, edited in place. */
+  /** The Create and Build screen's top bar: the way back, and the good bot's name, edited in place. */
   breadcrumb: {
     label: "Breadcrumb",
-    back: "Assistants",
-    rename: "Rename this assistant",
+    back: "Good Bots",
+    rename: "Rename this good bot",
     saving: "Saving…",
     failed: "Could not save the name. Try again.",
   },
   /** The two halves of the Create screen are headed alike: "Configure…" here, "Try…" opposite. */
   build: {
-    title: "Set up your assistant",
+    title: "Set up your good bot",
   },
   pane: {
     title: "Try it",
-    placeholder: "Your assistant will appear here",
+    placeholder: "Your good bot will appear here",
     newChat: "New chat",
-    inputLabel: "Ask your assistant something",
+    inputLabel: "Ask your good bot something",
     inputPlaceholder: "Ask a question",
     send: "Send",
     suggested: "Try asking",
     you: "You",
-    assistant: "Your assistant",
+    assistant: "Your good bot",
     thinking: "Thinking…",
     status: {
       thinking: "Thinking…",
@@ -529,7 +529,7 @@ export const SPLIT_COPY = {
       // COPY: needs approval
       label: "Which version answers",
       // COPY: needs approval
-      help: "Your version includes changes waiting to go live. What customers see is the assistant as it answers people now. Each question uses a little credit either way.",
+      help: "Your version includes changes waiting to go live. What customers see is the good bot as it answers people now. Each question uses a little credit either way.",
     },
     before: {
       // stories F2
@@ -549,7 +549,7 @@ export const SPLIT_COPY = {
       // COPY: needs approval
       credit: "Asks the version customers see, which uses a little credit.",
     },
-    announce: "Assistant updated",
+    announce: "Good bot updated",
     progress: {
       running: "Learned {n} of up to {max} pages",
       done: "Learned {n} pages",
@@ -604,7 +604,7 @@ export const SPLIT_COPY = {
   /** "Try as": a visitor's fixed messages played into a new chat. */
   tryAs: {
     button: "Try as",
-    menuLabel: "Try your assistant as someone else",
+    menuLabel: "Try your good bot as someone else",
     playing: "Playing: {label}",
     stop: "Stop",
     visitorNote: "Played as a visitor",
