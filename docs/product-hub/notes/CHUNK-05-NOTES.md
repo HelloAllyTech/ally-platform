@@ -13,9 +13,9 @@ chunk adds no model call. What is left for it is listed under "When port 16 land
 Landed on `master` in small commits (no PR; the coordinating session cuts releases):
 
 - `1036a3387`: the brief (docs only).
-- `8712e4424`: ally-be. **Has a migration**: `1994590000000-CreateProductHubPieceState`.
-- `3cfef2cac`: the admin dashboard (no migration) and the concept card.
-- The commit after it: this file, the chunk 06 brief and CONTEXT.
+- `77f3c632a`: ally-be. **Has a migration**: `1994590000000-CreateProductHubPieceState`.
+- `50b055a84`: the admin dashboard (no migration) and the concept card.
+- `4f909e706`: this file, the chunk 06 brief and CONTEXT.
 
 Release ally-be before the admin dashboard: the admin's Pieces section and My ideas' count call the
 new routes (on an older ally-be they 404, and the idea page shows "Couldn't load this idea's
@@ -210,8 +210,11 @@ Checked on 2026-12-08: the migration up, down and up on local Docker Postgres; a
 database (pin an Improvement idea's five pieces, record evidence until the Opportunity case locked,
 reopen it, a proposal on an open piece returns nothing, the summary, the type-change refusal, then
 the test idea deleted and every row with it); ally-be typecheck, lint and the Hub specs; the admin
-ProductHub vitest, typecheck and lint; the full ally-web suite (pre-commit). The full ally-be suite
-result is in the coordinating session's report.
+ProductHub vitest, typecheck, lint and build; the full ally-web suite (pre-commit). The full ally-be
+suite ran twice in one process (`--runInBand`, 8 GB heap) and both runs hit the heap limit before the
+end. The only failure reported before the crash was `chatbot/handover` (copy deck wording), which
+also fails on `origin/master` alone (see CHUNK-14-NOTES). On the rebased tree, the Hub specs, the
+three `bot-draft` specs fixed in `b6d417791` and handover ran: 16 suites passed and handover failed.
 
 ## How to try it locally
 
