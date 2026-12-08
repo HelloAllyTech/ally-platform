@@ -66,6 +66,8 @@ import {
   type LearnedFactsChanged,
 } from './learned-facts-document';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
+import { exactAnswersOf } from '../working-copy/staged-fields';
 
 export const OWNER_NOTES_TITLE = 'Owner notes';
 
@@ -111,6 +113,8 @@ export class BotDraftPublishService {
     @Optional() private readonly ledger?: LedgerService,
     // TF1 round 2: going live, for the assistant's History. Optional for specs.
     @Optional() private readonly emitter?: EventEmitter2,
+    // OX1 §3: exact answers go live with the rest. Optional for specs.
+    @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
   ) {}
 
   async publish(
@@ -209,6 +213,7 @@ export class BotDraftPublishService {
     );
     await this.callbackListFor(updated, config);
     const ownerNotesDocumentId = await this.ownerNotes(draft, config);
+    await this.exactAnswersOf(chatbot.id, config);
     const learnedFactsDocumentId = await this.learnedFacts(draft);
 
     const existing = await this.botPages.findForChatbot(chatbot.id);
@@ -355,6 +360,7 @@ export class BotDraftPublishService {
       },
     );
     const ownerNotesDocumentId = await this.ownerNotes(draft, config);
+    await this.exactAnswersOf(chatbot.id, config);
     const learnedFactsDocumentId = await this.learnedFacts(draft);
     if (
       ownerNotesDocumentId !== (draft.source?.ownerNotesDocumentId ?? null) ||
@@ -445,6 +451,19 @@ export class BotDraftPublishService {
 
   /** The owner's answers as a library document the assistant can cite: created once, then kept. */
   /** Write the "Owner notes" document from the draft's notes; also used by "Correct this". */
+  /** OX1 §3: the draft's exact answers onto the chatbot (publish, and the checkup's stage). */
+  private async exactAnswersOf(
+    chatbotId: string,
+    config: Pick<BotDraft, 'exactAnswers'>,
+  ): Promise<void> {
+    if (!this.exactAnswers || config.exactAnswers === undefined) return;
+    await this.exactAnswers.replace(
+      chatbotId,
+      exactAnswersOf(config.exactAnswers),
+      Number(ExecutionManager.getUserId() ?? 0) || null,
+    );
+  }
+
   async ownerNotes(
     draft: BotDraftEntity,
     config: Pick<BotDraft, 'ownerNotes'>,

@@ -1,6 +1,19 @@
 import { versionOf } from '../home/home-fields';
 import type { BotDraft } from '../type/bot-draft.type';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import {
+  type ExactAnswer,
+  parseExactAnswers,
+} from '../../chatbot/exact-answers/exact-answer';
+
+/** Exact answers as the live side reads them; an unreadable list reads as none. */
+export function exactAnswersOf(value: unknown): ExactAnswer[] {
+  try {
+    return parseExactAnswers(value ?? []);
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Stage 3, "What Apply covers" (plan section 3): the fields that shape answers. On a chatbot that
@@ -22,6 +35,8 @@ export const STAGED_FIELDS = [
   'declineText',
   'extraNever',
   'ownerNotes',
+  // OX1 §3: answers sent word for word. Safety-relevant: they skip the reply's own rules.
+  'exactAnswers',
   // GR1: the owner's changes to the pack's rules (Settings → Safety rules).
   'packRules',
   // CP1: the chat page's look (Share → Chat page → Look). Not safety-relevant: no check, no cost.
@@ -51,6 +66,7 @@ export const SAFETY_RELEVANT: ReadonlySet<string> = new Set<string>([
   'declineText',
   'extraNever',
   'ownerNotes',
+  'exactAnswers',
   'packRules',
   SOURCES_FIELD,
 ]);
@@ -83,6 +99,7 @@ export function workingValue(config: BotDraft, field: StagedField): unknown {
   // GR1: read as the engine reads it, so "no changes" and an empty state are the same value.
   if (field === 'packRules') return packRulesOf(config.packRules);
   if (field === 'pageLook') return config.pageLook ?? null;
+  if (field === 'exactAnswers') return exactAnswersOf(config.exactAnswers);
   const value = config[field];
   if (typeof value === 'string') return value.trim();
   if (Array.isArray(value)) return [...value];

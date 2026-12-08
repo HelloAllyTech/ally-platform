@@ -87,6 +87,12 @@ import {
   type StagedField,
 } from './staged-fields';
 import { packRulesOf } from '../safety-pack/owner-rules';
+import { ChatbotExactAnswersService } from '../../chatbot/exact-answers/chatbot-exact-answers.service';
+import {
+  type ExactAnswer,
+  ExactAnswersInvalid,
+  parseExactAnswers,
+} from '../../chatbot/exact-answers/exact-answer';
 
 /** How often a field edit retries when another field's edit moved the draft first. */
 const EDIT_RETRIES = 3;
@@ -144,6 +150,8 @@ export class WorkingCopyService {
     // Book plan P4: a hand edit also goes to the unified change history (the copilot records
     // its own through the config registry).
     @Optional() private readonly emitter?: EventEmitter2,
+    // OX1 §3: the live exact answers. Optional for specs (none then).
+    @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
   ) {}
 
   // ── loading ────────────────────────────────────────────────────────────
@@ -215,6 +223,9 @@ export class WorkingCopyService {
       extraNever: [...(chatbot.rules?.never ?? [])],
       packRules: packRulesOf(chatbot.rules?.packRules),
       ownerNotes: (await this.liveNotes(draft)).trim(),
+      exactAnswers: this.exactAnswers
+        ? await this.exactAnswers.live(chatbot.id)
+        : [],
       // CP1: the published look (the page view computes it; null for a view without one).
       pageLook: view.look ?? null,
     };
@@ -559,6 +570,7 @@ export class WorkingCopyService {
         settings: settings as Chatbot['settings'],
         rules,
         documentIds,
+        exactAnswers: working.exactAnswers as ExactAnswer[],
         ...(held.answerMode ? { answerMode: held.answerMode } : {}),
         ...(held.model !== undefined ? { model: held.model } : {}),
       },
@@ -698,6 +710,21 @@ export class WorkingCopyService {
 
     // 1. Parse everything first.
     for (const change of changes) {
+      if (change.field === 'exactAnswers') {
+        try {
+          parseExactAnswers(change.working);
+        } catch (error) {
+          if (error instanceof ExactAnswersInvalid) {
+            throw new BadRequestException({
+              errorCode: 'invalid_value',
+              message: error.message,
+              details: { field: change.field },
+            });
+          }
+          throw error;
+        }
+        continue;
+      }
       if (change.field === 'pageLook') {
         try {
           parsePageLook(change.working);
@@ -885,6 +912,15 @@ export class WorkingCopyService {
           { record: false, checked: true },
         );
       }
+      return;
+    }
+    if (field === 'exactAnswers') {
+      if (!this.exactAnswers) return;
+      await this.exactAnswers.replace(
+        chatbot.id,
+        change.working,
+        Number(ExecutionManager.getUserId() ?? 0) || null,
+      );
       return;
     }
     if (field === 'pageLook') {

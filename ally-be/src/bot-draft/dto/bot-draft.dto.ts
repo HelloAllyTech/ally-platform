@@ -25,6 +25,7 @@ import {
   PrechatFieldDto,
 } from '../../chatbot/dto/bot-page.dto';
 import { BOT_PAGE_BOUNDS } from '../../chatbot/type/bot-page.type';
+import { EXACT_ANSWER_LIMITS } from '../../chatbot/exact-answers/exact-answer';
 import {
   BOT_DRAFT_TONES,
   BotDraftTone,
@@ -89,6 +90,12 @@ export class BotDraftDto {
   @IsString()
   @MaxLength(20000)
   ownerNotes!: string;
+
+  /** OX1 §3: checked item by item in `validateDraft` (`parseExactAnswers`). */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(EXACT_ANSWER_LIMITS.items)
+  exactAnswers?: Record<string, unknown>[];
 
   @IsArray()
   @ArrayMaxSize(BOT_PAGE_BOUNDS.maxSuggested)

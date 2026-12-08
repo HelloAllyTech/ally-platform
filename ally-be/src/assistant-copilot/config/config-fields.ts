@@ -165,6 +165,12 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
       'Safety rules are changed on Settings → Safety rules, where each change is checked.',
   }),
   wc('ownerNotes', 'Notes it knows', 'knowledge', { affectsAnswers: true }),
+  // OX1 §3: answers sent word for word. The copilot changes them one at a time through its
+  // exact-answer tools (each a change card), never by rewriting the whole list here.
+  wc('exactAnswers', 'Exact answers', 'knowledge', {
+    affectsAnswers: true,
+    readOnly: 'Exact answers are changed one at a time.',
+  }),
   wc('topics', 'Topics', 'answering'),
   wc('purpose', 'What it is for', 'personality', { affectsAnswers: true }),
   wc('purposeNote', 'What it is for, in your words', 'personality', {

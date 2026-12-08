@@ -12,6 +12,7 @@ import {
   WorkingCopyService,
 } from '../working-copy/working-copy.service';
 import { memoryDrafts } from './memory-drafts';
+import { parseExactAnswers } from '../../chatbot/exact-answers/exact-answer';
 
 /** A live chatbot row, as the working copy reads it. */
 function liveBot(over: Record<string, unknown> = {}) {
@@ -41,6 +42,8 @@ function harness(
     working?: Record<string, unknown>;
     /** CP1: the published look the page view returns. */
     look?: Record<string, unknown>;
+    /** OX1 §3: the live exact answers. */
+    exactAnswers?: unknown[];
   } = {},
 ) {
   let chatbot = liveBot({ status: opts.status ?? ChatbotStatus.LIVE }) as {
@@ -95,6 +98,15 @@ function harness(
     creditsAvailable: jest.fn(async () => opts.credits ?? true),
   };
   const access = { assert: jest.fn(async () => ({ chatbot })) };
+  let liveExact = opts.exactAnswers ?? [];
+  const exactAnswers = {
+    live: jest.fn(async () => liveExact),
+    replace: jest.fn(async (_id: string, items: unknown[]) => {
+      writes.push('exactAnswers');
+      liveExact = items;
+      return items;
+    }),
+  };
 
   // The working copy starts in step with live.
   const config = {
@@ -110,6 +122,7 @@ function harness(
     extraNever: [],
     ownerNotes: '',
     ...(opts.look ? { pageLook: opts.look } : {}),
+    ...(opts.exactAnswers ? { exactAnswers: opts.exactAnswers } : {}),
   } as never;
   const live = workingValues(config);
   const store = memoryDrafts({
@@ -129,6 +142,8 @@ function harness(
     chatbotDocuments as never,
     safety as never,
     credits as never,
+    undefined,
+    exactAnswers as never,
   );
   const ctx = async () => service.forDraft('draft-1');
   return {
@@ -141,6 +156,7 @@ function harness(
     writes,
     ctx,
     pages,
+    exactAnswers,
     chatbot: () => chatbot,
   };
 }
@@ -503,5 +519,103 @@ describe('CP1: the chat page look waits for Publish changes', () => {
     const ctx = await h.ctx();
     const pending = await h.service.pending(ctx);
     expect(pending.changes.find((c) => c.field === 'pageLook')).toBeUndefined();
+  });
+});
+
+/** OX1 §3 (D4): exact answers wait in the working copy like the other answer-shaping fields. */
+describe('exact answers in the working copy', () => {
+  const saturday = parseExactAnswers([
+    {
+      id: 'sat',
+      question: 'What are your Saturday timings?',
+      answers: { en: "We're open on Saturdays from 10 am to 2 pm." },
+    },
+  ]);
+  const changed = parseExactAnswers([
+    {
+      id: 'sat',
+      question: 'What are your Saturday timings?',
+      answers: { en: "We're open on Saturdays from 9 am to 6 pm." },
+    },
+  ]);
+
+  it('stages a change: people keep the live answer until Publish changes', async () => {
+    const h = harness({ exactAnswers: saturday });
+    const ctx = await h.ctx();
+    const field = h.service.fields(ctx.draft).exactAnswers;
+    const result = await h.service.editField(
+      ctx,
+      'exactAnswers',
+      changed,
+      field.version,
+    );
+    expect(result.staged).toBe(true);
+    expect(h.exactAnswers.replace).not.toHaveBeenCalled();
+    const pending = await h.service.pending(await h.ctx());
+    expect(
+      pending.changes.find((c) => c.field === 'exactAnswers'),
+    ).toMatchObject({ safetyRelevant: true, live: saturday, working: changed });
+  });
+
+  it('Try it matches the working copy’s answers', async () => {
+    const h = harness({
+      exactAnswers: saturday,
+      working: { exactAnswers: changed },
+    });
+    const { override } = await h.service.testOverride(await h.ctx());
+    expect(override.exactAnswers).toEqual(changed);
+    expect(h.exactAnswers.replace).not.toHaveBeenCalled();
+  });
+
+  it('Publish changes runs the safety check on the answers, then writes them', async () => {
+    const h = harness({
+      exactAnswers: saturday,
+      working: { exactAnswers: changed },
+    });
+    const result = await h.service.apply(await h.ctx());
+    expect(h.safety.check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: [
+          expect.objectContaining({ field: 'exactAnswers', working: changed }),
+        ],
+      }),
+    );
+    expect(result.applied).toEqual(['exactAnswers']);
+    expect(h.exactAnswers.replace).toHaveBeenCalledWith('bot-1', changed, null);
+    expect((await h.service.pending(await h.ctx())).changes).toEqual([]);
+  });
+
+  it('writes nothing when the safety check refuses an answer', async () => {
+    const h = harness({
+      exactAnswers: saturday,
+      working: { exactAnswers: changed },
+      check: {
+        ok: false,
+        errorCode: 'safety_conflict',
+        field: 'exactAnswers',
+        message: 'No.',
+      },
+    });
+    await expect(h.service.apply(await h.ctx())).rejects.toMatchObject({
+      status: 422,
+    });
+    expect(h.exactAnswers.replace).not.toHaveBeenCalled();
+  });
+
+  it('refuses a list with the same question twice before it is staged', async () => {
+    const h = harness({ exactAnswers: saturday });
+    const ctx = await h.ctx();
+    const field = h.service.fields(ctx.draft).exactAnswers;
+    await expect(
+      h.service.editField(
+        ctx,
+        'exactAnswers',
+        [
+          ...changed,
+          { question: 'what are your saturday timings', answers: { en: 'x' } },
+        ],
+        field.version,
+      ),
+    ).rejects.toThrow('already an exact answer');
   });
 });

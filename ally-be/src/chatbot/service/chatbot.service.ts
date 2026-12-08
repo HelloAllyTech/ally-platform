@@ -170,6 +170,8 @@ export interface ChatbotTestOverride {
    */
   answerMode?: Chatbot['answerMode'];
   model?: Chatbot['model'];
+  /** OX1 §3: the working copy's exact answers, matched instead of the live ones. */
+  exactAnswers?: import('../exact-answers/exact-answer').ExactAnswer[];
 }
 
 export interface ChatbotTestResult {
@@ -1192,6 +1194,7 @@ export class ChatbotService {
         },
         channel: PREVIEW_CHANNEL,
         documentIds: server?.documentIds ?? draft.documentIds,
+        ...(server?.exactAnswers ? { exactAnswers: server.exactAnswers } : {}),
         conversationId,
       },
       live,
