@@ -143,7 +143,7 @@ describe('the template catalogue’s Self-help sessions group (SS1 S12)', () => 
   });
 
   it('has no such group while sessions are off: the single-session templates stay where they were', async () => {
-    delete process.env.ASSISTANT_SESSIONS_ENABLED;
+    process.env.ASSISTANT_SESSIONS_ENABLED = 'false';
     try {
       const { groups } = await catalogue();
       expect(groups.map((g) => g.id)).not.toContain('sessions');

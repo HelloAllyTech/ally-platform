@@ -63,7 +63,7 @@ describe('SessionScriptController (SS1 S11)', () => {
   });
 
   it('is not there while guided sessions are off', async () => {
-    delete process.env[KEY];
+    process.env[KEY] = 'false';
     const { controller, registry } = build();
     expect(() => controller.check({ session: sampleScript() })).toThrow(
       NotFoundException,

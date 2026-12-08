@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { LoggerService } from '../../logger/logger.service';
-import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
+import { SWITCHES, switchOn } from '../safety/switches';
 import { PurposeId } from '../../bot-draft/enum/bot-draft.enum';
 import type { SessionEvent } from './session-progress';
 import { storedSessionScript } from './session-script';
@@ -64,7 +64,7 @@ export class SessionResultsService {
   ) {}
 
   enabled(): boolean {
-    return optInSwitchOn(this.config, OPT_IN_SWITCHES.sessionResults);
+    return switchOn(this.config, SWITCHES.sessionResults);
   }
 
   async record(

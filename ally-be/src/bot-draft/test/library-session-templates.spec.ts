@@ -12,7 +12,7 @@ const KEY = 'ASSISTANT_SESSIONS_ENABLED';
 const before = process.env[KEY];
 const setSessions = (on: boolean) => {
   if (on) process.env[KEY] = 'true';
-  else delete process.env[KEY];
+  else process.env[KEY] = 'false';
 };
 afterAll(() => {
   if (before === undefined) delete process.env[KEY];

@@ -1,7 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from 'src/logger/logger.service';
-import { OPT_IN_SWITCHES, optInSwitchOn } from 'src/chatbot/safety/switches';
+import { SWITCHES, switchOn } from 'src/chatbot/safety/switches';
 import { ConsentLedgerService } from '../contacts/consent-ledger.service';
 import { SendResult } from '../outbound.types';
 import { OutboundSenderService } from '../send/outbound-sender.service';
@@ -28,7 +28,7 @@ export class SessionCheckInService {
   ) {}
 
   enabled(): boolean {
-    return optInSwitchOn(this.config, OPT_IN_SWITCHES.sessionCheckIn);
+    return switchOn(this.config, SWITCHES.sessionCheckIn);
   }
 
   async schedule(input: {

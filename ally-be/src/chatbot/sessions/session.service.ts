@@ -13,7 +13,7 @@ import type {
 import { WaHandledBy } from '../../whatsapp/enum/whatsapp.enum';
 import type { ChatbotDecision, ChatTurn } from '../engine/chatbot-engine.types';
 import { replyLanguageOf, ReplyLanguage } from '../engine/reply-language';
-import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
+import { SWITCHES, switchOn } from '../safety/switches';
 import {
   advanceSession,
   asksToRestart,
@@ -116,15 +116,15 @@ export class SessionService {
 
   /** Whether guided sessions are switched on for this platform. */
   enabled(): boolean {
-    return optInSwitchOn(this.config, OPT_IN_SWITCHES.sessions);
+    return switchOn(this.config, SWITCHES.sessions);
   }
 
   private crisisOn(): boolean {
-    return optInSwitchOn(this.config, OPT_IN_SWITCHES.sessionCrisis);
+    return switchOn(this.config, SWITCHES.sessionCrisis);
   }
 
   private checkInOn(): boolean {
-    return optInSwitchOn(this.config, OPT_IN_SWITCHES.sessionCheckIn);
+    return switchOn(this.config, SWITCHES.sessionCheckIn);
   }
 
   /** The script this turn's assistant runs, or null for every other assistant. Reads nothing. */

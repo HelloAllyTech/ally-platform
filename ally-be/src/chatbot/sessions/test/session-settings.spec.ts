@@ -161,7 +161,11 @@ describe('session results on the Scorecard (SS1 S9)', () => {
     };
     const config = {
       get: (key: string) =>
-        on && key === 'ASSISTANT_SESSION_RESULTS_ENABLED' ? 'true' : undefined,
+        key === 'ASSISTANT_SESSION_RESULTS_ENABLED'
+          ? on
+            ? 'true'
+            : 'false'
+          : undefined,
     };
     return {
       queries,

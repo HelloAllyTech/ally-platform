@@ -4,9 +4,11 @@ The plan this builds is "Plan: better single-session experiences in the assistan
 
 ## Isolation: how nothing else changes
 
+> **Live.** The four switches shipped off, then became kill switches (on unless set to `false`, in `SWITCHES`) so the session templates reach real users. The per-assistant opt-in below still applies, so no existing assistant changes until its owner chooses.
+
 Every new behaviour needs two things to be true:
 
-1. **A platform switch, off by default** (`OPT_IN_SWITCHES` in `ally-be/src/chatbot/safety/switches.ts`).
+1. **A platform switch** (now on by default; `SWITCHES` in `ally-be/src/chatbot/safety/switches.ts`).
    - `ASSISTANT_SESSIONS_ENABLED` covers S1 to S7, S11, S12, templates v3 and the upgrade path.
    - `ASSISTANT_SESSION_CRISIS_ENABLED` covers S8.
    - `ASSISTANT_SESSION_RESULTS_ENABLED` covers S9.

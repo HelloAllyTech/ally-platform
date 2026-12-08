@@ -296,7 +296,7 @@ describe('TemplateUpgradeService (SS1 S10)', () => {
   }
 
   it('shows nothing while guided sessions are off, and refuses to apply', async () => {
-    delete process.env[KEY];
+    process.env[KEY] = 'false';
     const { service, registry } = build();
     expect(await service.view('bot', 7)).toEqual({
       available: false,

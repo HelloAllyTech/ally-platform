@@ -1,8 +1,5 @@
 import { PurposeId } from '../../bot-draft/enum/bot-draft.enum';
-import {
-  OPT_IN_SWITCHES,
-  optInSwitchFromEnv,
-} from '../../chatbot/safety/switches';
+import { SWITCHES, switchFromEnv } from '../../chatbot/safety/switches';
 import {
   PLAN_FIELDS,
   SESSION_LIMITS,
@@ -32,10 +29,10 @@ export function builderFeatures(
   env: Record<string, string | undefined> = process.env,
 ): BuilderFeatures {
   return {
-    sessions: optInSwitchFromEnv(OPT_IN_SWITCHES.sessions, env),
-    sessionCrisis: optInSwitchFromEnv(OPT_IN_SWITCHES.sessionCrisis, env),
-    sessionResults: optInSwitchFromEnv(OPT_IN_SWITCHES.sessionResults, env),
-    sessionCheckIn: optInSwitchFromEnv(OPT_IN_SWITCHES.sessionCheckIn, env),
+    sessions: switchFromEnv(SWITCHES.sessions, env),
+    sessionCrisis: switchFromEnv(SWITCHES.sessionCrisis, env),
+    sessionResults: switchFromEnv(SWITCHES.sessionResults, env),
+    sessionCheckIn: switchFromEnv(SWITCHES.sessionCheckIn, env),
   };
 }
 

@@ -96,7 +96,15 @@ describe('the copilot knows the whole builder (SS1)', () => {
     expect(availableConfigFields(ON).map((f) => f.name)).toEqual(
       expect.arrayContaining(['session', 'alwaysRead']),
     );
-    expect(builderFeatures({})).toEqual(OFF);
+    expect(builderFeatures({})).toEqual(ON);
+    expect(
+      builderFeatures({
+        ASSISTANT_SESSIONS_ENABLED: 'false',
+        ASSISTANT_SESSION_CRISIS_ENABLED: 'false',
+        ASSISTANT_SESSION_RESULTS_ENABLED: 'false',
+        ASSISTANT_SESSION_CHECKIN_ENABLED: 'false',
+      }),
+    ).toEqual(OFF);
   });
 
   it('says in its index what is switched on, and never lists an off purpose', () => {

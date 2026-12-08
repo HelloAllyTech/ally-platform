@@ -95,7 +95,7 @@ describe('SessionService (SS1)', () => {
   });
 
   it('is null with the switch off, even for a session assistant', async () => {
-    const { db, service } = build({});
+    const { db, service } = build({ ASSISTANT_SESSIONS_ENABLED: 'false' });
     expect(await service.prepare(turn('hi'))).toBeNull();
     expect(db.queries).toEqual([]);
   });
@@ -258,7 +258,10 @@ describe('SessionService (SS1)', () => {
   });
 
   it('only stops the session on a crisis when the session crisis switch is off', async () => {
-    const { db, service } = build({ ASSISTANT_SESSIONS_ENABLED: 'true' });
+    const { db, service } = build({
+      ASSISTANT_SESSIONS_ENABLED: 'true',
+      ASSISTANT_SESSION_CRISIS_ENABLED: 'false',
+    });
     const crisis = await service.afterCrisis(turn('help'), {
       handledBy: WaHandledBy.CRISIS,
       body: 'Please call 14416.',
