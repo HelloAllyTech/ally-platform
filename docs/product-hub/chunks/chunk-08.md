@@ -5,8 +5,13 @@
 **Read first:** `docs/product-hub/CONTEXT.md` (rules 1–6 above all); `docs/product-hub/plan.md` (HP1,
 HP3, HP10 and the chunk table); `docs/product-hub/notes/CHUNK-05-NOTES.md` (pieces, locking, who may
 reopen); `CHUNK-06-NOTES.md` (the interview and when nothing more is asked); `CHUNK-07-NOTES.md`
-(passing, withdrawn cards, people options, the open questions); the design canvas's Opportunity,
-Roadmap feed, document and leader boards.
+(passing, withdrawn cards, people options, the open questions); the revised design canvas
+(artifact `82c9089a-b50e-4b90-b77a-e60be1d5fc42`): `project/Roadmap.dc.html`,
+`project/Opportunity.dc.html`, `project/Document.dc.html` and `project/Vision.dc.html`.
+
+**Build the screens to those boards.** The Roadmap preview and the Opportunity screen follow the
+revised canvas, not the chunk 02 shell. The preview leads with the case paragraph, three evidence
+numbers and "Shaped by … · N answers · N days", then the leader choice, then the documents.
 
 ## Goal
 
@@ -22,9 +27,12 @@ of that is decided in ally-be code (rule 3), never by a model.
    with someone (chunk 07) are withdrawn, and their holders get a "withdrawn" update. A piece reopened
    later moves the idea back, as Settings' reopen rule says. Tests for each.
 2. **The Roadmap feed.** The Hub's Roadmap tab lists Opportunities (newest first, by type and area),
-   each with its leader, its pieces and when it became one. Hub content only; empty state while there
+   each with its leader, its pieces and when it became one, laid out as `Roadmap.dc.html`. Opening one
+   shows its preview as `Opportunity.dc.html`: the case paragraph, three evidence numbers, "Shaped by …
+   · N answers · N days" (code counts them from the Hub rows), then the leader choice, then the
+   documents. Hub content only; empty state while there
    are none. The old Roadmap stays live and unchanged.
-3. **Documents.** Each locked piece renders as a document from its evidence and answers (code
+3. **Documents.** Each locked piece renders as a document (`Document.dc.html`) from its evidence and answers (code
    assembles it; a model may only word it, through the Skills Store and the AI task registry). View it
    in the Hub, download it as Markdown, and "Open in Claude Code" (a link or a copyable prompt that
    points at the document through an authenticated read, never by writing it into the repo or a PR,
