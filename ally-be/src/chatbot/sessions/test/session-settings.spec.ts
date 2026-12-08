@@ -1,3 +1,4 @@
+import { SessionResultsService, stepLabel } from '../session-results.service';
 import {
   alwaysReadIds,
   alwaysReadProblem,
@@ -146,5 +147,61 @@ describe('under-18 session assistants (SS1 S7)', () => {
     expect(
       withoutContactTools([phone, details, find, plain]).map((d) => d.name),
     ).toEqual(['find_slots', 'create_notes']);
+  });
+});
+
+describe('session results on the Scorecard (SS1 S9)', () => {
+  const build = (on: boolean, rows: unknown[] = []) => {
+    const queries: string[] = [];
+    const db = {
+      query: jest.fn(async (sql: string) => {
+        queries.push(sql);
+        return rows;
+      }),
+    };
+    const config = {
+      get: (key: string) =>
+        on && key === 'ASSISTANT_SESSION_RESULTS_ENABLED' ? 'true' : undefined,
+    };
+    return {
+      queries,
+      service: new SessionResultsService(db as never, config as never),
+    };
+  };
+  const bot = {
+    id: 'b1',
+    purpose: 'session',
+    settings: { session: sampleScript() },
+  };
+
+  it('reads nothing for another kind of assistant, or with results off', async () => {
+    const off = build(false);
+    expect(await off.service.forScorecard(bot)).toEqual({ available: false });
+    const other = build(true);
+    expect(
+      await other.service.forScorecard({ ...bot, purpose: 'answer' }),
+    ).toEqual({ available: false });
+    expect(await other.service.forScorecard({ ...bot, settings: {} })).toEqual({
+      available: false,
+    });
+    expect([...off.queries, ...other.queries]).toEqual([]);
+  });
+
+  it('lists the waiting steps in order with short labels, and hides under 10 sessions', async () => {
+    const { service } = build(true, [
+      { metric: 'started', bucket: '', count: '4' },
+    ]);
+    const block = await service.forScorecard(bot);
+    if (!block.available) throw new Error('not available');
+    expect(block.steps.map((s) => s.id)).toEqual([
+      'before',
+      'hard',
+      'plan',
+      'after',
+      'safety',
+    ]);
+    expect(block.results).toMatchObject({ hidden: true, started: 4 });
+    expect(stepLabel('x'.repeat(80))).toHaveLength(60);
+    expect(stepLabel('First line\nsecond')).toBe('First line');
   });
 });

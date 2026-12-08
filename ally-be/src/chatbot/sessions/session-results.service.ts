@@ -4,7 +4,9 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { LoggerService } from '../../logger/logger.service';
 import { OPT_IN_SWITCHES, optInSwitchOn } from '../safety/switches';
+import { PurposeId } from '../../bot-draft/enum/bot-draft.enum';
 import type { SessionEvent } from './session-progress';
+import { storedSessionScript } from './session-script';
 
 /** The metrics `chatbot_session_results.metric` may hold (its CHECK constraint lists the same). */
 export const SESSION_RESULT_METRICS = [
@@ -99,6 +101,35 @@ export class SessionResultsService {
     }
   }
 
+  /**
+   * SS1 S9: the Scorecard block for one assistant. Nothing is read unless results are on and the
+   * assistant runs a session, so every other assistant's Scorecard is as it was.
+   */
+  async forScorecard(chatbot: {
+    id: string;
+    purpose?: string | null;
+    settings?: unknown;
+  }): Promise<SessionScorecard> {
+    if (!this.enabled() || chatbot.purpose !== PurposeId.SESSION) {
+      return { available: false };
+    }
+    const script = storedSessionScript(
+      (chatbot.settings as { session?: unknown } | null)?.session,
+    );
+    if (!script) return { available: false };
+    const waiting = script.steps.filter((s) => s.kind !== 'say');
+    return {
+      available: true,
+      title: script.title,
+      steps: waiting.map((s) => ({ id: s.id, label: stepLabel(s.text) })),
+      results: await this.summary(
+        chatbot.id,
+        script.key,
+        waiting.map((s) => s.id),
+      ),
+    };
+  }
+
   /** The Scorecard's numbers for one session over the last `days`; hidden under 10 sessions. */
   async summary(
     chatbotId: string,
@@ -117,6 +148,23 @@ export class SessionResultsService {
       );
     return summarise(rows, stepOrder);
   }
+}
+
+/** SS1 S9: the Scorecard's session block, or `available: false` for every other assistant. */
+export type SessionScorecard =
+  | { available: false }
+  | {
+      available: true;
+      title: string;
+      /** The steps that wait for the person, in order, with a short label for each. */
+      steps: { id: string; label: string }[];
+      results: SessionResultsSummary;
+    };
+
+/** A step's label on the Scorecard: its first line, cut at 60 characters. */
+export function stepLabel(text: string): string {
+  const line = text.split('\n')[0].trim();
+  return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line;
 }
 
 /** Pure: the summary from the grouped counts. */

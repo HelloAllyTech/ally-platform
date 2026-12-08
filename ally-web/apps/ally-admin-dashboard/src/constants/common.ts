@@ -1243,6 +1243,7 @@ export const ApiEndpoints = {
     CHANGE_UNDO: (id: string, eventId: string) => `/v1/chatbots/${id}/changes/${eventId}/undo`,
     SOURCES: (id: string) => `/v1/chatbots/${id}/sources`,
     SCORECARD: (id: string) => `/v1/chatbots/${id}/scorecard`,
+    SCORECARD_SESSIONS: (id: string) => `/v1/chatbots/${id}/scorecard/sessions`,
     HOME_OVERVIEW: (id: string, range: 7 | 30 | 90) =>
       `/v1/chatbots/${id}/home/overview?range=${range}`,
     SOURCE_READ_AGAIN: (id: string, documentId: string) =>

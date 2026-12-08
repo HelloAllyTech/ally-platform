@@ -242,7 +242,7 @@ export class SessionService {
         step.kind !== 'say' &&
         this.crisisOn() &&
         turn.chatbot.safetyPack === SafetyPackId.MENTAL_HEALTH
-          ? `Question: ${step.text}\nAnswer: ${turn.text ?? ''}`
+          ? crisisContextFor(step.text, turn.text)
           : null,
     };
   }
@@ -559,6 +559,18 @@ function toAgentStep(step: SessionStep): AgentSessionStep {
 }
 
 /** The person's language when it differs from the script's (`hi`, `hi-latn`), else null. */
+/**
+ * SS1 S8: what the second crisis check reads: the step's question with the person's answer, so
+ * "1" to "How hopeful do you feel?" is judged as the answer it is. `session-crisis-cases.json`
+ * is written in this shape, so the classifier is tested on exactly what it is sent.
+ */
+export function crisisContextFor(
+  question: string,
+  answer: string | null | undefined,
+): string {
+  return `Question: ${question}\nAnswer: ${answer ?? ''}`;
+}
+
 export function differentLanguage(
   scriptLanguage: string,
   person: ReplyLanguage,
