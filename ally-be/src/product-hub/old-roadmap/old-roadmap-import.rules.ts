@@ -26,6 +26,22 @@ export function stateFor(landing: OldRoadmapLanding): IdeaState {
 }
 
 /**
+ * Who owns an imported idea: the old item's owner, else its creator, when that is a real person.
+ * The PM Agent and other agents file items with `createdBy` 0 and no owner; like every
+ * agent-created idea (PRD V3-7) those go to the product owner. `null` when nobody qualifies and
+ * no product owner is set: the copy then leaves the item for the next refresh.
+ */
+export function importOwner(
+  row: Pick<OldRoadmapRow, 'ownerUserId' | 'createdBy'>,
+  isUser: (userId: number) => boolean,
+  productOwnerUserId: number | null,
+): number | null {
+  const own = row.ownerUserId ?? row.createdBy;
+  if (own && own > 0 && isUser(own)) return own;
+  return productOwnerUserId;
+}
+
+/**
  * The facts a refresh compares before reading any text: a different hash, or a later "last
  * touched" (an edit, a comment, its plan), means the item changed.
  */

@@ -123,6 +123,10 @@ export interface ImportStorePort {
   imports(): Promise<ImportRow[]>;
   reviewRun(): Promise<ReviewRun | null>;
   typeIds(): Promise<Map<string, string>>;
+  /** The product owner from Settings, and which of `userIds` are real users. */
+  owners(
+    userIds: number[],
+  ): Promise<{ productOwnerUserId: number | null; users: Set<number> }>;
   write<T>(ideaId: string | null, fn: (tx: ImportTx) => Promise<T>): Promise<T>;
   // Refreshes
   closeStale(active: Set<string>): Promise<void>;
@@ -337,6 +341,24 @@ export class OldRoadmapImportStore implements ImportStorePort {
       `SELECT "id", "key" FROM "product_hub_types" WHERE "archivedAt" IS NULL`,
     );
     return new Map(rows.map((r: any) => [r.key, r.id]));
+  }
+
+  async owners(
+    userIds: number[],
+  ): Promise<{ productOwnerUserId: number | null; users: Set<number> }> {
+    const [settings] = await this.q(
+      `SELECT "productOwnerUserId" FROM "product_hub_settings" WHERE "id" = 1`,
+    );
+    const ids = [...new Set(userIds.filter((id) => id > 0))];
+    const rows = ids.length
+      ? await this.q(`SELECT "id" FROM "users" WHERE "id" = ANY($1::int[])`, [
+          ids,
+        ])
+      : [];
+    return {
+      productOwnerUserId: settings?.productOwnerUserId ?? null,
+      users: new Set(rows.map((r: any) => Number(r.id))),
+    };
   }
 
   write<T>(

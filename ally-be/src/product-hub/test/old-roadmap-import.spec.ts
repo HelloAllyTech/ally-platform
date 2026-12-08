@@ -26,12 +26,15 @@ import { MemoryTx, ME, World } from './piece-world';
  */
 
 const NOW = Date.now();
+const PRODUCT_OWNER = 4242;
 const DAY = 24 * 60 * 60 * 1000;
 const ago = (days: number) => new Date(NOW - days * DAY);
 
 interface Old {
   id: string;
   code: string;
+  /** Filed by an agent (the PM Agent): no owner, `createdBy` 0. */
+  agent?: boolean;
   type?: string;
   stage?: string;
   planStage?: string | null;
@@ -98,8 +101,8 @@ class FakeReader {
       planStage: o.planStage ?? null,
       reviewState: o.reviewState ?? null,
       source: o.source ?? 'admin',
-      ownerUserId: ME,
-      createdBy: ME,
+      ownerUserId: o.agent ? null : ME,
+      createdBy: o.agent ? 0 : ME,
       sessionId: null,
       facts: {
         stage: o.stage ?? 'drafted',
@@ -276,6 +279,13 @@ class MemoryImportStore implements ImportStorePort {
   }
   async typeIds() {
     return new Map([['feature', 't-feature']]);
+  }
+  productOwnerUserId: number | null = PRODUCT_OWNER;
+  async owners(userIds: number[]) {
+    return {
+      productOwnerUserId: this.productOwnerUserId,
+      users: new Set(userIds.filter((id) => id > 0)),
+    };
   }
   async write<T>(_ideaId: string | null, fn: (tx: ImportTx) => Promise<T>) {
     this.writes += 1;
@@ -478,6 +488,47 @@ describe('Old Roadmap copy into the Hub (chunk 10a)', () => {
     expect(t.reader.readOnly.length).toBeGreaterThan(1);
     expect(t.reader.readOnly.every(Boolean)).toBe(true);
     expect(t.store.readOnlyCalls).toBe(t.reader.readOnly.length);
+  });
+
+  it('an item an agent filed goes to the product owner (PRD V3-7)', async () => {
+    const t = setup();
+    t.reader.items.push({
+      id: 'old-agent',
+      code: 'OPP-0009',
+      stage: 'new',
+      source: 'pm_agent',
+      description: 'Trainers lose quiz scores when the app restarts',
+      agent: true,
+    });
+    const r = await t.run();
+    expect(r.counts).toMatchObject({ failed: 0 });
+    const agentIdea = [...t.store.ideas.values()].find(
+      (i) => i.oldRoadmapCode === 'OPP-0009',
+    )!;
+    expect(agentIdea.ownerUserId).toBe(PRODUCT_OWNER);
+    // A person's item keeps its person.
+    const mine = [...t.store.ideas.values()].find(
+      (i) => i.oldRoadmapCode === 'OPP-0003',
+    )!;
+    expect(mine.ownerUserId).toBe(ME);
+  });
+
+  it('with no product owner set, an agent item waits for the next refresh', async () => {
+    const t = setup();
+    t.store.productOwnerUserId = null;
+    t.reader.items.push({
+      id: 'old-agent',
+      code: 'OPP-0009',
+      stage: 'new',
+      source: 'pm_agent',
+      description: 'Trainers lose quiz scores when the app restarts',
+      agent: true,
+    });
+    const r = await t.run();
+    expect(r.counts).toMatchObject({ added: 6, failed: 1 });
+    expect(
+      [...t.store.ideas.values()].some((i) => i.oldRoadmapCode === 'OPP-0009'),
+    ).toBe(false);
   });
 
   it('keeps old OPP codes and never takes one from the sequence', async () => {

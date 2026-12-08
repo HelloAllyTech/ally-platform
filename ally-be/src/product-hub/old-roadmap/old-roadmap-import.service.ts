@@ -39,6 +39,7 @@ import {
   prefillEvidence,
   stateFor,
   textHash,
+  importOwner,
 } from './old-roadmap-import.rules';
 import {
   IMPORT_STORE,
@@ -85,6 +86,8 @@ interface Run {
   review: ReviewRun | null;
   reviewSameVersions: boolean;
   typeIds: Map<string, string>;
+  /** Who may own a new idea: real users among the items' owners and creators, and the product owner. */
+  owners?: { productOwnerUserId: number | null; users: Set<number> };
   imports: Map<string, ImportRow>;
   now: Date;
   spent: number;
@@ -281,6 +284,9 @@ export class OldRoadmapImportService implements OnModuleInit {
 
   /** Copies every item. Exposed for tests, which await it. */
   async process(run: Run, rows: OldRoadmapRow[]): Promise<ImportStatus> {
+    run.owners ??= await this.store.owners(
+      rows.flatMap((r) => [r.ownerUserId ?? 0, r.createdBy]),
+    );
     const seen = new Set(rows.map((r) => r.id));
     const gone = [...run.imports.values()].filter(
       (i) => !seen.has(i.oldItemId) && !i.goneAt,
@@ -370,6 +376,15 @@ export class OldRoadmapImportService implements OnModuleInit {
 
     if (!prev) {
       if (review?.leftOut) return { leftOut: 1 };
+      const ownerUserId = importOwner(
+        row,
+        (id) => !!run.owners?.users.has(id),
+        run.owners?.productOwnerUserId ?? null,
+      );
+      if (ownerUserId === null)
+        throw new Error(
+          `${row.code} has no owner who is a person, and no product owner is set in Settings`,
+        );
       const material = await this.store.readOnly((q) =>
         this.reader.material(row, q),
       );
@@ -388,7 +403,7 @@ export class OldRoadmapImportService implements OnModuleInit {
           ...text,
           state,
           typeId,
-          ownerUserId: row.ownerUserId ?? row.createdBy,
+          ownerUserId,
           oldRoadmapCode: row.code,
         });
         if (landing === 'opportunity')
