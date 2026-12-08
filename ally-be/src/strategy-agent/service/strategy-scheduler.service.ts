@@ -102,6 +102,13 @@ export class StrategySchedulerService implements OnModuleInit {
     this.runs.register(StrategyRunKind.DISCOVERY, (ctx) =>
       this.passes.deepPass(ctx, { discovery: true }),
     );
+    // Port chunk 16: used only where settings.engines puts DEEP or DISCOVERY on `ai` (off by default).
+    this.runs.registerAi(StrategyRunKind.DEEP, (ctx) =>
+      this.aiEngine.deepPass(ctx, { discovery: false }),
+    );
+    this.runs.registerAi(StrategyRunKind.DISCOVERY, (ctx) =>
+      this.aiEngine.deepPass(ctx, { discovery: true }),
+    );
     this.runs.register(StrategyRunKind.DRIFT, (ctx) =>
       this.passes.driftCheck(ctx),
     );

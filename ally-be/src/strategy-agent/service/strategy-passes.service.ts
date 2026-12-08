@@ -246,24 +246,19 @@ export class StrategyPassesService {
     // 1. Research what the strategy is missing.
     if (!done.research && jobAllowed(ctx.level, StrategyJobClass.RESEARCH)) {
       await ctx.step('research', async (log) => {
-        const snapshot = await this.model.snapshot();
-        const brief = options.discovery
-          ? DISCOVERY_BRIEF
-          : await this.deepBrief(snapshot);
-        if (brief.length) {
+        const plan = await this.researchBrief(options.discovery);
+        if (plan.questions.length) {
           const internal = await this.research.internal({
             brief: {
-              questions: brief,
-              context: renderModelForPrompt(snapshot),
+              questions: plan.questions,
+              context: plan.context,
             },
             ledger: ctx.ledger,
             runId: ctx.run.id,
             choices: settings.models,
             cheaper,
             ownerUserId: settings.ownerUserId ?? null,
-            maxIterations: options.discovery
-              ? 14
-              : STRATEGY_RUNTIME.RESEARCHER_MAX_ITERATIONS,
+            maxIterations: plan.maxSteps,
           });
           log({
             internal: internal.evidence.length,
@@ -271,12 +266,10 @@ export class StrategyPassesService {
             activity: internal.activity.slice(0, 30),
           });
         }
-        if (options.discovery || (await this.webEvidenceIsOld())) {
+        if (plan.webQuestions.length) {
           const web = await this.research.web({
             brief: {
-              questions: options.discovery
-                ? WEB_DISCOVERY_BRIEF
-                : WEB_DISCOVERY_BRIEF.slice(0, 2),
+              questions: plan.webQuestions,
             },
             ledger: ctx.ledger,
             runId: ctx.run.id,
@@ -332,44 +325,12 @@ export class StrategyPassesService {
       });
       if (written.status === 'budget') throw new StrategyBudgetStop();
       if (written.status === 'failed') throw new Error(written.error);
-      const value = written.value as Record<string, any>;
-      for (const section of (Array.isArray(value.newSections)
-        ? value.newSections
-        : []
-      ).slice(0, 3)) {
-        if (section?.key && section?.title) {
-          await this.model.addSection({
-            key: String(section.key),
-            title: fenceScrub(String(section.title)),
-            purpose: fenceScrub(String(section.purpose ?? '')),
-          });
-        }
-      }
-      const applied = await this.model.applyChanges(
-        cleanChanges(value.changes),
-        'agent',
+      const revised = await this.applyRevision(
+        written.value as Record<string, any>,
+        comments.map((c) => c.id),
       );
-      reopen = [
-        ...(Array.isArray(value.reopen) ? value.reopen : [])
-          .slice(0, 8)
-          .map((r: any) => ({
-            elementId: r?.elementId ? String(r.elementId) : undefined,
-            sectionKey: r?.sectionKey ? String(r.sectionKey) : undefined,
-            reason: fenceScrub(String(r?.reason ?? '')).slice(0, 400),
-            proposal: r?.proposal
-              ? fenceScrub(String(r.proposal)).slice(0, 400)
-              : undefined,
-          })),
-        ...applied.blocked.slice(0, 8).map((b) => ({
-          elementId: b.elementId,
-          sectionKey: b.sectionKey,
-          reason: b.reason,
-          proposal: b.statement,
-        })),
-      ].filter((r) => r.reason);
-      const notes = cleanChangeNotes(value.changeSummary);
-      changeNotes = (notes.length ? notes : applied.applied) as never;
-      await this.edits.markProcessed(comments.map((c) => c.id));
+      reopen = revised.reopen;
+      changeNotes = revised.changeNotes as never;
       await ctx.checkpoint({
         written: true,
         reopen,
@@ -392,11 +353,6 @@ export class StrategyPassesService {
           cheaper,
           avoidProvider: writerProvider,
         });
-        const decided = snapshot.sections
-          .flatMap((s) => s.elements)
-          .filter((e) => e.status === StrategyElementStatus.DECIDED)
-          .map((e) => `- [${e.id}] ${e.statement}`)
-          .join('\n');
         const res = await this.structured(ctx, {
           role: StrategyModelRole.CRITIC,
           taskId: STRATEGY_TASK_IDS.CRITIC,
@@ -404,11 +360,7 @@ export class StrategyPassesService {
           tool: REVIEW_TOOL,
           target,
           maxTokens: 8000,
-          user: [
-            `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
-            `<decisions>\n${decided || '(none yet)'}\n</decisions>`,
-            `<evidence>\n${await this.evidenceBlock(30)}\n</evidence>`,
-          ].join('\n\n'),
+          user: await this.criticInput(snapshot),
           choices: settings.models,
         });
         log({
@@ -475,17 +427,10 @@ export class StrategyPassesService {
   ): Promise<void> {
     const settings = await this.settings.get();
     const snapshot = await this.model.snapshot();
-    const [issues, live, recent, rechecks, comments, known] = await Promise.all(
-      [
-        this.issues.open(),
-        this.feed.live(),
-        this.feed.recentAnswers(STRATEGY_RUNTIME.RECENT_ANSWERS_IN_CONTEXT),
-        this.model.dueForRecheck(),
-        this.edits.unprocessedComments(),
-        this.feed.knownTexts(),
-      ],
+    const { user, known, rechecks } = await this.questionsInput(
+      snapshot,
+      input,
     );
-    const wanted = input.cheaper ? 12 : STRATEGY_FEED.CANDIDATES_PER_DEEP_PASS;
     const drafted = await ctx.step('questions', async (log) => {
       const res = await this.structured(ctx, {
         role: StrategyModelRole.SELECTOR,
@@ -493,33 +438,7 @@ export class StrategyPassesService {
         promptCode: 'strategy_agent_questions',
         tool: QUESTIONS_TOOL,
         maxTokens: STRATEGY_RUNTIME.QUESTIONS_MAX_TOKENS,
-        user: [
-          `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
-          `<issues>\n${issues.map((i) => `- [${i.id}] (${i.severity}, ${i.criterion}) ${i.summary}`).join('\n') || '(none)'}\n</issues>`,
-          `<reopen>\n${input.reopen.map((r) => `- element ${r.elementId ?? '(new)'} in ${r.sectionKey ?? '?'}: ${r.reason}${r.proposal ? ` → proposed: ${r.proposal}` : ''}`).join('\n') || '(none)'}\n</reopen>`,
-          `<rechecks>\n${rechecks.map((e) => `- [${e.id}] ${e.statement}`).join('\n') || '(none due)'}\n</rechecks>`,
-          `<comments>\n${comments.map((c) => `- on ${c.sectionKey}: ${fenceScrub(c.body)}`).join('\n') || '(none)'}\n</comments>`,
-          `<answers>\n${
-            recent
-              .slice(0, 30)
-              .map((a) => this.answerLine(a))
-              .join('\n') || '(none yet)'
-          }\n</answers>`,
-          `<evidence>\n${await this.evidenceBlock(25)}\n</evidence>`,
-          `<live>\n${live.map((q) => `- [${q.id}] ${q.text}`).join('\n') || '(empty)'}\n</live>`,
-          `Already asked or answered (do not repeat):\n${
-            known
-              .slice(0, 80)
-              .map((t) => `- ${t}`)
-              .join('\n') || '(none)'
-          }`,
-          await this.taughtBlock(),
-          this.cardRules(),
-          input.discovery
-            ? 'This is the first set of questions. Start with the foundations: the challenge, the aspiration, who Ally serves and how it wins. Mix easy and hard questions.'
-            : '',
-          `Draft ${wanted} candidates.`,
-        ].join('\n\n'),
+        user,
         choices: settings.models,
       });
       log({ status: res.status, costUsd: res.costUsd });
@@ -664,6 +583,231 @@ export class StrategyPassesService {
       })),
       ctx.run.id,
     );
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Phase inputs, shared by both engines (chunk 16): the in-process deep pass calls these, and the
+  // `ai` engine's graph asks for them through the gateway's `strategy_context` when each phase
+  // starts, so both engines read the same text rendered by the same code.
+
+  /** What research looks at first: the brief, the model as context, and web questions if due. */
+  async researchBrief(discovery: boolean): Promise<{
+    questions: string[];
+    context: string;
+    webQuestions: string[];
+    maxSteps: number;
+  }> {
+    const snapshot = await this.model.snapshot();
+    const questions = discovery
+      ? DISCOVERY_BRIEF
+      : await this.deepBrief(snapshot);
+    const webDue = discovery || (await this.webEvidenceIsOld());
+    return {
+      questions,
+      context: renderModelForPrompt(snapshot),
+      webQuestions: webDue
+        ? discovery
+          ? WEB_DISCOVERY_BRIEF
+          : WEB_DISCOVERY_BRIEF.slice(0, 2)
+        : [],
+      maxSteps: discovery ? 14 : STRATEGY_RUNTIME.RESEARCHER_MAX_ITERATIONS,
+    };
+  }
+
+  /** The writer's input and the ids of the comments it reads (marked processed once applied). */
+  async writerText(
+    discovery: boolean,
+  ): Promise<{ user: string; commentIds: string[] }> {
+    const comments = await this.edits.unprocessedComments();
+    const snapshot = await this.model.snapshot();
+    return {
+      user: await this.writerInput(snapshot, comments, discovery),
+      commentIds: comments.map((c) => c.id),
+    };
+  }
+
+  /**
+   * Apply the writer's revision with the agent's authority (rule 3: a decided element is never
+   * changed; it comes back as a reopen proposal), and mark the comments it read processed.
+   */
+  async applyRevision(
+    value: Record<string, any>,
+    commentIds: string[],
+  ): Promise<{
+    reopen: Array<{
+      elementId?: string;
+      sectionKey?: string;
+      reason: string;
+      proposal?: string;
+    }>;
+    changeNotes: unknown[];
+    applied: number;
+    blocked: number;
+  }> {
+    for (const section of (Array.isArray(value.newSections)
+      ? value.newSections
+      : []
+    ).slice(0, 3)) {
+      if (section?.key && section?.title) {
+        await this.model.addSection({
+          key: String(section.key),
+          title: fenceScrub(String(section.title)),
+          purpose: fenceScrub(String(section.purpose ?? '')),
+        });
+      }
+    }
+    const applied = await this.model.applyChanges(
+      cleanChanges(value.changes),
+      'agent',
+    );
+    const reopen = [
+      ...(Array.isArray(value.reopen) ? value.reopen : [])
+        .slice(0, 8)
+        .map((r: any) => ({
+          elementId: r?.elementId ? String(r.elementId) : undefined,
+          sectionKey: r?.sectionKey ? String(r.sectionKey) : undefined,
+          reason: fenceScrub(String(r?.reason ?? '')).slice(0, 400),
+          proposal: r?.proposal
+            ? fenceScrub(String(r.proposal)).slice(0, 400)
+            : undefined,
+        })),
+      ...applied.blocked.slice(0, 8).map((b) => ({
+        elementId: b.elementId,
+        sectionKey: b.sectionKey,
+        reason: b.reason,
+        proposal: b.statement,
+      })),
+    ].filter((r) => r.reason);
+    const notes = cleanChangeNotes(value.changeSummary);
+    await this.edits.markProcessed(commentIds);
+    return {
+      reopen,
+      changeNotes: notes.length ? notes : applied.applied,
+      applied: applied.applied.length,
+      blocked: applied.blocked.length,
+    };
+  }
+
+  /** The critic's input: the model, the owner's decisions and recent evidence. */
+  async criticInput(snapshot?: StrategyModelSnapshot): Promise<string> {
+    const model = snapshot ?? (await this.model.snapshot());
+    const decided = model.sections
+      .flatMap((s) => s.elements)
+      .filter((e) => e.status === StrategyElementStatus.DECIDED)
+      .map((e) => `- [${e.id}] ${e.statement}`)
+      .join('\n');
+    return [
+      `<model>\n${renderModelForPrompt(model)}\n</model>`,
+      `<decisions>\n${decided || '(none yet)'}\n</decisions>`,
+      `<evidence>\n${await this.evidenceBlock(30)}\n</evidence>`,
+    ].join('\n\n');
+  }
+
+  /**
+   * The question drafter's input (gaps: issues, reopen proposals, re-checks due, comments, recent
+   * answers, evidence; the live feed; what was asked; what recent cards taught; the card rules).
+   */
+  async questionsInput(
+    snapshot: StrategyModelSnapshot,
+    input: {
+      reopen: Array<{
+        elementId?: string;
+        sectionKey?: string;
+        reason: string;
+        proposal?: string;
+      }>;
+      cheaper: boolean;
+      discovery: boolean;
+    },
+  ): Promise<{
+    user: string;
+    known: string[];
+    live: Array<{ id: string; text: string }>;
+    rechecks: Array<{ id: string; statement: string }>;
+  }> {
+    const [issues, live, recent, rechecks, comments, known] = await Promise.all(
+      [
+        this.issues.open(),
+        this.feed.live(),
+        this.feed.recentAnswers(STRATEGY_RUNTIME.RECENT_ANSWERS_IN_CONTEXT),
+        this.model.dueForRecheck(),
+        this.edits.unprocessedComments(),
+        this.feed.knownTexts(),
+      ],
+    );
+    const wanted = input.cheaper ? 12 : STRATEGY_FEED.CANDIDATES_PER_DEEP_PASS;
+    const user = [
+      `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
+      `<issues>\n${issues.map((i) => `- [${i.id}] (${i.severity}, ${i.criterion}) ${i.summary}`).join('\n') || '(none)'}\n</issues>`,
+      `<reopen>\n${input.reopen.map((r) => `- element ${r.elementId ?? '(new)'} in ${r.sectionKey ?? '?'}: ${r.reason}${r.proposal ? ` → proposed: ${r.proposal}` : ''}`).join('\n') || '(none)'}\n</reopen>`,
+      `<rechecks>\n${rechecks.map((e) => `- [${e.id}] ${e.statement}`).join('\n') || '(none due)'}\n</rechecks>`,
+      `<comments>\n${comments.map((c) => `- on ${c.sectionKey}: ${fenceScrub(c.body)}`).join('\n') || '(none)'}\n</comments>`,
+      `<answers>\n${
+        recent
+          .slice(0, 30)
+          .map((a) => this.answerLine(a))
+          .join('\n') || '(none yet)'
+      }\n</answers>`,
+      `<evidence>\n${await this.evidenceBlock(25)}\n</evidence>`,
+      `<live>\n${live.map((q) => `- [${q.id}] ${q.text}`).join('\n') || '(empty)'}\n</live>`,
+      `Already asked or answered (do not repeat):\n${
+        known
+          .slice(0, 80)
+          .map((t) => `- ${t}`)
+          .join('\n') || '(none)'
+      }`,
+      await this.taughtBlock(),
+      this.cardRules(),
+      input.discovery
+        ? 'This is the first set of questions. Start with the foundations: the challenge, the aspiration, who Ally serves and how it wins. Mix easy and hard questions.'
+        : '',
+      `Draft ${wanted} candidates.`,
+    ].join('\n\n');
+    return { user, known, live, rechecks };
+  }
+
+  /** What the `ai` engine's question engine needs: its input plus the ranker's context. */
+  async questionsContext(input: {
+    reopen: Array<{
+      elementId?: string;
+      sectionKey?: string;
+      reason: string;
+      proposal?: string;
+    }>;
+    cheaper: boolean;
+    discovery: boolean;
+  }): Promise<{
+    user: string;
+    knownTexts: string[];
+    liveIds: string[];
+    skippedTopics: Record<string, number>;
+    lessonWeights: Record<string, number>;
+    limit: number;
+  }> {
+    const snapshot = await this.model.snapshot();
+    const { user, known, live } = await this.questionsInput(snapshot, input);
+    return {
+      user,
+      knownTexts: known,
+      liveIds: live.map((q) => q.id),
+      skippedTopics: Object.fromEntries(await this.skippedTopics()),
+      lessonWeights: Object.fromEntries(await this.lessonWeights()),
+      limit: STRATEGY_FEED.BENCH_TARGET + STRATEGY_FEED.LIVE,
+    };
+  }
+
+  /** After a deep pass benched its drafts: re-checks it asked about wait 14 days (in-process too). */
+  async postponeAskedRechecks(runId: string): Promise<void> {
+    const rechecks = await this.model.dueForRecheck();
+    if (!rechecks.length) return;
+    const benched = await this.questions.find({
+      where: { runId },
+      select: ['id', 'originRef'],
+    });
+    const asked = new Set(benched.map((q) => q.originRef).filter(Boolean));
+    for (const e of rechecks) {
+      if (asked.has(e.id)) await this.model.postponeRecheck(e.id, 14);
+    }
   }
 
   // -------------------------------------------------------------------------------------------
