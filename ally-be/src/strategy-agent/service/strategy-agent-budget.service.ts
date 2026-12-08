@@ -62,8 +62,15 @@ export class StrategyAgentBudgetService {
          FROM llm_usage
         WHERE "occurredAt" >= $1::timestamp
           AND (task = $2::varchar OR task LIKE $3::varchar)
+          AND task NOT LIKE $4::varchar
         GROUP BY service, provider, model, task`,
-      [since, STRATEGY_USAGE_PREFIX, `${STRATEGY_USAGE_PREFIX}\\_%`],
+      [
+        since,
+        STRATEGY_USAGE_PREFIX,
+        `${STRATEGY_USAGE_PREFIX}\\_%`,
+        // The eval harness's owner and judges are run by hand, not by the agent.
+        `${STRATEGY_USAGE_PREFIX}\\_eval\\_%`,
+      ],
     );
     let spentUsd = 0;
     let approximate = false;
