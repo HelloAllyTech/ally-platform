@@ -69,6 +69,9 @@ class LLMTask(str, Enum):
     # a run's usage rows reach its database.
     STRATEGY_AGENT_EVAL_OWNER = "strategy_agent_eval_owner"
     STRATEGY_AGENT_EVAL_JUDGE = "strategy_agent_eval_judge"
+    # The Strategy Agent's own model steps on the LangGraph engine (chunk 15 on):
+    # the same label as its in-process engine in ally-be, so its budget counts both.
+    STRATEGY_AGENT = "strategy_agent"
     # RAG-quality judge: one call per retrieval, labelling each returned
     # passage's relevance and the set's sufficiency. Priced separately because
     # its volume tracks retrievals rather than sessions.
