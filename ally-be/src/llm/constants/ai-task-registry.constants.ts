@@ -4676,6 +4676,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'those writes call no model here, but each passage it adds or moves is embedded again ' +
       '(the indexing row, charged to the assistant). Its Researcher and catch-up calls are ' +
       'their own rows. ' +
+      "SS1: the cached system block also carries the builder's index from code " +
+      '(config/capability-guide.ts: every field, form, tool and go-live step, and which ' +
+      'features are switched on), with explain_builder for the detail; with guided sessions ' +
+      'on, check_session and check_upgrade read a session script and a waiting template ' +
+      'upgrade in code, with no model call. ' +
       'Refused before any call when the owner-run or credits gate says no.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',

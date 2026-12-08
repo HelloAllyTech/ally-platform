@@ -7,7 +7,7 @@ The plan this builds is "Plan: better single-session experiences in the assistan
 Every new behaviour needs two things to be true:
 
 1. **A platform switch, off by default** (`OPT_IN_SWITCHES` in `ally-be/src/chatbot/safety/switches.ts`).
-   - `ASSISTANT_SESSIONS_ENABLED` covers S1 to S7, S11, S12, templates v2 and the upgrade path.
+   - `ASSISTANT_SESSIONS_ENABLED` covers S1 to S7, S11, S12, templates v3 and the upgrade path.
    - `ASSISTANT_SESSION_CRISIS_ENABLED` covers S8.
    - `ASSISTANT_SESSION_RESULTS_ENABLED` covers S9.
    - `ASSISTANT_SESSION_CHECKIN_ENABLED` covers S10.
@@ -23,7 +23,7 @@ How this is held in place:
 
 - **Request shape.** The request ally-be sends ally-ai gains only optional fields (`session`, `pinned_passages`). They are left out when unused, so a run for any existing assistant is byte-for-byte the same. A test in each repo pins this.
 - **Purposes.** The Answer, Enquiries, Training and Guide prompts and code paths are untouched. `session` is a fifth purpose with its own seed prompt (`agent/purpose_session`).
-- **Templates.** These are served as version 1 while the switch is off. Version 2 is served only with it on. Assistants already built from version 1 never change unless their owner presses Upgrade.
+- **Templates.** These are served as version 1 while the switch is off. Version 3 is served only with it on. Assistants already built from version 1 never change unless their owner presses Upgrade.
 
 ## Design
 
@@ -76,7 +76,7 @@ How this is held in place:
 
 ### S6. Plan safety
 
-- ally-ai checks a plan step's answer in code for:
+- ally-be checks a plan step's answer in code (`chatbot/sessions/session-plan-safety.ts`), after ally-ai returns the plan fields, for:
   - skipping meals or fasting;
   - cutting sleep;
   - alcohol or drugs;
@@ -91,11 +91,11 @@ How this is held in place:
 This builds on the existing `audienceAge` setting, where `includes_minors` already adds the stricter base rules. A session assistant that includes minors also:
 
 - loses every tool that takes contact details (create tools on lists with phone or email fields, and hand-over by callback);
-- asks the owner at publishing to confirm their consent arrangements.
+- asks the owner at publishing to confirm their consent arrangements. As built, this is a blocking go-live item, `session_consent`, that only appears for such a session. An owner confirms it on the go-live checklist or in Settings (`POST v1/chatbots/:id/session/consent`, owners only). It is stored as `settings.sessionConsent` {by, at, byUserId}, recorded in History, and never changed by a settings save.
 
 ### S8. Crisis handling (switch off)
 
-These changes apply to Mental health pack assistants only.
+These changes apply to Mental health pack session assistants only (purpose `session`). Other Mental health pack assistants keep today's crisis check and reply; widening it is the owner's call once the test set has run.
 
 - **Session-aware check.** When the person's message answers a session question, the check runs twice: once on the bare message and once on the message with the question. The higher risk wins, so context can only add.
 - **Session stops for good.** A flagged conversation stops its session, which never resumes.
@@ -109,12 +109,12 @@ These changes apply to Mental health pack assistants only.
 ### S9. Anonymous results (switch off)
 
 - One counters table keyed by assistant, session, day, metric and bucket. It holds no conversation, contact or message id.
-- Shown on the Scorecard only for 10 or more sessions, labelled "change during the session, not proof it worked".
+- Shown on the Scorecard (`GET v1/chatbots/:id/scorecard/sessions`) only for 10 or more sessions, labelled "change during the session, not proof it worked".
 - When results are on, the session opens with one disclosure line.
 
 ### S10. One check-in (switch off; off in every template)
 
-- At the end the person is offered one check-in a week later. Yes records consent for the purpose `session_check_in` and schedules one send through the outbound engine. The owner chooses the template, and it needs Meta's approval.
+- At the end the person is offered one check-in a week later. Yes records consent for the purpose `check_in` and schedules one send through the outbound engine (`whatsapp/outbound/uses/session-check-in.service.ts`; `wa_outbound_sends.purpose` widened to `check_in`). The owner chooses the template, and it needs Meta's approval.
 - Only the number (already on the conversation) and the date are stored.
 
 ### S11. Session editor
@@ -127,21 +127,29 @@ The workspace form renders the `session` field as a step editor:
 
 Publishing a session nobody signed off shows a warning but is allowed.
 
+As built:
+
+- `POST v1/chatbots/:id/session/check` (build role) returns the same problems saving would, so the editor checks a draft as it is typed.
+- `POST v1/chatbots/:id/session/sign-off` (owners only) stamps `signedOff` {by, at} on the saved script. The server owns the sign-off: a client can't send one, and any change to the steps or texts clears it. Undo and Restore keep the value as recorded.
+- The go-live checklist returns `warnings: [{ item: 'session_review' }]` while the script has no sign-off. The key is left out when there is no warning, so every other assistant's checklist is unchanged.
+- `alwaysRead` gets a picker of the assistant's documents by title, up to 3.
+
 ### S12. Onboarding
 
-With the switch on, the sessions get their own "Self-help sessions" group. The support group goes back to its six tiles.
+With the switch on, the sessions get their own "Self-help sessions" group (`TEMPLATE_GROUPS` id `sessions`, after organisations), with Loneliness in it. The support group goes back to its six tiles. With it off, the catalogue and setup have no such group.
 
-### Templates v2, v3 and upgrades
+### Templates v3 and upgrades
 
-- Version 2 is part 1: Session purpose, the guide marked always read, checkups as a thread, owner-review wording.
-- Version 3 is part 2: structured scripts.
-- Both are served only with the switch on.
-- `GET /chatbots/:id/template-upgrade` compares the install's version with the newest. It lists the parts the owner edited (instructions, rules, documents, greeting, tone) beside the new text.
+- As built, version 2 (Session purpose, a guide marked always read, checkups as a thread, owner-review wording) was folded into version 3, which adds the structured script. No version 2 is served.
+- Version 3 drops the separate step-guide document: the script now carries the steps. Version 3 is served only with the switch on.
+- `GET v1/chatbots/:id/template-upgrade` compares the newest install row with the newest version. It lists each part (`session`, `purpose`, `alwaysRead`, `instructions`, `introduction`, `tone`, `extraNever`), marks the ones the owner edited, and shows the new text beside them. With the switch off it answers `available: false` (`sessions_off`).
 - `POST` applies it:
-  - the owner picks, per edited part, which text to keep;
-  - the old values are saved to the change history first, so the upgrade can be undone;
-  - the starter checkups are re-run.
-- Setup answers, contacts, languages, channels and lists are kept.
+  - the owner picks, per edited part, which text to keep; unedited parts take the new text, with the assistant's name kept;
+  - every part is written through the config registry, so History has a line and an Undo for each, and on a live assistant each waits for Apply;
+  - the missing version-3 starter checkups are added, the ones it dropped are paused (never deleted), and an install row with version 3 is written;
+  - the checkups are re-run.
+- Setup answers, contacts, languages, channels, lists and documents are kept. A step-guide document from version 1 stays, with a note that the owner can remove it.
+- The copilot's `check_upgrade` tool says whether an upgrade is waiting; only the owner applies it.
 
 ### Loneliness session
 
@@ -168,6 +176,8 @@ The copilot gets it in three ways:
 - **Each field's guide line** beside its value in `read_config`.
 
 A test fails when a config field, purpose or copilot tool has no guide entry, so the guide can't fall behind the code.
+
+As built, the guide also covers the session step kinds and limits, check_session, check_upgrade, the sign-off and the under-18 consent step, and it lists which session switches are on. `read_go_live_checklist` returns the warnings too.
 
 ## Not in this chunk
 
