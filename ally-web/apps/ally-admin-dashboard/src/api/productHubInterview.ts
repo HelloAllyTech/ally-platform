@@ -3,8 +3,8 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 /**
- * The Idea agent's interview on an idea's Opportunity case (docs/product-hub/chunks/chunk-06.md;
- * CHUNK-06-NOTES.md). ally-be `src/product-hub/interview`, `/v1/product-hub/ideas/:id/interview*`.
+ * The agents' interviews on an idea's pieces: the Opportunity case (chunk 06), then Strategy fit
+ * and the PRD (chunk 09), one piece at a time in one conversation (CHUNK-06/09-NOTES.md). ally-be `src/product-hub/interview`, `/v1/product-hub/ideas/:id/interview*`.
  * Owner only, behind the per-user `product_hub` toggle. One card waits at a time; answering, Not
  * sure or Skip starts a quick pass that grades and asks the next card in the background, so the
  * view says `working` until it has.
@@ -36,6 +36,8 @@ export interface HubQuestionCard {
   answeredAt: string | null;
   /** Chunk 07: who answered, when it wasn't the owner (a card passed to them). */
   answeredBy?: { userId: number; name: string | null } | null;
+  /** Chunk 09: the piece the card serves (older ally-be: absent). */
+  piece?: string | null;
 }
 
 /** A card out with someone (chunk 07), or sent all the way back to the owner. */
@@ -45,10 +47,49 @@ export interface HubPassedCard extends HubQuestionCard {
   sentBack: boolean;
 }
 
+/** Chunk 09: a piece the agents interview, in turn order. */
+export interface HubInterviewPiece {
+  id: string;
+  key: string;
+  name: string;
+  state: "open" | "locked";
+  checks: number;
+  met: number;
+  /** now: the page is about it; waiting: every open check is with the strategy owner. */
+  status: "locked" | "now" | "waiting" | "next" | "later";
+}
+
+/** Chunk 09: a Strategy fit conflict sent to the strategy owner, and how it stands. */
+export interface HubStrategyConflict {
+  id: string;
+  piece: string | null;
+  check: string;
+  criterionKey: string;
+  statement: string;
+  section: string | null;
+  reason: string;
+  /** not_filed: no strategy owner with the Hub on; the check still waits. */
+  status: "open" | "not_filed" | "answered" | "not_sure" | "skipped" | "withdrawn";
+  strategyOwner: string | null;
+  answer: string | null;
+  createdAt: string;
+  answeredAt: string | null;
+}
+
 export interface HubInterview {
   ideaId: string;
   ideaState: string;
-  piece: { id: string; name: string; state: "open" | "locked"; checks: number; met: number } | null;
+  piece: {
+    id: string;
+    key?: string;
+    name: string;
+    state: "open" | "locked";
+    checks: number;
+    met: number;
+  } | null;
+  /** Chunk 09 (older ally-be: absent). */
+  pieces?: HubInterviewPiece[];
+  conflicts?: HubStrategyConflict[];
   waitingFor: "start" | "type" | null;
   working: boolean;
   lastRun: {
@@ -66,6 +107,7 @@ export interface HubInterview {
   stuck?: { key: string; label: string; questionId: string; text: string }[];
   history: HubQuestionCard[];
   research: {
+    piece?: string | null;
     criterionKey: string;
     check: string;
     text: string;

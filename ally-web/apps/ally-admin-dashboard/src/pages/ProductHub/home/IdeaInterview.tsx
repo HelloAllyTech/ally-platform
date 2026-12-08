@@ -9,6 +9,7 @@ import {
   type HubInterview,
   type HubPassedCard,
   type HubQuestionCard,
+  type HubStrategyConflict,
   useAnswerHubQuestionMutation,
   useGetHubInterviewQuery,
   useNotSureHubQuestionMutation,
@@ -51,6 +52,12 @@ export const useInterview = (ideaId: string, skip = false) => {
   React.useEffect(() => setPoll(working ? POLL_MS : 0), [working]);
   return result;
 };
+
+/**
+ * A conflict holds its check until the strategy owner decides; Not sure and Skip keep it held
+ * (ally-be `CONFLICT_WAITING`, chunk 09).
+ */
+export const CONFLICT_WAITING: string[] = ["open", "not_filed", "not_sure", "skipped"];
 
 /** Checks still to settle: the case's checks less those met. */
 export const checksLeft = (data: HubInterview | undefined) =>
@@ -298,6 +305,56 @@ const OutWithSomeone: React.FC<{ card: HubPassedCard }> = ({ card }) => (
   </div>
 );
 
+/**
+ * A conflict with the strategy (chunk 09), in its place in the conversation: the interview asked
+ * the strategy owner instead of arguing it, and says what came back.
+ */
+const ConflictLine: React.FC<{ conflict: HubStrategyConflict }> = ({ conflict: k }) => {
+  const owner = k.strategyOwner ?? c.strategyOwner;
+  const statement = k.statement.length > 120 ? `${k.statement.slice(0, 117)}…` : k.statement;
+  if (k.status === "answered")
+    return (
+      <div
+        data-testid="product-hub-conflict"
+        className="flex max-w-[85%] flex-col gap-1 self-start border border-border-light bg-white px-4 py-2.5 text-sm"
+      >
+        <span className="text-typography-700">“{statement}”</span>
+        <span className="text-typography-900">
+          <strong className="font-semibold">{c.conflictAnswered(owner)}</strong> {k.answer}
+        </span>
+      </div>
+    );
+  const line =
+    k.status === "open"
+      ? c.conflictAsked(owner, statement, waited(k.createdAt))
+      : k.status === "not_filed"
+        ? c.conflictNotFiled(statement)
+        : k.status === "withdrawn"
+          ? c.conflictWithdrawn
+          : c.conflictUndecided(owner);
+  return (
+    <div
+      data-testid="product-hub-conflict"
+      className="flex max-w-[85%] items-baseline gap-2 self-start border border-dashed border-[#a8a8a8] bg-white px-4 py-2.5 text-sm text-typography-700"
+    >
+      {line}
+    </div>
+  );
+};
+
+/** Where the conversation moves to another piece (chunk 09). */
+const PieceDivider: React.FC<{ name: string }> = ({ name }) => (
+  <div
+    role="separator"
+    aria-label={c.pieceDivider(name)}
+    className="flex items-center gap-3 text-xs font-semibold text-typography-700"
+  >
+    <span className="h-px flex-1 bg-border-light" />
+    {c.pieceDivider(name)}
+    <span className="h-px flex-1 bg-border-light" />
+  </div>
+);
+
 /** A card that came back: the owner answers it here, or passes it to someone else. */
 const SentBack: React.FC<{ card: HubPassedCard }> = ({ card }) => {
   const id = useId();
@@ -432,6 +489,19 @@ const Next: React.FC<{ data: HubInterview }> = ({ data }) => {
       </p>
     );
   if (data.current) return <QuestionCard ideaId={data.ideaId} card={data.current} />;
+  // Every open check of this piece is out with the strategy owner: nothing to start again.
+  const waitingOn = (data.conflicts ?? []).find(
+    k =>
+      k.piece === data.piece?.name &&
+      CONFLICT_WAITING.includes(k.status) &&
+      k.status !== "not_filed",
+  );
+  if (!data.working && waitingOn)
+    return (
+      <p className="m-0 text-sm text-typography-700">
+        {c.waitingOnStrategy(waitingOn.strategyOwner ?? c.strategyOwner)}
+      </p>
+    );
   if (data.working)
     return (
       <div role="status" className="flex items-center gap-2 text-sm text-typography-700">
@@ -503,13 +573,38 @@ export const IdeaInterview: React.FC<{ ideaId: string; idea?: HubIdea }> = ({ id
   const locked = data.piece?.state === "locked";
   const out = (data.passed ?? []).filter(k => !k.sentBack);
   const back = locked ? [] : (data.passed ?? []).filter(k => k.sentBack);
-  const turns = [
+  const sorted = [
     ...data.history.map(card => ({
       at: card.createdAt,
+      piece: card.piece ?? null,
+      key: card.id,
       el: <Exchange key={card.id} card={card} />,
     })),
-    ...out.map(card => ({ at: card.createdAt, el: <OutWithSomeone key={card.id} card={card} /> })),
+    ...out.map(card => ({
+      at: card.createdAt,
+      piece: card.piece ?? null,
+      key: card.id,
+      el: <OutWithSomeone key={card.id} card={card} />,
+    })),
+    ...(data.conflicts ?? []).map(k => ({
+      at: k.createdAt,
+      piece: k.piece,
+      key: k.id,
+      el: <ConflictLine key={k.id} conflict={k} />,
+    })),
   ].sort((a, b) => a.at.localeCompare(b.at));
+  // A divider where the conversation moves to another piece; none while it's all one piece.
+  const turns: { key: string; el: React.ReactNode }[] = [];
+  let shown: string | null = sorted[0]?.piece ?? null;
+  for (const t of sorted) {
+    if (t.piece && shown && t.piece !== shown)
+      turns.push({ key: `div-${t.key}`, el: <PieceDivider key={`div-${t.key}`} name={t.piece} /> });
+    if (t.piece) shown = t.piece;
+    turns.push(t);
+  }
+  const current = data.current?.piece ?? (data.current ? data.piece?.name : null);
+  if (current && shown && current !== shown)
+    turns.push({ key: "div-current", el: <PieceDivider key="div-current" name={current} /> });
   const underWay = !data.waitingFor;
 
   return (

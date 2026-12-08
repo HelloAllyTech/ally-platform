@@ -676,7 +676,7 @@ export const piecesCopy = {
 /** The Idea agent's interview on the Opportunity case (chunk 06). */
 export const interviewCopy = {
   title: "Interview",
-  conversation: "Interview with the Idea agent",
+  conversation: "Interview with the Hub's agents",
   working:
     "Looking into what's already known, then picking the next question. This can take a minute.",
   whyAsking: "Why I'm asking:",
@@ -696,7 +696,24 @@ export const interviewCopy = {
   failed: "That didn't go through. Try again.",
   locked: (name: string) => `${name} is complete: every required check has evidence.`,
   /** The quiet progress line [FP-2438]. */
-  progress: (met: number, checks: number) => `The case: ${met} of ${checks} settled`,
+  progress: (met: number, checks: number, piece = "The case") =>
+    `${piece}: ${met} of ${checks} settled`,
+  /** Chunk 09: what comes after this piece locks. */
+  thenNext: (piece: string) => `then ${piece}`,
+  /** A divider in the conversation where the interview moves to another piece. */
+  pieceDivider: (piece: string) => piece,
+  /** Conflicts with the strategy (chunk 09): the interview never argues them. */
+  conflictAsked: (owner: string, statement: string, ago: string) =>
+    `Asked ${owner} whether this goes against “${statement}” · waiting ${ago}`,
+  conflictNotFiled: (statement: string) =>
+    `This seems to go against “${statement}”. It waits for the strategy owner, who doesn't have the Hub yet.`,
+  conflictAnswered: (owner: string) => `${owner} decided:`,
+  conflictUndecided: (owner: string) =>
+    `${owner} hasn't decided yet. This check waits for their decision.`,
+  conflictWithdrawn: "The strategy changed, so the question was put away.",
+  strategyOwner: "the strategy owner",
+  waitingOnStrategy: (owner: string) =>
+    `Waiting for ${owner}. Nothing is needed from you until they answer.`,
   more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),
   nothingYet: "No question right now. Start again to look for what's still missing.",
   stoppedFailed: "The last pass stopped before it could ask anything.",
@@ -728,6 +745,10 @@ export const interviewCopy = {
   needsType: "Pick a type for this idea, and I'll start looking into it.",
   /** The side panel: what the product owner will read. */
   caseTitle: "The case so far",
+  pieceTitle: (piece: string) => `${piece} so far`,
+  pieceIntro: (n: number) => `It locks by itself when all ${n} are settled.`,
+  afterLock: (pieces: string[]) =>
+    `Once this locks, ${pieces.join(" and ")} ${pieces.length === 1 ? "is" : "are"} next.`,
   caseIntro: (n: number) =>
     `What the product owner will read. It locks by itself when all ${n} are settled.`,
   caseLocked: "Locked. This is what the product owner reads.",

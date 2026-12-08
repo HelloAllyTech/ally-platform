@@ -111,6 +111,7 @@ export const copy = {
       structure: "Structure change",
       not_sure_followup: "Follow-up",
       roadmap_goals: "Roadmap goals",
+      product_hub: "Product Hub idea",
     } as Record<string, string>,
     format: {
       pick_one: "Pick one",
