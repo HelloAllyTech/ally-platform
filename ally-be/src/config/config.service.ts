@@ -915,13 +915,17 @@ export class AppConfigService {
    *
    * Sonnet by default: each turn is a short tool loop over research (board, analytics, code,
    * interview notes) followed by a structured answer, which is squarely what it is for, at a
-   * fraction of Opus's per-turn cost. A `roadmap_opportunity_copilot` prompt row naming a
-   * model beats this. When the resolved provider has no key on this environment the copilot
+   * fraction of Opus's per-turn cost. (It was gpt-5 until 8 Dec 2026; OpenAI shuts gpt-5 down
+   * on 11 Dec 2026.) A `roadmap_opportunity_copilot` prompt row naming a model beats this. When
+   * the resolved provider has no key on this environment, or a turn fails on it, the copilot
    * falls back to `fallbackModel` rather than refusing to file anything.
    */
   get roadmapCopilot() {
     return {
-      model: this.configService.get<string>('ROADMAP_COPILOT_MODEL', 'gpt-5'),
+      model: this.configService.get<string>(
+        'ROADMAP_COPILOT_MODEL',
+        'claude-sonnet-4-6',
+      ),
       fallbackModel: this.configService.get<string>(
         'ROADMAP_COPILOT_FALLBACK_MODEL',
         'gemini-2.5-pro',

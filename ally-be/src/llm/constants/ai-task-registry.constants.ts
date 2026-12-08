@@ -3028,8 +3028,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'provider has no key here or its call fails. The Analytics Agent it calls records its ' +
       'own usage.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5',
+    provider: 'anthropic',
+    defaultModel: 'claude-sonnet-4-6',
     configuredBy: 'ROADMAP_COPILOT_MODEL',
     configPath: 'roadmapCopilot.model',
     promptOverride: 'roadmap_opportunity_copilot',
