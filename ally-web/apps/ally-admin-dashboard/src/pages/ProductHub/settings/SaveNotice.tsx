@@ -32,7 +32,7 @@ export const SaveNotice: React.FC<{
   <div
     role={notice.kind === "error" ? "alert" : "status"}
     data-testid={testId}
-    className={`flex flex-wrap items-center gap-3 border-l-[3px] px-4 py-3 text-sm text-typography-900 ${tone[notice.kind]}`}
+    className={`flex flex-wrap items-center gap-3 border-l-[3px] px-4 py-3 text-[14px] text-typography-900 ${tone[notice.kind]}`}
   >
     <span className="min-w-0 flex-[1_1_240px]">{notice.text}</span>
     {notice.conflict && onReloadLatest && (

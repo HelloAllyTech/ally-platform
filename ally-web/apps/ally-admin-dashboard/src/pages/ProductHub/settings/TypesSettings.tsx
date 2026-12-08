@@ -116,12 +116,12 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
           </span>
         )}
       </div>
-      <p className="m-0 text-sm text-typography-700">{t.intro}</p>
+      <p className="m-0 text-[14px] text-typography-700">{t.intro}</p>
       {types.length === 0 ? (
-        <p className="m-0 border border-border-light bg-white p-5 text-sm">{t.empty}</p>
+        <p className="m-0 border border-border-light bg-white p-5 text-[14px]">{t.empty}</p>
       ) : (
         <div className="overflow-x-auto border border-border-light bg-white">
-          <table className="w-full border-collapse text-sm" data-testid="hub-matrix">
+          <table className="w-full border-collapse text-[14px]" data-testid="hub-matrix">
             <thead>
               <tr className="bg-gray-200 text-left">
                 <th className="sticky left-0 bg-gray-200 px-4 py-2.5 font-semibold">{t.type}</th>
@@ -189,10 +189,10 @@ export const TypesSettings: React.FC<{ settings: HubSettings; readOnly: boolean 
           aria-label={t.unsaved}
           className="flex flex-col gap-3 border border-[#0f62fe] bg-[#edf5ff] p-4"
         >
-          <p className="m-0 text-sm font-medium">{t.unsaved}</p>
-          <p className="m-0 text-sm">{hubCopy.criteria.keepVersionNote}</p>
+          <p className="m-0 text-[14px] font-medium">{t.unsaved}</p>
+          <p className="m-0 text-[14px]">{hubCopy.criteria.keepVersionNote}</p>
           {missing.map(name => (
-            <p key={name} className="m-0 text-sm text-danger">
+            <p key={name} className="m-0 text-[14px] text-danger">
               {t.needsRequired(name)}
             </p>
           ))}

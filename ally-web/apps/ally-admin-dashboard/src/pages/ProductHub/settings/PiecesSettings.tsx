@@ -96,8 +96,8 @@ const NewPieceDialog: React.FC<{
           ))}
         </Select>
         <div className="flex flex-col gap-2">
-          <span className="text-sm">{c.firstCheck} *</span>
-          {first ? <span className="text-sm">{first.label}</span> : null}
+          <span className="text-[14px]">{c.firstCheck} *</span>
+          {first ? <span className="text-[14px]">{first.label}</span> : null}
           <Button
             kind="tertiary"
             size="sm"
@@ -144,7 +144,7 @@ const PieceDetail: React.FC<{
         <h3 className="m-0 flex-auto text-lg font-medium">
           {piece.name}
           {piece.archived && (
-            <span className="ml-2 text-sm font-normal text-typography-700">· {c.archived}</span>
+            <span className="ml-2 text-[14px] font-normal text-typography-700">· {c.archived}</span>
           )}
         </h3>
         {line && (
@@ -153,7 +153,7 @@ const PieceDetail: React.FC<{
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-end gap-6 text-sm">
+      <div className="flex flex-wrap items-end gap-6 text-[14px]">
         <Select
           id="hub-piece-agent"
           labelText={c.interviewedBy}
@@ -214,7 +214,7 @@ const PieceDetail: React.FC<{
       />
 
       <div className="border-t border-border-light pt-4">
-        <div className="mb-2 text-sm font-medium">{c.requiredFor}</div>
+        <div className="mb-2 text-[14px] font-medium">{c.requiredFor}</div>
         <div className="flex flex-wrap gap-2 text-[13px]">
           {settings.types
             .filter(t => !t.archived)
@@ -298,7 +298,7 @@ export const PiecesSettings: React.FC<{ settings: HubSettings; readOnly: boolean
           </Button>
         )}
       </div>
-      <p className="m-0 text-sm text-typography-700">{c.intro}</p>
+      <p className="m-0 text-[14px] text-typography-700">{c.intro}</p>
       <div className="flex flex-wrap border border-border-light bg-white">
         <ul
           aria-label={c.pieces}
@@ -312,7 +312,7 @@ export const PiecesSettings: React.FC<{ settings: HubSettings; readOnly: boolean
                   type="button"
                   aria-current={on ? "true" : undefined}
                   onClick={() => select(piece.key)}
-                  className={`flex w-full justify-between gap-3 px-4 py-3.5 text-left text-sm ${
+                  className={`flex w-full justify-between gap-3 px-4 py-3.5 text-left text-[14px] ${
                     i ? "border-t border-border-light" : ""
                   } ${on ? "bg-[#edf5ff] font-medium shadow-[inset_3px_0_0_#0f62fe]" : "hover:bg-gray-50"} ${
                     piece.archived ? "text-typography-700" : ""
