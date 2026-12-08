@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import { AiService } from 'src/ai/service/ai.service';
 import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
-import { BuilderGithubReadService } from 'src/builder/service/builder-github-read.service';
+import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import {
   ContextToolsService,
   contextToolDefinitions,
@@ -98,7 +98,7 @@ export class RoadmapCopilotToolsService {
     private readonly opportunityRepository: RoadmapOpportunityRepository,
     private readonly interviewNoteRepository: RoadmapInterviewNoteRepository,
     private readonly aiService: AiService,
-    private readonly githubRead: BuilderGithubReadService,
+    private readonly githubRead: CodeToolsService,
     private readonly principles: ContextToolsService,
     private readonly evidence: BuilderEvidenceService,
   ) {}

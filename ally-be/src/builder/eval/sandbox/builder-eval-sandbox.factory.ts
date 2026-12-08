@@ -24,6 +24,7 @@ import { ContextAgentChunkService } from 'src/context-library/service/context-ag
 import { BuilderLessonsService } from '../../service/builder-lessons.service';
 import { BuilderEvidenceService } from '../../service/builder-evidence.service';
 import { BuilderCatalogService } from '../../service/builder-catalog.service';
+import { CodeToolsService } from '../../service/code-tools.service';
 import { BuilderEvidenceLogService } from '../../service/builder-evidence-log.service';
 import { BuilderPrdChecklistToolsService } from '../../service/builder-prd-checklist-tools.service';
 import { BuilderReadinessService } from '../../service/builder-readiness.service';
@@ -263,7 +264,8 @@ export class BuilderEvalSandboxFactory {
     );
     const tools = new BuilderInterviewToolsService(
       prdService,
-      github,
+      // The shared code tools over the pinned reader, so a replay reads the pinned commit.
+      new CodeToolsService(github, this.catalog, this.repoMapRepository),
       this.principles,
       this.evidence,
       this.catalog,

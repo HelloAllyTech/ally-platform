@@ -5,7 +5,7 @@ import {
   isBuilderReadableRepo,
 } from 'src/builder/constants/builder-repos.constants';
 import { BuilderEvidenceService } from 'src/builder/service/builder-evidence.service';
-import { BuilderGithubReadService } from 'src/builder/service/builder-github-read.service';
+import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import { CostReportService } from 'src/billing/service/cost-report.service';
 import { ClUseCase } from 'src/context-library/enum/context-library.enum';
 import {
@@ -84,7 +84,7 @@ export class StrategyToolsService {
     private readonly dataSource: DataSource,
     private readonly manualSearch: ManualSearchService,
     private readonly manualPages: ManualPageService,
-    private readonly github: BuilderGithubReadService,
+    private readonly github: CodeToolsService,
     private readonly builderEvidence: BuilderEvidenceService,
     private readonly costs: CostReportService,
     private readonly principles: ContextToolsService,
