@@ -3,7 +3,7 @@
  * string is // COPY: needs approval. The Context Library couldn't be searched for this phase.
  */
 export const SESSION_COPY = {
-  none: "This assistant has no guided session.",
+  none: "This good bot has no guided session.",
   start: "Write a guided session",
   startHint:
     "A guided session takes a person through a few steps in order, sent exactly as you write them. Ask the copilot to draft one with you, or start here.",
@@ -47,7 +47,7 @@ export const SESSION_COPY = {
   save: "Save session",
   saving: "Saving…",
   saved: "Saved.",
-  savedWaiting: "Saved. It waits for Apply, like any change on a live assistant.",
+  savedWaiting: "Saved. It waits for Apply, like any change on a live good bot.",
   discard: "Undo my edits",
   stale:
     "Someone changed the session while you were editing. Your edits are kept; save to replace theirs.",
@@ -61,7 +61,7 @@ export const SESSION_COPY = {
   failed: "That didn't save. Try again in a moment.",
   alwaysRead: {
     hint: "Up to 3 documents read with every answer, for what it must always know, such as what the session is and where to get help.",
-    none: "This assistant has no documents yet.",
+    none: "This good bot has no documents yet.",
     max: "Up to 3: untick one to choose another.",
     saved: "Saved.",
   },

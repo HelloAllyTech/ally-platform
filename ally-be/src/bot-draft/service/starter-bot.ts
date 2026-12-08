@@ -12,7 +12,7 @@ import type { BotDraft, LearnedFact, PatchOp } from '../type/bot-draft.type';
  */
 export const STARTER_COPY = {
   greeting: (name: string) =>
-    `Hi, I'm the assistant for ${name}. What would you like to know?`,
+    `Hi, I'm the bot for ${name}. What would you like to know?`,
   /** One chip per kind of detail found, in this order. Only kinds with a fact behind them. */
   questions: [
     [LearnedSection.ABOUT, 'What do you do?'],
@@ -26,7 +26,7 @@ export const STARTER_COPY = {
 
 /** The greeting this module wrote earlier, so a better business name can refresh it. */
 const STARTER_GREETING =
-  /^Hi, I'm the assistant for .+\. What would you like to know\?$/;
+  /^Hi, I'm the (?:assistant|bot) for .+\. What would you like to know\?$/;
 
 /** How many starter questions to offer (the page shows a handful). */
 export const STARTER_MAX_QUESTIONS = 4;
@@ -46,7 +46,9 @@ export function starterOps(
   const ops: PatchOp[] = [];
   const given = config.assistantName.trim();
   // The placeholder a setup starts with (a description gives no name) is not a name to greet by.
-  const name = /^your (?:business|assistant)$/i.test(given) ? '' : given;
+  const name = /^your (?:business|good bot|assistant)$/i.test(given)
+    ? ''
+    : given;
   const intro = config.introduction.trim();
   const greeting = name ? STARTER_COPY.greeting(name) : '';
   // Fill an empty greeting, or refresh our own earlier one when the name has since improved.

@@ -90,8 +90,8 @@ export interface GetPublicProductUpdatesResponse {
   count: number;
 }
 
-/** The product area Ally Chatbots updates are filed under in the public change log. */
-export const CHATBOT_UPDATE_AREA = "WhatsApp assistant";
+/** The product area Ally Good Bots updates are filed under in the public change log. */
+export const CHATBOT_UPDATE_AREA = "Good Bots";
 
 export interface ProductUpdatesRunBatch {
   [key: string]: unknown;

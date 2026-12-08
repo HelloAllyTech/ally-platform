@@ -202,6 +202,11 @@ export type ProposalView = {
   status: ManualProposalStatus;
   appliedRevisionId: string | null;
   resolvedAt: string | null;
+  /** Why the agent dismissed it (basis, reason, evidence); null otherwise. */
+  resolutionNote: string | null;
+  /** Times the agent worked it and left it open. */
+  attempts: number;
+  lastAttemptAt: string | null;
   createdAt: string;
 };
 

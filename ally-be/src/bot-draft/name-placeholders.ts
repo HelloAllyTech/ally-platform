@@ -25,7 +25,8 @@ export const NAME_PATHS = new Set([
  * named), but never chosen over a real name: the page said "people at Your assistant" while the
  * owner had named it.
  */
-const DEFAULT_NAME = /^(your assistant|untitled assistant)$/i;
+const DEFAULT_NAME =
+  /^(your (good bot|assistant)|untitled (good bot|assistant))$/i;
 /**
  * Any default: the old "Your assistant", "Your new Ally Chatbot DDMMYY1", or "Untitled assistant"
  * (UX2), which new assistants start with until the owner or their website names them.
@@ -35,7 +36,7 @@ export const isDefaultName = (value: string): boolean =>
 
 /** The same test, for SQL (`~*`): an empty name counts as a default too. */
 export const DEFAULT_NAME_SQL =
-  '^(your assistant|untitled assistant|your new ally chatbot [0-9]{7,})?$';
+  '^(your good bot|your assistant|untitled good bot|untitled assistant|your new ally chatbot [0-9]{7,})?$';
 
 /** `value` unless it is empty, a placeholder or the default name (when the fallback is real). */
 export function realName(

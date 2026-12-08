@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { BuilderGithubReadService } from '../builder-github-read.service';
 import { BUILDER_GITHUB_TREE_MAX_ENTRIES } from '../../constants/builder.constants';
+import { GithubCodeSearchPacer } from '../../util/github-code-search-pacer.util';
 
 jest.mock('axios');
 const mockedGet = axios.get as jest.MockedFunction<typeof axios.get>;
@@ -258,5 +259,148 @@ describe('BuilderGithubReadService in the monorepo', () => {
       { repo: 'helloallytech.github.io', path: 'wiki/memory.md' },
       { repo: 'infra', path: 'README.md' },
     ]);
+  });
+});
+
+describe('BuilderGithubReadService.searchCode and the code-search rate limit', () => {
+  let now = 1_700_000_000_000;
+  let slept: number[] = [];
+  const build = () => {
+    const service = new BuilderGithubReadService({
+      githubToken: 'ghp_x',
+      githubOrg: 'helloallytech',
+    } as never);
+    // A pacer on a hand-moved clock: waits are instant but recorded.
+    (service as any).pacer = new GithubCodeSearchPacer({
+      perMinute: 9,
+      maxWaitMs: 20_000,
+      now: () => now,
+      sleep: async (ms) => {
+        slept.push(ms);
+        now += ms;
+      },
+    });
+    return service;
+  };
+  const rateLimited = (status: number, headers: Record<string, string>) =>
+    Object.assign(new Error(`Request failed with status code ${status}`), {
+      response: {
+        status,
+        headers,
+        data: { message: 'API rate limit exceeded' },
+      },
+    });
+  const hits = { data: { total_count: 0, items: [] } } as never;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    now = 1_700_000_000_000;
+    slept = [];
+  });
+
+  it('retries a rate-limited search once, after the reset GitHub names, and returns its answer', async () => {
+    const reset = String(Math.floor(now / 1_000) + 5);
+    mockedGet
+      .mockRejectedValueOnce(
+        rateLimited(403, {
+          'x-ratelimit-remaining': '0',
+          'x-ratelimit-reset': reset,
+        }),
+      )
+      .mockResolvedValueOnce(hits);
+
+    const result = await build().searchCode('prUrl');
+
+    expect(result).toMatchObject({ ok: true, totalCount: 0 });
+    expect(mockedGet).toHaveBeenCalledTimes(2);
+    expect(slept).toEqual([6_000]);
+  });
+
+  it('does not send the retry when GitHub asks for a longer wait than allowed, and says when to search again', async () => {
+    mockedGet.mockRejectedValueOnce(rateLimited(429, { 'retry-after': '300' }));
+
+    const result = await build().searchCode('prUrl');
+
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+    expect(slept).toEqual([]);
+    expect(result).toMatchObject({
+      ok: false,
+      error: 'search_failed',
+      reason: 'rate_limited',
+      retryAfterSeconds: 300,
+    });
+    expect(result.message).toMatch(/Read the files you already found/);
+  });
+
+  it('retries only once', async () => {
+    mockedGet
+      .mockRejectedValueOnce(rateLimited(429, { 'retry-after': '2' }))
+      .mockRejectedValueOnce(rateLimited(429, { 'retry-after': '2' }));
+
+    const result = await build().searchCode('prUrl');
+
+    expect(mockedGet).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({
+      error: 'search_failed',
+      reason: 'rate_limited',
+      retryAfterSeconds: 2,
+    });
+  });
+
+  it('holds the next search when a successful answer says the budget is spent', async () => {
+    const service = build();
+    mockedGet.mockResolvedValueOnce({
+      data: { total_count: 0, items: [] },
+      headers: {
+        'x-ratelimit-remaining': '0',
+        'x-ratelimit-reset': String(Math.floor(now / 1_000) + 10),
+      },
+    } as never);
+    mockedGet.mockResolvedValueOnce(hits);
+
+    await service.searchCode('a');
+    const second = await service.searchCode('b');
+
+    expect(second.ok).toBe(true);
+    expect(slept).toEqual([11_000]);
+  });
+
+  it('tells the model to rewrite a query GitHub refused (422), without retrying it', async () => {
+    mockedGet.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 422'), {
+        response: {
+          status: 422,
+          headers: {},
+          data: {
+            message: 'Validation Failed',
+            errors: [{ message: 'The search is longer than 256 characters.' }],
+          },
+        },
+      }),
+    );
+
+    const result = await build().searchCode('x'.repeat(300));
+
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      ok: false,
+      error: 'search_failed',
+      reason: 'invalid_query',
+    });
+    expect(result.message).toMatch(/longer than 256 characters/);
+  });
+
+  it('does not retry a 403 that is not a rate limit', async () => {
+    mockedGet.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 403'), {
+        response: { status: 403, headers: {}, data: { message: 'Forbidden' } },
+      }),
+    );
+
+    const result = await build().searchCode('prUrl');
+
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ ok: false, error: 'search_failed' });
+    expect(result.reason).toBeUndefined();
   });
 });

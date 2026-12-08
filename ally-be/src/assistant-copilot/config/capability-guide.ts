@@ -51,9 +51,9 @@ export interface FieldGuide {
 /** Every config field (`CONFIG_FIELDS`). A test fails when one is missing. */
 export const FIELD_GUIDE: Record<string, FieldGuide> = {
   name: {
-    about: 'The assistant’s name in the dashboard and on its chat page.',
+    about: 'The good bot’s name in the dashboard and on its chat page.',
     when: 'Set once; change when the organisation renames the service.',
-    example: '"Saathi helpline assistant"',
+    example: '"Saathi helpline bot"',
   },
   assistantName: {
     about: 'The name it introduces itself with in chat.',
@@ -62,7 +62,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   introduction: {
     about: 'The greeting a person sees first (its welcome message).',
-    when: 'Say who it is for and what it can do in two short sentences; a session assistant ends with an invitation to begin.',
+    when: 'Say who it is for and what it can do in two short sentences; a session good bot ends with an invitation to begin.',
     example:
       '"Hi, I’m Asha. I can take you through an 8-minute exercise for feeling less alone. Shall we begin?"',
   },
@@ -106,11 +106,11 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   topics: {
     about: 'The topics it covers, as setup understood them.',
-    when: 'Mostly informational; it shapes how the copilot describes the assistant.',
+    when: 'Mostly informational; it shapes how the copilot describes the good bot.',
   },
   purpose: {
     about:
-      'What it is for: answer, enquiries, training, guide, session or custom. It changes how the assistant uses what it knows.',
+      'What it is for: answer, enquiries, training, guide, session or custom. It changes how the good bot uses what it knows.',
     when: 'Pick the one that matches the main job; see explain_builder topic "purposes".',
   },
   purposeNote: {
@@ -145,7 +145,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   crisisText: {
     about: 'The reply to someone who may be at risk.',
-    when: 'Health and support assistants keep the helplines in it; the author confirms changes.',
+    when: 'Health and support good bots keep the helplines in it; the author confirms changes.',
   },
   humanContact: {
     about:
@@ -157,7 +157,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     when: 'For subjects outside the service ("legal advice", "politics").',
   },
   archivedMessage: {
-    about: 'What people see after the assistant is removed.',
+    about: 'What people see after the good bot is removed.',
     when: 'Point them to where help is now.',
   },
   whatsappAccess: {
@@ -174,7 +174,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   pageStatus: {
     about: 'Whether the chat page is on. Read-only to the copilot.',
-    when: 'Turning it on makes the assistant live; only the author does that with Go live.',
+    when: 'Turning it on makes the good bot live; only the author does that with Go live.',
   },
   pageAccess: {
     about:
@@ -183,7 +183,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   handover: {
     about:
-      'Handing a chat to a person: reply time, opening hours, when it goes back to the assistant.',
+      'Handing a chat to a person: reply time, opening hours, when it goes back to the good bot.',
     when: 'Set when a team watches the Inbox.',
   },
   timeZone: {
@@ -193,7 +193,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   memory: {
     about:
       'Remembering people between chats (off by default; asks for consent).',
-    when: 'Only when remembering helps (orders, ongoing support); the author confirms. Never on care-team assistants.',
+    when: 'Only when remembering helps (orders, ongoing support); the author confirms. Never on care-team good bots.',
   },
   widget: {
     about: 'The chat bubble for the organisation’s website.',
@@ -205,7 +205,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   unknownNumberText: {
     about: 'The message to WhatsApp numbers not on its list.',
-    when: 'Only for assistants that serve a listed audience.',
+    when: 'Only for good bots that serve a listed audience.',
   },
   unsupportedMediaText: {
     about: 'The message when someone sends a file it can’t read.',
@@ -239,7 +239,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   audienceAge: {
     about:
       'Whether its people are adults, include under-18s, or it isn’t stated.',
-    when: 'Include minors for anything young people use: stricter rules apply, and a session assistant then never takes contact details.',
+    when: 'Include minors for anything young people use: stricter rules apply, and a session good bot then never takes contact details.',
   },
   retentionDays: {
     about: 'How long chats are kept (7 to 365 days).',
@@ -247,11 +247,11 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   alertPolicy: {
     about: 'Who is alerted about a person at risk, and how fast.',
-    when: 'Health and support assistants alert someone at once; the author confirms.',
+    when: 'Health and support good bots alert someone at once; the author confirms.',
   },
   crisisResumeRule: {
     about:
-      'After a risk alert, whether the assistant may take the chat back after a quiet spell.',
+      'After a risk alert, whether the good bot may take the chat back after a quiet spell.',
     when: 'Keep "never" unless a team has agreed otherwise; the author confirms.',
   },
   waitBeforeNoOneAvailableMinutes: {
@@ -260,7 +260,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   },
   voice: {
     about: 'The voice of its fixed messages (role and wording style).',
-    when: 'Set by templates; change to match the assistant’s character.',
+    when: 'Set by templates; change to match the good bot’s character.',
   },
   abilities: {
     about:
@@ -275,7 +275,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
   alwaysRead: {
     about: 'Up to 3 documents read in full on every answer, before any search.',
     when: 'For a short guide every reply must follow (a session guide, a policy); keep them short (6,000 characters in all).',
-    suits: 'session assistants, policy and handbook assistants',
+    suits: 'session good bots, policy and handbook good bots',
     example: '["<document id from list_knowledge>"]',
     needs: 'sessions',
   },
@@ -283,7 +283,7 @@ export const FIELD_GUIDE: Record<string, FieldGuide> = {
     about:
       'The guided session: its steps, delivered one at a time, exactly as written.',
     when: 'For a short structured activity with a clear end (a single-session exercise). Write it with check_session first, then save it here.',
-    suits: 'session assistants (purpose "session")',
+    suits: 'session good bots (purpose "session")',
     example:
       '{"key":"loneliness","title":"Feeling less alone","language":"en","steps":[{"id":"welcome","kind":"say","text":"…"},{"id":"before","kind":"rating","text":"How connected do you feel, 1 to 5?","measure":"before"},{"id":"plan","kind":"plan","text":"Who could you contact this week, and when?","fields":["what","when"]},{"id":"help","kind":"safety","text":"If you need more help…"}]}',
     needs: 'sessions',
@@ -337,9 +337,9 @@ export interface TopicGuide {
 /** The larger shape of the builder, by topic, for `explain_builder`. */
 export const TOPIC_GUIDE: Record<string, TopicGuide> = {
   architecture: {
-    title: 'How an assistant is built and runs',
+    title: 'How a good bot is built and runs',
     text: [
-      'An assistant is its settings (the fields read_config shows), its knowledge (documents and notes), its lists and tools, and a safety pack.',
+      'A good bot is its settings (the fields read_config shows), its knowledge (documents and notes), its lists and tools, and a safety pack.',
       'Each message: crisis checks run first and always win (a fixed crisis reply with helplines); then keyword replies; then the agent answers from its knowledge, following its purpose, instructions, tone and the pack’s rules; then code checks the reply.',
       'Changes before go-live apply at once with Undo; after go-live, changes that shape answers wait for the author to press Apply. Everything is in the History.',
       'Test with Try it (one question) and checkups (a saved set of questions with what a good answer contains).',
@@ -347,31 +347,31 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
   },
   purposes: {
     title: 'Purposes',
-    text: 'The purpose sets how the assistant uses what it knows. answer: questions from knowledge. enquiries: answers then collects details into lists. training: teaches a team. guide: step-by-step guidance in conversation. session: one scripted guided session (when switched on). custom: described in the purpose note.',
+    text: 'The purpose sets how the good bot uses what it knows. answer: questions from knowledge. enquiries: answers then collects details into lists. training: teaches a team. guide: step-by-step guidance in conversation. session: one scripted guided session (when switched on). custom: described in the purpose note.',
   },
   templates: {
     title: 'Templates',
-    text: 'A template sets up a whole assistant (purpose, pack, instructions, greeting, documents, lists and starter checkups) from a few setup answers. Groups: for organisations, for businesses, self-help sessions (when switched on), care teams. An assistant built from a template keeps working if the template changes; a newer template version is offered as an Upgrade the owner chooses.',
+    text: 'A template sets up a whole good bot (purpose, pack, instructions, greeting, documents, lists and starter checkups) from a few setup answers. Groups: for organisations, for businesses, self-help sessions (when switched on), care teams. A good bot built from a template keeps working if the template changes; a newer template version is offered as an Upgrade the owner chooses.',
   },
   knowledge: {
     title: 'Knowledge',
-    text: 'Documents (uploads, web pages, "What we learned" from setup) are split into passages; the assistant searches them per answer and cites them. Key facts (contact, hours, fees) are always in its passages. With sessions on, up to 3 documents can be marked always read (alwaysRead). Use list_knowledge and research_knowledge to see what it knows; with the knowledge book on you can add, move and fix passages.',
+    text: 'Documents (uploads, web pages, "What we learned" from setup) are split into passages; the good bot searches them per answer and cites them. Key facts (contact, hours, fees) are always in its passages. With sessions on, up to 3 documents can be marked always read (alwaysRead). Use list_knowledge and research_knowledge to see what it knows; with the knowledge book on you can add, move and fix passages.',
   },
   lists_and_tools: {
     title: 'Lists and tools',
-    text: 'Lists hold entries the assistant can find, create or update: bookings, callback requests, leads, services, slots. Each list tool is Do it or Never (abilities, set by Ally). Writes ask the person to confirm with a card first. A session assistant for under-18s never takes contact details.',
+    text: 'Lists hold entries the good bot can find, create or update: bookings, callback requests, leads, services, slots. Each list tool is Do it or Never (abilities, set by Ally). Writes ask the person to confirm with a card first. A session good bot for under-18s never takes contact details.',
   },
   safety: {
     title: 'Safety',
-    text: 'Every assistant has a safety pack (Mental health, Medical, Pharmacy, Minors, Legal and financial, Standard, or the internal Care team pack). Packs add rules that can’t be weakened, reply checks and the crisis reply. Crisis checks run on every message and their fixed reply always wins. The author confirms every safety change: the crisis reply, helplines, alerts, retention, who it serves.',
+    text: 'Every good bot has a safety pack (Mental health, Medical, Pharmacy, Minors, Legal and financial, Standard, or the internal Care team pack). Packs add rules that can’t be weakened, reply checks and the crisis reply. Crisis checks run on every message and their fixed reply always wins. The author confirms every safety change: the crisis reply, helplines, alerts, retention, who it serves.',
   },
   channels: {
     title: 'Channels',
-    text: 'The chat page (a link; open or sign-in), the website bubble, and WhatsApp. On WhatsApp the assistant can also send messages the person agreed to: confirmations, reminders, callback follow-ups, campaigns, and (with check-ins on) one session check-in. Every such message checks consent, opt-out, a recent crisis, quiet hours and credits when it is sent.',
+    text: 'The chat page (a link; open or sign-in), the website bubble, and WhatsApp. On WhatsApp the good bot can also send messages the person agreed to: confirmations, reminders, callback follow-ups, campaigns, and (with check-ins on) one session check-in. Every such message checks consent, opt-out, a recent crisis, quiet hours and credits when it is sent.',
   },
   people: {
     title: 'People and the Inbox',
-    text: 'A person can ask for someone, or the assistant hands over; the team answers in the Inbox, and the chat goes back to the assistant after a quiet spell (never after a risk alert unless the crisis rule says so). Memory between chats is off by default and asks for consent.',
+    text: 'A person can ask for someone, or the good bot hands over; the team answers in the Inbox, and the chat goes back to the good bot after a quiet spell (never after a risk alert unless the crisis rule says so). Memory between chats is off by default and asks for consent.',
   },
   testing: {
     title: 'Testing',
@@ -385,19 +385,19 @@ export const TOPIC_GUIDE: Record<string, TopicGuide> = {
     title: 'Guided sessions',
     needs: 'sessions',
     text: [
-      'A session assistant (purpose "session") takes a person through a short script, one step at a time. Code delivers every step exactly as written and in order; the AI only acknowledges what the person said, answers a side question, and reads their answer.',
+      'A session good bot (purpose "session") takes a person through a short script, one step at a time. Code delivers every step exactly as written and in order; the AI only acknowledges what the person said, answers a side question, and reads their answer.',
       `Step kinds: ${SESSION_STEP_KINDS.join(', ')}. say: told, runs on to the next step. ask: a question (optional buttons, up to ${SESSION_LIMITS.choices} of ${SESSION_LIMITS.choiceChars} characters). rating: 1 to 5 buttons; mark one "before" and one "after" to compare. plan: a small next step with fields ${PLAN_FIELDS.join(', ')}; a plan that could harm (skipping meals, cutting sleep, alcohol or drugs, weight targets, changing medicine, self-harm) is asked again kindly. safety: who to contact for more help; exactly one, last; it ends the session.`,
       `${SESSION_LIMITS.minSteps} to ${SESSION_LIMITS.maxSteps} steps, each up to ${SESSION_LIMITS.textChars} characters. Mark key messages important: a person who stops early still gets them, then the safety step.`,
       'People can type stop or skip, or tap Start again when it ends. A crisis reply stops the session for good. The step text is shown in the person’s language when it differs from the script’s.',
       'To build one: draft the steps with the author, check them with check_session, save with change_setting field "session", mark the session guide always read, and add checkups in one thread that walk through the steps.',
       'An owner reviews the script and signs it off in Settings (Guided session); you can never sign it off, and any change to its steps or texts clears the sign-off. Going live without one warns but is allowed (a warning in read_go_live_checklist), so suggest the owner reviews it after big changes.',
       'A session whose audience may include people under 18 never takes contact details, and has one more go-live step: an owner confirms the consent arrangements are in place (session_consent). Only an owner can confirm it; you can open that step for them with open_go_live_step, never confirm it.',
-      'An assistant set up from a single-session template before sessions existed can be upgraded to its guided-session version: check_upgrade shows what would change; the owner applies it from Upgrade on the Overview, choosing for each part they edited. Every part can be undone in History.',
+      'A good bot set up from a single-session template before sessions existed can be upgraded to its guided-session version: check_upgrade shows what would change; the owner applies it from Upgrade on the Overview, choosing for each part they edited. Every part can be undone in History.',
     ].join('\n'),
   },
   results: {
     title: 'Results',
-    text: 'The Scorecard shows how the assistant is doing: conversations, answered and unanswered questions, hand-overs. With session results on, it also shows anonymous session counts (started, finished, ratings before and after) once 10 or more sessions have run, labelled as change during the session, not proof it worked.',
+    text: 'The Scorecard shows how the good bot is doing: conversations, answered and unanswered questions, hand-overs. With session results on, it also shows anonymous session counts (started, finished, ratings before and after) once 10 or more sessions have run, labelled as change during the session, not proof it worked.',
   },
   copilot_tools: {
     title: 'What the copilot can do',
@@ -418,7 +418,7 @@ export const TOOL_GUIDE: Record<string, string> = {
   read_decision_notes: 'Read the decisions the author made, and respect them.',
   read_go_live_checklist: 'See what is left before go-live.',
   read_history: 'Read recent changes.',
-  catch_up: 'Summarise where the assistant stands.',
+  catch_up: 'Summarise where the good bot stands.',
   change_setting: 'Change one setting (through the same checks as the form).',
   record_decision: 'Keep a decision the author made and why.',
   offer_try_it: 'Offer one question the author can send to Try it.',

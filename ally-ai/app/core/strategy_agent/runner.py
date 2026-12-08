@@ -51,10 +51,12 @@ async def run_strategy(
     *,
     gateway: Optional[StrategyGateway] = None,
     models_factory: Callable = default_models_factory,
+    context_cls: Optional[type] = None,
+    recursion_limit: int = 40,
 ) -> Dict[str, Any]:
     config = {
         "configurable": {"thread_id": req.run_id},
-        "recursion_limit": 40,
+        "recursion_limit": recursion_limit,
         "run_name": f"strategy_{req.kind}",
         "metadata": {"run_id": req.run_id},
     }
@@ -67,7 +69,8 @@ async def run_strategy(
     )
     own_gateway = gateway is None
     gw = gateway or HttpStrategyGateway(req.gateway_url, req.token)
-    context_cls = FastContext if req.kind == "fast" else DeepContext
+    if context_cls is None:
+        context_cls = FastContext if req.kind == "fast" else DeepContext
     ctx = context_cls(
         request=req,
         # The cap ally-be sends is what is left of the run; an earlier attempt's

@@ -348,7 +348,7 @@ export class AssistantsMonitoringService implements OnModuleInit {
     const last = this.lastPosted.get(result.check);
     if (last !== undefined && now.getTime() - last < cooldown) return;
     this.lastPosted.set(result.check, now.getTime());
-    const text = `Assistants monitor: ${result.check} - ${result.detail}`;
+    const text = `Good bots monitor: ${result.check} - ${result.detail}`;
     try {
       const sent = await this.slack.sendBlocks({
         text,

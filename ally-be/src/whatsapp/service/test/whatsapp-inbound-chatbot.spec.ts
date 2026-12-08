@@ -834,7 +834,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       expect(aiService.runAgent).not.toHaveBeenCalled();
       // FX2 M2: the classifier runs on a refused turn too; "not at risk" keeps the refusal.
       expect(aiService.checkWhatsAppCrisis).toHaveBeenCalled();
-      expect(sentBody()).toContain('This assistant is by invitation.'); // WA-A §4
+      expect(sentBody()).toContain('This bot is by invitation.'); // WA-A §4
       expect(sentBody()).toContain('https://findahelpline.com');
       expect(handledBy()).toBe(WaHandledBy.UNIDENTIFIED);
     });
@@ -945,7 +945,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       // A real question is answered straight away, with nothing in front of it; the notice that an
       // AI and people may read the chat follows (stage 4).
       expect(sentBody()).toBe(
-        `Ask directly about intent.\n\nYou are chatting with an AI assistant. The AI and people at ${ACME_BOT.name} may read this chat.\n${DEFAULT_WHATSAPP_SETTINGS.disclaimerText}`,
+        `Ask directly about intent.\n\nYou are chatting with an AI bot. The AI and people at ${ACME_BOT.name} may read this chat.\n${DEFAULT_WHATSAPP_SETTINGS.disclaimerText}`,
       );
     });
 
@@ -964,7 +964,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       await onNumber();
 
       expect(sentBody()).not.toMatch(/I remember|call you Neha/);
-      expect(sentBody()).toMatch(/You are chatting with an AI assistant/);
+      expect(sentBody()).toMatch(/You are chatting with an AI bot/);
       expect(privacy.consentQuestion).not.toHaveBeenCalled();
       // The name is still kept; only its notice waits.
       expect(privacy.nameNotice).toHaveBeenCalled();
@@ -994,7 +994,7 @@ describe('WhatsAppInboundService through the chatbot engine', () => {
       });
 
       expect(sentBody()).toBe(
-        `Hi, I am Ava.\n\nYou are chatting with an AI assistant. The AI and people at ${ACME_BOT.name} may read this chat.\n${DEFAULT_WHATSAPP_SETTINGS.disclaimerText}`,
+        `Hi, I am Ava.\n\nYou are chatting with an AI bot. The AI and people at ${ACME_BOT.name} may read this chat.\n${DEFAULT_WHATSAPP_SETTINGS.disclaimerText}`,
       );
     });
 

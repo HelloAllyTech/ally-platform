@@ -825,7 +825,7 @@ export class ConfigRegistryService {
     if (!field || !fieldAvailable(field)) {
       throw new NotFoundException({
         errorCode: 'unknown_field',
-        message: `"${name}" isn't a setting of this assistant.`,
+        message: `"${name}" isn't a setting of this good bot.`,
       });
     }
     return field;

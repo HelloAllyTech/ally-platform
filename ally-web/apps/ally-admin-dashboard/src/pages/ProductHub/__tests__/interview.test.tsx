@@ -1,0 +1,576 @@
+import React from "react";
+
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => {
+  const mutation = () => {
+    const fn = vi.fn();
+    return { fn, hook: () => [fn, { isLoading: false }] as const };
+  };
+  return {
+    view: { current: undefined as unknown },
+    polling: { current: 0 as number | undefined },
+    start: mutation(),
+    answer: mutation(),
+    notSure: mutation(),
+    skip: mutation(),
+    heldAnswer: mutation(),
+    heldNotSure: mutation(),
+    pass: mutation(),
+    action: mutation(),
+    pieces: { current: undefined as unknown },
+  };
+});
+
+vi.mock("@api/productHub", () => ({
+  hubErrorMessage: (e: { data?: { message?: string } }, fallback: string) =>
+    e?.data?.message ?? fallback,
+}));
+vi.mock("@api/productHubInterview", () => ({
+  useGetHubInterviewQuery: (_id: string, opts: { pollingInterval?: number }) => {
+    api.polling.current = opts?.pollingInterval;
+    return { data: api.view.current, isLoading: false };
+  },
+  useStartHubInterviewMutation: api.start.hook,
+  useAnswerHubQuestionMutation: api.answer.hook,
+  useNotSureHubQuestionMutation: api.notSure.hook,
+  useSkipHubQuestionMutation: api.skip.hook,
+}));
+vi.mock("@api/productHubNeedsYou", () => ({
+  useAnswerHeldQuestionMutation: api.heldAnswer.hook,
+  useNotSureHeldQuestionMutation: api.heldNotSure.hook,
+  usePassHubQuestionMutation: api.pass.hook,
+  useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubPassPeopleQuery: () => ({
+    data: {
+      people: [{ userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" }],
+    },
+    isLoading: false,
+  }),
+}));
+vi.mock("@api/productHubIdeas", () => ({ useHubIdeaActionMutation: api.action.hook }));
+vi.mock("@api/productHubPieces", () => ({
+  useGetHubIdeaPiecesQuery: () => ({ data: api.pieces.current }),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+
+const { IdeaInterview } = await import("../home/IdeaInterview");
+const { CaseProgress, CaseSoFar } = await import("../home/CaseSoFar");
+
+const ok = () => ({ unwrap: () => Promise.resolve({}) });
+
+const card = (over: Record<string, unknown> = {}) => ({
+  id: "q1",
+  text: "When did a counsellor last lose time on notes?",
+  why: "The case doesn't yet say who this affects.",
+  researchNote: null,
+  format: "open",
+  options: [],
+  checks: [{ key: "who_it_affects", label: "Who it affects" }],
+  status: "asked",
+  answer: null,
+  createdAt: "2026-12-08T00:00:00Z",
+  answeredAt: null,
+  ...over,
+});
+
+const view = (over: Record<string, unknown> = {}) => ({
+  ideaId: "i1",
+  ideaState: "in_interview",
+  piece: { id: "p1", name: "Opportunity case", state: "open", checks: 8, met: 2 },
+  waitingFor: null,
+  working: false,
+  lastRun: null,
+  current: card(),
+  history: [],
+  research: [],
+  ...over,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  for (const m of [
+    api.start,
+    api.answer,
+    api.notSure,
+    api.skip,
+    api.heldAnswer,
+    api.heldNotSure,
+    api.pass,
+    api.action,
+  ])
+    m.fn.mockReturnValue(ok());
+});
+
+describe("IdeaInterview", () => {
+  it("asks nothing until started, and says how to begin without a Start button", async () => {
+    api.view.current = view({ waitingFor: "start", ideaState: "not_started", current: null });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.queryByTestId("product-hub-question")).toBeNull();
+    expect(screen.getByText(/Not started: nothing is being asked/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Start the interview/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Look into it now" }));
+    await waitFor(() =>
+      expect(api.action.fn).toHaveBeenCalledWith({ id: "i1", action: "start-interview" }),
+    );
+  });
+
+  it("reads as one conversation: the idea, what was looked up, then each question in order", () => {
+    api.view.current = view({
+      research: [
+        {
+          criterionKey: "why_now",
+          check: "Why it matters now",
+          text: "41 export attempts in November",
+          sourceLabel: "analytics",
+          sourceRef: null,
+          outcome: "answered",
+        },
+        {
+          criterionKey: "pain",
+          check: "The pain",
+          text: "a guess",
+          sourceLabel: "wiki",
+          sourceRef: null,
+          outcome: "partly",
+        },
+      ],
+      history: [
+        card({
+          id: "q5",
+          text: "Second asked",
+          status: "skipped",
+          createdAt: "2026-12-08T02:00:00Z",
+        }),
+        card({
+          id: "q4",
+          text: "First asked",
+          status: "answered",
+          answer: "Programme managers",
+          createdAt: "2026-12-08T01:00:00Z",
+        }),
+      ],
+    });
+    const idea = {
+      id: "i1",
+      words: "Trainers screenshot the results page",
+      createdAt: "2026-12-08T00:00:00Z",
+    } as never;
+    render(<IdeaInterview ideaId="i1" idea={idea} />);
+    const text = screen.getByTestId("product-hub-interview").textContent ?? "";
+    const order = [
+      "Trainers screenshot",
+      "41 export attempts",
+      "First asked",
+      "Programme managers",
+      "Second asked",
+      "Skipped",
+      "When did a counsellor",
+    ].map(t => text.indexOf(t));
+    expect(order.every(i => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(text).not.toMatch(/a guess/);
+  });
+
+  it("shows one card with why, and sends the owner's words", async () => {
+    api.view.current = view();
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByText(/When did a counsellor/)).toBeTruthy();
+    expect(screen.getByText(/doesn't yet say who/)).toBeTruthy();
+    expect(screen.getByText("who it affects")).toBeTruthy();
+    const answer = screen.getByRole("button", { name: "Answer" }) as HTMLButtonElement;
+    expect(answer.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Answer in your own words"), {
+      target: { value: " Last week " },
+    });
+    fireEvent.click(answer);
+    await waitFor(() =>
+      expect(api.answer.fn).toHaveBeenCalledWith({
+        ideaId: "i1",
+        questionId: "q1",
+        answer: "Last week",
+      }),
+    );
+  });
+
+  it("a quick pick is a whole answer; Something else… opens the owner's own words", async () => {
+    api.view.current = view({
+      current: card({
+        format: "pick_one",
+        options: [{ label: "Daily", consequence: "Then it's a habit" }],
+      }),
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByText("Then it's a habit")).toBeTruthy();
+    expect(screen.queryByLabelText("Answer in your own words")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Daily/ }));
+    await waitFor(() =>
+      expect(api.answer.fn).toHaveBeenCalledWith({
+        ideaId: "i1",
+        questionId: "q1",
+        answer: "Daily",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Something else…" }));
+    expect(screen.getByLabelText("Answer in your own words")).toBeTruthy();
+  });
+
+  it("shows what research found on a confirm card", () => {
+    api.view.current = view({ current: card({ researchNote: "Only counsellors use notes." }) });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByText("Only counsellors use notes.")).toBeTruthy();
+  });
+
+  it("Not sure takes an optional note; Skip sends nothing else", async () => {
+    api.view.current = view();
+    render(<IdeaInterview ideaId="i1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Not sure" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(api.notSure.fn).toHaveBeenCalledWith({
+        ideaId: "i1",
+        questionId: "q1",
+        note: undefined,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    await waitFor(() =>
+      expect(api.skip.fn).toHaveBeenCalledWith({ ideaId: "i1", questionId: "q1" }),
+    );
+  });
+
+  it("says it is working and polls while a pass runs", () => {
+    api.view.current = view({ working: true, current: null });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByRole("status").textContent).toMatch(/Looking into/);
+    expect(api.polling.current).toBe(4000);
+  });
+
+  it("offers Start again after a failed pass", async () => {
+    api.view.current = view({
+      current: null,
+      lastRun: { pass: "deep", status: "failed", error: "x", outcome: null, finishedAt: null },
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByText(/stopped before/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    await waitFor(() => expect(api.start.fn).toHaveBeenCalledWith("i1"));
+  });
+
+  it("asks nothing once the case is locked", () => {
+    api.view.current = view({
+      piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 8, met: 8 },
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.queryByTestId("product-hub-question")).toBeNull();
+    expect(screen.getByText(/is complete/)).toBeTruthy();
+  });
+
+  describe("passing (chunk 07)", () => {
+    it("offers Pass to… on the card, up front when it was asked before", async () => {
+      api.view.current = view({ current: { ...card(), passFirst: true } });
+      render(<IdeaInterview ideaId="i1" />);
+      expect(screen.getByText(/asked before/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+      fireEvent.click(screen.getByRole("radio", { name: /Priya/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Pass it" }));
+      await waitFor(() =>
+        expect(api.pass.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ questionId: "q1", toUserId: 7 }),
+        ),
+      );
+    });
+
+    it("lists cards out with someone, and lets the owner answer one sent back", async () => {
+      api.view.current = view({
+        current: null,
+        passed: [
+          {
+            ...card({ id: "q2", text: "Out question", status: "passed" }),
+            holder: { userId: 7, name: "Priya" },
+            heldSince: new Date().toISOString(),
+            sentBack: false,
+          },
+          {
+            ...card({ id: "q3", text: "Back question", status: "passed" }),
+            holder: { userId: 1, name: "Me" },
+            heldSince: null,
+            sentBack: true,
+          },
+        ],
+      });
+      render(<IdeaInterview ideaId="i1" />);
+      expect(screen.getByTestId("product-hub-passed").textContent).toMatch(
+        /Out question.*Passed to Priya · waiting just now/,
+      );
+      const back = screen.getByTestId("product-hub-sent-back");
+      expect(back.textContent).toMatch(/Back question/);
+      fireEvent.change(within(back).getByRole("textbox"), {
+        target: { value: "About 20 minutes" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Answer it" }));
+      await waitFor(() =>
+        expect(api.heldAnswer.fn).toHaveBeenCalledWith({
+          questionId: "q3",
+          answer: "About 20 minutes",
+        }),
+      );
+    });
+
+    it("shows checks asked twice with a way to pass each, and who answered earlier cards", () => {
+      api.view.current = view({
+        current: null,
+        stuck: [{ key: "cost", label: "Cost", questionId: "q9", text: "What would it cost?" }],
+        history: [
+          card({
+            id: "q4",
+            status: "answered",
+            answer: "Weekly",
+            answeredBy: { userId: 7, name: "Priya" },
+          }),
+        ],
+      });
+      render(<IdeaInterview ideaId="i1" />);
+      expect(screen.getByTestId("product-hub-stuck").textContent).toMatch(/What would it cost/);
+      expect(screen.getByRole("button", { name: "Pass to…" })).toBeTruthy();
+      expect(screen.getByText("Priya answered")).toBeTruthy();
+      expect(screen.getByText("Weekly")).toBeTruthy();
+    });
+  });
+});
+
+describe("The case so far", () => {
+  const crit = (key: string, label: string, verdict: string, evidence: unknown[] = []) => ({
+    key,
+    label,
+    check: "",
+    required: true,
+    evidenceRule: "answer",
+    answeredBy: "idea_owner",
+    verdict,
+    shortfall: verdict === "partly_met" ? "Says who, not how many" : null,
+    youAnswer: true,
+    evidence,
+  });
+
+  it("shows the quiet progress line: n of m settled, and about how many more", () => {
+    render(<CaseProgress data={view() as never} />);
+    expect(screen.getByTestId("case-progress").textContent).toBe(
+      "The case: 2 of 8 settled · about 6 more questions",
+    );
+  });
+
+  it("marks each check settled, partly, asking now, with someone, or open", () => {
+    api.pieces.current = {
+      ideaId: "i1",
+      pieces: [
+        {
+          id: "p1",
+          state: "open",
+          criteria: [
+            crit("pain", "The pain", "met", [
+              {
+                kind: "answer",
+                grade: "met",
+                quote: "They screenshot the results page every month",
+                recordedBy: "person",
+                recordedByName: null,
+                counts: true,
+                withdrawn: null,
+              },
+            ]),
+            crit("who_it_affects", "Who it affects", "missing"),
+            crit("size", "How many", "partly_met"),
+            crit("cost", "Cost", "missing"),
+            crit("scope", "Out of scope", "missing"),
+          ],
+        },
+      ],
+    };
+    api.view.current = view({
+      passed: [
+        {
+          ...card({ id: "q2", checks: [{ key: "cost", label: "Cost" }], status: "passed" }),
+          holder: { userId: 7, name: "Priya" },
+          heldSince: null,
+          sentBack: false,
+        },
+      ],
+    });
+    render(<CaseSoFar ideaId="i1" data={api.view.current as never} />);
+    const panel = screen.getByTestId("case-so-far");
+    expect(within(panel).getByText(/all 5 are settled/)).toBeTruthy();
+    const rows = within(panel)
+      .getAllByRole("listitem")
+      .map(li => li.textContent);
+    expect(rows).toEqual([
+      "✓The pain“They screenshot the results page every month” · you",
+      "●Who it affectsAsking now",
+      "◐How manySays who, not how many",
+      "○CostWith Priya",
+      "○Out of scope",
+    ]);
+  });
+});
+
+describe("Strategy fit and the PRD (chunk 09)", () => {
+  const pieces = [
+    {
+      id: "p1",
+      key: "opportunity_case",
+      name: "Opportunity case",
+      state: "locked",
+      checks: 8,
+      met: 8,
+      status: "locked",
+    },
+    {
+      id: "p2",
+      key: "strategy_fit",
+      name: "Strategy fit",
+      state: "open",
+      checks: 2,
+      met: 0,
+      status: "now",
+    },
+    { id: "p3", key: "prd", name: "PRD", state: "open", checks: 5, met: 0, status: "next" },
+  ];
+  const conflict = (over: Record<string, unknown> = {}) => ({
+    id: "c1",
+    piece: "Strategy fit",
+    check: "Checked against what Ally won't do",
+    criterionKey: "wont_do_check",
+    statement: "We will not build tools for helpline call routing this year.",
+    section: "Won't do",
+    reason: "The idea routes calls.",
+    status: "open",
+    strategyOwner: "Gopi",
+    answer: null,
+    createdAt: "2026-12-08T02:00:00Z",
+    answeredAt: null,
+    ...over,
+  });
+  const strategyView = (over: Record<string, unknown> = {}) =>
+    view({
+      piece: {
+        id: "p2",
+        key: "strategy_fit",
+        name: "Strategy fit",
+        state: "open",
+        checks: 2,
+        met: 0,
+      },
+      pieces,
+      conflicts: [],
+      current: card({
+        id: "q9",
+        piece: "Strategy fit",
+        text: "Which bet does this serve?",
+        checks: [{ key: "names_bet", label: "Names a strategy bet" }],
+        createdAt: "2026-12-08T03:00:00Z",
+      }),
+      history: [
+        card({
+          status: "answered",
+          answer: "Counsellors in Pune",
+          piece: "Opportunity case",
+          createdAt: "2026-12-08T01:00:00Z",
+        }),
+      ],
+      ...over,
+    });
+
+  it("names the piece on the progress line, and the piece that comes next", () => {
+    render(<CaseProgress data={strategyView() as never} />);
+    expect(screen.getByTestId("case-progress").textContent).toBe(
+      "Strategy fit: 0 of 2 settled · about 2 more questions, then PRD",
+    );
+  });
+
+  it("keeps one conversation, with a divider where it moves to the next piece", () => {
+    api.view.current = strategyView();
+    render(<IdeaInterview ideaId="i1" />);
+    const dividers = screen.getAllByRole("separator").map(d => d.textContent);
+    expect(dividers).toEqual(["Strategy fit"]);
+    expect(screen.getByText("Which bet does this serve?")).toBeTruthy();
+  });
+
+  it("shows a conflict as a line to the strategy owner, never an argument", () => {
+    api.view.current = strategyView({ conflicts: [conflict()], current: null });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByTestId("product-hub-conflict").textContent).toMatch(
+      /^Asked Gopi whether this goes against “We will not build tools for helpline call routing this year\.” · waiting/,
+    );
+    // Nothing is asked of the owner meanwhile, and there is nothing to start again.
+    expect(screen.getByText(/Waiting for Gopi\. Nothing is needed from you/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start again" })).toBeNull();
+  });
+
+  it("shows the strategy owner's decision when it comes back", () => {
+    api.view.current = strategyView({
+      conflicts: [conflict({ status: "answered", answer: "Make an exception for this idea" })],
+    });
+    render(<IdeaInterview ideaId="i1" />);
+    expect(screen.getByTestId("product-hub-conflict").textContent).toMatch(
+      /Gopi decided: Make an exception for this idea/,
+    );
+  });
+
+  it("titles the side panel by the piece and marks a held check as with the strategy owner", () => {
+    api.pieces.current = {
+      ideaId: "i1",
+      pieces: [
+        {
+          id: "p2",
+          state: "open",
+          criteria: [
+            {
+              key: "names_bet",
+              label: "Names a strategy bet",
+              check: "",
+              required: true,
+              evidenceRule: "answer_and_source",
+              answeredBy: "idea_owner",
+              verdict: "missing",
+              shortfall: null,
+              youAnswer: true,
+              evidence: [],
+            },
+            {
+              key: "wont_do_check",
+              label: "Checked against what Ally won't do",
+              check: "",
+              required: true,
+              evidenceRule: "source",
+              answeredBy: "expertise",
+              verdict: "missing",
+              shortfall: null,
+              youAnswer: false,
+              evidence: [],
+            },
+          ],
+        },
+      ],
+    };
+    const data = strategyView({ conflicts: [conflict()] });
+    render(<CaseSoFar ideaId="i1" data={data as never} />);
+    const panel = screen.getByTestId("case-so-far");
+    expect(within(panel).getByRole("heading").textContent).toBe("Strategy fit so far");
+    expect(
+      within(panel)
+        .getAllByRole("listitem")
+        .map(li => li.textContent),
+    ).toEqual(["●Names a strategy betAsking now", "○Checked against what Ally won't doWith Gopi"]);
+    expect(panel.textContent).toMatch(/Once this locks, PRD is next\./);
+  });
+
+  it("an older ally-be without pieces reads as before", () => {
+    render(<CaseProgress data={view() as never} />);
+    expect(screen.getByTestId("case-progress").textContent).toBe(
+      "The case: 2 of 8 settled · about 6 more questions",
+    );
+  });
+});

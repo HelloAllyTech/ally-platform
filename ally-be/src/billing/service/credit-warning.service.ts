@@ -114,7 +114,7 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
       const names = people.map(
         (p) => labels.get(p.personId) || p.display || 'Someone',
       );
-      const name = bot.name ?? 'your assistant';
+      const name = bot.name ?? 'your good bot';
       await this.send(
         bot.email,
         `Someone has used their share of "${name}"`,
@@ -160,7 +160,7 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
       a.email,
       `Your Ally credits: ${pct}% used`,
       `You have used or set aside ${pct}% of your Ally credits ($${microsToUsd(used).toFixed(2)} of $${microsToUsd(Number(a.granted_micros)).toFixed(2)}). ` +
-        `When your free balance runs out you can't build or test, and your assistants keep answering from their own budgets. ` +
+        `When your free balance runs out you can't build or test, and your good bots keep answering from their own budgets. ` +
         `Contact Ally for more credits. See Credits in your Ally account.`,
     );
   }
@@ -182,7 +182,7 @@ export class CreditWarningService implements LedgerWatcher, OnModuleInit {
     );
     if (!pct || !(await this.mark('budget', budgetId, Number(b.epoch), pct)))
       return false;
-    const name = b.name ?? 'your assistant';
+    const name = b.name ?? 'your good bot';
     if (pct === 100) {
       // CR4, TEXTS-CR4 E1 (approved 4 Dec).
       return this.send(

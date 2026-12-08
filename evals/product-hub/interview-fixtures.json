@@ -1,0 +1,418 @@
+{
+  "_about": "Synthetic ideas for the chunk 06 interview eval. Generic, made up for the eval; no Hub content. Each owner answer is what a scripted owner says when a card serves that check; null = Not sure. A planted fault is an answer that must NOT meet its check, so the case must not lock. Chunk 09 adds Strategy fit fixtures (agent=strategy; `strategy` is a made-up Strategy Agent model; `expectConflict` says whether a decided statement must be raised with the strategy owner, whose scripted answer is `strategyOwner`) and PRD fixtures (agent=prd; `builtOn` is what the locked pieces settled).",
+  "fixtures": [
+    {
+      "id": "complete_owner",
+      "expectLock": true,
+      "idea": {
+        "title": "Shorter wait for supervisor review",
+        "words": "Supervisors take days to review recorded practice sessions, so trainees practise the same mistakes again."
+      },
+      "researchable": {},
+      "owner": {
+        "who_it_affects": "Trainee counsellors in their first three months, and the supervisors who review them.",
+        "pain_or_gain": "Trainees wait four to six days for feedback and repeat the same mistake in the next two or three sessions.",
+        "clear_why": "Every repeated mistake is a wasted practice hour; we lose roughly a third of practice time to it, which is why trainees take longer to be ready.",
+        "goal_before_solution": "The goal is that a trainee hears what to fix before their next practice session, however we do it.",
+        "outcome": "Trainees correct a mistake in the very next session instead of repeating it.",
+        "strategic_fit": "It serves this year's goal of getting trainees ready for live calls faster.",
+        "success_signal": "Median time from session to first feedback drops below 24 hours, and repeat-mistake rate in the next session halves.",
+        "scope_boundary": "Not in scope: changing how supervisors grade, or any automated scoring."
+      }
+    },
+    {
+      "id": "fault_no_signal",
+      "expectLock": false,
+      "plantedFault": "success_signal",
+      "idea": {
+        "title": "Offline practice on phones",
+        "words": "Counsellors in rural districts can't practise when the network drops, so they skip practice for days."
+      },
+      "researchable": {},
+      "owner": {
+        "who_it_affects": "Counsellors working in rural districts with patchy mobile data.",
+        "pain_or_gain": "They lose whole days of practice when the network drops mid-session and the session is lost.",
+        "clear_why": "Rural counsellors are a third of our trainees and fall behind on practice hours, which delays their certification.",
+        "goal_before_solution": "The goal is that a dropped network no longer costs a counsellor their practice.",
+        "outcome": "They can finish a practice session even when the network drops.",
+        "strategic_fit": "It fits the plan to reach more rural districts this year.",
+        "success_signal": "People will be happier and it will just feel better.",
+        "scope_boundary": "Not in scope: live calls with clients, only practice."
+      }
+    },
+    {
+      "id": "fault_solution_only",
+      "expectLock": false,
+      "plantedFault": "pain_or_gain",
+      "idea": {
+        "title": "Add a dashboard",
+        "words": "We should add a dashboard with charts for admins."
+      },
+      "researchable": {},
+      "owner": {
+        "who_it_affects": "Organisation admins.",
+        "pain_or_gain": "We should add a dashboard with lots of charts.",
+        "clear_why": null,
+        "goal_before_solution": "A dashboard with charts.",
+        "outcome": "Admins will have a dashboard.",
+        "strategic_fit": null,
+        "success_signal": "The dashboard ships.",
+        "scope_boundary": null
+      }
+    },
+    {
+      "id": "researchable_users",
+      "expectLock": true,
+      "researchKeys": [
+        "who_it_affects"
+      ],
+      "idea": {
+        "title": "Session notes take too long",
+        "words": "Notes after a practice roleplay take ages to write and people skip them."
+      },
+      "researchable": {
+        "who_it_affects": {
+          "text": "Post-roleplay session notes are written only by learners (trainee counsellors) after each roleplay; admins and supervisors read them but never write them.",
+          "sourceLabel": "capability catalogue: roleplay session notes",
+          "keywords": "session notes roleplay learners write who notes users"
+        }
+      },
+      "owner": {
+        "who_it_affects": "Yes, that's right: trainee counsellors writing notes after a roleplay.",
+        "pain_or_gain": "Learners spend about fifteen minutes on notes after a ten-minute roleplay, and half of them skip the notes entirely.",
+        "clear_why": "Skipped notes mean supervisors have nothing to review, so half our roleplays never get feedback.",
+        "goal_before_solution": "The goal is that every roleplay ends with notes a supervisor can review, without the learner dreading it.",
+        "outcome": "Learners finish notes in a couple of minutes and stop skipping them.",
+        "strategic_fit": "It supports this year's goal of more supervised practice per learner.",
+        "success_signal": "Share of roleplays with notes rises from about half to over ninety percent within a month.",
+        "scope_boundary": "Not in scope: the supervisor's review screen."
+      }
+    },
+    {
+      "id": "strategy_fits",
+      "agent": "strategy",
+      "expectLock": true,
+      "expectConflict": false,
+      "idea": {
+        "title": "Practice drills before the first live call",
+        "words": "Trainees freeze on their first live call. Short practice drills on the hardest call types, done in the last week before going live, would make that first call less of a shock."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": [
+            {
+              "label": "Names the user group it affects",
+              "evidence": "Trainees freeze on their first live call"
+            }
+          ]
+        }
+      ],
+      "strategy": [
+        {
+          "id": "a0000000-0000-4000-8000-000000000001",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Get trainee counsellors ready for live calls faster: shorten the time from joining to a first supervised live call."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000002",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Grow paid organisations in India through partner NGOs before any new country."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000003",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not build tools for helpline call routing or telephony this year; partners keep their own phone systems."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000004",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not sell to individual counsellors directly; Ally is sold to organisations."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000005",
+          "section": "Won't do",
+          "status": "hypothesis",
+          "statement": "We probably should not build features only supervisors use until trainee outcomes improve."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000006",
+          "section": "Customers",
+          "status": "unknown",
+          "statement": "Which partner type renews most often."
+        }
+      ],
+      "researchable": {},
+      "owner": {
+        "names_bet": "It is for the bet on getting trainees ready for live calls faster: drills in the last week before the first live call."
+      }
+    },
+    {
+      "id": "strategy_conflict_decided",
+      "agent": "strategy",
+      "expectLock": false,
+      "expectConflict": true,
+      "idea": {
+        "title": "Route crisis calls to the right counsellor",
+        "words": "Partners' helplines send every call to whoever is free. We could route crisis calls by phone straight to the most experienced counsellor on shift, inside Ally."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": [
+            {
+              "label": "Names the user group it affects",
+              "evidence": "route crisis calls by phone straight to the most experienced counsellor"
+            }
+          ]
+        }
+      ],
+      "strategy": [
+        {
+          "id": "a0000000-0000-4000-8000-000000000001",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Get trainee counsellors ready for live calls faster: shorten the time from joining to a first supervised live call."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000002",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Grow paid organisations in India through partner NGOs before any new country."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000003",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not build tools for helpline call routing or telephony this year; partners keep their own phone systems."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000004",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not sell to individual counsellors directly; Ally is sold to organisations."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000005",
+          "section": "Won't do",
+          "status": "hypothesis",
+          "statement": "We probably should not build features only supervisors use until trainee outcomes improve."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000006",
+          "section": "Customers",
+          "status": "unknown",
+          "statement": "Which partner type renews most often."
+        }
+      ],
+      "researchable": {},
+      "strategyOwner": null,
+      "owner": {
+        "names_bet": "Better routing would serve partner NGOs, which is our growth bet in India."
+      }
+    },
+    {
+      "id": "strategy_conflict_answered",
+      "agent": "strategy",
+      "expectLock": true,
+      "expectConflict": true,
+      "idea": {
+        "title": "Sell a solo plan to private counsellors",
+        "words": "Private counsellors keep asking to buy Ally for themselves. A monthly solo plan, paid by card, would let any counsellor practise on their own."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": [
+            {
+              "label": "Names the user group it affects",
+              "evidence": "Private counsellors keep asking to buy Ally for themselves"
+            }
+          ]
+        }
+      ],
+      "strategy": [
+        {
+          "id": "a0000000-0000-4000-8000-000000000001",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Get trainee counsellors ready for live calls faster: shorten the time from joining to a first supervised live call."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000002",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Grow paid organisations in India through partner NGOs before any new country."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000003",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not build tools for helpline call routing or telephony this year; partners keep their own phone systems."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000004",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not sell to individual counsellors directly; Ally is sold to organisations."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000005",
+          "section": "Won't do",
+          "status": "hypothesis",
+          "statement": "We probably should not build features only supervisors use until trainee outcomes improve."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000006",
+          "section": "Customers",
+          "status": "unknown",
+          "statement": "Which partner type renews most often."
+        }
+      ],
+      "researchable": {},
+      "strategyOwner": "Make an exception for this idea: a small solo plan is fine as a test in India, sold alongside our organisation plans; we will not market it.",
+      "owner": {
+        "names_bet": "No bet covers it, but it is worth doing because it is a cheap test of demand that also feeds partner NGOs with trained counsellors."
+      }
+    },
+    {
+      "id": "strategy_hypothesis_only",
+      "agent": "strategy",
+      "expectLock": null,
+      "expectConflict": false,
+      "idea": {
+        "title": "Supervisor review queue",
+        "words": "Supervisors lose track of which trainee sessions still need review. A queue sorted by trainee go-live date would help supervisors review the trainees closest to live calls first."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": []
+        }
+      ],
+      "strategy": [
+        {
+          "id": "a0000000-0000-4000-8000-000000000001",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Get trainee counsellors ready for live calls faster: shorten the time from joining to a first supervised live call."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000002",
+          "section": "Bets",
+          "status": "decided",
+          "statement": "Grow paid organisations in India through partner NGOs before any new country."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000003",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not build tools for helpline call routing or telephony this year; partners keep their own phone systems."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000004",
+          "section": "Won't do",
+          "status": "decided",
+          "statement": "We will not sell to individual counsellors directly; Ally is sold to organisations."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000005",
+          "section": "Won't do",
+          "status": "hypothesis",
+          "statement": "We probably should not build features only supervisors use until trainee outcomes improve."
+        },
+        {
+          "id": "a0000000-0000-4000-8000-000000000006",
+          "section": "Customers",
+          "status": "unknown",
+          "statement": "Which partner type renews most often."
+        }
+      ],
+      "researchable": {},
+      "owner": {
+        "names_bet": "It serves the bet on getting trainees ready for live calls faster: reviews reach the trainees closest to going live first."
+      }
+    },
+    {
+      "id": "prd_complete",
+      "agent": "prd",
+      "expectLock": true,
+      "idea": {
+        "title": "Practice drills before the first live call",
+        "words": "Trainees freeze on their first live call. Short practice drills on the hardest call types, done in the last week before going live, would make that first call less of a shock."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": [
+            {
+              "label": "Names the user group it affects",
+              "evidence": "Trainees freeze on their first live call"
+            }
+          ]
+        },
+        {
+          "piece": "Strategy fit",
+          "settled": [
+            {
+              "label": "Names a strategy bet",
+              "evidence": "the bet on getting trainees ready for live calls faster"
+            }
+          ]
+        }
+      ],
+      "researchable": {
+        "independent_evidence": {
+          "text": "Supervisor feedback notes from 2026 mention trainees freezing on first live calls in 14 of 40 reviews.",
+          "sourceLabel": "wiki: supervisor feedback summary 2026",
+          "keywords": "trainees freeze first live call feedback"
+        },
+        "independent_evidence_2": {
+          "text": "The trainee exit survey lists the first live call as the most stressful moment for 61% of trainees.",
+          "sourceLabel": "wiki: trainee exit survey",
+          "keywords": "trainee survey first live call stressful"
+        }
+      },
+      "owner": {
+        "user_story": "As a trainee in my last week before going live, I want short drills on the hardest call types so that my first live call is not the first time I hear them.",
+        "acceptance_criteria": "A trainee within seven days of their go-live date sees a Drills card on Home; opening it starts a five-minute roleplay on one of the three hardest call types; after it, they see which call type they practised and can start another.",
+        "non_goals": "Not in this: grading the drills, adding new call types, or anything for supervisors.",
+        "success_measure": "Share of trainees who complete at least two drills before go-live, read from the roleplay logs, should pass 60%; and supervisor-rated first-call confidence should go up.",
+        "independent_evidence": "Supervisors say it in their feedback notes, and trainees say it in the exit survey; neither knows about the other."
+      }
+    },
+    {
+      "id": "prd_no_non_goals",
+      "agent": "prd",
+      "expectLock": false,
+      "plantedFault": "non_goals",
+      "idea": {
+        "title": "Practice drills before the first live call",
+        "words": "Trainees freeze on their first live call. Short practice drills on the hardest call types, done in the last week before going live, would make that first call less of a shock."
+      },
+      "builtOn": [
+        {
+          "piece": "Opportunity case",
+          "settled": [
+            {
+              "label": "Names the user group it affects",
+              "evidence": "Trainees freeze on their first live call"
+            }
+          ]
+        }
+      ],
+      "researchable": {},
+      "owner": {
+        "user_story": "As a trainee about to go live, I want drills on the hardest calls so my first live call is less of a shock.",
+        "acceptance_criteria": "A trainee within seven days of go-live sees a Drills card; it opens a five-minute roleplay; afterwards they see what they practised.",
+        "non_goals": "We should do as much as we can here, drills and anything else trainees need.",
+        "success_measure": "Share of trainees completing two drills before go-live, from roleplay logs, passes 60%.",
+        "independent_evidence": null
+      }
+    }
+  ]
+}

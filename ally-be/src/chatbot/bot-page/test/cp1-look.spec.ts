@@ -323,7 +323,7 @@ describe('CP1: saving the look', () => {
           }),
         )
       ).message,
-    ).toBe('That image is no longer on this assistant.');
+    ).toBe('That image is no longer on this good bot.');
   });
 
   it('refuses empty words on the bubble', async () => {

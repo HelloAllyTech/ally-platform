@@ -75,6 +75,37 @@ describe("Bug Hunter v2 report detail", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(strings.verdict.title)).toBeInTheDocument();
   });
+
+  it("opens a run Bug Hunter closed itself read-only, with its reasoning", () => {
+    api.reportQuery.mockReturnValue({
+      data: detail({
+        status: "closed_not_bug",
+        judgeable: false,
+        noBugReason: "The model left those fields out; no code drops them.",
+        finding: null,
+        rootCause: null,
+        repro: null,
+        patchDiff: null,
+        review: null,
+      }),
+      isLoading: false,
+      isError: false,
+    });
+    render(
+      <MemoryRouter initialEntries={["/bug-hunter-v2/7"]}>
+        <Routes>
+          <Route path="/bug-hunter-v2/:id" element={<BugHunterV2ReportDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(strings.outcomes.closed_not_bug)).toBeInTheDocument();
+    expect(screen.getByTestId("no-bug-reason")).toHaveTextContent(
+      "The model left those fields out; no code drops them.",
+    );
+    expect(screen.queryByText(strings.verdict.title)).not.toBeInTheDocument();
+    expect(screen.queryByText(strings.sections.patch)).not.toBeInTheDocument();
+    expect(screen.queryByText(strings.sections.finding)).not.toBeInTheDocument();
+  });
 });
 
 describe("verdict form", () => {

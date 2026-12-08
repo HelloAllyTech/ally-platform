@@ -127,6 +127,16 @@ export class StrategySchedulerService implements OnModuleInit {
     this.runs.register(StrategyRunKind.TARGETS_RESEARCH, (ctx) =>
       this.targets.research(ctx),
     );
+    // Port chunk 17: used only where settings.engines puts these kinds on `ai` (off by default).
+    this.runs.registerAi(StrategyRunKind.DRIFT, (ctx) =>
+      this.aiEngine.drift(ctx),
+    );
+    this.runs.registerAi(StrategyRunKind.TARGETS_SORT, (ctx) =>
+      this.aiEngine.targetsSort(ctx),
+    );
+    this.runs.registerAi(StrategyRunKind.TARGETS_RESEARCH, (ctx) =>
+      this.aiEngine.targetsResearch(ctx),
+    );
     this.runs.onTick(() => this.queueDue());
     // The target list has its own hook: it does not wait for discovery or an owner.
     this.runs.onTick(() => this.targets.queueDue());

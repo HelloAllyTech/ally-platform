@@ -28,11 +28,17 @@ export interface StrategySettingsPatch {
   engines?: Record<string, string>;
 }
 
-/** The run kinds the LangGraph engine can run so far (chunk 15: fast; chunk 16: deep, discovery). */
+/**
+ * The run kinds the LangGraph engine can run so far (chunk 15: fast; chunk 16: deep, discovery;
+ * chunk 17: drift and the two target kinds). Each stays `be` until someone sets it on purpose.
+ */
 export const STRATEGY_AI_ENGINE_KINDS: readonly string[] = [
   'fast',
   'deep',
   'discovery',
+  'drift',
+  'targets_sort',
+  'targets_research',
 ];
 
 const ROLES = new Set<string>(Object.values(StrategyModelRole));

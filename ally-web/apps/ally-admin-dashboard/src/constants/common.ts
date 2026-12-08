@@ -1632,6 +1632,9 @@ export const ApiEndpoints = {
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items`,
     OLD_ROADMAP_ITEM: (runId: string, itemId: string) =>
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemId)}`,
+    OLD_ROADMAP_IMPORT: "/v1/product-hub/old-roadmap/import",
+    OLD_ROADMAP_IMPORT_STOP: (refreshId: string) =>
+      `/v1/product-hub/old-roadmap/import/${encodeURIComponent(refreshId)}/stop`,
     IDEAS: "/v1/product-hub/ideas",
     IDEAS_OPTIONS: "/v1/product-hub/ideas/options",
     IDEAS_DICTATION: "/v1/product-hub/ideas/dictation",
@@ -1646,6 +1649,31 @@ export const ApiEndpoints = {
     IDEA_PIECES: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/pieces`,
     IDEA_PIECE: (id: string, pieceId: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/pieces/${encodeURIComponent(pieceId)}`,
+    // The Idea agent's interview (chunk 06).
+    IDEA_INTERVIEW: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview`,
+    IDEA_INTERVIEW_QUESTION: (
+      id: string,
+      questionId: string,
+      action: "answer" | "not-sure" | "skip",
+    ) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/questions/${encodeURIComponent(questionId)}/${action}`,
+    // Passing questions and Needs you (chunk 07).
+    NEEDS_YOU: "/v1/product-hub/needs-you",
+    NEEDS_YOU_COUNT: "/v1/product-hub/needs-you/count",
+    NEEDS_YOU_READ: "/v1/product-hub/needs-you/updates/read",
+    NEEDS_YOU_QUESTION: (
+      questionId: string,
+      action: "people" | "pass" | "send-back" | "answer" | "not-sure" | "skip",
+    ) => `/v1/product-hub/needs-you/questions/${encodeURIComponent(questionId)}/${action}`,
+    // Opportunities on the Hub's Roadmap (chunk 08).
+    ROADMAP: "/v1/product-hub/roadmap",
+    OPPORTUNITY: (code: string) => `/v1/product-hub/roadmap/${encodeURIComponent(code)}`,
+    OPPORTUNITY_DOCUMENT: (code: string, pieceKey: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
+    OPPORTUNITY_LEADER_OPTIONS: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader/options`,
+    OPPORTUNITY_LEADER: (code: string) =>
+      `/v1/product-hub/roadmap/${encodeURIComponent(code)}/leader`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,

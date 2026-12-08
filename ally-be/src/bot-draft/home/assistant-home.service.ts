@@ -90,7 +90,7 @@ export const SAFETY_CONFLICT_MESSAGE =
   "That would weaken a safety rule, so it can't be saved. Safety rules always come first.";
 /** Saved, but text that tries to override the rules can't (deck §25). */
 export const OVERRIDE_WARNING =
-  'Saved. Your assistant still follows its safety and base rules first, so text that tries to override them has no effect.';
+  'Saved. Your good bot still follows its safety and base rules first, so text that tries to override them has no effect.';
 /** "Your instructions" couldn't be checked, so they weren't saved (deck §25). */
 export const CHECK_UNAVAILABLE_MESSAGE =
   "Couldn't check this right now. Try again in a minute.";

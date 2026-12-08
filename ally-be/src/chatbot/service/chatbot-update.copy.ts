@@ -5,5 +5,5 @@ export const CHATBOT_UPDATE_ERROR = {
 
 export const CHATBOT_UPDATE_COPY = {
   useWorkingCopy:
-    "Instructions and tone are changed on the assistant's page, where they're checked before customers see them.",
+    "Instructions and tone are changed on the good bot's page, where they're checked before customers see them.",
 } as const;

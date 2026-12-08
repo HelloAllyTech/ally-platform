@@ -25,7 +25,7 @@ export const LandingStart: React.FC<{
     <div className="ally-v2 ally-gb ally-flow" data-testid="assistants-landing">
       <header className="ally-flow__top">
         <span className="ally-flow__brand" data-testid="assistants-login-wordmark">
-          {FLOW_COPY.brand} <span className="ally-flow__step">assistants</span>
+          {FLOW_COPY.brand} <span className="ally-flow__step">Good Bots</span>
         </span>
         <span className="ally-flow__step">
           {FLOW_COPY.step.replace("{n}", "1")} · {FLOW_COPY.steps[0]}

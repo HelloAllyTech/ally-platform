@@ -417,7 +417,7 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     key: FeatureToggleKey.MANAGE_COSTS,
     label: 'Costs, plans and tokens',
     description:
-      'Models and prices, what each assistant costs Ally, plans and seats, and custom logins\u2019 token allowances.',
+      'Models and prices, what each good bot costs Ally, plans and seats, and custom logins\u2019 token allowances.',
     legacyGrants: SDA_ONLY,
     // Ally's own books: every organisation's assistants at once.
     platformOnly: true,
@@ -463,10 +463,10 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
   },
   {
     key: FeatureToggleKey.WHATSAPP_BOT,
-    // Called Assistants everywhere people see it (6b); the key stays whatsapp_bot.
-    label: 'Assistants',
+    // Called Good Bots everywhere people see it (8 Dec 2026; Assistants from 6b); the key stays whatsapp_bot.
+    label: 'Good Bots',
     description:
-      'Create assistants and see Assistants in the menu. Anyone can open an assistant whose team they are on without this.',
+      'Create good bots and see Good Bots in the menu. Anyone can open a good bot whose team they are on without this.',
     legacyGrants: SDA_ONLY,
     // The platform number and global settings span every organization, but each organization
     // can connect its own number. An org-restricted admin reaches only the @OrgScopedRoute

@@ -190,7 +190,7 @@ vi.mock("@constants", () => ({
         sendCode: "Send code",
         googleSignIn: "Sign in using Google",
         wordmarkName: "Ally",
-        wordmarkProduct: "assistants",
+        wordmarkProduct: "Good Bots",
         noAccount: {
           message: "We don’t have an account for this email.",
           contactEmail: "",
@@ -768,10 +768,10 @@ describe("Login", () => {
       },
     );
 
-    it("shows the Ally assistants wordmark ahead of the headline", () => {
+    it("shows the Ally Good Bots wordmark ahead of the headline", () => {
       renderAt("/assistants");
       const wordmark = screen.getByTestId("assistants-login-wordmark");
-      expect(wordmark).toHaveTextContent(/Ally\s*assistants/);
+      expect(wordmark).toHaveTextContent(/Ally\s*Good Bots/);
       const headline = screen.getAllByRole("heading", { level: 1 })[0];
       expect(
         wordmark.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING,

@@ -180,7 +180,7 @@ export const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 
 /** Prefilled when the bot's crisis safety net is on (the brief's "Not a crisis service"). */
 const CRISIS_DISCLAIMER =
-  'This is an automated assistant. It is not a crisis service: in an emergency, contact your local emergency number.';
+  'This is an automated bot. It is not a crisis service: in an emergency, contact your local emergency number.';
 
 /**
  * Lower-case letters, digits and single hyphens, 3–48 characters, starting and ending with a letter

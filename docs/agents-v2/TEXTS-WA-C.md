@@ -3,7 +3,7 @@
 Every fixed text WA-C adds, in one place (brief stop 2). **Approved by Shehbaz on 2 Dec 2026**, with the nine changes in section 7, which are applied below. The tables are generated from the code, so they match it word for word. Each file is marked `COPY: approved`:
 
 - `ally-be/src/whatsapp/sign-in/wa-sign-in-copy.ts` and `ally-be/src/chatbot/bot-page/wa-sign-in.service.ts`: what WhatsApp sends and answers for signing in (§4)
-- `ally-ai/app/core/agent_runtime/memory.py` (`RECENT_CAMPAIGN_LINE`): the line the assistant's run reads (§3)
+- `ally-ai/app/core/agent_runtime/memory.py` (`RECENT_CAMPAIGN_LINE`): the line the good bot's run reads (§3)
 - `ally-be/src/whatsapp/campaigns/wa-c-copy.ts`: the test-send consent wording and a re-send's name
 - `ally-be/src/whatsapp/campaigns/campaigns.service.ts`, `campaign-draft.service.ts`: the owner-facing refusals
 - `ally-web/.../AssistantHome/copy/waC.ts`: the dashboard (Share → Campaigns, the invite box)
@@ -27,9 +27,9 @@ The verify message is matched in code, so it stays English. The two replies go t
 | `WA_SIGN_IN_REFUSED` (every refusal, at most once a minute per number) | This code didn't work. Go back to the page and tap Continue with WhatsApp again.<br>यह कोड काम नहीं किया। पेज पर वापस जाएँ और फिर से "WhatsApp से आगे बढ़ें" दबाएँ। | Approved |
 | `WA_SIGN_IN_SIGNED_IN` (signed in; my addition to the brief, approved with the rules) | You're signed in. Go back to the page.<br>आप साइन इन हो गए हैं। पेज पर वापस जाएँ। | Approved |
 
-## 2. What the assistant reads (§3, a reply after a campaign)
+## 2. What the good bot reads (§3, a reply after a campaign)
 
-One line ahead of the chat history, built in code. `{date}` is the day it was sent, on the assistant's clock ("Tue 1 Dec"). `{text}` is the filled-in message the person received. The campaign's name is never given: only the owner sees it. The line is never sent with a crisis or an upset message. The person never sees it; it shapes the reply.
+One line ahead of the chat history, built in code. `{date}` is the day it was sent, on the good bot's clock ("Tue 1 Dec"). `{text}` is the filled-in message the person received. The campaign's name is never given: only the owner sees it. The line is never sent with a crisis or an upset message. The person never sees it; it shapes the reply.
 
 | Constant | Text | Status |
 |---|---|---|
@@ -50,7 +50,7 @@ Placeholders in braces are filled in. Statuses are the one set: Draft · Schedul
 |---|---|---|
 | `part` | Campaigns | Approved |
 | `list.title` | Campaigns | Approved |
-| `list.hint` | Send one WhatsApp message to the people who agreed to hear from you. When they reply, your assistant answers with the campaign in mind. | Approved |
+| `list.hint` | Send one WhatsApp message to the people who agreed to hear from you. When they reply, your good bot answers with the campaign in mind. | Approved |
 | `list.add` | New campaign | Approved |
 | `list.describe` | Describe it | Approved |
 | `list.empty` | No campaigns yet. Start one, or describe what you want to say and who to. | Approved |
@@ -96,7 +96,7 @@ Placeholders in braces are filled in. Statuses are the one set: Draft · Schedul
 | `form.fillSuffix` | with | Approved |
 | `form.sources.text` | These words | Approved |
 | `form.sources.person_name` | Their name | Approved |
-| `form.sources.assistant_name` | The assistant's name | Approved |
+| `form.sources.assistant_name` | The good bot's name | Approved |
 | `form.sources.organisation_name` | Your organisation's name | Approved |
 | `form.save` | Save draft | Approved |
 | `form.saving` | Saving… | Approved |
@@ -140,7 +140,7 @@ Placeholders in braces are filled in. Statuses are the one set: Draft · Schedul
 | `preview.now` | Now | Approved |
 | `preview.later` | At a time | Approved |
 | `preview.at` | Date and time | Approved |
-| `preview.zoneNote` | In the assistant's time zone ({zone}). | Approved |
+| `preview.zoneNote` | In the good bot's time zone ({zone}). | Approved |
 | `preview.send` | Send to {n} people | Approved |
 | `preview.sendOne` | Send to 1 person | Approved |
 | `preview.schedule` | Schedule for {n} people | Approved |
@@ -173,7 +173,7 @@ Placeholders in braces are filled in. Statuses are the one set: Draft · Schedul
 | `results.cancelConfirm` | Stop this campaign? Anyone who hasn't got it yet won't get it. You can't undo this. | Approved |
 | `results.loadFailed` | Couldn't load the results. | Approved |
 | `results.scheduledFor` | Goes out {when}. | Approved |
-| `noNumber` | Connect a WhatsApp number first (Share → Link, QR and bubble). Campaigns go from the assistant's number. | Approved |
+| `noNumber` | Connect a WhatsApp number first (Share → Link, QR and bubble). Campaigns go from the good bot's number. | Approved |
 | `invite.label` | Add their email or phone | Approved |
 | `invite.placeholder` | name@example.com or Rohan 98111 12222, one per line or separated by commas | Approved |
 | `invite.hint` | People added by email get a code by email. People added by phone sign in with one WhatsApp message. | Approved |
@@ -192,7 +192,7 @@ Placeholders in braces are filled in. Statuses are the one set: Draft · Schedul
 | `name_required` | Give the campaign a name. | Approved |
 | `bad_time` | Choose a date and time. | Approved |
 | `no_account_phone` | Add your phone number to your account to send yourself a test. | Approved |
-| `no_whatsapp_number` | This assistant has no WhatsApp number connected. | Approved |
+| `no_whatsapp_number` | This good bot has no WhatsApp number connected. | Approved |
 | `time_passed` | That time has passed. Choose a later one, or send now. | Approved |
 | `not_sent` | Only a campaign that has been sent can be sent again. | Approved |
 | `campaign_not_found` | Campaign not found. | Approved |

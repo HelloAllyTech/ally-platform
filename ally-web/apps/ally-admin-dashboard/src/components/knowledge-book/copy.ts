@@ -12,7 +12,7 @@ export const fill = (text: string, values: Record<string, string | number>): str
 export const BOOK = {
   title: "What it knows",
   // COPY: needs approval
-  subtitle: "Your assistant’s chapters and passages, and the sources they were read from.",
+  subtitle: "Your good bot’s chapters and passages, and the sources they were read from.",
   help:
     // COPY: needs approval
     "The system reads what you add and sorts it into chapters. You can read and search the chapters, fix a sentence, or add a missing fact. You don’t arrange them.",
@@ -21,9 +21,9 @@ export const BOOK = {
 
   // Empty state (state-copy §7).
   empty: {
-    text: "Your assistant doesn’t know anything yet. Add a document, a website or some text, and it will organise them into chapters.",
+    text: "Your good bot doesn’t know anything yet. Add a document, a website or some text, and it will organise them into chapters.",
     // COPY: needs approval
-    readOnlyText: "Nothing has been added to this assistant’s knowledge yet.",
+    readOnlyText: "Nothing has been added to this good bot’s knowledge yet.",
     add: "Add knowledge",
   },
 
@@ -41,7 +41,7 @@ export const BOOK = {
     chaptering: "Organising into chapters",
     indexing: "Getting it ready to answer",
     ready: "Ready",
-    readyNotice: "{name} is ready. Your assistant can use it now.",
+    readyNotice: "{name} is ready. Your good bot can use it now.",
     // COPY: needs approval
     paused: "Paused: waiting for credits",
     // COPY: needs approval
@@ -80,7 +80,7 @@ export const BOOK = {
     hide: "Hide changes",
     dismiss: "Dismiss",
     // COPY: needs approval
-    changesHeading: "Changes to your assistant’s knowledge",
+    changesHeading: "Changes to your good bot’s knowledge",
     // COPY: needs approval
     changesEmpty: "No changes yet.",
     // COPY: needs approval
@@ -99,10 +99,10 @@ export const BOOK = {
     sharedFrom: "Shared from {name}",
     // COPY: needs approval
     sharedNote:
-      "This chapter is shared with this assistant. You can read and search it here, and edit it where it belongs.",
+      "This chapter is shared with this good bot. You can read and search it here, and edit it where it belongs.",
     // COPY: needs approval
     sharedHelp:
-      "Shared chapters come from your organisation or an Ally template. They keep the title they have where they live, so every assistant using them finds the same things.",
+      "Shared chapters come from your organisation or an Ally template. They keep the title they have where they live, so every good bot using them finds the same things.",
     waiting: "{n} waiting for credits",
     whatItCovers: "What this covers: {text}",
     // COPY: needs approval
@@ -135,7 +135,7 @@ export const BOOK = {
     cancel: "Cancel",
     textLabel: "Passage text",
     // COPY: needs approval
-    textHint: "The assistant uses this exact wording. Up to 4,000 characters.",
+    textHint: "The good bot uses this exact wording. Up to 4,000 characters.",
     byHand: "Typed by hand",
     edited: "Edited",
     ready: "Ready",
@@ -146,13 +146,13 @@ export const BOOK = {
     failed: "Couldn’t be prepared",
     // COPY: needs approval
     waitingNote:
-      "Saved. The assistant keeps using the old wording until this is prepared, which happens by itself when credits return.",
+      "Saved. The good bot keeps using the old wording until this is prepared, which happens by itself when credits return.",
     // COPY: needs approval
     waitingNoteNew:
-      "Saved. The assistant will use it once it’s prepared, which happens by itself when credits return.",
+      "Saved. The good bot will use it once it’s prepared, which happens by itself when credits return.",
     // COPY: needs approval
     savedNote: "Saved.",
-    deleteQuestion: "Delete this passage? The assistant stops using it at once.",
+    deleteQuestion: "Delete this passage? The good bot stops using it at once.",
     deleteConfirm: "Delete passage",
     keep: "Keep it",
     // COPY: needs approval
@@ -189,8 +189,8 @@ export const BOOK = {
     delete: "Delete {n}",
     clear: "Clear selection",
     question: {
-      one: "Delete 1 passage? The assistant stops using it at once.",
-      other: "Delete {n} passages? The assistant stops using them at once.",
+      one: "Delete 1 passage? The good bot stops using it at once.",
+      other: "Delete {n} passages? The good bot stops using them at once.",
     },
     confirm: { one: "Delete 1 passage", other: "Delete {n} passages" },
     keep: "Keep them",
@@ -220,7 +220,7 @@ export const BOOK = {
     open: "Add a passage",
     label: "New passage",
     // COPY: needs approval
-    hint: "Type a fact the assistant should know. The system decides where it belongs.",
+    hint: "Type a fact the good bot should know. The system decides where it belongs.",
     chapterLabel: "Chapter (optional)",
     chapterAuto: "Let the system decide",
     submit: "Add passage",
@@ -273,7 +273,7 @@ export const BOOK = {
     // COPY: needs approval
     close: "Hide the question tester",
     // COPY: needs approval
-    help: "Type a question someone might ask. You’ll see which passages your assistant would answer from, how close each one is, and whether it would answer or say it doesn’t know. It doesn’t write an answer, and uses a very little credit to compare meanings.",
+    help: "Type a question someone might ask. You’ll see which passages your good bot would answer from, how close each one is, and whether it would answer or say it doesn’t know. It doesn’t write an answer, and uses a very little credit to compare meanings.",
     // COPY: needs approval
     region: "Question tester",
     // COPY: needs approval
@@ -347,18 +347,18 @@ export const BOOK = {
     archive: "Archive",
     archiveLabel: "Archive {name}",
     // COPY: needs approval
-    archiveHelp: "The assistant stops using it. Its passages are kept.",
+    archiveHelp: "The good bot stops using it. Its passages are kept.",
     remove: "Remove",
     removeLabel: "Remove {name}",
     retry: "Retry",
     retryLabel: "Retry {name}",
     // COPY: needs approval
     removeQuestion:
-      "Remove {name}? The assistant stops using it. Other assistants that share it keep it.",
+      "Remove {name}? The good bot stops using it. Other good bots that share it keep it.",
     removeConfirm: "Remove source",
     keep: "Keep it",
     // COPY: needs approval
-    archiveQuestion: "Archive {name}? The assistant stops using it, and its passages are kept.",
+    archiveQuestion: "Archive {name}? The good bot stops using it, and its passages are kept.",
     archiveConfirm: "Archive source",
     // COPY: needs approval
     resyncStarted: "Reading {name} again.",
@@ -384,7 +384,7 @@ export const BOOK = {
     titleHint: "A short name so you can find it in Sources.",
     textLabel: "Text to add",
     // COPY: needs approval
-    textHint: "Paste what the assistant should know.",
+    textHint: "Paste what the good bot should know.",
     fileLabel: "Choose a file",
     // COPY: needs approval
     fileHint: "PDF, Word or EPUB.",

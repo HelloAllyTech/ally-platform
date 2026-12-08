@@ -294,7 +294,7 @@ export class SourcesService {
 
   private async draftFor(chatbotId: string): Promise<BotDraftEntity> {
     const draft = await this.drafts.findByChatbot(chatbotId);
-    if (!draft) throw new NotFoundException('This assistant has no pages.');
+    if (!draft) throw new NotFoundException('This good bot has no pages.');
     return draft;
   }
 }

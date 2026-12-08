@@ -27,6 +27,7 @@ import {
   UpdateAudience,
   UpdateKind,
   UpdateSurface,
+  currentUpdateArea,
 } from '../constants/product-update.constants';
 
 const toBoolean = ({ value }: { value: unknown }) =>
@@ -65,9 +66,10 @@ export class GetPublicProductUpdatesDto {
   @ApiPropertyOptional({
     enum: UPDATE_AREAS,
     description:
-      'Only updates about this product area (the chatbot builder asks for "WhatsApp assistant")',
+      'Only updates about this product area (the Good Bots change log asks for "Good Bots"; the old "WhatsApp assistant" is read as it)',
   })
   @IsOptional()
+  @Transform(({ value }) => currentUpdateArea(value))
   @IsIn(UPDATE_AREAS)
   area?: UpdateArea;
 }
@@ -222,6 +224,7 @@ export class UpdateProductUpdateDto {
 
   @ApiPropertyOptional({ enum: UPDATE_AREAS })
   @IsOptional()
+  @Transform(({ value }) => currentUpdateArea(value))
   @IsIn(UPDATE_AREAS)
   area?: UpdateArea;
 

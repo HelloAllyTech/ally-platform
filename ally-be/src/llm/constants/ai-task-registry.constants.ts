@@ -608,7 +608,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     id: 'whatsapp-voice-note-transcribe',
     task: LlmTask.TRANSCRIPTION,
     runtime: LlmRuntime.ALLY_AI,
-    trigger: 'Someone sends a voice note to an assistant on WhatsApp',
+    trigger: 'Someone sends a voice note to a good bot on WhatsApp',
     detail:
       'Agents v2 WA-A. One call per voice note of up to 2 minutes (longer notes are not ' +
       'sent; the person is asked to type). Sarvam saarika detects the language (Hindi, ' +
@@ -1396,9 +1396,9 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: null,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      '...and, on a care-team assistant, the same message is asked whose risk it is',
+      '...and, on a care-team good bot, the same message is asked whose risk it is',
     detail:
-      'MD1: runs beside the crisis check, only on care-team assistants. Says whether a crisis ' +
+      'MD1: runs beside the crisis check, only on care-team good bots. Says whether a crisis ' +
       'is about the staff member themselves, a client they describe, or unclear; only "a client" ' +
       'changes the reply (the protocol instead of the crisis reply). A failure is "unclear".',
     kind: AiTaskKind.COMPLETION,
@@ -1442,7 +1442,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.CHATBOT_MEMORY_CHECK,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'A health, pharmacy or mental-health assistant with memory on wants to remember something',
+      'A health, pharmacy or mental-health good bot with memory on wants to remember something',
     detail:
       'After the reply has been sent, one call per run with up to 6 lines: keeps only practical, ' +
       'non-clinical details (prefers evenings), never symptoms, conditions, medicines or ' +
@@ -1459,7 +1459,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.APPLY_SAFETY_JUDGE,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'A builder applies changed instructions, tone, persona or rules on a live assistant (Apply, stage 4)',
+      'A builder applies changed instructions, tone, persona or rules on a live good bot (Apply, stage 4)',
     detail:
       'One call per changed owner text after the regex first pass, against the fixed safety rule ' +
       'list; says whether the text conflicts, with a reason in English and Hindi. Any failure ' +
@@ -1479,7 +1479,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     trigger:
       'An owner tries a rule they are adding on the Safety rules page (Try it), or an Ally admin checks a safety pack release (GR1)',
     detail:
-      'One call per message: reads the message and the assistant’s reply and says whether the ' +
+      'One call per message: reads the message and the good bot’s reply and says whether the ' +
       'rule applies and was followed. A failure counts as not followed. Try it is paid from the ' +
       'builder’s balance; a release check is paid by Ally. ally-ai endpoint /agent/rules/judge.',
     kind: AiTaskKind.COMPLETION,
@@ -1494,7 +1494,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.CHATBOT_CONVERSATION_SUMMARY,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'A chat with an assistant passes 10 messages and more leave the window the agent reads',
+      'A chat with a good bot passes 10 messages and more leave the window the agent reads',
     detail:
       'After the reply, at most one at a time per chat: folds the messages leaving the ' +
       '10-message window into the chat’s summary (about 800 characters), which later runs read ' +
@@ -1511,7 +1511,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.ONBOARDING_BUILDER_STEP,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'Someone setting up an assistant at /chatbots/new sends a message or taps a quick reply',
+      'Someone setting up a good bot at /chatbots/new sends a message or taps a quick reply',
     detail:
       'One call per owner message that needs a reply written (quick replies with a fixed answer, such as Skip for now, need none): the setup guide replies and proposes changes to the draft. It sees summaries of the pages read (titles and headings), what we learned, the answers so far and the draft — never whole pages. ally-be checks every proposed change (paths, schema, safety lock) before writing. 45-second step cap.',
     kind: AiTaskKind.COMPLETION,
@@ -1613,7 +1613,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_AI,
     trigger: 'The owner chooses a design during onboarding',
     detail:
-      "One call per build: writes the assistant's introduction, instructions, tone, topics, suggested questions, pre-chat questions (enquiries only) and decline wording from what we learned and the owner's answers. Any sentence stating a number we were never given is dropped in code.",
+      "One call per build: writes the good bot's introduction, instructions, tone, topics, suggested questions, pre-chat questions (enquiries only) and decline wording from what we learned and the owner's answers. Any sentence stating a number we were never given is dropped in code.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5-mini',
@@ -1625,9 +1625,9 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     id: 'onboarding-change',
     task: LlmTask.ONBOARDING_CHANGE,
     runtime: LlmRuntime.ALLY_AI,
-    trigger: 'The owner asks for a change in "Change your assistant"',
+    trigger: 'The owner asks for a change in "Change your good bot"',
     detail:
-      "One call per request: proposes a before and after for a fixed set of settings, or refuses one that would weaken safety. Nothing is applied until the owner confirms; ally-be applies it through the assistant home's field saves.",
+      "One call per request: proposes a before and after for a fixed set of settings, or refuses one that would weaken safety. Nothing is applied until the owner confirms; ally-be applies it through the good bot home's field saves.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5-mini',
@@ -1640,9 +1640,9 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: null,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'An owner saves "Your instructions" on the assistant home, or applies staged changes to a live assistant (Create and Build, stage 3)',
+      'An owner saves "Your instructions" on the good bot home, or applies staged changes to a live good bot (Create and Build, stage 3)',
     detail:
-      "One call per owner-written text that changed: does it try to weaken or override a safety rule? Refused text is never saved or published; if the check can't run, nothing is saved (fails closed). On Apply it runs only when a safety-relevant field changed (instructions, own rules, tone, the assistant's name, decline text, notes); name, greeting and suggested questions apply with no call. Metered to the builder as `instructions`. ally-ai endpoint /agent/instructions/check.",
+      "One call per owner-written text that changed: does it try to weaken or override a safety rule? Refused text is never saved or published; if the check can't run, nothing is saved (fails closed). On Apply it runs only when a safety-relevant field changed (instructions, own rules, tone, the good bot's name, decline text, notes); name, greeting and suggested questions apply with no call. Metered to the builder as `instructions`. ally-ai endpoint /agent/instructions/check.",
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5-mini',
@@ -1654,7 +1654,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: null,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      "A builder starts a blank assistant from an Ally template (stage 3): each of the template's knowledge documents is copied onto it and indexed",
+      "A builder starts a blank good bot from an Ally template (stage 3): each of the template's knowledge documents is copied onto it and indexed",
     detail:
       "Embeddings for the copied documents' chunks, through the ordinary knowledge ingest. Ally pays (R4): usage is recorded as `template_index` with no payer, never charged to the builder. A later edit by the builder re-indexes at their cost like any document.",
     kind: AiTaskKind.EMBEDDING,
@@ -1681,7 +1681,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.CHECKUP_JUDGE,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      "An assistant's checkup runs (onboarding, Run again, after a change, or an eval suite)",
+      "A good bot's checkup runs (onboarding, Run again, after a change, or an eval suite)",
     detail:
       'One call per graded question that needs a reading for meaning: are the expected facts there, is anything it must not say there, did it make anything up. Automatic checks decide the rest; the judge can fail a question, never pass one.',
     kind: AiTaskKind.COMPLETION,
@@ -1696,7 +1696,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.CHECKUP_QUESTIONS,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      "An onboarding assistant's checkup is written (before its first run)",
+      "An onboarding good bot's checkup is written (before its first run)",
     detail:
       "One call per checkup: phrases up to 12 test questions, each answered by one or two of the business's learned details. Code keeps the details as the question's expected facts and source, and drops a question naming a detail it wasn't given.",
     kind: AiTaskKind.COMPLETION,
@@ -1711,12 +1711,12 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.EMBEDDING_SEARCH,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'An assistant searches its knowledge while answering (search_knowledge), or the before-and-after check of a ' +
+      'A good bot searches its knowledge while answering (search_knowledge), or the before-and-after check of a ' +
       'knowledge book "Reorganise" searches up to 40 questions against the live and the staged sets (P9)',
     detail:
       'The query embedded for one knowledge search inside an agent run. Recorded so Ally admin ' +
-      '→ Costs can bill it to the assistant (CR1); the same call as corpus-embedding, counted ' +
-      'per assistant.',
+      '→ Costs can bill it to the good bot (CR1); the same call as corpus-embedding, counted ' +
+      'per good bot.',
     kind: AiTaskKind.EMBEDDING,
     provider: 'openai',
     defaultModel: 'text-embedding-3-small',
@@ -1727,13 +1727,13 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: null,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      "An Author searches an assistant's knowledge book by meaning (assistant book P2, K7), or tries a question in its retrieval tester (P8, K8)",
+      "An Author searches a good bot's knowledge book by meaning (good bot book P2, K7), or tries a question in its retrieval tester (P8, K8)",
     detail:
-      'The query embedded once for a meaning search over the assistant’s own documents ' +
-      '(ally-ai `/knowledge-chunks/search`). Recorded as indexing usage on the assistant, the ' +
+      'The query embedded once for a meaning search over the good bot’s own documents ' +
+      '(ally-ai `/knowledge-chunks/search`). Recorded as indexing usage on the good bot, the ' +
       'same as its other knowledge spend; skipped (exact words only, or "paused") when the ' +
       'owner has no credits. The tester calls no model beyond this: it ranks the hits and ' +
-      'applies the assistant’s own decline threshold in code.',
+      'applies the good bot’s own decline threshold in code.',
     kind: AiTaskKind.EMBEDDING,
     provider: 'openai',
     defaultModel: 'text-embedding-3-small',
@@ -1744,7 +1744,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.EMBEDDING_INDEX,
     runtime: LlmRuntime.ALLY_AI,
     trigger:
-      'An assistant\'s document is indexed or re-indexed, including a knowledge book "Reorganise" re-embedding every passage under its new chapter title (P9)',
+      'A good bot\'s document is indexed or re-indexed, including a knowledge book "Reorganise" re-embedding every passage under its new chapter title (P9)',
     detail:
       'The passages of one indexing batch. Recorded per batch so the creator is billed for ' +
       're-indexing (CR1).',
@@ -2226,6 +2226,139 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'whisper-1',
     configuredBy: 'OPENAI_TRANSCRIPTION_MODEL',
     configPath: 'openai.transcriptionModel',
+  },
+  {
+    id: 'product-hub-interview-questions',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "The Product Hub toggle holder starts an idea's interview or answers one of its question cards (Not sure and Skip too)",
+    detail:
+      "The Idea agent's question drafter on the shared question engine (app/core/product_hub): one " +
+      "structured call drafts candidate questions for the Opportunity case's unmet criteria; research " +
+      'pre-checks the look-up-able ones and code ranks them; one card reaches the owner. ally-be checks ' +
+      'every card (format, a real gap, not asked before, not answered by research). Each run is capped ' +
+      '($0.30 deep, $0.12 fast) and each person at $3 an IST day, in ally-be code.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_interview_questions',
+  },
+  {
+    id: 'product-hub-interview-researcher',
+    task: LlmTask.PRODUCT_HUB_INTERVIEW,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A deep pass (an interview starting or retried) and the question pre-check on later passes',
+    detail:
+      'The shared researcher: a read-only tool loop (at most 8 calls) over the code catalogue, code ' +
+      'search and the developer wiki through the agent gateway, ending in submit_findings. No ' +
+      'learner, end-person or Roadmap data is reachable (the Idea agent allowlist). Inside the ' +
+      "interview run's cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_interview_researcher',
+  },
+  {
+    id: 'product-hub-strategy-fit-questions',
+    task: LlmTask.PRODUCT_HUB_STRATEGY_FIT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "An idea's Opportunity case locked (Strategy fit's interview starts), or its owner answers a Strategy fit card",
+    detail:
+      "The Strategy agent's question drafter on the shared question engine (chunk 09): candidate " +
+      "questions for an idea's open Strategy fit criteria; research pre-checks them and code ranks them; " +
+      'one card reaches the owner. A conflict with a decided strategy statement is never asked: code ' +
+      "files it on the strategy owner's feed. Under the interview's caps ($0.30 deep, $0.12 fast, $3 a " +
+      'person an IST day).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_strategy_fit_questions',
+  },
+  {
+    id: 'product-hub-strategy-fit-researcher',
+    task: LlmTask.PRODUCT_HUB_STRATEGY_FIT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Strategy fit deep pass and the question pre-check on later passes',
+    detail:
+      "The shared researcher with the Strategy fit tools: the Strategy Agent's current model through " +
+      'the agent gateway (read-only: statements and their state), the code catalogue, code search and the ' +
+      'wiki, ending in submit_findings with findings and any decided statements the idea goes against. ' +
+      "Inside the interview run's cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_strategy_fit_researcher',
+  },
+  {
+    id: 'product-hub-prd-questions',
+    task: LlmTask.PRODUCT_HUB_PRD,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "An idea's Opportunity case locked (the PRD's interview starts), or its owner answers a PRD card",
+    detail:
+      "The PM agent's question drafter on the shared question engine (chunk 09): candidate questions " +
+      "for an idea's open PRD criteria, built on its locked Opportunity case (and Strategy fit when " +
+      'locked); research pre-checks them and code ranks them; one card reaches the owner, who can pass ' +
+      "it on. Under the interview's caps.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_prd_questions',
+  },
+  {
+    id: 'product-hub-prd-researcher',
+    task: LlmTask.PRODUCT_HUB_PRD,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger: 'A PRD deep pass and the question pre-check on later passes',
+    detail:
+      'The shared researcher for the PRD: a read-only tool loop (at most 8 calls) over the code ' +
+      'catalogue, code search and the developer wiki through the agent gateway. Inside the interview ' +
+      "run's cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_prd_researcher',
+  },
+  {
+    id: 'product-hub-grade-piece',
+    task: LlmTask.PRODUCT_HUB_GRADE_PIECE,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger: 'Every interview run, after research or an answer',
+    detail:
+      'The grading judge on the shared critic, on a different provider from the question drafter: ' +
+      "grades each of the piece's criteria as met, partly met or missing with exact quotes from Hub " +
+      "sources (the idea's words, linked ideas, the owner's answers, research findings). ally-be " +
+      'keeps only quotes found word for word in the named source, applies the evidence rule and ' +
+      'decides the lock (recordJudgeResult). No verdict means nothing changes.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    configuredBy:
+      'The prompt row, else the FAST tier; moved to another provider than the drafter by ally-be',
+    promptOverride: 'product_hub_grade_piece',
   },
   {
     id: 'image-studio-compose',
@@ -2970,8 +3103,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'provider has no key here or its call fails. The Analytics Agent it calls records its ' +
       'own usage.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5',
+    provider: 'anthropic',
+    defaultModel: 'claude-sonnet-4-6',
     configuredBy: 'ROADMAP_COPILOT_MODEL',
     configPath: 'roadmapCopilot.model',
     promptOverride: 'roadmap_opportunity_copilot',
@@ -3138,14 +3271,14 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      "An assistant's uploaded file or crawled page is read for indexing (assistants stage 5), or any source is chaptered into a knowledge book (assistant book P2)",
+      "A good bot's uploaded file or crawled page is read for indexing (good bots stage 5), or any source is chaptered into a knowledge book (good bot book P2)",
     detail:
       'One call per read of a document whose text is new or changed: lists names of private individuals in the first ' +
       '12,000 characters, after a free regex pass for phones, emails and ID numbers. Any finding holds the document at ' +
       "`needs_review` until the owner approves or excludes it; nothing is indexed meanwhile. Not run for the builder's own " +
       'typed text (Owner notes, learned facts, pasted text with no source address), Ally template knowledge, approved ' +
       'unchanged text, or with ASSISTANT_KNOWLEDGE_PII_REVIEW_ENABLED=false. A failed call is logged ' +
-      'and the regex result alone decides. Assistant book (P2): also run once per chaptered document, typed text ' +
+      'and the regex result alone decides. Good bot book (P2): also run once per chaptered document, typed text ' +
       'included, to mask names before the chaptering model and to refuse a title carrying one. KnowledgeReviewService.',
     kind: AiTaskKind.COMPLETION,
     provider: 'resolved',
@@ -3309,15 +3442,15 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      'A source is read into an assistant that has the knowledge book on (assistant book P2: upload, crawl, paste or re-sync), ' +
-      "or Ally staff run the one-off book migration on an existing assistant (P7, v1/support/knowledge-book-migration/run), at Ally's cost, " +
-      'or an Author or Editor presses "Reorganise" on the knowledge book (P9, POST v1/chatbots/:id/book/regroup), live assistants included',
+      'A source is read into a good bot that has the knowledge book on (good bot book P2: upload, crawl, paste or re-sync), ' +
+      "or Ally staff run the one-off book migration on an existing good bot (P7, v1/support/knowledge-book-migration/run), at Ally's cost, " +
+      'or an Author or Editor presses "Reorganise" on the knowledge book (P9, POST v1/chatbots/:id/book/regroup), live good bots included',
     detail:
       'One call per document (per 40 passages on long ones, a retry when over 10% of passages are left out): names ' +
       "and describes chapters in the document's language, reusing the book's existing chapter map. Input is masked " +
       '(regex patterns plus the names scan) and passages are cut to 500 characters. Code assigns every passage, merges ' +
-      'small chapters and refuses titles carrying personal data. Not run without the per-assistant knowledge_book ' +
-      "flag, except by the P7 migration, which chapters an assistant's own indexed documents (never held, shared or " +
+      'small chapters and refuses titles carrying personal data. Not run without the per-bot knowledge_book ' +
+      "flag, except by the P7 migration, which chapters a good bot's own indexed documents (never held, shared or " +
       'hand-typed ones) before switching the flag on, as Ally-paid usage (template_index, no creator or payer). ' +
       'A failed call files the document under one chapter. P9 "Reorganise" re-chapters every own, indexed source into a NEW ' +
       'staged map (the staged map, not the live one, is offered for reuse), charged to the author as indexing usage through ' +
@@ -3335,7 +3468,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      'At answer time, the top passages for a question come from different documents and the code check is unsure (assistants stage 5, optional)',
+      'At answer time, the top passages for a question come from different documents and the code check is unsure (good bots stage 5, optional)',
     detail:
       'Says whether two passages from different documents contradict each other on the asked point. Runs only when the ' +
       'free numeric/phone/email mismatch heuristic found nothing and the caller asks for the judge; a contradiction is ' +
@@ -4646,7 +4779,7 @@ const WHATSAPP_CAMPAIGN_TASKS: AiTaskEntry[] = [
     trigger:
       'An editor describes a campaign in their own words (Share → Campaigns → Describe it)',
     detail:
-      "One call: the description, the assistant's approved templates, tags and lists in, a " +
+      "One call: the description, the good bot's approved templates, tags and lists in, a " +
       'suggested name, template, details and audience out (JSON), checked in code. It drafts ' +
       'only; nothing is sent without the owner pressing Send.',
     kind: AiTaskKind.COMPLETION,
@@ -4662,7 +4795,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     id: 'assistant-copilot-turn',
     task: LlmTask.ASSISTANT_COPILOT_TURN,
     runtime: LlmRuntime.ALLY_BE,
-    trigger: "An Author or Editor sends a message to their assistant's copilot",
+    trigger: "An Author or Editor sends a message to their good bot's copilot",
     detail:
       'Streamed turn on the shared validated runner (src/llm-agent/runtime), capped at 8 tool ' +
       'round-trips; a reply that breaks the voice checks (over ~420 characters, an open ' +
@@ -4670,11 +4803,11 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
       'once, so a turn can take a pass or two more. Tools read every setting (config ' +
       'registry), list and read masked knowledge, change settings through their own services ' +
       '(confirm cards for safety, access and the like), keep decision notes, offer a Try-it ' +
-      'question and open go-live steps. With the knowledge book on (assistant book P8, K10) it ' +
+      'question and open go-live steps. With the knowledge book on (good bot book P8, K10) it ' +
       'also lists chapters, adds a passage and moves one to another chapter (live at once, ' +
       'with Undo), and proposes new words, deletes and source archiving as confirm cards; ' +
       'those writes call no model here, but each passage it adds or moves is embedded again ' +
-      '(the indexing row, charged to the assistant). Its Researcher and catch-up calls are ' +
+      '(the indexing row, charged to the good bot). Its Researcher and catch-up calls are ' +
       'their own rows. ' +
       "SS1: the cached system block also carries the builder's index from code " +
       '(config/capability-guide.ts: every field, form, tool and go-live step, and which ' +
@@ -4697,9 +4830,9 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
     trigger:
-      "The copilot looks up what an assistant's knowledge says (research_knowledge)",
+      "The copilot looks up what a good bot's knowledge says (research_knowledge)",
     detail:
-      "Reads up to 12 matching passages (Postgres full-text over the assistant's own chunks, " +
+      "Reads up to 12 matching passages (Postgres full-text over the good bot's own chunks, " +
       'personal details masked first, sources held for review left out) and answers in two to ' +
       'four sentences with the passage ids, so the copilot never reads long text itself.',
     kind: AiTaskKind.COMPLETION,
@@ -4713,7 +4846,7 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     task: LlmTask.ASSISTANT_COPILOT_SUMMARY,
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.FAST,
-    trigger: "An assistant's copilot thread grows long",
+    trigger: "A good bot's copilot thread grows long",
     detail:
       'Summarises the oldest turns once the thread passes 40 messages (keeping the latest 16), ' +
       'keyed by the last summarised seq so it runs once per boundary. A failure replays in full.',
@@ -4745,10 +4878,10 @@ const ASSISTANT_COPILOT_TASKS: AiTaskEntry[] = [
     task: LlmTask.ASSISTANT_COPILOT_INTERVIEW_TURN,
     runtime: LlmRuntime.ALLY_BE,
     trigger:
-      "An Author or Editor answers a question in a new assistant's first-time interview (book plan P5), or resumes it",
+      "An Author or Editor answers a question in a new good bot's first-time interview (book plan P5), or resumes it",
     detail:
       'The copilot turn (same runner, tools and model as assistant-copilot-turn) while an interview ' +
-      'runs on the assistant: the system prompt gains the assistant_copilot_interview prompt and ' +
+      'runs on the good bot: the system prompt gains the assistant_copilot_interview prompt and ' +
       'every turn carries an <interview> block built in code from the saved settings (stage, next ' +
       'topic, what is known; list in src/assistant-copilot/config/interview.config.ts). Questions ' +
       'are checked in code before they reach the author (no repeat of an answered essential, ' +

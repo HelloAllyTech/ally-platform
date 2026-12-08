@@ -16,8 +16,11 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
+import { ProductHubInterviewController } from '../controller/product-hub-interview.controller';
+import { ProductHubNeedsYouController } from '../controller/product-hub-needs-you.controller';
 import { ProductHubPiecesController } from '../controller/product-hub-pieces.controller';
 import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
+import { ProductHubRoadmapController } from '../controller/product-hub-roadmap.controller';
 import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
 
 /**
@@ -81,6 +84,12 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubIdeasController),
     // Piece state and locking (chunk 05).
     ...routesOf(ProductHubPiecesController),
+    // The Opportunity case interview (chunk 06).
+    ...routesOf(ProductHubInterviewController),
+    // Passing questions and Needs you (chunk 07).
+    ...routesOf(ProductHubNeedsYouController),
+    // The Roadmap feed, Opportunities, documents and the leader (chunk 08).
+    ...routesOf(ProductHubRoadmapController),
   ];
 
   it.each([
@@ -218,7 +227,134 @@ describe('Product Hub with the toggle off', () => {
     );
   });
 
-  it('adds no scheduled job, queue consumer or outbound message to anyone', () => {
+  it('interview routes open with PRODUCT_HUB alone, and refuse without it (chunk 06)', async () => {
+    for (const route of ['view', 'start', 'answer', 'notSure', 'skip']) {
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: false },
+          UserRole.SUPER_DUPER_ADMIN,
+        ).canActivate(context(ProductHubInterviewController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubInterviewController, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it("only the Idea agent's gateway tools reach the judge's and agents' paths (chunk 06)", () => {
+    const root = path.join(__dirname, '..');
+    const reaching: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (
+          entry.name.endsWith('.ts') &&
+          !entry.name.endsWith('.spec.ts') &&
+          !full.includes(`${path.sep}pieces${path.sep}`) &&
+          /\.(recordJudgeResult|proposeReopen|applyJudgeGrades|recordFromCheck)\(/.test(
+            fs.readFileSync(full, 'utf8'),
+          )
+        )
+          reaching.push(path.relative(root, full));
+      }
+    };
+    walk(root);
+    expect(reaching).toEqual([
+      path.join('interview', 'interview-gateway-tools.service.ts'),
+    ]);
+  });
+
+  it('Needs you routes open with PRODUCT_HUB alone, and refuse without it (chunk 07)', async () => {
+    for (const route of [
+      'list',
+      'count',
+      'readUpdates',
+      'people',
+      'pass',
+      'sendBack',
+      'answer',
+      'notSure',
+      'skip',
+    ]) {
+      await expect(
+        guardFor(
+          {
+            [FeatureToggleKey.PRODUCT_HUB]: false,
+            [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+          },
+          UserRole.SUPER_DUPER_ADMIN,
+        ).canActivate(context(ProductHubNeedsYouController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubNeedsYouController, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it('Roadmap feed, document and leader routes open with PRODUCT_HUB alone, and refuse without it (chunk 08)', async () => {
+    const routes = routesOf(ProductHubRoadmapController).map(([, r]) => r);
+    expect(routes.sort()).toEqual(
+      [
+        'chooseLeader',
+        'detail',
+        'document',
+        'feed',
+        'leaderOptions',
+        'markdown',
+      ].sort(),
+    );
+    for (const route of routes) {
+      await expect(
+        guardFor(
+          {
+            [FeatureToggleKey.PRODUCT_HUB]: false,
+            [FeatureToggleKey.PRODUCT_ROADMAP]: true,
+          },
+          UserRole.SUPER_DUPER_ADMIN,
+        ).canActivate(context(ProductHubRoadmapController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubRoadmapController, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it('generates Opportunities only inside piece writes: no controller reaches the generator (chunk 08)', () => {
+    const dir = path.join(__dirname, '..', 'controller');
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8');
+      expect([f, /OpportunityGenerator|afterWrite|nextCode/.test(src)]).toEqual(
+        [f, false],
+      );
+    }
+  });
+
+  it("never writes the old Roadmap's tables; only reads the OPP- sequence (chunk 08)", () => {
+    const dir = path.join(__dirname, '..', 'opportunities');
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8');
+      expect([
+        f,
+        /(INSERT INTO|UPDATE|DELETE FROM)\s+"roadmap_/i.test(src),
+      ]).toEqual([f, false]);
+      expect([f, /"roadmap_(?!opportunity_code_seq)/.test(src)]).toEqual([
+        f,
+        false,
+      ]);
+    }
+  });
+
+  it('adds two scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a), and nothing else', () => {
     const root = path.join(__dirname, '..');
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -231,10 +367,22 @@ describe('Product Hub with the toggle off', () => {
     };
     walk(root);
     const forbidden =
-      /@Cron\(|@Interval\(|@Timeout\(|SqsMessageHandler|NotificationService|MailService|SlackService|setInterval\(/;
+      /@Cron\(|@Interval\(|@Timeout\(|SqsMessageHandler|NotificationService|MailService|SlackService|setInterval\(|scheduledTaskRegistry|SESService|EmailService/;
+    // The reminder tick and its mailer; needs-you.spec.ts shows they read, remind and email
+    // nobody without the toggle (and nothing at all while nobody holds it). Chunk 10a's daily
+    // refresh of the old Roadmap copy: off unless its env var is `true`, and then only after a
+    // first import and while someone holds PRODUCT_HUB (old-roadmap-import.spec.ts); it never
+    // notifies or emails anyone.
     expect(
-      files.filter((f) => forbidden.test(fs.readFileSync(f, 'utf8'))),
-    ).toEqual([]);
+      files
+        .filter((f) => forbidden.test(fs.readFileSync(f, 'utf8')))
+        .map((f) => path.relative(root, f))
+        .sort(),
+    ).toEqual([
+      path.join('needs-you', 'needs-you-reminders.service.ts'),
+      path.join('needs-you', 'needs-you.mailer.ts'),
+      path.join('old-roadmap', 'old-roadmap-import.service.ts'),
+    ]);
   });
 
   it("stays out of Builder's capability catalogue until cut-over", () => {

@@ -122,7 +122,7 @@ export class KbBookService {
     if (!row?.knowledge_book) {
       // COPY: needs approval
       throw new NotFoundException(
-        'The knowledge book is not switched on for this assistant.',
+        'The knowledge book is not switched on for this good bot.',
       );
     }
     return { createdBy: row.created_by };

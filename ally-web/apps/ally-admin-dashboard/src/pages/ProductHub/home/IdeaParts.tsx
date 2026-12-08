@@ -14,7 +14,7 @@ import {
   useUnlinkHubIdeaMutation,
 } from "@api/productHubIdeas";
 
-import { homeCopy as c, shortDate } from "../copy";
+import { homeCopy as c, oldRoadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 
 const chip =
@@ -159,6 +159,11 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
           <span className="truncate">{idea.area ?? c.noArea}</span>
           <span aria-hidden>✎</span>
         </button>
+        {idea.fromOldRoadmap && (
+          <span className={`${chip} text-typography-700`} data-testid="idea-from-old-roadmap">
+            {oldRoadmapCopy.fromOld(idea.fromOldRoadmap.code)}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -202,23 +207,30 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
         const who = s.mine ? c.similarYou : (s.ownerName ?? c.someone);
         const isLinked = linked.has(s.id);
         return (
-          <li
-            key={s.id}
-            className="bg-[#edf5ff] px-3.5 py-3 text-sm leading-normal text-typography-900"
-          >
-            {c.similarLead(who, shortDate(s.createdAt) ?? "")} <em>“{s.title}”</em>
-            <div className="mt-1.5 flex flex-wrap gap-4">
-              <button
-                type="button"
-                className={linkButton}
-                disabled={linking || unlinking}
-                onClick={() => void toggle(s)}
-              >
-                {isLinked ? c.unlink : c.linkEvidence}
-              </button>
-              {isLinked ? (
-                <span className="text-sm text-[#0e6027]">{c.linked}</span>
-              ) : (
+          <li key={s.id} className="text-sm leading-normal text-typography-900">
+            {c.similarSame(who, shortDate(s.createdAt) ?? "")} <em>“{s.title}”</em>{" "}
+            {isLinked ? (
+              <>
+                <span className="text-[#0e6027]">{c.linkedUndo}</span>{" "}
+                <button
+                  type="button"
+                  className={linkButton}
+                  disabled={linking || unlinking}
+                  onClick={() => void toggle(s)}
+                >
+                  {c.undo}
+                </button>
+              </>
+            ) : (
+              <span className="inline-flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className={linkButton}
+                  disabled={linking || unlinking}
+                  onClick={() => void toggle(s)}
+                >
+                  {c.linkEvidence}
+                </button>
                 <button
                   type="button"
                   className={`${linkButton} text-typography-700`}
@@ -226,8 +238,8 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
                 >
                   {c.notRelated}
                 </button>
-              )}
-            </div>
+              </span>
+            )}
           </li>
         );
       })}
@@ -236,72 +248,22 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
 };
 
 /**
- * A Not started idea's one action: "Start the interview" (plan HP10: there are no notes; an idea
- * left alone stays Not started and asks nothing). On the capture card it reads "Start the interview
- * now", with "Save it for later", which only confirms: the words were saved when they were sent.
- * Starting only moves the idea to In interview until interviews arrive, and says so.
+ * Starting an idea's interview: research first, then the one question it can't look up (chunk 06).
+ * A new capture starts by itself (the canvas has no Start button: answering is the interview); this
+ * is for ideas left Not started, such as imported ones (HP9), which ask nothing until started.
+ * The same call also pins the pieces and retries a start that waited on a type.
  */
-export const IdeaActions: React.FC<{
-  idea: HubIdea;
-  onChange?: (idea: HubIdea) => void;
-  showLead?: boolean;
-  /** The capture card's wording, with "Save it for later". */
-  justCaptured?: boolean;
-}> = ({ idea, onChange, showLead = true, justCaptured = false }) => {
+export const useStartIdea = () => {
   const [act, { isLoading }] = useHubIdeaActionMutation();
-  const [savedForLater, setSavedForLater] = useState(false);
-  const start = async () => {
+  const start = async (idea: Pick<HubIdea, "id">): Promise<HubIdea | null> => {
     try {
-      onChange?.(await act({ id: idea.id, action: "start-interview" }).unwrap());
+      return await act({ id: idea.id, action: "start-interview" }).unwrap();
     } catch (error) {
       toast.error(hubErrorMessage(error, c.actionFailed));
+      return null;
     }
   };
-
-  if (idea.state === "in_interview") {
-    return (
-      <div className="border-t border-border-light pt-3.5">
-        <p role="status" className="m-0 bg-[#defbe6] px-3.5 py-3 text-sm text-[#0e6027]">
-          {c.interviewsSoon}
-        </p>
-      </div>
-    );
-  }
-  if (idea.state !== "not_started") return null;
-  if (savedForLater) {
-    return (
-      <div className="border-t border-border-light pt-3.5">
-        <p role="status" className="m-0 text-sm text-typography-700">
-          {c.savedForLater}
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-2.5 border-t border-border-light pt-3.5">
-      {showLead && <p className="m-0 text-sm text-typography-700">{c.interviewLead}</p>}
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={() => void start()}
-          className="min-h-11 border-0 bg-primary-500 px-5 text-sm text-white hover:bg-primary-600 disabled:opacity-50"
-        >
-          {justCaptured ? c.startInterviewNow : c.startInterview}
-        </button>
-        {justCaptured && (
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => setSavedForLater(true)}
-            className="min-h-11 border border-primary-500 bg-white px-5 text-sm text-primary-500 hover:bg-primary-50 disabled:opacity-50"
-          >
-            {c.saveForLater}
-          </button>
-        )}
-      </div>
-    </div>
-  );
+  return { start, starting: isLoading };
 };
 
 const stateTone: Record<string, string> = {

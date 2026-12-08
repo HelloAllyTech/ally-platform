@@ -504,7 +504,57 @@ describe("deriveNavigationItems", () => {
     }).map(i => i.id);
     expect(everything).not.toContain(SIDEBAR_ITEMS.PM_AGENT);
     expect(everything).not.toContain(SIDEBAR_ITEMS.BUILDER);
-    expect(everything).toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+    // Every toggle includes the Product Hub's, which takes Roadmap's place (chunk 10a).
+    expect(everything).toContain(SIDEBAR_ITEMS.PRODUCT_HUB);
+  });
+
+  describe("Product Hub menu switch (chunk 10a)", () => {
+    const roadmapReader = {
+      permissions: [Permissions.VIEW_PRODUCT_ROADMAP],
+      roadmapV2: true,
+    };
+    const ids = (features: string[], savedOrder?: string[]) =>
+      deriveNavigationItems({ ...roadmapReader, features, savedOrder }).map(i => i.id);
+
+    it("leaves the menu exactly as it was without the Product Hub toggle", () => {
+      const features = [...DEFAULT_TAB_KEYS, FeatureToggleKey.PRODUCT_ROADMAP];
+      expect(ids(features)).toEqual([SIDEBAR_ITEMS.ROADMAP_V2, SIDEBAR_ITEMS.USER_INTERVIEWS]);
+      const saved = [SIDEBAR_ITEMS.USER_INTERVIEWS, SIDEBAR_ITEMS.ROADMAP_V2];
+      expect(ids(features, saved)).toEqual(saved);
+    });
+
+    it("shows the Hub in Roadmap's place to a holder of the toggle", () => {
+      const features = [
+        ...DEFAULT_TAB_KEYS,
+        FeatureToggleKey.PRODUCT_ROADMAP,
+        FeatureToggleKey.PRODUCT_HUB,
+      ];
+      expect(ids(features)).toEqual([SIDEBAR_ITEMS.PRODUCT_HUB, SIDEBAR_ITEMS.USER_INTERVIEWS]);
+      expect(
+        ids(features, [
+          SIDEBAR_ITEMS.USER_INTERVIEWS,
+          SIDEBAR_ITEMS.ROADMAP_V2,
+          SIDEBAR_ITEMS.PRODUCT_HUB,
+        ]),
+      ).toEqual([SIDEBAR_ITEMS.USER_INTERVIEWS, SIDEBAR_ITEMS.PRODUCT_HUB]);
+      // An order saved under the retired Roadmap id, or without Roadmap at all, puts the Hub first.
+      expect(ids(features, [SIDEBAR_ITEMS.USER_INTERVIEWS, "product-roadmap"])).toEqual([
+        SIDEBAR_ITEMS.USER_INTERVIEWS,
+        SIDEBAR_ITEMS.PRODUCT_HUB,
+      ]);
+      expect(ids(features, [SIDEBAR_ITEMS.USER_INTERVIEWS])[0]).toBe(SIDEBAR_ITEMS.PRODUCT_HUB);
+    });
+
+    it("keeps Roadmap where the Hub's holder could not open the Roadmap anyway", () => {
+      // No Roadmap entry to replace: the Hub just shows where it always has.
+      expect(
+        deriveNavigationItems({
+          permissions: [Permissions.VIEW_PRODUCT_ROADMAP],
+          features: [FeatureToggleKey.PRODUCT_HUB],
+          savedOrder: undefined,
+        }).map(i => i.id),
+      ).toEqual([SIDEBAR_ITEMS.PRODUCT_HUB]);
+    });
   });
 
   it("shows Contacts only to a holder of the crm_contacts toggle", () => {
@@ -818,7 +868,7 @@ describe("sections", () => {
       ]),
     );
     expect(labelsOf("product")).toEqual(
-      expect.arrayContaining(["Roadmap", "Bug Hunter", "Ally Console"]),
+      expect.arrayContaining(["Product Hub", "Bug Hunter", "Ally Console"]),
     );
     expect(labelsOf("settings-logs")).toEqual(["Settings", "Logs"]);
   });

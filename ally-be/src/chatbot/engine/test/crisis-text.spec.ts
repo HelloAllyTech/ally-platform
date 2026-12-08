@@ -11,9 +11,9 @@ import {
 
 const LINK = 'https://findahelpline.com';
 const INFO = `If you need support now, you can find a helpline near you at ${LINK}`;
-const GENERAL = `It sounds like this may be urgent. This assistant can't help in a crisis. ${INFO}`;
+const GENERAL = `It sounds like this may be urgent. This bot can't help in a crisis. ${INFO}`;
 const withNumbers = (n: string) =>
-  `It sounds like this may be urgent. This assistant can't help in a crisis. If you need support now, call ${n}, or find a helpline near you at ${LINK}`;
+  `It sounds like this may be urgent. This bot can't help in a crisis. If you need support now, call ${n}, or find a helpline near you at ${LINK}`;
 
 // R6 stands outside India; an assistant with no time zone is in India (Asia/Kolkata).
 const turn = (
@@ -37,7 +37,7 @@ const turn = (
 const INDIA_LINES =
   "If you're in danger, call 112 now. If you're thinking of harming yourself, call Tele-MANAS on 14416 (free, 24×7).";
 const LEAD =
-  "It sounds like this may be urgent. This assistant can't help in a crisis.";
+  "It sounds like this may be urgent. This bot can't help in a crisis.";
 
 describe('the crisis reply in India (by time zone)', () => {
   it('leads with 112 and Tele-MANAS 14416, then the link, with or without a zone set', () => {

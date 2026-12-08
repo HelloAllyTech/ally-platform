@@ -636,7 +636,7 @@ export class CrisisAlertService implements OnModuleInit {
       `SELECT name FROM chatbots WHERE id = $1`,
       [chatbot.id],
     )) as { name: string }[];
-    return row?.name ?? 'your assistant';
+    return row?.name ?? 'your good bot';
   }
 
   chatLink(chatbotId: string, conversationId: string): string {

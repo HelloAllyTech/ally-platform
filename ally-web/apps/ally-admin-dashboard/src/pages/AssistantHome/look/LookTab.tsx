@@ -30,7 +30,7 @@ const SUGGESTED_FOR: Record<PagePreset, string> = {
   warm: "Community information",
   clinic: "Clinic front desk",
   bold: "Coworking, coaching, events",
-  minimal: "A blank assistant",
+  minimal: "A blank good bot",
 };
 
 /** The other swatches beside the preset's own colour. */

@@ -1,0 +1,214 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
+import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
+import { LoggerService } from 'src/logger/logger.service';
+import type { ProductHubDecisionRole } from '../constants/product-hub.constants';
+import type { PieceTx } from '../pieces/pieces.store';
+import { ProductHubSettingsService } from '../service/product-hub-settings.service';
+import {
+  leaderDecider,
+  opportunityMove,
+  opportunityReady,
+  type LeaderDecider,
+} from './opportunities.rules';
+import {
+  OPPORTUNITY_STORE,
+  type LeaderSettings,
+  type OpportunityStorePort,
+} from './opportunities.store';
+
+/** What chunk 05's piece writes call, inside the idea's transaction, after every write. */
+export interface OpportunityHook {
+  afterWrite(tx: PieceTx): Promise<void>;
+}
+
+export const OPPORTUNITY_HOOK = Symbol('OPPORTUNITY_HOOK');
+
+/**
+ * Who chooses a leader, from Settings: `assign_leader` through `effectiveHolder()` (so "Product
+ * owner picks leaders" wins), its backup, the product owner and the reminder delay.
+ */
+export function deciderFrom(
+  settings: LeaderSettings | null,
+  effective: ProductHubSettingsService['effectiveHolder'],
+  ideaOwnerUserId: number,
+  since: Date,
+): LeaderDecider {
+  const s = settings ?? {
+    holderKind: 'role' as const,
+    holderRole: 'idea_owner',
+    holderUserId: null,
+    backupKind: null,
+    backupRole: null,
+    backupUserId: null,
+    productOwnerUserId: null,
+    ownerAssignsLeaders: false,
+    reminderWorkingDays: 2,
+  };
+  const holder = effective(
+    'assign_leader',
+    {
+      holderKind: s.holderKind,
+      holderRole: (s.holderRole as ProductHubDecisionRole | null) ?? null,
+      holderUserId: s.holderUserId,
+    },
+    { ownerAssignsLeaders: s.ownerAssignsLeaders },
+  );
+  return leaderDecider({
+    holder: {
+      kind: holder.kind,
+      role: holder.role ?? null,
+      userId: holder.userId ?? null,
+    },
+    backup: s.backupKind
+      ? {
+          kind: s.backupKind,
+          role: (s.backupRole as ProductHubDecisionRole | null) ?? null,
+          userId: s.backupUserId,
+        }
+      : null,
+    ideaOwnerUserId,
+    productOwnerUserId: s.productOwnerUserId,
+    since,
+    backupAfterWorkingDays: s.reminderWorkingDays,
+  });
+}
+
+/**
+ * Generating an Opportunity, in code (chunk 08, rule 3). After every write to an idea's pieces,
+ * in the same transaction and under the idea's lock:
+ * - when every needed piece is locked, an idea In interview becomes an Opportunity with the next
+ *   `OPP-` code (or its old code, if it was one before), its cards still out are withdrawn and
+ *   their holders told, its owner is told, and whoever chooses its leader is told;
+ * - when a reopened piece leaves one open, the Opportunity is being revisited and the idea goes
+ *   back In interview.
+ * Nothing happens for an idea whose owner doesn't hold PRODUCT_HUB, and nobody without it is told
+ * anything (CONTEXT rules 8 and 9). No model call.
+ */
+@Injectable()
+export class OpportunityGenerator implements OpportunityHook {
+  private readonly logger = LoggerService.getInstance(
+    OpportunityGenerator.name,
+  );
+
+  constructor(
+    @Inject(OPPORTUNITY_STORE) private readonly store: OpportunityStorePort,
+    private readonly settings: ProductHubSettingsService,
+    private readonly toggles: FeatureToggleService,
+  ) {}
+
+  async afterWrite(tx: PieceTx): Promise<void> {
+    const idea = await tx.idea();
+    if (!idea) return;
+    if (idea.state !== 'in_interview' && idea.state !== 'opportunity') return;
+    const pieces = await tx.pieces();
+    const otx = tx.opportunity();
+    const existing = await otx.find();
+    const move = opportunityMove({
+      ideaState: idea.state,
+      ready: opportunityReady(pieces),
+      hasOpportunity: !!existing,
+    });
+    if (!move) return;
+    if (!(await this.hasHub(idea.ownerUserId))) return;
+    const now = new Date();
+
+    if (move === 'move_back') {
+      if (!existing) {
+        // An idea marked Opportunity without a row (should not happen): put it back quietly.
+        await otx.setIdeaState('in_interview');
+        return;
+      }
+      await otx.update(existing.id, {
+        status: 'revisiting',
+        revisitedAt: now,
+      });
+      await otx.event(existing.id, 'moved_back', null, {
+        open: pieces
+          .filter((p) => p.needed !== false && p.state !== 'locked')
+          .map((p) => p.pieceKey),
+      });
+      await otx.setIdeaState('in_interview');
+      this.logger.info(
+        `[PRODUCT_HUB_OPPORTUNITY] moved_back idea=${idea.id} code=${existing.code}`,
+      );
+      return;
+    }
+
+    let code: string;
+    let opportunityId: string;
+    if (move === 'return' && existing) {
+      code = existing.code;
+      opportunityId = existing.id;
+      await otx.update(existing.id, { status: 'active', lockedAt: now });
+      await otx.event(existing.id, 'returned', null, {});
+    } else {
+      code = await otx.nextCode();
+      const row = await otx.insert(code, now);
+      opportunityId = row.id;
+      await otx.event(row.id, 'generated', null, {
+        pieces: pieces.filter((p) => p.needed).map((p) => p.pieceKey),
+      });
+    }
+    await otx.setIdeaState('opportunity');
+    const title = await otx.ideaTitle();
+
+    for (const card of await otx.withdrawOutCards()) {
+      if (!(await this.hasHub(card.holderUserId))) continue;
+      await otx.notify({
+        userId: card.holderUserId,
+        kind: 'withdrawn',
+        ideaId: idea.id,
+        questionId: card.questionId,
+        actorUserId: null,
+        text: `No longer needed: "${title}" became an Opportunity (${code}). Thanks for your help.`,
+      });
+    }
+
+    const decider = deciderFrom(
+      await this.store.leaderSettings(),
+      this.settings.effectiveHolder.bind(this.settings),
+      idea.ownerUserId,
+      existing?.becameAt ? new Date(existing.becameAt) : now,
+    );
+    const ownerChooses = decider.userId === idea.ownerUserId;
+    const needsLeader = !existing?.leaderUserId;
+    await otx.notify({
+      userId: idea.ownerUserId,
+      kind: 'opportunity',
+      ideaId: idea.id,
+      questionId: null,
+      actorUserId: null,
+      text:
+        move === 'return'
+          ? `Your idea "${title}" is an Opportunity again (${code}).`
+          : `Your idea "${title}" is an Opportunity: ${code}.${
+              needsLeader && ownerChooses ? ' Choose its leader.' : ''
+            }`,
+    });
+    if (
+      needsLeader &&
+      decider.userId &&
+      !ownerChooses &&
+      (await this.hasHub(decider.userId))
+    ) {
+      await otx.notify({
+        userId: decider.userId,
+        kind: 'choose_leader',
+        ideaId: idea.id,
+        questionId: null,
+        actorUserId: null,
+        text: `${code} "${title}" needs a leader. You choose it.`,
+      });
+    }
+    this.logger.info(
+      `[PRODUCT_HUB_OPPORTUNITY] ${move} idea=${idea.id} code=${code} opportunity=${opportunityId}`,
+    );
+  }
+
+  private hasHub(userId: number): Promise<boolean> {
+    return this.toggles
+      .hasToggle(userId, FeatureToggleKey.PRODUCT_HUB)
+      .catch(() => false);
+  }
+}

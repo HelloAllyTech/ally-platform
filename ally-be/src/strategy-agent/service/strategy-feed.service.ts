@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Not, Repository } from 'typeorm';
 import {
   STRATEGY_FEED,
   STRATEGY_INSIGHT,
@@ -14,6 +14,7 @@ import {
 import { describeChoice, validateChoice } from '../engine/strategy-formats';
 import {
   StrategyAnswerKind,
+  StrategyQuestionOrigin,
   StrategyQuestionStatus,
 } from '../enum/strategy-agent.enum';
 import { StrategyAnswer } from '../entity/strategy-answer.entity';
@@ -266,8 +267,13 @@ export class StrategyFeedService {
     }>,
     runId: string,
   ): Promise<void> {
+    // A Product Hub conflict card (Hub chunk 09) waits for the owner whatever the ranking says;
+    // nothing else files one, so for everyone else this is the whole bench as before.
     const old = await this.questions.find({
-      where: { status: StrategyQuestionStatus.BENCH },
+      where: {
+        status: StrategyQuestionStatus.BENCH,
+        originKind: Not(StrategyQuestionOrigin.PRODUCT_HUB),
+      },
       select: ['id'],
     });
     await this.supersede(

@@ -266,7 +266,7 @@ export class KbBookMigrationService {
     );
     if (!bots.length) {
       throw new BadRequestException(
-        'Nothing to migrate: every selected assistant is on the knowledge book already.',
+        'Nothing to migrate: every selected good bot is on the knowledge book already.',
       );
     }
     const queued: string[] = [];
@@ -532,7 +532,7 @@ export class KbBookMigrationService {
     const live = job.documents.filter((e) => e.status === 'live');
     if (!live.length) {
       throw new BadRequestException(
-        'This assistant has nothing migrated to roll back.',
+        'This good bot has nothing migrated to roll back.',
       );
     }
     const [{ n }] = (await this.dataSource.query(
@@ -631,7 +631,7 @@ export class KbBookMigrationService {
       kind: 'book_migration_rolled_back',
       origin: ChangeOrigin.UPLOAD,
       summary: all
-        ? 'Ally moved this assistant back from the knowledge book'
+        ? 'Ally moved this good bot back from the knowledge book'
         : `Ally moved ${live.length - kept.length} source(s) back from the knowledge book`,
       subject: { documentIds: live.map((e) => e.documentId) },
     });
@@ -652,7 +652,7 @@ export class KbBookMigrationService {
          FROM chatbots WHERE id = $1 AND archived_at IS NULL`,
       [chatbotId],
     )) as Array<Record<string, any>>;
-    if (!bot) throw new NotFoundException('That assistant was not found.');
+    if (!bot) throw new NotFoundException('That good bot was not found.');
     const written = await this.dataSource.transaction(async (manager) => {
       // One seeding at a time per assistant (two staff clicks, or a run and a click).
       await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
@@ -739,7 +739,7 @@ export class KbBookMigrationService {
       .findOne({ where: { chatbotId } });
     if (!row) {
       throw new NotFoundException(
-        'This assistant has no book migration. Size or run it first.',
+        'This good bot has no book migration. Size or run it first.',
       );
     }
     return row;
@@ -757,7 +757,7 @@ export class KbBookMigrationService {
     const ids = selection.chatbotIds?.filter(Boolean) ?? [];
     if (!ids.length && !selection.all) {
       throw new BadRequestException(
-        'Name the assistants (chatbotIds) or say all: true.',
+        'Name the good bots (chatbotIds) or say all: true.',
       );
     }
     const rows = (await this.dataSource.query(

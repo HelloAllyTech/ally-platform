@@ -90,6 +90,8 @@ import { StrategyToolsService } from './tools/strategy-tools.service';
     StrategyTargetsService,
     StrategyAiEngineService,
   ],
-  exports: [StrategyDocumentService, StrategyModelService],
+  // StrategyFeedService: the Product Hub files a Strategy fit conflict card through its bench
+  // (Hub chunk 09, toggle-gated on the Hub side).
+  exports: [StrategyDocumentService, StrategyModelService, StrategyFeedService],
 })
 export class StrategyAgentModule {}

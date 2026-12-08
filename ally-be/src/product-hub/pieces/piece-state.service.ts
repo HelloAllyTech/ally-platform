@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
 import { verifyQuote } from '../old-roadmap/old-roadmap.rules';
@@ -36,6 +37,10 @@ import {
   type PieceStorePort,
   type PieceTx,
 } from './pieces.store';
+import {
+  OPPORTUNITY_HOOK,
+  type OpportunityHook,
+} from '../opportunities/opportunity-generator';
 import {
   PIECE_GRADING_JUDGE,
   type JudgeSource,
@@ -111,7 +116,23 @@ export class PieceStateService {
   constructor(
     @Inject(PIECE_STORE) private readonly store: PieceStorePort,
     @Inject(PIECE_GRADING_JUDGE) private readonly judge: PieceGradingJudge,
+    /** Chunk 08: generating an Opportunity when every needed piece locks (absent in older specs). */
+    @Optional()
+    @Inject(OPPORTUNITY_HOOK)
+    private readonly opportunities?: OpportunityHook,
   ) {}
+
+  /**
+   * Every piece write runs in the idea's transaction, then (chunk 08) lets the Opportunity rule
+   * act on the result in that same transaction: generate, return or move back.
+   */
+  private write<T>(ideaId: string, fn: (tx: PieceTx) => Promise<T>) {
+    return this.store.write(ideaId, async (tx) => {
+      const out = await fn(tx);
+      if (this.opportunities) await this.opportunities.afterWrite(tx);
+      return out;
+    });
+  }
 
   // ── Reads ────────────────────────────────────────────────────────────────────
 
@@ -145,11 +166,23 @@ export class PieceStateService {
     });
   }
 
+  /** The criteria set a piece is pinned to now (the grading tool grades against it; chunk 06). */
+  async pinnedCriteriaSetId(
+    ideaId: string,
+    ideaPieceId: string,
+  ): Promise<string> {
+    return this.store.read(ideaId, async (tx) => {
+      const p = (await tx.pieces()).find((x) => x.id === ideaPieceId);
+      if (!p) throw new NotFoundException(PIECE_NOT_FOUND);
+      return p.criteriaSetId;
+    });
+  }
+
   // ── Pinning (HP5) ────────────────────────────────────────────────────────────
 
   /** "Set up pieces": pins every piece the idea's type uses, at its current criteria version. */
   async pin(userId: number, ideaId: string) {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const idea = await this.ownIdea(tx, userId);
       await this.pinIn(tx, idea, true);
       return this.render(tx, userId, await this.load(tx, userId));
@@ -161,7 +194,7 @@ export class PieceStateService {
    * An idea with no type yet keeps none; its pieces say "Pick a type".
    */
   async pinIfReady(userId: number, ideaId: string): Promise<void> {
-    await this.store.write(ideaId, async (tx) => {
+    await this.write(ideaId, async (tx) => {
       const idea = await this.idea(tx, userId);
       if (idea.state !== 'in_interview' || !idea.typeId) return;
       await this.pinIn(tx, idea, false);
@@ -208,7 +241,7 @@ export class PieceStateService {
     ideaPieceId: string,
     input: EvidenceInput,
   ) {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const loaded = await this.load(tx, userId);
       this.assertIdea(loaded.idea);
       const piece = this.piece(loaded, ideaPieceId);
@@ -303,7 +336,7 @@ export class PieceStateService {
     evidenceId: string,
     reason: unknown,
   ) {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const loaded = await this.load(tx, userId);
       this.assertIdea(loaded.idea);
       const piece = this.piece(loaded, ideaPieceId);
@@ -337,7 +370,7 @@ export class PieceStateService {
     if (typeof needed !== 'boolean') {
       throw new BadRequestException('Say yes or no.');
     }
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const loaded = await this.load(tx, userId);
       this.assertIdea(loaded.idea);
       const piece = this.piece(loaded, ideaPieceId);
@@ -364,7 +397,7 @@ export class PieceStateService {
     ideaPieceId: string,
     input: { criterionKeys?: unknown; reason?: unknown },
   ) {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const loaded = await this.load(tx, userId);
       this.assertIdea(loaded.idea);
       const piece = this.piece(loaded, ideaPieceId);
@@ -385,7 +418,7 @@ export class PieceStateService {
     proposalId: string,
     accept: boolean,
   ) {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const loaded = await this.load(tx, userId);
       this.assertIdea(loaded.idea);
       const piece = this.piece(loaded, ideaPieceId);
@@ -472,7 +505,7 @@ export class PieceStateService {
    * The piece is checked again against the new version: it can lock, or a locked piece can open.
    */
   async moveToCurrent(userId: number, ideaId: string, ideaPieceId: string) {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const loaded = await this.load(tx, userId);
       this.assertIdea(loaded.idea);
       const piece = this.piece(loaded, ideaPieceId);
@@ -533,7 +566,7 @@ export class PieceStateService {
     ideaPieceId: string,
     input: CheckEvidence,
   ): Promise<MachineOutcome> {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
       if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
       const criteria = await tx.criteria([piece.criteriaSetId]);
@@ -588,7 +621,7 @@ export class PieceStateService {
       question: string;
     },
   ): Promise<string | null> {
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
       if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
       if (piece.state !== 'locked') return null;
@@ -688,7 +721,7 @@ export class PieceStateService {
     const asItems = sources.map((s) => ({ ...s, pieces: [] as string[] }));
     const tally = { recorded: 0, proposed: 0, ignored: 0 };
 
-    return this.store.write(ideaId, async (tx) => {
+    return this.write(ideaId, async (tx) => {
       const now = (await tx.pieces()).find((x) => x.id === ideaPieceId);
       if (!now) throw new NotFoundException(PIECE_NOT_FOUND);
       const criteria = await tx.criteria([gradedCriteriaSetId]);
@@ -733,6 +766,7 @@ export class PieceStateService {
           continue;
         }
         for (const { quote, source } of verified) {
+          const counts = await this.answerCounts(tx, now, criterion, source);
           await tx.insertEvidence({
             ideaPieceId: now.id,
             criterionKey: criterion.key,
@@ -746,7 +780,7 @@ export class PieceStateService {
             recordedBy: 'judge',
             recordedByUserId: null,
             recordedByCheck: result.model.slice(0, PIECE_LIMITS.CHECK_NAME_MAX),
-            counts: true,
+            counts,
           });
         }
         tally.recorded += 1;
@@ -758,6 +792,31 @@ export class PieceStateService {
         `[PRODUCT_HUB_PIECES] judge grades idea=${ideaId} piece=${now.pieceKey} recorded=${tally.recorded} proposed=${tally.proposed} ignored=${tally.ignored}`,
       );
       return tally;
+    });
+  }
+
+  /**
+   * Whether judge evidence quoting this source counts (chunk 07): an answer from someone other
+   * than the idea's owner counts only where Settings says they may answer the check. Everything
+   * else counts as before.
+   */
+  private async answerCounts(
+    tx: PieceTx,
+    piece: IdeaPieceRow,
+    criterion: CriterionRow,
+    source: JudgeSource,
+  ): Promise<boolean> {
+    const by = source.answeredByUserId;
+    if (source.kind !== 'answer' || by == null) return true;
+    const idea = await tx.idea();
+    if (!idea || by === idea.ownerUserId) return true;
+    const userTags = await tx.tagsOf(by);
+    const pieceTags = await tx.pieceTags([piece.pieceId]);
+    return answererAllowed(criterion, {
+      userId: by,
+      ideaOwnerId: idea.ownerUserId,
+      userTagIds: userTags,
+      pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
     });
   }
 
@@ -974,6 +1033,7 @@ export class PieceStateService {
           required: c.required,
           evidenceRule: c.evidenceRule,
           answeredBy: c.answeredBy,
+          expertiseTagId: c.expertiseTagId ?? null,
           verdict: outcome?.verdict ?? 'missing',
           shortfall: outcome?.shortfall ?? null,
           youAnswer: answererAllowed(c, {

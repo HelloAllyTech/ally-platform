@@ -82,6 +82,10 @@ class DeepState(TypedDict, total=False):
     change_notes: List[Dict[str, Any]]
     published: Optional[Dict[str, Any]]
     bench: Dict[str, Any]
+    #: What the research step answered, for the selector (chunk 16b fix b).
+    researched: List[Dict[str, Any]]
+    #: The critic's issues this pass, for the question engine (chunk 16b fix c).
+    critic_issues: List[Dict[str, Any]]
     status: str
     error: Optional[str]
 
@@ -176,7 +180,13 @@ async def store_evidence(
             for x in a.get("evidenceIndexes") or []
             if str(x).isdigit() and int(x) in ids
         ]
-        answers.append({"question": str(a.get("question") or ""), "evidenceIds": cited})
+        answers.append(
+            {
+                "question": str(a.get("question") or ""),
+                "answer": str(a.get("answer") or ""),
+                "evidenceIds": cited,
+            }
+        )
     return {"evidenceIds": list(ids.values()), "answers": answers, "refusals": refusals}
 
 
@@ -225,6 +235,7 @@ async def research_node(
     brief = await _context(ctx, "research")
     steps: List[Dict[str, Any]] = []
     refusals: List[Dict[str, Any]] = []
+    researched: List[Dict[str, Any]] = []
     tools = [
         ToolSpec(t.name, t.description, t.input_schema)
         for t in ctx.inputs.research_tools
@@ -245,6 +256,7 @@ async def research_node(
             ctx, out.submission, f"{ctx.request.run_id}:ev:internal"
         )
         refusals += stored["refusals"]
+        researched += stored["answers"]
         steps.append(_research_step("research", started, out, stored))
         if out.status == "budget":
             return Command(
@@ -275,8 +287,12 @@ async def research_node(
             ctx, out.submission, f"{ctx.request.run_id}:ev:web"
         )
         refusals += stored["refusals"]
+        researched += stored["answers"]
         steps.append(_research_step("web_research", w_started, out, stored))
-    return Command(update={"steps": steps, "refusals": refusals}, goto="write")
+    return Command(
+        update={"steps": steps, "refusals": refusals, "researched": researched},
+        goto="write",
+    )
 
 
 async def write_node(
@@ -454,16 +470,117 @@ async def critique_node(
         update={
             "steps": [step],
             "published": {"version": pub.get("version"), "score": score},
+            "critic_issues": [
+                i for i in value.get("issues") or [] if isinstance(i, dict)
+            ],
         },
         goto="questions",
     )
 
 
+#: A candidate scored below this owner-only is look-up-able (the question
+#: engine's `precheck_owner_only_below`).
+LOOKUP_OWNER_ONLY_BELOW = 0.6
+
+#: The pre-check's owner-only gate on this engine: off (see questions_node).
+PRECHECK_ANY_OWNER_ONLY = 1.01
+
+#: Added to the selector's input on this engine only (chunk 16b fix a): the
+#: in-process engine's selector almost never set `researchQuery`, so the
+#: research pre-check never ran.
+RESEARCH_QUERY_NOTE = (
+    "For every candidate whose answer could partly be found in Ally's own "
+    "sources (numbers, what exists, what users say, what is planned), set "
+    "researchQuery to the one thing to look up, and score ownerOnly honestly: "
+    "below 0.6 when research could settle most of it."
+)
+
+
+#: The most research answers the selector is shown.
+MAX_RESEARCHED_IN_PROMPT = 20
+
+
+def researched_block(answers: List[Dict[str, Any]]) -> str:
+    """What this pass's research answered, with the evidence ids behind each
+    answer (chunk 16b fix b). The selector sees the evidence ledger already, but
+    not which brief questions research settled: without this it asks them again
+    and cites no evidence. Empty when research answered nothing."""
+    lines = []
+    for a in answers[:MAX_RESEARCHED_IN_PROMPT]:
+        q, ans = (
+            str(a.get("question") or "").strip(),
+            str(a.get("answer") or "").strip(),
+        )
+        if not q or not ans:
+            continue
+        ids = ", ".join(str(i) for i in a.get("evidenceIds") or [])
+        lines.append(
+            f"- Q: {q[:300]}\n  A: {ans[:500]}" + (f" [evidence: {ids}]" if ids else "")
+        )
+    if not lines:
+        return ""
+    return (
+        "<researched>\n" + "\n".join(lines) + "\n</researched>\n"
+        "Research already answered the questions in <researched> this pass: never ask the owner them. "  # noqa: E501
+        "Build on them instead: ask the choice they leave open, ground options in their evidence ids, "  # noqa: E501
+        "and cite those ids in evidenceIds and in ally, users or market insights."
+    )
+
+
+#: The most critic issues turned into gaps, most severe first.
+MAX_GAPS = 8
+_SEVERITY = {"high": 0, "medium": 1, "low": 2}
+
+
+def gaps_block(issues: List[Dict[str, Any]]) -> str:
+    """The critic's high and medium issues from this pass as gaps the selector
+    must cover (chunk 16b fix c). They are in <issues> already, among older
+    ones; here each becomes a gap the next questions answer."""
+    picked = sorted(
+        (
+            i
+            for i in issues
+            if str(i.get("summary") or "").strip()
+            and str(i.get("severity") or "medium") in ("high", "medium")
+        ),
+        key=lambda i: _SEVERITY.get(str(i.get("severity") or "medium"), 1),
+    )[:MAX_GAPS]
+    if not picked:
+        return ""
+    lines = [
+        f"- ({i.get('severity') or 'medium'}, {i.get('criterion') or 'gap'}) "
+        f"{str(i['summary']).strip()[:400]}"
+        for i in picked
+    ]
+    return (
+        "<gaps>\n" + "\n".join(lines) + "\n</gaps>\n"
+        "The critic just found the gaps in <gaps>. Still draft the full number of "
+        "candidates asked for; among them, cover each gap with at least one, origin "
+        "issue: the owner's choice that would close it, with options that name real "
+        "alternatives. A gap research could settle gets a researchQuery, not a question."  # noqa: E501
+    )
+
+
 def _clean_candidate(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """A usable draft, or None. A draft the selector scores look-up-able but
+    gives no `researchQuery` is looked up by its own text, so the pre-check
+    runs on it (rule 4)."""
     text = str(raw.get("text") or raw.get("question") or "").strip()
     if len(text) < 8:
         return None
-    return {**raw, "text": text}
+    out = {**raw, "text": text}
+    query = str(raw.get("researchQuery") or "").strip()
+    try:
+        owner_only = float(raw.get("ownerOnly"))
+    except (TypeError, ValueError):
+        owner_only = 1.0
+    if not query and owner_only < LOOKUP_OWNER_ONLY_BELOW:
+        query = text
+    if query:
+        out["researchQuery"] = query
+    else:
+        out.pop("researchQuery", None)
+    return out
 
 
 INSIGHT_KINDS = {
@@ -589,7 +706,20 @@ async def questions_node(
     can_research = ctx.inputs.research_allowed and RESEARCHER in ctx.request.roles
     engine = build_question_engine()
     result = await engine.ainvoke(
-        {"prompt": str(text.get("user") or ""), "steps": [], "prechecks": []},
+        {
+            "prompt": "\n\n".join(
+                p
+                for p in (
+                    str(text.get("user") or ""),
+                    researched_block(state.get("researched") or []),
+                    gaps_block(state.get("critic_issues") or []),
+                    RESEARCH_QUERY_NOTE,
+                )
+                if p
+            ),
+            "steps": [],
+            "prechecks": [],
+        },
         context=QuestionEngineContext(
             guard=ctx.guard,
             drafter_role=role,
@@ -607,6 +737,11 @@ async def questions_node(
             ),
             limit=int(text.get("limit") or 22),
             precheck_top=ctx.inputs.precheck_top,
+            # Any draft with a researchQuery is looked up, however owner-only the
+            # selector scored it (chunk 16b fix a): partly answered becomes a
+            # question built on the evidence. The selector scored every draft
+            # 0.8 or more, so the in-process gate (below 0.6) never let one through.
+            precheck_owner_only_below=PRECHECK_ANY_OWNER_ONLY,
         ),
     )
     steps = list(result.get("steps") or [])

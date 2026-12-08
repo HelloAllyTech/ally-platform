@@ -1,15 +1,15 @@
 ---
-title: Assistants — Builder Home, Create and Build, Channels
-tags: [platform, assistants, chatbot, admin, onboarding, channels]
-summary: How a builder creates and runs an Assistant after the Assistants build (stages 2, 3, 7): the two-option home, the six sections, the one-screen Create and Build with working copy versus live and Apply, the bot page address, widget, custom domain, and where the cutover runbook lives.
+title: Good Bots — Builder Home, Create and Build, Channels
+tags: [platform, good-bots, assistants, chatbot, admin, onboarding, channels]
+summary: How a builder creates and runs a good bot after the Good Bots build (stages 2, 3, 7): the two-option home, the six sections, the one-screen Create and Build with working copy versus live and Apply, the bot page address, widget, custom domain, and where the cutover runbook lives.
 last_reconciled: 2026-12-01
 ---
 
-# Assistants — Builder Home, Create and Build, Channels
+# Good Bots — Builder Home, Create and Build, Channels
 
 Status: built on the `feat/agents-v2-sb1` branch, not released. Backend ships first, then the dashboard (see the
 [cutover runbook](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/assistants-cutover-runbook.md)).
-Vocabulary: [Core Concepts, Assistants](concepts.md#assistants). Companion pages:
+Vocabulary: [Core Concepts, Good Bots](concepts.md#good-bots). Companion pages:
 [Credits and access](assistants-credits-and-access.md), [Safety and customer data](assistants-safety-and-data.md).
 
 ## The builder home
@@ -20,7 +20,7 @@ chatbot and no create right opens straight into it. The corner menu holds Plan (
 Create is blocked on a narrow screen with an "open on a laptop" message, so no blank is created that cannot be
 built. A person whose only role is Responder sees Conversations and nothing else.
 
-Defaults, Library and Channels are staff-only and live in **Assistants admin** (`/assistants-admin`, Defaults & library), the one Ally-staff tab for credits, pricing and costs, safety packs, defaults, support and launch jobs. Each section needs its own grant. Code: `pages/AssistantsAdmin/`.
+Defaults, Library and Channels are staff-only and live in **Good Bots admin** (`/assistants-admin`, Defaults & library), the one Ally-staff tab for credits, pricing and costs, safety packs, defaults, support and launch jobs. Each section needs its own grant. Code: `pages/AssistantsAdmin/`.
 
 ## The six sections
 
@@ -64,7 +64,7 @@ dashboard `pages/Onboarding/create/`, `components/v2/SplitBuild.tsx`.
   owner-editable). Old `/b/<slug>` links and widget embeds keep working and redirect.
 - The website widget may load on any site; the Channels section lists the "sites seen". Chatting still needs
   sign-in.
-- A **custom domain** is added in Channels (one per assistant). Ally shows a CNAME and a TXT record and checks DNS on
+- A **custom domain** is added in Channels (one per good bot). Ally shows a CNAME and a TXT record and checks DNS on
   request. Verified does not mean live: certificates and host routing are infrastructure outside the repository, and
   the dashboard says "we'll confirm when your domain is ready". The default address always keeps working.
   Details: [custom-domains.md](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/custom-domains.md).

@@ -69,15 +69,12 @@ const DevV2Components: React.FC = () => {
         )}
         {section(
           "Question, AssistantLine, Options",
-          <Question
-            eyebrow="3 quick questions left"
-            title="Who will mostly talk to your assistant?"
-          >
+          <Question eyebrow="3 quick questions left" title="Who will mostly talk to your good bot?">
             <AssistantLine>
               You work in mental health, so I&apos;ve turned on Mental health safety.
             </AssistantLine>
             <OptionList
-              label="Who will mostly talk to your assistant?"
+              label="Who will mostly talk to your good bot?"
               keysHint={keysHintFor("Press {keys} to choose", 3)}
               options={[
                 { id: "a", label: "Clients or customers" },
@@ -136,7 +133,7 @@ const DevV2Components: React.FC = () => {
             title="Mental health safety is on"
             body="These rules are always on for mental health practices. You can add your own, but these can't be turned off."
             panels={{ always: "Always", never: "Never", atRisk: "If someone may be at risk" }}
-            always={["Explains it's an assistant, not a therapist."]}
+            always={["Explains it's a bot, not a therapist."]}
             never={[
               "Diagnoses, gives medication advice, offers therapy or counselling, or comments on anyone's situation.",
             ]}
@@ -171,7 +168,7 @@ const DevV2Components: React.FC = () => {
             <DesignCard
               title="Booking and payments"
               comingSoon
-              body="Booking and payments are on the way. For now, your assistant can collect details and pass them to you."
+              body="Booking and payments are on the way. For now, your good bot can collect details and pass them to you."
               labels={{
                 bestFor: "Best for:",
                 will: "It will:",

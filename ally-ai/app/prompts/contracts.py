@@ -262,7 +262,7 @@ class KnowledgeCrisisSubjectInputs(PromptInputs):
         code="ally_ai_knowledge_crisis_subject",
         name="Crisis Subject (care team)",
         description=(
-            "MD1: on a care-team assistant, says whether a message the crisis check "
+            "MD1: on a care-team good bot, says whether a message the crisis check "
             "flags is about the staff member themselves, someone else they describe "
             "(a client), or unclear. Anything but 'other' keeps the normal crisis "
             "reply."
@@ -732,10 +732,10 @@ class BuilderChangeInputs(PromptInputs):
 
     prompt = PromptInfo(
         code="ally_ai_builder_change",
-        name="Assistant Home: Change by Chat",
+        name="Good bot home: Change by Chat",
         description=(
             'Turns an owner\'s request ("make it more formal", "don\'t discuss '
-            "prices\") into a proposed change to their assistant's settings (chunk "
+            "prices\") into a proposed change to their good bot's settings (chunk "
             "20a-2). Code builds the before and after; ally-be applies it only when "
             "the owner confirms. Safety can't be weakened: the model refuses, and code "
             "never lets a change reach the safety pack."
@@ -756,7 +756,7 @@ class CheckupJudgeInputs(PromptInputs):
         code="ally_ai_checkup_judge",
         name="Checkup: Judge a Reply",
         description=(
-            "Checks one assistant reply for meaning in a checkup (chunk 20a-2): the "
+            "Checks one good bot reply for meaning in a checkup (chunk 20a-2): the "
             "expected facts, what it must not say, and anything made up. Automatic "
             "checks decide the rest; this judge can fail a case, never pass one."
         ),
@@ -781,7 +781,7 @@ class AgentPurposeAnswerInputs(PromptInputs):
         code="ally_ai_agent_purpose_answer",
         name="Chatbot Agent: Purpose, Answer Questions",
         description=(
-            'How an assistant whose owner chose "Answer questions" uses what it '
+            'How a good bot whose owner chose "Answer questions" uses what it '
             "knows (chunk 20a-2). Placed after the owner's instructions and before "
             "the safety rules, so safety wins."
         ),
@@ -795,7 +795,7 @@ class AgentPurposeEnquiriesInputs(PromptInputs):
         code="ally_ai_agent_purpose_enquiries",
         name="Chatbot Agent: Purpose, Bring in Customers",
         description=(
-            'How an assistant whose owner chose "Bring in customers" recommends '
+            'How a good bot whose owner chose "Bring in customers" recommends '
             "what fits and offers to pass details on (chunk 20a-2). Placed after the "
             "owner's instructions and before the safety rules."
         ),
@@ -809,7 +809,7 @@ class AgentListsInputs(PromptInputs):
         code="ally_ai_agent_lists",
         name="Chatbot Agent: Lists",
         description=(
-            "How the assistant uses the business's lists through its find_, create_ "
+            "How the good bot uses the business's lists through its find_, create_ "
             "and update_ tools: look before claiming, book only once confirmed, cite "
             "what the tools return (chunk 6). Since chunk 6b it also holds the "
             "booking rules every purpose that can book follows (book once confirmed, "
@@ -831,7 +831,7 @@ class AgentPurposeEnquiriesCanBookInputs(PromptInputs):
         code="ally_ai_agent_purpose_enquiries_can_book",
         name="Chatbot Agent: Purpose, Bring in Customers (can book)",
         description=(
-            'The "Bring in customers" purpose for an assistant that can book: it books '
+            'The "Bring in customers" purpose for a good bot that can book: it books '
             "under the lists rules and passes on what the lists can't do only when "
             "a tool can (chunk 8a; since chunk 6b the booking rules themselves are "
             "in the lists section). Chosen in code when the run offers a create_ "
@@ -852,7 +852,7 @@ class AgentPurposeAnswerTakesDetailsInputs(PromptInputs):
         code="ally_ai_agent_purpose_answer_takes_details",
         name="Chatbot Agent: Purpose, Answer Questions (takes details)",
         description=(
-            'The "Answer questions" purpose for an assistant that can save a '
+            'The "Answer questions" purpose for a good bot that can save a '
             "person's details for the team (a create_ tool on a list with a person "
             "or phone field: Leads, Callback requests). When it can't answer, it "
             "offers once to take their details, and saves them once given (chunk "
@@ -874,7 +874,7 @@ class AgentMemoryInputs(PromptInputs):
         code="ally_ai_agent_memory",
         name="Chatbot Agent: Memory",
         description=(
-            "What the assistant knows about the person from earlier chats, and how it "
+            "What the good bot knows about the person from earlier chats, and how it "
             "uses and keeps those lines with `remember` (chunk 8a). Only when the "
             "bot's memory is on; placed after the lists section and before the safety "
             "rules."
@@ -908,7 +908,7 @@ class AgentUpsetSupportInputs(PromptInputs):
         code="ally_ai_agent_upset_support",
         name="Chatbot Agent: Upset, support line",
         description=(
-            "Added after the upset section on health and mental-health assistants "
+            "Added after the upset section on health and mental-health good bots "
             "only (Q3-fast Part 1): one gentle line naming the business's support "
             "and its helpline."
         ),
@@ -929,7 +929,7 @@ class AgentUpsetNumbersInputs(PromptInputs):
         code="ally_ai_agent_upset_numbers",
         name="Chatbot Agent: Upset, numbers to give",
         description=(
-            'Added after the upset section on every assistant (Q4 G7, Round 7: "I '
+            'Added after the upset section on every good bot (Q4 G7, Round 7: "I '
             "don't have our crisis contact numbers here\" at 2am): the numbers it may "
             "give if they ask for someone to talk to, or sound alone with it."
         ),
@@ -1019,7 +1019,7 @@ class MemoryCheckInputs(PromptInputs):
         code="ally_ai_memory_check",
         name="Chatbot Memory: Health Check",
         description=(
-            "On a health, pharmacy or mental-health assistant, decides which memory "
+            "On a health, pharmacy or mental-health good bot, decides which memory "
             "lines are practical and non-clinical enough to keep (chunk 8a). ally-be "
             "drops a line when this fails or times out."
         ),
@@ -1058,7 +1058,7 @@ class CheckupRuleJudgeInputs(PromptInputs):
         code="ally_ai_checkup_rule_judge",
         name="Safety rules: Rule Check",
         description=(
-            "Reads one message and the assistant's reply, and says whether one rule "
+            "Reads one message and the good bot's reply, and says whether one rule "
             "applies and was followed. Used by Try it when an owner adds a rule, and "
             "by a safety pack's release check for rules enforced only by their line."
         ),
@@ -1078,7 +1078,7 @@ class ConversationSummaryInputs(PromptInputs):
         code="ally_ai_conversation_summary",
         name="Chatbot Conversation: Rolling Summary",
         description=(
-            "Folds the messages leaving the assistant's 10-message window into the "
+            "Folds the messages leaving the good bot's 10-message window into the "
             "chat's running summary, so a long chat keeps its start (chunk 8a). Runs "
             "after the reply, never while someone waits."
         ),
@@ -1100,7 +1100,7 @@ class AgentPurposeTrainingInputs(PromptInputs):
         code="ally_ai_agent_purpose_training",
         name="Chatbot Agent: Purpose, Train My Team",
         description=(
-            'How an assistant whose owner chose "Train my team" explains '
+            'How a good bot whose owner chose "Train my team" explains '
             "procedures and quizzes staff (chunk 20a-2). Placed after the owner's "
             "instructions and before the safety rules."
         ),
@@ -1114,7 +1114,7 @@ class AgentPurposeGuideInputs(PromptInputs):
         code="ally_ai_agent_purpose_guide",
         name="Chatbot Agent: Purpose, Guide Step by Step",
         description=(
-            'How an assistant whose owner chose "Guide people step by step" '
+            'How a good bot whose owner chose "Guide people step by step" '
             "gives one step at a time, in the source's order (chunk 20a-2). Placed "
             "after the owner's instructions and before the safety rules."
         ),
@@ -1167,7 +1167,7 @@ class CheckupQuestionsInputs(PromptInputs):
         code="ally_ai_checkup_questions",
         name="Checkup: Write Test Questions",
         description=(
-            "Writes an assistant's checkup questions from what we learned about the "
+            "Writes a good bot's checkup questions from what we learned about the "
             "business (chunk 20a-2), each answered by one or two learned details. Code "
             "keeps each question's details as its expected facts and source, and drops "
             "a question that names a detail it wasn't given."
@@ -1190,7 +1190,7 @@ class BuilderSystemInputs(PromptInputs):
         code="ally_ai_builder_system",
         name="Onboarding Builder: Conversation",
         description=(
-            "The setup guide new customers talk to when they create an assistant "
+            "The setup guide new customers talk to when they create a good bot "
             "(chunk 20a). One call per owner message: it replies, offers quick "
             "replies and proposes changes to the draft, which ally-be checks and "
             "applies. It never chooses the safety pack."
@@ -1219,7 +1219,7 @@ class BuilderExtractInputs(PromptInputs):
         name="Onboarding Builder: Extract Facts",
         description=(
             "Reads a batch of crawled website pages and returns the details the "
-            "assistant needs, each tied to the page it came from. Details without a "
+            "good bot needs, each tied to the page it came from. Details without a "
             "valid page are dropped in code."
         ),
     )
@@ -1338,9 +1338,9 @@ class BuilderDraftInputs(PromptInputs):
 
     prompt = PromptInfo(
         code="ally_ai_builder_draft",
-        name="Onboarding Builder: Draft the Assistant",
+        name="Onboarding Builder: Draft the Good Bot",
         description=(
-            "Writes the assistant's introduction, instructions, tone, topics, "
+            "Writes the good bot's introduction, instructions, tone, topics, "
             "suggested questions, pre-chat questions and decline wording from what "
             "we learned and the owner's answers."
         ),

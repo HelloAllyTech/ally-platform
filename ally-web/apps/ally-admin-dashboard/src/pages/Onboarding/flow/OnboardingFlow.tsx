@@ -38,7 +38,8 @@ import "./flow.css";
 const STEPS = FLOW_COPY.steps;
 
 /** A placeholder name is not shown as the assistant's name. */
-const PLACEHOLDER = /^(untitled assistant|your assistant|your new ally chatbot \d{7,})?$/i;
+const PLACEHOLDER =
+  /^(untitled assistant|untitled good bot|your assistant|your good bot|your new ally chatbot \d{7,})?$/i;
 
 /**
  * UX3 Part 2 (`/assistants/new` and `/assistants/new/:draftId`): the new onboarding, one question
@@ -228,7 +229,7 @@ const PREVIEW = {
   hide: "Hide the preview",
   knows: "Knows {facts} facts",
   knowsOne: "Knows 1 fact",
-  empty: "Your assistant",
+  empty: "Your good bot",
 } as const;
 
 /** The thin top bar and progress line: where you are, and that it's saved. */

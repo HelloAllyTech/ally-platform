@@ -135,7 +135,7 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     };
     const decision = await h.engine.respond(h.turn());
     expect(decision.body).toMatch(
-      /^This assistant isn't available right now\. Please contact Sunrise Clinic: .*98765.*\. /,
+      /^This bot isn't available right now\. Please contact Sunrise Clinic: .*98765.*\. /,
     );
     expect(decision.body).toContain(FIND_A_HELPLINE_URL);
     expect(decision.body).not.toContain('99999');
@@ -154,7 +154,7 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     const h = setup('out_of_credits');
     const body = (await h.engine.respond(h.turn('आपका समय क्या है?', 'hi')))
       .body;
-    expect(body).toContain('यह सहायक');
+    expect(body).toContain('यह बॉट');
     expect(body).toContain(FIND_A_HELPLINE_URL);
   });
 
@@ -223,7 +223,7 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
       h.turn('मुझे अपॉइंटमेंट चाहिए', 'hi'),
     );
     expect(decision.body).toMatch(
-      /^यह सहायक केवल आमंत्रित लोगों के लिए है। कृपया Sunrise Clinic से .*98765.* पर संपर्क करें।/,
+      /^यह बॉट केवल आमंत्रित लोगों के लिए है। कृपया Sunrise Clinic से .*98765.* पर संपर्क करें।/,
     );
     expect(decision.body).toContain('14416');
   });
@@ -235,7 +235,7 @@ describe('ChatbotEngineService: credits and blocked states (stage 6)', () => {
     expect(decision.blocked).toBe('REMOVED_FROM_LIST');
     // WA-A §4: says who to ask; no contact in its sources, so the organisation alone.
     expect(decision.body).toContain(
-      'This assistant is by invitation. Please contact Sunrise Clinic.',
+      'This bot is by invitation. Please contact Sunrise Clinic.',
     );
     // Never a helpline as "who to contact" (the platform default is in the merged settings).
     expect(decision.body).not.toContain('99999');

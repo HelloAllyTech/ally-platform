@@ -17,12 +17,12 @@ describe('limit replies (CR4)', () => {
 
   it('C1 needs no contact and names the organisation', () => {
     expect(limitReply('share_used', 'en', { business: 'Sahay Kendra' })).toBe(
-      "You've used your share for this assistant. Please ask Sahay Kendra to add more.",
+      "You've used your share for this bot. Please ask Sahay Kendra to add more.",
     );
     expect(
       limitReply('share_used', 'hi-latn', { business: 'Sahay Kendra' }),
     ).toBe(
-      'Aapne is assistant ke liye apna hissa poora use kar liya hai. Please aur add karne ke liye Sahay Kendra se kahein.',
+      'Aapne is bot ke liye apna hissa poora use kar liya hai. Please aur add karne ke liye Sahay Kendra se kahein.',
     );
   });
 
@@ -33,10 +33,10 @@ describe('limit replies (CR4)', () => {
         contact: 'help@sahay.example',
       }),
     ).toBe(
-      "You've reached today's limit for this assistant. Please try again tomorrow, or contact Sahay Kendra: help@sahay.example.",
+      "You've reached today's limit for this bot. Please try again tomorrow, or contact Sahay Kendra: help@sahay.example.",
     );
     expect(limitReply('visitor_month', 'hi', { business: 'Sahay' })).toBe(
-      'आप इस महीने के लिए इस सहायक की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या सीधे Sahay से संपर्क करें।',
+      'आप इस महीने के लिए इस बॉट की सीमा तक पहुँच गए हैं। कृपया अगले महीने फिर कोशिश करें, या सीधे Sahay से संपर्क करें।',
     );
   });
 

@@ -5,6 +5,8 @@ import { ProductHubCriterion } from './product-hub-criterion.entity';
 import { ProductHubCriterionEvidence } from './product-hub-criterion-evidence.entity';
 import { ProductHubDecisionRow } from './product-hub-decision.entity';
 import { ProductHubIdeaLink } from './product-hub-idea-link.entity';
+import { ProductHubInterviewQuestion } from './product-hub-interview-question.entity';
+import { ProductHubInterviewRun } from './product-hub-interview-run.entity';
 import { ProductHubIdeaPiece } from './product-hub-idea-piece.entity';
 import { ProductHubIdea } from './product-hub-idea.entity';
 import { ProductHubExpertiseTag } from './product-hub-expertise-tag.entity';
@@ -17,6 +19,14 @@ import { ProductHubPiece } from './product-hub-piece.entity';
 import { ProductHubSettingsAudit } from './product-hub-settings-audit.entity';
 import { ProductHubSettings } from './product-hub-settings.entity';
 import { ProductHubType } from './product-hub-type.entity';
+import { ProductHubQuestionMove } from './product-hub-question-move.entity';
+import { ProductHubNotification } from './product-hub-notification.entity';
+import { ProductHubDailyEmail } from './product-hub-daily-email.entity';
+import { ProductHubOpportunity } from './product-hub-opportunity.entity';
+import { ProductHubOpportunityEvent } from './product-hub-opportunity-event.entity';
+import { ProductHubStrategyConflict } from './product-hub-strategy-conflict.entity';
+import { ProductHubOldRoadmapImport } from './product-hub-old-roadmap-import.entity';
+import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.entity';
 
 export {
   ProductHubAssessmentItem,
@@ -29,6 +39,8 @@ export {
   ProductHubIdea,
   ProductHubIdeaLink,
   ProductHubIdeaPiece,
+  ProductHubInterviewQuestion,
+  ProductHubInterviewRun,
   ProductHubMatrixCell,
   ProductHubMatrixVersion,
   ProductHubPersonExpertise,
@@ -38,6 +50,14 @@ export {
   ProductHubSettings,
   ProductHubSettingsAudit,
   ProductHubType,
+  ProductHubQuestionMove,
+  ProductHubNotification,
+  ProductHubDailyEmail,
+  ProductHubOpportunity,
+  ProductHubOpportunityEvent,
+  ProductHubStrategyConflict,
+  ProductHubOldRoadmapImport,
+  ProductHubOldRoadmapRefresh,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -58,6 +78,16 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubIdea,
   ProductHubIdeaLink,
   ProductHubIdeaPiece,
+  ProductHubInterviewQuestion,
+  ProductHubInterviewRun,
   ProductHubCriterionEvidence,
   ProductHubPieceEvent,
+  ProductHubQuestionMove,
+  ProductHubNotification,
+  ProductHubDailyEmail,
+  ProductHubOpportunity,
+  ProductHubOpportunityEvent,
+  ProductHubStrategyConflict,
+  ProductHubOldRoadmapImport,
+  ProductHubOldRoadmapRefresh,
 ];

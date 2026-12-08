@@ -159,7 +159,7 @@ export function readInterviewMeta(raw: unknown): InterviewMeta | null {
 
 /** A default name ("Your assistant", "Your new Ally Chatbot 2511251") is not a name. */
 const isDefaultName = (value: string): boolean =>
-  /^your assistant$/i.test(value.trim()) ||
+  /^your (?:good bot|assistant)$/i.test(value.trim()) ||
   AUTO_NAME_PATTERN.test(value.trim());
 
 /** Whether a saved value answers a field: not empty, not a placeholder, not a default name. */
@@ -430,7 +430,7 @@ export function questionProblem(
  * from the saved essentials, never by the model saying so.
  */
 const READY_CLAIM =
-  /\b(ready to (try|test|use)|you can (now )?(try|test) (it|your assistant)|try it now|(your assistant|it) ?(is|'s) (now )?ready)\b/i;
+  /\b(ready to (try|test|use)|you can (now )?(try|test) (it|your (?:good bot|assistant))|try it now|(your (?:good bot|assistant)|it) ?(is|'s) (now )?ready)\b/i;
 
 export function claimsInterviewReady(message: string): boolean {
   return READY_CLAIM.test(String(message ?? ''));

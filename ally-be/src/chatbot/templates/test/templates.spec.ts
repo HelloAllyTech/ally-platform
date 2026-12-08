@@ -1019,7 +1019,7 @@ describe('Single-session templates (SSI)', () => {
       expect(t.memory).toBe(false);
       expect(t.hand_over).toBe(false);
       // An AI disclosure first; never therapy; never a condition; a clear end.
-      expect(t.instructions).toMatch(/automated assistant/);
+      expect(t.instructions).toMatch(/automated bot/);
       expect(t.instructions).toMatch(/not therapy|not a counsellor/);
       expect(t.instructions).toMatch(
         /never name a condition|or name a condition/,

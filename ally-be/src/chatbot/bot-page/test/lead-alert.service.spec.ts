@@ -112,7 +112,7 @@ describe('LeadAlertService', () => {
     );
     expect(sendLeadAlert).toHaveBeenCalledTimes(2);
     const { subject, body } = sendLeadAlert.mock.calls[0][0];
-    expect(subject).toBe('New enquiry from your assistant');
+    expect(subject).toBe('New enquiry from your good bot');
     expect(body).toBe(
       'Asha Rao asked about Couples therapy. Phone: 98200 11111. Open the conversation: https://admin.example/assistants/bot-1?section=conversations',
     );

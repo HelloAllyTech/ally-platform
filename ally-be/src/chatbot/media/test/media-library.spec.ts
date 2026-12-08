@@ -106,7 +106,7 @@ describe('MM1 media library', () => {
     });
     it('refuses an empty "Send this when…" with the approved line', () => {
       expect(bad(() => cleanPatch({ sendWhen: '  ' }, 'video')).message).toBe(
-        'Say when to send it, so your assistant knows the right moment.',
+        'Say when to send it, so your good bot knows the right moment.',
       );
     });
     it('refuses an empty photo description, but not for other kinds', () => {

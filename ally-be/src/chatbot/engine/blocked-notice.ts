@@ -45,19 +45,19 @@ const LEAD: Record<
 > = {
   // FX2 M10: the paused page's words (TEXTS-FX2 T41).
   OUT_OF_CREDITS: {
-    en: "This assistant isn't available right now.",
-    hi: 'यह सहायक अभी उपलब्ध नहीं है।',
-    'hi-latn': 'Yeh assistant abhi available nahi hai.',
+    en: "This bot isn't available right now.",
+    hi: 'यह बॉट अभी उपलब्ध नहीं है।',
+    'hi-latn': 'Yeh bot abhi available nahi hai.',
   },
   REMOVED_FROM_LIST: {
-    en: 'This assistant is available by invitation only.',
-    hi: 'यह सहायक केवल आमंत्रण से उपलब्ध है।',
-    'hi-latn': 'Yeh assistant sirf invitation se available hai.',
+    en: 'This bot is available by invitation only.',
+    hi: 'यह बॉट केवल आमंत्रण से उपलब्ध है।',
+    'hi-latn': 'Yeh bot sirf invitation se available hai.',
   },
 };
 
 /**
- * India's national lines, ahead of everything else for an assistant in India (its time zone,
+ * India's national lines, ahead of everything else for a bot in India (its time zone,
  * `isIndiaAssistant`). Elsewhere R6 stands: the builder's numbers, then the link.
  */
 // COPY: needs approval (India crisis lines)

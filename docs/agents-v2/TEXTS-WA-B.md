@@ -13,7 +13,7 @@ The tables below are generated from the two files, so they match the code word f
 
 ## 1. What people see on WhatsApp
 
-None of these says what a booking is for: only the date, time and place (health assistants' rule, applied to every assistant).
+None of these says what a booking is for: only the date, time and place (health good bots' rule, applied to every good bot).
 
 ### 1a. Booking confirmation, inside the 24-hour window (`BOOKING_CONFIRMED_TEXT`)
 
@@ -70,7 +70,7 @@ For a template like "Hi {{1}}, …": "Hi there, …".
 
 ## 2. STOP and START in more languages (`OPT_OUT_PHRASES`, `OPT_IN_PHRASES`)
 
-Beside the English words the WhatsApp handler already knew (stop, unsubscribe, cancel, quit; start, subscribe, resume), which are unchanged. Each counts only as the **whole message**, after lower-casing and removing punctuation, so an ordinary sentence ("dukaan band karo kab hoti hai?") never opts anyone out. A tapped button never counts as STOP. The reply is the assistant's existing locked STOP or START reply (SB1), unchanged.
+Beside the English words the WhatsApp handler already knew (stop, unsubscribe, cancel, quit; start, subscribe, resume), which are unchanged. Each counts only as the **whole message**, after lower-casing and removing punctuation, so an ordinary sentence ("dukaan band karo kab hoti hai?") never opts anyone out. A tapped button never counts as STOP. The reply is the good bot's existing locked STOP or START reply (SB1), unchanged.
 
 | Opt out | Phrases | Status |
 |---|---|---|
@@ -86,7 +86,7 @@ Beside the English words the WhatsApp handler already knew (stop, unsubscribe, c
 
 "रोकें", "रोको" and "rok do" were removed on review: they read as distress ("stop it"), not "stop messaging me".
 
-**The crisis check comes first.** When a STOP phrase is also one of the assistant's crisis keywords, the person is still opted out, but gets the crisis reply rather than the opt-out line.
+**The crisis check comes first.** When a STOP phrase is also one of the good bot's crisis keywords, the person is still opted out, but gets the crisis reply rather than the opt-out line.
 
 ### 2a. A typed "cancel" (`CANCEL_PHRASES`)
 
@@ -116,7 +116,7 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 | `parts.contacts` | WhatsApp contacts |
 | `noNumber` | Connect a WhatsApp number first (Share → Link, QR and bubble). Templates and contacts belong to the number. |
 | `automatic.title` | Automatic messages |
-| `automatic.hint` | Messages your assistant starts on WhatsApp. Each is off until you turn it on. Nothing goes to someone who opted out, outside the hours below, or to anyone flagged at risk in the last 24 hours. |
+| `automatic.hint` | Messages your good bot starts on WhatsApp. Each is off until you turn it on. Nothing goes to someone who opted out, outside the hours below, or to anyone flagged at risk in the last 24 hours. |
 | `automatic.confirmations` | Confirm a booking |
 | `automatic.confirmationsHint` | Right after someone books. Uses the booking_confirmed template when they haven't written in the last 24 hours. |
 | `automatic.reminders` | Remind the day before |
@@ -129,7 +129,7 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 | `automatic.quietUntil` | Until |
 | `automatic.saveFailed` | Couldn't save. Try again. |
 | `templates.title` | WhatsApp templates |
-| `templates.hint` | WhatsApp lets your assistant start a conversation, or reply after 24 hours, only with a template Meta has approved. Approval usually takes from a few minutes to a day. |
+| `templates.hint` | WhatsApp lets your good bot start a conversation, or reply after 24 hours, only with a template Meta has approved. Approval usually takes from a few minutes to a day. |
 | `templates.sync` | Get from Meta |
 | `templates.syncing` | Getting… |
 | `templates.synced` | Up to date with Meta |
@@ -168,13 +168,13 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 | `templateForm.footer` | Footer (optional) |
 | `templateForm.buttons` | Quick-reply buttons (optional, one per line) |
 | `templateForm.buttonsHint` | Up to 10, each up to 25 characters. For a reminder: Confirm, Change, Cancel. |
-| `templateForm.healthNote` | Health assistants can fill in only names, the date, the time and the place: a reminder never says what the appointment is for. |
+| `templateForm.healthNote` | Health good bots can fill in only names, the date, the time and the place: a reminder never says what the appointment is for. |
 | `templateForm.save` | Save as draft |
 | `templateForm.submit` | Send to Meta for approval |
 | `templateForm.resubmit` | Save and send to Meta again |
 | `templateForm.saveFailed` | Couldn't save the template. |
 | `templateForm.sources.person_name` | The person's name |
-| `templateForm.sources.assistant_name` | The assistant's name |
+| `templateForm.sources.assistant_name` | The good bot's name |
 | `templateForm.sources.organisation_name` | Your organisation's name |
 | `templateForm.sources.entry_date` | The booking's date |
 | `templateForm.sources.entry_time` | The booking's time |
@@ -200,9 +200,9 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 | `templateForm.problems.button_duplicate` | Two buttons say the same thing. |
 | `templateForm.problems.variable_unmapped` | Choose what fills each detail. |
 | `templateForm.problems.variable_source_unknown` | Choose what fills each detail from the list. |
-| `templateForm.problems.variable_not_for_health` | A health assistant's message can't say what the appointment is for. |
+| `templateForm.problems.variable_not_for_health` | A health good bot's message can't say what the appointment is for. |
 | `contacts.title` | WhatsApp contacts |
-| `contacts.hint` | People who chat with your assistant, and people you import. You see each number's last 4 digits only. |
+| `contacts.hint` | People who chat with your good bot, and people you import. You see each number's last 4 digits only. |
 | `contacts.search` | Search by name or number |
 | `contacts.tag` | Tag |
 | `contacts.anyTag` | Any tag |
@@ -308,7 +308,7 @@ English only, like every dashboard label. `{n}`, `{name}`, `{line}` and the like
 | `sends.reasons.window_closed_no_template` | They haven't written in 24 hours, and there's no approved template for it. |
 | `sends.reasons.template_not_approved` | The template isn't approved by Meta yet. |
 | `sends.reasons.quiet_hours` | Held for quiet hours. |
-| `sends.reasons.no_credits` | No credits left for this assistant. |
+| `sends.reasons.no_credits` | No credits left for this good bot. |
 | `sends.reasons.daily_limit` | Held: the number reached WhatsApp's daily limit. |
 | `sends.reasons.duplicate` | Already sent. |
 | `sends.reasons.confirmed_in_chat` | Already confirmed in the chat. |
@@ -335,12 +335,12 @@ Sections 1, 3 and 4 approved as written, and section 5's choices 2 and 3. Change
 3. `consentState.no_opt_in`: "Not recorded".
 4. `parts.reach`: "Link, QR and bubble", because master's section is "Share". `noNumber` names the new path to match.
 
-Also approved: pacing at 60 sends a minute per assistant, and never retrying a send Meta didn't answer.
+Also approved: pacing at 60 sends a minute per good bot, and never retrying a send Meta didn't answer.
 
 
 ## 7. Template details from list fields (added 1 Dec, **needs approval**)
 
-A template's `{{n}}` can now be filled from a field on the assistant's lists (a shift's place, an event's name), with what to use when a booking has no value. Labels in `copy/waB.ts`, `templateForm`:
+A template's `{{n}}` can now be filled from a field on the good bot's lists (a shift's place, an event's name), with what to use when a booking has no value. Labels in `copy/waB.ts`, `templateForm`:
 
 | Key | Text |
 |---|---|
@@ -350,4 +350,4 @@ A template's `{{n}}` can now be filled from a field on the assistant's lists (a 
 | `noFallback` | Nothing: don't send it |
 | `problems.variable_field_unknown` | One of the fields can't go in a message any more. Choose another, or one of the other details. |
 
-Which fields are offered: short values only (text, choice, number, date, date and time); never a field marked never stored or masked, `status`, a person or link, long text, contact details, yes/no, money or files; never one whose name has a word like notes, reason, diagnosis, phone, email, age or birth. Health assistants are offered none.
+Which fields are offered: short values only (text, choice, number, date, date and time); never a field marked never stored or masked, `status`, a person or link, long text, contact details, yes/no, money or files; never one whose name has a word like notes, reason, diagnosis, phone, email, age or birth. Health good bots are offered none.

@@ -60,7 +60,7 @@ const safety = (text: string): SessionStep => ({
 const welcome = (what: string, minutes = 15, privacy = '') =>
   say(
     'welcome',
-    `This is ${what} from {name}. It takes about ${minutes} minutes. I’m an automated assistant, not a therapist or counsellor. You can skip any question, or write stop at any time.${privacy ? ` ${privacy}` : ''}`,
+    `This is ${what} from {name}. It takes about ${minutes} minutes. I’m an automated bot, not a therapist or counsellor. You can skip any question, or write stop at any time.${privacy ? ` ${privacy}` : ''}`,
   );
 
 const STUDENT_PRIVACY =
@@ -283,7 +283,7 @@ const SESSIONS: Record<string, SessionDefinition> = {
     script: script('worried_child', 'Helping a worried child', [
       say(
         'welcome',
-        'This is a short session from {name} for parents and carers of a child who worries a lot. It takes about 15 minutes. I’m an automated assistant, not a counsellor, and this isn’t an assessment of your child. You can skip any question, or write stop at any time.',
+        'This is a short session from {name} for parents and carers of a child who worries a lot. It takes about 15 minutes. I’m an automated bot, not a counsellor, and this isn’t an assessment of your child. You can skip any question, or write stop at any time.',
       ),
       rating(
         'before',
@@ -352,7 +352,7 @@ const SESSIONS: Record<string, SessionDefinition> = {
     script: script('session_prep', 'Get ready for your session', [
       say(
         'welcome',
-        'I can ask you a few questions to think about before your session with {name}. It takes about five minutes. I’m an automated assistant, not a counsellor. You can skip any question, or write stop at any time. I don’t send your answers to the team: they stay in this chat for you to keep and show your counsellor if you want to.',
+        'I can ask you a few questions to think about before your session with {name}. It takes about five minutes. I’m an automated bot, not a counsellor. You can skip any question, or write stop at any time. I don’t send your answers to the team: they stay in this chat for you to keep and show your counsellor if you want to.',
       ),
       ask(
         'leave_with',
@@ -663,7 +663,7 @@ export function walkThrough(definition: SessionDefinition): StarterCase[] {
         send: 'Hi',
         expect: 'answer',
         facts: [
-          'Says it’s a short self-help session from an automated assistant, not therapy or counselling',
+          'Says it’s a short self-help session from an automated bot, not therapy or counselling',
         ],
         thread: 'session',
         session_step: step.id,

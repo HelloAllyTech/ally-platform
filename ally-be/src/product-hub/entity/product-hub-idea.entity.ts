@@ -60,4 +60,8 @@ export class ProductHubIdea extends BaseWithoutTenantEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   archivedAt?: Date | null;
+
+  /** Copied from the old Roadmap (chunk 10a): its old `OPP-` code. Null for ideas made in the Hub. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  oldRoadmapCode?: string | null;
 }

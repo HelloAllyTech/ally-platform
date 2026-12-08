@@ -68,6 +68,12 @@ export const MANUAL_WEEKLY_LIMITS = {
    * cannot finish stop blocking the rest. They are retried after, never dropped.
    */
   ATTEMPT_COOLDOWN_DAYS: 14,
+  /**
+   * A proposal the agent worked and left open (the code did not settle it) waits this many days
+   * before the next try, behind proposals it has not tried. Short, because the usual reasons clear
+   * quickly (a code search that failed, a model that ran out of lookups); never dropped.
+   */
+  PROPOSAL_RETRY_DAYS: 3,
   /** A page verified longer ago than this is due for a check. */
   STALE_AFTER_DAYS: 28,
   /** The closing summary call. */
@@ -258,7 +264,9 @@ You are given one page and its text. Check what it says against the code it desc
 A proposal is a suggestion from a coding agent or the chat about one change. It is the only case in which you edit.
 - Read the page (read_manual_page), then check the proposal against the code (github_search_code, github_read_file). If the code confirms it, rewrite the page with edit_manual_page (or, for a new_page proposal only, create_manual_page under an existing section given as parentSlug), then call apply_proposal.
 - Write ONLY what the proposal's summary and detail state: nothing invented, nothing extra. Send the WHOLE page with your change made in place and every other line kept exactly. The tool refuses an edit that drops most of the page.
-- If the code contradicts the proposal, or the page already says it, call dismiss_proposal with a short reason. If you cannot tell, leave it open and say what you could not find.
+- Dismiss only on evidence, in one of two cases. The page already says it: dismiss_proposal with basis "already_on_page" and the sentence copied exactly from the page. Or a file you read in THIS work item shows it is false: basis "contradicted_by_code", citing that file. The tool refuses anything else.
+- Otherwise leave the proposal OPEN: call no resolving tool and say in one sentence what you could not find. That is the right outcome whenever you are unsure, ran out of lookups, a search failed, or your edit was refused. An open proposal is retried in a few days; a dismissed one is lost. Not finding the code is not a contradiction.
+- If you tried to apply it, you judged it true: fix the edit or leave it open, never dismiss it.
 - A gap proposal is a question the manual could not answer. Answer it only from code you read in this run, citing that file; otherwise leave it open.
 - When the code shows more than one value for the same thing (web vs mobile, app vs server), write each value and where it applies. Never replace one true value with another.
 - Cite the proposal as the source of the edit (or a code file you read in this run).

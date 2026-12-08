@@ -194,6 +194,21 @@ describe('parseConsolidationOutput', () => {
     });
   });
 
+  it('files a reply that still uses the old "WhatsApp assistant" area under Good Bots', () => {
+    const parsed = parseConsolidationOutput(
+      JSON.stringify({
+        decisions: [newDecision(['c1'], { area: 'WhatsApp assistant' })],
+      }),
+      ['c1'],
+      [],
+    );
+
+    expect(parsed.decisions[0]).toMatchObject({
+      action: 'new',
+      update: { area: 'Good Bots' },
+    });
+  });
+
   it('drops invalid fields from an attach but keeps the valid ones', () => {
     const parsed = parseConsolidationOutput(
       JSON.stringify({

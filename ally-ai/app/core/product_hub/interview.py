@@ -1,0 +1,666 @@
+"""The Hub's piece interviews (Product Hub chunk 06; Strategy fit and PRD, chunk 09).
+
+One graph for every interviewing agent: ally-be picks the piece and sends that agent's
+prompts, answer schemas and research tools (`settings.agent`: idea, strategy or prd).
+The Strategy fit researcher also reads the strategy (`hub_strategy_statements`) and may
+list conflicts with it; each goes to `hub_flag_strategy_conflict`, where ally-be decides
+in code whether it is one (only a decided statement) and files the card for the
+strategy owner. The interview never argues a conflict.
+
+    START → research → grade ─(locked / nothing open)→ report → END
+        grade → questions ─(research answered some)→ regrade → ask → report
+        questions ─(otherwise)→ ask → report
+
+- `research` (deep pass only): the shared researcher over the open checks, with the
+  allowlisted source tools (code catalogue, code search, wiki). Findings are recorded
+  through `hub_record_research`, each with its source (rule 5).
+- `grade`: the shared critic, on a provider other than the question drafter's, grades
+  the open checks against Hub sources (the idea's words, linked ideas, the owner's
+  answers, research findings). Its verdicts go to `hub_submit_grades`, where ally-be
+  checks every quote and decides the lock (rule 3). No verdict changes nothing.
+- `questions`: the shared question engine. Gaps are the unmet required checks; its
+  research pre-check looks up the look-up-able candidates first (rule 4) and drops
+  what research answered; code ranks the rest.
+- `regrade`: when the pre-check recorded findings, the critic grades again (the case
+  may lock without asking anything).
+- `ask`: the best candidate goes to `hub_ask_question` (ally-be refuses one research
+  answered, one asked before, one that serves no gap); on a refusal the next is tried.
+  One card per run: the owner answers it, and that answer starts the next (fast) run.
+
+State lives in ally-be (HP4): every node reads the idea's current state through
+`hub_interview_context`. The checkpoint (thread = run id) only lets a resumed run skip
+finished nodes. Write call ids are `{run}:research`, `:grades:{n}`, `:pre:{n}`,
+`:ask:{n}` and `{research call id}:conflict:{i}`, so a retried node never writes twice.
+"""
+
+from __future__ import annotations
+
+import json
+import operator
+import time
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Annotated, Any, Dict, Iterator, List, Optional, TypedDict
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
+
+from app.core.agent_parts.critic import critique
+from app.core.agent_parts.question_engine import (
+    QuestionEngineContext,
+    build_question_engine,
+)
+from app.core.agent_parts.ranker import RankContext
+from app.core.agent_parts.researcher import (
+    ResearchBrief,
+    SubmitSpec,
+    ToolSpec,
+    research,
+)
+from app.core.llm.dispatch import infer_provider_from_model
+from app.core.llm_usage.tasks import LLMTask
+from app.core.product_hub.schemas import InterviewRunRequest
+from app.core.strategy_agent.gateway import GATEWAY_RETRY, StrategyGateway
+from app.core.strategy_agent.guard import RunGuard
+
+QUESTIONS = "questions"
+RESEARCHER = "researcher"
+CRITIC = "critic"
+#: How many ranked candidates `ask` tries before giving up.
+MAX_ASK_TRIES = 4
+MODEL_NODE_TIMEOUT_S = 300.0
+RESEARCH_TIMEOUT_S = 600.0
+SOURCE_CHARS = 4000
+
+
+class InterviewState(TypedDict, total=False):
+    steps: Annotated[List[Dict[str, Any]], operator.add]
+    refusals: Annotated[List[Dict[str, Any]], operator.add]
+    gaps: List[str]
+    #: Gaps a card may still serve (not yet asked ASKS_PER_CHECK times).
+    askable: List[str]
+    locked: bool
+    found_by_precheck: int
+    bench: List[Dict[str, Any]]
+    asked: Optional[str]
+    findings: int
+    answered_by_research: int
+    status: str
+    error: Optional[str]
+
+
+@dataclass
+class InterviewContext:
+    request: InterviewRunRequest
+    guard: RunGuard
+    gateway: StrategyGateway
+
+    def role(self, name: str):
+        return self.request.roles.get(name)
+
+    def setting(self, key: str, default: Any) -> Any:
+        return self.request.settings.get(key, default)
+
+
+def _step(name: str, status: str, started: float, **extra: Any) -> Dict[str, Any]:
+    return {
+        "name": name,
+        "status": status,
+        "ms": int((time.monotonic() - started) * 1000),
+        "cost_usd": 0.0,
+        "log": [],
+        **extra,
+    }
+
+
+def _refusal(tool: str, answer: Any) -> Optional[Dict[str, Any]]:
+    if isinstance(answer, dict) and "refused" in answer:
+        return {"tool": tool, "reason": str(answer["refused"])[:300]}
+    return None
+
+
+async def _context(ctx: InterviewContext) -> Dict[str, Any]:
+    out = await ctx.gateway.call("hub_interview_context", {})
+    if not isinstance(out, dict) or out.get("ok") is not True:
+        raise RuntimeError(f"hub_interview_context: {out}")
+    return out
+
+
+@contextmanager
+def _usage_task(guard: RunGuard, task: str) -> Iterator[None]:
+    """The grading judge's calls are labelled `product_hub_grade_piece` in `llm_usage`,
+    inside the same run cap as the interview's other calls."""
+    before = guard.usage_task
+    guard.usage_task = task
+    try:
+        yield
+    finally:
+        guard.usage_task = before
+
+
+def _criteria(c: Dict[str, Any], keys: List[str]) -> List[Dict[str, Any]]:
+    return [x for x in c.get("criteria") or [] if x.get("key") in keys]
+
+
+# ── Prompts (data only; the role texts come from ally-be's Skills Store) ─────────
+
+
+def built_on_lines(c: Dict[str, Any]) -> List[str]:
+    """What the pieces this one builds on settled (chunk 09): a PRD reads the locked
+    Opportunity case and Strategy fit, so it never asks what they already answered."""
+    lines: List[str] = []
+    for b in c.get("builtOn") or []:
+        lines.append(f"{b.get('piece')} (locked):")
+        for x in b.get("settled") or []:
+            quote = x.get("evidence")
+            lines.append(f"- {x.get('label')}" + (f': "{quote}"' if quote else ""))
+    return ["", "<built_on>", *lines, "</built_on>"] if lines else []
+
+
+def conflict_lines(c: Dict[str, Any]) -> List[str]:
+    rows = c.get("conflicts") or []
+    if not rows:
+        return []
+    lines = ["", "<with_the_strategy_owner>"]
+    for x in rows:
+        answer = x.get("answer")
+        lines.append(
+            f"- [{x.get('criterionKey')}] \"{x.get('statement')}\" → {x.get('status')}"
+            + (f": {answer}" if answer else "")
+        )
+    lines.append(
+        "Checks still out with the strategy owner are theirs to decide; never ask "
+        "the idea's owner about them or argue the statement."
+    )
+    lines.append("</with_the_strategy_owner>")
+    return lines
+
+
+def drafter_message(c: Dict[str, Any]) -> str:
+    enough = set(c.get("askedEnough") or [])
+    gaps = [g for g in c.get("gaps") or [] if g not in enough]
+    researched = set(c.get("researched") or [])
+    aside = c.get("setAside") or {}
+    piece = (c.get("piece") or {}).get("name")
+    lines = [
+        *([f"Piece: {piece}", ""] if piece else []),
+        "<idea>",
+        f"Title: {(c.get('idea') or {}).get('title', '')}",
+        str((c.get("idea") or {}).get("words", "")),
+        "</idea>",
+        *built_on_lines(c),
+        *conflict_lines(c),
+        "",
+        "<open_checks>",
+    ]
+    for x in _criteria(c, gaps):
+        note = []
+        if x["key"] in researched:
+            note.append(
+                "research answered this: only a confirm card"
+                " (confirms=true, the finding in researchNote)"
+            )
+        if x["key"] in aside:
+            note.append("the owner said Not sure or Skip: ask it last, another way")
+        lines.append(
+            f"- {x['key']}: {x.get('label')}. Check: {x.get('check')}. "
+            f"Now: {x.get('verdict')}"
+            + (f" ({x.get('shortfall')})" if x.get("shortfall") else "")
+            + (f" [{'; '.join(note)}]" if note else "")
+        )
+    lines.append("</open_checks>")
+    if c.get("research"):
+        lines += ["", "<research_found>"]
+        lines += [
+            f"- {r['criterionKey']} ({r['outcome']}, {r['sourceLabel']}): {r['text']}"
+            for r in c["research"]
+        ]
+        lines.append("</research_found>")
+    if c.get("questions"):
+        lines += ["", "<asked_before>"]
+        for q in c["questions"]:
+            answer = q.get("answer") or ""
+            lines.append(
+                f"- [{','.join(q.get('criterionKeys') or [])}] {q.get('text')} "
+                f"→ {q.get('status')}" + (f": {answer}" if answer else "")
+            )
+        lines.append("</asked_before>")
+    lines.append("\nDraft up to 6 candidates.")
+    return "\n".join(lines)
+
+
+def grader_inputs(c: Dict[str, Any], keys: List[str]) -> Dict[str, str]:
+    rubric = "\n".join(
+        f"- {x['key']}: {x.get('label')}. Met when: {x.get('check')} "
+        f"(evidence: {x.get('evidenceRule')})"
+        for x in _criteria(c, keys)
+    )
+    sources = "\n\n".join(
+        f'<source id="{s["id"]}" label="{s.get("label", "")}">\n'
+        f"{str(s.get('text', ''))[:SOURCE_CHARS]}\n</source>"
+        for s in c.get("sources") or []
+    )
+    return {
+        "rubric": rubric,
+        "material": f"<sources>\n{sources}\n</sources>\n\nGrade each rubric criterion.",
+    }
+
+
+def research_context(c: Dict[str, Any]) -> str:
+    words = str((c.get("idea") or {}).get("words", ""))
+    extra = "\n".join(built_on_lines(c) + conflict_lines(c)).strip()
+    return (words + ("\n\n" + extra if extra else ""))[:SOURCE_CHARS]
+
+
+def research_brief(c: Dict[str, Any], keys: List[str]) -> ResearchBrief:
+    title = (c.get("idea") or {}).get("title", "")
+    return ResearchBrief(
+        questions=[
+            f"[{x['key']}] For the idea \"{title}\": {x.get('label')}. {x.get('check')}"
+            for x in _criteria(c, keys)
+        ],
+        context=research_context(c),
+    )
+
+
+def _submit_spec(ctx: InterviewContext) -> SubmitSpec:
+    role = ctx.role(RESEARCHER)
+    return SubmitSpec(
+        name=role.schema_name,
+        description="Submit what you found, once.",
+        input_schema=role.answer_schema,
+    )
+
+
+def _tools(ctx: InterviewContext) -> List[ToolSpec]:
+    return [
+        ToolSpec(t.name, t.description, t.input_schema)
+        for t in ctx.request.research_tools
+    ]
+
+
+async def _record_findings(
+    ctx: InterviewContext, submission: Optional[Dict[str, Any]], call_id: str
+) -> Dict[str, Any]:
+    conflicts = await _flag_conflicts(ctx, submission, call_id)
+    findings = [
+        f for f in (submission or {}).get("findings") or [] if isinstance(f, dict)
+    ]
+    if not findings:
+        return {"recorded": [], "answered": 0, "conflicts": conflicts}
+    out = await ctx.gateway.call(
+        "hub_record_research", {"findings": findings}, call_id=call_id
+    )
+    recorded = list(out.get("recorded") or []) if isinstance(out, dict) else []
+    answered = sum(1 for f in findings if f.get("outcome") == "answered")
+    return {
+        "recorded": recorded,
+        "answered": answered if recorded else 0,
+        "conflicts": conflicts,
+    }
+
+
+async def _flag_conflicts(
+    ctx: InterviewContext, submission: Optional[Dict[str, Any]], call_id: str
+) -> int:
+    """Strategy fit only: each conflict the researcher listed goes to ally-be, which
+    files it for the strategy owner when the statement is decided, or refuses it."""
+    if ctx.setting("agent", "idea") != "strategy":
+        return 0
+    filed = 0
+    rows = [c for c in (submission or {}).get("conflicts") or [] if isinstance(c, dict)]
+    for i, c in enumerate(rows[:3]):
+        body = {k: c.get(k) for k in ("elementId", "criterionKey", "reason")}
+        out = await ctx.gateway.call(
+            "hub_flag_strategy_conflict", body, call_id=f"{call_id}:conflict:{i}"
+        )
+        if isinstance(out, dict) and out.get("ok"):
+            filed += 1
+    return filed
+
+
+# ── Nodes ─────────────────────────────────────────────────────────────────────
+
+
+async def research_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    ctx = runtime.context
+    started = time.monotonic()
+    if ctx.request.pass_ != "deep" or ctx.role(RESEARCHER) is None:
+        return {"steps": [_step("research", "skipped", started)], "findings": 0}
+    c = await _context(ctx)
+    keys = [k for k in c.get("gaps") or [] if k not in (c.get("researched") or [])]
+    if not keys:
+        return {"steps": [_step("research", "skipped", started)], "findings": 0}
+    out = await research(
+        guard=ctx.guard,
+        role_name=RESEARCHER,
+        role=ctx.role(RESEARCHER),
+        brief=research_brief(c, keys),
+        tools=_tools(ctx),
+        call_tool=lambda name, args: ctx.gateway.call(name, args),
+        submit=_submit_spec(ctx),
+        max_steps=int(ctx.setting("researcher_max_steps", 8)),
+    )
+    stored = await _record_findings(
+        ctx, out.submission, f"{ctx.request.run_id}:research"
+    )
+    status = {"ok": "done", "budget": "budget"}.get(out.status, out.status)
+    return {
+        "steps": [
+            _step(
+                "research",
+                status,
+                started,
+                cost_usd=round(out.cost_usd, 4),
+                log=[
+                    {
+                        "status": out.status,
+                        "activity": out.activity[:12],
+                        "recorded": len(stored["recorded"]),
+                        "conflicts": stored["conflicts"],
+                    }
+                ],
+                error=out.error,
+            )
+        ],
+        "findings": len(stored["recorded"]),
+        **({"status": "budget_spent"} if out.status == "budget" else {}),
+    }
+
+
+async def _grade_only(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
+    started = time.monotonic()
+    c = await _context(ctx)
+    gaps = list(c.get("gaps") or [])
+    if (c.get("piece") or {}).get("state") == "locked" or not gaps:
+        return {
+            "steps": [_step(name, "skipped", started)],
+            "gaps": gaps,
+            "locked": (c.get("piece") or {}).get("state") == "locked",
+        }
+    role = ctx.role(CRITIC)
+    if role is None:
+        return {"steps": [_step(name, "skipped", started)], "gaps": gaps}
+    inputs = grader_inputs(c, gaps)
+    writer = ctx.setting("writer_provider", None) or (
+        infer_provider_from_model(ctx.role(QUESTIONS).model)
+        if ctx.role(QUESTIONS)
+        else None
+    )
+    with _usage_task(ctx.guard, LLMTask.PRODUCT_HUB_GRADE_PIECE.value):
+        verdict = await critique(
+            guard=ctx.guard,
+            role_name=CRITIC,
+            role=role,
+            material=inputs["material"],
+            rubric=inputs["rubric"],
+            avoid_provider=writer,
+        )
+    step = _step(
+        name,
+        "done" if verdict.ok else ("budget" if verdict.budget else "no_verdict"),
+        started,
+        cost_usd=round(verdict.cost_usd, 4),
+        model=verdict.model,
+        error=verdict.reason,
+    )
+    if not verdict.ok:
+        # No verdict: nothing changes (the piece stays as it is).
+        return {
+            "steps": [step],
+            "gaps": gaps,
+            **({"status": "budget_spent"} if verdict.budget else {}),
+        }
+    out = await ctx.gateway.call(
+        "hub_submit_grades",
+        {
+            "model": verdict.model,
+            "verdicts": (verdict.value or {}).get("verdicts") or [],
+        },
+        call_id=f"{ctx.request.run_id}:grades:{n}",
+    )
+    refusals = [r] if (r := _refusal("hub_submit_grades", out)) else []
+    if isinstance(out, dict) and out.get("ok"):
+        step["log"] = [
+            {k: out.get(k) for k in ("recorded", "proposed", "ignored", "state")}
+        ]
+        gaps = list(out.get("gaps") or [])
+    return {
+        "steps": [step],
+        "refusals": refusals,
+        "gaps": gaps,
+        "locked": isinstance(out, dict) and out.get("state") == "locked",
+    }
+
+
+async def _grade(ctx: InterviewContext, name: str, n: int) -> Dict[str, Any]:
+    out = await _grade_only(ctx, name, n)
+    enough = set((await _context(ctx)).get("askedEnough") or [])
+    return {**out, "askable": [g for g in out.get("gaps") or [] if g not in enough]}
+
+
+async def grade_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    return await _grade(runtime.context, "grade", 1)
+
+
+async def regrade_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    return await _grade(runtime.context, "regrade", 2)
+
+
+def _clean(candidate: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    text = str(candidate.get("text") or "").strip()
+    keys = [str(k) for k in candidate.get("criterionKeys") or [] if k]
+    if not text or not keys:
+        return None
+    return {
+        **candidate,
+        "text": text[:500],
+        "criterionKeys": keys,
+        "topic": str(candidate.get("topic") or keys[0]),
+        "origin": {"kind": "gap"},
+    }
+
+
+async def questions_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    ctx = runtime.context
+    role = ctx.role(QUESTIONS)
+    if role is None:
+        return {"status": "failed", "error": "No questions role in the request."}
+    c = await _context(ctx)
+    counter = {"n": 0, "answered": 0}
+
+    async def lookup(candidate: Dict[str, Any]) -> Dict[str, Any]:
+        counter["n"] += 1
+        out = await research(
+            guard=ctx.guard,
+            role_name=RESEARCHER,
+            role=ctx.role(RESEARCHER),
+            brief=ResearchBrief(
+                [
+                    f"[{(candidate.get('criterionKeys') or ['?'])[0]}] "
+                    f"{candidate.get('researchQuery')}"
+                ],
+                context=research_context(c),
+            ),
+            tools=_tools(ctx),
+            call_tool=lambda name, args: ctx.gateway.call(name, args),
+            submit=_submit_spec(ctx),
+            max_steps=int(ctx.setting("precheck_max_steps", 5)),
+        )
+        stored = await _record_findings(
+            ctx, out.submission, f"{ctx.request.run_id}:pre:{counter['n']}"
+        )
+        counter["answered"] += stored["answered"]
+        if out.status in ("failed", "budget", "unavailable") and not stored["recorded"]:
+            outcome = "not_checked"
+        elif stored["answered"]:
+            outcome = "answered"
+        elif stored["recorded"]:
+            outcome = "partly"
+        else:
+            outcome = "not_answerable"
+        return {
+            "outcome": outcome,
+            "evidenceIds": stored["recorded"],
+            "costUsd": out.cost_usd,
+            "budget": out.status == "budget",
+        }
+
+    known = [str(q.get("text") or "") for q in c.get("questions") or []]
+    result = await build_question_engine().ainvoke(
+        {"prompt": drafter_message(c), "steps": [], "prechecks": []},
+        context=QuestionEngineContext(
+            guard=ctx.guard,
+            drafter_role=role,
+            drafter_role_name=QUESTIONS,
+            lookup=lookup if ctx.role(RESEARCHER) else None,
+            clean=_clean,
+            rank=RankContext(
+                skipped_topics={
+                    k: float(v) for k, v in (c.get("setAside") or {}).items()
+                },
+                existing_texts=known,
+            ),
+            limit=MAX_ASK_TRIES,
+            precheck_top=int(ctx.setting("precheck_top", 2)),
+        ),
+    )
+    steps = list(result.get("steps") or [])
+    if result.get("status") in ("failed", "budget_spent"):
+        return {
+            "steps": steps,
+            "status": result["status"],
+            "error": result.get("error"),
+        }
+    return {
+        "steps": steps,
+        "bench": [e["draft"] for e in result.get("bench") or []],
+        "found_by_precheck": counter["answered"],
+        "answered_by_research": len(result.get("answered") or []),
+    }
+
+
+async def ask_node(state: InterviewState, runtime: Runtime[InterviewContext]):
+    ctx = runtime.context
+    started = time.monotonic()
+    if state.get("locked"):
+        return {"steps": [_step("ask", "skipped", started)], "asked": None}
+    refusals: List[Dict[str, Any]] = []
+    for i, draft in enumerate((state.get("bench") or [])[:MAX_ASK_TRIES]):
+        body = {
+            k: draft.get(k)
+            for k in (
+                "criterionKeys",
+                "text",
+                "why",
+                "researchNote",
+                "confirms",
+                "format",
+                "options",
+                "formatConfig",
+                "researchCheck",
+            )
+            if draft.get(k) is not None
+        }
+        out = await ctx.gateway.call(
+            "hub_ask_question", body, call_id=f"{ctx.request.run_id}:ask:{i}"
+        )
+        if isinstance(out, dict) and out.get("ok"):
+            return {
+                "steps": [_step("ask", "done", started, log=[{"tries": i + 1}])],
+                "refusals": refusals,
+                "asked": str(out.get("questionId")),
+            }
+        if r := _refusal("hub_ask_question", out):
+            refusals.append(r)
+            if r["reason"] in ("question_waiting", "piece_locked"):
+                break
+    return {
+        "steps": [_step("ask", "nothing", started, log=[{"refusals": refusals}])],
+        "refusals": refusals,
+        "asked": None,
+    }
+
+
+async def report(state: InterviewState, runtime: Runtime[InterviewContext]):
+    status = state.get("status") or "finished"
+    return {"status": status if status != "running" else "finished"}
+
+
+# ── Routing ───────────────────────────────────────────────────────────────────
+
+
+def after_research(state: InterviewState) -> str:
+    return "report" if state.get("status") == "budget_spent" else "grade"
+
+
+def after_grade(state: InterviewState) -> str:
+    if state.get("status") == "budget_spent":
+        return "report"
+    if state.get("locked") or not state.get("gaps"):
+        return "report"
+    if not state.get("askable", state.get("gaps")):
+        # Every open check was asked enough: it waits for a person to pass it on.
+        return "report"
+    return "questions"
+
+
+def after_questions(state: InterviewState) -> str:
+    if state.get("status") in ("failed", "budget_spent"):
+        return "report"
+    return "regrade" if state.get("found_by_precheck") else "ask"
+
+
+def build_interview_graph(
+    checkpointer: Optional[BaseCheckpointSaver] = None,
+) -> CompiledStateGraph:
+    g = StateGraph(InterviewState, context_schema=InterviewContext)
+    g.add_node(
+        "research",
+        research_node,
+        retry_policy=GATEWAY_RETRY,
+        timeout=RESEARCH_TIMEOUT_S,
+    )
+    g.add_node(
+        "grade", grade_node, retry_policy=GATEWAY_RETRY, timeout=MODEL_NODE_TIMEOUT_S
+    )
+    g.add_node(
+        "questions",
+        questions_node,
+        retry_policy=GATEWAY_RETRY,
+        timeout=RESEARCH_TIMEOUT_S,
+    )
+    g.add_node(
+        "regrade",
+        regrade_node,
+        retry_policy=GATEWAY_RETRY,
+        timeout=MODEL_NODE_TIMEOUT_S,
+    )
+    g.add_node(
+        "ask", ask_node, retry_policy=GATEWAY_RETRY, timeout=MODEL_NODE_TIMEOUT_S
+    )
+    g.add_node("report", report)
+    g.add_edge(START, "research")
+    g.add_conditional_edges("research", after_research, ["grade", "report"])
+    g.add_conditional_edges("grade", after_grade, ["questions", "report"])
+    g.add_conditional_edges("questions", after_questions, ["regrade", "ask", "report"])
+    g.add_edge("regrade", "ask")
+    g.add_edge("ask", "report")
+    g.add_edge("report", END)
+    return g.compile(checkpointer=checkpointer)
+
+
+def outcome_of(state: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "asked": state.get("asked"),
+        "locked": bool(state.get("locked")),
+        "gapsLeft": len(state.get("gaps") or []),
+        "findings": int(state.get("findings") or 0),
+        "answeredByResearch": int(state.get("answered_by_research") or 0),
+    }
+
+
+def dumps(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, default=str)

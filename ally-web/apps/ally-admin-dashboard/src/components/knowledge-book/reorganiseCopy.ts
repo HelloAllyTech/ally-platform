@@ -10,7 +10,7 @@ export const REORGANISE = {
   heading: "Reorganise the chapters?",
   // COPY: needs approval
   intro:
-    "The system sorts all your sources into chapters again. Your assistant keeps answering from the chapters it has now until you choose to switch.",
+    "The system sorts all your sources into chapters again. Your good bot keeps answering from the chapters it has now until you choose to switch.",
   // COPY: needs approval
   loadingEstimate: "Working out what it involves…",
   // COPY: needs approval

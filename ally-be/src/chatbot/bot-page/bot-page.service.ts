@@ -461,7 +461,7 @@ export class BotPageService {
       });
       if (new Set(rows.map((r) => r.id)).size !== new Set(ids).size) {
         throw new BadRequestException(
-          'That image is no longer on this assistant.',
+          'That image is no longer on this good bot.',
         );
       }
       const cover = dto.coverImage

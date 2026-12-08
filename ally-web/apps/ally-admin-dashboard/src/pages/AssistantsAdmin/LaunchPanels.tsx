@@ -51,7 +51,7 @@ const GROUPS: { title: string; blurb: string; items: Switch[] }[] = [
       {
         name: "assistant_credits (enforcement, warningEmails)",
         // CR4 A2/A3 (approved).
-        off: "Nothing limits spending: assistants answer everyone and spend is still recorded. The 50, 80, 95 and 100 percent warning emails stop. Don't switch this off in production.",
+        off: "Nothing limits spending: good bots answer everyone and spend is still recorded. The 50, 80, 95 and 100 percent warning emails stop. Don't switch this off in production.",
         how: "db",
         note: "On everywhere unless this row says off. A missing row means on. Takes effect within 30 seconds.",
       },

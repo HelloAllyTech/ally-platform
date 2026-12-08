@@ -73,7 +73,7 @@ function lonelinessLibraryTemplate(): LibraryTemplate {
     pack: SafetyPackId.MENTAL_HEALTH,
     persona: {
       greeting:
-        "Hello, I'm an automated assistant from {name}. I can take you through Feeling less lonely, a short self-help session of about 8 minutes. It isn't therapy, and you can skip any question or stop at any time. Shall we start?",
+        "Hello, I'm an automated bot from {name}. I can take you through Feeling less lonely, a short self-help session of about 8 minutes. It isn't therapy, and you can skip any question or stop at any time. Shall we start?",
       tone: 'warm',
       instructions: base.instructions,
     },

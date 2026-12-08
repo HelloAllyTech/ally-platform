@@ -10,11 +10,11 @@ import { careTeamCheck } from './care-team';
  */
 export const CARE_TEAM_ACCESS_COPY = {
   organisationOnly:
-    'A care team assistant is open only to staff of your organisation, so this can’t be changed.',
+    'A care team good bot is open only to staff of your organisation, so this can’t be changed.',
   noWhatsApp:
-    'A care team assistant is for your staff only, so it can’t have a WhatsApp number.',
+    'A care team good bot is for your staff only, so it can’t have a WhatsApp number.',
   noDomain:
-    'A care team assistant is for your staff only, so it can’t have its own web address.',
+    'A care team good bot is for your staff only, so it can’t have its own web address.',
 } as const;
 
 type Refusal = keyof typeof CARE_TEAM_ACCESS_COPY;

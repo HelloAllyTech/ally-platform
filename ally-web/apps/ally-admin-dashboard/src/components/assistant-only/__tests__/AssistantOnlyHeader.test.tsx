@@ -120,7 +120,7 @@ describe("AssistantOnlyHeader", () => {
     renderAt("/assistants");
     openMenu();
     const about = screen.getByTestId("corner-menu-about");
-    expect(about).toHaveTextContent("An assistant your community can trust, built without code.");
+    expect(about).toHaveTextContent("A good bot your community can trust, built without code.");
     expect(within(about).getByText("How it works")).toBeInTheDocument();
     expect(within(about).getAllByTestId("corner-about-feature")).toHaveLength(9);
     expect(
@@ -220,9 +220,9 @@ describe("AssistantOnlyHeader", () => {
     expect(screen.queryByTestId("assistant-only-plan-line")).not.toBeInTheDocument();
   });
 
-  it("on Credits, offers the way back to their assistants", () => {
+  it("on Credits, offers the way back to their good bots", () => {
     renderAt("/account/credits");
-    expect(screen.getByRole("link", { name: "Back to Your Ally Assistants" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to your good bots" })).toHaveAttribute(
       "href",
       "/assistants",
     );
@@ -237,8 +237,6 @@ describe("AssistantOnlyHeader", () => {
 
   it("treats the old Plan and usage address as any other page: no way back link (CR4)", () => {
     renderAt("/account/plan");
-    expect(
-      screen.queryByRole("link", { name: "Back to Your Ally Assistants" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Back to your good bots" })).not.toBeInTheDocument();
   });
 });

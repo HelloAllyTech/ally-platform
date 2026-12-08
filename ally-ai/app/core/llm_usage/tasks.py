@@ -72,6 +72,13 @@ class LLMTask(str, Enum):
     # The Strategy Agent's own model steps on the LangGraph engine (chunk 15 on):
     # the same label as its in-process engine in ally-be, so its budget counts both.
     STRATEGY_AGENT = "strategy_agent"
+    # Product Hub chunk 06: the Idea agent's interview (question engine and researcher)
+    # and its grading judge on the shared critic. ally-be caps both under product_hub_*.
+    PRODUCT_HUB_INTERVIEW = "product_hub_interview"
+    PRODUCT_HUB_GRADE_PIECE = "product_hub_grade_piece"
+    # Chunk 09: the Strategy fit and PRD interviews on the same graph, labelled apart.
+    PRODUCT_HUB_STRATEGY_FIT = "product_hub_strategy_fit"
+    PRODUCT_HUB_PRD = "product_hub_prd"
     # RAG-quality judge: one call per retrieval, labelling each returned
     # passage's relevance and the set's sufficiency. Priced separately because
     # its volume tracks retrievals rather than sessions.

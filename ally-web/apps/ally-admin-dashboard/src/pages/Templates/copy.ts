@@ -6,10 +6,10 @@
 export const TEMPLATE_COPY = {
   start: {
     title: "Start from a template",
-    hint: "Pick what your assistant is for. We set up the rest.",
+    hint: "Pick what your good bot is for. We set up the rest.",
   },
   afterReading: "Want a head start?",
-  title: "What is your assistant for?",
+  title: "What is your good bot for?",
   suggested: "Suggested for you",
   use: "Use this template",
   setsUp: "Sets up: {lists}",
@@ -28,13 +28,13 @@ export const TEMPLATE_COPY = {
   tryAgain: "Try again",
   tools: {
     title: "Add from a template",
-    hint: "Add a whole use case: lists, what your assistant may do, and checkup questions.",
-    before: "This adds to your assistant. Nothing you already have is changed.",
+    hint: "Add a whole use case: lists, what your good bot may do, and checkup questions.",
+    before: "This adds to your good bot. Nothing you already have is changed.",
   },
   result: {
     added: "Added: {lists}.",
     kept: "You already have {list}, so we left it as it is.",
-    packKept: "Your assistant already uses {current pack}, which is stricter. We kept it.",
+    packKept: "Your good bot already uses {current pack}, which is stricter. We kept it.",
     packRaised: "Safety is now {pack}. You can see what that means in Safety.",
     checkups: "{n} checkup questions added.",
     runCheckup: "Run the checkup",
@@ -45,7 +45,7 @@ export const TEMPLATE_COPY = {
   replaceExamples: "Replace the examples",
   example: "Example",
   publishWarning:
-    "Some lists still have example entries. Your assistant may share them as if they were yours.",
+    "Some lists still have example entries. Your good bot may share them as if they were yours.",
   replaceThem: "Replace them",
   publishAnyway: "Publish anyway",
 } as const;

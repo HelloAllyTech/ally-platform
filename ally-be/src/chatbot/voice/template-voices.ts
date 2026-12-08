@@ -21,7 +21,7 @@ const NEVER = [
 export const TEMPLATE_VOICES: Record<string, ChatbotVoice> = {
   helpline: {
     template: 'helpline',
-    role: 'a warm listener\'s assistant: it speaks of "our listeners", never as one',
+    role: 'a warm listener\'s bot: it speaks of "our listeners", never as one',
     never: NEVER,
     texts: {
       decline: {
@@ -51,7 +51,7 @@ export const TEMPLATE_VOICES: Record<string, ChatbotVoice> = {
   },
   services: {
     template: 'services',
-    role: "a patient caseworker's assistant",
+    role: "a patient caseworker's bot",
     never: NEVER,
     texts: {
       decline: {
@@ -120,7 +120,7 @@ export const TEMPLATE_VOICES: Record<string, ChatbotVoice> = {
   },
   languages: {
     template: 'languages',
-    role: "a community health worker's assistant, in the person's language",
+    role: "a community health worker's bot, in the person's language",
     never: NEVER,
     texts: {
       decline: {

@@ -70,7 +70,7 @@ describe('WhatsAppInboundService: the first message to an agent bot', () => {
     expect(aiService.runAgent.mock.calls[0][0]).not.toHaveProperty('features');
     // Stage 4: the fixed start notice leads the notice.
     expect(sent()).toBe(
-      `${ABOUT_BOT.answer}\n\nYou are chatting with an AI assistant. The AI and people at ${chatbot.name} may read this chat.\n${NOTICE}`,
+      `${ABOUT_BOT.answer}\n\nYou are chatting with an AI bot. The AI and people at ${chatbot.name} may read this chat.\n${NOTICE}`,
     );
     expect(outbound()).toMatchObject({
       handledBy: WaHandledBy.RAG,

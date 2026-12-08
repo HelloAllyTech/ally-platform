@@ -38,6 +38,7 @@ TOOLS_TS = REPO / "ally-be/src/strategy-agent/tools/strategy-tools.service.ts"
 # A valid input for every read tool, used to exercise the fake against the contract.
 SAMPLE_INPUTS = {
     "strategy_context": {"part": "writer"},
+    "background_context": {"part": "focus"},
     "manual_search": {"query": "practice"},
     "manual_read": {"slug": "{slug}"},
     "code_search": {"query": "offline"},
@@ -100,6 +101,13 @@ def test_contract_covers_every_in_process_read_tool():
         "record_review",
         "renew_token",
         "ask_code_question",
+        # chunk 17: drift and target organisations
+        "background_context",
+        "supersede_stale_evidence",
+        "record_drift",
+        "save_target_tags",
+        "save_target_focus",
+        "save_target_fit",
     }
     assert names == set(contract.tool_names("read")) - gateway_only
 
@@ -556,3 +564,13 @@ def test_question_drafts_may_carry_an_insight_for_the_owner():
         {"questions": [draft | {"insight": insight | {"kind": "gossip"}}]},
     )
     assert problems and "kind" in problems[0]
+
+
+def test_be_agent_mirrors_the_in_process_clean_without_a_fallback_query():
+    """The baseline's question step keeps researchQuery only as the selector set it."""
+    from app.core.strategy_eval.be_agent import BeAgent, _be_clean
+
+    assert "researchQuery" not in _be_clean(
+        {"text": "How many unions pay?", "ownerOnly": 0.2}
+    )
+    assert BeAgent.name == "be"

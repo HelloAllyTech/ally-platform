@@ -106,7 +106,7 @@ Build these once (in a `v2` folder of the admin app's components; the bot page a
 ## 5. Layout patterns
 
 - **Onboarding** (`/chatbots/new`): one screen at a time inside StepFrame (§6 of `archive/chunk-20d.md` maps every step). No two-pane layout. The canvas pieces from 20a-1 become screens.
-- **Assistant home** (an existing bot): a left section list (Overview, What it knows, Personality, Safety, Look and feel, Checkup, Conversations, Share), the content in the middle, and the **Change your assistant** panel on the right (20a-2). On narrow screens the list becomes a top menu and the panel a bottom sheet.
+- **Assistant home** (an existing bot): a left section list (Overview, What it knows, Personality, Safety, Look and feel, Checkup, Conversations, Share), the content in the middle, and the **Change your good bot** panel on the right (20a-2). On narrow screens the list becomes a top menu and the panel a bottom sheet.
 - **Visitor surfaces:** mobile first. Bot page: cover → access → pre-chat questions (one per screen with progress) → chat. Landing page: nav, hero with an ask box, then sections.
 
 ## 6. Accessibility

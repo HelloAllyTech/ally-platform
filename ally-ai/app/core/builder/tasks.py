@@ -69,7 +69,7 @@ T = TypeVar("T", bound=BaseModel)
 
 #: Labels for the owner's answers, as the prompts show them.
 FIXED_LABELS = {
-    "audience": "Who will mostly talk to the assistant",
+    "audience": "Who will mostly talk to the good bot",
     "languages": "Languages",
     "decline": "Where to point people when it doesn't know",
 }
@@ -524,7 +524,7 @@ async def draft_assistant(
         '(phone, required), then "What are you looking for?" (choice, its options '
         "the services from What we learned, not required)."
         if purpose == PurposeId.ENQUIRIES
-        else "leave empty: this assistant asks nothing before the chat."
+        else "leave empty: this good bot asks nothing before the chat."
     )
     out = await call(
         "draft",

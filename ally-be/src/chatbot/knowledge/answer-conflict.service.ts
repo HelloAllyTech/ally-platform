@@ -297,7 +297,7 @@ export class AnswerConflictService {
         // COPY: needs approval
         `Two of your sources disagree (${input.result.reason}): ${input.result.passages
           .map((p) => p.title || p.documentId)
-          .join(' and ')}. Fix one so the assistant can answer.`,
+          .join(' and ')}. Fix one so the good bot can answer.`,
       ],
     )) as unknown[];
     return Array.isArray(rows) && rows.length > 0;

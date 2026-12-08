@@ -26,14 +26,18 @@ describe('starterOps', () => {
   });
 
   it('does not greet by a placeholder name', () => {
-    for (const assistantName of ['Your business', 'Your assistant']) {
+    for (const assistantName of [
+      'Your business',
+      'Your good bot',
+      'Your assistant',
+    ]) {
       expect(starterOps({ ...empty, assistantName }, [])).toEqual([]);
     }
   });
 
   it('reads naturally when the name already starts with "The"', () => {
     expect(STARTER_COPY.greeting('The Live Love Laugh Foundation')).toBe(
-      "Hi, I'm the assistant for The Live Love Laugh Foundation. What would you like to know?",
+      "Hi, I'm the bot for The Live Love Laugh Foundation. What would you like to know?",
     );
   });
 

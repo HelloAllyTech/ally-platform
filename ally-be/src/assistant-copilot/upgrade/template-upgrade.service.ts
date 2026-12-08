@@ -116,8 +116,8 @@ export class TemplateUpgradeService {
         errorCode: 'upgrade_unavailable',
         message:
           prepared.reason === 'up_to_date'
-            ? 'This assistant already has the newest version.'
-            : 'This assistant wasn’t set up from a template that can be upgraded.',
+            ? 'This good bot already has the newest version.'
+            : 'This good bot wasn’t set up from a template that can be upgraded.',
       });
     }
     const { source, plan, add, pause } = prepared;

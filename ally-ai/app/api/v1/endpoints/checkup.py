@@ -57,7 +57,7 @@ async def grade(
                         {"document_title": title, "text": text}
                         for title, text in (
                             ("When it doesn't know", payload.observed.decline_text),
-                            ("The assistant's own setup", payload.observed.about),
+                            ("The good bot's own setup", payload.observed.about),
                         )
                         if text
                     ),

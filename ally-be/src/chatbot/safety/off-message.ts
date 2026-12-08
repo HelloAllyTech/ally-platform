@@ -16,9 +16,9 @@ import { safetySettingsOf } from './safety-settings';
 
 // COPY: needs approval
 export const DEFAULT_OFF_MESSAGE: Record<ReplyLanguage, string> = {
-  en: "This assistant isn't available right now.",
-  hi: 'यह सहायक अभी उपलब्ध नहीं है।',
-  'hi-latn': 'Yeh assistant abhi available nahi hai.',
+  en: "This bot isn't available right now.",
+  hi: 'यह बॉट अभी उपलब्ध नहीं है।',
+  'hi-latn': 'Yeh bot abhi available nahi hai.',
 };
 
 export type OffReason = 'archived' | 'paused';

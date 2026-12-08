@@ -35,7 +35,7 @@ import { WhatsAppPhoneMappingService } from '../service/whatsapp-phone-mapping.s
  * replaced (step 2, Phase 3).
  */
 const MAPPINGS_RETIRED =
-  'WhatsApp number mappings are retired and take no new numbers. Add the person to the assistant\u2019s own list instead.';
+  'WhatsApp number mappings are retired and take no new numbers. Add the person to the good bot\u2019s own list instead.';
 
 /**
  * Phone → organisation mappings, surfaced in the admin console under User Management.

@@ -107,7 +107,7 @@ export class BlankChatbotService implements OnModuleInit {
       if (Number(existing[0]?.count ?? 0) >= BLANK_LIMITS.perBuilder) {
         throw new ForbiddenException({
           errorCode: 'too_many_blanks',
-          message: 'Finish or remove one of your new assistants first.',
+          message: 'Finish or remove one of your new good bots first.',
         });
       }
       const draft = await this.drafts.create({

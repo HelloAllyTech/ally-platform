@@ -202,7 +202,7 @@ export class AssistantCopilotCatchUpService {
       (await this.prompts
         .getPromptByCode(ASSISTANT_COPILOT_PROMPTS.CATCH_UP)
         .catch(() => null)) ??
-      'Write at most eight short lines catching a new teammate up on an assistant: what it is ' +
+      'Write at most eight short lines catching a new teammate up on a good bot: what it is ' +
         'for, who it serves, the main decisions, what is live and what is waiting, what is ' +
         'left. Use only the items given. Answer in JSON: {"lines":[{"text":"...","source":"<id>"}]}.';
     try {

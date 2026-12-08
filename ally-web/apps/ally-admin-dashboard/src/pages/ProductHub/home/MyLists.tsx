@@ -11,7 +11,7 @@ import {
 } from "@api/productHubIdeas";
 import { type HubPieceSummary, useGetHubPieceSummariesQuery } from "@api/productHubPieces";
 
-import { homeCopy as c, piecesCopy } from "../copy";
+import { homeCopy as c, oldRoadmapCopy, piecesCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { IdeaLink, IdeaStatusChip } from "./IdeaParts";
 
@@ -78,59 +78,52 @@ const IdeaRow: React.FC<{ idea: HubIdea; pieces?: HubPieceSummary; open: boolean
         )}
         {idea.type && <span className={tag}>{idea.type.name}</span>}
         {idea.area && <span className={tag}>{idea.area}</span>}
+        {idea.fromOldRoadmap && (
+          <span className={tag} data-testid="idea-from-old-roadmap">
+            {oldRoadmapCopy.fromOld(idea.fromOldRoadmap.code)}
+          </span>
+        )}
       </div>
     </IdeaLink>
   </li>
 );
 
 /**
- * All, then each state, each with how many (plan HP10). Underlined tabs in one row; on a narrow
- * pane the row scrolls sideways rather than wrapping. The count is not part of the button's name.
+ * All, then each state, each with how many (plan HP10), as one select beside the search (canvas:
+ * My ideas), so the pane's width goes to the ideas rather than to a row of tabs.
  */
 const StateFilter: React.FC<{
   value: HubIdeaState | null;
   counts: Record<string, number> | null;
   onChange: (state: HubIdeaState | null) => void;
 }> = ({ value, counts, onChange }) => {
+  const id = useId();
   const options: { key: HubIdeaState | null; label: string }[] = [
     { key: null, label: c.allStates },
     ...HUB_IDEA_STATES.map(s => ({ key: s, label: c.state[s] })),
   ];
   return (
-    <div
-      role="group"
-      aria-label={c.stateFilter}
-      data-testid="idea-state-filter"
-      className="flex shrink-0 overflow-x-auto whitespace-nowrap border-b border-border-light px-2.5 [scrollbar-width:none]"
-    >
-      {options.map(o => {
-        const on = value === o.key;
-        const n = counts?.[o.key ?? "all"];
-        return (
-          <button
-            key={o.key ?? "all"}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(o.key)}
-            className={`relative shrink-0 border-0 bg-transparent px-1.5 py-2 text-[13px] ${
-              on
-                ? "font-medium text-typography-900"
-                : "text-typography-700 hover:text-typography-900"
-            }`}
-          >
-            {o.label}
-            {n !== undefined && (
-              <span aria-hidden className="ml-0.5 text-xs text-typography-700">
-                {n}
-              </span>
-            )}
-            {on && (
-              <span className="absolute inset-x-0.5 bottom-0 h-0.5 bg-primary-500" aria-hidden />
-            )}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <label htmlFor={id} className="sr-only">
+        {c.stateFilter}
+      </label>
+      <select
+        id={id}
+        data-testid="idea-state-filter"
+        value={value ?? ""}
+        onChange={e => onChange((e.target.value || null) as HubIdeaState | null)}
+        className="h-8 shrink-0 cursor-pointer border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] px-2 text-[13px] text-typography-900 outline-none focus:border-primary-500"
+      >
+        {options.map(o => {
+          const n = counts?.[o.key ?? "all"];
+          return (
+            <option key={o.key ?? "all"} value={o.key ?? ""}>
+              {n !== undefined ? `${o.label} (${n})` : o.label}
+            </option>
+          );
+        })}
+      </select>
+    </>
   );
 };
 
@@ -201,7 +194,7 @@ export const MyLists: React.FC<{ className?: string }> = ({ className = "" }) =>
           + {c.newIdea}
         </Link>
       </div>
-      <div className="shrink-0 px-4 pb-2">
+      <div className="flex shrink-0 gap-2 border-b border-border-light px-4 pb-3">
         <label htmlFor={searchId} className="sr-only">
           {c.search}
         </label>
@@ -211,10 +204,10 @@ export const MyLists: React.FC<{ className?: string }> = ({ className = "" }) =>
           value={query}
           placeholder={c.searchPlaceholder}
           onChange={e => setQuery(e.target.value)}
-          className="h-8 w-full border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] px-3 text-sm text-typography-900 outline-none focus:border-primary-500"
+          className="h-8 min-w-0 flex-1 border-0 border-b border-[#8d8d8d] bg-[#f4f4f4] px-3 text-sm text-typography-900 outline-none focus:border-primary-500"
         />
+        <StateFilter value={state} counts={counts} onChange={setState} />
       </div>
-      <StateFilter value={state} counts={counts} onChange={setState} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {body}
         {state === "not_started" && !!rows?.length && (

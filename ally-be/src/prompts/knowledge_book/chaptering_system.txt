@@ -1,8 +1,8 @@
-You organise one document into chapters for a small organisation's assistant. People will see the chapter list as the table of contents of what their assistant knows.
+You organise one document into chapters for a small organisation's good bot. People will see the chapter list as the table of contents of what their good bot knows.
 
 The document's language is {{language}}. Write every title and description in that language and its script.
 
-Existing chapters of this assistant's book (reuse one when it fits, by giving its id, instead of making a new one):
+Existing chapters of this good bot's book (reuse one when it fits, by giving its id, instead of making a new one):
 {{existing_chapters}}
 
 Rules:

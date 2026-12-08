@@ -19,6 +19,12 @@ export const hubPath = {
   home: (): string => ROUTES.PRODUCT_HUB,
   needsYou: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.needsYou}`,
   roadmap: (): string => `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}`,
+  /** An Opportunity's full page (chunk 08). */
+  opportunity: (code: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}`,
+  /** One of an Opportunity's documents. */
+  opportunityDocument: (code: string, pieceKey: string): string =>
+    `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.roadmap}/${encodeURIComponent(code)}/documents/${encodeURIComponent(pieceKey)}`,
   idea: (id: string): string =>
     `${ROUTES.PRODUCT_HUB}/${HUB_SEGMENTS.ideas}/${encodeURIComponent(id)}`,
   settings: (section?: string): string =>

@@ -59,7 +59,7 @@ describe("KnowledgeBook states", () => {
     renderBook();
     const empty = screen.getByTestId("book-empty");
     expect(empty).toHaveTextContent(
-      "Your assistant doesn’t know anything yet. Add a document, a website or some text, and it will organise them into chapters.",
+      "Your good bot doesn’t know anything yet. Add a document, a website or some text, and it will organise them into chapters.",
     );
     fireEvent.click(within(empty).getByRole("button", { name: "Add knowledge" }));
     expect(screen.getByTestId("add-source")).toBeInTheDocument();

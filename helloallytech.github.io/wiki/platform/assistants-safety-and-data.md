@@ -1,11 +1,11 @@
 ---
-title: Assistants — Safety Core, Customer Data, Staff View, Safety Packs
-tags: [platform, assistants, safety, crisis, privacy, retention, staff]
+title: Good Bots — Safety Core, Customer Data, Staff View, Safety Packs
+tags: [platform, good-bots, assistants, safety, crisis, privacy, retention, staff]
 summary: The go-live gate, fixed crisis text, alerts and holding message, retention and erase, memory consent, the staff read-only view and safety pack releases.
 last_reconciled: 2026-11-23
 ---
 
-# Assistants — Safety Core, Customer Data, Staff View, Safety Packs
+# Good Bots — Safety Core, Customer Data, Staff View, Safety Packs
 
 See also [Credits and access](assistants-credits-and-access.md). Code: `ally-be/src/chatbot/safety/`,
 `chatbot/privacy/`, `chatbot/staff/`, `bot-draft/safety-pack/`. All wording marked `COPY: needs approval` in the
@@ -49,7 +49,7 @@ Pack content moves from code into released data with versions and test results, 
 ## Safety packs as rules (GR1)
 
 Every pack is a list of rules (`ally-be/src/bot-draft/safety-pack/pack-rules.ts`): each has a plain-words
-name, the line given to the assistant, the code checks that enforce it, examples, and a level.
+name, the line given to the bot, the code checks that enforce it, examples, and a level.
 
 - **Floor** (the crisis floor): set in code; no screen, API or release can change or switch it off.
 - **Protected** (prevents medical, legal or money harm): Ally admins edit it in the pack editor; owners can
@@ -61,7 +61,7 @@ read from the rules' check ids, and ally-ai receives the reply checks a pack nam
 
 Owners change rules on **Settings → Safety rules** (`GET/PATCH v1/chatbots/:id/safety-rules`), staged
 as the working-copy field `packRules`. Changes reach people only through Publish changes and its
-fail-closed safety check. Owner-written lines reach the assistant quoted as the business's own words,
+fail-closed safety check. Owner-written lines reach the bot quoted as the business's own words,
 before the fixed lines. A pack release now also runs every rule's examples through the real engine, and
 a failing one blocks it. The rule format is in the Agents v2 GR1 notes (`docs/agents-v2/CHUNK-GR1-NOTES.md`
 in the monorepo).

@@ -1,0 +1,16 @@
+[
+  {
+    "key": "names_bet",
+    "label": "Names a strategy bet, or why it is worth doing outside them",
+    "check": "Points to a bet in the current strategy, or says plainly why this is worth doing even though no bet covers it.",
+    "required": true,
+    "evidenceRule": "answer_and_source"
+  },
+  {
+    "key": "wont_do_check",
+    "label": "Checked against what Ally won't do",
+    "check": "Does not conflict with anything the strategy says Ally won't do, or names the conflict for the strategy owner to decide.",
+    "required": true,
+    "evidenceRule": "source"
+  }
+]

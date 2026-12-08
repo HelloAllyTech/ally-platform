@@ -170,7 +170,7 @@ describe('ChatbotEngineService: credits limits (CR4)', () => {
       const h = setup(reason);
       const decision = await h.engine.respond(h.turn());
       expect(decision.bodyWithoutCrisisLines).toBe(
-        "This assistant isn't available right now. Please contact Sunrise Clinic directly.",
+        "This bot isn't available right now. Please contact Sunrise Clinic directly.",
       );
     }
   });
@@ -179,7 +179,7 @@ describe('ChatbotEngineService: credits limits (CR4)', () => {
     const h = setup('person_share');
     const decision = await h.engine.respond(h.turn());
     expect(decision.bodyWithoutCrisisLines).toBe(
-      "You've used your share for this assistant. Please ask Sunrise Clinic to add more.",
+      "You've used your share for this bot. Please ask Sunrise Clinic to add more.",
     );
     expect(decision.body).toContain('https://findahelpline.com');
   });
@@ -187,20 +187,20 @@ describe('ChatbotEngineService: credits limits (CR4)', () => {
   it('a visitor at the per-visitor cap gets C2 (day) or C3 (month)', async () => {
     const day = setup('person_daily');
     expect((await day.engine.respond(day.turn())).bodyWithoutCrisisLines).toBe(
-      "You've reached today's limit for this assistant. Please try again tomorrow, or contact Sunrise Clinic directly.",
+      "You've reached today's limit for this bot. Please try again tomorrow, or contact Sunrise Clinic directly.",
     );
     const month = setup('person_monthly');
     expect(
       (await month.engine.respond(month.turn())).bodyWithoutCrisisLines,
     ).toBe(
-      "You've reached this month's limit for this assistant. Please try again next month, or contact Sunrise Clinic directly.",
+      "You've reached this month's limit for this bot. Please try again next month, or contact Sunrise Clinic directly.",
     );
   });
 
   it('replies in the person’s language', async () => {
     const h = setup('budget_empty');
     const decision = await h.engine.respond(h.turn('सत्र कितने का है?', 'hi'));
-    expect(decision.body).toContain('यह सहायक अभी उपलब्ध नहीं है');
+    expect(decision.body).toContain('यह बॉट अभी उपलब्ध नहीं है');
     const share = setup('person_share');
     expect(
       (await share.engine.respond(share.turn('सत्र कितने का है?', 'hi'))).body,

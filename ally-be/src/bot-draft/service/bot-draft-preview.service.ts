@@ -65,7 +65,7 @@ export interface DraftPreviewInfo {
  */
 // COPY: needs approval
 export const BLANK_STARTER_REPLY =
-  "Hi! I'm your new assistant. I don't know anything yet. Pick a template, add your website or documents, or tell me about your organisation, and I'll start answering from that.";
+  "Hi! I'm your new bot. I don't know anything yet. Pick a template, add your website or documents, or tell me about your organisation, and I'll start answering from that.";
 
 /**
  * SB1: the owner chats with the assistant they are building. While a setup is in progress the
@@ -130,7 +130,7 @@ export class BotDraftPreviewService {
     if (!draft.chatbotId) {
       throw new ConflictException({
         errorCode: 'not_ready',
-        message: 'This setup has no assistant yet.',
+        message: 'This setup has no good bot yet.',
       });
     }
     const finished = draft.status !== BotDraftStatus.ACTIVE;
@@ -142,7 +142,7 @@ export class BotDraftPreviewService {
       // Projecting an old draft over it would undo those edits.
       throw new ConflictException({
         errorCode: 'setup_finished',
-        message: 'This setup is finished. Try the assistant from its home.',
+        message: 'This setup is finished. Try the good bot from its home.',
       });
     }
     const chatbotId = draft.chatbotId;

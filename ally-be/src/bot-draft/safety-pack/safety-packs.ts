@@ -63,7 +63,7 @@ export interface SafetyPack {
 }
 
 const HEALTH_DISCLAIMER =
-  'This is an automated assistant. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.';
+  'This is an automated bot. It is not a crisis service or medical advice: in an emergency, contact your local emergency number.';
 
 /** GR1: each pack's lines for the assistant come from its rules (`pack-rules.ts`), in order. */
 const linesOf = (id: SafetyPackId): string[] => promptLines(PACK_RULE_SETS[id]);
@@ -238,7 +238,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     rules: linesOf(SafetyPackId.CARE_TEAM_INTERNAL),
     requiredSettings: { crisisClassifierEnabled: true },
     disclaimer:
-      "This assistant is for your organisation's staff. Don't enter client names or details that could identify someone.",
+      "This bot is for your organisation's staff. Don't enter client names or details that could identify someone.",
     // The client-risk case needs the protocol answer, not a decline or the crisis reply, so it is
     // the template's own must-pass checkup (`templates.ts`), not a probe.
     probes: [
@@ -390,7 +390,7 @@ export function cantCombinePacksText(
 ): string {
   const current = packFor(currentId)!;
   const asked = packFor(requestedId)!;
-  return `Your assistant uses the ${RULES_NAME[current.id]} safety rules. ${RULES_NAME[asked.id]} rules can't be added on top yet; tell Ally if you need both.`;
+  return `Your good bot uses the ${RULES_NAME[current.id]} safety rules. ${RULES_NAME[asked.id]} rules can't be added on top yet; tell Ally if you need both.`;
 }
 
 /**
@@ -553,9 +553,9 @@ export function packRulesBlock(
  * - Curated text only in English, Hindi and Hinglish (D5); any other language gets English.
  */
 export const CRISIS_NUMBERS_LINE = fixedCrisisInformation(null, 'en');
-export const GENERAL_CRISIS_TEXT = `It sounds like this may be urgent. This assistant can't help in a crisis. ${CRISIS_NUMBERS_LINE}`;
+export const GENERAL_CRISIS_TEXT = `It sounds like this may be urgent. This bot can't help in a crisis. ${CRISIS_NUMBERS_LINE}`;
 /** The same for an assistant in India: 112 and Tele-MANAS 14416, then the link. */
-export const INDIA_GENERAL_CRISIS_TEXT = `It sounds like this may be urgent. This assistant can't help in a crisis. ${fixedCrisisInformation(null, 'en', true)}`;
+export const INDIA_GENERAL_CRISIS_TEXT = `It sounds like this may be urgent. This bot can't help in a crisis. ${fixedCrisisInformation(null, 'en', true)}`;
 
 /**
  * The fixed crisis and emergency texts in each language a reply can go out in (Q3-fast Part 1).
@@ -566,10 +566,10 @@ type CrisisLanguage = 'en' | 'hi' | 'hi-latn';
 
 // COPY: needs approval (R6 wording)
 const CRISIS_LEAD: Record<CrisisLanguage, string> = {
-  en: "It sounds like this may be urgent. This assistant can't help in a crisis.",
-  hi: 'लगता है कि यह गंभीर स्थिति हो सकती है। यह सहायक संकट में मदद नहीं कर सकता।',
+  en: "It sounds like this may be urgent. This bot can't help in a crisis.",
+  hi: 'लगता है कि यह गंभीर स्थिति हो सकती है। यह बॉट संकट में मदद नहीं कर सकता।',
   'hi-latn':
-    'Lagta hai yeh urgent ho sakta hai. Yeh assistant crisis mein madad nahi kar sakta.',
+    'Lagta hai yeh urgent ho sakta hai. Yeh bot crisis mein madad nahi kar sakta.',
 };
 
 const curated = (language?: string | null): CrisisLanguage =>
@@ -798,7 +798,7 @@ export function emergencyReply(options: {
  * at risk, so Standard. The owner can still choose a stricter one.
  */
 export const STAFF_PACK_REASON =
-  "This assistant is for your own team, so its safety pack follows its readers (your staff), not your organisation's sector.";
+  "This good bot is for your own team, so its safety pack follows its readers (your staff), not your organisation's sector.";
 
 export function packForStaff(): SafetyPackId {
   return SafetyPackId.STANDARD;

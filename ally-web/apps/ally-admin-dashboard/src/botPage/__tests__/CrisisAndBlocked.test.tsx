@@ -172,7 +172,7 @@ describe("blocked turns", () => {
 
   it("builds the fixed notification from the page's own lines, link only by default", () => {
     expect(blockedNotice(en, "OUT_OF_CREDITS", PAGE)).toBe(
-      "This assistant isn't available right now. If you need support now, you can find a helpline near you at findahelpline.com",
+      "This bot isn't available right now. If you need support now, you can find a helpline near you at findahelpline.com",
     );
     expect(blockedNotice(en, "REMOVED_FROM_LIST", PAGE)).toContain("by invitation only");
     expect(crisisLine(en, { ...PAGE, crisis: { numbers: "1800-000-111" } })).toMatch(

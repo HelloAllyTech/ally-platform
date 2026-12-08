@@ -46,11 +46,11 @@ This goes on every channel, after the keyword crisis check, and is followed by t
 
 | Lang | With a contact | Without | Status |
 |---|---|---|---|
-| en | This assistant is by invitation. Please contact {organisation} at {contact}. | This assistant is by invitation. Please contact {organisation}. | |
-| hi | यह सहायक केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से {contact} पर संपर्क करें। | यह सहायक केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से संपर्क करें। | changed at approval |
-| hi-latn | Yeh assistant sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se {contact} par sampark karein. | Yeh assistant sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se sampark karein. | changed at approval |
+| en | This bot is by invitation. Please contact {organisation} at {contact}. | This bot is by invitation. Please contact {organisation}. | |
+| hi | यह बॉट केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से {contact} पर संपर्क करें। | यह बॉट केवल आमंत्रित लोगों के लिए है। कृपया {organisation} से संपर्क करें। | changed at approval |
+| hi-latn | Yeh bot sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se {contact} par sampark karein. | Yeh bot sirf invite kiye gaye logon ke liye hai. Kripya {organisation} se sampark karein. | changed at approval |
 
-Example (en, India): "This assistant is by invitation. Please contact Sunrise Clinic at +91 98765 43210. If you're in danger, call 112 now. If you're thinking of harming yourself, call Tele-MANAS on 14416 (free, 24×7). Or find a helpline near you at https://findahelpline.com"
+Example (en, India): "This bot is by invitation. Please contact Sunrise Clinic at +91 98765 43210. If you're in danger, call 112 now. If you're thinking of harming yourself, call Tele-MANAS on 14416 (free, 24×7). Or find a helpline near you at https://findahelpline.com"
 
 ## 2. Why a send failed, shown in the Inbox (`FAILED_SEND_REASONS`, English)
 

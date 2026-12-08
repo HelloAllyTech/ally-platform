@@ -56,7 +56,7 @@ STATUS_LABELS: Dict[str, str] = {
     "classifying": "Working out your industry",
     "finding_gaps": "Checking what's missing",
     "designing": "Choosing designs",
-    "drafting": "Writing your assistant",
+    "drafting": "Writing your good bot",
     "writing": "Writing the reply",
 }
 
@@ -83,17 +83,17 @@ STEP_GUIDES: Dict[str, str] = {
         "`message` (at most one sentence); the app adds the next question itself."
     ),
     "design": (
-        "The owner is choosing what their assistant is for from the cards: answer "
+        "The owner is choosing what their good bot is for from the cards: answer "
         "questions, bring in customers, train their team, guide people step by step, "
         "or something else. Answer their question about the choice in one or two "
         "sentences. Booking and payments are coming soon, not available."
     ),
-    "building": "The assistant is being built.",
+    "building": "The good bot is being built.",
     "share": (
-        "The assistant is built. The owner is choosing who can use it, then "
+        "The good bot is built. The owner is choosing who can use it, then "
         "publishing it to get a link. They can still ask for changes."
     ),
-    "published": "The assistant is live. The owner can still ask for changes.",
+    "published": "The good bot is live. The owner can still ask for changes.",
 }
 
 _SKIPPED = "Skipped"

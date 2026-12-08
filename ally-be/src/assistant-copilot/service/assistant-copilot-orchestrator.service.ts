@@ -104,10 +104,10 @@ export interface CopilotTurnInput {
 
 /** The interview's instructions when the Skills Store row is unavailable (book plan P5). */
 export const FALLBACK_INTERVIEW_PROMPT =
-  'You are running the first-time interview for a new assistant. Follow the <interview> block on ' +
+  'You are running the first-time interview for a new good bot. Follow the <interview> block on ' +
   'each turn: ask exactly one question with ask_author about the NEXT topic (pass its id as ' +
   'topic), save each answer straight away with change_setting, cite values already set, and use ' +
-  'mark_answered when the author keeps one. Never say the assistant is ready to try unless the ' +
+  'mark_answered when the author keeps one. Never say the good bot is ready to try unless the ' +
   'block says formUnlocked="true".';
 
 /**
@@ -126,7 +126,7 @@ export const COPILOT_VOICE_GUIDE = [
 ].join('\n');
 
 const FALLBACK_SYSTEM_PROMPT =
-  'You are the copilot for one assistant on Ally. You help its team shape the assistant: you ' +
+  'You are the copilot for one good bot on Ally. You help its team shape the good bot: you ' +
   'read its settings and knowledge, change settings when asked, keep their decisions, and ' +
   'point them at what is left before go-live. For a real choice, ask with ask_author and mark ' +
   'one option recommended. You can only do what the person asking could do by hand.';
@@ -679,11 +679,11 @@ export class AssistantCopilotOrchestratorService {
         problems.push({
           key: 'interview_claims_ready',
           toModel:
-            'The assistant is not ready to try yet: the form and preview open once the ' +
+            'The good bot is not ready to try yet: the form and preview open once the ' +
             `${state.essentialsTotal} essentials are in (${state.essentialsDone} done). Do not ` +
             'say it is ready; ask the next question.',
           toUser:
-            'The copilot said the assistant was ready before the essentials were in.',
+            'The copilot said the good bot was ready before the essentials were in.',
         });
       }
       return problems;
@@ -732,7 +732,7 @@ export class AssistantCopilotOrchestratorService {
       (await this.prompts
         .getPromptByCode(ASSISTANT_COPILOT_PROMPTS.HISTORY_SUMMARY)
         .catch(() => null)) ??
-      'Compress the earlier part of a conversation about an assistant so it can be dropped. ' +
+      'Compress the earlier part of a conversation about a good bot so it can be dropped. ' +
         'Keep decisions and reasons, rejected options, preferences, and anything still open. ' +
         'Terse notes to yourself.';
     ctx.sideCalls += 1;
