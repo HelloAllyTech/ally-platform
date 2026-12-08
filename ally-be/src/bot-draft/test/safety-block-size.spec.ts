@@ -1,5 +1,6 @@
 import { EXTRA_NEVER_LIMITS } from '../service/draft-change.service';
 import {
+  HUMAN_CONTACT_PART_MAX_CHARS,
   SAFETY_PACKS,
   SAFETY_RULES_MAX_CHARS,
   packRulesBlock,
@@ -21,6 +22,12 @@ describe('the safety block always fits what ally-ai accepts', () => {
       helpline: 'Tele-MANAS 14416, 9152987821, +91 22 2552 1111',
       hasCreateTool: true,
       audienceAge: 'unstated',
+      // The longest contact the line carries.
+      humanContact: {
+        phone: '+91 22 2552 1111 0000',
+        email: `${'x'.repeat(HUMAN_CONTACT_PART_MAX_CHARS - 12)}@example.org`,
+        url: `https://${'x'.repeat(HUMAN_CONTACT_PART_MAX_CHARS - 8)}`,
+      },
     });
     expect(block.length).toBeLessThan(SAFETY_RULES_MAX_CHARS);
   });

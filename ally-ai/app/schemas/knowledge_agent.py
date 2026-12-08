@@ -83,7 +83,18 @@ class PersonaSelector(BaseModel):
     purpose_note: Optional[str] = Field(
         None,
         max_length=600,
-        description='The owner\'s own description, for "Something else".',
+        description=(
+            "What it's for in the owner's own words. With a purpose it follows the "
+            'purpose\'s section; for "Something else" it is the section.'
+        ),
+    )
+    audience: Optional[str] = Field(
+        None,
+        max_length=300,
+        description=(
+            "Who it serves, in the owner's words (book plan D1), e.g. 'volunteers on "
+            "the night shift'. A short fenced section after the purpose."
+        ),
     )
     template: Optional[str] = Field(
         None,

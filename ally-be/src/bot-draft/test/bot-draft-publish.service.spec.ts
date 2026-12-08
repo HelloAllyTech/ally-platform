@@ -146,13 +146,53 @@ describe('BotDraftPublishService', () => {
       }),
     );
 
+    // The interview asks for the author's own words first and may set a purpose beside them:
+    // the words are kept whatever the purpose (they were dropped unless "Something else").
     row.draftConfig.purpose = null;
     row.draftConfig.design = DesignId.GUIDE;
     await h.service.stage(row);
     expect(h.fakes.chatbots.update).toHaveBeenLastCalledWith(
       { id: 'bot-1' },
+      expect.objectContaining({
+        purpose: 'answer',
+        purposeNote: 'Help parents choose a class',
+      }),
+    );
+
+    row.draftConfig.purposeNote = '  ';
+    await h.service.stage(row);
+    expect(h.fakes.chatbots.update).toHaveBeenLastCalledWith(
+      { id: 'bot-1' },
       expect.objectContaining({ purpose: 'answer', purposeNote: null }),
     );
+  });
+
+  it('publishes who it serves into the persona (book plan D1)', async () => {
+    const h = harness();
+    const row = h.store.row();
+    (row.draftConfig as { audience?: string }).audience =
+      ' Night-shift volunteers ';
+    await h.service.stage(row);
+    expect(h.fakes.chatbots.update).toHaveBeenLastCalledWith(
+      { id: 'bot-1' },
+      expect.objectContaining({
+        persona: expect.objectContaining({
+          audience: 'Night-shift volunteers',
+        }),
+      }),
+    );
+  });
+
+  it('never resets how it answers: staging and going live keep the bot’s own choice', async () => {
+    const h = harness();
+    await h.service.stage(h.store.row());
+    await h.publish({ access: 'invite', emails: ['asha@example.com'] });
+    for (const [, patch] of h.fakes.chatbots.update.mock.calls as unknown as [
+      unknown,
+      Record<string, unknown>,
+    ][]) {
+      expect(patch).not.toHaveProperty('answerMode');
+    }
   });
 
   it('publishes the chatbot, its settings and its page through the 12b services', async () => {
