@@ -1,0 +1,492 @@
+import React, { useEffect, useId, useRef, useState } from "react";
+
+import { useCheckSessionScriptMutation, useSignOffSessionMutation } from "@api";
+import { Button, Select } from "@components/v2";
+import type { AssistantConfigField } from "@types";
+
+import { SESSION_COPY as S } from "./copy";
+import {
+  PLAN_FIELDS,
+  STEP_KINDS,
+  addStep,
+  asScript,
+  blankScript,
+  changeStep,
+  changedFrom,
+  forSaving,
+  moveStep,
+  problemPlace,
+  removeStep,
+  type PlanField,
+  type SessionProblem,
+  type SessionScript,
+  type SessionStep,
+  type StepKind,
+} from "./sessionScript";
+import { WS } from "../copy";
+import { Help, type SaveOutcome } from "../RegistryField";
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_m, key: string) => String(values[key] ?? ""));
+
+/** How long typing pauses before the draft is checked. */
+export const CHECK_DELAY_MS = 400;
+
+type Status = "idle" | "saving" | "saved" | "stale" | { error: string };
+
+/**
+ * SS1 S11: the guided session's step editor, in place of the raw JSON box. Each step's kind, text
+ * and options; the server's own checks, live as you type; a preview of what a person sees; Save
+ * through the same registry as every setting (versions, History, Apply on a live assistant); and
+ * an owner's "Mark as reviewed", which the server clears when the steps change.
+ */
+export const SessionEditor: React.FC<{
+  chatbotId: string;
+  field: AssistantConfigField;
+  disabledReason: string | null;
+  save: (value: unknown, version: string) => Promise<SaveOutcome>;
+  /** An owner: may mark the session reviewed. */
+  isOwner: boolean;
+}> = ({ chatbotId, field, disabledReason, save, isOwner }) => {
+  // What is saved now: from the server, and from this editor's own saves before a refetch.
+  const [saved, setSaved] = useState<SessionScript | null>(() => asScript(field.value));
+  const [draft, setDraft] = useState<SessionScript | null>(saved);
+  const [base, setBase] = useState(field.version);
+  const [status, setStatus] = useState<Status>("idle");
+  const [problems, setProblems] = useState<SessionProblem[] | null>(null);
+  const [check] = useCheckSessionScriptMutation();
+  const [signOff, signOffState] = useSignOffSessionMutation();
+  const [signOffError, setSignOffError] = useState(false);
+  const disabled = Boolean(disabledReason);
+  const dirty = draft !== null && changedFrom(draft, saved);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
+  // A newer saved value (the copilot, a teammate, Undo) replaces the draft unless it has edits.
+  useEffect(() => {
+    if (field.version === base) return;
+    const fresh = asScript(field.value);
+    setSaved(fresh);
+    if (!dirtyRef.current) {
+      setDraft(fresh);
+      setBase(field.version);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [field.version]);
+
+  // The server's checks, once typing pauses; an older answer never replaces a newer one.
+  const asked = useRef(0);
+  useEffect(() => {
+    if (!draft || !dirty) {
+      setProblems(null);
+      return undefined;
+    }
+    const n = ++asked.current;
+    const timer = setTimeout(() => {
+      void check({ chatbotId, session: forSaving(draft) })
+        .unwrap()
+        .then(result => {
+          if (n === asked.current) setProblems(result.problems);
+        })
+        .catch(() => undefined);
+    }, CHECK_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [draft, dirty, chatbotId, check]);
+
+  const edit = (next: SessionScript) => {
+    setDraft(next);
+    if (status !== "stale") setStatus("idle");
+  };
+
+  const onSave = async () => {
+    if (!draft) return;
+    setStatus("saving");
+    const outcome = await save(forSaving(draft), base);
+    if (outcome.status === "saved") {
+      const now = asScript(outcome.value);
+      setBase(outcome.version);
+      setSaved(now);
+      setDraft(now);
+      setStatus("saved");
+    } else if (outcome.status === "stale") {
+      // Keep the owner's edits; saving again replaces what someone else saved.
+      setBase(outcome.version);
+      setStatus("stale");
+    } else if (outcome.status === "refused") {
+      setStatus({ error: outcome.message });
+    } else {
+      setStatus({ error: S.failed });
+    }
+  };
+
+  const onSignOff = async () => {
+    setSignOffError(false);
+    try {
+      const result = await signOff({ chatbotId, version: base }).unwrap();
+      const now = asScript(result.after);
+      setBase(result.version);
+      setSaved(now);
+      setDraft(now);
+    } catch {
+      setSignOffError(true);
+    }
+  };
+
+  if (!draft) {
+    return (
+      <SessionShell field={field} disabledReason={disabledReason}>
+        <p className="ally-small">{S.none}</p>
+        {!disabled && (
+          <>
+            <p className="ally-small ally-ws__hint">{S.startHint}</p>
+            <Button variant="secondary" onClick={() => setDraft(blankScript())}>
+              {S.start}
+            </Button>
+          </>
+        )}
+      </SessionShell>
+    );
+  }
+
+  const problemsAt = (index: number) =>
+    (problems ?? []).filter(p => problemPlace(p.path) === index);
+  // The server checks again on save, so a check still running (or one that failed) doesn't block it.
+  const canSave = dirty && !disabled && !problems?.length;
+
+  return (
+    <SessionShell field={field} disabledReason={disabledReason}>
+      <div className="ally-ws__session">
+        <div className="ally-ws__session-edit">
+          <TextInput
+            label={S.title}
+            value={draft.title}
+            disabled={disabled}
+            onChange={title => edit({ ...draft, title })}
+          />
+          <TextInput
+            label={S.language}
+            hint={S.languageHint}
+            value={draft.language}
+            disabled={disabled}
+            onChange={language => edit({ ...draft, language: language.trim() })}
+          />
+          <h4 className="ally-label">{S.steps}</h4>
+          <ol className="ally-ws__steps">
+            {draft.steps.map((step, index) => (
+              <StepEditor
+                key={`${index}-${step.id}`}
+                step={step}
+                index={index}
+                last={index === draft.steps.length - 1}
+                disabled={disabled}
+                problems={problemsAt(index)}
+                onChange={change => edit(changeStep(draft, index, change))}
+                onMove={by => edit(moveStep(draft, index, by))}
+                onRemove={() => edit(removeStep(draft, index))}
+              />
+            ))}
+          </ol>
+          {!disabled && (
+            <div className="ally-btn-row" role="group" aria-label={S.add}>
+              {STEP_KINDS.filter(kind => kind !== "safety").map(kind => (
+                <Button key={kind} variant="ghost" onClick={() => edit(addStep(draft, kind))}>
+                  {`+ ${S.kinds[kind]}`}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          <div aria-live="polite">
+            {dirty && problems === null && <p className="ally-small">{S.checking}</p>}
+            {dirty && problems?.length === 0 && <p className="ally-small">{S.ready}</p>}
+            {problems && problems.length > 0 && (
+              <div className="ally-ws__conflict" data-testid="session-problems">
+                <p className="ally-small">{S.problems}</p>
+                <ul className="ally-small">
+                  {problems.map(p => {
+                    const at = problemPlace(p.path);
+                    return (
+                      <li key={`${p.path}-${p.message}`}>
+                        {at === null ? S.whole : fill(S.step, { n: at + 1 })}: {p.message}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {!disabled && (
+            <div className="ally-btn-row">
+              <Button variant="primary" disabled={!canSave} onClick={() => void onSave()}>
+                {status === "saving" ? S.saving : S.save}
+              </Button>
+              {dirty && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setDraft(saved);
+                    setStatus("idle");
+                  }}
+                >
+                  {S.discard}
+                </Button>
+              )}
+            </div>
+          )}
+          <p className="ally-small ally-ws__status" aria-live="polite">
+            {status === "saved" && !dirty ? (field.staged ? S.savedWaiting : S.saved) : ""}
+            {status === "stale" ? S.stale : ""}
+          </p>
+          {typeof status === "object" && (
+            <p className="ally-error ally-small" role="alert">
+              {status.error}
+            </p>
+          )}
+
+          {saved && (
+            <div className="ally-ws__note" data-testid="session-review">
+              <p className="ally-small">
+                {saved.signedOff
+                  ? fill(S.signedOff, {
+                      by: saved.signedOff.by,
+                      date: new Date(saved.signedOff.at).toLocaleDateString(),
+                    })
+                  : S.notSignedOff}
+              </p>
+              {isOwner && !saved.signedOff && !disabled && (
+                <>
+                  {dirty ? (
+                    <p className="ally-small ally-ws__hint">{S.signOffSaveFirst}</p>
+                  ) : (
+                    <div className="ally-btn-row">
+                      <Button
+                        variant="secondary"
+                        disabled={signOffState.isLoading}
+                        onClick={() => void onSignOff()}
+                      >
+                        {S.signOff}
+                      </Button>
+                      <Help text={S.signOffHint} />
+                    </div>
+                  )}
+                </>
+              )}
+              {signOffError && (
+                <p className="ally-error ally-small" role="alert">
+                  {S.failed}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <SessionPreview script={draft} />
+      </div>
+    </SessionShell>
+  );
+};
+
+const SessionShell: React.FC<{
+  field: AssistantConfigField;
+  disabledReason: string | null;
+  children: React.ReactNode;
+}> = ({ field, disabledReason, children }) => (
+  <div className="ally-ws__field" data-field={field.name} data-testid={`ws-field-${field.name}`}>
+    <div className="ally-ws__field-head">
+      <span className="ally-label">{field.label}</span>
+      {field.pending && <span className="ally-badge ally-ws__tag">{WS.form.waiting}</span>}
+    </div>
+    {children}
+    {disabledReason && <p className="ally-small ally-ws__hint">{disabledReason}</p>}
+  </div>
+);
+
+const TextInput: React.FC<{
+  label: string;
+  hint?: string;
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}> = ({ label, hint, value, disabled, onChange }) => {
+  const id = useId();
+  return (
+    <div className="ally-ws__session-row">
+      <label className="ally-small" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className="ally-input"
+        value={value}
+        disabled={disabled}
+        onChange={event => onChange(event.target.value)}
+      />
+      {hint && <p className="ally-small ally-ws__hint">{hint}</p>}
+    </div>
+  );
+};
+
+const StepEditor: React.FC<{
+  step: SessionStep;
+  index: number;
+  last: boolean;
+  disabled: boolean;
+  problems: SessionProblem[];
+  onChange: (change: Partial<SessionStep>) => void;
+  onMove: (by: -1 | 1) => void;
+  onRemove: () => void;
+}> = ({ step, index, last, disabled, problems, onChange, onMove, onRemove }) => {
+  const id = useId();
+  const n = index + 1;
+  return (
+    <li
+      className={`ally-ws__step${problems.length ? " is-invalid" : ""}`}
+      data-testid={`session-step-${index}`}
+      aria-label={fill(S.step, { n })}
+    >
+      <div className="ally-ws__field-head">
+        <span className="ally-label">{fill(S.step, { n })}</span>
+        <Select
+          label={fill(S.kindOf, { n })}
+          showLabel={false}
+          compact
+          value={step.kind}
+          disabled={disabled}
+          options={STEP_KINDS.map(kind => ({ value: kind, label: S.kinds[kind] }))}
+          onChange={kind => onChange({ kind: kind as StepKind })}
+        />
+        <Help text={S.kindHints[step.kind]} />
+      </div>
+      <label className="ally-small" htmlFor={`${id}-text`}>
+        {S.text}
+      </label>
+      <textarea
+        id={`${id}-text`}
+        className="ally-input ally-ws__area"
+        rows={3}
+        value={step.text}
+        disabled={disabled}
+        aria-invalid={problems.length > 0}
+        onChange={event => onChange({ text: event.target.value })}
+      />
+      {step.kind === "ask" && (
+        <>
+          <label className="ally-small" htmlFor={`${id}-choices`}>
+            {S.choices}
+          </label>
+          <textarea
+            id={`${id}-choices`}
+            className="ally-input ally-ws__area"
+            rows={2}
+            value={(step.choices ?? []).join("\n")}
+            disabled={disabled}
+            onChange={event =>
+              onChange({
+                choices: event.target.value ? event.target.value.split("\n") : undefined,
+              })
+            }
+          />
+        </>
+      )}
+      {step.kind === "rating" && (
+        <Select
+          label={S.measure}
+          compact
+          value={step.measure ?? ""}
+          disabled={disabled}
+          options={[
+            { value: "", label: S.measures.none },
+            { value: "before", label: S.measures.before },
+            { value: "after", label: S.measures.after },
+          ]}
+          onChange={measure =>
+            onChange({ measure: (measure || undefined) as SessionStep["measure"] })
+          }
+        />
+      )}
+      {step.kind === "plan" && (
+        <fieldset className="ally-ws__session-row">
+          <legend className="ally-small">{S.fields}</legend>
+          {PLAN_FIELDS.map(name => (
+            <label key={name} className="ally-small ally-ws__inline">
+              <input
+                type="checkbox"
+                checked={step.fields?.includes(name) ?? false}
+                disabled={disabled || name === "what"}
+                onChange={event => {
+                  const fields = new Set<PlanField>(step.fields ?? []);
+                  if (event.target.checked) fields.add(name);
+                  else fields.delete(name);
+                  onChange({ fields: PLAN_FIELDS.filter(f => fields.has(f)) });
+                }}
+              />{" "}
+              {S.fieldNames[name]}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {step.kind !== "safety" && (
+        <label className="ally-small ally-ws__inline">
+          <input
+            type="checkbox"
+            checked={step.important === true}
+            disabled={disabled}
+            onChange={event => onChange({ important: event.target.checked || undefined })}
+          />{" "}
+          {S.important} <Help text={S.importantHint} />
+        </label>
+      )}
+      {problems.map(p => (
+        <p key={`${p.path}-${p.message}`} className="ally-error ally-small">
+          {p.message}
+        </p>
+      ))}
+      {!disabled && (
+        <div className="ally-btn-row">
+          <Button variant="ghost" disabled={index === 0} onClick={() => onMove(-1)}>
+            <span aria-label={fill(S.up, { n })}>↑</span>
+          </Button>
+          <Button variant="ghost" disabled={last} onClick={() => onMove(1)}>
+            <span aria-label={fill(S.down, { n })}>↓</span>
+          </Button>
+          <Button variant="ghost" onClick={onRemove}>
+            {fill(S.remove, { n })}
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+};
+
+/** What a person sees: each step in order, with its buttons. Nothing is sent. */
+export const SessionPreview: React.FC<{ script: SessionScript }> = ({ script }) => (
+  <aside className="ally-ws__session-preview" aria-label={S.preview}>
+    <p className="ally-label">{S.preview}</p>
+    <p className="ally-small ally-ws__hint">{S.previewHint}</p>
+    {script.title && <p className="ally-small ally-home__strong">{script.title}</p>}
+    {script.steps.map((step, index) => (
+      <div key={`${index}-${step.id}`} className="ally-ws__bubble">
+        <p className="ally-small">{step.text || "…"}</p>
+        {step.kind === "ask" && (step.choices ?? []).filter(Boolean).length > 0 && (
+          <div className="ally-ws__bubble-buttons">
+            {(step.choices ?? []).filter(Boolean).map(choice => (
+              <span key={choice} className="ally-badge">
+                {choice}
+              </span>
+            ))}
+          </div>
+        )}
+        {step.kind === "rating" && (
+          <div className="ally-ws__bubble-buttons">
+            {["1", "2", "3", "4", "5"].map(n => (
+              <span key={n} className="ally-badge">
+                {n}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    ))}
+  </aside>
+);

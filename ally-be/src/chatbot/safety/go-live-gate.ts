@@ -6,6 +6,11 @@ import type {
   LanguageCrisisStatus,
 } from './safety-state.service';
 import { CRISIS_SUITE as suite } from './crisis-suite/crisis-suite';
+import {
+  minorsSessionOnly,
+  sessionConsentOf,
+} from '../sessions/session-minors';
+import { storedSessionScript } from '../sessions/session-script';
 
 /**
  * The go-live gate (stage 4, D10): what a chatbot needs before customers can use it, on every path
@@ -20,7 +25,9 @@ export type GoLiveItem =
   // MD1: a care-team assistant's own three (G1–G3).
   | 'clinical_approval'
   | 'organisation_only'
-  | 'pack_checks';
+  | 'pack_checks'
+  // SS1 S7: a guided session for people who may be under 18.
+  | 'session_consent';
 
 export const GO_LIVE_ITEMS: readonly GoLiveItem[] = [
   'audience_age',
@@ -28,6 +35,14 @@ export const GO_LIVE_ITEMS: readonly GoLiveItem[] = [
   'purpose',
   'safety_terms',
   'crisis_check',
+];
+
+/**
+ * SS1 S7: what a guided session for people who may be under 18 also needs, while guided sessions
+ * are switched on. Every other assistant: none of these.
+ */
+export const SESSION_MINORS_GO_LIVE_ITEMS: readonly GoLiveItem[] = [
+  'session_consent',
 ];
 
 /** MD1: what a care-team assistant also needs (G1–G3). Every other assistant: none of these. */
@@ -62,6 +77,21 @@ export const GO_LIVE_COPY: Record<GoLiveItem, string> = {
   organisation_only: 'Only staff of your organisation can use it.',
   pack_checks:
     'Run the checkup. Every must-pass question for care teams has to pass.',
+  // SS1 S7.
+  session_consent:
+    'Confirm you have consent arrangements in place for people under 18 who use this session.',
+};
+
+/**
+ * SS1 S11: what doesn't stop it going live, but the owner should know first. Shown beside the
+ * checklist; never in `missing`, never enforced.
+ */
+export type GoLiveWarning = 'session_review';
+
+// COPY: needs approval
+export const GO_LIVE_WARNING_COPY: Record<GoLiveWarning, string> = {
+  session_review:
+    'No owner has reviewed the guided session yet. You can go live without a review, but an owner should read every step and mark it reviewed.',
 };
 
 // COPY: needs approval
@@ -102,6 +132,11 @@ export interface GoLiveCheck {
     acceptedAt: string | null;
   };
   pausedByGate: { at: string; missing: string[] } | null;
+  /**
+   * SS1 S11: warnings that don't block going live. Present only when there is one, so every other
+   * assistant's checklist is exactly as before.
+   */
+  warnings?: { item: GoLiveWarning; message: string }[];
 }
 
 /** The current suite's version and the languages it covers. */
@@ -168,6 +203,11 @@ export function evaluateGoLive(input: {
   languages?: string[] | null;
   /** MD1: set only for a care-team assistant; its three items are added. */
   careTeam?: CareTeamGoLive | null;
+  /**
+   * SS1: guided sessions are switched on (`sessionsEnabled()`). Off, no session item or warning is
+   * added, whatever is stored.
+   */
+  sessionsOn?: boolean;
 }): GoLiveCheck {
   const { chatbot, state } = input;
   const safety = safetySettingsOf(chatbot.settings as never);
@@ -181,6 +221,12 @@ export function evaluateGoLive(input: {
     .filter((l) => l.status === 'pass')
     .map((l) => l.language);
   const care = input.careTeam ?? null;
+  const sessionsOn = Boolean(input.sessionsOn);
+  const minors = minorsSessionOnly(
+    chatbot.purpose,
+    chatbot.settings as never,
+    sessionsOn,
+  );
   const done: Record<GoLiveItem, boolean> = {
     audience_age: safety.audienceAge !== 'unstated',
     human_contact: Boolean(humanContactOf(chatbot.settings)),
@@ -196,15 +242,18 @@ export function evaluateGoLive(input: {
     clinical_approval: Boolean(care?.approved),
     organisation_only: Boolean(care?.organisationOnly),
     pack_checks: Boolean(care?.mustPassGreen),
+    session_consent: Boolean(sessionConsentOf(chatbot.settings)),
   };
   const items = [
     ...GO_LIVE_ITEMS,
     ...(care ? CARE_TEAM_GO_LIVE_ITEMS : []),
+    ...(minors ? SESSION_MINORS_GO_LIVE_ITEMS : []),
   ].map((item) => ({
     item,
     done: done[item],
     message: GO_LIVE_COPY[item],
   }));
+  const warnings = goLiveWarnings(chatbot, sessionsOn);
   return {
     ok: items.every((i) => i.done),
     enforced: input.enforced,
@@ -227,5 +276,22 @@ export function evaluateGoLive(input: {
           missing: state.pausedByGateReason?.missing ?? [],
         }
       : null,
+    ...(warnings.length ? { warnings } : {}),
   };
+}
+
+/** SS1 S11: a session assistant's script that no owner has signed off. */
+function goLiveWarnings(
+  chatbot: {
+    purpose?: string | null;
+    settings?: Record<string, unknown> | null;
+  },
+  sessionsOn: boolean,
+): { item: GoLiveWarning; message: string }[] {
+  if (!sessionsOn || chatbot.purpose !== 'session') return [];
+  const script = storedSessionScript(chatbot.settings?.session);
+  if (!script || script.signedOff) return [];
+  return [
+    { item: 'session_review', message: GO_LIVE_WARNING_COPY.session_review },
+  ];
 }

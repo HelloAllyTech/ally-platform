@@ -40,7 +40,32 @@ export interface Scorecard {
     ready?: boolean | null;
     needFix?: number | null;
   } | null;
+  /** SS1 S9: set only for a guided-session assistant while session results are on. */
+  sessions?: true;
 }
+
+/** SS1 S9: a guided session's anonymous counts (ally-be `SessionResultsSummary`). */
+export interface SessionResultsSummary {
+  /** Fewer than 10 sessions: only `started` is set. */
+  hidden: boolean;
+  started: number;
+  finished?: number;
+  stopped?: number;
+  askedHelp?: number;
+  reached?: Record<string, number>;
+  ratings?: { before: number | null; after: number | null; change: number | null; pairs: number };
+  label: string;
+}
+
+/** ally-be `GET :id/scorecard/sessions`. */
+export type SessionScorecard =
+  | { available: false }
+  | {
+      available: true;
+      title: string;
+      steps: { id: string; label: string }[];
+      results: SessionResultsSummary;
+    };
 
 /** A count the server lets the owner see: the number, or "fewer than 5" (D8). */
 export type SafeCount = number | { lessThan: number };
@@ -72,6 +97,10 @@ export const scorecardApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
     getScorecard: builder.query<Scorecard, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.SCORECARD(id), method: HttpMethod.GET }),
+      providesTags: [TAG_TYPES.SCORECARD],
+    }),
+    getSessionResults: builder.query<SessionScorecard, string>({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.SCORECARD_SESSIONS(id), method: HttpMethod.GET }),
       providesTags: [TAG_TYPES.SCORECARD],
     }),
     getHomeOverview: builder.query<HomeOverview, { id: string; range: OverviewRange }>({
@@ -115,6 +144,7 @@ export const scorecardApi = baseAPI.injectEndpoints({
 
 export const {
   useGetScorecardQuery,
+  useGetSessionResultsQuery,
   useGetHomeOverviewQuery,
   useAnswerUnansweredMutation,
   useCorrectFeedbackMutation,

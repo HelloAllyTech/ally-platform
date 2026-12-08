@@ -4,6 +4,7 @@ import {
 } from '../../chatbot/enum/chatbot.enum';
 import { BOT_DRAFT_TONES } from '../../bot-draft/enum/bot-draft.enum';
 import { STAGED_FIELDS } from '../../bot-draft/working-copy/staged-fields';
+import { BuilderFeatures, builderFeatures } from './capability-guide';
 
 /**
  * The config registry (assistant book plan, P4): every field of an assistant's configuration, in
@@ -69,6 +70,11 @@ export interface ConfigFieldDef {
   affectsAnswers: boolean;
   /** For the model: the values it may set, in a few words. */
   hint?: string;
+  /**
+   * SS1: offered only while this platform feature is switched on. Off, the field is not in the
+   * form, the copilot's tools or the snapshot, and a write to it is refused.
+   */
+  needs?: keyof BuilderFeatures;
 }
 
 const wc = (
@@ -300,6 +306,18 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
   // CR4: per-person dollar limits are gone (the budget is shared equally among invited people);
   // the pool and per-visitor cap are set on Budget and sharing by the creator only (D4).
 
+  // ── SS1: guided sessions (only while `ASSISTANT_SESSIONS_ENABLED` is on) ──
+  setting('alwaysRead', 'Documents read on every answer', 'knowledge', {
+    affectsAnswers: true,
+    hint: 'array of up to 3 document ids, from list_knowledge',
+    needs: 'sessions',
+  }),
+  setting('session', 'Guided session', 'answering', {
+    affectsAnswers: true,
+    hint: 'a session script: { key, title, language, steps: [{ id, kind: say | ask | rating | plan | safety, text, choices?, fields?, measure?, important? }], takeaway?, checkIn? }; check it with check_session first',
+    needs: 'sessions',
+  }),
+
   // ── safety pack ──
   {
     name: 'safetyPack',
@@ -315,6 +333,21 @@ export const CONFIG_FIELDS: ConfigFieldDef[] = [
 ];
 
 const BY_NAME = new Map(CONFIG_FIELDS.map((field) => [field.name, field]));
+
+/** Whether a field is offered on this platform (SS1: some wait for a switch). */
+export function fieldAvailable(
+  field: ConfigFieldDef,
+  features: BuilderFeatures = builderFeatures(),
+): boolean {
+  return !field.needs || features[field.needs];
+}
+
+/** The fields offered on this platform, in registry order. */
+export function availableConfigFields(
+  features: BuilderFeatures = builderFeatures(),
+): ConfigFieldDef[] {
+  return CONFIG_FIELDS.filter((field) => fieldAvailable(field, features));
+}
 
 export function configField(name: string): ConfigFieldDef | null {
   return BY_NAME.get(name) ?? null;

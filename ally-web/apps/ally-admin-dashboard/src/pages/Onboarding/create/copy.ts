@@ -295,6 +295,15 @@ export const BUILD_COPY = {
     accepted: "Agreed",
     termsOwnerOnly: "Only an author can agree to this.",
     refused: "It can't be turned on yet. Finish the checklist first.",
+    // SS1 S7, S11. COPY: needs approval
+    consent: {
+      title: "Consent for people under 18",
+      hint: "For example, a parent's or guardian's agreement, or your school's or organisation's own process. Ally doesn't check this: you're confirming it's in place.",
+      confirm: "I confirm",
+      confirmed: "Confirmed.",
+      ownerOnly: "Only an owner can confirm this.",
+    },
+    warningsTitle: "Worth doing first",
   },
   accessPlaceholder: "Save the good bot first, then choose who can use it.",
   archived: "This good bot is archived, so it can't be tried.",

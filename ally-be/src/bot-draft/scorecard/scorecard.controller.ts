@@ -75,6 +75,17 @@ export class ScorecardController {
     return this.scorecard.view(id);
   }
 
+  @Get(':id/scorecard/sessions')
+  @ChatbotRole(ChatbotMemberRole.VIEWER)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT)
+  @ApiOperation({
+    summary:
+      'A guided session’s anonymous results: counts only, none under 10 sessions',
+  })
+  sessions(@Param('id', ParseUUIDPipe) id: string) {
+    return this.scorecard.sessions(id);
+  }
+
   @Get(':id/home/overview')
   // Floor is VIEW so Ally staff can read it (matrix: setup); the service keeps members at EDITOR.
   @ChatbotRole(ChatbotMemberRole.VIEWER)

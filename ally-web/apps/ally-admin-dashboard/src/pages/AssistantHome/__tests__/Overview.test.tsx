@@ -24,6 +24,9 @@ vi.mock("@api", async importOriginal => ({
   useGetAssistantChecklistQuery: () => ({ data: undefined }),
   useGetTemplateCatalogueQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetTemplateOriginQuery: () => ({ data: undefined }),
+  // SS1 S10: no upgrade waiting.
+  useGetTemplateUpgradeQuery: () => ({ data: undefined }),
+  useApplyTemplateUpgradeMutation: () => [vi.fn(), { isLoading: false }],
   useApplyDraftTemplateMutation: () => [vi.fn()],
   useGetAssistantTemplatesQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useInstallTemplateMutation: () => [vi.fn(), { isLoading: false }],

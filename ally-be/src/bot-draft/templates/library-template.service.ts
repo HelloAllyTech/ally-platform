@@ -22,11 +22,13 @@ import { BotDraftService } from '../service/bot-draft.service';
 import type { BotDraft, DraftEvent } from '../type/bot-draft.type';
 import type { SetupAnswers } from '../../chatbot/templates/template-plan';
 import type { WorkingCopyContext } from '../working-copy/working-copy.service';
+import { type LibraryTemplate } from './library-templates';
 import {
-  LIBRARY_TEMPLATES,
-  libraryTemplateById,
-  type LibraryTemplate,
-} from './library-templates';
+  servedLibraryTemplateById,
+  servedLibraryTemplates,
+} from './library-session-templates';
+import { builtInTemplates } from './template-registry.service';
+import { sessionsEnabled } from '../../chatbot/safety/switches';
 import { TemplateService } from './template.service';
 
 /**
@@ -54,11 +56,13 @@ export class LibraryTemplateService {
 
   /** The cards, each with its setup questions as form fields. */
   catalogue() {
-    return { templates: LIBRARY_TEMPLATES.map((t) => this.card(t)) };
+    return { templates: servedLibraryTemplates().map((t) => this.card(t)) };
   }
 
   card(t: LibraryTemplate) {
-    const base = templateById(t.base);
+    // SS1: with guided sessions on, a base may be a session version (or Loneliness, new in v3).
+    const base =
+      builtInTemplates().find((x) => x.id === t.base) ?? templateById(t.base);
     return {
       id: t.id,
       version: t.version,
@@ -118,7 +122,7 @@ export class LibraryTemplateService {
     templateId: string,
     rawAnswers: SetupAnswers,
   ) {
-    const template = libraryTemplateById(templateId);
+    const template = servedLibraryTemplateById(templateId);
     if (!template) {
       throw new BadRequestException({
         errorCode: 'unknown_template',
@@ -225,6 +229,17 @@ export class LibraryTemplateService {
       documentIds.push(created.id);
     }
 
+    // SS1 S1: a session version's About and Getting help are read on every answer.
+    const alwaysRead = alwaysReadIdsFor(template, documentIds);
+    if (alwaysRead.length && sessionsEnabled()) {
+      await this.dataSource.query(
+        `UPDATE chatbots
+            SET settings = COALESCE(settings, '{}'::jsonb) || jsonb_build_object('alwaysRead', $2::jsonb)
+          WHERE id = $1`,
+        [ctx.chatbot.id, JSON.stringify(alwaysRead)],
+      );
+    }
+
     await this.dataSource.getRepository(ChatbotTemplateInstall).save(
       this.dataSource.getRepository(ChatbotTemplateInstall).create({
         chatbotId: ctx.chatbot.id,
@@ -270,6 +285,19 @@ export class LibraryTemplateService {
       return ids.length;
     }
   }
+}
+
+/** SS1 S1: the copied documents the template marks always read, in the template's order. */
+export function alwaysReadIdsFor(
+  template: Pick<LibraryTemplate, 'documents' | 'alwaysRead'>,
+  documentIds: string[],
+): string[] {
+  if (!template.alwaysRead?.length) return [];
+  return template.alwaysRead
+    .map((title) => template.documents.findIndex((d) => d.title === title))
+    .filter((index) => index >= 0 && documentIds[index])
+    .map((index) => documentIds[index])
+    .slice(0, 3);
 }
 
 /** The languages a setup answer chose, or the template's when none were (a new draft has `en`). */

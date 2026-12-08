@@ -83,6 +83,7 @@
  * | GET  v1/chatbots/:id/history                            | AssistantHomeController.history           | setup         | Change history |
  * | GET  v1/chatbots/:id/scorecard                          | ScorecardController.view                  | setup         | Analytics (counts only) |
  * | GET  v1/chatbots/:id/home/overview                      | ScorecardController.overview              | setup         | Overview counts; verbatim questions only with a live grant (see below) |
+ * | GET  v1/chatbots/:id/scorecard/sessions                 | ScorecardController.sessions              | setup         | SS1: a guided session's anonymous counts |
  * | GET  v1/chatbots/:id/widget-sites                       | BotPageAdminController.widgetSites        | setup         | Sites the widget loaded on |
  * | GET  v1/chatbots/:id/page/domains                       | BotPageDomainController.list              | setup         | Custom domains and DNS records |
  * | GET  v1/chatbots/:id/templates                          | TemplateController.catalogue              | setup         | Templates |
@@ -232,6 +233,7 @@ export const STAFF_ACCESS_MATRIX: Readonly<Record<string, StaffMatrixEntry>> = {
   'AssistantHomeController.history': { policy: S, what: 'Change history' },
   'ScorecardController.view': { policy: S, what: 'Scorecard' },
   'ScorecardController.overview': { policy: S, what: 'Overview numbers' },
+  'ScorecardController.sessions': { policy: S, what: 'Session results' },
   'BotPageAdminController.widgetSites': { policy: S, what: 'Widget sites' },
   'BotPageDomainController.list': { policy: S, what: 'Page domains' },
   'TemplateController.catalogue': { policy: S, what: 'Templates' },

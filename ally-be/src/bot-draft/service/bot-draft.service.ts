@@ -42,6 +42,7 @@ import {
   PurposeId,
   SafetyPackId,
 } from '../enum/bot-draft.enum';
+import { sessionsEnabled } from '../../chatbot/safety/switches';
 import {
   assertDraftKeepsPack,
   CARE_TEAM_PACK_FIXED_MESSAGE,
@@ -385,6 +386,7 @@ export class BotDraftService {
         const applied = applyPatch(draft.draftConfig, ops);
         BotDraftService.validateDraft(applied.result);
         assertDraftKeepsPack(draft.draftConfig, applied.result);
+        assertSessionPurposeAllowed(draft.draftConfig, applied.result);
         patched = { ...draft, draftConfig: applied.result };
         inverse = applied.inverse;
       } else {
@@ -1242,6 +1244,29 @@ export class BotDraftService {
 }
 
 const currentUserId = (): number => Number(ExecutionManager.getUserId() ?? 0);
+
+/**
+ * SS1: an assistant becomes a guided single session only while sessions are switched on. One that
+ * already is keeps its purpose when the switch goes off (every other edit still works); it just
+ * cannot be chosen anew.
+ */
+export function assertSessionPurposeAllowed(
+  before: Pick<BotDraft, 'purpose'>,
+  after: Pick<BotDraft, 'purpose'>,
+  env: Record<string, string | undefined> = process.env,
+): void {
+  if (
+    after.purpose === PurposeId.SESSION &&
+    before.purpose !== PurposeId.SESSION &&
+    !sessionsEnabled(env)
+  ) {
+    throw new DraftPatchRefused(
+      'purpose_unavailable',
+      'Guided sessions are not switched on yet, so this purpose cannot be chosen.',
+      { property: 'purpose' },
+    );
+  }
+}
 
 /**
  * A fact the owner rewrote is theirs now: its source shows "From you", not the page it was read

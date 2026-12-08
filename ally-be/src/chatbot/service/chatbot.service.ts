@@ -1252,6 +1252,9 @@ export class ChatbotService {
         Boolean(decision.blocked) ||
         Boolean(decision.off),
       answered: false,
+      ...(decision.sessionChoices
+        ? { sessionChoices: decision.sessionChoices }
+        : {}),
     });
     if (parts && Object.keys(parts).length) result.parts = parts;
     // MM1: the file this reply would carry, as the page shows it. Nothing is recorded for Try it.

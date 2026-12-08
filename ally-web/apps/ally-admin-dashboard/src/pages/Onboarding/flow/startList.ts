@@ -1,12 +1,14 @@
 import type { TemplateCard, TemplateCatalogue } from "@types";
 
-import { GROUPS } from "./groups";
+import { GROUPS, SESSIONS_GROUP } from "./groups";
 
 /** One tile on screen 1. */
 export interface StartTile {
   id: string;
   name: string;
   line: string;
+  /** The catalogue's group, when the tile came from it (SS1 S12: `sessions`). */
+  group?: string;
 }
 
 /**
@@ -27,7 +29,14 @@ const FOR_PROFIT = [
 /** The internal care-team assistant is set up from a team, not from this screen. */
 const NOT_A_START = ["care_teams"];
 
-const ORDER: string[] = GROUPS.flatMap(g => [...g.templates]);
+// SS1 S12: the sessions group's own templates (Loneliness) straight after the other single sessions.
+const ORDER: string[] = [
+  ...new Set(
+    GROUPS.flatMap(g =>
+      g.id === "support" ? [...g.templates, ...SESSIONS_GROUP.templates] : [...g.templates],
+    ),
+  ),
+];
 
 /** Every template an account can start from: the curated order first, then the rest as listed. */
 export const startTemplates = (catalogue: TemplateCatalogue | undefined): TemplateCard[] => {
@@ -61,15 +70,21 @@ export const tileOf = (t: TemplateCard): StartTile => ({
   id: t.id,
   name: t.name,
   line: t.one_liner,
+  ...(t.group ? { group: t.group } : {}),
 });
 
-/** The group saved with a choice: the curated one it sits in, or "more". */
-export const groupOf = (templateId: string): string =>
-  GROUPS.find(g => (g.templates as readonly string[]).includes(templateId))?.id ?? "more";
+/**
+ * The group saved with a choice: the curated one it sits in, or "more". A template the catalogue
+ * puts in Self-help sessions (only while guided sessions are on) is saved as "sessions".
+ */
+export const groupOf = (templateId: string, catalogueGroup?: string): string =>
+  catalogueGroup === SESSIONS_GROUP.id
+    ? SESSIONS_GROUP.id
+    : (GROUPS.find(g => (g.templates as readonly string[]).includes(templateId))?.id ?? "more");
 
 /** The icon a tile wears: its group's, or the plain template one. */
-export const iconOf = (templateId: string): string => {
-  const group = groupOf(templateId);
+export const iconOf = (templateId: string, catalogueGroup?: string): string => {
+  const group = groupOf(templateId, catalogueGroup);
   return group === "more" ? "template" : group;
 };
 
