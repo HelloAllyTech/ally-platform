@@ -10,7 +10,7 @@ Every fixed text CP1 adds (brief stop 2). **Approved by Shehbaz on 7 Dec 2026, a
 1. Owner screens are English only (admin dashboard). Visitor texts are English and Hindi, like the rest of the chat page.
 2. **Nothing here touches crisis information or the AI notice.** The preview reuses today's texts for them (`botPage/copy`, `chat-notice.ts`), unchanged, in their fixed style.
 3. Reused, not listed: Publish changes and its wording (UX3, `copy/ux3.ts`); the image slot's upload, size and type errors (`Onboarding/copy.ts` `make`, `look.errors`); "Changed · Undo".
-4. `{preset}` is a preset's name ("Calm"), `{template}` a use-case template's name, `{n}` a number, `{name}` the assistant's name, `{business}` the business's name, `{font}` a font's name, `{theme}` Light, Dark or Follow the device.
+4. `{preset}` is a preset's name ("Calm"), `{template}` a use-case template's name, `{n}` a number, `{name}` the good bot's name, `{business}` the business's name, `{font}` a font's name, `{theme}` Light, Dark or Follow the device.
 5. The mock's reviewer texts, its example business and conversation, and the library items standing in for MM1's aren't product texts.
 
 ## 1. Owner: Share → Chat page → Look
@@ -59,7 +59,7 @@ Every fixed text CP1 adds (brief stop 2). **Approved by Shehbaz on 7 Dec 2026, a
 | `owner.cover.change` | Change | Approved |
 | `owner.cover.remove` | Remove | Approved |
 | `owner.cover.cropNote` | On phones we show the middle of the picture. | Approved |
-| `owner.assistant.title` | Your assistant | Approved |
+| `owner.assistant.title` | Your good bot | Approved |
 | `owner.assistant.hint` | The picture and name people see next to its messages. | Approved |
 | `owner.assistant.photo` | Picture | Approved |
 | `owner.assistant.add` | Add picture | Approved |
@@ -71,7 +71,7 @@ Every fixed text CP1 adds (brief stop 2). **Approved by Shehbaz on 7 Dec 2026, a
 | `owner.welcome.hint` | One short line people see before they type. | Approved |
 | `owner.welcome.label` | Welcome line | Approved |
 | `owner.welcome.media` | Welcome picture or sound (optional) | Approved |
-| `owner.welcome.mediaHint` | Choose from the things your assistant can send. | Approved |
+| `owner.welcome.mediaHint` | Choose from the things your good bot can send. | Approved |
 | `owner.welcome.choose` | Choose | Approved |
 | `owner.welcome.none` | Nothing yet. Add pictures or recordings in What it can send. | Approved |
 | `owner.welcome.openLibrary` | Open What it can send | Approved |
@@ -80,7 +80,7 @@ Every fixed text CP1 adds (brief stop 2). **Approved by Shehbaz on 7 Dec 2026, a
 | `owner.welcome.pickHint` | Only pictures and short sound recordings can be shown on the welcome. | Approved |
 | `owner.welcome.cancel` | Cancel | Approved |
 | `owner.questions.title` | Suggested questions | Approved |
-| `owner.questions.hint` | Up to 4 buttons people can tap to start. These are your assistant's suggested questions. | Approved |
+| `owner.questions.hint` | Up to 4 buttons people can tap to start. These are your good bot's suggested questions. | Approved |
 | `owner.questions.add` | Add a question | Approved |
 | `owner.questions.remove` | Remove | Approved |
 | `owner.questions.limit` | You can have up to 4. | Approved |
@@ -151,7 +151,7 @@ Every fixed text CP1 adds (brief stop 2). **Approved by Shehbaz on 7 Dec 2026, a
 | `owner.history.preset` | changed the chat page look to {preset} | Approved |
 | `owner.history.colour` | changed the brand colour | Approved |
 | `owner.history.cover` | changed the cover image | Approved |
-| `owner.history.avatar` | changed the assistant's picture | Approved |
+| `owner.history.avatar` | changed the good bot's picture | Approved |
 | `owner.history.welcomeMedia` | changed the welcome picture or sound | Approved |
 | `owner.history.font` | changed the font to {font} | Approved |
 | `owner.history.theme` | changed light or dark to {theme} | Approved |
