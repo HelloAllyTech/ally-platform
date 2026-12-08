@@ -28,6 +28,7 @@ import { AssistantCopilotCatchUpService } from './service/assistant-copilot-catc
 import { AssistantCopilotToolsService } from './service/assistant-copilot-tools.service';
 import { AssistantCopilotOrchestratorService } from './service/assistant-copilot-orchestrator.service';
 import { AssistantCopilotConfirmService } from './service/assistant-copilot-confirm.service';
+import { AssistantCopilotBeforeAfterService } from './service/assistant-copilot-before-after.service';
 import { AssistantCopilotController } from './controller/assistant-copilot.controller';
 import { AssistantCopilotSupportController } from './controller/assistant-copilot-support.controller';
 import { AssistantCopilotStatusController } from './controller/assistant-copilot-status.controller';
@@ -79,6 +80,7 @@ import { AssistantCopilotFirstWinService } from './service/assistant-copilot-fir
     AssistantCopilotToolsService,
     AssistantCopilotOrchestratorService,
     AssistantCopilotConfirmService,
+    AssistantCopilotBeforeAfterService,
     AssistantCopilotInterviewService,
     AssistantCopilotFirstWinService,
   ],

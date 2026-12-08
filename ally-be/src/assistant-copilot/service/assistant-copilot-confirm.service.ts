@@ -10,6 +10,10 @@ import {
 import { AssistantCopilotAccessService } from './assistant-copilot-access.service';
 import { ConfigRegistryService } from './config-registry.service';
 import { PendingConfirmation } from './assistant-copilot-tools.service';
+import {
+  AssistantCopilotBeforeAfterService,
+  BeforeAfterView,
+} from './assistant-copilot-before-after.service';
 
 /**
  * The person's answer to a confirm card (C6). Confirming writes the change through the registry
@@ -24,6 +28,9 @@ export class AssistantCopilotConfirmService {
     private readonly messages: AssistantCopilotMessageRepository,
     private readonly registry: ConfigRegistryService,
     @Optional() private readonly book?: KbBookService,
+    // OX1 §2: after Approve it tests itself. Optional for specs.
+    @Optional()
+    private readonly beforeAfter?: AssistantCopilotBeforeAfterService,
   ) {}
 
   async answer(
@@ -93,6 +100,23 @@ export class AssistantCopilotConfirmService {
         ? { accepted: true, change }
         : { accepted: false, change: null };
     }
+    // OX1 §2: a change that shapes answers is tested: its questions are answered on the working
+    // copy before it is written, and again after. The change is written whatever happens (K16).
+    const testing =
+      accept &&
+      Boolean(this.beforeAfter) &&
+      AssistantCopilotBeforeAfterService.tests(card.field);
+    const testCard = {
+      id: card.id,
+      field: card.field,
+      label: card.label,
+      before: card.before,
+      after: card.after,
+      messageId: card.messageId,
+    };
+    const started = testing
+      ? await this.beforeAfter!.before(chatbotId, testCard)
+      : null;
     const result = accept
       ? await this.registry.write(chatbotId, card.field, card.after, {
           actor: ChangeActor.PERSON,
@@ -110,9 +134,21 @@ export class AssistantCopilotConfirmService {
     await this.sessions.patchMetadata(session.id, { confirmations: rest });
     await this.settleCard(card.messageId, confirmationId, accept, userId);
 
+    // After the card is settled, so the two never write the transcript row at once.
+    let beforeAfter: BeforeAfterView | undefined;
+    if (result && testing) {
+      if (started) {
+        beforeAfter = started.view;
+        void this.beforeAfter!.after(chatbotId, started);
+      } else {
+        beforeAfter = await this.beforeAfter!.failed(chatbotId, testCard);
+      }
+    }
+
     return result
       ? {
           accepted: true,
+          ...(beforeAfter ? { beforeAfter } : {}),
           change: {
             eventId: result.event.id,
             field: result.field,
