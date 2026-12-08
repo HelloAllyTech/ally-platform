@@ -2267,6 +2267,81 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_interview_researcher',
   },
   {
+    id: 'product-hub-strategy-fit-questions',
+    task: LlmTask.PRODUCT_HUB_STRATEGY_FIT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "An idea's Opportunity case locked (Strategy fit's interview starts), or its owner answers a Strategy fit card",
+    detail:
+      "The Strategy agent's question drafter on the shared question engine (chunk 09): candidate " +
+      "questions for an idea's open Strategy fit criteria; research pre-checks them and code ranks them; " +
+      'one card reaches the owner. A conflict with a decided strategy statement is never asked: code ' +
+      "files it on the strategy owner's feed. Under the interview's caps ($0.30 deep, $0.12 fast, $3 a " +
+      'person an IST day).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_strategy_fit_questions',
+  },
+  {
+    id: 'product-hub-strategy-fit-researcher',
+    task: LlmTask.PRODUCT_HUB_STRATEGY_FIT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'A Strategy fit deep pass and the question pre-check on later passes',
+    detail:
+      "The shared researcher with the Strategy fit tools: the Strategy Agent's current model through " +
+      'the agent gateway (read-only: statements and their state), the code catalogue, code search and the ' +
+      'wiki, ending in submit_findings with findings and any decided statements the idea goes against. ' +
+      "Inside the interview run's cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_strategy_fit_researcher',
+  },
+  {
+    id: 'product-hub-prd-questions',
+    task: LlmTask.PRODUCT_HUB_PRD,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger:
+      "An idea's Opportunity case locked (the PRD's interview starts), or its owner answers a PRD card",
+    detail:
+      "The PM agent's question drafter on the shared question engine (chunk 09): candidate questions " +
+      "for an idea's open PRD criteria, built on its locked Opportunity case (and Strategy fit when " +
+      'locked); research pre-checks them and code ranks them; one card reaches the owner, who can pass ' +
+      "it on. Under the interview's caps.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_prd_questions',
+  },
+  {
+    id: 'product-hub-prd-researcher',
+    task: LlmTask.PRODUCT_HUB_PRD,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.FAST,
+    trigger: 'A PRD deep pass and the question pre-check on later passes',
+    detail:
+      'The shared researcher for the PRD: a read-only tool loop (at most 8 calls) over the code ' +
+      'catalogue, code search and the developer wiki through the agent gateway. Inside the interview ' +
+      "run's cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy:
+      'LLM_FAST_MODEL, resolved by ally-be (the prompt row wins) and sent with the run',
+    promptOverride: 'product_hub_prd_researcher',
+  },
+  {
     id: 'product-hub-grade-piece',
     task: LlmTask.PRODUCT_HUB_GRADE_PIECE,
     runtime: LlmRuntime.ALLY_AI,

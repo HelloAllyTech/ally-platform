@@ -2,8 +2,12 @@ import { normaliseDraftFormat } from 'src/strategy-agent/engine/strategy-formats
 import type { JudgeSource } from '../pieces/piece-grading.judge';
 import {
   HUB_OPEN_FORMAT,
+  INTERVIEW_AGENT_SPECS,
   INTERVIEW_LIMITS,
+  isInterviewAgent,
+  type InterviewAgent,
   type QuestionStatus,
+  CONFLICT_WAITING,
 } from './interview.constants';
 
 /**
@@ -20,6 +24,8 @@ export interface ResearchFinding {
   sourceRef: string | null;
   /** answered: research settles the check; partly: some of it. */
   outcome: 'answered' | 'partly';
+  /** Chunk 09: the idea piece it was researched for (absent on chunk 06 findings). */
+  ideaPieceId?: string;
 }
 
 export interface QuestionFacts {
@@ -35,6 +41,8 @@ export interface QuestionFacts {
   answeredByName?: string | null;
   /** Chunk 07: who holds a `passed` card now. */
   holderUserId?: number | null;
+  /** Chunk 09: the piece the card serves (every card has one; optional for older tests). */
+  ideaPieceId?: string;
 }
 
 /**
@@ -50,6 +58,10 @@ export function buildSources(input: {
   research: ResearchFinding[];
   /** The idea's owner: an answer from anyone else names them and carries who answered (07). */
   ownerUserId?: number;
+  /** Chunk 09, Strategy fit only: the Strategy Agent's statements, read-only. */
+  strategy?: StrategyStatement[];
+  /** Chunk 09: the strategy owner's answers to conflicts this idea raised. */
+  conflicts?: ConflictFacts[];
 }): JudgeSource[] {
   const out: JudgeSource[] = [
     {
@@ -99,7 +111,131 @@ export function buildSources(input: {
       sourceRef: r.sourceRef ?? r.sourceLabel,
     });
   }
+  for (const st of input.strategy ?? []) {
+    out.push({
+      id: `strategy:${st.id}`,
+      kind: 'source',
+      label: strategyLabel(st).slice(0, 200),
+      text: st.statement,
+      sourceRef: `strategy_element:${st.id}`,
+    });
+  }
+  for (const c of input.conflicts ?? []) {
+    if (c.status !== 'answered' || !c.answer) continue;
+    out.push({
+      id: `strategy_answer:${c.id}`,
+      kind: 'source',
+      label:
+        `The strategy owner's decision on "${c.statement.slice(0, 80)}"`.slice(
+          0,
+          200,
+        ),
+      text: c.answer,
+      sourceRef: c.answerId ? `strategy_answer:${c.answerId}` : undefined,
+    });
+  }
   return out;
+}
+
+// ── Chunk 09: pieces after the Opportunity case, and the Strategy Agent's model ───
+
+/** One statement of the Strategy Agent's model, as the Hub reads it (read-only). */
+export interface StrategyStatement {
+  id: string;
+  section: string;
+  status: 'unknown' | 'hypothesis' | 'decided';
+  statement: string;
+}
+
+export interface ConflictFacts {
+  id: string;
+  ideaPieceId: string;
+  criterionKey: string;
+  elementId: string;
+  statement: string;
+  status: string;
+  answer: string | null;
+  answerId?: string | null;
+}
+
+export const strategyLabel = (s: StrategyStatement): string =>
+  `Strategy · ${s.section} (${s.status})`;
+
+/** What a piece-scoped read keeps: this piece's cards and findings (chunk 06's had no piece). */
+export function cardsOf<T extends { ideaPieceId?: string }>(
+  cards: T[],
+  ideaPieceId: string,
+): T[] {
+  return cards.filter((q) => !q.ideaPieceId || q.ideaPieceId === ideaPieceId);
+}
+
+export function findingsOf(
+  research: ResearchFinding[],
+  ideaPieceId: string,
+  criterionKeys: string[],
+): ResearchFinding[] {
+  return research.filter((r) =>
+    r.ideaPieceId
+      ? r.ideaPieceId === ideaPieceId
+      : criterionKeys.includes(r.criterionKey),
+  );
+}
+
+/** Criteria a conflict holds: not asked, never met, until the strategy owner answers. */
+export function heldByConflict(
+  conflicts: ConflictFacts[],
+  ideaPieceId: string,
+): string[] {
+  return [
+    ...new Set(
+      conflicts
+        .filter(
+          (c) =>
+            c.ideaPieceId === ideaPieceId &&
+            (CONFLICT_WAITING as readonly string[]).includes(c.status),
+        )
+        .map((c) => c.criterionKey),
+    ),
+  ];
+}
+
+/** A pinned piece as the runner reads it (chunk 05's view). */
+export interface PieceTurn {
+  id: string;
+  agent: string;
+  needed: boolean | null;
+  state: 'open' | 'locked';
+  /** Required checks not met. */
+  gaps: string[];
+  /** Of those, the ones that can't be asked now (asked enough, out with someone, held). */
+  blocked: string[];
+}
+
+/** Whether a piece's interview may run: open, ours, needed, and what it builds on is locked. */
+export function isReady(pieces: PieceTurn[], p: PieceTurn): boolean {
+  if (p.state !== 'open' || !isInterviewAgent(p.agent)) return false;
+  if (p.agent !== 'idea' && p.needed !== true) return false;
+  const locked = (agent: InterviewAgent) =>
+    pieces.filter((x) => x.agent === agent).every((x) => x.state === 'locked');
+  return INTERVIEW_AGENT_SPECS[p.agent].buildsOn.every(locked);
+}
+
+/**
+ * Which piece the interview works on next (chunk 09, build 1). Code decides, in Settings' order:
+ * the Opportunity case first (the `idea` agent: always, as in chunk 06); then each needed piece
+ * whose agent this chunk runs, once every piece it builds on has locked. A piece with something
+ * askable wins over one whose every open check waits on someone; if all wait, the first open one
+ * runs (to grade new answers). Null when nothing can run.
+ */
+export function nextPiece(
+  pieces: PieceTurn[],
+  prefer?: string | null,
+): PieceTurn | null {
+  const ready = pieces.filter((p) => isReady(pieces, p));
+  const preferred = prefer ? ready.find((p) => p.id === prefer) : undefined;
+  if (preferred) return preferred;
+  const askable = ready.find((p) => p.gaps.some((k) => !p.blocked.includes(k)));
+  return askable ?? ready[0] ?? null;
 }
 
 const words = (text: string): Set<string> =>

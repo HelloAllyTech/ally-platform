@@ -118,6 +118,44 @@ export const RESEARCH_SCHEMA = {
   },
 } as const;
 
+/**
+ * Chunk 09, Strategy fit: the researcher's findings, plus statements the idea seems to contradict.
+ * Code decides what a conflict is (only a decided statement; ally-be refuses the rest).
+ */
+export const STRATEGY_RESEARCH_SCHEMA = {
+  name: RESEARCH_SCHEMA.name,
+  description:
+    'Submit what you found, once. Findings as for any research; conflicts lists strategy statements (by id) this idea seems to go against, with the check it affects and why, in one or two sentences.',
+  schema: {
+    type: 'object',
+    properties: {
+      ...RESEARCH_SCHEMA.schema.properties,
+      conflicts: {
+        type: 'array',
+        maxItems: 3,
+        items: {
+          type: 'object',
+          properties: {
+            elementId: {
+              type: 'string',
+              description:
+                'The id of the statement, as the strategy read returned it.',
+            },
+            criterionKey: { type: 'string' },
+            reason: {
+              type: 'string',
+              description:
+                'How the idea goes against it, in plain words the strategy owner will read.',
+            },
+          },
+          required: ['elementId', 'criterionKey', 'reason'],
+        },
+      },
+    },
+    required: ['findings'],
+  },
+} as const;
+
 /** The grading judge (the shared critic): chunk 03's verdict shape. */
 export const GRADE_SCHEMA = {
   name: 'submit_grades',

@@ -18,6 +18,10 @@ import {
   PRODUCT_HUB_GRADE_PIECE,
   PRODUCT_HUB_INTERVIEW_QUESTIONS,
   PRODUCT_HUB_INTERVIEW_RESEARCHER,
+  PRODUCT_HUB_PRD_QUESTIONS,
+  PRODUCT_HUB_PRD_RESEARCHER,
+  PRODUCT_HUB_STRATEGY_FIT_QUESTIONS,
+  PRODUCT_HUB_STRATEGY_FIT_RESEARCHER,
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { istDayStart } from '../capture/capture.rules';
@@ -32,24 +36,42 @@ import {
 import {
   HUB_GATEWAY_AGENT,
   HUB_TOOLS,
+  INTERVIEW_AGENT_SPECS,
   INTERVIEW_LIMITS,
   INTERVIEW_PIECE_KEY,
   INTERVIEW_TASK_IDS,
+  isInterviewAgent,
+  type InterviewAgent,
   type InterviewPass,
   type InterviewTrigger,
 } from './interview.constants';
-import { HUB_RESEARCH_TOOL_DEFS } from './interview-gateway-tools.service';
+import {
+  HUB_RESEARCH_TOOL_DEFS,
+  HUB_STRATEGY_TOOL_DEF,
+} from './interview-gateway-tools.service';
 import {
   GRADE_SCHEMA,
   QUESTIONS_SCHEMA,
   RESEARCH_SCHEMA,
+  STRATEGY_RESEARCH_SCHEMA,
 } from './interview.schemas';
-import { askedEnough, passedOut } from './interview.rules';
+import {
+  askedEnough,
+  cardsOf,
+  heldByConflict,
+  isReady,
+  nextPiece,
+  passedOut,
+  type PieceTurn,
+} from './interview.rules';
 import {
   INTERVIEW_STORE,
+  type ConflictRow,
   type InterviewIdea,
   type InterviewStorePort,
+  type QuestionRow,
 } from './interview.store';
+import { STRATEGY_LINK, type StrategyLinkPort } from './strategy-link.service';
 
 const NOT_FOUND = "We couldn't find that idea.";
 
@@ -57,7 +79,9 @@ const NOT_FOUND = "We couldn't find that idea.";
 export interface PieceView {
   pieces: {
     id: string;
-    piece: { key: string; name: string };
+    /** `agent` from chunk 05's view; older fixtures leave it out (the Opportunity case). */
+    piece: { key: string; name: string; agent?: string };
+    needed?: boolean | null;
     state: 'open' | 'locked';
     criteria: {
       key: string;
@@ -67,9 +91,47 @@ export interface PieceView {
       evidenceRule: string;
       verdict: 'met' | 'partly_met' | 'missing';
       shortfall: string | null;
+      evidence?: {
+        quote: string | null;
+        grade: string;
+        counts: boolean;
+        withdrawn: unknown;
+      }[];
     }[];
   }[];
 }
+
+type ViewPiece = PieceView['pieces'][number];
+
+/** A piece's agent: chunk 05's view names it; a fixture without one is the Opportunity case. */
+const agentOf = (p: ViewPiece): string =>
+  p.piece.agent ?? (p.piece.key === INTERVIEW_PIECE_KEY ? 'idea' : '');
+
+/** Each agent's prompts (contracts in src/prompt/contracts) and research answer shape. */
+const AGENT_PROMPTS: Record<
+  InterviewAgent,
+  {
+    questions: string;
+    researcher: string;
+    research: { name: string; schema: Record<string, unknown> };
+  }
+> = {
+  idea: {
+    questions: PRODUCT_HUB_INTERVIEW_QUESTIONS.code,
+    researcher: PRODUCT_HUB_INTERVIEW_RESEARCHER.code,
+    research: RESEARCH_SCHEMA,
+  },
+  strategy: {
+    questions: PRODUCT_HUB_STRATEGY_FIT_QUESTIONS.code,
+    researcher: PRODUCT_HUB_STRATEGY_FIT_RESEARCHER.code,
+    research: STRATEGY_RESEARCH_SCHEMA,
+  },
+  prd: {
+    questions: PRODUCT_HUB_PRD_QUESTIONS.code,
+    researcher: PRODUCT_HUB_PRD_RESEARCHER.code,
+    research: RESEARCH_SCHEMA,
+  },
+};
 
 /** A critic model on another provider than the drafter's (CONTEXT rule 10 of the port). */
 const OTHER_PROVIDER_CRITIC: Record<string, string> = {
@@ -98,6 +160,7 @@ export class InterviewService {
     private readonly tokens: AgentGatewayTokenService,
     private readonly resolver: LlmTargetResolverService,
     private readonly prompts: PromptSharedService,
+    @Inject(STRATEGY_LINK) private readonly strategy: StrategyLinkPort,
   ) {}
 
   // ── Reads ────────────────────────────────────────────────────────────────────
@@ -108,16 +171,34 @@ export class InterviewService {
       ideaId,
       new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
     );
-    const piece = await this.piece(userId, ideaId);
-    const [questions, research, runs] = await Promise.all([
+    // A conflict card the strategy owner settled meanwhile comes back now, not at the next tick.
+    await this.syncConflicts(idea).catch(() => 0);
+    const pieces = await this.interviewPieces(userId, ideaId);
+    const [questions, research, runs, conflicts] = await Promise.all([
       this.store.questions(ideaId),
       this.store.research(ideaId),
       this.store.runs(ideaId, 1),
+      this.store.conflicts(ideaId),
     ]);
     const last = runs[0] ?? null;
+    const waitingCard = questions.find((q) => q.status === 'asked');
+    // The piece the page is about: the waiting card's, else the one running or next to run, else
+    // the last one that ran, else the Opportunity case.
+    const turns = this.turns(pieces, questions, conflicts);
+    const upNext = nextPiece(turns);
+    const byId = (id: string | null | undefined) =>
+      id ? pieces.find((p) => p.id === id) : undefined;
+    const piece =
+      byId(waitingCard?.ideaPieceId) ??
+      (last?.status === 'running' ? byId(last.ideaPieceId) : undefined) ??
+      byId(upNext?.id) ??
+      byId(last?.ideaPieceId) ??
+      pieces.find((p) => p.piece.key === INTERVIEW_PIECE_KEY) ??
+      null;
     const labelOf = new Map(
-      (piece?.criteria ?? []).map((c) => [c.key, c.label] as const),
+      pieces.flatMap((p) => p.criteria.map((c) => [c.key, c.label] as const)),
     );
+    const nameOf = new Map(pieces.map((p) => [p.id, p.piece.name] as const));
     const card = (q: (typeof questions)[number]) => ({
       id: q.id,
       text: q.text,
@@ -129,6 +210,8 @@ export class InterviewService {
         key: k,
         label: labelOf.get(k) ?? k,
       })),
+      /** Chunk 09: the piece the card serves. */
+      piece: nameOf.get(q.ideaPieceId) ?? null,
       status: q.status,
       answer: q.answer,
       createdAt: q.createdAt,
@@ -139,28 +222,84 @@ export class InterviewService {
           ? { userId: q.answeredByUserId, name: q.answeredByName ?? null }
           : null,
     });
-    const current = questions.find((q) => q.status === 'asked');
-    const gaps = (piece?.criteria ?? [])
-      .filter((c) => c.required && c.verdict !== 'met')
-      .map((c) => c.key);
-    const out = passedOut(questions);
-    const enough = askedEnough(questions, gaps).filter((k) => !out.includes(k));
-    const lastOn = (k: string) =>
-      [...questions]
-        .reverse()
-        .find((q) => q.status !== 'withdrawn' && q.criterionKeys.includes(k));
+    const current = waitingCard;
+    // Checks asked twice, per piece (each piece's cards count only for its own checks).
+    const stuck = pieces
+      .filter((p) => p.state === 'open')
+      .flatMap((p) => {
+        const cards = cardsOf(questions, p.id);
+        const gaps = p.criteria
+          .filter((c) => c.required && c.verdict !== 'met')
+          .map((c) => c.key);
+        const out = passedOut(cards);
+        const held = heldByConflict(conflicts, p.id);
+        return askedEnough(cards, gaps)
+          .filter((k) => !out.includes(k) && !held.includes(k))
+          .map((k) => ({
+            k,
+            card: [...cards]
+              .reverse()
+              .find(
+                (q) => q.status !== 'withdrawn' && q.criterionKeys.includes(k),
+              ),
+          }));
+      });
     return {
       ideaId,
       ideaState: idea.state,
       piece: piece
         ? {
             id: piece.id,
+            key: piece.piece.key,
             name: piece.piece.name,
             state: piece.state,
             checks: piece.criteria.length,
             met: piece.criteria.filter((c) => c.verdict === 'met').length,
           }
         : null,
+      /**
+       * Chunk 09: the pieces interviewed, in turn order: locked, the one under way, waiting on
+       * the strategy owner, or still to come (after the Opportunity case locks).
+       */
+      pieces: pieces.map((p) => {
+        const turn = turns.find((t) => t.id === p.id)!;
+        const waits =
+          turn.gaps.length > 0 &&
+          turn.gaps.every((k) => turn.blocked.includes(k));
+        return {
+          id: p.id,
+          key: p.piece.key,
+          name: p.piece.name,
+          state: p.state,
+          checks: p.criteria.length,
+          met: p.criteria.filter((c) => c.verdict === 'met').length,
+          status:
+            p.state === 'locked'
+              ? ('locked' as const)
+              : !isReady(turns, turn)
+                ? ('later' as const)
+                : p.id === piece?.id
+                  ? ('now' as const)
+                  : waits
+                    ? ('waiting' as const)
+                    : ('next' as const),
+        };
+      }),
+      /** Chunk 09: Strategy fit conflicts sent to the strategy owner, and how they stand. */
+      conflicts: conflicts.map((c) => ({
+        id: c.id,
+        piece: nameOf.get(c.ideaPieceId) ?? null,
+        check: labelOf.get(c.criterionKey) ?? c.criterionKey,
+        criterionKey: c.criterionKey,
+        statement: c.statement,
+        section: c.sectionTitle || null,
+        reason: c.reason,
+        status: c.status,
+        strategyOwner: c.strategyOwnerName ?? null,
+        answer: c.answer,
+        createdAt: c.createdAt,
+        answeredAt: c.answeredAt,
+      })),
       /** start: not started; type: no Opportunity case pinned yet; null: under way. */
       waitingFor:
         idea.state !== 'in_interview' && idea.state !== 'opportunity'
@@ -204,12 +343,11 @@ export class InterviewService {
           sentBack: q.holderUserId === idea.ownerUserId,
         })),
       /** Checks asked twice that wait for someone who knows: pass their last card (chunk 07). */
-      stuck: enough
-        .map((k) => ({ key: k, label: labelOf.get(k) ?? k, card: lastOn(k) }))
+      stuck: stuck
         .filter((x) => !!x.card)
         .map((x) => ({
-          key: x.key,
-          label: x.label,
+          key: x.k,
+          label: labelOf.get(x.k) ?? x.k,
           questionId: x.card!.id,
           text: x.card!.text,
         })),
@@ -218,6 +356,7 @@ export class InterviewService {
         .reverse()
         .map(card),
       research: research.map((r) => ({
+        piece: r.ideaPieceId ? (nameOf.get(r.ideaPieceId) ?? null) : null,
         criterionKey: r.criterionKey,
         check: labelOf.get(r.criterionKey) ?? r.criterionKey,
         text: r.text,
@@ -306,6 +445,9 @@ export class InterviewService {
     trigger: InterviewTrigger,
   ) {
     const idea = await this.ownIdea(userId, ideaId);
+    const card = (await this.store.questions(ideaId)).find(
+      (q) => q.id === questionId,
+    );
     const ok = await this.store.settleQuestion(
       ideaId,
       questionId,
@@ -318,7 +460,14 @@ export class InterviewService {
         'This question was already answered or put away. Refresh to see the latest.',
       );
     }
-    await this.begin(userId, idea, 'fast', trigger, false).catch((e) =>
+    await this.begin(
+      userId,
+      idea,
+      'fast',
+      trigger,
+      false,
+      card?.ideaPieceId,
+    ).catch((e) =>
       this.logger.warn(
         `[PRODUCT_HUB_INTERVIEW] answer kept, no run idea=${ideaId}: ${(e as Error)?.message}`,
       ),
@@ -335,10 +484,18 @@ export class InterviewService {
     ownerUserId: number,
     ideaId: string,
     trigger: InterviewTrigger,
+    preferPieceId?: string | null,
   ): Promise<void> {
     try {
       const idea = await this.ownIdea(ownerUserId, ideaId);
-      await this.begin(ownerUserId, idea, 'fast', trigger, false);
+      await this.begin(
+        ownerUserId,
+        idea,
+        'fast',
+        trigger,
+        false,
+        preferPieceId,
+      );
     } catch (e) {
       this.logger.warn(
         `[PRODUCT_HUB_INTERVIEW] no quick pass idea=${ideaId} trigger=${trigger}: ${(e as Error)?.message}`,
@@ -358,6 +515,8 @@ export class InterviewService {
     pass: InterviewPass,
     trigger: InterviewTrigger,
     strict: boolean,
+    /** The piece an answer was for (it grades first); otherwise code picks the next piece. */
+    preferPieceId?: string | null,
   ): Promise<string | null> {
     const refuse = (message: string) => {
       if (strict) throw new ConflictException(message);
@@ -370,17 +529,30 @@ export class InterviewService {
     if (idea.state !== 'in_interview') {
       return refuse('Start the interview first.');
     }
-    const piece = await this.piece(userId, idea.id);
-    if (!piece) {
+    const pieces = await this.interviewPieces(userId, idea.id);
+    const opportunityCase = pieces.find((p) => agentOf(p) === 'idea');
+    if (!opportunityCase) {
       return refuse(
         'This idea has no Opportunity case yet. Pick a type first.',
       );
     }
-    if (piece.state === 'locked') {
+    const [questions, conflicts] = await Promise.all([
+      this.store.questions(idea.id),
+      this.store.conflicts(idea.id),
+    ]);
+    const turn = nextPiece(
+      this.turns(pieces, questions, conflicts),
+      preferPieceId,
+    );
+    const piece = turn ? pieces.find((p) => p.id === turn.id) : undefined;
+    if (!piece) {
       return refuse(
-        'The Opportunity case is locked. There is nothing left to ask.',
+        opportunityCase.state === 'locked'
+          ? 'Every piece the agents interview is locked or waiting. There is nothing left to ask.'
+          : 'The Opportunity case is locked. There is nothing left to ask.',
       );
     }
+    const agent = agentOf(piece) as InterviewAgent;
     await this.store.reapStale(
       idea.id,
       new Date(Date.now() - INTERVIEW_LIMITS.STALE_RUN_MS),
@@ -407,7 +579,7 @@ export class InterviewService {
 
     let body: InterviewRunRequest;
     try {
-      body = await this.request(runId, pass, cap);
+      body = await this.request(runId, pass, cap, agent);
     } catch (e) {
       await this.finish(runId, null, (e as Error)?.message ?? 'failed');
       return refuse("The agent couldn't start. Try again in a minute.");
@@ -416,11 +588,10 @@ export class InterviewService {
     void this.ai
       .run(body)
       .then((res) => this.finish(runId, res, null))
-      .catch((e) =>
-        this.finish(runId, null, (e as Error)?.message ?? 'failed'),
-      );
+      .catch((e) => this.finish(runId, null, (e as Error)?.message ?? 'failed'))
+      .then(() => this.carryOn(userId, idea.id, piece.id));
     this.logger.info(
-      `[PRODUCT_HUB_INTERVIEW] run=${runId} idea=${idea.id} pass=${pass} trigger=${trigger}`,
+      `[PRODUCT_HUB_INTERVIEW] run=${runId} idea=${idea.id} piece=${piece.piece.key} pass=${pass} trigger=${trigger}`,
     );
     return runId;
   }
@@ -452,24 +623,119 @@ export class InterviewService {
     }
   }
 
+  /**
+   * Chunk 09: after a run, when it left nothing waiting for the owner (its piece locked, or every
+   * open check waits on someone), the next piece's interview starts with a deep pass. Only a
+   * different piece: a piece never chains to itself. Says nothing when it can't.
+   */
+  private async carryOn(
+    userId: number,
+    ideaId: string,
+    lastPieceId: string,
+  ): Promise<void> {
+    try {
+      const idea = await this.ownIdea(userId, ideaId);
+      if (idea.state !== 'in_interview') return;
+      const [questions, conflicts, pieces] = await Promise.all([
+        this.store.questions(ideaId),
+        this.store.conflicts(ideaId),
+        this.interviewPieces(userId, ideaId),
+      ]);
+      if (questions.some((q) => q.status === 'asked')) return;
+      const turns = this.turns(pieces, questions, conflicts);
+      const last = turns.find((t) => t.id === lastPieceId);
+      const lastStillAsks =
+        last?.state === 'open' &&
+        last.gaps.some((k) => !last.blocked.includes(k));
+      if (lastStillAsks) return;
+      const next = nextPiece(turns);
+      if (!next || next.id === lastPieceId) return;
+      if (!next.gaps.some((k) => !next.blocked.includes(k))) return;
+      await this.begin(userId, idea, 'deep', 'start', false, next.id);
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_INTERVIEW] no next piece idea=${ideaId}: ${(e as Error)?.message}`,
+      );
+    }
+  }
+
+  // ── Chunk 09: conflicts with the strategy ────────────────────────────────────
+
+  /**
+   * Copies back what the strategy owner did with this idea's conflict cards. An answer becomes
+   * evidence (a source the critic may quote) and starts a quick pass on Strategy fit. Not sure and
+   * Skip keep the check waiting (no decision yet); a card the Strategy Agent retired releases it.
+   * The conflict is never raised twice for the same statement.
+   */
+  async syncConflicts(idea: InterviewIdea): Promise<number> {
+    const open = (await this.store.conflicts(idea.id)).filter(
+      (c) => c.status === 'open' && c.strategyQuestionId,
+    );
+    let settled = 0;
+    let pieceId: string | null = null;
+    for (const c of open) {
+      const out = await this.strategy.cardOutcome(c.strategyQuestionId!);
+      if (!out || out.status === 'bench' || out.status === 'live') continue;
+      const status =
+        out.status === 'superseded'
+          ? ('withdrawn' as const)
+          : out.status === 'answered'
+            ? ('answered' as const)
+            : out.status;
+      await this.store.updateConflict(c.id, {
+        status,
+        answer: out.answer,
+        answerId: out.answerId,
+        answeredAt: out.at ?? new Date(),
+      });
+      settled += 1;
+      pieceId = c.ideaPieceId;
+    }
+    if (settled) {
+      this.logger.info(
+        `[PRODUCT_HUB_INTERVIEW] conflicts settled idea=${idea.id} n=${settled}`,
+      );
+      await this.continueFor(idea.ownerUserId, idea.id, 'answer', pieceId);
+    }
+    return settled;
+  }
+
+  /** The Hub's 15-minute tick: every idea with a conflict card still out. */
+  async syncAllConflicts(): Promise<number> {
+    let n = 0;
+    for (const {
+      ideaId,
+      ownerUserId,
+    } of await this.store.ideasWithOpenConflicts()) {
+      // Nothing runs for anyone without the toggle (rule 9).
+      if (!(await this.hasToggle(ownerUserId))) continue;
+      const idea = await this.store.idea(ideaId);
+      if (idea) n += await this.syncConflicts(idea).catch(() => 0);
+    }
+    return n;
+  }
+
   /** The run request: prompts, models, prices, token. Throws when a prompt is missing. */
   private async request(
     runId: string,
     pass: InterviewPass,
     capUsd: number,
+    agent: InterviewAgent = 'idea',
   ): Promise<InterviewRunRequest> {
+    const spec = INTERVIEW_AGENT_SPECS[agent];
+    const prompts = AGENT_PROMPTS[agent];
     const questions = await this.role(
-      INTERVIEW_TASK_IDS.QUESTIONS,
-      PRODUCT_HUB_INTERVIEW_QUESTIONS.code,
+      spec.questionsTaskId,
+      prompts.questions,
       QUESTIONS_SCHEMA.name,
       QUESTIONS_SCHEMA.schema,
       4000,
     );
     const researcher = await this.role(
-      INTERVIEW_TASK_IDS.RESEARCHER,
-      PRODUCT_HUB_INTERVIEW_RESEARCHER.code,
-      RESEARCH_SCHEMA.name,
-      RESEARCH_SCHEMA.schema,
+      spec.researcherTaskId,
+      prompts.researcher,
+      prompts.research.name,
+      prompts.research.schema,
       3000,
     );
     const critic = await this.role(
@@ -491,7 +757,7 @@ export class InterviewService {
       token: this.tokens.sign({
         agent: HUB_GATEWAY_AGENT,
         runId,
-        tools: HUB_TOOLS,
+        tools: [...HUB_TOOLS, ...spec.extraTools],
       }),
       cap_usd: capUsd,
       prices: modelPrices([
@@ -503,8 +769,13 @@ export class InterviewService {
         critic.backup_model,
       ]),
       roles: { questions, researcher, critic },
-      research_tools: HUB_RESEARCH_TOOL_DEFS.map((t) => ({ ...t })),
+      research_tools: [
+        ...(agent === 'strategy' ? [HUB_STRATEGY_TOOL_DEF] : []),
+        ...HUB_RESEARCH_TOOL_DEFS,
+      ].map((t) => ({ ...t })),
       settings: {
+        agent,
+        usage_task: spec.usageTask,
         writer_provider: writerProvider ?? null,
         researcher_max_steps: 8,
         precheck_max_steps: 5,
@@ -561,11 +832,43 @@ export class InterviewService {
     return idea;
   }
 
-  private async piece(userId: number, ideaId: string) {
+  /** The idea's pieces an agent of chunks 06 and 09 interviews, in Settings' order. */
+  private async interviewPieces(
+    userId: number,
+    ideaId: string,
+  ): Promise<ViewPiece[]> {
     const view = (await this.pieces.view(
       userId,
       ideaId,
     )) as unknown as PieceView;
-    return view.pieces.find((p) => p.piece.key === INTERVIEW_PIECE_KEY) ?? null;
+    return view.pieces.filter((p) => isInterviewAgent(agentOf(p)));
+  }
+
+  /** Each piece as the runner weighs it: its gaps, and which of them can't be asked now. */
+  private turns(
+    pieces: ViewPiece[],
+    questions: QuestionRow[],
+    conflicts: ConflictRow[],
+  ): PieceTurn[] {
+    return pieces.map((p) => {
+      const cards = cardsOf(questions, p.id);
+      const gaps = p.criteria
+        .filter((c) => c.required && c.verdict !== 'met')
+        .map((c) => c.key);
+      return {
+        id: p.id,
+        agent: agentOf(p),
+        needed: p.needed ?? (agentOf(p) === 'idea' ? true : null),
+        state: p.state,
+        gaps,
+        blocked: [
+          ...new Set([
+            ...askedEnough(cards, gaps),
+            ...passedOut(cards),
+            ...heldByConflict(conflicts, p.id),
+          ]),
+        ],
+      };
+    });
   }
 }

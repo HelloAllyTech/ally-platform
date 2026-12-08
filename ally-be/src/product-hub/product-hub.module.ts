@@ -7,6 +7,7 @@ import { BuilderModule } from 'src/builder/builder.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
+import { StrategyAgentModule } from 'src/strategy-agent/strategy-agent.module';
 import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
 import { CaptureDictationService } from './capture/capture-dictation.service';
 import { CaptureService } from './capture/capture.service';
@@ -38,6 +39,7 @@ import {
 import { InterviewGatewayTools } from './interview/interview-gateway-tools.service';
 import { InterviewService } from './interview/interview.service';
 import { INTERVIEW_STORE, InterviewStore } from './interview/interview.store';
+import { STRATEGY_LINK, StrategyLink } from './interview/strategy-link.service';
 import { PIECE_STORE, PieceStore } from './pieces/pieces.store';
 import { NeedsYouRemindersService } from './needs-you/needs-you-reminders.service';
 import { HUB_MAILER, SesHubMailer } from './needs-you/needs-you.mailer';
@@ -82,6 +84,8 @@ import {
     BuilderModule,
     // Chunk 07: the daily Needs you email (SES).
     AwsModule,
+    // Chunk 09: Strategy fit reads the Strategy Agent's model and files conflicts on its feed.
+    StrategyAgentModule,
   ],
   controllers: [
     ProductHubSettingsController,
@@ -112,6 +116,7 @@ import {
     PieceStateService,
     // Chunk 06: the Opportunity case interview (ally-ai runs the Idea agent; state lives here).
     { provide: INTERVIEW_STORE, useClass: InterviewStore },
+    { provide: STRATEGY_LINK, useClass: StrategyLink },
     { provide: INTERVIEW_AI, useClass: InterviewAiClient },
     InterviewService,
     InterviewGatewayTools,

@@ -322,7 +322,13 @@ export class NeedsYouService {
       await this.notify(card.ownerUserId, 'answered', card, userId, text);
     }
     // As an owner's answer does: a quick pass grades it and asks the next card (for the owner).
-    void this.interviews.continueFor(card.ownerUserId, card.ideaId, trigger);
+    // Chunk 09: the pass grades the piece the card was for first.
+    void this.interviews.continueFor(
+      card.ownerUserId,
+      card.ideaId,
+      trigger,
+      card.ideaPieceId,
+    );
     return this.list(userId);
   }
 

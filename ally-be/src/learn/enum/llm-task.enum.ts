@@ -219,6 +219,10 @@ export enum LlmTask {
   // Capped per run and per person per IST day in code.
   PRODUCT_HUB_INTERVIEW = 'product_hub_interview',
   PRODUCT_HUB_GRADE_PIECE = 'product_hub_grade_piece',
+  // Chunk 09: the Strategy fit and PRD interviews' drafter and researcher (the critic stays
+  // product_hub_grade_piece). Same caps.
+  PRODUCT_HUB_STRATEGY_FIT = 'product_hub_strategy_fit',
+  PRODUCT_HUB_PRD = 'product_hub_prd',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own

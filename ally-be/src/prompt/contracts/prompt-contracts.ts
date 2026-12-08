@@ -1184,6 +1184,62 @@ export const PRODUCT_HUB_INTERVIEW_RESEARCHER = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/strategy_fit_questions.txt */
+export const PRODUCT_HUB_STRATEGY_FIT_QUESTIONS = definePrompt(
+  'product_hub_strategy_fit_questions',
+  {},
+  {
+    name: 'Product Hub: Strategy fit questions',
+    description:
+      "The Strategy agent's question drafter (the shared question engine, in ally-ai): candidate questions for an idea's open Strategy fit criteria. Conflicts with a decided strategy statement are never asked here; code files them on the strategy owner's feed.",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/strategy_fit_researcher.txt */
+export const PRODUCT_HUB_STRATEGY_FIT_RESEARCHER = definePrompt(
+  'product_hub_strategy_fit_researcher',
+  {},
+  {
+    name: 'Product Hub: Strategy fit research',
+    description:
+      "The Strategy agent reads the Strategy Agent's current model (read-only) and the code tools, records findings and names decided statements the idea seems to go against (the shared researcher, in ally-ai).",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/prd_questions.txt */
+export const PRODUCT_HUB_PRD_QUESTIONS = definePrompt(
+  'product_hub_prd_questions',
+  {},
+  {
+    name: 'Product Hub: PRD questions',
+    description:
+      "The PM agent's question drafter (the shared question engine, in ally-ai): candidate questions for an idea's open PRD criteria, building on its locked Opportunity case and Strategy fit.",
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
+/** src/prompts/product_hub/prd_researcher.txt */
+export const PRODUCT_HUB_PRD_RESEARCHER = definePrompt(
+  'product_hub_prd_researcher',
+  {},
+  {
+    name: 'Product Hub: PRD research',
+    description:
+      'The PM agent researches an idea in code, the developer wiki and the capability catalogue before asking anything for its PRD (the shared researcher, in ally-ai).',
+    category: 'Product Hub',
+    runtimes: ['ally-ai'],
+    output: 'structured',
+  },
+);
+
 /** src/prompts/product_hub/grade_piece.txt */
 export const PRODUCT_HUB_GRADE_PIECE = definePrompt(
   'product_hub_grade_piece',

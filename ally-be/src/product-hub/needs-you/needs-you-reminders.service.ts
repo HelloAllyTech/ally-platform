@@ -1,7 +1,8 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
+import { InterviewService } from '../interview/interview.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import {
   DAILY_EMAIL_HOUR_IST,
@@ -34,6 +35,9 @@ const envNumber = (name: string): number | null => {
  *    Since chunk 08 it also carries, once each, the Opportunity updates not yet read: your idea
  *    is an Opportunity, you lead one, you choose one's leader.
  *
+ *  - **Strategy fit conflicts (chunk 09):** a conflict card the strategy owner settled on their
+ *    feed comes back to its idea (the idea page also checks when it opens).
+ *
  * Only people who hold PRODUCT_HUB are ever read, reminded or emailed (CONTEXT rule 9): with
  * nobody holding it, a tick reads one toggle list and stops.
  */
@@ -47,6 +51,7 @@ export class NeedsYouRemindersService implements OnModuleInit {
     @Inject(NEEDS_YOU_STORE) private readonly store: NeedsYouStorePort,
     @Inject(HUB_MAILER) private readonly mailer: HubMailerPort,
     private readonly toggles: FeatureToggleService,
+    @Optional() private readonly interview?: InterviewService,
   ) {}
 
   onModuleInit(): void {
@@ -62,6 +67,12 @@ export class NeedsYouRemindersService implements OnModuleInit {
   async tick(now = new Date()): Promise<{ reminded: number; emailed: number }> {
     const holders = await this.holders();
     if (!holders.length) return { reminded: 0, emailed: 0 };
+    await (this.interview?.syncAllConflicts() ?? Promise.resolve(0)).catch(
+      (e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_NEEDS_YOU] conflicts not synced: ${(e as Error)?.message}`,
+        ),
+    );
     const reminded = await this.remind(holders, now);
     const emailed = await this.email(holders, now);
     if (reminded || emailed) {
