@@ -281,6 +281,21 @@ describe('fence', () => {
     expect(out.a[0]).toBe('[email]');
     expect(out.n).toBe(12345678901);
   });
+
+  it('never scrubs an id as a phone number, but still scrubs a phone next to one', () => {
+    const id = 'd1d1d1d1-0000-4000-8000-000000000001';
+    expect(fenceScrub(`element ${id}`)).toBe(`element ${id}`);
+    expect(fenceScrubDeep({ id })).toEqual({ id });
+    expect(fenceScrub(`${id} call +91 98765 43210`)).toBe(`${id} call [phone]`);
+  });
+
+  it('keeps dates as ISO strings rather than empty objects', () => {
+    const out = fenceScrubDeep({
+      at: new Date('2026-12-01T00:00:00Z'),
+      bad: new Date('nope'),
+    });
+    expect(out).toEqual({ at: '2026-12-01T00:00:00.000Z', bad: null });
+  });
 });
 
 describe('schema cleaning', () => {
