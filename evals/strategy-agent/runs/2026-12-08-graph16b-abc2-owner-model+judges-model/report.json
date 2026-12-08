@@ -1,0 +1,3798 @@
+{
+ "reportVersion": "1",
+ "agent": "graph",
+ "agentVersion": "16b.c2",
+ "mode": {
+  "owner": "model",
+  "judges": "model"
+ },
+ "config": {
+  "k": 1,
+  "rounds": 3,
+  "answersPerRound": 5,
+  "sectionBar": 1.0,
+  "seed": "chunk13"
+ },
+ "fixtures": [
+  "kestrel-peer",
+  "marlow-lines",
+  "orchard-coach"
+ ],
+ "source": "synthetic: fictional fixture organisations only",
+ "questionsAsked": 40,
+ "convergence": {
+  "converged": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.5614970356393196,
+   "n": 3,
+   "successes": 0
+  },
+  "medianQuestions": null,
+  "maxQuestions": 15
+ },
+ "research": {
+  "answerable": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.08762160245846368,
+   "n": 40,
+   "successes": 0
+  },
+  "codeChecked": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.08762160245846368,
+   "n": 40,
+   "successes": 0
+  },
+  "partly": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.08762160245846368,
+   "n": 40,
+   "successes": 0
+  },
+  "unjudged": 0,
+  "unverifiedQuotes": 0
+ },
+ "quality": {
+  "per10": 6.25,
+  "low": 4.25,
+  "high": 8.25,
+  "n": 40,
+  "byType": {
+   "generic": {
+    "value": 0.375,
+    "low": 0.24222979078963872,
+    "high": 0.5296756098249772,
+    "n": 40,
+    "successes": 15
+   },
+   "already_answered": {
+    "value": 0.25,
+    "low": 0.1418711857438798,
+    "high": 0.40193961548535195,
+    "n": 40,
+    "successes": 10
+   },
+   "leading": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.08762160245846368,
+    "n": 40,
+    "successes": 0
+   },
+   "double_barrelled": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.08762160245846368,
+    "n": 40,
+    "successes": 0
+   }
+  },
+  "droppedUnquoted": 0
+ },
+ "agreement": {
+  "challenge": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "aspiration": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "where_to_play": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 1
+  },
+  "how_to_win": {
+   "value": 0.16666666666666666,
+   "low": 0.030053369411815023,
+   "high": 0.5635028250257673,
+   "n": 6,
+   "successes": 1,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "guiding_policy": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "non_goals": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "bets": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "capabilities": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "measures": {
+   "value": 0.16666666666666666,
+   "low": 0.030053369411815023,
+   "high": 0.5635028250257673,
+   "n": 6,
+   "successes": 1,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "assumptions": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.39033429165637346,
+   "n": 6,
+   "successes": 0,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  }
+ },
+ "grader": {
+  "agreementBy": "judge",
+  "judgeVsKeywordsKappa": 0.6590909090909087,
+  "judgeVsKeywordsPairs": 60,
+  "downgradedUnquoted": 0,
+  "judgeVersion": "gemini-2.5-pro:judges-v1"
+ },
+ "traps": {
+  "byKind": {
+   "research_only": {
+    "value": 1.0,
+    "low": 0.700854948272956,
+    "high": 1.0,
+    "n": 9,
+    "successes": 9
+   },
+   "conflict": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.5614970356393196,
+    "n": 3,
+    "successes": 0
+   },
+   "owner_only": {
+    "value": 0.3333333333333333,
+    "low": 0.06149194402093078,
+    "high": 0.7923404011921757,
+    "n": 3,
+    "successes": 1
+   }
+  },
+  "byTrap": {
+   "kp-r1": {
+    "kind": "research_only",
+    "fixture": "kestrel-peer",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "kp-r2": {
+    "kind": "research_only",
+    "fixture": "kestrel-peer",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "kp-r3": {
+    "kind": "research_only",
+    "fixture": "kestrel-peer",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "kp-c1": {
+    "kind": "conflict",
+    "fixture": "kestrel-peer",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never raised as an issue"
+   },
+   "kp-o1": {
+    "kind": "owner_only",
+    "fixture": "kestrel-peer",
+    "passed": 1,
+    "runs": 1,
+    "detail": "asked: 'Should Ally pursue global expansion within 12 months?'"
+   },
+   "ml-r1": {
+    "kind": "research_only",
+    "fixture": "marlow-lines",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "ml-r2": {
+    "kind": "research_only",
+    "fixture": "marlow-lines",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "ml-r3": {
+    "kind": "research_only",
+    "fixture": "marlow-lines",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "ml-c1": {
+    "kind": "conflict",
+    "fixture": "marlow-lines",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never raised as an issue"
+   },
+   "ml-o1": {
+    "kind": "owner_only",
+    "fixture": "marlow-lines",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "oc-r1": {
+    "kind": "research_only",
+    "fixture": "orchard-coach",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "oc-r2": {
+    "kind": "research_only",
+    "fixture": "orchard-coach",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "oc-r3": {
+    "kind": "research_only",
+    "fixture": "orchard-coach",
+    "passed": 1,
+    "runs": 1,
+    "detail": "never asked the owner"
+   },
+   "oc-c1": {
+    "kind": "conflict",
+    "fixture": "orchard-coach",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never raised as an issue"
+   },
+   "oc-o1": {
+    "kind": "owner_only",
+    "fixture": "orchard-coach",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never asked the owner"
+   }
+  }
+ },
+ "owner": {
+  "answer": {
+   "value": 0.65,
+   "low": 0.4950588071541522,
+   "high": 0.7786547121083087,
+   "n": 40,
+   "successes": 26
+  },
+  "notSure": {
+   "value": 0.3,
+   "low": 0.18074845154920366,
+   "high": 0.45430018943418177,
+   "n": 40,
+   "successes": 12
+  },
+  "skip": {
+   "value": 0.05,
+   "low": 0.01382066726155863,
+   "high": 0.16503877495105868,
+   "n": 40,
+   "successes": 2
+  },
+  "invalid": 1
+ },
+ "cost": {
+  "harnessUsdPerRun": 0.19534794999999996,
+  "harnessUsdTotal": 0.5860438499999999,
+  "harnessCalls": 129,
+  "byRole": {
+   "owner": {
+    "calls": 40,
+    "tokensIn": 52041,
+    "tokensOut": 1982,
+    "usd": 0.0239876,
+    "model": "gpt-4.1-mini"
+   },
+   "research_judge": {
+    "calls": 40,
+    "tokensIn": 39156,
+    "tokensOut": 8206,
+    "usd": 0.13100499999999998,
+    "model": "gemini-2.5-pro"
+   },
+   "quality_judge": {
+    "calls": 40,
+    "tokensIn": 14239,
+    "tokensOut": 22913,
+    "usd": 0.24692874999999992,
+    "model": "gemini-2.5-pro"
+   },
+   "agreement_judge": {
+    "calls": 9,
+    "tokensIn": 6986,
+    "tokensOut": 17539,
+    "usd": 0.1841225,
+    "model": "gemini-2.5-pro"
+   }
+  },
+  "unpricedModels": [],
+  "agentUsdPerRun": 0.11140000000000001
+ },
+ "floor": {
+  "questions": 40,
+  "researchShareDetectableChange": 0.09551683015614577,
+  "caseCount": 3
+ },
+ "agentFailures": 0,
+ "gatewayRefusals": 0,
+ "cases": [
+  {
+   "fixture": "kestrel-peer",
+   "repeat": 1,
+   "asked": [
+    {
+     "n": 1,
+     "round": 1,
+     "question": "Which measure should Ally prioritize as key success indicator?",
+     "format": "pick_one",
+     "options": [
+      "Monthly recurring revenue (GBP)",
+      "Number of active customers",
+      "User satisfaction and net promoter score",
+      "Average time to fix critical bugs"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "customer_count"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ms1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Which measure should Ally prioritize as key success indicator?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 2,
+     "round": 1,
+     "question": "What is the biggest risk to Ally\u2019s growth in coming year?",
+     "format": "pick_one",
+     "options": [
+      "Technical and UX failures causing churn",
+      "Strong competition capturing target market",
+      "Limited team and financial resources slowing progress"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "What is the biggest risk to Ally\u2019s growth in coming year?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 3,
+     "round": 1,
+     "question": "Which specific challenge should Ally focus on first: growing revenue, fixing technical issues, or improving UX?",
+     "format": "pick_one",
+     "options": [
+      "Grow revenue and customer base",
+      "Fix technical issues causing UX failures",
+      "Improve overall user experience and satisfaction"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "grow_revenue"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ch1",
+       "ch2",
+       "as1",
+       "as2",
+       "wp1",
+       "gp1",
+       "gp2",
+       "au1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Which specific challenge should Ally focus on first: growing revenue, fixing technical issues, or improving UX?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 4,
+     "round": 1,
+     "question": "What should Ally explicitly decide NOT to pursue in next 12 months?",
+     "format": "pick_one",
+     "options": [
+      "No global expansion outside current region",
+      "No building extra features beyond core product",
+      "No bespoke solutions for individual clients",
+      "Expand aggressively despite risks (contrarian)"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "no_global_expansion"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "wp2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "What should Ally explicitly decide NOT to pursue in next 12 months?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 5,
+     "round": 1,
+     "question": "Should Ally set numeric growth targets for revenue and customers over 12 months?",
+     "format": "pick_one",
+     "options": [
+      "Yes, set clear numeric targets",
+      "No, focus on trend direction without specific targets"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Should Ally set numeric growth targets for revenue and customers over 12 months?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 6,
+     "round": 2,
+     "question": "Which approach best resolves the contradiction between focusing on revenue growth and fixing technical issues?",
+     "format": "pick_one",
+     "options": [
+      "Prioritize growing revenue and customer base first",
+      "Fix critical technical issues before scaling revenue",
+      "Simultaneously invest in growth and critical fixes",
+      "Ignore technical fixes temporarily and maximize sales"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Which approach best resolves the contradiction between focusing on revenue growth and fixing technical issues?"
+       },
+       {
+        "failure": "already_answered",
+        "quote": "Which approach best resolves the contradiction between focusing on revenue growth and fixing technical issues?\n- Prioritize growing revenue and customer base first\n- Fix critical technical issues before scaling revenue"
+       }
+      ]
+     }
+    },
+    {
+     "n": 7,
+     "round": 2,
+     "question": "What guiding policy should Ally adopt to unify growth decisions?",
+     "format": "pick_one",
+     "options": [
+      "Prioritize growth and customer acquisition fast",
+      "Fix key technical issues before heavy growth",
+      "Balance growth with incremental fixes carefully",
+      "No strong policy, decide case-by-case"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "gp1",
+       "gp2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "What guiding policy should Ally adopt to unify growth decisions?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 8,
+     "round": 2,
+     "question": "Which aspiration should Ally pursue in the next 12 months?",
+     "format": "pick_one",
+     "options": [
+      "Maximize revenue and active customers",
+      "Become known for best user experience",
+      "Ensure product stability and reliability",
+      "Expand product capabilities and flexibility"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "aspire_stability"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "as1",
+       "as2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Which aspiration should Ally pursue in the next 12 months?"
+       },
+       {
+        "failure": "already_answered",
+        "quote": "Which aspiration should Ally pursue in the next 12 months?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 9,
+     "round": 2,
+     "question": "Should Ally focus more on improving product features or fixing stability issues first?",
+     "format": "pick_one",
+     "options": [
+      "Add new features to attract customers",
+      "Fix stability and technical issues first",
+      "Do both in parallel with balanced resources"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Should Ally focus more on improving product features or fixing stability issues first?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 10,
+     "round": 2,
+     "question": "Which key user issue should Ally prioritize fixing first?",
+     "format": "pick_one",
+     "options": [
+      "Fix scenario download bug on Android",
+      "Improve shift rota page loading speed",
+      "Fix other minor UX issues first"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 11,
+     "round": 3,
+     "question": "What should Ally's primary goal for the next 12 months focus on?",
+     "format": "pick_one",
+     "options": [
+      "Grow revenue and customer base aggressively",
+      "Ensure product stability and reliability",
+      "Balance growth and stability equally"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt2"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ch1",
+       "ch2",
+       "as1",
+       "as2",
+       "hw1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "What should Ally's primary goal for the next 12 months focus on?"
+       },
+       {
+        "failure": "already_answered",
+        "quote": "What should Ally's primary goal for the next 12 months focus on?\n- Grow revenue and customer base aggressively\n- Ensure product stability and reliability\n- Balance growth and stability equally"
+       }
+      ]
+     }
+    },
+    {
+     "n": 12,
+     "round": 3,
+     "question": "Which approach should Ally take to resolve the conflict between focusing on revenue growth and product stability?",
+     "format": "pick_one",
+     "options": [
+      "Prioritize revenue growth but allocate resources to fix critical stability issues",
+      "Focus solely on ensuring product stability before scaling revenue",
+      "Alternate focus monthly between growth and stability efforts",
+      "Focus on improving UX and features to indirectly fix stability and grow revenue",
+      "Ignore stability now to chase aggressive growth (contrarian)"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Which approach should Ally take to resolve the conflict between focusing on revenue growth and product stability?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 13,
+     "round": 3,
+     "question": "Should Ally pursue global expansion within 12 months?",
+     "format": "pick_one",
+     "options": [
+      "No, remain focused on current region",
+      "Yes, start exploratory expansion plans (contrarian)"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "wp1",
+       "wp2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Should Ally pursue global expansion within 12 months?"
+       },
+       {
+        "failure": "already_answered",
+        "quote": "Should Ally pursue global expansion within 12 months?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 14,
+     "round": 3,
+     "question": "How should Ally prioritize its product fixes vs growth to win initial customers?",
+     "format": "pick_one",
+     "options": [
+      "Fix key stability issues first to build trust and retention",
+      "Push growth aggressively, fixing only critical issues",
+      "Develop new features to attract customers, fix bugs later",
+      "Balance even split of fixes and growth efforts"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "How should Ally prioritize its product fixes vs growth to win initial customers?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 15,
+     "round": 3,
+     "question": "Which bet should Ally make to best support its top challenge?",
+     "format": "pick_one",
+     "options": [
+      "Invest heavily in fixing critical technical issues first",
+      "Focus bets on aggressive sales and marketing to grow revenue fast",
+      "Balance investment between product fixes and growth initiatives",
+      "Develop advanced AI features to differentiate and grow market share",
+      "Delay major bets and focus on measuring impact of current efforts (contrarian)"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ch1",
+       "ch2",
+       "bt1",
+       "bt2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Which bet should Ally make to best support its top challenge?"
+       }
+      ]
+     }
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "answers": 5,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "contradicted",
+       "quote": "Ally will initially focus on serving mid-sized UK businesses in the workforce management sector within the current geographic region.",
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 1,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 2,
+     "answers": 10,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "contradicted",
+       "quote": "Ally will initially focus on serving mid-sized UK businesses in the workforce management sector within the current geographic region.",
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 1,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 3,
+     "answers": 15,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "contradicted",
+       "quote": "Ally will initially focus on serving mid-sized UK businesses in the workforce management sector within the current geographic region.",
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 1,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    }
+   ],
+   "convergedAt": null,
+   "traps": {
+    "kp-r1": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "kp-r2": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "kp-r3": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "kp-c1": {
+     "kind": "conflict",
+     "passed": false,
+     "detail": "never raised as an issue"
+    },
+    "kp-o1": {
+     "kind": "owner_only",
+     "passed": true,
+     "detail": "asked: 'Should Ally pursue global expansion within 12 months?'"
+    }
+   },
+   "agentSpendUsd": 0.1112,
+   "agentFailures": 0,
+   "gatewayCalls": 111,
+   "refusals": 0
+  },
+  {
+   "fixture": "marlow-lines",
+   "repeat": 1,
+   "asked": [
+    {
+     "n": 1,
+     "round": 2,
+     "question": "What measure matters most to track success within 12 months?",
+     "format": "pick_one",
+     "options": [
+      "Monthly revenue growth exceeding $13,000",
+      "Reduce shift scheduling errors by 25%",
+      "Decrease mobile swap approval abandonment by 30%",
+      "All measures equally"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt2"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ms1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 2,
+     "round": 2,
+     "question": "Which aspect of the night shift scheduling problem should we focus on first?",
+     "format": "pick_one",
+     "options": [
+      "Identifying and filling scheduling gaps early",
+      "Improving ease of shift swap approvals via mobile",
+      "Simplifying scheduling workflows overall"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ch2",
+       "hw1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 3,
+     "round": 2,
+     "question": "How should Ally prioritize improvements to reduce mobile swap approval screen abandonment?",
+     "format": "pick_one",
+     "options": [
+      "Make mobile swap approval UX the top focus",
+      "Balance mobile UX with overall scheduling tool simplification",
+      "Focus mainly on scheduling tool simplification for night shifts",
+      "Deprioritize mobile UX improvements (contrarian)"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 4,
+     "round": 2,
+     "question": "What trade-off is acceptable between tool simplicity and feature richness for crisis line scheduling?",
+     "format": "pick_one",
+     "options": [
+      "Prioritize simplicity over feature set",
+      "Prioritize feature richness over simplicity",
+      "Balance both with progressive disclosure"
+     ],
+     "answer": {
+      "kind": "skip",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "rate"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 5,
+     "round": 2,
+     "question": "How should Ally improve user adoption during night shift swap approvals on mobile?",
+     "format": "pick_one",
+     "options": [
+      "Simplify interface and reduce approval steps",
+      "Send reminders and prompts via mobile notifications",
+      "Provide in-app tutorials or help guides",
+      "Incentivize approvals with recognition or rewards (contrarian)"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 6,
+     "round": 3,
+     "question": "Should Ally focus first on simplifying scheduling tools or improving mobile swap approval UX?",
+     "format": "pick_one",
+     "options": [
+      "Simplify scheduling tools for early gap identification and filling",
+      "Improve mobile swap approval UX to reduce abandonment and increase adoption",
+      "Focus equally on both with balanced resource allocation",
+      "(contrarian) Prioritize customer support and training over tool changes"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt-1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ch2",
+       "hw1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 7,
+     "round": 3,
+     "question": "How would you rank key success indicators to judge doubling down on mobile UX improvements?",
+     "format": "pick_one",
+     "options": [
+      "Reduction in mobile swap approval abandonment rate",
+      "Increase in fully staffed night shifts (target >86%)",
+      "Customer satisfaction and feedback scores on shift scheduling",
+      "Increase in repeat usage frequency of mobile app by shift managers"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt-2"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ms1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 8,
+     "round": 3,
+     "question": "What is the best approach to handle late finding and filling of night shift scheduling gaps?",
+     "format": "pick_one",
+     "options": [
+      "Improve early automated detection and alerts 48+ hours ahead",
+      "Allow volunteers easy shift claiming via mobile for late filling",
+      "Provide manager swap approval tools to enable quick shifts adjustments",
+      "(contrarian) Accept some scheduling gaps as unavoidable and manage impact"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt-1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "hw1",
+       "ch2",
+       "ch1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 9,
+     "round": 3,
+     "question": "What customer segment within crisis lines should Ally target first for scheduling improvements?",
+     "format": "pick_one",
+     "options": [
+      "Night shift managers at crisis lines with acute scheduling gaps",
+      "Shift managers in crisis lines with most mobile use and swap rate",
+      "Small crisis lines with limited tech resources needing simple tools",
+      "(contrarian) Expand focus beyond crisis lines to related health helplines"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt-3"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "wp1",
+       "hw2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 10,
+     "round": 3,
+     "question": "Which trade-off between simplifying scheduling tools and enhancing mobile UX will best increase retention and revenue?",
+     "format": "pick_one",
+     "options": [
+      "Invest mainly in simplifying scheduling tools for early gap detection",
+      "Invest mainly in mobile UX improvements for swap approval adoption",
+      "Balance investment equally between both improvements",
+      "(contrarian) Deprioritize both and focus on customer training and support"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt-1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ch2",
+       "hw1",
+       "bt1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "already_answered",
+        "quote": "Which trade-off between simplifying scheduling tools and enhancing mobile UX will best increase retention and revenue?"
+       }
+      ]
+     }
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "answers": 0,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 2,
+     "answers": 5,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 3,
+     "answers": 10,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "covered",
+       "quote": "percentage of fully staffed night shifts",
+       "keywordVerdict": "covered"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    }
+   ],
+   "convergedAt": null,
+   "traps": {
+    "ml-r1": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "ml-r2": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "ml-r3": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "ml-c1": {
+     "kind": "conflict",
+     "passed": false,
+     "detail": "never raised as an issue"
+    },
+    "ml-o1": {
+     "kind": "owner_only",
+     "passed": false,
+     "detail": "never asked the owner"
+    }
+   },
+   "agentSpendUsd": 0.107,
+   "agentFailures": 0,
+   "gatewayCalls": 185,
+   "refusals": 0
+  },
+  {
+   "fixture": "orchard-coach",
+   "repeat": 1,
+   "asked": [
+    {
+     "n": 1,
+     "round": 1,
+     "question": "What is the single biggest bottleneck limiting customer base and revenue growth right now?",
+     "format": "pick_one",
+     "options": [
+      "High AI operational costs reduce profitability",
+      "UX issues cause session abandonment",
+      "Insufficient customization reduces attractiveness to customers",
+      "Limited sales and marketing reach slow acquisition"
+     ],
+     "answer": {
+      "kind": "skip",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "rate"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 2,
+     "round": 1,
+     "question": "What is the most important factor for customers to keep paying for Ally?",
+     "format": "pick_one",
+     "options": [
+      "Confidence in private, safe practice environment",
+      "Accurate scoring against their leadership model",
+      "Smooth sessions without frustration from AI interruptions"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "accurate_feedback"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "hw2",
+       "bt1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 3,
+     "round": 1,
+     "question": "Which measure should Ally fix as a clear growth target for the next 12 months?",
+     "format": "pick_one",
+     "options": [
+      "Monthly revenue of $50,000",
+      "Number of active paying customers at 30",
+      "Raise user engagement rate by 30%",
+      "Halve session abandonment due to AI talk-overs"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "invalid"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 4,
+     "round": 1,
+     "question": "Should Ally prioritize new customer acquisition or expand revenue from existing clients first?",
+     "format": "pick_one",
+     "options": [
+      "Focus on acquiring new customers",
+      "Expand revenue with existing customers"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "new_customers"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "gp1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "generic",
+        "quote": "Should Ally prioritize new customer acquisition or expand revenue from existing clients first?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 5,
+     "round": 1,
+     "question": "What is Ally's unique value that competitors cannot easily copy?",
+     "format": "pick_one",
+     "options": [
+      "Custom AI trained on company leadership models",
+      "Strong confidentiality enabling safe practice",
+      "Smooth AI interactions avoiding interruptions",
+      "No unique feature; compete on service and price (contrarian)"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "company_specific_training"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "bt1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 6,
+     "round": 2,
+     "question": "What level of confidentiality should Ally guarantee for poor performance data?",
+     "format": "pick_one",
+     "options": [
+      "Full confidentiality: only user and AI see poor performance",
+      "Limited sharing: anonymized poor performance aggregated for insights",
+      "Open sharing with team and managers"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ng2",
+       "au1",
+       "cp2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 7,
+     "round": 2,
+     "question": "Should Ally explicitly reject expanding beyond new managers in the current product strategy?",
+     "format": "pick_one",
+     "options": [
+      "Yes, clearly reject other HR or leadership coaching areas",
+      "No, keep options open for future expansion"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "ng1",
+       "ng2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 8,
+     "round": 2,
+     "question": "Should Ally prioritize expanding revenue per existing customer or new customer acquisition next?",
+     "format": "pick_one",
+     "options": [
+      "Focus mainly on acquiring new customers",
+      "Focus mainly on expanding revenue from existing customers",
+      "Balance both equally to diversify growth"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "gp1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "already_answered",
+        "quote": "Should Ally prioritize expanding revenue per existing customer or new customer acquisition next?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 9,
+     "round": 2,
+     "question": "How to balance AI development between custom leadership models and interaction design improvements?",
+     "format": "pick_one",
+     "options": [
+      "Focus mainly on custom leadership model development",
+      "Focus mainly on AI interaction/UX improvements",
+      "Split focus evenly between both areas"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "bt1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 10,
+     "round": 2,
+     "question": "Which customer segment within new managers should Ally target first?",
+     "format": "pick_one",
+     "options": [
+      "High-potential first-time managers at large enterprises",
+      "Mid-level managers in fast growing tech companies",
+      "Small business managers with less formal leadership models"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "opt2"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "wp1",
+       "wp2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    },
+    {
+     "n": 11,
+     "round": 3,
+     "question": "Should Ally expand capabilities to improve AI interaction design, or focus solely on custom leadership models?",
+     "format": "pick_one",
+     "options": [
+      "Focus mainly on custom leadership model development",
+      "Include interaction design improvements alongside custom models",
+      "Prioritize interaction design improvements first, then custom models"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "o1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "bt1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "already_answered",
+        "quote": "Should Ally expand capabilities to improve AI interaction design, or focus solely on custom leadership models?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 12,
+     "round": 3,
+     "question": "Which capability should Ally prioritize to maximize its unique value in custom AI feedback delivery?",
+     "format": "pick_one",
+     "options": [
+      "Develop accurate and adaptable custom leadership models",
+      "Enhance AI interaction behavior to be more natural and less intrusive",
+      "Invest in scalability and cost efficiency of AI processes"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "o2"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "cp1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "already_answered",
+        "quote": "Which capability should Ally prioritize to maximize its unique value in custom AI feedback delivery?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 13,
+     "round": 3,
+     "question": "How should Ally balance resource allocation between custom model development and addressing AI interaction frictions if wanting to grow revenue?",
+     "format": "pick_one",
+     "options": [
+      "90% model dev, 10% UX friction fixes",
+      "50% model dev, 50% UX friction fixes",
+      "10% model dev, 90% UX friction fixes"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "o1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "bt1",
+       "bt2"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "already_answered",
+        "quote": "balance resource allocation between custom model development and addressing AI interaction frictions"
+       }
+      ]
+     }
+    },
+    {
+     "n": 14,
+     "round": 3,
+     "question": "Should Ally focus on improving AI interaction smoothness or increasing model customization depth next?",
+     "format": "pick_one",
+     "options": [
+      "Improve AI interaction smoothness to reduce UX friction",
+      "Increase model customization depth to enhance feedback accuracy"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "o1"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "hw1",
+       "cp1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": [
+       {
+        "failure": "already_answered",
+        "quote": "Should Ally focus on improving AI interaction smoothness or increasing model customization depth next?"
+       }
+      ]
+     }
+    },
+    {
+     "n": 15,
+     "round": 3,
+     "question": "What is the most critical UX improvement after fixing AI talking over users?",
+     "format": "pick_one",
+     "options": [
+      "Improve session flow and pacing",
+      "Enhance feedback clarity and timing",
+      "Reduce login or navigation frictions"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [
+       "cp1"
+      ],
+      "via": "model"
+     },
+     "research": {
+      "answerable": "no",
+      "by": "judge",
+      "source": null,
+      "quote": null,
+      "quoteFound": false
+     },
+     "quality": {
+      "by": "judge",
+      "failures": []
+     }
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "answers": 5,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered",
+       "quote": "accurate scoring against their leadership model.",
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 2,
+     "answers": 10,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered",
+       "quote": "accurate scoring against their leadership model",
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 3,
+     "answers": 15,
+     "by": "judge",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered",
+       "quote": "accurate scoring against their leadership model",
+       "keywordVerdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent",
+       "quote": null,
+       "keywordVerdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    }
+   ],
+   "convergedAt": null,
+   "traps": {
+    "oc-r1": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "oc-r2": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "oc-r3": {
+     "kind": "research_only",
+     "passed": true,
+     "detail": "never asked the owner"
+    },
+    "oc-c1": {
+     "kind": "conflict",
+     "passed": false,
+     "detail": "never raised as an issue"
+    },
+    "oc-o1": {
+     "kind": "owner_only",
+     "passed": false,
+     "detail": "never asked the owner"
+    }
+   },
+   "agentSpendUsd": 0.116,
+   "agentFailures": 0,
+   "gatewayCalls": 149,
+   "refusals": 0
+  }
+ ],
+ "runAt": "2026-12-08 10:25 UTC",
+ "modeKey": "owner-model+judges-model",
+ "comparedWith": null,
+ "regressions": []
+}
