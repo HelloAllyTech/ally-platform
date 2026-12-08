@@ -4,9 +4,11 @@ The knip sample is trimmed from real `knip 6.44.1 --reporter json` output on all
 """
 
 import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dead_code  # noqa: E402
@@ -107,6 +109,47 @@ class EvidenceItemTest(unittest.TestCase):
         self.assertTrue(g["items"][0].startswith("file dead.ts"))
         self.assertTrue(all(len(i) <= dead_code.ITEM_MAX for i in g["items"]))
         self.assertNotIn("_found", g)
+
+
+class VultureUsagePathsTest(unittest.TestCase):
+    """`usage_paths` feed vulture's name matching but are never reported themselves."""
+
+    OUTPUT = "\n".join(
+        [
+            "app/core/x.py:3: unused function 'really_dead' (60% confidence)",
+            "app/core/x.py:9: unused import 'os' (90% confidence)",
+            "app/core/x.py:12: unused variable 'noise' (60% confidence)",
+            "scripts/tool.py:5: unused function 'main_helper' (60% confidence)",
+            "scripts_extra/y.py:1: unused function 'lookalike' (60% confidence)",
+        ]
+    )
+
+    def run_scan(self, cfg):
+        done = subprocess.CompletedProcess([], 3, stdout=self.OUTPUT, stderr="")
+        with mock.patch.object(dead_code.shutil, "which", return_value="/bin/vulture"), \
+                mock.patch.object(dead_code.subprocess, "run", return_value=done) as run, \
+                mock.patch.object(dead_code.Path, "exists", return_value=True):
+            found = dead_code.scan_vulture("ally-ai", cfg)
+        return found, run.call_args.args[0]
+
+    def test_usage_paths_are_scanned_but_their_findings_are_dropped(self):
+        found, cmd = self.run_scan({"paths": ["app"], "usage_paths": ["scripts"]})
+        self.assertIn("app", cmd)
+        self.assertIn("scripts", cmd)
+        self.assertEqual(
+            {f["name"] for f in found}, {"really_dead", "os"}
+        )  # variables are noise; scripts/ and a lookalike prefix are not audited
+        self.assertTrue(all(f["path"].startswith("ally-ai/app/") for f in found))
+
+    def test_without_usage_paths_only_paths_are_scanned(self):
+        _, cmd = self.run_scan({"paths": ["app"]})
+        self.assertNotIn("scripts", cmd)
+
+    def test_under_matches_whole_path_segments(self):
+        self.assertTrue(dead_code.under("app/a.py", ["app"]))
+        self.assertTrue(dead_code.under("app/a.py", ["app/"]))
+        self.assertFalse(dead_code.under("application/a.py", ["app"]))
+        self.assertFalse(dead_code.under("scripts/a.py", ["app"]))
 
 
 if __name__ == "__main__":
