@@ -1908,17 +1908,17 @@ export class LedgerService implements UsageEventListener, OnModuleInit {
     );
   }
 
-  /** Users who have created an assistant, or custom logins with Chatbots on (FX2 D2's payers): an organisation-limited Ally admin, or a legacy Assistant owner. Unrestricted Ally staff are not payers. */
+  /** Users who have created an assistant, or custom logins with Chatbots on (FX2 D2's payers): an organisation-limited Ally admin. Unrestricted Ally staff are not payers. */
   async isCreator(userId: number): Promise<boolean> {
     const [row] = await this.dataSource.query(
       `SELECT EXISTS (SELECT 1 FROM chatbots WHERE created_by = $1)
            OR EXISTS (SELECT 1 FROM user_groups ug JOIN groups g ON g.id = ug."groupId"
                        JOIN admin_feature_toggles t ON t."userId" = ug."userId"
                       WHERE ug."userId" = $1
-                        AND (g.name = 'ASSISTANT_OWNER'
-                             OR (g.name = 'PLATFORM_ADMIN' AND EXISTS (
-                                   SELECT 1 FROM admin_tenants a
-                                    WHERE a."userId" = ug."userId" AND a."deletedAt" IS NULL)))
+                        AND g.name = 'PLATFORM_ADMIN'
+                        AND EXISTS (
+                              SELECT 1 FROM admin_tenants a
+                               WHERE a."userId" = ug."userId" AND a."deletedAt" IS NULL)
                         AND t."featureKey" = 'whatsapp_bot' AND t.enabled) AS creator`,
       [userId],
     );
