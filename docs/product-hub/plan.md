@@ -64,7 +64,7 @@ engineering terms. Where a brief and the PRD disagree, ask the owner.
 | 13 | The proactive Hub | Agent-created ideas from Report an issue, PM agent, Bug Hunter, UX signals, analytics and Strategy drift, owned by the product owner; notes clustering; digest | 12 | |
 | 14 | Measure and learn | Hypothesis from locked pieces, measurement plan, after-release review, close-the-loop notes | 12 | 13 |
 
-Chunks 01–03 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
+Chunks 01–06 have briefs in `chunks/`. Each later brief is written at the end of the chunk before
 it, from this table and the PRD.
 
 ## 5. Done means
