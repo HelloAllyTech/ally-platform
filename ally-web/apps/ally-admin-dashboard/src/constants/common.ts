@@ -1225,6 +1225,8 @@ export const ApiEndpoints = {
     // Use-case templates (T1).
     TEMPLATES: (id: string) => `/v1/chatbots/${id}/templates`,
     TEMPLATE_ORIGIN: (id: string) => `/v1/chatbots/${id}/templates/origin`,
+    // SS1 S10: a single-session template's guided-session version.
+    TEMPLATE_UPGRADE: (id: string) => `/v1/chatbots/${id}/template-upgrade`,
     TEMPLATE: (id: string, template: string) => `/v1/chatbots/${id}/templates/${template}`,
     READY_MADE_LIST: (id: string, name: string) => `/v1/chatbots/${id}/lists/ready-made/${name}`,
     FACT_CORRECTION: (id: string, factId: string) =>

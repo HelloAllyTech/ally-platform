@@ -33,6 +33,9 @@ vi.mock("@api", async importOriginal => ({
   // T1's template hooks: no templates and no origin unless a test says so.
   useGetTemplateCatalogueQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetTemplateOriginQuery: () => ({ data: undefined }),
+  // SS1 S10: no upgrade waiting.
+  useGetTemplateUpgradeQuery: () => ({ data: undefined }),
+  useApplyTemplateUpgradeMutation: () => [vi.fn(), { isLoading: false }],
   useApplyDraftTemplateMutation: () => [vi.fn()],
   useGetAssistantTemplatesQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useInstallTemplateMutation: () => [vi.fn(), { isLoading: false }],

@@ -420,6 +420,29 @@
   accent-color: var(--ally-accent);
 }
 
+/* SS1 S10: the template upgrade, each part beside its new text. */
+.ally-home__upgrade {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ally-home__upgrade-compare {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+}
+.ally-home__upgrade-compare dd,
+.ally-home__upgrade-text {
+  margin: 0;
+  white-space: pre-wrap;
+  max-height: 12em;
+  overflow: auto;
+}
+
 /* Older pieces shown inside a section keep their own look until they're redrawn. */
 .ally-home__classic {
   font-family: var(--ally-font-ui);
