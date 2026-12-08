@@ -3,10 +3,18 @@ import { AssistantCopilotToolsService } from '../service/assistant-copilot-tools
 import { ConfirmRequired } from '../service/config-registry.service';
 import { configField } from '../config/config-fields';
 
-function setup(write: (...args: any[]) => Promise<any>) {
+function setup(
+  write: (...args: any[]) => Promise<any>,
+  read: (...args: any[]) => Promise<any> = async () => ({ value: null }),
+) {
   const patched: any[] = [];
+  const registry = {
+    write: jest.fn(write),
+    read: jest.fn(read),
+    snapshot: jest.fn(),
+  };
   const service = new AssistantCopilotToolsService(
-    { write: jest.fn(write), snapshot: jest.fn() } as never,
+    registry as never,
     { history: jest.fn(async () => []) } as never,
     {
       outline: jest.fn(async () => []),
@@ -35,7 +43,7 @@ function setup(write: (...args: any[]) => Promise<any>) {
     { complete: jest.fn() } as never,
     { getPromptByCode: jest.fn() } as never,
   );
-  return { service, patched };
+  return { service, patched, registry };
 }
 
 const ctx = () => ({
@@ -142,5 +150,101 @@ describe('AssistantCopilotToolsService', () => {
     const card = outcome.events?.[0].data as any;
     expect(card.allowCustom).toBe(true);
     expect(card.options.filter((o: any) => o.recommended)).toHaveLength(1);
+  });
+});
+
+describe('set_exact_answer (OX1 §3)', () => {
+  const saturday = [
+    {
+      id: 'sat',
+      question: 'What are your Saturday timings?',
+      wordings: ['Are you open on Saturday?'],
+      answers: { en: 'Open 10 to 2.', 'hi-latn': 'Saturday 10 se 2.' },
+      on: true,
+    },
+  ];
+  const propose = () => {
+    const t = setup(
+      async () => {
+        throw new ConfirmRequired(
+          configField('exactAnswers')!,
+          saturday,
+          null,
+          true,
+          'change',
+        );
+      },
+      async () => ({ value: saturday }),
+    );
+    const written = () => t.registry.write.mock.calls[0]?.[2];
+    return { ...t, written };
+  };
+
+  it('adds one, as a change card with the whole new list', async () => {
+    const t = propose();
+    const out = await t.service.execute(
+      'set_exact_answer',
+      {
+        action: 'add',
+        question: 'Is there parking?',
+        wordings: ['Where do I park?'],
+        answer: 'Free two-wheeler parking.',
+      },
+      ctx(),
+    );
+    expect(t.registry.write.mock.calls[0][1]).toBe('exactAnswers');
+    expect(t.written()).toEqual([
+      saturday[0],
+      expect.objectContaining({
+        question: 'Is there parking?',
+        wordings: ['Where do I park?'],
+        answers: { en: 'Free two-wheeler parking.' },
+        origin: 'copilot',
+      }),
+    ]);
+    expect(out.events?.[0].data.kind).toBe('change');
+    expect(out.endTurn).toBe(false);
+  });
+
+  it('changing the English answer drops the old translations', async () => {
+    const t = propose();
+    await t.service.execute(
+      'set_exact_answer',
+      { action: 'change', id: 'sat', answer: 'Open 9 to 6.' },
+      ctx(),
+    );
+    expect(t.written()[0].answers).toEqual({ en: 'Open 9 to 6.' });
+  });
+
+  it('switches one off', async () => {
+    const t = propose();
+    await t.service.execute(
+      'set_exact_answer',
+      { action: 'switch_off', id: 'sat' },
+      ctx(),
+    );
+    expect(t.written()[0]).toMatchObject({ id: 'sat', on: false });
+  });
+
+  it('never deletes one: that is by hand (E13)', async () => {
+    const t = propose();
+    const out = await t.service.execute(
+      'set_exact_answer',
+      { action: 'remove', id: 'sat' },
+      ctx(),
+    );
+    expect(out.modelResult).toMatchObject({ ok: false, error: 'by_hand' });
+    expect(t.registry.write).not.toHaveBeenCalled();
+  });
+
+  it('change_setting refuses the whole list', async () => {
+    const t = propose();
+    const out = await t.service.execute(
+      'change_setting',
+      { field: 'exactAnswers', value: [] },
+      ctx(),
+    );
+    expect(out.modelResult.error).toBe('use_set_exact_answer');
+    expect(t.registry.write).not.toHaveBeenCalled();
   });
 });

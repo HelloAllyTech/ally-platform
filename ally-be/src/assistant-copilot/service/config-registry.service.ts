@@ -1,4 +1,8 @@
 import {
+  ExactAnswersInvalid,
+  parseExactAnswers,
+} from '../../chatbot/exact-answers/exact-answer';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -1020,6 +1024,13 @@ export function parseValue(field: ConfigFieldDef, value: unknown): unknown {
       details: { field: field.name },
     });
   switch (field.name) {
+    case 'exactAnswers':
+      try {
+        return parseExactAnswers(value);
+      } catch (error) {
+        if (error instanceof ExactAnswersInvalid) throw refuse(error.message);
+        throw error;
+      }
     case 'answerMode':
       if (!Object.values(ChatbotAnswerMode).includes(value as never)) {
         throw refuse(

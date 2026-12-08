@@ -1,3 +1,20 @@
+import {
+  EXACT_ANSWER_LIMITS,
+  type ExactAnswer,
+} from '../../chatbot/exact-answers/exact-answer';
+import { exactAnswersOf } from '../../bot-draft/working-copy/staged-fields';
+import {
+  GUIDE_SCREEN_IDS,
+  GUIDE_SCREENS,
+  type GuideScreen,
+  guideLine,
+  openButton,
+  REFUSAL_REASONS,
+  REFUSAL_SCREENS,
+  REFUSALS,
+  type RefusalReason,
+  screenName,
+} from '../config/refusals-and-guides';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
 import { randomUUID } from 'crypto';
@@ -91,7 +108,10 @@ export interface PendingConfirmation {
   kind?: 'change' | 'confirm';
 }
 
-const FIELD_NAMES = CONFIG_FIELDS.map((field) => field.name);
+// OX1: exact answers change one at a time, through set_exact_answer, never as a whole list.
+const FIELD_NAMES = CONFIG_FIELDS.map((field) => field.name).filter(
+  (name) => name !== 'exactAnswers',
+);
 
 const READ_CONFIG: AgentToolDefinition = {
   name: 'read_config',
@@ -220,6 +240,81 @@ const OFFER_TRY_IT: AgentToolDefinition = {
       field: { type: 'string', enum: FIELD_NAMES },
     },
     required: ['question'],
+  },
+};
+
+// OX1 P1a (TEXTS-OX1, approved at Stop 3): the words are fixed; the model picks reason or screen.
+const REFUSE: AgentToolDefinition = {
+  name: 'refuse',
+  description:
+    "Say plainly that you can't do it. `reason`: crisis_floor, locked_rule, crisis_text, " +
+    'terms_or_clinical, ally_admin, above_own_role, author_only_loosen, no_access, publish.',
+  input_schema: {
+    type: 'object',
+    properties: { reason: { type: 'string', enum: REFUSAL_REASONS } },
+    required: ['reason'],
+  },
+};
+
+const OPEN_SCREEN: AgentToolDefinition = {
+  name: 'open_screen',
+  description:
+    'Open the screen where the person does it, pre-filled where possible. `screen`: one of ' +
+    "G1–G13's screens.",
+  input_schema: {
+    type: 'object',
+    properties: {
+      screen: { type: 'string', enum: GUIDE_SCREEN_IDS },
+      list: { type: 'string', description: 'The list, for screen "list".' },
+      source: {
+        type: 'string',
+        description: 'The source, for screen "knowledge_source".',
+      },
+      prefill: {
+        type: 'object',
+        description: 'What to fill in on that screen, as field: value.',
+      },
+      filled: {
+        type: 'string',
+        description:
+          'What you filled in, in a few plain words ("the 26 January date").',
+      },
+    },
+    required: ['screen'],
+  },
+};
+
+const SET_EXACT_ANSWER: AgentToolDefinition = {
+  name: 'set_exact_answer',
+  description:
+    'Add, change, switch on or off, or remove an exact answer: a question it answers word for ' +
+    'word. Include other ways people ask it.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      action: {
+        type: 'string',
+        enum: ['add', 'change', 'switch_on', 'switch_off', 'remove'],
+      },
+      id: {
+        type: 'string',
+        description:
+          'The exact answer to change, from read_config (not for add).',
+      },
+      question: { type: 'string' },
+      wordings: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Other ways people ask it.',
+      },
+      answer: {
+        type: 'string',
+        description:
+          'The answer, word for word, in English. Keep every time, number and name exactly.',
+      },
+      reason: { type: 'string' },
+    },
+    required: ['action'],
   },
 };
 
@@ -430,6 +525,9 @@ export class AssistantCopilotToolsService {
       RECORD_DECISION,
       OFFER_TRY_IT,
       OPEN_GO_LIVE_STEP,
+      SET_EXACT_ANSWER,
+      REFUSE,
+      OPEN_SCREEN,
       ...knowledge,
       withValidatedAsk(ASK_AUTHOR, ASSISTANT_COPILOT_TURN_VOCABULARY),
       closingToolDefinition(
@@ -532,7 +630,20 @@ export class AssistantCopilotToolsService {
         };
       }
       case 'change_setting':
+        if (input.field === 'exactAnswers') {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'use_set_exact_answer',
+              message:
+                'Change exact answers one at a time with set_exact_answer.',
+            },
+            summary: 'Not changed: use set_exact_answer',
+          };
+        }
         return this.changeSetting(input, ctx);
+      case 'set_exact_answer':
+        return this.setExactAnswer(input, ctx);
       case 'record_decision': {
         const note = await this.thread.addNote(
           ctx.chatbotId,
@@ -577,6 +688,95 @@ export class AssistantCopilotToolsService {
           },
           summary: `Offered: ${clipText(question, 80)}`,
           events: [{ event: 'try_it', data: tryIt }],
+        };
+      }
+      case 'refuse': {
+        const reason = String(input.reason ?? '') as RefusalReason;
+        if (!(reason in REFUSALS)) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unknown_reason',
+              message: `Use one of: ${REFUSAL_REASONS.join(', ')}.`,
+            },
+            summary: 'Unknown refusal reason',
+          };
+        }
+        const screen = REFUSAL_SCREENS[reason] ?? null;
+        return {
+          modelResult: {
+            ok: true,
+            shown: true,
+            note: 'The fixed line is shown to the person. Do not repeat or soften it.',
+          },
+          summary: `Refused: ${reason}`,
+          events: [
+            {
+              event: 'refusal',
+              data: {
+                reason,
+                line: REFUSALS[reason],
+                ...(screen
+                  ? {
+                      screen,
+                      button: openButton(
+                        reason === 'terms_or_clinical'
+                          ? 'it'
+                          : screenName(screen),
+                      ),
+                    }
+                  : {}),
+              },
+            },
+          ],
+        };
+      }
+      case 'open_screen': {
+        const screen = String(input.screen ?? '') as GuideScreen;
+        if (!(screen in GUIDE_SCREENS)) {
+          return {
+            modelResult: {
+              ok: false,
+              error: 'unknown_screen',
+              message: `Use one of: ${GUIDE_SCREEN_IDS.join(', ')}.`,
+            },
+            summary: 'Unknown screen',
+          };
+        }
+        const name = screenName(screen, {
+          list: input.list ? String(input.list).slice(0, 80) : null,
+          source: input.source ? String(input.source).slice(0, 80) : null,
+        });
+        const filled = input.filled ? String(input.filled).slice(0, 120) : null;
+        const prefill =
+          input.prefill && typeof input.prefill === 'object'
+            ? (input.prefill as Record<string, unknown>)
+            : null;
+        return {
+          modelResult: {
+            ok: true,
+            shown: true,
+            note: 'The screen opens with a fixed line. Do not repeat it.',
+          },
+          summary: `Opened: ${name}`,
+          events: [
+            {
+              event: 'open_screen',
+              data: {
+                screen,
+                name,
+                line: guideLine(name, prefill ? filled : null),
+                button: openButton(name),
+                ...(input.list
+                  ? { list: String(input.list).slice(0, 80) }
+                  : {}),
+                ...(input.source
+                  ? { source: String(input.source).slice(0, 80) }
+                  : {}),
+                ...(prefill ? { prefill } : {}),
+              },
+            },
+          ],
         };
       }
       case 'open_go_live_step': {
@@ -705,6 +905,89 @@ export class AssistantCopilotToolsService {
       modelResult: { ok: true, live: snapshot.live, fields },
       summary: `Read ${fields.length} setting(s)`,
     };
+  }
+
+  /**
+   * OX1 §3: one exact answer added, changed, switched or removed. The whole new list goes on one
+   * change card (written only on Approve, through the working copy, so the duplicate and crisis
+   * checks run then too). Removing is by hand only (E13), so it is refused here.
+   */
+  private async setExactAnswer(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const fail = (error: string, message: string): AgentToolOutcome => ({
+      modelResult: { ok: false, error, message },
+      summary: `Exact answer not changed: ${error}`,
+    });
+    const action = String(input.action ?? '');
+    const { value } = await this.registry.read(ctx.chatbotId, 'exactAnswers');
+    const list = exactAnswersOf(value);
+    const text = (v: unknown, max: number) =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+    const question = text(input.question, EXACT_ANSWER_LIMITS.questionChars);
+    const answer = text(input.answer, EXACT_ANSWER_LIMITS.answerChars);
+    const wordings = Array.isArray(input.wordings)
+      ? input.wordings
+          .map((w: unknown) => text(w, EXACT_ANSWER_LIMITS.questionChars))
+          .filter(Boolean)
+      : undefined;
+    let next: ExactAnswer[];
+    if (action === 'add') {
+      if (!question || !answer) {
+        return fail('missing', 'Give the question and the answer.');
+      }
+      next = [
+        ...list,
+        {
+          id: `ea_${randomUUID().slice(0, 8)}`,
+          question,
+          wordings: wordings ?? [],
+          answers: { en: answer },
+          on: true,
+          origin: 'copilot',
+        },
+      ];
+    } else {
+      const at = list.findIndex((item) => item.id === String(input.id ?? ''));
+      if (at < 0)
+        return fail(
+          'not_found',
+          'No exact answer with that id. Read it first.',
+        );
+      if (action === 'remove') {
+        return fail(
+          'by_hand',
+          'Deleting an exact answer is done by hand, in Knowledge → Exact answers. Offer open_screen.',
+        );
+      }
+      const item = list[at];
+      const changed: ExactAnswer =
+        action === 'switch_on' || action === 'switch_off'
+          ? { ...item, on: action === 'switch_on' }
+          : action === 'change'
+            ? {
+                ...item,
+                question: question || item.question,
+                wordings: wordings ?? item.wordings,
+                // A new English answer drops the translations: they said the old one.
+                answers:
+                  answer && answer !== item.answers.en
+                    ? { en: answer }
+                    : item.answers,
+              }
+            : item;
+      if (changed === item)
+        return fail(
+          'unknown_action',
+          'Use add, change, switch_on, switch_off or remove.',
+        );
+      next = list.map((x, n) => (n === at ? changed : x));
+    }
+    return this.changeSetting(
+      { field: 'exactAnswers', value: next, reason: input.reason },
+      ctx,
+    );
   }
 
   private async changeSetting(
