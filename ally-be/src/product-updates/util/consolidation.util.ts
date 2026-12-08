@@ -11,6 +11,7 @@ import {
   UpdateAudience,
   UpdateKind,
   UpdateSurface,
+  currentUpdateArea,
 } from '../constants/product-update.constants';
 
 /**
@@ -240,7 +241,7 @@ function readDraft(
   if (audience) draft.audience = audience;
   const surfaces = surfacesOf(record.surfaces);
   if (surfaces) draft.surfaces = surfaces;
-  const area = oneOf(record.area, UPDATE_AREAS);
+  const area = oneOf(currentUpdateArea(record.area), UPDATE_AREAS);
   if (area) draft.area = area;
   const confidence = confidenceOf(record.confidence);
   if (confidence !== null) draft.confidence = confidence;

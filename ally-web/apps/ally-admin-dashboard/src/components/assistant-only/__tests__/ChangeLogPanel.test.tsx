@@ -33,7 +33,7 @@ const update = (id: string, over: Record<string, unknown> = {}) => ({
   summary: `Summary of ${id}`,
   kind: "new",
   surfaces: ["whatsapp"],
-  area: "WhatsApp assistant",
+  area: "Good Bots",
   liveAt: "2025-11-20T09:00:00.000Z",
   ...over,
 });
@@ -49,7 +49,7 @@ describe("ChangeLogPanel", () => {
   it("asks the public feed for Ally Assistants updates only, ten at a time", () => {
     feed.state.data = { updates: [], count: 0 };
     render(<ChangeLogPanel />);
-    expect(feed.calls[0]).toEqual({ area: "WhatsApp assistant", limit: 10 });
+    expect(feed.calls[0]).toEqual({ area: "Good Bots", limit: 10 });
   });
 
   it("lists the updates newest first under month headings, with kind and date", () => {
@@ -79,7 +79,7 @@ describe("ChangeLogPanel", () => {
     render(<ChangeLogPanel />);
     expect(screen.getByText("Showing 1 of 25")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("changelog-more"));
-    expect(feed.calls[feed.calls.length - 1]).toEqual({ area: "WhatsApp assistant", limit: 20 });
+    expect(feed.calls[feed.calls.length - 1]).toEqual({ area: "Good Bots", limit: 20 });
   });
 
   it("says so when there is nothing yet, and when it could not load", () => {

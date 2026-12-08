@@ -42,7 +42,7 @@ export const UPDATE_AREAS = [
   'Authoring',
   'People and organisations',
   'Statistics',
-  'WhatsApp assistant',
+  'Good Bots',
   'Sign-in and accounts',
   'Languages',
   'Reliability',
@@ -50,6 +50,24 @@ export const UPDATE_AREAS = [
   'Staff tools',
 ] as const;
 export type UpdateArea = (typeof UPDATE_AREAS)[number];
+
+/**
+ * Old area names, still accepted wherever an area comes in and read as the new
+ * one. "WhatsApp assistant" became "Good Bots" with the Ally Good Bots rename
+ * (2026-12-08); stored rows were rewritten by migration 1994641000000. Kept so a
+ * client or a published prompt from before the rename keeps working while the
+ * services are released one at a time.
+ */
+export const LEGACY_UPDATE_AREAS: Readonly<Record<string, UpdateArea>> = {
+  'WhatsApp assistant': 'Good Bots',
+};
+
+/** `value` with an old area name read as its current one; anything else as is. */
+export function currentUpdateArea<T>(value: T): T | UpdateArea {
+  return typeof value === 'string' && value in LEGACY_UPDATE_AREAS
+    ? LEGACY_UPDATE_AREAS[value]
+    : value;
+}
 
 /** Fields a person can edit. Once edited, the consolidation job never overwrites them. */
 export const EDITABLE_UPDATE_FIELDS = [

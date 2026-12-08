@@ -11678,7 +11678,7 @@ export const en = {
       "Authoring",
       "People and organisations",
       "Statistics",
-      "WhatsApp assistant",
+      "Good Bots",
       "Sign-in and accounts",
       "Languages",
       "Reliability",
