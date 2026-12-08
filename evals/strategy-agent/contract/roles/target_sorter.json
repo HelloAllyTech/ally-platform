@@ -1,0 +1,79 @@
+{
+  "name": "submit_tags",
+  "description": "Submit the tags for every organisation in the batch.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "orgs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "number"
+            },
+            "orgType": {
+              "type": "string",
+              "enum": [
+                "crisis_line",
+                "counselling",
+                "peer_support",
+                "community",
+                "training",
+                "advocacy",
+                "research",
+                "funder",
+                "network",
+                "other"
+              ]
+            },
+            "region": {
+              "type": "string",
+              "enum": [
+                "africa",
+                "south_asia",
+                "asia_pacific",
+                "europe",
+                "latin_america",
+                "middle_east",
+                "north_america",
+                "global",
+                "unknown"
+              ]
+            },
+            "sizeBand": {
+              "type": "string",
+              "enum": [
+                "small",
+                "medium",
+                "large",
+                "unknown"
+              ]
+            },
+            "trainsCounsellors": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "unknown"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "index",
+            "orgType",
+            "region",
+            "sizeBand",
+            "trainsCounsellors"
+          ]
+        }
+      }
+    },
+    "required": [
+      "orgs"
+    ]
+  }
+}

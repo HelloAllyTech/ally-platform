@@ -1,0 +1,74 @@
+{
+  "name": "submit_fit",
+  "description": "Submit how well the organisation fits Ally, once, when you have checked enough.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "found": {
+        "type": "boolean",
+        "description": "false when the web had too little on this organisation to judge."
+      },
+      "fitScore": {
+        "type": "number",
+        "description": "0 (no fit) to 100 (ideal client)."
+      },
+      "note": {
+        "type": "string",
+        "description": "Two to four sentences: what they do and why they do or do not fit."
+      },
+      "orgType": {
+        "type": "string",
+        "enum": [
+          "crisis_line",
+          "counselling",
+          "peer_support",
+          "community",
+          "training",
+          "advocacy",
+          "research",
+          "funder",
+          "network",
+          "other"
+        ]
+      },
+      "sizeBand": {
+        "type": "string",
+        "enum": [
+          "small",
+          "medium",
+          "large",
+          "unknown"
+        ]
+      },
+      "trainsCounsellors": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ]
+      },
+      "sources": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url"
+          ]
+        }
+      }
+    },
+    "required": [
+      "found",
+      "note"
+    ]
+  }
+}
