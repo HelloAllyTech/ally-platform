@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
+import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { AppConfigModule } from 'src/config/config.module';
+import { GithubModule } from 'src/github/github.module';
+import { AgentCodeQuestionController } from './code-questions/agent-code-question.controller';
+import { AgentCodeQuestionService } from './code-questions/agent-code-question.service';
 import { AgentGatewayController } from './agent-gateway.controller';
 import {
   AgentGatewayRegistry,
@@ -14,14 +18,19 @@ import { AgentGatewayTokenService } from './agent-gateway-token.service';
  * StrategyGatewayToolsService for the first. Nothing here depends on any one agent.
  */
 @Module({
-  imports: [AppConfigModule],
-  controllers: [AgentGatewayController],
+  imports: [AppConfigModule, GithubModule, LlmUsageModule],
+  controllers: [AgentGatewayController, AgentCodeQuestionController],
   providers: [
     AgentGatewayTokenService,
     AgentGatewayRegistry,
     AgentGatewayService,
     AgentGatewayCallStore,
+    AgentCodeQuestionService,
   ],
-  exports: [AgentGatewayTokenService, AgentGatewayRegistry],
+  exports: [
+    AgentGatewayTokenService,
+    AgentGatewayRegistry,
+    AgentCodeQuestionService,
+  ],
 })
 export class AgentGatewayModule {}

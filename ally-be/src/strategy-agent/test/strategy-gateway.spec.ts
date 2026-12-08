@@ -16,9 +16,11 @@ import { StrategyModelService } from '../service/strategy-model.service';
 import {
   STRATEGY_GATEWAY_AGENT,
   STRATEGY_GATEWAY_READ_TOOLS,
+  STRATEGY_DEEP_TOOLS,
   STRATEGY_FAST_WRITE_TOOLS,
   STRATEGY_GATEWAY_WRITE_TOOLS,
   StrategyGatewayToolsService,
+  keepOrder,
 } from '../tools/strategy-gateway-tools.service';
 import { StrategyToolsService } from '../tools/strategy-tools.service';
 import { STRATEGY_DENIED_SOURCES } from '../util/strategy-fence.util';
@@ -363,6 +365,38 @@ function build(opts: Parameters<typeof writes>[0] = {}) {
     jwt: { accessToken: { secret: 'access-secret' } },
     publicApiBaseUrl: 'https://api.example.test',
   } as any);
+  const passes = {
+    researchBrief: jest.fn(async () => ({
+      questions: ['q'],
+      context: 'ctx',
+      webQuestions: [],
+      maxSteps: 8,
+    })),
+    writerText: jest.fn(async () => ({ user: 'writer text', commentIds: [] })),
+    criticInput: jest.fn(async () => 'critic text'),
+    questionsContext: jest.fn(async () => ({
+      user: 'questions text',
+      knownTexts: [],
+      liveIds: [],
+      skippedTopics: [],
+      lessonWeights: {},
+      limit: 22,
+    })),
+    applyRevision: jest.fn(async () => ({
+      reopen: [],
+      changeNotes: [],
+      applied: 1,
+      blocked: 0,
+    })),
+  };
+  const codeQuestions = {
+    onAnswer: jest.fn(),
+    ask: jest.fn(async () => ({
+      ok: true,
+      questionId: 'q1',
+      status: 'running',
+    })),
+  };
   const service = new StrategyGatewayToolsService(
     registry,
     src.dataSource as any,
@@ -374,13 +408,20 @@ function build(opts: Parameters<typeof writes>[0] = {}) {
     w.issues as any,
     w.feed as any,
     w.documents as any,
+    passes as any,
+    tokens,
+    codeQuestions as any,
     w.runs as any,
     w.steps as any,
     w.answers as any,
   );
   service.onModuleInit();
   const gateway = new AgentGatewayService(tokens, registry);
-  const all = [...STRATEGY_GATEWAY_READ_TOOLS, ...STRATEGY_GATEWAY_WRITE_TOOLS];
+  const all = [
+    ...STRATEGY_GATEWAY_READ_TOOLS,
+    ...STRATEGY_GATEWAY_WRITE_TOOLS,
+    'strategy_context',
+  ];
   const call = (
     name: string,
     input: Record<string, unknown>,
@@ -392,7 +433,7 @@ function build(opts: Parameters<typeof writes>[0] = {}) {
       `Bearer ${tokens.sign({ agent: STRATEGY_GATEWAY_AGENT, runId, tools })}`,
       input,
     );
-  return { ...src, ...w, registry, call };
+  return { ...src, ...w, registry, call, passes, codeQuestions, tokens };
 }
 
 const contractDescribe = contractAvailable() ? describe : describe.skip;
@@ -410,6 +451,7 @@ contractDescribe(
         expect([name, contract.tools[name].kind]).toEqual([name, 'read']);
       for (const name of STRATEGY_GATEWAY_WRITE_TOOLS)
         expect([name, contract.tools[name].kind]).toEqual([name, 'write']);
+      expect(contract.tools.strategy_context.kind).toBe('read');
     });
 
     it('marks gateway-only exactly the read tools the in-process engine does not have, and the fast-pass writes', () => {
@@ -421,6 +463,8 @@ contractDescribe(
       expect(gatewayOnly).toEqual([
         ...STRATEGY_GATEWAY_READ_TOOLS.filter((n) => !inProcess.has(n)),
         ...STRATEGY_FAST_WRITE_TOOLS,
+        ...STRATEGY_DEEP_TOOLS,
+        'ask_code_question',
       ]);
     });
 
@@ -982,5 +1026,75 @@ describe('the fast-pass writes (chunk 15)', () => {
       'not_sure_followup',
       'not_sure_followup',
     ]);
+  });
+});
+
+describe('deep pass tools (chunk 16)', () => {
+  it('serves each phase text from the in-process code, discovery from the run kind', async () => {
+    const { call, passes } = build({ runKind: StrategyRunKind.DISCOVERY });
+    const research = await call('strategy_context', { part: 'research' });
+    expect(research).toMatchObject({ ok: true, questions: ['q'] });
+    expect(passes.researchBrief).toHaveBeenCalledWith(true);
+    expect(await call('strategy_context', { part: 'critic' })).toMatchObject({
+      ok: true,
+      user: 'critic text',
+    });
+    expect(await call('strategy_context', { part: 'nope' })).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it('refuses the deep tools to a fast run', async () => {
+    const { call } = build({ runKind: StrategyRunKind.FAST });
+    await expect(
+      call('strategy_context', { part: 'writer' }),
+    ).resolves.toHaveProperty('refused');
+  });
+
+  it('applies a revision through the in-process code', async () => {
+    const { call, passes } = build();
+    const out = await call('apply_revision', {
+      changes: [],
+      commentIds: ['x'],
+    });
+    expect(out).toMatchObject({ ok: true, applied: 1 });
+    expect(passes.applyRevision).toHaveBeenCalled();
+  });
+
+  it('renews a token with the deep tool set', async () => {
+    const { call } = build();
+    const out: any = await call('renew_token', {});
+    expect(out.ok).toBe(true);
+    expect(typeof out.token).toBe('string');
+  });
+
+  it('hands a code question to the shared service with a budget reserve', async () => {
+    const { call, codeQuestions } = build();
+    const out = await call('ask_code_question', {
+      question: 'How does the fast pass pick follow-ups?',
+      repos: ['ally-be'],
+    });
+    expect(out).toMatchObject({ ok: true, questionId: 'q1' });
+    const arg = (codeQuestions.ask as jest.Mock).mock.calls[0][0];
+    expect(arg).toMatchObject({
+      agent: STRATEGY_GATEWAY_AGENT,
+      repos: ['ally-be'],
+    });
+    expect(typeof arg.reserve).toBe('function');
+  });
+});
+
+describe('keepOrder', () => {
+  it('keeps the caller order and drops near-duplicates', () => {
+    const d = (text: string) => ({ text }) as any;
+    const out = keepOrder(
+      [
+        d('What is our main market?'),
+        d('What is our main market'),
+        d('Who pays?'),
+      ],
+      ['Who pays?'],
+    );
+    expect(out.map((k) => k.draft.text)).toEqual(['What is our main market?']);
   });
 });

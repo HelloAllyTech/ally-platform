@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-RunKind = Literal["fast"]
+RunKind = Literal["fast", "deep", "discovery"]
 RunStatus = Literal["finished", "budget_spent", "failed"]
 
 
@@ -50,6 +50,31 @@ class FastPassInputs(BaseModel):
     question_ids: List[str] = Field(default_factory=list)
 
 
+class ToolDef(BaseModel):
+    """A read tool the researcher may call through the gateway (ally-be's
+    `StrategyToolsService.definitions()`: the in-process tools' own text)."""
+
+    name: str
+    description: str = ""
+    input_schema: Dict[str, Any] = Field(default_factory=dict)
+
+
+class DeepPassInputs(BaseModel):
+    """What a deep pass or discovery needs besides its roles. The texts each
+    phase reads are rendered by ally-be when the phase starts
+    (`strategy_context`), so they see the model as the earlier phases left it."""
+
+    #: The read tools the researchers may use (and the token allows).
+    research_tools: List[ToolDef] = Field(default_factory=list)
+    #: Budget level: research may run (spec §9: stops at 80 %).
+    research_allowed: bool = True
+    researcher_max_steps: int = 8
+    precheck_max_steps: int = 6
+    precheck_top: int = 6
+    web_searches: int = 5
+    web_search_usd: float = 0.01
+
+
 class StrategyRunRequest(BaseModel):
     run_id: str
     kind: RunKind
@@ -61,6 +86,7 @@ class StrategyRunRequest(BaseModel):
     roles: Dict[str, RoleSpec] = Field(default_factory=dict)
     settings: Dict[str, Any] = Field(default_factory=dict)
     fast: Optional[FastPassInputs] = None
+    deep: Optional[DeepPassInputs] = None
 
 
 class StepRecord(BaseModel):

@@ -101,7 +101,7 @@ const StateFilter: React.FC<{
       role="group"
       aria-label={c.stateFilter}
       data-testid="idea-state-filter"
-      className="flex shrink-0 overflow-x-auto whitespace-nowrap border-b border-border-light px-2 [scrollbar-width:none]"
+      className="flex shrink-0 overflow-x-auto whitespace-nowrap border-b border-border-light px-2.5 [scrollbar-width:none]"
     >
       {options.map(o => {
         const on = value === o.key;
@@ -112,7 +112,7 @@ const StateFilter: React.FC<{
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.key)}
-            className={`relative shrink-0 border-0 bg-transparent px-2 py-2 text-[13px] ${
+            className={`relative shrink-0 border-0 bg-transparent px-1.5 py-2 text-[13px] ${
               on
                 ? "font-medium text-typography-900"
                 : "text-typography-700 hover:text-typography-900"
@@ -120,12 +120,12 @@ const StateFilter: React.FC<{
           >
             {o.label}
             {n !== undefined && (
-              <span aria-hidden className="ml-1 text-xs text-typography-700">
+              <span aria-hidden className="ml-0.5 text-xs text-typography-700">
                 {n}
               </span>
             )}
             {on && (
-              <span className="absolute inset-x-1 bottom-0 h-0.5 bg-primary-500" aria-hidden />
+              <span className="absolute inset-x-0.5 bottom-0 h-0.5 bg-primary-500" aria-hidden />
             )}
           </button>
         );

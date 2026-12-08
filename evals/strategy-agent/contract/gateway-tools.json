@@ -1570,6 +1570,10 @@
                 }
               }
             }
+          },
+          "keepOrder": {
+            "type": "boolean",
+            "description": "Keep the given order (the caller ranked them with the deterministic ranker); duplicates of live, benched or answered questions are still dropped."
           }
         }
       },
@@ -1877,6 +1881,286 @@
           }
         }
       }
+    },
+    "strategy_context": {
+      "kind": "read",
+      "description": "Internal (chunk 16): the text one phase of a deep pass or discovery reads, rendered by ally-be with the in-process code when the phase starts. Never offered to a researcher.",
+      "input": {
+        "type": "object",
+        "required": [
+          "part"
+        ],
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "research",
+              "writer",
+              "critic",
+              "questions"
+            ]
+          },
+          "discovery": {
+            "type": "boolean"
+          },
+          "reopen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "webQuestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "context": {
+            "type": "string"
+          },
+          "maxSteps": {
+            "type": "integer"
+          },
+          "user": {
+            "type": "string"
+          },
+          "rubric": {
+            "type": "string"
+          },
+          "commentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "knownTexts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "liveIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "skippedTopics": {
+            "type": "object"
+          },
+          "lessonWeights": {
+            "type": "object"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "apply_revision": {
+      "kind": "write",
+      "description": "Chunk 16: the writer's revision, applied with the agent's authority (rule 3: a decided element is never changed; the change comes back as a reopen proposal). Marks the comments the writer read processed. Deep and discovery runs only.",
+      "input": {
+        "type": "object",
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "newSections": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "reopen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "changeSummary": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "commentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "applied": {
+            "type": "integer"
+          },
+          "blocked": {
+            "type": "integer"
+          },
+          "reopen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "changeNotes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "record_review": {
+      "kind": "write",
+      "description": "Chunk 16: the critic's verdict: its issues replace the last critic's open issues. Deep and discovery runs only.",
+      "input": {
+        "type": "object",
+        "required": [
+          "score",
+          "issues"
+        ],
+        "properties": {
+          "score": {
+            "type": "number"
+          },
+          "rubric": {
+            "type": "object"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "issues": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "renew_token": {
+      "kind": "write",
+      "description": "Chunk 16: a fresh token with the same tools, while the run is running and within its lifetime. Lets a deep pass outlive the 15-minute token.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "token": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "gatewayOnly": true
+    },
+    "ask_code_question": {
+      "kind": "write",
+      "description": "Chunk 16 (P8): start a read-only code question run on Builder's runner. Returns a pending id at once; the answer lands later as evidence (sourceType code) with file:line citations, or says it couldn't tell. Refused when the run's budget is spent.",
+      "input": {
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "repos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "pendingId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "gatewayOnly": true
     }
   }
 }

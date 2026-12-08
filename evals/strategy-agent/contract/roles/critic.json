@@ -1,0 +1,112 @@
+{
+  "name": "submit_review",
+  "description": "Submit your review of the strategy.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "score": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "rubric": {
+        "type": "object",
+        "properties": {
+          "real_challenge": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "real_choices": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "coherence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "says_no": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "evidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "consistency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "measurable": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "feasible": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "structure": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      },
+      "issues": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "criterion": {
+              "type": "string",
+              "enum": [
+                "real_challenge",
+                "real_choices",
+                "coherence",
+                "says_no",
+                "evidence",
+                "consistency",
+                "measurable",
+                "feasible",
+                "structure"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "summary": {
+              "type": "string"
+            },
+            "elementIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "criterion",
+            "severity",
+            "summary"
+          ]
+        }
+      }
+    },
+    "required": [
+      "score",
+      "issues"
+    ]
+  }
+}

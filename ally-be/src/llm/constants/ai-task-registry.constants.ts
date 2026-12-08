@@ -2641,6 +2641,41 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'strategy_agent_interpreter',
   },
   {
+    id: 'strategy-agent-deep-graph',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_AI,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      "A deep pass or discovery, only while the Strategy settings put that kind on the 'ai' engine (off by default)",
+    detail:
+      'LangGraph port (chunk 16): the researcher, web researcher, writer, critic and question selector ' +
+      'calls of the in-process deep pass, made in ally-ai (app/core/strategy_agent/deep_pass.py, shared ' +
+      'parts in app/core/agent_parts) with the prompt texts, models and cap ally-be sends. The critic ' +
+      'runs on a different provider from the writer. Writes come back through the agent gateway. ' +
+      'Counted in the same monthly budget.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy:
+      'Resolved by ally-be per role as for the in-process roles and sent with the run',
+    promptOverride: 'strategy_agent_writer',
+  },
+  {
+    id: 'agent-code-question',
+    task: LlmTask.STRATEGY_AGENT,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'An agent on the gateway asks a code question (ask_code_question); today only the Strategy Agent on the ai engine',
+    detail:
+      'A read-only opencode job on GitHub Actions (.github/workflows/agent-code-question.yml) answers ' +
+      'one question about the code with file:line citations; the answer becomes evidence. At most 2 a ' +
+      "run, $0.50 reserved from the asking run's budget each; the job's measured cost is recorded.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3.5-flash',
+    configuredBy: 'AGENT_CODE_QUESTION_MODEL repository variable',
+  },
+  {
     id: 'strategy-agent-eval-owner',
     task: LlmTask.STRATEGY_AGENT_EVAL_OWNER,
     runtime: LlmRuntime.ALLY_AI,
