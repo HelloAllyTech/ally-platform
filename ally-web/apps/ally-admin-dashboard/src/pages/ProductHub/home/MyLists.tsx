@@ -11,7 +11,7 @@ import {
 } from "@api/productHubIdeas";
 import { type HubPieceSummary, useGetHubPieceSummariesQuery } from "@api/productHubPieces";
 
-import { homeCopy as c, piecesCopy } from "../copy";
+import { homeCopy as c, oldRoadmapCopy, piecesCopy } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { IdeaLink, IdeaStatusChip } from "./IdeaParts";
 
@@ -78,6 +78,11 @@ const IdeaRow: React.FC<{ idea: HubIdea; pieces?: HubPieceSummary; open: boolean
         )}
         {idea.type && <span className={tag}>{idea.type.name}</span>}
         {idea.area && <span className={tag}>{idea.area}</span>}
+        {idea.fromOldRoadmap && (
+          <span className={tag} data-testid="idea-from-old-roadmap">
+            {oldRoadmapCopy.fromOld(idea.fromOldRoadmap.code)}
+          </span>
+        )}
       </div>
     </IdeaLink>
   </li>

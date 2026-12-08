@@ -42,24 +42,31 @@ describe("Product Hub visibility", () => {
     expect(ids).not.toContain(SIDEBAR_ITEMS.PRODUCT_HUB);
   });
 
-  it.each(cases)("the toggle adds the one entry and leaves $name's sidebar as it was", c => {
-    const without = deriveNavigationItems({ ...c, savedOrder: undefined });
-    const withHub = deriveNavigationItems({
-      ...c,
-      features: [...c.features, FeatureToggleKey.PRODUCT_HUB],
-      savedOrder: undefined,
-    });
-    const hub = withHub.filter(i => i.id === SIDEBAR_ITEMS.PRODUCT_HUB);
-    expect(hub).toEqual([
-      expect.objectContaining({
-        path: ROUTES.PRODUCT_HUB,
-        label: "Product Hub",
-        section: "product",
-      }),
-    ]);
-    // Everything else: the same items, labels, paths and order.
-    expect(withHub.filter(i => i.id !== SIDEBAR_ITEMS.PRODUCT_HUB)).toEqual(without);
-  });
+  it.each(cases)(
+    "the toggle adds the one entry, in Roadmap's place, and leaves $name's sidebar otherwise as it was",
+    c => {
+      const without = deriveNavigationItems({ ...c, savedOrder: undefined });
+      const withHub = deriveNavigationItems({
+        ...c,
+        features: [...c.features, FeatureToggleKey.PRODUCT_HUB],
+        savedOrder: undefined,
+      });
+      const hub = withHub.filter(i => i.id === SIDEBAR_ITEMS.PRODUCT_HUB);
+      expect(hub).toEqual([
+        expect.objectContaining({
+          path: ROUTES.PRODUCT_HUB,
+          label: "Product Hub",
+          section: "product",
+        }),
+      ]);
+      // The menu switch (chunk 10a): the Hub stands in for Roadmap, whose old board stays one click
+      // away inside the Hub. Everything else: the same items, labels, paths and order.
+      expect(withHub.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+      expect(withHub.filter(i => i.id !== SIDEBAR_ITEMS.PRODUCT_HUB)).toEqual(
+        without.filter(i => i.id !== SIDEBAR_ITEMS.ROADMAP_V2),
+      );
+    },
+  );
 
   it("keeps a saved sidebar order working with and without the entry", () => {
     const savedOrder = [SIDEBAR_ITEMS.PRODUCT_HUB, SIDEBAR_ITEMS.SETTINGS];

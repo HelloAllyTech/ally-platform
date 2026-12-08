@@ -1626,6 +1626,9 @@ export const ApiEndpoints = {
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items`,
     OLD_ROADMAP_ITEM: (runId: string, itemId: string) =>
       `/v1/product-hub/old-roadmap/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemId)}`,
+    OLD_ROADMAP_IMPORT: "/v1/product-hub/old-roadmap/import",
+    OLD_ROADMAP_IMPORT_STOP: (refreshId: string) =>
+      `/v1/product-hub/old-roadmap/import/${encodeURIComponent(refreshId)}/stop`,
     IDEAS: "/v1/product-hub/ideas",
     IDEAS_OPTIONS: "/v1/product-hub/ideas/options",
     IDEAS_DICTATION: "/v1/product-hub/ideas/dictation",

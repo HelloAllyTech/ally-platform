@@ -393,7 +393,50 @@ export const oldRoadmapCopy = {
   bringOverHint: (cost: string, n: number) =>
     `The old Roadmap stays readable until you switch it off. Checking cost ${cost} for ${n} ${n === 1 ? "item" : "items"}.`,
   bringOverButton: "Bring them over",
-  bringOverLater: "Comes in the cut-over",
+  /** The copy into the Hub (chunk 10a): bring over once, then refresh. */
+  copy: {
+    title: "Copy into the Hub",
+    oneWay:
+      "One-way: the old Roadmap is never changed. Items land quietly as Not started, Opportunity or Closed, with no questions or emails.",
+    notYet: "Nothing brought over yet",
+    notYetBody: "Review the dry run below, then bring the items over.",
+    bring: "Bring them over",
+    refresh: "Refresh from the old Roadmap",
+    stop: "Stop",
+    running: (done: number, total: number) => `Copying… ${done} of ${total}`,
+    lastRefreshed: (when: string) => `Last refreshed ${when}`,
+    inHub: (n: number) =>
+      n === 1
+        ? "1 item in the Hub came from the old Roadmap"
+        : `${n} items in the Hub came from the old Roadmap`,
+    counts: {
+      added: "Added",
+      updated: "Updated",
+      closed: "Closed",
+      regraded: "Re-graded",
+      cost: "Cost",
+    },
+    reused: (n: number) => `${n} grades reused from the dry run`,
+    kept: (n: number) => `${n} left as they are because the Hub has moved them on`,
+    leftOut: (n: number) => `${n} left out`,
+    notReached: (n: number) => `${n} not reached`,
+    failed: (n: number) => `${n} didn't copy`,
+    status: {
+      running: "Copying",
+      done: "Done",
+      stopped: "Stopped",
+      stopped_at_cap: "Stopped at the cost limit",
+      interrupted: "Interrupted by a restart",
+      failed: "Failed",
+    } as Record<string, string>,
+    daily: "Refreshes every day just after midnight UTC.",
+    manualOnly: "Refreshes only when someone presses Refresh.",
+    limit: (cap: string) => `Each refresh stops at ${cap} of checking cost.`,
+    startFailed: "That didn't start.",
+    busy: "A copy is already running.",
+  },
+  openOld: "Open the old Roadmap",
+  fromOld: (code: string) => `From the old Roadmap · ${code}`,
 };
 
 /** Old Roadmap stage words, as the old Roadmap showed them. */
@@ -419,6 +462,9 @@ export const oldPlanStageLabel: Record<string, string> = {
 
 /** "$3.10": cents always shown, so small costs don't read as nothing. */
 export const usd = (n: number) => `$${(Number.isFinite(n) ? n : 0).toFixed(2)}`;
+
+/** Like usd, but a real cost under a cent reads "under $0.01", not "$0.00". */
+export const usdSmall = (n: number) => (n > 0 && n < 0.01 ? "under $0.01" : usd(n));
 
 /**
  * Hub Home: capture, what was understood, and My ideas (chunk 04; ideas only since plan HP10). Canvas boards "Home"

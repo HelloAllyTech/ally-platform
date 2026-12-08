@@ -33,6 +33,8 @@ export interface HubIdea {
   type: HubTypeOption | null;
   area: string | null;
   readyForInterviewAt: string | null;
+  /** Copied from the old Roadmap (chunk 10a): its old code. Absent on an older ally-be. */
+  fromOldRoadmap?: { code: string } | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -14,7 +14,7 @@ import {
   useUnlinkHubIdeaMutation,
 } from "@api/productHubIdeas";
 
-import { homeCopy as c, shortDate } from "../copy";
+import { homeCopy as c, oldRoadmapCopy, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 
 const chip =
@@ -159,6 +159,11 @@ export const IdeaFacts: React.FC<{ idea: HubIdea; onChange?: (idea: HubIdea) => 
           <span className="truncate">{idea.area ?? c.noArea}</span>
           <span aria-hidden>✎</span>
         </button>
+        {idea.fromOldRoadmap && (
+          <span className={`${chip} text-typography-700`} data-testid="idea-from-old-roadmap">
+            {oldRoadmapCopy.fromOld(idea.fromOldRoadmap.code)}
+          </span>
+        )}
       </div>
     </div>
   );
