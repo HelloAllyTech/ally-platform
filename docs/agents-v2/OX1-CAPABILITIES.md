@@ -374,7 +374,7 @@ A tool can mix plain operations with stronger-confirm ones; the column shows whi
 
 The two "Change" rows marked "(copilot loop)", discarding a waiting change and undo / restore, are part of the change card and History, not tools. **Publish changes** stays a button in the top bar, which the copilot offers and never presses.
 
-## Open points from applying D1 (my reading; tell me if any is wrong)
+## Open points from applying D1 (all four approved as written at Stop 2, 8 Dec 2026)
 
 - **O1.** "Delete a list" removes its entries, so I put it in Guide with the entries. Routine list settings and rules (including removing a rule) are Change.
 - **O2.** Pre-chat questions are Change as chat page settings. Removing or rewording a **consent** question changes what people agree to, so I'd make that one operation Guide.

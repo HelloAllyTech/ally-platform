@@ -63,6 +63,11 @@
   - (b) the screens, gaps, Used chips and crisis dates.
 - **D10: the ease test.** Shehbaz names the tester before the end; plan for one colleague who has never seen Ally, with Shehbaz as second.
 
+### Stop 2 (8 Dec 2026, Shehbaz)
+
+- **Direction A approved:** three steady columns (Setup · Copilot · Test). At 1280 the navigator becomes a menu; at 390, bottom tabs. The mock in `ox1/mock/index.html` is the reference (published privately for review).
+- **O1–O4 approved as proposed:** deleting a list is Guide; removing or rewording a consent question is Guide; approving a held source is Guide; hand-over on/off is Change, and its card says who will get the chats.
+
 ## For FX3 (logged per D6; not fixed in OX1)
 
 1. **Safety terms:** the screen shows the button to editors, but the server is owner-only (`AH/sections/Settings.tsx:76`; `go-live.controller.ts:100`).
