@@ -15,6 +15,8 @@ import type {
 export const hubCopy = {
   search: "Search ideas, Opportunities, people",
   searchLabel: "Search the Hub",
+  /** The phone bar names the page instead of the Hub (canvas: HomeMobile, NeedsYouMobile). */
+  phoneTitle: { ideas: "Ideas", needsYou: "Needs you", roadmap: "Roadmap", settings: "Settings" },
   comingSoon: "Coming soon",
   title: "Product Hub",
   /** The left panel on every Hub page (canvas: IdeasPane). */

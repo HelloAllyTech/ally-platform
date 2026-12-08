@@ -1,14 +1,24 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
 import { ChevronDown } from "@carbon/icons-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
+import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 import { hasFeature, hasPermissions } from "@utils";
 
 import { ComingSoonTag } from "./ComingSoon";
 import { hubCopy } from "./copy";
+import { useHubSignedIn } from "./useHubSignedIn";
+
+const phoneTitle = (path: string) => {
+  const t = hubCopy.phoneTitle;
+  if (path.includes("/needs-you")) return t.needsYou;
+  if (path.includes("/roadmap")) return t.roadmap;
+  if (path.includes("/settings")) return t.settings;
+  return t.ideas;
+};
 
 const c = hubCopy.header;
 
@@ -116,6 +126,11 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
   const { permissions, features } = useRoadmapAccess();
   const tools = hubToolLinks(permissions, features);
   const p = hubCopy.panel;
+  const { pathname } = useLocation();
+  const me = useHubSignedIn();
+  // On an idea the phone bar names the idea (canvas: InterviewMobile); the page has it cached.
+  const ideaId = /\/product-hub\/ideas\/([^/?#]+)/.exec(pathname)?.[1] ?? "";
+  const { data: idea } = useGetHubIdeaQuery(ideaId, { skip: !ideaId });
 
   return (
     <header
@@ -149,7 +164,10 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
           )}
         </button>
       )}
-      <span className="shrink-0 text-[14px] font-semibold">{c.nav}</span>
+      <span className="hidden shrink-0 text-[14px] font-semibold md:inline">{c.nav}</span>
+      <span className="min-w-0 truncate text-[14px] md:hidden" data-testid="hub-phone-title">
+        {idea?.idea.title ?? phoneTitle(pathname)}
+      </span>
       <span className="flex-1" />
       <div className="hidden shrink-0 items-center gap-2 md:flex" title={hubCopy.comingSoon}>
         <label htmlFor="hub-search" className="sr-only">
@@ -168,6 +186,13 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
         </span>
       </div>
       {tools.length > 0 && <ToolsMenu links={tools} />}
+      {/* Phone bar: who is signed in, 28px, as the phone boards draw it. */}
+      <span
+        aria-hidden
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#8a3ffc] text-[11px] font-semibold md:hidden"
+      >
+        {me.initials}
+      </span>
     </header>
   );
 };

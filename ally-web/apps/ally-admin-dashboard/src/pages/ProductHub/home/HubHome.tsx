@@ -152,8 +152,8 @@ export const HubHome: React.FC = () => {
             }}
             className="min-h-11 min-w-0 flex-1 resize-y border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none"
           />
-          {/* Attaching a file: no upload for ideas yet. In place, disabled. */}
-          <span className="relative flex shrink-0 flex-col items-center" title={c.attach}>
+          {/* Attaching a file: no upload for ideas yet. In place, disabled. Not on the phone board. */}
+          <span className="relative hidden shrink-0 flex-col items-center md:flex" title={c.attach}>
             <button
               type="button"
               disabled
