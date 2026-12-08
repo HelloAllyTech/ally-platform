@@ -231,31 +231,18 @@ const CornerMenu: React.FC = () => {
 };
 
 /**
- * The frame around the assistants area, which has no Sidebar for anyone. For someone whose way in
- * is an assistant's team (chunk 6b, item 31) it is all there is: the corner menu. Someone with
- * other Ally admin pages also gets the way back to them (`adminHome`), except on the chatbots list
- * and while setting up an assistant (one focused flow). The assistant switcher is in each
- * assistant's own header.
+ * The frame around the assistants area, which has no Sidebar for anyone. For everyone, Ally staff
+ * included, it is the corner menu and nothing that leads out to the rest of Ally admin: the
+ * assistant builder is its own product. The assistant switcher is in each assistant's own header.
  */
-export const AssistantOnlyHeader: React.FC<{ adminHome?: string | null }> = ({ adminHome }) => {
+export const AssistantOnlyHeader: React.FC = () => {
   const { pathname } = useLocation();
   const onPlan = pathname === ROUTES.MY_CREDITS;
-  // The chatbots list and setting up a chatbot (one focused flow) carry no link out to the rest of
-  // Ally admin.
-  const noAdminLink =
-    pathname === ROUTES.WHATSAPP_BOT ||
-    pathname === ROUTES.CHATBOT_NEW ||
-    pathname.startsWith(`${ROUTES.CHATBOT_NEW}/`);
   return (
     <header
       data-testid="assistant-only-header"
       className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-end gap-3 border-b border-border-light bg-white px-4"
     >
-      {adminHome && !noAdminLink && (
-        <Link to={adminHome} className={`${linkClass} mr-auto`} data-testid="assistants-to-admin">
-          {en.assistantsShell.toAllyAdmin}
-        </Link>
-      )}
       {onPlan && (
         <Link
           to={ROUTES.WHATSAPP_BOT}

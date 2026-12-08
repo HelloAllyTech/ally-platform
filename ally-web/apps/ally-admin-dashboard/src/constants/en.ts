@@ -1841,8 +1841,6 @@ export const en = {
     /** Someone who only has their assistant (chunk 6b): the one thing in its frame. */
     logOut: "Log out",
     toYourAssistants: "Back to Your Ally Assistants",
-    /** Someone with other Ally admin pages, inside the assistants area (no Sidebar there). */
-    toAllyAdmin: "Back to Ally admin",
     /** The corner menu (stage 2). // COPY: needs approval */
     cornerMenu: {
       label: "Account menu",
