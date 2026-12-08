@@ -65,10 +65,12 @@ export interface CopilotToolContext {
  * archives on its own. Kept with the card, so the confirm runs exactly what the card showed.
  */
 export interface PendingKnowledgeChange {
-  op: 'edit' | 'delete' | 'archive';
+  /** OX1 propose-first: adding and moving are change cards too. */
+  op: 'add' | 'move' | 'edit' | 'delete' | 'archive';
   passageIds?: string[];
   sourceId?: string;
   text?: string;
+  chapterId?: string | null;
 }
 
 /** A confirm card waiting on the person (C6), kept on the session until answered. */
@@ -85,6 +87,8 @@ export interface PendingConfirmation {
   messageId: string;
   requestedBy: number;
   at: string;
+  /** OX1: a change card (Approve · Edit · Cancel) or a confirm card. Older cards: confirm. */
+  kind?: 'change' | 'confirm';
 }
 
 const FIELD_NAMES = CONFIG_FIELDS.map((field) => field.name);
@@ -167,10 +171,10 @@ const CATCH_UP: AgentToolDefinition = {
 const CHANGE_SETTING: AgentToolDefinition = {
   name: 'change_setting',
   description:
-    'Change one setting. Before go-live it applies at once with an Undo; after go-live a ' +
-    'change that shapes answers waits for the author to Apply. Safety, access and a few ' +
-    'others are never changed by you: this puts a confirm card in front of the author ' +
-    'instead, and the change happens only if they confirm. Read the setting first.',
+    'Propose a change to one setting. Nothing is written until the person approves its ' +
+    'change card; after go-live an approved change that shapes answers then waits for ' +
+    'Publish changes. Safety, access and a few others get a stronger confirm card. One ' +
+    'change card for each change. Read the setting first.',
   input_schema: {
     type: 'object',
     properties: {
@@ -794,10 +798,6 @@ export class AssistantCopilotToolsService {
       };
     }
     const reason = input.reason ? String(input.reason).slice(0, 300) : null;
-    const options = {
-      origin: ChangeOrigin.COPILOT as const,
-      copilotMessageId: ctx.messageId,
-    };
     try {
       // P9: while a reorganise is in flight the book refuses changes (they would be lost at the
       // switch). Checked before any card is shown, so the copilot never offers a change it cannot
@@ -806,25 +806,30 @@ export class AssistantCopilotToolsService {
       switch (name) {
         case 'add_passage': {
           const text = String(input.text ?? '').trim();
-          const result = await this.book.addChunk(
-            ctx.chatbotId,
-            ctx.userId,
+          if (!text) {
+            return {
+              modelResult: {
+                ok: false,
+                error: 'no_text',
+                message: 'Give the words to add.',
+              },
+              summary: 'No words to add',
+            };
+          }
+          return this.askToConfirmKnowledge(
             {
-              text,
-              chapterId: input.chapterId ? String(input.chapterId) : null,
-            },
-            options,
-          );
-          return this.knowledgeChange(
-            {
-              operationId: result.operationId,
-              label: 'Passage',
+              label: 'Add a passage',
               before: null,
               after: text,
-              summary: 'Added a passage',
-              reason,
+              knowledge: {
+                op: 'add',
+                text,
+                chapterId: input.chapterId ? String(input.chapterId) : null,
+              },
             },
-            result.waitingForCredits,
+            reason,
+            ctx,
+            'change',
           );
         }
         case 'move_passage': {
@@ -833,14 +838,11 @@ export class AssistantCopilotToolsService {
             String(input.passageId ?? ''),
           );
           if (!passage) return notFound();
-          const result = await this.book.moveChunk(
-            ctx.chatbotId,
-            ctx.userId,
-            passage.id,
-            String(input.chapterId ?? ''),
-            options,
-          );
-          if (result.unchanged || !result.operationId) {
+          const chapterId = String(input.chapterId ?? '');
+          const chapters = await this.knowledge.chapters(ctx.chatbotId);
+          const to = chapters.find((c) => c.id === chapterId)?.title ?? null;
+          if (!to) return notFound();
+          if (passage.chapter === to) {
             return {
               modelResult: {
                 ok: true,
@@ -850,19 +852,16 @@ export class AssistantCopilotToolsService {
               summary: 'Already in that chapter',
             };
           }
-          const chapters = await this.knowledge.chapters(ctx.chatbotId);
-          const to =
-            chapters.find((c) => c.id === input.chapterId)?.title ?? null;
-          return this.knowledgeChange(
+          return this.askToConfirmKnowledge(
             {
-              operationId: result.operationId,
-              label: 'Passage',
+              label: `Move a passage to “${to}”`,
               before: passage.chapter,
               after: to,
-              summary: to ? `Moved a passage to “${to}”` : 'Moved a passage',
-              reason,
+              knowledge: { op: 'move', passageIds: [passage.id], chapterId },
             },
-            Boolean(result.waitingForCredits),
+            reason,
+            ctx,
+            'change',
           );
         }
         case 'edit_passage': {
@@ -982,47 +981,6 @@ export class AssistantCopilotToolsService {
     };
   }
 
-  /** A knowledge change that went live: the same change card as a setting, labelled Live now. */
-  private knowledgeChange(
-    change: {
-      operationId: string;
-      label: string;
-      before: unknown;
-      after: unknown;
-      summary: string;
-      reason: string | null;
-    },
-    waitingForCredits: boolean,
-  ): AgentToolOutcome {
-    const data = {
-      // The History row arrives through the change event; the card undoes by operation.
-      eventId: change.operationId,
-      operationId: change.operationId,
-      area: 'knowledge',
-      field: 'knowledge',
-      label: change.label,
-      before: change.before,
-      after: change.after,
-      version: '',
-      staged: false,
-      costNote: null,
-      undoable: true,
-      tryIt: true,
-      summary: change.summary,
-    };
-    return {
-      modelResult: {
-        ok: true,
-        changed: change.summary,
-        note: waitingForCredits
-          ? 'Saved. It answers once credits are back; until then only exact words find it.'
-          : 'Live now. The author has an Undo.',
-      },
-      summary: change.summary,
-      events: [{ event: 'change', data }],
-    };
-  }
-
   /** A knowledge change the author must confirm (K10): a card, like a safety setting (C6). */
   private async askToConfirmKnowledge(
     card: {
@@ -1033,6 +991,7 @@ export class AssistantCopilotToolsService {
     },
     reason: string | null,
     ctx: CopilotToolContext,
+    kind: 'change' | 'confirm' = 'confirm',
   ): Promise<AgentToolOutcome> {
     const pending: PendingConfirmation = {
       id: randomUUID(),
@@ -1043,23 +1002,27 @@ export class AssistantCopilotToolsService {
       after: card.after,
       reason,
       live: false,
+      kind,
       messageId: ctx.messageId,
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
     };
     await this.keepPending(pending, ctx);
+    const change = kind === 'change';
     return {
       modelResult: {
         ok: true,
         changed: false,
-        needsConfirm: true,
-        note:
-          'Not changed yet. A confirm card is in front of the author; it changes only if ' +
-          'they confirm.',
+        ...(change ? { proposed: true } : { needsConfirm: true }),
+        note: change
+          ? 'Not changed yet. A change card is in front of the person; nothing is written ' +
+            'until they press Approve.'
+          : 'Not changed yet. A confirm card is in front of the author; it changes only if ' +
+            'they confirm.',
       },
-      summary: `Asked to confirm: ${pending.label}`,
+      summary: `${change ? 'Proposed' : 'Asked to confirm'}: ${pending.label}`,
       events: [{ event: 'confirm', data: pending as never }],
-      endTurn: true,
+      endTurn: !change,
     };
   }
 
@@ -1154,6 +1117,7 @@ export class AssistantCopilotToolsService {
       after: error.after,
       reason: input.reason ? String(input.reason).slice(0, 300) : null,
       live: error.live,
+      kind: error.kind,
       messageId: ctx.messageId,
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
@@ -1169,18 +1133,22 @@ export class AssistantCopilotToolsService {
       [pending.id]: pending,
     };
     await this.sessions.patchMetadata(ctx.sessionId, { confirmations });
+    // OX1: a change card leaves the turn open (one card for each change); a confirm card ends it.
+    const change = pending.kind === 'change';
     return {
       modelResult: {
         ok: true,
         changed: false,
-        needsConfirm: true,
-        note:
-          'Not changed yet. A confirm card is in front of the author; it changes only if ' +
-          'they confirm.',
+        ...(change ? { proposed: true } : { needsConfirm: true }),
+        note: change
+          ? 'Not changed yet. A change card is in front of the person; nothing is written ' +
+            'until they press Approve.'
+          : 'Not changed yet. A confirm card is in front of the author; it changes only if ' +
+            'they confirm.',
       },
-      summary: `Asked to confirm: ${pending.label}`,
+      summary: `${change ? 'Proposed' : 'Asked to confirm'}: ${pending.label}`,
       events: [{ event: 'confirm', data: pending as never }],
-      endTurn: true,
+      endTurn: !change,
     };
   }
 

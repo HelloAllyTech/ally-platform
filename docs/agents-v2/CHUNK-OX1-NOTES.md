@@ -103,6 +103,8 @@
 - **Still live at once:** a fact correction still rewrites the sentence in its page document at once. That is a document edit, the same class as OX1-CAPABILITIES §3 (document adds and removals), and the working copy has no staged document text. **Open question for you.**
 - **The Owner notes textarea** is a screen, so it moves to PR (b).
 
+**Propose-first (copilot).** Every change the copilot proposes is a card, and nothing is written, not even to the working copy, until the person presses Approve. The registry throws `ConfirmRequired` with `kind: 'change'` for any unapproved copilot write. Safety, access and the like keep `kind: 'confirm'` (F1–F11). Adding and moving passages, which used to apply at once, are change cards too. A change card leaves the turn open (one card for each change); a confirm card still ends it. Approve uses the existing confirm route, which needs the edit capability, so Viewers and Responders can't approve (K6).
+
 **Moving owner answers (E17).** `1994680000000-MoveOwnerAnswersToExactAnswers` turns each good bot's owner-confirmed checkup questions (question plus the owner's answer) into exact answers, in the working copy and live alike, so nothing shows as waiting. Notes lines are not split at "?": on real data many are answers to setup questions ("When can people call? 9920805299"), which would become wrong exact answers. The notes are left as they are and keep working through search. Questions the crisis keyword rules catch are skipped. Only good bots with no list yet; `down` removes lists made only of migrated items. Tested on `ally_ox1`: 2 good bots, up, down and up again.
 
 ## For FX3 (logged per D6; not fixed in OX1)

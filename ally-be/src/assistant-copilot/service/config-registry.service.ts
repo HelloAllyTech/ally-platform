@@ -126,6 +126,8 @@ export class ConfirmRequired extends HttpException {
     readonly before: unknown,
     readonly after: unknown,
     readonly live: boolean,
+    /** OX1: a change card (Approve · Edit · Cancel) or a confirm card (F1–F11). */
+    readonly kind: 'change' | 'confirm' = 'confirm',
   ) {
     super(
       {
@@ -293,8 +295,23 @@ export class ConfigRegistryService {
         details: { field: name },
       });
     }
-    if (needsConfirm(field, ctx.live) && !options.confirmed) {
-      throw new ConfirmRequired(field, before, parsed, ctx.live);
+    // OX1 propose-first: nothing the copilot proposes is written, not even to the working copy,
+    // until the person approves its change card. Safety, access and the like keep their stronger
+    // confirm card (`kind: 'confirm'`).
+    const proposedByCopilot =
+      options.origin === ChangeOrigin.COPILOT &&
+      options.actor === ChangeActor.COPILOT;
+    if (
+      (needsConfirm(field, ctx.live) || proposedByCopilot) &&
+      !options.confirmed
+    ) {
+      throw new ConfirmRequired(
+        field,
+        before,
+        parsed,
+        ctx.live,
+        needsConfirm(field, ctx.live) ? 'confirm' : 'change',
+      );
     }
 
     if (outside) {

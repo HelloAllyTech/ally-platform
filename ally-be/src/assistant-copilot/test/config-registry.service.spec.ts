@@ -130,13 +130,41 @@ function setup(
   };
 }
 
+// The write mechanics below, once a change is approved (OX1 propose-first: see the next test).
 const copilot = {
   actor: ChangeActor.COPILOT,
   origin: ChangeOrigin.COPILOT,
   userId: 5,
+  confirmed: true,
 };
 
 describe('ConfigRegistryService', () => {
+  it('OX1 propose-first: the copilot proposes a change card and writes nothing until it is approved', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'tone', 'formal', {
+        ...copilot,
+        confirmed: false,
+      }),
+    ).rejects.toMatchObject({
+      kind: 'change',
+      before: 'warm',
+      after: 'formal',
+    });
+    expect(t.workingCopy.editField).not.toHaveBeenCalled();
+    expect(t.events).toEqual([]);
+  });
+
+  it('OX1: a change that needs a stronger confirm keeps its confirm card', async () => {
+    const t = setup();
+    await expect(
+      t.service.write('bot', 'accessMode', 'listed', {
+        ...copilot,
+        confirmed: false,
+      }),
+    ).rejects.toMatchObject({ kind: 'confirm' });
+  });
+
   it('writes a working-copy field through the working copy, as the copilot, and records it', async () => {
     const t = setup();
     const result = await t.service.write('bot', 'tone', 'formal', copilot);
@@ -171,7 +199,10 @@ describe('ConfigRegistryService', () => {
   it('asks first for safety and access, and writes only once confirmed', async () => {
     const t = setup();
     await expect(
-      t.service.write('bot', 'accessMode', 'listed', copilot),
+      t.service.write('bot', 'accessMode', 'listed', {
+        ...copilot,
+        confirmed: false,
+      }),
     ).rejects.toBeInstanceOf(ConfirmRequired);
     expect(t.chatbots.update).not.toHaveBeenCalled();
     await t.service.write('bot', 'accessMode', 'listed', {

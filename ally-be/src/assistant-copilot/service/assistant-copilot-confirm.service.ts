@@ -118,7 +118,27 @@ export class AssistantCopilotConfirmService {
       copilotMessageId: card.messageId,
     };
     let summary = card.label;
-    if (op.op === 'edit' && op.passageIds?.[0]) {
+    let waitingForCredits = false;
+    if (op.op === 'add') {
+      const result = await this.book.addChunk(
+        chatbotId,
+        userId,
+        { text: op.text ?? '', chapterId: op.chapterId ?? null },
+        options,
+      );
+      waitingForCredits = Boolean(result.waitingForCredits);
+      summary = 'Added a passage';
+    } else if (op.op === 'move' && op.passageIds?.[0]) {
+      const result = await this.book.moveChunk(
+        chatbotId,
+        userId,
+        op.passageIds[0],
+        op.chapterId ?? '',
+        options,
+      );
+      waitingForCredits = Boolean(result.waitingForCredits);
+      summary = card.label;
+    } else if (op.op === 'edit' && op.passageIds?.[0]) {
       await this.book.editChunk(
         chatbotId,
         userId,
@@ -152,6 +172,7 @@ export class AssistantCopilotConfirmService {
       undoable: op.op !== 'archive',
       tryIt: true,
       summary,
+      waitingForCredits,
     };
   }
 
