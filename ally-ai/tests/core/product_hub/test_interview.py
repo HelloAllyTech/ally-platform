@@ -319,8 +319,11 @@ async def test_a_refused_card_falls_through_to_the_next():
         structured=[
             {
                 "candidates": [
+                    # Not an open check: dropped before the bench, never sent.
                     cand(["nope"], "Unrelated?"),
-                    cand(["success_signal"], "What number would move?"),
+                    # Two questions on one card: ally-be refuses it.
+                    cand(["success_signal"], "Which number? And by when?"),
+                    cand(["success_signal"], "What number would move?", impact=0.5),
                 ]
             }
         ],
@@ -330,11 +333,12 @@ async def test_a_refused_card_falls_through_to_the_next():
     assert [q["text"] for q in gw.questions][-1] == "What number would move?"
     assert (
         any(
-            r["reason"] == "not_a_gap"
+            r["reason"] == "two_questions"
             for r in out["steps"][-2]["log"][0].get("refusals", [])
         )
         or gw.refusals
     )
+    assert not any(c["body"].get("text") == "Unrelated?" for c in gw.calls)
 
 
 @pytest.mark.asyncio
@@ -353,6 +357,133 @@ async def test_budget_stops_before_any_call():
     )
     assert out["status"] == "budget_spent"
     assert not gw.questions and not gem.seen
+
+
+# ── 2026-12-08: the bench came back empty after an answer ─────────────────────
+
+#: What gpt-4o-mini drafted for a stalled prod case (reproduced locally): no
+#: criterionKeys at all and invented topics, so every candidate was dropped and the
+#: run ended "nothing" while three checks were open.
+KEYLESS = [
+    {
+        "topic": "opportunity_understanding",
+        "text": "Can you share a time a PM had to read the whole thread to decide?",
+        "why": "Context.",
+        "researchQuery": "",
+        "format": "open",
+        "impact": 1,
+        "ownerOnly": 1,
+        "readiness": 1,
+        "effort": 2,
+    },
+    {
+        "topic": "benefit_to_users",
+        "text": "Who are the main users affected today?",
+        "why": "Context.",
+        "format": "open",
+        "impact": 1,
+        "ownerOnly": 1,
+        "readiness": 1,
+        "effort": 2,
+    },
+]
+
+
+def answered_once() -> FakeHubGateway:
+    """who_it_affects asked and answered (met); success_signal still open."""
+    gw = FakeHubGateway(FIXTURE, pass_="fast")
+    gw.evidence["who_it_affects"] = [{"grade": "met", "kind": "answer", "quote": "x"}]
+    gw.questions.append(
+        {
+            "id": "q1",
+            "criterionKeys": ["who_it_affects"],
+            "text": "Which counsellors lose the most time?",
+            "status": "answered",
+            "answer": "Counsellors in Pune.",
+        }
+    )
+    return gw
+
+
+@pytest.mark.asyncio
+async def test_after_an_answer_a_keyless_draft_is_redrafted_and_asked():
+    gw = answered_once()
+    gpt = chat(
+        "gpt-4.1-mini",
+        structured=[
+            {"candidates": KEYLESS},
+            {"candidates": [cand(["success_signal"], "What number would move?")]},
+        ],
+    )
+    gem = chat("gemini-2.5-flash", structured=[{"verdicts": []}])
+    out = await run(gw, gpt, gem, pass_="fast")
+    assert [q["text"] for q in gw.questions][-1] == "What number would move?"
+    assert gw.questions[-1]["status"] == "asked"
+    assert out["outcome"]["asked"]
+    q = next(s for s in out["steps"] if s["name"] == "questions")
+    # The step says which filter emptied the bench, so prod data can tell.
+    assert q["log"][0]["raw"] == 2 and q["log"][0]["candidates"] == 0
+    assert q["log"][1]["redraft"] is True and q["log"][1]["candidates"] == 1
+    # The second call was told what a usable candidate needs.
+    assert "success_signal" in str(gpt.seen[-1][-1].content)
+    assert "no usable candidate" in str(gpt.seen[-1][-1].content)
+
+
+@pytest.mark.asyncio
+async def test_drafter_shape_names_only_the_open_checks():
+    gw = answered_once()
+    gpt = chat(
+        "gpt-4.1-mini",
+        structured=[{"candidates": [cand(["success_signal"], "What would move?")]}],
+    )
+    gem = chat("gemini-2.5-flash", structured=[{"verdicts": []}])
+    req = request("fast")
+    req.roles["questions"] = req.roles["questions"].model_copy(
+        update={
+            "answer_schema": {
+                "type": "object",
+                "properties": {
+                    "candidates": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "criterionKeys": {
+                                    "type": "array",
+                                    "items": {"type": "string"},
+                                },
+                                "topic": {"type": "string"},
+                                "text": {"type": "string"},
+                            },
+                        },
+                    }
+                },
+            }
+        }
+    )
+    await run_req(gw, gpt, gem, req)
+    props = gpt.schemas[0]["properties"]["candidates"]["items"]["properties"]
+    assert props["criterionKeys"]["items"]["enum"] == ["success_signal"]
+    assert props["criterionKeys"]["minItems"] == 1
+    assert props["topic"]["enum"] == ["success_signal"]
+    assert len(gw.questions) == 2
+    assert "from: success_signal" in drafter_message(
+        await gw.call("hub_interview_context", {})
+    )
+
+
+def test_clean_keeps_open_keys_and_a_bare_topic():
+    from app.core.product_hub.interview import clean_for
+
+    clean = clean_for(["success_signal", "scope_boundary"])
+    assert clean({"text": "Q?", "topic": "success_signal"})["criterionKeys"] == [
+        "success_signal"
+    ]
+    out = clean({"text": "Q?", "criterionKeys": ["outcome", "scope_boundary"]})
+    assert out["criterionKeys"] == ["scope_boundary"]
+    assert out["topic"] == "scope_boundary"
+    assert clean({"text": "Q?", "criterionKeys": ["outcome"]}) is None
+    assert clean({"text": "Q?", "topic": "benefit_to_users"}) is None
 
 
 # ── Chunk 09: Strategy fit and PRD on the same graph ──────────────────────────

@@ -29,6 +29,8 @@ class ScriptedChat(BaseChatModel):
     structured: List[Any] = []
     seen: List[List[BaseMessage]] = []
     tool_choices: List[Any] = []
+    #: The answer shapes `with_structured_output` was given, in order.
+    schemas: List[Any] = []
 
     @property
     def _llm_type(self) -> str:
@@ -54,6 +56,8 @@ class ScriptedChat(BaseChatModel):
     def with_structured_output(
         self, schema: Dict[str, Any], include_raw: bool = False, **kw
     ):
+        self.schemas.append(schema)
+
         async def answer(messages: Any) -> Dict[str, Any]:
             self.seen.append(messages)
             item: Optional[Any] = self.structured.pop(0) if self.structured else None
@@ -76,4 +80,5 @@ def chat(name: str, script=None, structured=None) -> ScriptedChat:
         structured=list(structured or []),
         seen=[],
         tool_choices=[],
+        schemas=[],
     )

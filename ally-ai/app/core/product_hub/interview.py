@@ -227,8 +227,64 @@ def drafter_message(c: Dict[str, Any]) -> str:
                 f"→ {q.get('status')}" + (f": {answer}" if answer else "")
             )
         lines.append("</asked_before>")
-    lines.append("\nDraft up to 6 candidates.")
+    lines.append("\n" + draft_rule(open_keys(c)))
     return "\n".join(lines)
+
+
+def open_keys(c: Dict[str, Any]) -> List[str]:
+    """The open checks a card may serve now: gaps not asked enough, criteria order."""
+    enough = set(c.get("askedEnough") or [])
+    gaps = [g for g in c.get("gaps") or [] if g not in enough]
+    return [x["key"] for x in _criteria(c, gaps)]
+
+
+def draft_rule(keys: List[str]) -> str:
+    return (
+        "Draft up to 6 candidates, at least one for each open check. Every candidate's "
+        f"criterionKeys lists the open checks it serves, from: {', '.join(keys)}; "
+        "its topic is one of them. A candidate without them is dropped."
+    )
+
+
+def redraft_note(keys: List[str]) -> str:
+    return (
+        "Your last answer had no usable candidate: each needs text and criterionKeys "
+        f"naming open checks ({', '.join(keys)}). For a check research answered, draft "
+        "a confirm card. " + draft_rule(keys)
+    )
+
+
+def drafter_role(role: Any, keys: List[str]) -> Any:
+    """The drafter's role with its answer shape narrowed to this run's open checks:
+    `criterionKeys` and `topic` may only name them (when the shape has those fields)."""
+    try:
+        item = role.answer_schema["properties"]["candidates"]["items"]
+        props = item["properties"]
+    except (KeyError, TypeError):
+        return role
+    if not keys or "criterionKeys" not in props:
+        return role
+    narrowed = {
+        **props,
+        "criterionKeys": {
+            **props["criterionKeys"],
+            "items": {"type": "string", "enum": list(keys)},
+            "minItems": 1,
+        },
+    }
+    if "topic" in props:
+        narrowed["topic"] = {**props["topic"], "enum": list(keys)}
+    schema = {
+        **role.answer_schema,
+        "properties": {
+            **role.answer_schema["properties"],
+            "candidates": {
+                **role.answer_schema["properties"]["candidates"],
+                "items": {**item, "properties": narrowed},
+            },
+        },
+    }
+    return role.model_copy(update={"answer_schema": schema})
 
 
 def grader_inputs(c: Dict[str, Any], keys: List[str]) -> Dict[str, str]:
@@ -449,18 +505,29 @@ async def regrade_node(state: InterviewState, runtime: Runtime[InterviewContext]
     return await _grade(runtime.context, "regrade", 2)
 
 
-def _clean(candidate: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    text = str(candidate.get("text") or "").strip()
-    keys = [str(k) for k in candidate.get("criterionKeys") or [] if k]
-    if not text or not keys:
-        return None
-    return {
-        **candidate,
-        "text": text[:500],
-        "criterionKeys": keys,
-        "topic": str(candidate.get("topic") or keys[0]),
-        "origin": {"kind": "gap"},
-    }
+def clean_for(keys: List[str]):
+    """The drafter's candidates as the engine keeps them: text, and the open checks
+    they serve (`criterionKeys` kept to `keys`; a bare `topic` naming one counts)."""
+    allowed = set(keys)
+
+    def _clean(candidate: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        text = str(candidate.get("text") or "").strip()
+        named = [str(k) for k in candidate.get("criterionKeys") or [] if k]
+        if not named and candidate.get("topic"):
+            named = [str(candidate["topic"])]
+        serving = [k for k in dict.fromkeys(named) if k in allowed]
+        if not text or not serving:
+            return None
+        topic = str(candidate.get("topic") or "")
+        return {
+            **candidate,
+            "text": text[:500],
+            "criterionKeys": serving,
+            "topic": topic if topic in serving else serving[0],
+            "origin": {"kind": "gap"},
+        }
+
+    return _clean
 
 
 async def questions_node(state: InterviewState, runtime: Runtime[InterviewContext]):
@@ -509,14 +576,16 @@ async def questions_node(state: InterviewState, runtime: Runtime[InterviewContex
         }
 
     known = [str(q.get("text") or "") for q in c.get("questions") or []]
+    keys = open_keys(c)
     result = await build_question_engine().ainvoke(
         {"prompt": drafter_message(c), "steps": [], "prechecks": []},
         context=QuestionEngineContext(
             guard=ctx.guard,
-            drafter_role=role,
+            drafter_role=drafter_role(role, keys),
             drafter_role_name=QUESTIONS,
             lookup=lookup if ctx.role(RESEARCHER) else None,
-            clean=_clean,
+            clean=clean_for(keys),
+            redraft=redraft_note(keys) if keys else None,
             rank=RankContext(
                 skipped_topics={
                     k: float(v) for k, v in (c.get("setAside") or {}).items()
