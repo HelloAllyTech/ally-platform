@@ -26,6 +26,7 @@ import {
   ChatbotAccessMode,
   ChatbotAnswerMode,
   ChatbotCapability,
+  ChatbotStatus,
 } from 'src/chatbot/enum/chatbot.enum';
 import { can } from 'src/chatbot/access/chatbot-roles';
 import { ChatbotAccessService } from 'src/chatbot/service/chatbot-access.service';
@@ -167,6 +168,42 @@ export class ConfigRegistryService {
 
   fields(): ConfigFieldDef[] {
     return CONFIG_FIELDS;
+  }
+
+  /** OX1 set_status (D8): the good bot's status, read with the build capability. */
+  async status(chatbotId: string, userId: number): Promise<ChatbotStatus> {
+    const { chatbot } = await this.access.assertCan(
+      chatbotId,
+      ChatbotCapability.BUILD,
+      userId,
+    );
+    return chatbot.status;
+  }
+
+  /**
+   * Pause or resume from a confirmed card: the screen's own switch (Editor, the go-live checks
+   * on resume, its History "activity" row), never a first go-live.
+   */
+  async setStatus(
+    chatbotId: string,
+    status: ChatbotStatus.LIVE | ChatbotStatus.PAUSED,
+    userId: number,
+  ) {
+    const { chatbot } = await this.access.assertCan(
+      chatbotId,
+      ChatbotCapability.BUILD,
+      userId,
+    );
+    if (
+      status === ChatbotStatus.LIVE &&
+      chatbot.status === ChatbotStatus.DRAFT
+    ) {
+      throw new ForbiddenException({
+        errorCode: 'first_go_live',
+        message: 'Going live the first time is done from the go-live steps.',
+      });
+    }
+    return this.chatbots.setStatus(chatbotId, status);
   }
 
   /** Every field's value and version. Needs the build capability. */

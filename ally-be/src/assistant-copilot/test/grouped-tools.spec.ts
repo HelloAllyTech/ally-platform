@@ -189,3 +189,67 @@ describe('grouped copilot tools (OX1 §2a)', () => {
     ).toBe('Change time zone');
   });
 });
+
+describe('set_status (OX1 D8)', () => {
+  const withStatus = (status: string) => {
+    const t = setup(proposeFirst);
+    (t.registry as any).status = jest.fn(async () => status);
+    return t;
+  };
+
+  it('pausing is a change card (light confirm) and writes nothing yet', async () => {
+    const t = withStatus('live');
+    const out = await t.service.execute(
+      'set_status',
+      { status: 'paused' },
+      ctx(),
+    );
+    const card = out.events?.[0].data as any;
+    expect(card).toMatchObject({
+      field: 'status',
+      status: 'paused',
+      kind: 'change',
+      before: 'live',
+    });
+    expect(out.endTurn).toBe(false);
+    expect(t.patched[0].confirmations[card.id]).toBeDefined();
+  });
+
+  it('resuming is the stronger confirm card', async () => {
+    const t = withStatus('paused');
+    const out = await t.service.execute(
+      'set_status',
+      { status: 'live' },
+      ctx(),
+    );
+    expect(out.events?.[0].data).toMatchObject({
+      kind: 'confirm',
+      status: 'live',
+    });
+    expect(out.endTurn).toBe(true);
+  });
+
+  it('never makes the first go-live', async () => {
+    const t = withStatus('draft');
+    const out = await t.service.execute(
+      'set_status',
+      { status: 'live' },
+      ctx(),
+    );
+    expect(out.modelResult.error).toBe('first_go_live');
+    expect(out.events).toBeUndefined();
+  });
+
+  it('refuses someone who cannot build', async () => {
+    const t = setup(proposeFirst);
+    (t.registry as any).status = jest.fn(async () => {
+      throw new ForbiddenException('no');
+    });
+    const out = await t.service.execute(
+      'set_status',
+      { status: 'paused' },
+      ctx(),
+    );
+    expect(out.modelResult.error).toBe('no_access');
+  });
+});

@@ -58,6 +58,7 @@ export const ASSISTANT_COPILOT_EDIT_TOOLS = new Set([
   'change_setting',
   ...GROUPED_TOOL_NAMES,
   'set_exact_answer',
+  'set_status',
   'record_decision',
   'add_passage',
   'move_passage',
@@ -119,6 +120,10 @@ export function describeAssistantCopilotAttempt(
         ? `Change ${fields.map(labelOf).join(', ').toLowerCase()}`
         : 'Change settings';
     }
+    case 'set_status':
+      return input.status === 'live'
+        ? 'Resume the good bot'
+        : 'Pause the good bot';
     case 'record_decision':
       return 'Decision note';
     case 'offer_try_it':

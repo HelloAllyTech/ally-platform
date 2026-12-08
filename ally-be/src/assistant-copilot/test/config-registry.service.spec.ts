@@ -1,6 +1,9 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { versionOf } from '../../bot-draft/home/home-fields';
-import { ChatbotMemberRole } from '../../chatbot/enum/chatbot.enum';
+import {
+  ChatbotMemberRole,
+  ChatbotStatus,
+} from '../../chatbot/enum/chatbot.enum';
 import { BotDraftActor } from '../../bot-draft/enum/bot-draft.enum';
 import {
   ConfigRegistryService,
@@ -71,6 +74,7 @@ function setup(
   };
   const chatbots = {
     update: jest.fn(async (_id, patch) => Object.assign(chatbot, patch)),
+    setStatus: jest.fn(async (_id, status) => ({ status })),
   };
   const settings = {
     updateChatbotSettings: jest.fn(async (_c, overrides) => {
@@ -641,5 +645,26 @@ describe('ConfigRegistryService', () => {
     await expect(
       t.service.write('bot', 'answerMode', 'whatever', copilot),
     ).rejects.toThrow(/How it answers/);
+  });
+});
+
+describe('set_status on the server (OX1 D8)', () => {
+  it('pauses and resumes through the screen’s switch', async () => {
+    const t = setup();
+    t.chatbot.status = ChatbotStatus.PAUSED;
+    await t.service.setStatus('bot', ChatbotStatus.LIVE, 5);
+    expect(t.chatbots.setStatus).toHaveBeenCalledWith(
+      'bot',
+      ChatbotStatus.LIVE,
+    );
+  });
+
+  it('never makes the first go-live, even from a confirmed card', async () => {
+    const t = setup();
+    t.chatbot.status = ChatbotStatus.DRAFT;
+    await expect(
+      t.service.setStatus('bot', ChatbotStatus.LIVE, 5),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.chatbots.setStatus).not.toHaveBeenCalled();
   });
 });

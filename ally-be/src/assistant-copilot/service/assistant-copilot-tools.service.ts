@@ -112,6 +112,8 @@ export interface PendingConfirmation {
   at: string;
   /** OX1: a change card (Approve · Edit · Cancel) or a confirm card. Older cards: confirm. */
   kind?: 'change' | 'confirm';
+  /** OX1 set_status: pause or resume (D8). Applied through the screen's own switch. */
+  status?: 'paused' | 'live';
 }
 
 // OX1: exact answers change one at a time, through set_exact_answer, never as a whole list.
@@ -259,6 +261,30 @@ const groupedDefinition = (tool: GroupedTool): AgentToolDefinition => ({
 });
 
 const GROUPED_DEFINITIONS = GROUPED_TOOLS.map(groupedDefinition);
+
+const SET_STATUS: AgentToolDefinition = {
+  name: 'set_status',
+  description:
+    'Pause the good bot (real people get the "away" message) or resume it. Pausing is a ' +
+    'change card; resuming is a confirm card and runs the go-live checks. Never the first ' +
+    'go-live: for that use open_go_live_step.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      chatbotId: {
+        type: 'string',
+        description:
+          'The good bot this acts on. Leave out for the current one.',
+      },
+      status: { type: 'string', enum: ['paused', 'live'] },
+      reason: {
+        type: 'string',
+        description: 'Why, in the author’s terms, for the history.',
+      },
+    },
+    required: ['status'],
+  },
+};
 
 const RECORD_DECISION: AgentToolDefinition = {
   name: 'record_decision',
@@ -572,6 +598,7 @@ export class AssistantCopilotToolsService {
       // The onboarding interview saves each answer with change_setting (interview.txt).
       ...(options.interview && this.interview ? [CHANGE_SETTING] : []),
       ...GROUPED_DEFINITIONS,
+      SET_STATUS,
       RECORD_DECISION,
       OFFER_TRY_IT,
       OPEN_GO_LIVE_STEP,
@@ -694,6 +721,8 @@ export class AssistantCopilotToolsService {
         return this.changeSetting(input, ctx);
       case 'set_exact_answer':
         return this.setExactAnswer(input, ctx);
+      case 'set_status':
+        return this.proposeStatus(input, ctx);
       case 'set_profile':
       case 'set_answer_style':
       case 'set_hours_and_contact':
@@ -1127,6 +1156,66 @@ export class AssistantCopilotToolsService {
     };
   }
 
+  /**
+   * OX1 D8: pausing is a change card (light), resuming a confirm card; both apply at once on
+   * Approve through the screen's switch. A first go-live is refused: that is the go-live steps.
+   */
+  private async proposeStatus(
+    input: Record<string, any>,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    const refuse = (error: string, message: string): AgentToolOutcome => ({
+      modelResult: { ok: false, error, message },
+      summary: 'Not changed: status',
+    });
+    if (input.chatbotId && String(input.chatbotId) !== ctx.chatbotId) {
+      return refuse(
+        'other_assistant',
+        'You can only change the good bot this chat is about.',
+      );
+    }
+    const target = input.status === 'live' ? 'live' : 'paused';
+    let current: string;
+    try {
+      current = await this.registry.status(ctx.chatbotId, ctx.userId);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        return refuse(
+          'no_access',
+          'You can view this good bot but not change it.',
+        );
+      }
+      throw error;
+    }
+    if (current === target) {
+      return refuse(
+        'unchanged',
+        target === 'live' ? 'It is already live.' : 'It is already paused.',
+      );
+    }
+    if (target === 'live' && current === 'draft') {
+      return refuse(
+        'first_go_live',
+        'It has never been live. Open the go-live steps with open_go_live_step.',
+      );
+    }
+    const pending: PendingConfirmation = {
+      id: randomUUID(),
+      field: 'status',
+      label: target === 'paused' ? 'Pause the good bot' : 'Resume the good bot',
+      before: current,
+      after: target,
+      reason: input.reason ? String(input.reason).slice(0, 300) : null,
+      live: true,
+      kind: target === 'paused' ? 'change' : 'confirm',
+      status: target,
+      messageId: ctx.messageId,
+      requestedBy: ctx.userId,
+      at: new Date().toISOString(),
+    };
+    return this.keepCard(pending, ctx);
+  }
+
   private async changeSetting(
     input: Record<string, any>,
     ctx: CopilotToolContext,
@@ -1542,17 +1631,15 @@ export class AssistantCopilotToolsService {
       requestedBy: ctx.userId,
       at: new Date().toISOString(),
     };
-    const session = await this.sessions.findOne({
-      where: { id: ctx.sessionId },
-    });
-    const confirmations = {
-      ...((session?.metadata?.confirmations as Record<
-        string,
-        PendingConfirmation
-      >) ?? {}),
-      [pending.id]: pending,
-    };
-    await this.sessions.patchMetadata(ctx.sessionId, { confirmations });
+    return this.keepCard(pending, ctx);
+  }
+
+  /** Keep a card on the session and show it. A change card leaves the turn open. */
+  private async keepCard(
+    pending: PendingConfirmation,
+    ctx: CopilotToolContext,
+  ): Promise<AgentToolOutcome> {
+    await this.keepPending(pending, ctx);
     // OX1: a change card leaves the turn open (one card for each change); a confirm card ends it.
     const change = pending.kind === 'change';
     return {

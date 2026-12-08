@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { KbBookService } from 'src/knowledge-base/book/kb-book.service';
+import { ChatbotStatus } from 'src/chatbot/enum/chatbot.enum';
 import { ChangeActor, ChangeOrigin } from '../enum/assistant-copilot.enum';
 import {
   AssistantCopilotMessageRepository,
@@ -48,6 +49,37 @@ export class AssistantCopilotConfirmService {
       throw new NotFoundException(
         'That confirmation was already answered or has expired.',
       );
+    }
+    if (card.status) {
+      // OX1 D8: the screen's own switch, at once (it is not a staged setting).
+      const summary = accept
+        ? await this.registry.setStatus(
+            chatbotId,
+            card.status === 'live' ? ChatbotStatus.LIVE : ChatbotStatus.PAUSED,
+            userId,
+          )
+        : null;
+      const rest = { ...pending };
+      delete rest[confirmationId];
+      await this.sessions.patchMetadata(session.id, { confirmations: rest });
+      await this.settleCard(card.messageId, confirmationId, accept, userId);
+      return summary
+        ? {
+            accepted: true,
+            change: {
+              eventId: null,
+              field: 'status',
+              label: card.label,
+              before: card.before,
+              after: summary.status,
+              version: null,
+              staged: false,
+              costNote: null,
+              tryIt: false,
+              summary: card.label,
+            },
+          }
+        : { accepted: false, change: null };
     }
     if (card.knowledge) {
       const change = accept
