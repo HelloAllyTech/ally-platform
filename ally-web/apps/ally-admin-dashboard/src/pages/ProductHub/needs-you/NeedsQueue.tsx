@@ -24,6 +24,16 @@ export const NEEDS_DECISION_PARAM = "d";
 /** An update that asks something of me rather than telling me something. */
 export const isDecision = (u: HubUpdate): boolean => u.kind === "choose_leader";
 
+/**
+ * The Opportunity an update names: ally-be's own `opportunityCode` (joined by id), else, for
+ * updates written before that column, the code in the text outside the quoted title.
+ */
+export const decisionCode = (u: HubUpdate): string | null =>
+  u.opportunityCode ?? /\bOPP-\d+\b/.exec(u.text.replace(/"[^"]*"/g, '""'))?.[0] ?? null;
+
+/** The Opportunity's title, as ally-be quotes it in the update (`OPP-0142 "…" needs a leader…`). */
+export const decisionTitle = (u: HubUpdate): string | null => /"([^"]+)"/.exec(u.text)?.[1] ?? null;
+
 interface Row {
   id: string;
   kind: Exclude<Tab, "all">;
@@ -45,7 +55,12 @@ const questionRow = (i: HubNeedsYouItem, openId: string | null): Row => ({
   badge: initialsOf(i.from.name ?? i.owner.name ?? "?"),
   dot: "bg-[#007d79] text-white",
   title: i.question.text,
-  sub: [i.sentBack ? nc.sentBackBadge : null, i.chain.filter(Boolean).join(" → "), i.ideaTitle]
+  sub: [
+    i.sentBack
+      ? nc.overview.sentBackBy(i.from.name ?? nc.someone)
+      : p.passedThis(i.from.name ?? nc.someone),
+    i.piece?.name ?? i.ideaTitle,
+  ]
     .filter(Boolean)
     .join(" · "),
   age: age(i.heldSince),
@@ -56,6 +71,7 @@ const questionRow = (i: HubNeedsYouItem, openId: string | null): Row => ({
 
 const updateRow = (u: HubUpdate, openId: string | null): Row => {
   const decision = isDecision(u);
+  const code = decision ? decisionCode(u) : null;
   return {
     id: u.id,
     kind: decision ? "decisions" : "updates",
@@ -65,15 +81,17 @@ const updateRow = (u: HubUpdate, openId: string | null): Row => {
       : u.actorName
         ? "bg-[#1192e8] text-white"
         : "bg-[#f4f4f4] text-typography-700",
-    title: u.text,
-    sub: "",
+    title: code ? nc.decision.title(code) : u.text,
+    sub: decision ? [nc.overview.locked, decisionTitle(u)].filter(Boolean).join(" · ") : "",
     age: age(u.createdAt),
     bold: u.unread,
     to: decision
       ? `${hubPath.needsYou()}?${NEEDS_DECISION_PARAM}=${encodeURIComponent(u.id)}`
-      : u.ideaId
-        ? hubPath.idea(u.ideaId)
-        : hubPath.needsYou(),
+      : u.opportunityCode
+        ? hubPath.opportunity(u.opportunityCode)
+        : u.ideaId
+          ? hubPath.idea(u.ideaId)
+          : hubPath.needsYou(),
     open: openId === u.id,
   };
 };
@@ -109,11 +127,9 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
 
   const items = data?.items ?? [];
   const updates = data?.updates ?? [];
-  // What's open: the asked-for question or decision, else the first question (the page opens on it).
+  // What's open: the asked-for question or decision. With neither, the page shows everything.
   const openId = onPage
-    ? (params.get(NEEDS_DECISION_PARAM) ??
-      params.get(NEEDS_QUESTION_PARAM) ??
-      (items[0]?.id || null))
+    ? (params.get(NEEDS_DECISION_PARAM) ?? params.get(NEEDS_QUESTION_PARAM) ?? null)
     : null;
   const rows: Row[] = [
     ...items.map(i => questionRow(i, openId)),
@@ -177,7 +193,7 @@ export const NeedsQueue: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }
               </span>
               <span className="min-w-0 flex-1">
                 <span
-                  className={`block truncate text-sm ${r.bold ? "font-semibold" : "font-normal"}`}
+                  className={`block truncate text-[14px] leading-5 ${r.bold ? "font-semibold" : "font-normal"}`}
                 >
                   {r.title}
                 </span>

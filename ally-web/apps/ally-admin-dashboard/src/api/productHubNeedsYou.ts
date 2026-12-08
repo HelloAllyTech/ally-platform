@@ -69,6 +69,9 @@ export interface HubUpdate {
   ideaId: string | null;
   questionId: string | null;
   actorName: string | null;
+  /** The Opportunity an opportunity/leading/choose_leader update names (null on other kinds). */
+  opportunityId?: string | null;
+  opportunityCode?: string | null;
   text: string;
   unread: boolean;
   createdAt: string;
