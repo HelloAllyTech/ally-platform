@@ -67,6 +67,9 @@ export const BugHunterV2ReportDetail: FC = () => {
   }
   const current = r.verdicts.find(v => v.active) ?? null;
   const evidence = r.finding?.evidence ?? [];
+  // A run Bug Hunter closed itself (no bug, duplicate) opens read-only: its reasoning,
+  // and no patch section or verdict form. Older backends send no `judgeable`.
+  const closed = r.judgeable === false;
 
   return (
     <div className="flex max-w-5xl flex-col gap-6 p-6" data-testid="bug-hunter-v2-report">
@@ -76,7 +79,7 @@ export const BugHunterV2ReportDetail: FC = () => {
       <header className="flex flex-col gap-2">
         <h1 className="text-xl font-semibold text-typography-900">{r.title}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-typography-600">
-          <Tag type={r.status === "suggested_fix" ? "green" : "purple"} size="sm">
+          <Tag type={closed ? "gray" : r.status === "suggested_fix" ? "green" : "purple"} size="sm">
             {strings.outcomes[r.status as keyof typeof strings.outcomes] ?? r.status}
           </Tag>
           <span>{r.app}</span>
@@ -92,20 +95,33 @@ export const BugHunterV2ReportDetail: FC = () => {
         </div>
       </header>
 
-      <Section title={strings.sections.finding}>
-        {r.finding?.hypothesis && (
-          <p className="text-sm text-typography-800">{r.finding.hypothesis}</p>
-        )}
-        {evidence.length > 0 && (
-          <ul className="list-disc pl-5 text-sm text-typography-700">
-            {evidence.map(e => (
-              <li key={e}>
-                <code className="text-xs">{e}</code>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      {closed && (
+        <Section title={strings.sections.noBug} help={strings.sections.noBugHelp}>
+          <p
+            className="whitespace-pre-line text-sm text-typography-800"
+            data-testid="no-bug-reason"
+          >
+            {r.noBugReason ?? strings.sections.noBugMissing}
+          </p>
+        </Section>
+      )}
+
+      {(!closed || r.finding) && (
+        <Section title={strings.sections.finding}>
+          {r.finding?.hypothesis && (
+            <p className="text-sm text-typography-800">{r.finding.hypothesis}</p>
+          )}
+          {evidence.length > 0 && (
+            <ul className="list-disc pl-5 text-sm text-typography-700">
+              {evidence.map(e => (
+                <li key={e}>
+                  <code className="text-xs">{e}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
 
       {r.rootCause && (
         <Section title={strings.sections.rootCause}>
@@ -136,13 +152,15 @@ export const BugHunterV2ReportDetail: FC = () => {
         </Section>
       )}
 
-      <Section title={strings.sections.patch}>
-        {r.patchDiff ? (
-          <UnifiedDiff diff={r.patchDiff} />
-        ) : (
-          <p className="text-sm text-typography-500">{strings.sections.noPatch}</p>
-        )}
-      </Section>
+      {(!closed || r.patchDiff) && (
+        <Section title={strings.sections.patch}>
+          {r.patchDiff ? (
+            <UnifiedDiff diff={r.patchDiff} />
+          ) : (
+            <p className="text-sm text-typography-500">{strings.sections.noPatch}</p>
+          )}
+        </Section>
+      )}
 
       {r.review && (
         <Section title={strings.sections.review}>
@@ -166,12 +184,14 @@ export const BugHunterV2ReportDetail: FC = () => {
         </Section>
       )}
 
-      <VerdictForm
-        reportId={r.id}
-        hasPatch={Boolean(r.patchDiff)}
-        current={current}
-        aiDraft={r.aiDraft ?? null}
-      />
+      {!closed && (
+        <VerdictForm
+          reportId={r.id}
+          hasPatch={Boolean(r.patchDiff)}
+          current={current}
+          aiDraft={r.aiDraft ?? null}
+        />
+      )}
 
       {r.verdicts.length > 0 && (
         <Section title={strings.sections.history}>

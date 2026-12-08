@@ -312,8 +312,28 @@ describe('BugHunterApprovalsService', () => {
     ).resolves.toMatchObject({ amended: false });
   });
 
-  it('only reports a human judges exist here', async () => {
-    await expect(service.detail(3)).rejects.toThrow(
+  it('a report Bug Hunter closed itself opens read-only, and takes no verdict', async () => {
+    fake.reports.get(3).body_md =
+      '# Run x: closed_not_bug\n\n- app: ally-ai\n\n**No bug:** the model left the fields out.\nSecond line.\n\n## Cost per node\n\n| node |';
+    const out = await service.detail(3);
+    expect(out).toMatchObject({
+      status: 'closed_not_bug',
+      judgeable: false,
+      noBugReason: 'the model left the fields out.\nSecond line.',
+    });
+    expect((await service.detail(1)).judgeable).toBe(true);
+    await expect(
+      service.recordVerdict(
+        3,
+        { diagnosis: 'wrong', fix: 'none', reason: 'r' },
+        1,
+      ),
+    ).rejects.toThrow('No such Bug Hunter report.');
+  });
+
+  it('only reports a person may open exist here', async () => {
+    fake.reports.set(4, report(4, { status: 'failed' }));
+    await expect(service.detail(4)).rejects.toThrow(
       'No such Bug Hunter report.',
     );
     await expect(

@@ -3285,7 +3285,12 @@ export const en = {
       age: "Age",
       verdict: "Verdict",
     },
-    outcomes: { suggested_fix: "Suggested fix", escalated: "Escalated" },
+    outcomes: {
+      suggested_fix: "Suggested fix",
+      escalated: "Escalated",
+      closed_not_bug: "No bug",
+      closed_duplicate: "Duplicate",
+    },
     sources: {
       ci_failure: "CI failure",
       issue: "Bug report",
@@ -3309,6 +3314,10 @@ export const en = {
       noPatch: "No patch: Bug Hunter stopped before fixing.",
       review: "Reviewer",
       stopReason: "Why it stopped",
+      noBug: "Why Bug Hunter closed it",
+      noBugHelp:
+        "Bug Hunter decided there was nothing to fix and closed this itself, so it takes no verdict. If it got this wrong, report the bug again with more detail.",
+      noBugMissing: "Bug Hunter closed this run without writing down why.",
       history: "Verdict history",
     },
     verdict: {
