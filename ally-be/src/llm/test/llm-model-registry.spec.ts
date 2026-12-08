@@ -20,8 +20,8 @@ describe('LLM model registry', () => {
     const byId = (id: string) => LLM_MODEL_REGISTRY.find((m) => m.model === id);
     expect(byId('gpt-4o')?.supportsTemperature).toBe(true);
     expect(byId('gemini-2.5-pro')?.supportsTemperature).toBe(true);
-    expect(byId('gpt-5')?.supportsTemperature).toBe(false);
-    expect(byId('gpt-5-mini')?.supportsTemperature).toBe(false);
+    expect(byId('gpt-5.4')?.supportsTemperature).toBe(false);
+    expect(byId('gpt-5.4-mini')?.supportsTemperature).toBe(false);
     expect(byId('claude-sonnet-4-6')?.supportsTemperature).toBe(true);
     expect(byId('claude-haiku-4-5')?.supportsTemperature).toBe(true);
     // Opus 4.7 rejects a temperature with a 400, so the picker disables the

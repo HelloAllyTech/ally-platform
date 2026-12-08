@@ -21,10 +21,10 @@ export const FALLBACK_AUTOFILL_MODEL_OPTIONS = [
     provider: "openai" as const,
     supportsTemperature: true,
   },
-  { value: "gpt-5", label: "gpt-5", provider: "openai" as const, supportsTemperature: false },
+  { value: "gpt-5.4", label: "gpt-5.4", provider: "openai" as const, supportsTemperature: false },
   {
-    value: "gpt-5-mini",
-    label: "gpt-5-mini",
+    value: "gpt-5.4-mini",
+    label: "gpt-5.4-mini",
     provider: "openai" as const,
     supportsTemperature: false,
   },

@@ -92,11 +92,11 @@ class KnowledgeAgentSettings(BaseModel):
     # better failure than silence, and the reasoning tier is chosen for the same reason
     # Claude was.
     DEFAULT_PROVIDER: str = Field("openai")
-    DEFAULT_MODEL: str = Field("gpt-5-mini")
+    DEFAULT_MODEL: str = Field("gpt-5.4-mini")
     # Per-provider defaults for a call that resolves somewhere other than the default
     # provider — an admin's per-prompt override, or a fallback. Without these, a
     # provider switch silently reused a model id belonging to the old vendor.
-    FALLBACK_MODEL: str = Field("gpt-5-mini")
+    FALLBACK_MODEL: str = Field("gpt-5.4-mini")
     ANTHROPIC_MODEL: str = Field("claude-sonnet-4-6")
     # The translate step is a mechanical transform, so it runs on a cheaper model by
     # default.
@@ -312,7 +312,7 @@ class DebriefLanguageJudgeSettings(BaseModel):
     Comparisons are valid only within one (MODEL, PROMPT_VERSION) pair."""
 
     PROVIDER: str = Field("openai")
-    MODEL: str = Field("gpt-5-mini")
+    MODEL: str = Field("gpt-5.4-mini")
     PROMPT_VERSION: str = Field("v2")
 
 

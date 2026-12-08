@@ -44,7 +44,7 @@ export enum LlmModelTier {
  */
 export const LLM_TIER_FLOOR: Record<LlmModelTier, string> = {
   [LlmModelTier.FAST]: 'gpt-4o-mini',
-  [LlmModelTier.REASONING]: 'gpt-5-mini',
+  [LlmModelTier.REASONING]: 'gpt-5.4-mini',
 };
 
 /** Env var supplying each tier's model, overriding the floor above. */
