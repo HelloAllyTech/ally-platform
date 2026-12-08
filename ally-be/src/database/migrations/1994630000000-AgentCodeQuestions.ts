@@ -8,8 +8,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Additive only. Hand-written SQL.
  */
-export class AgentCodeQuestions1994620000000 implements MigrationInterface {
-  name = 'AgentCodeQuestions1994620000000';
+export class AgentCodeQuestions1994630000000 implements MigrationInterface {
+  name = 'AgentCodeQuestions1994630000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
