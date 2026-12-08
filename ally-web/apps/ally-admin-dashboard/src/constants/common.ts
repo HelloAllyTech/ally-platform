@@ -1111,6 +1111,9 @@ export const ApiEndpoints = {
     CONFIG_FIELD: (chatbotId: string, field: string) =>
       `/v1/chatbots/${chatbotId}/copilot/config/${encodeURIComponent(field)}`,
     COST_LOCK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/copilot/cost-lock`,
+    // SS1 S11: the step editor's live checks, and an owner's sign-off.
+    SESSION_CHECK: (chatbotId: string) => `/v1/chatbots/${chatbotId}/session/check`,
+    SESSION_SIGN_OFF: (chatbotId: string) => `/v1/chatbots/${chatbotId}/session/sign-off`,
     WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting`,
     APPLY_WAITING: (chatbotId: string) => `/v1/chatbots/${chatbotId}/change-history/waiting/apply`,
     DISCARD: (chatbotId: string, eventId: string) =>
