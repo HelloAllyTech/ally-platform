@@ -15,6 +15,8 @@ export interface IdeaRow {
   understanding: Record<string, unknown> | null;
   ownerUserId: number;
   readyForInterviewAt: Date | null;
+  /** Copied from the old Roadmap (chunk 10a): its old code. */
+  oldRoadmapCode?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -74,7 +76,7 @@ export interface CaptureStorePort {
 export const CAPTURE_STORE = Symbol('CAPTURE_STORE');
 
 const IDEA_COLUMNS = `"id", "state", "words", "source", "title", "typeId", "area",
-  "understanding", "ownerUserId", "readyForInterviewAt", "createdAt", "updatedAt"`;
+  "understanding", "ownerUserId", "readyForInterviewAt", "oldRoadmapCode", "createdAt", "updatedAt"`;
 
 @Injectable()
 export class CaptureStore implements CaptureStorePort {

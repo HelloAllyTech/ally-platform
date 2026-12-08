@@ -354,7 +354,7 @@ describe('Product Hub with the toggle off', () => {
     }
   });
 
-  it('adds one scheduled job and one email, both for PRODUCT_HUB holders only (chunk 07), and nothing else', () => {
+  it('adds two scheduled jobs and one email, all for PRODUCT_HUB holders only (chunks 07, 10a), and nothing else', () => {
     const root = path.join(__dirname, '..');
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -369,7 +369,10 @@ describe('Product Hub with the toggle off', () => {
     const forbidden =
       /@Cron\(|@Interval\(|@Timeout\(|SqsMessageHandler|NotificationService|MailService|SlackService|setInterval\(|scheduledTaskRegistry|SESService|EmailService/;
     // The reminder tick and its mailer; needs-you.spec.ts shows they read, remind and email
-    // nobody without the toggle (and nothing at all while nobody holds it).
+    // nobody without the toggle (and nothing at all while nobody holds it). Chunk 10a's daily
+    // refresh of the old Roadmap copy: off unless its env var is `true`, and then only after a
+    // first import and while someone holds PRODUCT_HUB (old-roadmap-import.spec.ts); it never
+    // notifies or emails anyone.
     expect(
       files
         .filter((f) => forbidden.test(fs.readFileSync(f, 'utf8')))
@@ -378,6 +381,7 @@ describe('Product Hub with the toggle off', () => {
     ).toEqual([
       path.join('needs-you', 'needs-you-reminders.service.ts'),
       path.join('needs-you', 'needs-you.mailer.ts'),
+      path.join('old-roadmap', 'old-roadmap-import.service.ts'),
     ]);
   });
 

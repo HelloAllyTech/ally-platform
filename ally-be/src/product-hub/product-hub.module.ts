@@ -57,6 +57,12 @@ import {
   OpportunityGenerator,
 } from './opportunities/opportunity-generator';
 
+import {
+  IMPORT_STORE,
+  OldRoadmapImportStore,
+} from './old-roadmap/old-roadmap-import.store';
+import { OldRoadmapImportService } from './old-roadmap/old-roadmap-import.service';
+
 /**
  * The Product Hub (docs/product-hub/plan.md): the Roadmap's successor, behind the Dark
  * PRODUCT_HUB toggle. Chunk 01: the Settings model and API. Chunk 03: the Old Roadmap dry run,
@@ -70,6 +76,8 @@ import {
  * `_daily_emails`), reminders and the daily email, for PRODUCT_HUB holders only.
  * Chunk 08: Opportunities generated when an idea's pieces lock (`product_hub_opportunities`,
  * `_opportunity_events`), the Roadmap feed, documents and choosing a leader.
+ * Chunk 10a: the one-way, re-runnable copy of the old Roadmap into Hub ideas and Opportunities
+ * (`product_hub_old_roadmap_imports`, `_refreshes`).
  * FeatureToggleService comes from the global authorization module.
  */
 @Module({
@@ -131,6 +139,9 @@ import {
     OpportunityGenerator,
     { provide: OPPORTUNITY_HOOK, useExisting: OpportunityGenerator },
     OpportunitiesService,
+    // Chunk 10a: the one-way copy of the old Roadmap into the Hub, and its refreshes.
+    { provide: IMPORT_STORE, useClass: OldRoadmapImportStore },
+    OldRoadmapImportService,
   ],
   exports: [ProductHubSettingsService, ProductHubAccessService],
 })

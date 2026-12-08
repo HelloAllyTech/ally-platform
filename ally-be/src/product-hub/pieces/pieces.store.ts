@@ -206,7 +206,8 @@ const PIECE_SELECT = `
    WHERE ip."ideaId" = $1
    ORDER BY p."position", p."name"`;
 
-class SqlPieceTx implements PieceTx {
+/** Exported for the old Roadmap copy (chunk 10a), which writes pieces inside its own transaction. */
+export class SqlPieceTx implements PieceTx {
   constructor(
     private readonly m: EntityManager,
     private readonly ideaId: string,

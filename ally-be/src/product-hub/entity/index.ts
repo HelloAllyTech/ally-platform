@@ -25,6 +25,8 @@ import { ProductHubDailyEmail } from './product-hub-daily-email.entity';
 import { ProductHubOpportunity } from './product-hub-opportunity.entity';
 import { ProductHubOpportunityEvent } from './product-hub-opportunity-event.entity';
 import { ProductHubStrategyConflict } from './product-hub-strategy-conflict.entity';
+import { ProductHubOldRoadmapImport } from './product-hub-old-roadmap-import.entity';
+import { ProductHubOldRoadmapRefresh } from './product-hub-old-roadmap-refresh.entity';
 
 export {
   ProductHubAssessmentItem,
@@ -54,6 +56,8 @@ export {
   ProductHubOpportunity,
   ProductHubOpportunityEvent,
   ProductHubStrategyConflict,
+  ProductHubOldRoadmapImport,
+  ProductHubOldRoadmapRefresh,
 };
 
 export const PRODUCT_HUB_ENTITIES = [
@@ -84,4 +88,6 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubOpportunity,
   ProductHubOpportunityEvent,
   ProductHubStrategyConflict,
+  ProductHubOldRoadmapImport,
+  ProductHubOldRoadmapRefresh,
 ];
