@@ -173,6 +173,24 @@ export class AssistantCopilotController {
     return this.confirm.answer(id, confirmationId, dto.accept, user.id);
   }
 
+  @Get(
+    ':id/copilot/messages/:messageId/confirmations/:confirmationId/before-after',
+  )
+  @ChatbotCan(ChatbotCapability.BUILD)
+  @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, VIEW)
+  @ApiOperation({
+    summary:
+      'OX1: the before/after of an approved change (running, done or failed), from your own thread',
+  })
+  beforeAfter(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Param('confirmationId', ParseUUIDPipe) confirmationId: string,
+    @CurrentUser() user: TokenUser,
+  ) {
+    return this.confirm.beforeAfterOf(id, messageId, confirmationId, user.id);
+  }
+
   @Get(':id/copilot/catch-up')
   @ChatbotCan(ChatbotCapability.BUILD)
   @RequireFeatureToggle(FeatureToggleKey.WHATSAPP_BOT, EDIT)

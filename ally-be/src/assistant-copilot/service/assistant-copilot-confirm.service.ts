@@ -165,6 +165,26 @@ export class AssistantCopilotConfirmService {
       : { accepted: false, change: null };
   }
 
+  /** OX1 §2: a card's before/after, read from the person's own thread (D7). Null until it runs. */
+  async beforeAfterOf(
+    chatbotId: string,
+    messageId: string,
+    confirmationId: string,
+    userId: number,
+  ): Promise<{ beforeAfter: BeforeAfterView | null }> {
+    await this.access.assertMember(chatbotId, userId);
+    const session = await this.sessions.ensure(chatbotId, userId);
+    const row = await this.messages.findOne({ where: { id: messageId } });
+    if (!row || row.sessionId !== session.id) {
+      throw new NotFoundException('That change was not found.');
+    }
+    const card = (
+      (row.metadata?.confirmations as Record<string, any>[]) ?? []
+    ).find((item) => item.id === confirmationId);
+    if (!card) throw new NotFoundException('That change was not found.');
+    return { beforeAfter: (card.beforeAfter as BeforeAfterView) ?? null };
+  }
+
   /**
    * A confirmed knowledge card (K10): run exactly what the card showed, through the book service,
    * as one operation (one Undo for the whole card). The person confirmed it; the copilot proposed

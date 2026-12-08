@@ -28,7 +28,8 @@ function setup(
   const row = { id: 'm1', metadata: { confirmations: [{ id: 'c1' }] } };
   const kept: any[] = [];
   const chatbots = {
-    test: jest.fn(async (_id, dto) => {
+    test: jest.fn(async (...args: any[]) => {
+      const dto = args[1];
       order.push(`ask:${dto.message}`);
       calls += 1;
       return {
@@ -127,7 +128,10 @@ describe('before/after after Approve (OX1 §2)', () => {
       reason: 'lost the phone number that was there before',
     });
     expect(done.rows[0].reason!.split(' ').length).toBeLessThanOrEqual(8);
-    expect(t.kept.at(-1)).toMatchObject({ status: 'done', worse: 2 });
+    expect(t.kept[t.kept.length - 1]).toMatchObject({
+      status: 'done',
+      worse: 2,
+    });
   });
 
   it('a failed answer shows no verdict; all failed is K16', async () => {
@@ -268,5 +272,41 @@ describe('Approve with before/after', () => {
     await t.service.answer('bot', 'c1', false, 5);
     expect(before).not.toHaveBeenCalled();
     expect(t.registry.write).not.toHaveBeenCalled();
+  });
+});
+
+describe('reading a before/after', () => {
+  const make = (sessionId: string) =>
+    new AssistantCopilotConfirmService(
+      { assertMember: jest.fn() } as never,
+      {
+        ensure: jest.fn(async () => ({ id: 's-mine', metadata: {} })),
+      } as never,
+      {
+        findOne: jest.fn(async () => ({
+          id: 'm1',
+          sessionId,
+          metadata: {
+            confirmations: [
+              { id: 'c1', beforeAfter: { status: 'done', worse: 1 } },
+            ],
+          },
+        })),
+      } as never,
+      {} as never,
+    );
+
+  it('from my own thread', async () => {
+    await expect(
+      make('s-mine').beforeAfterOf('bot', 'm1', 'c1', 5),
+    ).resolves.toEqual({
+      beforeAfter: { status: 'done', worse: 1 },
+    });
+  });
+
+  it('never from someone else’s thread', async () => {
+    await expect(
+      make('s-other').beforeAfterOf('bot', 'm1', 'c1', 5),
+    ).rejects.toThrow(/not found/);
   });
 });
