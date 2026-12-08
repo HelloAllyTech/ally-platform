@@ -13,8 +13,19 @@ const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi;
 const URL_QUERY = /(https?:\/\/[^\s?#]+)\?[^\s#)]*/g;
 const PRIVATE_KEY = /-----BEGIN [\s\S]*?-----END [A-Z ]*-----/g;
 
+/** Ids (uuids) are not phone numbers: a uuid's digit groups must never be scrubbed as one. */
+const UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+
 export function fenceScrub(text: string): string {
   if (!text) return text;
+  // Odd parts are uuids, kept as they are; the text around them is scrubbed.
+  return text
+    .split(UUID)
+    .map((part, index) => (index % 2 ? part : scrubPart(part)))
+    .join('');
+}
+
+function scrubPart(text: string): string {
   return text
     .replace(PRIVATE_KEY, '[secret]')
     .replace(SECRET, '[secret]')
@@ -26,9 +37,12 @@ export function fenceScrub(text: string): string {
     );
 }
 
-/** Scrub every string in a JSON-like value, returning a copy. */
+/** Scrub every string in a JSON-like value, returning a copy (dates as ISO strings). */
 export function fenceScrubDeep<T>(value: T): T {
   if (typeof value === 'string') return fenceScrub(value) as T;
+  // A date stays a date (as JSON would write it), not an empty object.
+  if (value instanceof Date)
+    return (Number.isNaN(value.getTime()) ? null : value.toISOString()) as T;
   if (Array.isArray(value))
     return value.map((item) => fenceScrubDeep(item)) as T;
   if (value && typeof value === 'object') {

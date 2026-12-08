@@ -171,6 +171,30 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     keywords: ['llm', 'completion', 'openai', 'gemini', 'anthropic', 'agent'],
   },
   {
+    id: 'agent-gateway',
+    name: 'Agent gateway (tools for agents running in ally-ai)',
+    whatItIs:
+      'One ally-be route, POST /api/v1/internal/agent-gateway/tools/:name, that an agent running ' +
+      'in ally-ai calls to read Ally data or write its own tables: signed 15-minute run tokens ' +
+      'listing the tools a run may call, a per-agent registry of tools, run check, data fence and ' +
+      'call log, and refusals returned as answers. The Strategy Agent registers first.',
+    reuseWhen:
+      'An agent built in ally-ai (LangGraph) needs Ally data or must write to ally-be. Register ' +
+      'the agent and its tools from its own module; do not add another internal tools route. ' +
+      'The chatbot and Debrief keep their own gateways.',
+    extendVia:
+      'AgentGatewayRegistry.register from the agent module (see StrategyGatewayToolsService); ' +
+      'AgentGatewayTokenService.sign when ally-be starts a run.',
+    modules: ['ally-be:src/agent-gateway'],
+    keywords: [
+      'agent gateway',
+      'gateway tools',
+      'run token',
+      'langgraph',
+      'ally-ai agent',
+    ],
+  },
+  {
     id: 'scheduler',
     name: 'Scheduled tasks',
     whatItIs:

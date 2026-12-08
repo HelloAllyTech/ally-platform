@@ -14,7 +14,7 @@ export const ONBOARDING_COPY = {
     yourServices: 'your services',
   },
   opening:
-    "Hi, I'm here to set up your assistant with you. Paste your website and I'll start reading. You can watch what I find on the right.",
+    "Hi, I'm here to set up your good bot with you. Paste your website and I'll start reading. You can watch what I find on the right.",
   openingChips: ['Use my website', 'Upload documents', 'Describe it instead'],
   readingDone:
     "I've read {n} pages. Here's what I learned, and each detail links to the page it came from. Take a quick look: if anything's wrong, tell me or edit it directly.",

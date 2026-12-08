@@ -1,6 +1,6 @@
 {
   "contractVersion": "1",
-  "about": "The Strategy Agent's gateway tools: one entry per tool, with the input it takes and the result it returns. Shared by the eval harness's fake gateway (chunk 13, ally-ai/app/core/strategy_eval/gateway.py) and the ally-be agent gateway (chunk 14), and read by tests on both sides so the two cannot drift apart. Read tools keep the names, inputs and result shapes of ally-be/src/strategy-agent/tools/strategy-tools.service.ts. Write tools are provisional until chunk 14 builds them; a change to any shape is a change to this file, with both sides' tests in the same PR. Schemas use a small JSON Schema subset: type, properties, required, items, enum, minimum, maximum, additionalProperties (default true, so a side may return more fields than listed).",
+  "about": "The Strategy Agent's gateway tools: one entry per tool, with the input it takes and the result it returns. Shared by the eval harness's fake gateway (chunk 13, ally-ai/app/core/strategy_eval/gateway.py) and the ally-be agent gateway (chunk 14), and read by tests on both sides so the two cannot drift apart. Read tools keep the names, inputs and result shapes of ally-be/src/strategy-agent/tools/strategy-tools.service.ts. Write tools were built in chunk 14 (ally-be/src/strategy-agent/tools/strategy-gateway-tools.service.ts). A tool marked gatewayOnly has no in-process twin (code_knowledge). A change to any shape is a change to this file, with both sides' tests in the same PR. Schemas use a small JSON Schema subset: type, properties, required, items, enum, minimum, maximum, additionalProperties (default true, so a side may return more fields than listed).",
   "results": {
     "refusal": {
       "description": "The gateway refused the call (tool not in the run token, rule 3, run not running, fence). A refusal is an answer, never a throw.",
@@ -15,6 +15,9 @@
           },
           "reopenProposed": {
             "type": "boolean"
+          },
+          "issueId": {
+            "type": "string"
           }
         }
       }
@@ -302,6 +305,101 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      }
+    },
+    "code_knowledge": {
+      "kind": "read",
+      "gatewayOnly": true,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok",
+          "catalog",
+          "repoMaps"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "catalog": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "repo",
+                "name"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "repo": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "repoMaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "repo",
+                "lines"
+              ],
+              "properties": {
+                "repo": {
+                  "type": "string"
+                },
+                "commitSha": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "generatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "note": {
+            "type": "string"
           }
         }
       }
@@ -1254,6 +1352,9 @@
                 }
               }
             }
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -1493,6 +1594,9 @@
               "properties": {
                 "questionId": {
                   "type": "string"
+                },
+                "index": {
+                  "type": "integer"
                 }
               }
             }
@@ -1533,6 +1637,24 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sectionKey",
+                "summary"
+              ],
+              "properties": {
+                "sectionKey": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
@@ -1548,6 +1670,9 @@
           },
           "versionId": {
             "type": "string"
+          },
+          "version": {
+            "type": "integer"
           }
         }
       }
@@ -1577,6 +1702,178 @@
         "properties": {
           "ok": {
             "type": "boolean"
+          }
+        }
+      }
+    },
+    "apply_answer_changes": {
+      "kind": "write",
+      "gatewayOnly": true,
+      "description": "Fast pass only. Apply the interpreter's changes with the owner's authority of this run's batch of answers (the ids ally-be stored on the run when it started it); a change citing no batch answer cites them all, as in-process. ally-be's StrategyModelService.applyChanges blocks a change to a decided element that no new answer backs.",
+      "input": {
+        "type": "object",
+        "required": [
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "op",
+                "sectionKey"
+              ],
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "add",
+                    "update",
+                    "retire"
+                  ]
+                },
+                "elementId": {
+                  "type": "string"
+                },
+                "sectionKey": {
+                  "type": "string"
+                },
+                "statement": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "number"
+                },
+                "addSources": {
+                  "type": "object"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok",
+          "applied"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "applied": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sectionKey",
+                "summary"
+              ],
+              "properties": {
+                "sectionKey": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "blocked": {
+            "type": "integer"
+          },
+          "elementKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "supersede_questions": {
+      "kind": "write",
+      "gatewayOnly": true,
+      "description": "Fast pass only. Retire live or benched cards an answer made pointless. Only cards the run was shown (stored on the run) are retired; others are ignored.",
+      "input": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "questionId"
+              ],
+              "properties": {
+                "questionId": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok",
+          "superseded"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "superseded": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "add_followups": {
+      "kind": "write",
+      "gatewayOnly": true,
+      "description": "Fast pass only. Up to 2 follow-up cards (the interpreter's question-draft shape) to the bench, cleaned and ranked as in-process; a draft with no origin becomes a not-sure follow-up. Never the live feed (rule 7).",
+      "input": {
+        "type": "object",
+        "required": [
+          "drafts"
+        ],
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "ok",
+          "added"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "added": {
+            "type": "integer"
           }
         }
       }

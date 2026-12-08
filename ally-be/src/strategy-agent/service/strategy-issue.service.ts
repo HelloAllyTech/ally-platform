@@ -36,13 +36,16 @@ export class StrategyIssueService {
   /**
    * Replace the critic's open issues with a fresh set: issues the new pass no longer raises are
    * resolved (by this run), so the open list is always the latest verdict. Drift issues stay
-   * until a deep pass judges them.
+   * until a deep pass judges them, and reopen proposals (raised through the agent gateway when
+   * the agent may not change a decided element) stay until the owner answers them.
    */
   async replaceCriticIssues(
     issues: StrategyIssueInput[],
     runId: string,
   ): Promise<StrategyIssue[]> {
-    const previous = (await this.open()).filter((p) => p.criterion !== 'drift');
+    const previous = (await this.open()).filter(
+      (p) => p.criterion !== 'drift' && p.criterion !== 'reopen',
+    );
     if (previous.length) {
       await this.repo.update(
         { id: In(previous.map((p) => p.id)) },

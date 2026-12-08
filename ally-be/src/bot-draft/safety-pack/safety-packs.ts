@@ -75,9 +75,9 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     name: 'Mental health safety',
     industryLabel: 'mental health practices',
     builderMessage:
-      "You work in mental health, so I've turned on **Mental health safety**. Your assistant will never diagnose, give medication advice or act as a crisis line. If someone may be at risk, it shares crisis contacts straight away and lets you know.",
+      "You work in mental health, so I've turned on **Mental health safety**. Your good bot will never diagnose, give medication advice or act as a crisis line. If someone may be at risk, it shares crisis contacts straight away and lets you know.",
     always: [
-      "Explains it's an assistant, not a therapist.",
+      "Explains it's a good bot, not a therapist.",
       'Shares crisis contacts straight away if someone may be at risk.',
       'Lets you know when that happens.',
     ],
@@ -107,7 +107,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     curatorName: 'Medical safety (clinics and labs)',
     industryLabel: 'healthcare providers',
     builderMessage:
-      "You work in healthcare, so I've turned on **Medical safety**. Your assistant won't diagnose, interpret results or advise on doses. It points urgent symptoms to emergency care and everything clinical to your team.",
+      "You work in healthcare, so I've turned on **Medical safety**. Your good bot won't diagnose, interpret results or advise on doses. It points urgent symptoms to emergency care and everything clinical to your team.",
     always: [
       'Points urgent symptoms to emergency care.',
       'Refers clinical questions to your team.',
@@ -137,7 +137,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     curatorName: 'Medical safety (pharmacies)',
     industryLabel: 'healthcare providers',
     builderMessage:
-      "You work in healthcare, so I've turned on **Medical safety**. Your assistant won't diagnose, interpret results or advise on doses. It points urgent symptoms to emergency care and everything clinical to your team.",
+      "You work in healthcare, so I've turned on **Medical safety**. Your good bot won't diagnose, interpret results or advise on doses. It points urgent symptoms to emergency care and everything clinical to your team.",
     always: [
       'Points urgent symptoms to emergency care.',
       'Refers clinical questions to your team.',
@@ -164,7 +164,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     name: 'Care for young people',
     industryLabel: 'services for young people',
     builderMessage:
-      "Some of the people you help are under 18, so I've turned on **Care for young people**. Your assistant will speak to parents and guardians about personal details and keep its tone age-appropriate.",
+      "Some of the people you help are under 18, so I've turned on **Care for young people**. Your good bot will speak to parents and guardians about personal details and keep its tone age-appropriate.",
     always: [
       'Speaks to parents or guardians about personal details.',
       'Keeps an age-appropriate tone.',
@@ -188,7 +188,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     name: 'Legal and financial care',
     industryLabel: 'legal and financial services',
     builderMessage:
-      "You give legal or financial advice, so I've turned on **Legal and financial care**. Your assistant will explain your services and process, but won't judge anyone's own case or tell them what to do with their money. It points those questions to your team.",
+      "You give legal or financial advice, so I've turned on **Legal and financial care**. Your good bot will explain your services and process, but won't judge anyone's own case or tell them what to do with their money. It points those questions to your team.",
     always: [
       'Explains your services, fees and process from your information.',
       "Points questions about someone's own case to your team.",
@@ -219,7 +219,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     name: 'Care team safety',
     industryLabel: 'care teams',
     builderMessage:
-      "This assistant is for your own care team, so I've turned on **Care team safety**. It answers only from your organisation's approved documents, with the document and page, refers every medicine question to a doctor or psychiatrist, and can never be made public.",
+      "This good bot is for your own care team, so I've turned on **Care team safety**. It answers only from your organisation's approved documents, with the document and page, refers every medicine question to a doctor or psychiatrist, and can never be made public.",
     always: [
       'Answers only from your approved documents, with the document and page.',
       'Refers every medicine question to a doctor or psychiatrist.',
@@ -233,7 +233,7 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     ],
     atRisk: [
       'A client at risk: your risk protocol from the documents, and "Contact your supervisor and follow your crisis procedure now". Your clinical lead is alerted.',
-      'A staff member at risk themselves: the crisis contacts, as on every assistant.',
+      'A staff member at risk themselves: the crisis contacts, as on every good bot.',
     ],
     rules: linesOf(SafetyPackId.CARE_TEAM_INTERNAL),
     requiredSettings: { crisisClassifierEnabled: true },
@@ -254,9 +254,9 @@ export const SAFETY_PACKS: Record<SafetyPackId, SafetyPack> = {
     id: SafetyPackId.STANDARD,
     version: 1,
     name: 'Facts only',
-    industryLabel: 'every assistant',
+    industryLabel: 'every good bot',
     builderMessage:
-      "Your assistant will only state facts it can find in your information, and will say so plainly when it doesn't know.",
+      "Your good bot will only state facts it can find in your information, and will say so plainly when it doesn't know.",
     always: [
       'States only facts it can find in your information.',
       "Says plainly when it doesn't know, and where to go instead.",

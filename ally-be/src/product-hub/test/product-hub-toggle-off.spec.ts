@@ -16,6 +16,7 @@ import { FeatureToggleService } from 'src/authorization/service/feature-toggle.s
 import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
+import { ProductHubPiecesController } from '../controller/product-hub-pieces.controller';
 import { ProductHubOldRoadmapController } from '../controller/product-hub-old-roadmap.controller';
 import { ProductHubSettingsController } from '../controller/product-hub-settings.controller';
 
@@ -78,6 +79,8 @@ describe('Product Hub with the toggle off', () => {
     ...routesOf(ProductHubSettingsController),
     ...routesOf(ProductHubOldRoadmapController),
     ...routesOf(ProductHubIdeasController),
+    // Piece state and locking (chunk 05).
+    ...routesOf(ProductHubPiecesController),
   ];
 
   it.each([
@@ -185,6 +188,34 @@ describe('Product Hub with the toggle off', () => {
         );
       });
     expect(granting).toEqual([]);
+  });
+
+  it('piece routes open with PRODUCT_HUB alone, and refuse without it (chunk 05)', async () => {
+    for (const route of ['view', 'record', 'reopen', 'summary']) {
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: false },
+          UserRole.SUPER_ADMIN,
+        ).canActivate(context(ProductHubPiecesController, route)),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        guardFor(
+          { [FeatureToggleKey.PRODUCT_HUB]: true },
+          UserRole.PLATFORM_ADMIN,
+        ).canActivate(context(ProductHubPiecesController, route)),
+      ).resolves.toBe(true);
+    }
+  });
+
+  it('no route reaches the grading judge, code-check evidence or agent proposals yet (chunk 05)', () => {
+    const dir = path.join(__dirname, '..', 'controller');
+    const controllers = fs
+      .readdirSync(dir)
+      .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
+      .join('\n');
+    expect(controllers).not.toMatch(
+      /applyJudgeGrades|recordJudgeResult|recordFromCheck|proposeReopen|PIECE_GRADING_JUDGE/,
+    );
   });
 
   it('adds no scheduled job, queue consumer or outbound message to anyone', () => {

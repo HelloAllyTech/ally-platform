@@ -24,6 +24,7 @@ from app.api.v1.endpoints import (
     reference_document,
     roadmap_opportunity,
     round_trip,
+    strategy_agent,
     summary,
     voice_notes,
 )
@@ -73,6 +74,9 @@ api_router.include_router(
 api_router.include_router(debrief.router, prefix="/debrief", tags=["debrief"])
 api_router.include_router(ask_ally.router, prefix="/ask-ally", tags=["ask-ally"])
 api_router.include_router(pm_agent.router, prefix="/pm-agent", tags=["pm-agent"])
+api_router.include_router(
+    strategy_agent.router, prefix="/strategy-agent", tags=["strategy-agent"]
+)
 api_router.include_router(
     debrief_quality.router,
     prefix="/debrief-quality",

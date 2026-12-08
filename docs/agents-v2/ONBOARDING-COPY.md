@@ -595,7 +595,7 @@ says when a save can't be made. More lines for the home's sections are added her
 - **Settings:** Hand back to the good bot after {hours} hours without a reply · Email me if nobody opens it within {minutes} minutes
 - **The rest, added in 11a:**
   - Visitor link in the chat: Talk to a person
-  - Email body (no message text): Someone talking to {good bot} would like a person. Nobody has opened the conversation yet. Open it: {link}
+  - Email body (no message text): Someone talking to {assistant} would like a person. Nobody has opened the conversation yet. Open it: {link}
   - WhatsApp after 24 hours: WhatsApp only lets you reply within 24 hours of their last message. You can reply again when they next write.
   - WhatsApp window, while open: You can reply on WhatsApp until {time}.
   - Reply box placeholder: Write a reply
