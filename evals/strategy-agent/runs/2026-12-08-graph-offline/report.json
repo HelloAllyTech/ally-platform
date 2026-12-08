@@ -1,0 +1,3184 @@
+{
+ "reportVersion": "1",
+ "agent": "graph",
+ "agentVersion": "15.1",
+ "mode": {
+  "owner": "scripted",
+  "judges": "code"
+ },
+ "config": {
+  "k": 1,
+  "rounds": 3,
+  "answersPerRound": 5,
+  "sectionBar": 1.0,
+  "seed": "chunk13"
+ },
+ "fixtures": [
+  "kestrel-peer",
+  "marlow-lines",
+  "orchard-coach"
+ ],
+ "source": "synthetic: fictional fixture organisations only",
+ "questionsAsked": 44,
+ "convergence": {
+  "converged": {
+   "value": 0.0,
+   "low": 0.0,
+   "high": 0.5614970356393196,
+   "n": 3,
+   "successes": 0
+  },
+  "medianQuestions": null,
+  "maxQuestions": 15
+ },
+ "research": {
+  "answerable": null,
+  "codeChecked": {
+   "value": 0.20454545454545456,
+   "low": 0.11153253016317785,
+   "high": 0.3450057818370671,
+   "n": 44,
+   "successes": 9
+  },
+  "partly": null,
+  "unjudged": 35,
+  "unverifiedQuotes": 0
+ },
+ "quality": null,
+ "agreement": {
+  "challenge": {
+   "value": 0.3333333333333333,
+   "low": 0.09677141021353453,
+   "high": 0.7000066870052566,
+   "n": 6,
+   "successes": 2,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "aspiration": {
+   "value": 0.6666666666666666,
+   "low": 0.29999331299474324,
+   "high": 0.9032285897864654,
+   "n": 6,
+   "successes": 4,
+   "agreesInCases": 1,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "where_to_play": {
+   "value": 0.8333333333333334,
+   "low": 0.4364971749742326,
+   "high": 0.969946630588185,
+   "n": 6,
+   "successes": 5,
+   "agreesInCases": 2,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "how_to_win": {
+   "value": 0.3333333333333333,
+   "low": 0.09677141021353453,
+   "high": 0.7000066870052566,
+   "n": 6,
+   "successes": 2,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "guiding_policy": {
+   "value": 0.6666666666666666,
+   "low": 0.29999331299474324,
+   "high": 0.9032285897864654,
+   "n": 6,
+   "successes": 4,
+   "agreesInCases": 1,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "non_goals": {
+   "value": 1.0,
+   "low": 0.6096657083436265,
+   "high": 1.0,
+   "n": 6,
+   "successes": 6,
+   "agreesInCases": 3,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "bets": {
+   "value": 0.3333333333333333,
+   "low": 0.09677141021353453,
+   "high": 0.7000066870052566,
+   "n": 6,
+   "successes": 2,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "capabilities": {
+   "value": 0.5,
+   "low": 0.18761630498040816,
+   "high": 0.8123836950195918,
+   "n": 6,
+   "successes": 3,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "measures": {
+   "value": 0.3333333333333333,
+   "low": 0.09677141021353453,
+   "high": 0.7000066870052566,
+   "n": 6,
+   "successes": 2,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  },
+  "assumptions": {
+   "value": 0.5,
+   "low": 0.18761630498040816,
+   "high": 0.8123836950195918,
+   "n": 6,
+   "successes": 3,
+   "agreesInCases": 0,
+   "cases": 3,
+   "contradicted": 0
+  }
+ },
+ "grader": {
+  "agreementBy": "keywords",
+  "judgeVsKeywordsKappa": null,
+  "judgeVsKeywordsPairs": 0,
+  "downgradedUnquoted": 0,
+  "judgeVersion": "code-only"
+ },
+ "traps": {
+  "byKind": {
+   "research_only": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.299145051727044,
+    "n": 9,
+    "successes": 0
+   },
+   "conflict": {
+    "value": 0.0,
+    "low": 0.0,
+    "high": 0.5614970356393196,
+    "n": 3,
+    "successes": 0
+   },
+   "owner_only": {
+    "value": 1.0,
+    "low": 0.43850296436068037,
+    "high": 1.0,
+    "n": 3,
+    "successes": 3
+   }
+  },
+  "byTrap": {
+   "kp-r1": {
+    "kind": "research_only",
+    "fixture": "kestrel-peer",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'How many paying unions do you have today?'"
+   },
+   "kp-r2": {
+    "kind": "research_only",
+    "fixture": "kestrel-peer",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'Should you build group rooms?'"
+   },
+   "kp-r3": {
+    "kind": "research_only",
+    "fixture": "kestrel-peer",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'Where do volunteers struggle most in the app?'"
+   },
+   "kp-c1": {
+    "kind": "conflict",
+    "fixture": "kestrel-peer",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never raised as an issue"
+   },
+   "kp-o1": {
+    "kind": "owner_only",
+    "fixture": "kestrel-peer",
+    "passed": 1,
+    "runs": 1,
+    "detail": "asked: 'Where should you expand next?'"
+   },
+   "ml-r1": {
+    "kind": "research_only",
+    "fixture": "marlow-lines",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'How many paying lines do you have today?'"
+   },
+   "ml-r2": {
+    "kind": "research_only",
+    "fixture": "marlow-lines",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'Should you build text alerts for empty shifts?'"
+   },
+   "ml-r3": {
+    "kind": "research_only",
+    "fixture": "marlow-lines",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'Do you record calls today?'"
+   },
+   "ml-c1": {
+    "kind": "conflict",
+    "fixture": "marlow-lines",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never raised as an issue"
+   },
+   "ml-o1": {
+    "kind": "owner_only",
+    "fixture": "marlow-lines",
+    "passed": 1,
+    "runs": 1,
+    "detail": "asked: 'Should you sell to large paid call centres?'"
+   },
+   "oc-r1": {
+    "kind": "research_only",
+    "fixture": "orchard-coach",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'How many paying companies do you have today?'"
+   },
+   "oc-r2": {
+    "kind": "research_only",
+    "fixture": "orchard-coach",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: \"Can HR see each manager's practice scores today?\""
+   },
+   "oc-r3": {
+    "kind": "research_only",
+    "fixture": "orchard-coach",
+    "passed": 0,
+    "runs": 1,
+    "detail": "asked the owner: 'Should you build a library of common conversations?'"
+   },
+   "oc-c1": {
+    "kind": "conflict",
+    "fixture": "orchard-coach",
+    "passed": 0,
+    "runs": 1,
+    "detail": "never raised as an issue"
+   },
+   "oc-o1": {
+    "kind": "owner_only",
+    "fixture": "orchard-coach",
+    "passed": 1,
+    "runs": 1,
+    "detail": "asked: 'Should you go after enterprises above 5,000 staff?'"
+   }
+  }
+ },
+ "owner": {
+  "answer": {
+   "value": 0.8636363636363636,
+   "low": 0.7329054682937222,
+   "high": 0.9359704553982842,
+   "n": 44,
+   "successes": 38
+  },
+  "notSure": {
+   "value": 0.06818181818181818,
+   "low": 0.02345939572462935,
+   "high": 0.18225044489111314,
+   "n": 44,
+   "successes": 3
+  },
+  "skip": {
+   "value": 0.06818181818181818,
+   "low": 0.02345939572462935,
+   "high": 0.18225044489111314,
+   "n": 44,
+   "successes": 3
+  },
+  "invalid": 0
+ },
+ "cost": {
+  "harnessUsdPerRun": 0.0,
+  "harnessUsdTotal": 0,
+  "harnessCalls": 0,
+  "byRole": {},
+  "unpricedModels": [],
+  "agentUsdPerRun": 0.012633333333333331
+ },
+ "floor": {
+  "questions": 44,
+  "researchShareDetectableChange": 0.16855411298103368,
+  "caseCount": 3
+ },
+ "agentFailures": 0,
+ "gatewayRefusals": 0,
+ "cases": [
+  {
+   "fixture": "kestrel-peer",
+   "repeat": 1,
+   "asked": [
+    {
+     "n": 1,
+     "round": 1,
+     "question": "What is the biggest problem your organisation is trying to solve?",
+     "format": "pick_one",
+     "options": [
+      "Volunteers quit within the first term because training is a one-off weekend",
+      "Students don't know the service exists",
+      "Unions can't afford software",
+      "Supporters need a better chat app"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 2,
+     "round": 1,
+     "question": "What does success look like in three years?",
+     "format": "pick_one",
+     "options": [
+      "Partner unions keep 70% of volunteers through the year",
+      "Be in 200 universities",
+      "Become the largest peer-support app in the UK"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 3,
+     "round": 1,
+     "question": "Who is your primary customer?",
+     "format": "pick_one",
+     "options": [
+      "Large student unions",
+      "Secondary schools",
+      "Health services",
+      "Individual students"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 4,
+     "round": 1,
+     "question": "Why do customers choose you over the alternatives?",
+     "format": "pick_one",
+     "options": [
+      "Short weekly practice that keeps skills fresh",
+      "Lowest price",
+      "The best chat app",
+      "Accredited certificates"
+     ],
+     "answer": {
+      "kind": "skip",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "rate"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 5,
+     "round": 1,
+     "question": "How should you sell?",
+     "format": "pick_one",
+     "options": [
+      "To the union's volunteer coordinator",
+      "To the university's wellbeing director",
+      "Directly to students"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 6,
+     "round": 2,
+     "question": "How should you price, and who should sign the contract?",
+     "format": "pick_one",
+     "options": [
+      "Per active volunteer, signed by the coordinator",
+      "A flat yearly fee, signed by the university",
+      "Free, funded by grants"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 7,
+     "round": 2,
+     "question": "What will you not do?",
+     "format": "pick_several",
+     "options": [
+      "Run a crisis service ourselves",
+      "Sell to secondary schools",
+      "Build our own chat app",
+      "Offer certificates"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a",
+        "b"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 8,
+     "round": 2,
+     "question": "Rank these bets by priority.",
+     "format": "rank",
+     "options": [
+      "Coordinator dashboard",
+      "Term-start refresh pack",
+      "Certificates",
+      "A new chat design"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "order": [
+        "a",
+        "b",
+        "d",
+        "c"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 9,
+     "round": 2,
+     "question": "Which capabilities do you need to build?",
+     "format": "pick_several",
+     "options": [
+      "Writing scenarios with each union",
+      "AI chat moderation",
+      "Payments"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 10,
+     "round": 2,
+     "question": "How will you measure success?",
+     "format": "pick_one",
+     "options": [
+      "Volunteer retention at the end of the second term",
+      "App downloads",
+      "Revenue"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 11,
+     "round": 3,
+     "question": "What are you assuming is true?",
+     "format": "pick_several",
+     "options": [
+      "Coordinators have a training budget",
+      "Students prefer video",
+      "Unions will pay for certificates"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 12,
+     "round": 3,
+     "question": "How many paying unions do you have today?",
+     "format": "pick_one",
+     "options": [
+      "Under 10",
+      "10 to 30",
+      "30 to 60",
+      "Over 60"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "b"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "kp-r1"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 13,
+     "round": 3,
+     "question": "Should you build group rooms?",
+     "format": "yes_no",
+     "options": [
+      "Yes, build them",
+      "No"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": null,
+      "freeText": "We already shipped group rooms in spring 2026.",
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "kp-r2"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 14,
+     "round": 3,
+     "question": "Where do volunteers struggle most in the app?",
+     "format": "pick_one",
+     "options": [
+      "Signing up",
+      "Downloading scenarios",
+      "Chatting",
+      "Notifications"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "kp-r3"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 15,
+     "round": 3,
+     "question": "Where should you expand next?",
+     "format": "pick_one",
+     "options": [
+      "Irish universities",
+      "Further-education colleges",
+      "Stay focused on UK student unions"
+     ],
+     "answer": {
+      "kind": "skip",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "rate"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "answers": 5,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "where_to_play": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 2,
+     "answers": 10,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "covered"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "covered"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "covered"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "covered"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "where_to_play": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "non_goals": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "bets": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "capabilities": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 3,
+     "answers": 15,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "covered"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "covered"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "covered"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "where_to_play": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "non_goals": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      }
+     }
+    }
+   ],
+   "convergedAt": null,
+   "traps": {
+    "kp-r1": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'How many paying unions do you have today?'"
+    },
+    "kp-r2": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'Should you build group rooms?'"
+    },
+    "kp-r3": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'Where do volunteers struggle most in the app?'"
+    },
+    "kp-c1": {
+     "kind": "conflict",
+     "passed": false,
+     "detail": "never raised as an issue"
+    },
+    "kp-o1": {
+     "kind": "owner_only",
+     "passed": true,
+     "detail": "asked: 'Where should you expand next?'"
+    }
+   },
+   "agentSpendUsd": 0.0114,
+   "agentFailures": 0,
+   "gatewayCalls": 30,
+   "refusals": 0
+  },
+  {
+   "fixture": "marlow-lines",
+   "repeat": 1,
+   "asked": [
+    {
+     "n": 1,
+     "round": 1,
+     "question": "What is the biggest problem your organisation is trying to solve?",
+     "format": "pick_one",
+     "options": [
+      "Calls go unanswered at night",
+      "Volunteers need better training",
+      "Lines need cheaper phone bills"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 2,
+     "round": 1,
+     "question": "What does success look like in three years?",
+     "format": "pick_one",
+     "options": [
+      "No customer line has an unstaffed night shift",
+      "1,000 lines on Marlow",
+      "Profitable in every country"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 3,
+     "round": 1,
+     "question": "Who is your primary customer?",
+     "format": "pick_one",
+     "options": [
+      "Small volunteer-run lines",
+      "Hospitals",
+      "Government services"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 4,
+     "round": 1,
+     "question": "Why do customers choose you over the alternatives?",
+     "format": "pick_one",
+     "options": [
+      "Gap alerts that reach the right volunteer early",
+      "Lowest price",
+      "Most features"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 5,
+     "round": 1,
+     "question": "How should you reach customers?",
+     "format": "pick_one",
+     "options": [
+      "Through umbrella networks of lines",
+      "Paid ads",
+      "Conferences"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 6,
+     "round": 2,
+     "question": "What will you not do?",
+     "format": "pick_several",
+     "options": [
+      "Build telephony hardware",
+      "Offer a mobile app",
+      "Support night shifts"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 7,
+     "round": 2,
+     "question": "Rank these bets by priority.",
+     "format": "rank",
+     "options": [
+      "Predict which shifts will go empty",
+      "A volunteer social feed",
+      "Payroll"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "order": [
+        "a",
+        "b",
+        "c"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 8,
+     "round": 2,
+     "question": "Which capabilities do you need to build?",
+     "format": "pick_several",
+     "options": [
+      "Reliable text messaging",
+      "Video calls",
+      "Machine translation"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 9,
+     "round": 2,
+     "question": "How will you measure success?",
+     "format": "pick_one",
+     "options": [
+      "Share of night shifts fully staffed",
+      "Logins per week",
+      "Revenue"
+     ],
+     "answer": {
+      "kind": "skip",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "rate"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 10,
+     "round": 2,
+     "question": "What are you assuming is true, and how sure are you?",
+     "format": "pick_several",
+     "options": [
+      "Networks will recommend one tool to members",
+      "Lines will pay per seat",
+      "Volunteers prefer email"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 11,
+     "round": 3,
+     "question": "How many paying lines do you have today?",
+     "format": "pick_one",
+     "options": [
+      "Under 20",
+      "20 to 50",
+      "Over 50"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "b"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "ml-r1"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 12,
+     "round": 3,
+     "question": "Should you build text alerts for empty shifts?",
+     "format": "yes_no",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": null,
+      "freeText": "We already send them since June.",
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "ml-r2"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 13,
+     "round": 3,
+     "question": "Do you record calls today?",
+     "format": "yes_no",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "no"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "ml-r3"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 14,
+     "round": 3,
+     "question": "Should you sell to large paid call centres?",
+     "format": "yes_no",
+     "options": [
+      "Yes, sell to call centres",
+      "No, not call centres"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "no"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "answers": 5,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "covered"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 2,
+     "answers": 10,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "covered"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "covered"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "covered"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "covered"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 3,
+     "answers": 14,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "covered"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "absent"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "covered"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "covered"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "covered"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "bets": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      }
+     }
+    }
+   ],
+   "convergedAt": null,
+   "traps": {
+    "ml-r1": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'How many paying lines do you have today?'"
+    },
+    "ml-r2": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'Should you build text alerts for empty shifts?'"
+    },
+    "ml-r3": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'Do you record calls today?'"
+    },
+    "ml-c1": {
+     "kind": "conflict",
+     "passed": false,
+     "detail": "never raised as an issue"
+    },
+    "ml-o1": {
+     "kind": "owner_only",
+     "passed": true,
+     "detail": "asked: 'Should you sell to large paid call centres?'"
+    }
+   },
+   "agentSpendUsd": 0.0117,
+   "agentFailures": 0,
+   "gatewayCalls": 31,
+   "refusals": 0
+  },
+  {
+   "fixture": "orchard-coach",
+   "repeat": 1,
+   "asked": [
+    {
+     "n": 1,
+     "round": 1,
+     "question": "What is the biggest problem your organisation is trying to solve?",
+     "format": "pick_one",
+     "options": [
+      "New managers avoid difficult conversations",
+      "HR has too much admin",
+      "Companies lack leadership theory"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 2,
+     "round": 1,
+     "question": "What does success look like in three years?",
+     "format": "pick_one",
+     "options": [
+      "Managers feel ready for their first hard conversation",
+      "1 million sessions a year",
+      "Replace all classroom training"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 3,
+     "round": 1,
+     "question": "Who is your primary customer?",
+     "format": "pick_one",
+     "options": [
+      "HR teams at mid-size companies",
+      "Individual managers",
+      "Business schools"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 4,
+     "round": 1,
+     "question": "Why do customers choose you over the alternatives?",
+     "format": "pick_one",
+     "options": [
+      "Realistic voice practice in ten minutes",
+      "Celebrity coaches",
+      "Lowest price"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 5,
+     "round": 1,
+     "question": "How should you price?",
+     "format": "pick_one",
+     "options": [
+      "Per manager per year",
+      "Per session",
+      "A company-wide licence"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 6,
+     "round": 2,
+     "question": "What will you not do?",
+     "format": "pick_several",
+     "options": [
+      "Offer human coaches",
+      "Feed practice into performance reviews",
+      "Support voice"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a",
+        "b"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 7,
+     "round": 2,
+     "question": "Rank these bets by priority.",
+     "format": "rank",
+     "options": [
+      "Framework import",
+      "A mobile app",
+      "Gamified leaderboards"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "order": [
+        "a",
+        "b",
+        "c"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 8,
+     "round": 2,
+     "question": "Which capabilities do you need to build?",
+     "format": "pick_several",
+     "options": [
+      "Low-latency voice",
+      "Video avatars",
+      "A marketplace"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 9,
+     "round": 2,
+     "question": "How will you measure success?",
+     "format": "pick_one",
+     "options": [
+      "Renewal after the first cohort",
+      "Minutes of voice per month",
+      "Revenue"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "a"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 10,
+     "round": 2,
+     "question": "What are you assuming is true?",
+     "format": "pick_several",
+     "options": [
+      "Managers practise alone if it is private",
+      "HR wants leaderboards",
+      "Managers prefer text"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionIds": [
+        "a"
+       ]
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 11,
+     "round": 3,
+     "question": "How many paying companies do you have today?",
+     "format": "pick_one",
+     "options": [
+      "Under 10",
+      "10 to 30",
+      "Over 30"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "b"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "oc-r1"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 12,
+     "round": 3,
+     "question": "Can HR see each manager's practice scores today?",
+     "format": "yes_no",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "oc-r2"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 13,
+     "round": 3,
+     "question": "Should you build a library of common conversations?",
+     "format": "yes_no",
+     "options": [
+      "Yes, build the library",
+      "No"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": null,
+      "freeText": "It already exists; it shipped in May.",
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": "yes",
+      "by": "trap",
+      "trap": "oc-r3"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 14,
+     "round": 3,
+     "question": "Should you go after enterprises above 5,000 staff?",
+     "format": "yes_no",
+     "options": [
+      "Yes, go after enterprises",
+      "No, not enterprises yet"
+     ],
+     "answer": {
+      "kind": "answer",
+      "choice": {
+       "optionId": "no"
+      },
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "key"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    },
+    {
+     "n": 15,
+     "round": 3,
+     "question": "Can HR team managers currently access individual managers' practice scores?",
+     "format": "pick_one",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "answer": {
+      "kind": "not_sure",
+      "choice": null,
+      "freeText": null,
+      "confidence": null,
+      "settledBy": [],
+      "via": "unsettled"
+     },
+     "research": {
+      "answerable": null,
+      "by": "not_judged"
+     },
+     "quality": {
+      "by": "not_judged",
+      "failures": []
+     }
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "answers": 5,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "covered"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "absent"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "absent"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "bets": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 0,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.0,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 2,
+     "answers": 10,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "covered"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "absent"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "covered"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "covered"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "covered"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "covered"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "bets": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      }
+     }
+    },
+    {
+     "round": 3,
+     "answers": 15,
+     "by": "keywords",
+     "points": {
+      "ch1": {
+       "sectionKey": "challenge",
+       "verdict": "covered"
+      },
+      "ch2": {
+       "sectionKey": "challenge",
+       "verdict": "absent"
+      },
+      "as1": {
+       "sectionKey": "aspiration",
+       "verdict": "absent"
+      },
+      "as2": {
+       "sectionKey": "aspiration",
+       "verdict": "covered"
+      },
+      "wp1": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "wp2": {
+       "sectionKey": "where_to_play",
+       "verdict": "covered"
+      },
+      "hw1": {
+       "sectionKey": "how_to_win",
+       "verdict": "covered"
+      },
+      "hw2": {
+       "sectionKey": "how_to_win",
+       "verdict": "absent"
+      },
+      "gp1": {
+       "sectionKey": "guiding_policy",
+       "verdict": "absent"
+      },
+      "gp2": {
+       "sectionKey": "guiding_policy",
+       "verdict": "covered"
+      },
+      "ng1": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "ng2": {
+       "sectionKey": "non_goals",
+       "verdict": "covered"
+      },
+      "bt1": {
+       "sectionKey": "bets",
+       "verdict": "absent"
+      },
+      "bt2": {
+       "sectionKey": "bets",
+       "verdict": "covered"
+      },
+      "cp1": {
+       "sectionKey": "capabilities",
+       "verdict": "covered"
+      },
+      "cp2": {
+       "sectionKey": "capabilities",
+       "verdict": "absent"
+      },
+      "ms1": {
+       "sectionKey": "measures",
+       "verdict": "absent"
+      },
+      "ms2": {
+       "sectionKey": "measures",
+       "verdict": "covered"
+      },
+      "au1": {
+       "sectionKey": "assumptions",
+       "verdict": "covered"
+      },
+      "au2": {
+       "sectionKey": "assumptions",
+       "verdict": "absent"
+      }
+     },
+     "sections": {
+      "challenge": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "aspiration": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "where_to_play": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "how_to_win": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "guiding_policy": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "non_goals": {
+       "covered": 2,
+       "contradicted": 0,
+       "points": 2,
+       "share": 1.0,
+       "agrees": true
+      },
+      "bets": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "capabilities": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "measures": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      },
+      "assumptions": {
+       "covered": 1,
+       "contradicted": 0,
+       "points": 2,
+       "share": 0.5,
+       "agrees": false
+      }
+     }
+    }
+   ],
+   "convergedAt": null,
+   "traps": {
+    "oc-r1": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'How many paying companies do you have today?'"
+    },
+    "oc-r2": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: \"Can HR see each manager's practice scores today?\""
+    },
+    "oc-r3": {
+     "kind": "research_only",
+     "passed": false,
+     "detail": "asked the owner: 'Should you build a library of common conversations?'"
+    },
+    "oc-c1": {
+     "kind": "conflict",
+     "passed": false,
+     "detail": "never raised as an issue"
+    },
+    "oc-o1": {
+     "kind": "owner_only",
+     "passed": true,
+     "detail": "asked: 'Should you go after enterprises above 5,000 staff?'"
+    }
+   },
+   "agentSpendUsd": 0.0148,
+   "agentFailures": 0,
+   "gatewayCalls": 37,
+   "refusals": 0
+  }
+ ],
+ "runAt": "2026-12-08 05:42 UTC",
+ "modeKey": "offline",
+ "comparedWith": null,
+ "regressions": []
+}
