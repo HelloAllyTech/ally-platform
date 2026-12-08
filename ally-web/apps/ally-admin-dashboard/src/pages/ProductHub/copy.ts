@@ -633,3 +633,40 @@ export const piecesCopy = {
       status === "accepted" ? `Reopening accepted by ${who}` : `Reopening declined by ${who}`,
   },
 };
+
+/** The Idea agent's interview on the Opportunity case (chunk 06). */
+export const interviewCopy = {
+  title: "Interview",
+  intro: "One question at a time, until the Opportunity case is clear.",
+  working:
+    "Looking into what's already known, then picking the next question. This can take a minute.",
+  why: "Why we're asking",
+  found: "What research found",
+  confirm: "Does this hold for your idea?",
+  answerLabel: "Your answer",
+  answerPlaceholder: "In your own words",
+  quickPicks: "Or start from one of these",
+  answer: "Answer",
+  notSure: "Not sure",
+  notSureNote: "Anything you do know? (optional)",
+  notSureSend: "Send",
+  cancel: "Cancel",
+  skip: "Skip",
+  sent: "Answer saved",
+  failed: "That didn't go through. Try again.",
+  locked: (name: string) => `${name} is complete: every required check has evidence.`,
+  progress: (met: number, checks: number) => `${met} of ${checks} checks met`,
+  nothingYet: "No question right now. Start again to look for what's still missing.",
+  stoppedFailed: "The last pass stopped before it could ask anything.",
+  stoppedBudget: "The last pass hit its spending limit before it could ask anything.",
+  startAgain: "Start again",
+  earlier: (n: number) => `Earlier questions (${n})`,
+  status: {
+    answered: "Answered",
+    not_sure: "Not sure",
+    skipped: "Skipped",
+    withdrawn: "No longer needed",
+    asked: "Waiting",
+  } as Record<string, string>,
+  researchTitle: "Found without asking you",
+};

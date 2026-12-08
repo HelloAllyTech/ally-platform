@@ -7,13 +7,15 @@ import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
+import { IdeaInterview } from "./IdeaInterview";
 import { IdeaActions, IdeaFacts, IdeaLink, IdeaStatusChip, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
 
 /**
  * One captured idea (`/product-hub/ideas/:id`), in the right pane beside My ideas: its state, what
  * was understood (editable) and the same action as Home, its pieces and their evidence (chunk 05)
- * and the person's own words; on a wide screen, what's linked as evidence and ideas that look
+ * and the person's own words, with the interview's one waiting question above the pieces (chunk
+ * 06); on a wide screen, what's linked as evidence and ideas that look
  * similar sit in a column beside them rather than at the bottom.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
  */
@@ -70,6 +72,7 @@ export const IdeaPage: React.FC = () => {
             <IdeaFacts idea={idea} />
             <IdeaActions idea={idea} />
           </section>
+          <IdeaInterview ideaId={idea.id} />
           <IdeaPieces ideaId={idea.id} />
           <section className="flex flex-col gap-2">
             <h2 className="m-0 text-base font-semibold text-typography-900">{c.theirWords}</h2>

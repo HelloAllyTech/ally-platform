@@ -1640,6 +1640,14 @@ export const ApiEndpoints = {
     IDEA_PIECES: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/pieces`,
     IDEA_PIECE: (id: string, pieceId: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/pieces/${encodeURIComponent(pieceId)}`,
+    // The Idea agent's interview (chunk 06).
+    IDEA_INTERVIEW: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview`,
+    IDEA_INTERVIEW_QUESTION: (
+      id: string,
+      questionId: string,
+      action: "answer" | "not-sure" | "skip",
+    ) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/questions/${encodeURIComponent(questionId)}/${action}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
