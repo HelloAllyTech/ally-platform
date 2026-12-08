@@ -33,26 +33,6 @@ vi.mock("@api", async importOriginal => ({
   useGetUserFeatureTogglesQuery: () => ({ data: undefined, isLoading: false }),
   useSetUserFeatureTogglesMutation: () => [vi.fn()],
   useGetTenantsQuery: () => ({ data: undefined }),
-  // CR1 Part B: Users → Custom logins.
-  useListCustomLoginsQuery: () => ({
-    data: {
-      data: [
-        {
-          id: 41,
-          name: "Asha Rao",
-          email: "asha@clinic.example",
-          status: "ACTIVE",
-          createdAt: "2026-11-01T00:00:00.000Z",
-          organisation: "Sunrise",
-          features: ["whatsapp_bot"],
-          assistants: 2,
-        },
-      ],
-      count: 1,
-    },
-    isLoading: false,
-  }),
-  useRemoveCustomLoginMutation: () => [vi.fn()],
 }));
 
 // Mock components
