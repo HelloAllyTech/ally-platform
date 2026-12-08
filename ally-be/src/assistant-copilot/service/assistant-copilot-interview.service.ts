@@ -5,7 +5,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ChatbotTemplateInstall } from 'src/bot-draft/entity/chatbot-template-install.entity';
 import { TemplateRegistryService } from 'src/bot-draft/templates/template-registry.service';
-import { libraryTemplateById } from 'src/bot-draft/templates/library-templates';
+import { servedLibraryTemplateById } from 'src/bot-draft/templates/library-session-templates';
 import { templateById } from 'src/chatbot/templates/templates';
 import { LoggerService } from 'src/logger/logger.service';
 import {
@@ -442,7 +442,7 @@ export class AssistantCopilotInterviewService {
     const install = await this.latestInstall(chatbotId);
     const id = templateId ?? install?.templateId ?? null;
     if (!id) return [];
-    const baseId = libraryTemplateById(id)?.base ?? id;
+    const baseId = servedLibraryTemplateById(id)?.base ?? id;
     const template =
       (await this.templates?.byId(baseId).catch(() => undefined))?.template ??
       templateById(baseId);

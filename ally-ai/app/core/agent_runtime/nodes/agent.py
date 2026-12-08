@@ -5,7 +5,7 @@ before it, so whether to search, and for what, is its decision."""
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, Literal, Tuple, Union
+from typing import Any, Dict, List, Literal, Tuple, Union
 
 from app.core.agent_runtime import activity, conversation, memory
 from app.core.agent_runtime.budget import (
@@ -22,6 +22,7 @@ from app.core.agent_runtime.budget import (
 )
 from app.core.agent_runtime.key_facts import key_fact_passages
 from app.core.agent_runtime.schemas import REPLY_ACTION
+from app.core.agent_runtime.session import pinned_passages
 from app.core.agent_runtime.state import AgentState, json_safe
 from app.core.agent_runtime.tools import gateway_tools, search_tools
 from app.core.agent_runtime.trace import Node, StatusCode, trace_step, traced
@@ -91,11 +92,17 @@ def make_agent_node(service: KnowledgeAgentService) -> Node:
             and not searches(state)
         )
         started_at = state.get("started_at") or start["started_at"]
+        passages = state.get("passages") or []
+        if not passages and bot.get("pinned_passages"):
+            # SS1 S1: without the search before it, the first step's prompt shows
+            # the passages the run starts with, so the always-read documents are
+            # read on a session's answers too. Runs without them are unchanged.
+            passages = start.get("passages") or []
 
         async def step_once(force: bool):
             return await conversation.agent_step(
                 state["question"],
-                passages=state.get("passages") or [],
+                passages=passages,
                 # Forced to search: only the searches are offered.
                 tools=offered_searches if force else tools,
                 tool_budget=budget,
@@ -191,6 +198,19 @@ def answered_finds(state: AgentState) -> set:
     }
 
 
+def seeded_passages(state: AgentState) -> List[Dict[str, Any]]:
+    """The passages a run starts with, in order: the previous message's list entries
+    (chunk 6b), key facts (Q4 G3) and the always-read documents (SS1 S1). Citable,
+    never counted as what this run's search found."""
+    bot = state["bot"]
+    carried = [
+        *(state.get("carried_records") or []),
+        *key_fact_passages(bot),
+    ]
+    pinned = pinned_passages(bot, taken=(p.get("chunk_id") for p in carried))
+    return [*carried, *pinned]
+
+
 def first_step_keys(
     service: KnowledgeAgentService, state: AgentState
 ) -> Dict[str, Any]:
@@ -201,10 +221,8 @@ def first_step_keys(
         # The previous message's list entries (chunk 6b), so a confirmation can book
         # without looking the slot up again.
         # and the assistant's key facts (Q4 G3), in every run from the start.
-        "passages": [
-            *(state.get("carried_records") or []),
-            *key_fact_passages(bot),
-        ],
+        # SS1 S1: then the always-read documents' passages, when there are some.
+        "passages": seeded_passages(state),
         "tool_calls": [],
         "activity": [],
         "revisions": 0,

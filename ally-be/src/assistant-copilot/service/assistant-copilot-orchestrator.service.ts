@@ -1,3 +1,4 @@
+import { builderFeatures, builderIndex } from '../config/capability-guide';
 import { HttpException, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -584,9 +585,12 @@ export class AssistantCopilotOrchestratorService {
       ASSISTANT_COPILOT_TURN_VOCABULARY,
       ASSISTANT_COPILOT_TURN_RULES,
     );
+    // SS1: the builder's index, in code, so the copilot always knows every control there is and
+    // which features are switched on here (`config/capability-guide.ts`).
+    const builder = builderIndex(builderFeatures());
     return [
       {
-        text: `${prompt}\n\n${COPILOT_VOICE_GUIDE}\n\n${protocol}`,
+        text: `${prompt}\n\n${COPILOT_VOICE_GUIDE}\n\n${builder}\n\n${protocol}`,
         cache: true,
       },
     ];

@@ -121,3 +121,44 @@ describe('ChatbotSettingsService: abilities', () => {
     });
   });
 });
+
+/** SS1 S7: the owner's consent confirm is written only by its own route. */
+describe('ChatbotSettingsService: sessionConsent', () => {
+  const consent = { by: 'Asha', at: '2026-12-08T10:00:00Z', byUserId: 7 };
+  const make = () => {
+    const chatbotRepository = { update: jest.fn() };
+    const globalSettingsRepository = {
+      findOne: jest
+        .fn()
+        .mockResolvedValue({ id: 1, value: { ...DEFAULT_WHATSAPP_SETTINGS } }),
+      update: jest.fn(),
+      save: jest.fn(),
+      create: jest.fn((row) => row),
+    };
+    const service = new ChatbotSettingsService(
+      globalSettingsRepository as never,
+      chatbotRepository as never,
+    );
+    return { service, chatbotRepository };
+  };
+
+  it('a settings save keeps the stored confirm and never takes one it is sent', async () => {
+    const { service, chatbotRepository } = make();
+    await service.updateChatbotSettings(
+      { id: 'bot-1', settings: { sessionConsent: consent } } as never,
+      { declineText: 'Ask us.' },
+    );
+    await service.updateChatbotSettings(
+      { id: 'bot-2', settings: {} } as never,
+      {
+        sessionConsent: consent,
+      } as never,
+    );
+    const [[, first], [, second]] = chatbotRepository.update.mock.calls as [
+      unknown,
+      { settings: Record<string, unknown> },
+    ][];
+    expect(first.settings.sessionConsent).toEqual(consent);
+    expect(second.settings).not.toHaveProperty('sessionConsent');
+  });
+});

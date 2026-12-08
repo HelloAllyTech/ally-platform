@@ -99,6 +99,41 @@ describe("startTemplates", () => {
     expect(hasOwnIcon(SCRATCH)).toBe(true);
   });
 
+  it("SS1 S12: a template the catalogue puts in Self-help sessions is saved and drawn as one", () => {
+    expect(groupOf("ssi_values", "sessions")).toBe("sessions");
+    expect(groupOf("ssi_loneliness", "sessions")).toBe("sessions");
+    // A template with an icon of its own keeps it; one without wears the sessions group's.
+    expect(iconOf("ssi_values", "sessions")).toBe("ssi_values");
+    expect(iconOf("ssi_loneliness", "sessions")).toBe("sessions");
+    // Off, the catalogue says organisations, and nothing changes.
+    expect(groupOf("ssi_values", "organisations")).toBe("support");
+    expect(iconOf("ssi_values", "organisations")).toBe("ssi_values");
+    expect(groupOf("helpline", "organisations")).toBe("support");
+    const tile = tileOf({
+      id: "ssi_values",
+      name: "Values",
+      one_liner: "x",
+      group: "sessions",
+    } as never);
+    expect(tile.group).toBe("sessions");
+  });
+
+  it("SS1 S12: Loneliness comes straight after the other single sessions", () => {
+    const card = (id: string, group = "sessions") => ({ id, name: id, one_liner: "", group });
+    const ordered = startTemplates({
+      suggested: null,
+      groups: [
+        { id: "organisations", name: "", templates: [card("helpline", "organisations")] },
+        {
+          id: "sessions",
+          name: "",
+          templates: [card("ssi_loneliness"), card("ssi_reaching_out"), card("ssi_small_steps")],
+        },
+      ],
+    } as never).map(t => t.id);
+    expect(ordered).toEqual(["helpline", "ssi_small_steps", "ssi_reaching_out", "ssi_loneliness"]);
+  });
+
   it("search wants every word, in the name or the line", () => {
     const tile = { id: "x", name: "Peer support groups", line: "Find a group that fits." };
     expect(matches(tile, "")).toBe(true);

@@ -17,7 +17,12 @@ export type OutboundPurpose =
   | 'reminder'
   | 'confirmation'
   | 'follow_up'
-  | 'campaign';
+  | 'campaign'
+  /**
+   * SS1 S10: the one check-in a person asked for at the end of a guided session. Not in
+   * `OUTBOUND_PURPOSES`: an owner never sets it on a contact; only the person's own yes records it.
+   */
+  | 'check_in';
 
 export const OUTBOUND_PURPOSES: readonly OutboundPurpose[] = [
   'reminder',

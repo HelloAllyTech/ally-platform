@@ -7,6 +7,11 @@ import {
   type UseCaseTemplate,
 } from '../../chatbot/templates/templates';
 import { LoggerService } from '../../logger/logger.service';
+import { sessionsEnabled } from '../../chatbot/safety/switches';
+import {
+  SESSION_TEMPLATE_VERSION,
+  withSessionTemplates,
+} from '../../chatbot/templates/session-templates';
 import { AssistantTemplate } from '../entity/assistant-template.entity';
 
 /** A template as the catalogue serves it, and where it came from. */
@@ -43,7 +48,13 @@ export function mergeTemplates(
           version: managed.version,
           overrides: true,
         }
-      : { template: code, source: 'code', version: null, overrides: false };
+      : {
+          template: code,
+          source: 'code',
+          // SS1: a session version is v3 of its template; every other built-in has no number.
+          version: code.session ? SESSION_TEMPLATE_VERSION : null,
+          overrides: false,
+        };
   });
   const builtInIds = new Set(builtIn.map((t) => t.id));
   const added = published
@@ -61,6 +72,14 @@ export function mergeTemplates(
       }),
     );
   return [...merged, ...added];
+}
+
+/**
+ * The built-ins as served: with guided sessions on (SS1), the single-session templates are their
+ * session versions (v3) and Loneliness is added; with it off, exactly the v1 list.
+ */
+export function builtInTemplates(): readonly UseCaseTemplate[] {
+  return sessionsEnabled() ? withSessionTemplates(TEMPLATES) : TEMPLATES;
 }
 
 const TTL_MS = 30_000;
@@ -105,7 +124,7 @@ export class TemplateRegistryService {
         return !bad.length;
       });
       const list = mergeTemplates(
-        TEMPLATES,
+        builtInTemplates(),
         published.map((r) => ({
           manifest: { ...r.manifest, id: r.templateKey },
           version: r.version,
@@ -118,7 +137,7 @@ export class TemplateRegistryService {
       this.logger.error(
         `Template registry could not read published templates: ${(e as Error).message}`,
       );
-      const list = mergeTemplates(TEMPLATES, []);
+      const list = mergeTemplates(builtInTemplates(), []);
       this.cache = { until: now + FAILURE_TTL_MS, list };
       return list;
     }

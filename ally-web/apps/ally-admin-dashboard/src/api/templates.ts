@@ -4,6 +4,9 @@ import type {
   TemplateCatalogue,
   TemplateInstallResult,
   TemplateOrigin,
+  TemplateUpgradeChoices,
+  TemplateUpgradeResult,
+  TemplateUpgradeView,
 } from "@types";
 
 import { baseAPI } from "./baseApi";
@@ -33,6 +36,32 @@ export const templatesApi = baseAPI.injectEndpoints({
     getTemplateOrigin: builder.query<TemplateOrigin, string>({
       query: id => ({ url: ApiEndpoints.CHATBOTS.TEMPLATE_ORIGIN(id), method: HttpMethod.GET }),
       providesTags: (_r, _e, id) => [tag(id, "templates"), tag(id, "lists")],
+    }),
+
+    /** SS1 S10: whether a newer version of its template is waiting, and what it would change. */
+    getTemplateUpgrade: builder.query<TemplateUpgradeView, string>({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.TEMPLATE_UPGRADE(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [tag(id, "templates")],
+    }),
+
+    /** SS1 S10: upgrade it. Each part goes through the settings, so History can undo it. */
+    applyTemplateUpgrade: builder.mutation<
+      TemplateUpgradeResult,
+      { id: string; choices: TemplateUpgradeChoices }
+    >({
+      query: ({ id, choices }) => ({
+        url: ApiEndpoints.CHATBOTS.TEMPLATE_UPGRADE(id),
+        method: HttpMethod.POST,
+        body: { choices },
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        tag(id, "templates"),
+        { type: TAG_TYPES.CHATBOT_DETAIL, id },
+        { type: TAG_TYPES.ASSISTANT_CONFIG, id },
+        { type: TAG_TYPES.ASSISTANT_CHANGE_HISTORY, id },
+        TAG_TYPES.BOT_DRAFT,
+        TAG_TYPES.CHECKUP,
+      ],
     }),
 
     /** Tools → Add from a template. */
@@ -97,6 +126,8 @@ export const {
   useGetTemplateCatalogueQuery,
   useGetAssistantTemplatesQuery,
   useGetTemplateOriginQuery,
+  useGetTemplateUpgradeQuery,
+  useApplyTemplateUpgradeMutation,
   useInstallTemplateMutation,
   useApplyDraftTemplateMutation,
   useGetUseCaseAnswersMutation,

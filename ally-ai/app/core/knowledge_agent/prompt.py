@@ -124,7 +124,8 @@ _FENCE = '"""'
 MAX_AUDIENCE_CHARS = 300
 
 #: Purposes with a section of their own (chunk 20a-2); "custom" uses the owner's note.
-PURPOSES = ("answer", "enquiries", "training", "guide")
+#: "session" (SS1) guides one short structured self-help session.
+PURPOSES = ("answer", "enquiries", "training", "guide", "session")
 
 
 def channel_words(channel: Optional[str]) -> str:

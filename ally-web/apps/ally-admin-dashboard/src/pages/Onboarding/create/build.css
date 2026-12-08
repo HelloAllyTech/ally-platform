@@ -743,3 +743,9 @@
     transition: none;
   }
 }
+/* SS1 S11: warnings beside the go-live checklist; they never block turning it on. */
+.ally-build__warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

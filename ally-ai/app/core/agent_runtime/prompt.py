@@ -199,9 +199,11 @@ def build_agent_prompt(
     mood: str = "",
     playbooks: str = "",
     media_items: Optional[Sequence[Dict[str, Any]]] = None,
+    session: str = "",
 ) -> str:
     """The agent step's prompt. Empty when the template is missing (the caller
-    refuses to run unguided)."""
+    refuses to run unguided). `session` (SS1) is the guided session's section, last,
+    so it is the final word on this turn; empty, the prompt is exactly as before."""
     body = load_and_format(
         AGENT_PROMPT_PATH,
         prompts=prompts,
@@ -237,7 +239,7 @@ def build_agent_prompt(
     )
     # Memory (chunk 8a) follows the lists; Bring in customers' booking variant is
     # chosen when the run can book.
-    return (
+    prompt = (
         format_persona(
             persona,
             prompts,
@@ -251,6 +253,9 @@ def build_agent_prompt(
         )
         + body
     )
+    if session.strip():
+        prompt = f"{prompt.rstrip()}\n\n{session.strip()}\n"
+    return prompt
 
 
 def _with_lead(lead: str, history: str) -> str:

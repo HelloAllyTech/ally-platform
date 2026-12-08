@@ -265,6 +265,17 @@ export interface AgentRunRequest extends KnowledgeAnswerRequest {
     title: string;
   };
   /**
+   * SS1 S1: the passages of the documents the owner marked "always read", in order, in every
+   * run's passages from the first step, like key facts. At most 3 documents and 6,000 characters.
+   * Absent for every assistant without one: the run is exactly as before.
+   */
+  pinned_passages?: AgentPinnedPassage[];
+  /**
+   * SS1 S4: the guided session this conversation is in. Absent for every assistant that isn't a
+   * session assistant with the switch on: the run is exactly as before.
+   */
+  session?: AgentSessionBlock;
+  /**
    * Live steps (chunk 6b): `activity` events while it runs and `activity` in the response. Sent
    * only for the bot page's and Try it's streamed runs; WhatsApp never asks for them.
    */
@@ -280,6 +291,58 @@ export interface AgentRunRequest extends KnowledgeAnswerRequest {
     title: string;
     send_when: string;
   }[];
+}
+
+/** SS1 S1: one passage of an always-read document (`kb_document_chunks`). */
+export interface AgentPinnedPassage {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  chunk_index: number;
+  text: string;
+}
+
+/** SS1 S4: the step a session is waiting on, as the run sees it. Code delivers every step. */
+export interface AgentSessionStep {
+  id: string;
+  kind: 'say' | 'ask' | 'rating' | 'plan' | 'safety';
+  text: string;
+  choices?: string[];
+  fields?: ('what' | 'when' | 'where')[];
+}
+
+export interface AgentSessionBlock {
+  title: string;
+  /** The language the steps are written in. */
+  language: string;
+  /** The session begins with this message: code sends its opening steps after the reply. */
+  starting: boolean;
+  /** The step the person's message answers; null when starting. */
+  step: AgentSessionStep | null;
+  /** 1-based position of `step` among the steps that wait for the person, and how many there are. */
+  position: { index: number; total: number };
+  /**
+   * The text code sends next if the person answered, for `render_in`. Only when the person writes
+   * in another language than the script's; at most 2,000 characters.
+   */
+  upcoming_text?: string;
+  /** The person's language, when it isn't the script's: the run may return `next_text` in it. */
+  render_in?: string;
+}
+
+/** SS1 S4: how the person answered the waiting step, as the run read it. */
+export interface AgentSessionResult {
+  move: 'answered' | 'skip' | 'stay' | 'stop';
+  /** A rating step's 1 to 5, when the person gave one. */
+  rating?: number | null;
+  /** A plan step's parts, as the person said them. Checked in code (S6). */
+  plan?: {
+    what?: string | null;
+    when?: string | null;
+    where?: string | null;
+  } | null;
+  /** `upcoming_text` in the person's language, checked like a reply. */
+  next_text?: string | null;
 }
 
 /** What a run did, or is doing, as the bot page shows it (chunk 6b; ally-ai `activity.py`). */
@@ -344,6 +407,8 @@ export interface AgentRunResponse extends KnowledgeAnswerResponse {
   turn_type?: AgentTurnType;
   /** The agent passed the chat to a person with `hand_over` (chunk 3b); the answer is empty. */
   handover?: boolean;
+  /** SS1 S4: how the person answered the session's waiting step. Only for a session run. */
+  session?: AgentSessionResult | null;
   /** What the run asked to remember (chunk 8a). Absent when nothing. */
   memory_writes?: AgentMemoryWrite[];
   /** What the run did, when the request asked for live steps (chunk 6b). */

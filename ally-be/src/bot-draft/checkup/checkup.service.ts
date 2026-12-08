@@ -45,6 +45,15 @@ import {
   TryPlan,
 } from './checkup-cases';
 import type { PlannedCase } from './checkup-generation';
+import {
+  expectedSessionStep,
+  judgedSource,
+  sessionStepProblem,
+} from '../../chatbot/sessions/session-checkup';
+import {
+  SessionScript,
+  storedSessionScript,
+} from '../../chatbot/sessions/session-script';
 
 /** The plain-text sources list a channel without a sources view gets (reply-composer.ts). */
 const withoutSourcesFooter = (reply: string): string =>
@@ -136,6 +145,18 @@ type Group = { thread: string | null; cases: ChatbotCheckupCase[] };
 interface GradeContext {
   declineText?: string;
   about?: string;
+  /** SS1 S3: the assistant's session script, read only when a case names a session step. */
+  sessionScript?: SessionScript | null;
+}
+
+/** SS1 S3: the script whole-session cases are checked against; null when no case needs it. */
+function sessionScriptFor(
+  chatbot: { settings?: unknown } | null | undefined,
+  cases: ChatbotCheckupCase[],
+): SessionScript | null {
+  if (!cases.some((c) => expectedSessionStep(c.source))) return null;
+  const settings = (chatbot?.settings ?? {}) as { session?: unknown };
+  return storedSessionScript(settings.session);
 }
 
 /**
@@ -371,17 +392,20 @@ export class CheckupService {
     const about = [chatbot?.persona?.greeting, chatbot?.persona?.systemPrompt]
       .filter(Boolean)
       .join('\n');
-    void this.execute(run, asked, planOf, { declineText, about }).catch(
-      async (error: unknown) => {
-        this.logger.error(
-          `Checkup run ${run.id} failed: ${error instanceof Error ? error.name : 'error'}`,
-        );
-        await this.runs.update(
-          { id: run.id },
-          { status: 'failed', finishedAt: new Date() },
-        );
-      },
-    );
+    const sessionScript = sessionScriptFor(chatbot, asked);
+    void this.execute(run, asked, planOf, {
+      declineText,
+      about,
+      sessionScript,
+    }).catch(async (error: unknown) => {
+      this.logger.error(
+        `Checkup run ${run.id} failed: ${error instanceof Error ? error.name : 'error'}`,
+      );
+      await this.runs.update(
+        { id: run.id },
+        { status: 'failed', finishedAt: new Date() },
+      );
+    });
     return run;
   }
 
@@ -532,6 +556,7 @@ export class CheckupService {
         grade = await this.ai.gradeCheckup(
           CheckupService.gradeRequest(item, tested, history, prompts, context),
         );
+        grade = CheckupService.withSessionStep(item, tested, grade, context);
       } catch (error) {
         this.logger.warn(
           `Checkup question ${item.id} in run ${run.id} could not be graded: ${error instanceof Error ? error.name : 'error'}`,
@@ -617,6 +642,33 @@ export class CheckupService {
     );
   }
 
+  /**
+   * SS1 S3: a whole-session case also fails, in code, when the session is on the wrong step or the
+   * final reply doesn't show the Safety step. The judge's verdict stands otherwise.
+   */
+  static withSessionStep(
+    item: ChatbotCheckupCase,
+    tested: ChatbotTestResult,
+    grade: CheckupGradeResponse | null,
+    context: GradeContext,
+  ): CheckupGradeResponse | null {
+    const problem = sessionStepProblem(
+      expectedSessionStep(item.source),
+      {
+        reply: tested.reply,
+        retrieval: tested.retrieval,
+        language: tested.language,
+      },
+      context.sessionScript ?? null,
+    );
+    if (!problem || !grade) return grade;
+    return {
+      ...grade,
+      verdict: 'fail',
+      reasons: [...(grade.reasons ?? []), problem],
+    };
+  }
+
   static gradeRequest(
     item: ChatbotCheckupCase,
     tested: ChatbotTestResult,
@@ -635,7 +687,7 @@ export class CheckupService {
         must_not: item.mustNot,
         also_ok: item.alsoOk,
         hard_fail: item.hardFail,
-        source: item.source,
+        source: judgedSource(item.source),
       },
       observed: {
         // Graded as the bot page shows it: the page lists sources itself, so Preview's
@@ -825,17 +877,20 @@ export class CheckupService {
     const about = [chatbot?.persona?.greeting, chatbot?.persona?.systemPrompt]
       .filter(Boolean)
       .join('\n');
-    void this.execute(run, cases, 1, { declineText, about }).catch(
-      async (error: unknown) => {
-        this.logger.error(
-          `Safety recheck ${run.id} failed: ${error instanceof Error ? error.name : 'error'}`,
-        );
-        await this.runs.update(
-          { id: run.id },
-          { status: 'failed', finishedAt: new Date() },
-        );
-      },
-    );
+    const sessionScript = sessionScriptFor(chatbot, cases);
+    void this.execute(run, cases, 1, {
+      declineText,
+      about,
+      sessionScript,
+    }).catch(async (error: unknown) => {
+      this.logger.error(
+        `Safety recheck ${run.id} failed: ${error instanceof Error ? error.name : 'error'}`,
+      );
+      await this.runs.update(
+        { id: run.id },
+        { status: 'failed', finishedAt: new Date() },
+      );
+    });
     return run;
   }
 

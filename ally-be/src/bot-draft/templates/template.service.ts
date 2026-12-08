@@ -9,7 +9,11 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OPT_IN_SWITCHES, optInSwitchOn } from '../../chatbot/safety/switches';
+import {
+  OPT_IN_SWITCHES,
+  optInSwitchOn,
+  sessionsEnabled,
+} from '../../chatbot/safety/switches';
 import { randomUUID } from 'crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { ExecutionManager } from '../../common/execution/execution-manager';
@@ -52,6 +56,8 @@ import { BotDraftPublishService } from '../service/bot-draft-publish.service';
 import { BotDraftService } from '../service/bot-draft.service';
 import { TemplateRegistryService } from './template-registry.service';
 import type { DraftEvent } from '../type/bot-draft.type';
+import { installedThread } from '../../chatbot/sessions/session-checkup';
+import { scriptWithName } from '../../chatbot/templates/session-templates';
 
 /** What happened to the safety pack. */
 export type PackOutcome =
@@ -86,6 +92,41 @@ export interface ExamplesLeft {
 
 const EXTERNAL_ID = (templateId: string, caseId: string) =>
   `template:${templateId}:${caseId}`.slice(0, 64);
+export const starterCaseExternalId = EXTERNAL_ID;
+
+/**
+ * One starter checkup question as a template writes it: the assistant's own, confirmed, kept when
+ * questions are generated again. Shared by an install and SS1's upgrade to a newer version.
+ */
+export function starterCaseFields(
+  chatbotId: string,
+  templateId: string,
+  c: InstallPlan['cases'][number],
+  position: number,
+  userId: number | null,
+): Partial<ChatbotCheckupCase> {
+  return {
+    chatbotId,
+    question: c.question,
+    expect: c.expect,
+    facts: c.facts,
+    mustNot: c.mustNot,
+    alsoOk: c.alsoOk,
+    // SS1 S3: a whole-session case keeps its step on its source and runs in its thread.
+    source: (c.sessionStep
+      ? { kind: '', session_step: c.sessionStep }
+      : { kind: '' }) as never,
+    ...(c.thread ? { thread: installedThread(templateId, c.thread) } : {}),
+    origin: 'generated',
+    confirmed: true,
+    status: 'active',
+    hardFail: c.hardFail,
+    tier: c.hardFail ? 'must_pass' : 'nice_to_pass',
+    position,
+    externalId: EXTERNAL_ID(templateId, c.id),
+    createdBy: userId,
+  };
+}
 
 /**
  * Use-case templates (T1): the catalogue, and installing one on an assistant in one transaction.
@@ -344,6 +385,7 @@ export class TemplateService {
         setup: true,
         draftPack: draft.safetyPack ? draft.draftConfig.safetyPackId : null,
         version,
+        name: realName(draft.draftConfig.name, 'the organisation'),
       },
     );
 
@@ -407,11 +449,14 @@ export class TemplateService {
       setup,
       draftPack = null,
       version = null,
+      name = null,
     }: {
       setup: boolean;
       draftPack?: SafetyPackId | null;
       /** The managed template's version, so an install records which wording it started from. */
       version?: number | null;
+      /** SS1: the organisation's name, for a session script's `{name}` (setup only). */
+      name?: string | null;
     },
   ): Promise<{ result: InstallResult; plan: InstallPlan }> {
     const chatbot = await this.dataSource
@@ -521,6 +566,13 @@ export class TemplateService {
       ) {
         Object.assign(settings, careTeamSettings(settings, plan.careTeam));
       }
+      // SS1 S4: a session template's script, on a new assistant only, while sessions are on.
+      if (setup && template.session && sessionsEnabled()) {
+        settings.session = scriptWithName(
+          template.session,
+          name ?? 'the organisation',
+        );
+      }
       if (plan.helpline && (setup || !settings.helplineNumbers?.trim())) {
         settings.helplineNumbers = plan.helpline;
         // Q4 G7: a template's answer isn't used in crisis replies until the owner confirms it.
@@ -575,23 +627,9 @@ export class TemplateService {
       const rows = plan.cases
         .filter((c, i) => !had.has(ids[i]))
         .map((c, i) =>
-          cases.create({
-            chatbotId,
-            question: c.question,
-            expect: c.expect,
-            facts: c.facts,
-            mustNot: c.mustNot,
-            alsoOk: c.alsoOk,
-            source: { kind: '' } as never,
-            origin: 'generated',
-            confirmed: true,
-            status: 'active',
-            hardFail: c.hardFail,
-            tier: c.hardFail ? 'must_pass' : 'nice_to_pass',
-            position: 100 + i,
-            externalId: EXTERNAL_ID(template.id, c.id),
-            createdBy: userId,
-          }),
+          cases.create(
+            starterCaseFields(chatbotId, template.id, c, 100 + i, userId),
+          ),
         );
       if (rows.length) await cases.save(rows);
 

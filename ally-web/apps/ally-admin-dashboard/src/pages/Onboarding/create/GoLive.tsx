@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import {
   useAcceptSafetyTermsMutation,
+  useConfirmSessionConsentMutation,
   useGetAccessListQuery,
   useGetBotPageQuery,
   useGetGoLiveChecklistQuery,
@@ -89,6 +90,45 @@ export const SafetyTermsAgree: React.FC<{
   );
 };
 
+/**
+ * SS1 S7: an owner confirms the consent arrangements for people under 18 using a guided session.
+ * On the go-live checklist and in Settings, like the safety terms. Draws nothing once confirmed.
+ */
+export const SessionConsentConfirm: React.FC<{
+  chatbotId: string;
+  confirmed: boolean;
+  disabled?: boolean;
+  onConfirmed?: () => void;
+}> = ({ chatbotId, confirmed, disabled, onConfirmed }) => {
+  const [confirm, { isLoading }] = useConfirmSessionConsentMutation();
+  const [problem, setProblem] = useState<string | null>(null);
+  if (confirmed) return null;
+  const go = async () => {
+    setProblem(null);
+    try {
+      await confirm({ chatbotId }).unwrap();
+      onConfirmed?.();
+    } catch (error) {
+      setProblem(
+        errorOf(error).status === 403 ? G.consent.ownerOnly : (messageOf(error) ?? G.failed),
+      );
+    }
+  };
+  return (
+    <div data-testid="session-consent">
+      <p className="ally-small">{G.consent.hint}</p>
+      <Button variant="secondary" disabled={disabled || isLoading} onClick={() => void go()}>
+        {G.consent.confirm}
+      </Button>
+      {problem && (
+        <p className="ally-error" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /** The checklist from `GET /v1/chatbots/:id/go-live`: items, each language's crisis check, terms. */
 const Checklist: React.FC<{
   chatbotId: string;
@@ -100,6 +140,8 @@ const Checklist: React.FC<{
 }> = ({ chatbotId, data, disabled, missing = {}, onChanged, onCreditsOut }) => {
   const [runCheck, { isLoading: checking }] = useRunCrisisCheckMutation();
   const termsDone = data.items.some(i => i.item === "safety_terms" && i.done);
+  // SS1 S7: only a guided session for people who may be under 18 has this item.
+  const consent = data.items.find(i => i.item === "session_consent");
   const [problem, setProblem] = useState<string | null>(null);
   // UX2 (§6): what a language that didn't pass actually said, from the last run.
   const [lastRun, setLastRun] = useState<CrisisRunResult[]>([]);
@@ -133,6 +175,35 @@ const Checklist: React.FC<{
           </li>
         ))}
       </ul>
+      {consent && !consent.done && (
+        <SessionConsentConfirm
+          chatbotId={chatbotId}
+          confirmed={false}
+          disabled={disabled}
+          onConfirmed={onChanged}
+        />
+      )}
+      {missing.session_consent && (
+        <p className="ally-error" role="alert" data-testid="golive-missing-consent">
+          {missing.session_consent}
+        </p>
+      )}
+      {/* SS1 S11: worth doing first, but never in the way. */}
+      {data.warnings && data.warnings.length > 0 && (
+        <div className="ally-build__warnings" data-testid="golive-warnings">
+          <p className="ally-field__label">{G.warningsTitle}</p>
+          <ul className="ally-build__list">
+            {data.warnings.map(w => (
+              <li key={w.item} data-testid={`golive-warning-${w.item}`}>
+                <span>
+                  <span aria-hidden="true">! </span>
+                  {w.message}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {data.ok && (
         <p className="ally-small" role="status">
           {G.ready}

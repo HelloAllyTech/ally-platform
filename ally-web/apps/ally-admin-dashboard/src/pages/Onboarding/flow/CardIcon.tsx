@@ -49,6 +49,13 @@ const PATHS: Record<string, React.ReactNode> = {
       <circle className="ally-flow__icon-accent" cx="37.5" cy="22.5" r="3.5" />
     </>
   ),
+  // SS1 S12: steps up to a small flag, a guided session with an end.
+  sessions: (
+    <>
+      <path d="M9 37h10v-8h10v-8h10" />
+      <path className="ally-flow__icon-accent" d="M34 21V10l6 3-6 3" />
+    </>
+  ),
   // A page with lines: a template without a group icon of its own.
   template: (
     <>
