@@ -52,12 +52,14 @@ beforeEach(() => {
 });
 
 describe("Product Hub shell", () => {
-  it("has no tabs in the top bar and no search box that finds nothing", () => {
+  it("has no tabs in the top bar, and its search box is disabled and marked Coming soon", () => {
     renderAt("/product-hub");
     const header = screen.getByTestId("product-hub-header");
     expect(header.textContent).toContain("Product Hub");
     expect(within(header).queryByRole("link")).toBeNull();
-    expect(within(header).queryByRole("searchbox")).toBeNull();
+    const search = within(header).getByRole("searchbox", { name: "Search the Hub" });
+    expect(search).toBeDisabled();
+    expect(within(header).getByTestId("coming-soon")).toBeTruthy();
   });
 
   it.each([

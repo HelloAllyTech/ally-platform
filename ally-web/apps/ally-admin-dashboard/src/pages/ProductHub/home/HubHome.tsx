@@ -12,7 +12,8 @@ import {
 } from "@api/productHubIdeas";
 import { DictationButton } from "@pages/Roadmap/components/DictationButton";
 
-import { homeCopy as c } from "../copy";
+import { ComingSoonTag } from "../ComingSoon";
+import { homeCopy as c, hubCopy } from "../copy";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { FirstReply } from "./FirstReply";
 import { IdeaLink, useStartIdea } from "./IdeaParts";
@@ -151,6 +152,28 @@ export const HubHome: React.FC = () => {
             }}
             className="min-h-11 min-w-0 flex-1 resize-y border-0 bg-transparent p-2 text-[15px] text-typography-900 outline-none"
           />
+          {/* Attaching a file: no upload for ideas yet. In place, disabled. */}
+          <span className="relative flex shrink-0 flex-col items-center" title={c.attach}>
+            <button
+              type="button"
+              disabled
+              aria-label={`${c.attach} (${hubCopy.comingSoon})`}
+              className="flex h-11 w-11 cursor-not-allowed items-center justify-center border-0 bg-transparent text-[#8d8d8d]"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                aria-hidden
+              >
+                <path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.3-8.3" />
+              </svg>
+            </button>
+            <ComingSoonTag className="pointer-events-none absolute -top-4 whitespace-nowrap" />
+          </span>
           <DictationButton
             onText={onSpoken}
             transport={transport}

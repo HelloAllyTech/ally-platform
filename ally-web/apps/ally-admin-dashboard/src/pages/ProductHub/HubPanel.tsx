@@ -88,7 +88,7 @@ export const HubPanel: React.FC<{
       to={to}
       onClick={onNavigate}
       aria-current={lit === key ? "page" : undefined}
-      className={`flex h-9 items-center gap-2.5 px-2.5 text-sm text-typography-900 no-underline hover:bg-[#e8e8e8] ${
+      className={`flex h-9 items-center gap-2.5 px-2.5 text-[14px] text-typography-900 no-underline hover:bg-[#e8e8e8] ${
         lit === key ? "bg-[#e8e8e8] font-medium" : "font-normal"
       }`}
     >

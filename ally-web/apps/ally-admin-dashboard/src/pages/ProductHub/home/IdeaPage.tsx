@@ -83,6 +83,16 @@ export const IdeaPage: React.FC = () => {
           >
             {details ? c.hideDetails : c.details(links.length, similar.length)}
           </button>
+          {/* Board: "⋯". It has no menu yet (archive, share): in place, disabled. */}
+          <button
+            type="button"
+            disabled
+            title={homeCopy.comingSoonWord}
+            aria-label={`${c.more} (${homeCopy.comingSoonWord})`}
+            className="flex size-8 cursor-not-allowed items-center justify-center border border-solid border-border-light bg-white text-[16px] leading-none text-[#8d8d8d]"
+          >
+            ⋯
+          </button>
         </div>
         <CaseProgress data={interview.data} />
       </section>

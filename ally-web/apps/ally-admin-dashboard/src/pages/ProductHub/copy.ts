@@ -13,6 +13,9 @@ import type {
  * English-only like the rest of the admin dashboard.
  */
 export const hubCopy = {
+  search: "Search ideas, Opportunities, people",
+  searchLabel: "Search the Hub",
+  comingSoon: "Coming soon",
   title: "Product Hub",
   /** The left panel on every Hub page (canvas: IdeasPane). */
   panel: {
@@ -539,6 +542,9 @@ export const homeCopy = {
   done: "Done",
   looking: "Looking into it: usage, tickets and earlier ideas. This can take a minute.",
   found: "What I found",
+  foundSoon: "Analytics and support tickets",
+  comingSoonWord: "Coming soon",
+  attach: "Attach a file",
   similarSame: (who: string, when: string) => `${who} raised something like this on ${when}:`,
   linkedUndo: "Linked as evidence.",
   undo: "Undo",
@@ -625,6 +631,7 @@ export const ideaCopy = {
   details: (evidence: number, similar: number) =>
     `Your words · evidence (${evidence}) · similar (${similar})`,
   hideDetails: "Hide the details",
+  more: "More",
   detailsTitle: "The idea's details",
   pieces: "Pieces and evidence",
 };

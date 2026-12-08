@@ -7,6 +7,7 @@ import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 import { hasFeature, hasPermissions } from "@utils";
 
+import { ComingSoonTag } from "./ComingSoon";
 import { hubCopy } from "./copy";
 
 const c = hubCopy.header;
@@ -104,8 +105,9 @@ const ToolsMenu: React.FC<{ links: ReturnType<typeof hubToolLinks> }> = ({ links
  * the left panel. On a phone a menu button at the left opens that panel as a drawer, with a red
  * dot when something is waiting on you.
  *
- * No search box: the Hub has nothing to search ideas, Opportunities and people together yet, and
- * a box that finds nothing is worse than none. The panel searches My ideas and the Roadmap.
+ * The search box (300px, as the canvas draws it) is there but disabled and marked Coming soon:
+ * nothing searches ideas, Opportunities and people together yet. The panel searches My ideas and
+ * the Roadmap.
  */
 export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }> = ({
   needsYouCount = 0,
@@ -147,8 +149,24 @@ export const HubHeader: React.FC<{ needsYouCount?: number; onMenu?: () => void }
           )}
         </button>
       )}
-      <span className="shrink-0 text-sm font-semibold">{c.nav}</span>
+      <span className="shrink-0 text-[14px] font-semibold">{c.nav}</span>
       <span className="flex-1" />
+      <div className="hidden shrink-0 items-center gap-2 md:flex" title={hubCopy.comingSoon}>
+        <label htmlFor="hub-search" className="sr-only">
+          {hubCopy.searchLabel}
+        </label>
+        <input
+          id="hub-search"
+          type="search"
+          disabled
+          aria-describedby="hub-search-soon"
+          placeholder={hubCopy.search}
+          className="h-8 w-[300px] cursor-not-allowed border-0 border-b border-solid border-[#6f6f6f] bg-[#262626] px-3 text-[13px] text-[#f4f4f4] placeholder:text-[#8d8d8d]"
+        />
+        <span id="hub-search-soon">
+          <ComingSoonTag />
+        </span>
+      </div>
       {tools.length > 0 && <ToolsMenu links={tools} />}
     </header>
   );
