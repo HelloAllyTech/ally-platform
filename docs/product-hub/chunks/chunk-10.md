@@ -9,7 +9,7 @@
 > migration. The Hub reads them; it never writes them. Migrations are additive and touch Hub tables
 > only.
 
-Chunk 10 is split. **10a** (separate session; notes in `notes/CHUNK-10A-NOTES.md` <!-- docs-path-lint: planned -->)
+Chunk 10 is split. **10a** (separate session; notes in `notes/CHUNK-10A-NOTES.md`)
 built the one-way, re-runnable copy of the old Roadmap into the Hub (Settings › Old Roadmap: **Bring
 them over** / **Refresh**, an optional daily refresh) and the menu switch (`PRODUCT_HUB` holders see
 Product Hub in Roadmap's place; migration 1994720000000). **This brief is 10b only**: the cut-over
@@ -18,7 +18,7 @@ itself.
 **Needs on `master` first:** chunks 08 and 09, chunk 10a, and the owner's answers below.
 
 **Read first:** `docs/product-hub/CONTEXT.md` (rules 1–9 above all); `docs/product-hub/plan.md` (HP1,
-HP7, HP9, HP10); `notes/CHUNK-10A-NOTES.md` <!-- docs-path-lint: planned --> (how the copy and refresh
+HP7, HP9, HP10); `notes/CHUNK-10A-NOTES.md` (how the copy and refresh
 work, what they skip, how to re-run them); `notes/CHUNK-03-NOTES.md` (mapping gaps 1, 3 and 9);
 `notes/CHUNK-05-NOTES.md` (reopen holders for imported ideas); `notes/CHUNK-07-NOTES.md` (people
 options and the email opt-out at Live); `notes/CHUNK-09-NOTES.md` (open questions on conflicts);
