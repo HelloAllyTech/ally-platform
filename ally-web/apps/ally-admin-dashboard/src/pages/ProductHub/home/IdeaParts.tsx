@@ -222,7 +222,7 @@ export const SimilarIdeas: React.FC<{ ideaId: string; similar: HubSimilar[] }> =
                 </button>
               </>
             ) : (
-              <span className="inline-flex flex-wrap gap-3">
+              <span className="ms-1 inline-flex flex-wrap gap-3">
                 <button
                   type="button"
                   className={linkButton}

@@ -20,7 +20,7 @@ export const HubWorkspace: React.FC = () => {
   return (
     <div data-testid="hub-workspace" className="flex flex-col md:h-full md:flex-row">
       <MyLists
-        className={`md:w-[340px] md:shrink-0 md:border-r md:border-border-light lg:w-[400px] xl:w-[440px] ${
+        className={`md:w-[320px] md:shrink-0 md:border-r md:border-border-light lg:w-[360px] xl:w-[400px] ${
           onIdea
             ? "hidden md:flex"
             : "order-last border-t border-border-light md:order-none md:border-t-0"

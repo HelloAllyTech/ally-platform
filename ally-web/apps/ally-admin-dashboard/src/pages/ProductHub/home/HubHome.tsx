@@ -81,13 +81,16 @@ export const HubHome: React.FC = () => {
   return (
     <main
       data-testid="product-hub-home"
-      className="flex w-full max-w-[1200px] flex-col gap-5 px-4 py-5 md:px-6 xl:flex-row xl:items-start"
+      className="flex min-h-full w-full flex-col gap-6 px-4 py-5 md:px-6 xl:flex-row"
     >
-      <section aria-label={c.hub} className="flex min-w-0 max-w-[820px] flex-1 flex-col gap-4">
+      {/* Canvas: greeting at the top, the conversation settling above the composer, which sits at
+          the bottom of the column however little there is to show. */}
+      <section aria-label={c.hub} className="flex min-w-0 flex-1 flex-col gap-3.5">
         <div>
           <h1 className="m-0 text-2xl font-light text-typography-900">{c.greeting(name)}</h1>
-          <p className="m-0 mt-1 text-sm text-typography-700">{c.prompt}</p>
+          <p className="m-0 mt-0.5 text-sm text-typography-700">{c.prompt}</p>
         </div>
+        <div aria-hidden className="min-h-6 flex-1" />
 
         {earlier.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -132,7 +135,7 @@ export const HubHome: React.FC = () => {
           <textarea
             id="hub-capture"
             ref={boxRef}
-            rows={latest ? 2 : 3}
+            rows={2}
             value={text}
             disabled={isLoading}
             placeholder={c.placeholder}
@@ -182,7 +185,7 @@ export const HubHome: React.FC = () => {
       </section>
 
       {/* On a phone, what moved comes first (canvas: Home · phone). */}
-      <SinceAway className="order-first xl:order-none xl:w-[320px] xl:shrink-0" />
+      <SinceAway className="order-first xl:order-none xl:w-[300px] xl:shrink-0 xl:self-start 2xl:w-[360px]" />
     </main>
   );
 };

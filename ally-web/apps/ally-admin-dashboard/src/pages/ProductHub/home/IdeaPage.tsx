@@ -28,10 +28,7 @@ export const IdeaPage: React.FC = () => {
   const [details, setDetails] = useState(false);
 
   const frame = (children: React.ReactNode) => (
-    <main
-      data-testid="product-hub-idea"
-      className="flex w-full max-w-[1280px] flex-col gap-4 px-4 py-5 md:px-6"
-    >
+    <main data-testid="product-hub-idea" className="flex w-full flex-col gap-4 px-4 py-5 md:px-6">
       {/* My ideas is beside the idea from md up; a phone shows the idea alone. */}
       <Link
         to={hubPath.home()}

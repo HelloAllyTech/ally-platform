@@ -25,7 +25,7 @@ export const OpportunityPage: React.FC = () => {
   const { data: o, isLoading, isError, refetch } = useGetHubOpportunityQuery(code, { skip: !code });
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-4 p-6" data-testid="opportunity-page">
+    <div className="flex w-full flex-col gap-4 px-6 pb-8 pt-4" data-testid="opportunity-page">
       <Link to={hubPath.roadmap()} className="self-start text-sm text-primary-500">
         ← {c.back}
       </Link>

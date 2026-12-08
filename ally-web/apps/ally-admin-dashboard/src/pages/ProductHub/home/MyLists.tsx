@@ -62,7 +62,7 @@ const IdeaRow: React.FC<{ idea: HubIdea; pieces?: HubPieceSummary; open: boolean
         open ? "border-primary-500 bg-primary-50" : "border-transparent hover:bg-[#f4f4f4]"
       }`}
     >
-      <div className="truncate text-sm font-medium" title={idea.title}>
+      <div className="truncate text-base font-medium" title={idea.title}>
         {idea.title}
       </div>
       <div className="mt-1 flex items-center gap-1.5 overflow-hidden">
@@ -186,7 +186,7 @@ export const MyLists: React.FC<{ className?: string }> = ({ className = "" }) =>
       className={`flex min-h-0 min-w-0 flex-col bg-white ${className}`}
     >
       <div className="flex shrink-0 items-center gap-2 px-4 pb-2 pt-3">
-        <h2 className="m-0 flex-1 text-base font-semibold text-typography-900">{c.myIdeas}</h2>
+        <h2 className="m-0 flex-1 text-lg font-semibold text-typography-900">{c.myIdeas}</h2>
         <Link
           to={hubPath.home()}
           className="inline-flex h-8 items-center bg-primary-500 px-3 text-[13px] text-white no-underline hover:bg-primary-600"

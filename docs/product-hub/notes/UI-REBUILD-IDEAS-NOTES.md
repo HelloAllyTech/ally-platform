@@ -95,3 +95,23 @@ the reply says "I couldn't finish looking into it just now"). Then seeded a fini
 findings, an answered card, a card passed to a second account and a waiting card with quick picks in
 the local database, and checked Home, the idea page and a phone width. Answering a quick pick on Home
 saved the answer and the reply moved to "1 question answered · Carry on in the idea".
+
+## Fidelity pass (12-08, parked: on branch hub-fidelity, not on master; the canvas is being revised)
+
+Prod (frontend-v1.124.0) didn't look like the "Ideas · capture" board on a wide screen. Fixed, Hub
+pages only:
+
+| Board says | Was | Now |
+|---|---|---|
+| IBM Plex Sans, dense (rows 13–14px, meta 12px) | Admin-wide IBM Plex Serif | `hub-sans` on the Hub's root switches the Hub to Plex Sans (Light, Regular, SemiBold, self-hosted from `@ibm/plex-sans` like Serif and Mono in `styles.css`). Text that asks for `font-serif` (a document's body) or `font-mono` keeps it. Outside the Hub nothing changes, and the faces only download when a Hub page draws text. My ideas heading 16px and idea titles 14px; reply meta 12px; sentence-case eyebrows. |
+| Three columns filling the width: My ideas ~400px, the conversation, a 300–360px side column | Home capped at 1200px, My ideas 440px, side column stacked until xl | No cap. My ideas 320/360/400px by width, side column beside from xl (300px, 360px from 2xl). The idea page (was 1280px), Opportunity and Document pages (were 1100px) fill the width too; a document's body keeps its 760px reading column. |
+| Greeting at the top, composer at the bottom of the column | Composer right under the greeting | The conversation settles above the composer, which sits at the bottom of the column however little there is. |
+| Side column always there | Hidden when empty | "Without you · Nothing has moved on your ideas since you last looked." and "Nothing only you can answer", so the layout doesn't jump. |
+
+Left out, as they'd be fake: the header's "Search ideas, Opportunities, people" (no Hub search
+endpoint yet) and the composer's attach button (gap 8). The composer keeps "Type, or press the mic
+to speak": the board's "Answer in your own words, or start something new" would invite answers that
+the composer would save as new ideas (gap 7).
+
+Compared at 1440 and 2000px, with ideas and with none, in the shared notes folder `ui-fidelity/`.
+Opportunity and Document pages had no local data, so they were checked in code only.

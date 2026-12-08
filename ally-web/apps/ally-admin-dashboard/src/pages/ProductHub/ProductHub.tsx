@@ -27,7 +27,8 @@ export const ProductHub: React.FC = () => {
   // The header's Needs you count: cards waiting on me, never my own ideas' (chunk 07).
   const { data: needsYou } = useGetHubNeedsYouCountQuery(undefined, { pollingInterval: 120_000 });
   return (
-    <div className="flex h-full flex-col bg-gray-50" data-testid="product-hub">
+    // `hub-sans`: the Hub's boards are set in IBM Plex Sans; the rest of the admin stays serif.
+    <div className="hub-sans flex h-full flex-col bg-[#f4f4f4]" data-testid="product-hub">
       <HubHeader needsYouCount={needsYou?.count ?? 0} />
       {/* The page under the header scrolls; the header never does. */}
       <div className="min-h-0 flex-1 overflow-y-auto">

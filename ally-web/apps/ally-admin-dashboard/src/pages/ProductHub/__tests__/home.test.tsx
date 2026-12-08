@@ -113,6 +113,7 @@ vi.mock("sonner", () => ({ toast }));
 
 const { HubHome } = await import("../home/HubHome");
 const { HubWorkspace } = await import("../home/HubWorkspace");
+const { sinceCopy } = await import("../copy");
 
 const resolved = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 const rejected = (error: unknown) => ({ unwrap: () => Promise.reject(error) });
@@ -360,10 +361,14 @@ describe("Hub Home", () => {
     ).toBe("/product-hub/needs-you");
   });
 
-  it("shows no side column when nothing moved and nothing waits", () => {
+  it("keeps the side column, with a quiet line each, when nothing moved and nothing waits", () => {
     api.needsYou.current = { items: [], secondsPerCard: 30, unread: 0, updates: [] };
     renderHome();
-    expect(screen.queryByTestId("since-away")).toBeNull();
+    const side = screen.getByTestId("since-away");
+    expect(within(side).getByText(sinceCopy.quiet)).toBeTruthy();
+    expect(within(side).getByText(sinceCopy.needsYouNone)).toBeTruthy();
+    // Nothing waits, so nothing links to Needs you.
+    expect(within(side).queryByRole("link")).toBeNull();
   });
 
   it("dismisses a similar idea as not related without storing anything", async () => {

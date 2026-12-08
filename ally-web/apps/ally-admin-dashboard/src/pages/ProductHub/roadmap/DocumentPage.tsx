@@ -52,10 +52,7 @@ export const DocumentPage: React.FC = () => {
   };
 
   return (
-    <div
-      className="mx-auto flex max-w-[1100px] flex-col gap-4 p-6"
-      data-testid="opportunity-document"
-    >
+    <div className="flex w-full flex-col gap-4 px-6 pb-8 pt-4" data-testid="opportunity-document">
       <Link to={hubPath.opportunity(code)} className="self-start text-sm text-primary-500">
         ← {o ? `${o.code} · ${o.title}` : code}
       </Link>
@@ -122,7 +119,7 @@ export const DocumentPage: React.FC = () => {
                 </a>
               ))}
             </nav>
-            <article className="flex min-w-0 flex-1 flex-col gap-5">
+            <article className="flex min-w-0 max-w-[760px] flex-1 flex-col gap-5">
               {doc.sections.map(s => {
                 const shown = s.evidence.filter(e => e.counts && e.grade !== "missing");
                 return (

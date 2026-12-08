@@ -62,7 +62,7 @@ export const FirstReply: React.FC<{
           <span className="text-[15px] font-semibold text-typography-900" data-testid="idea-title">
             {idea.title}
           </span>
-          <span className="text-sm text-typography-700">
+          <span className="text-xs text-typography-700">
             {[meta, c.savedAsYourIdea].filter(Boolean).join(" · ")}
           </span>
           <button type="button" className={linkButton} onClick={() => setChanging(v => !v)}>
@@ -84,9 +84,7 @@ export const FirstReply: React.FC<{
 
         {(found.length > 0 || similar.length > 0) && (
           <div className="flex flex-col gap-2">
-            <div className="text-xs font-semibold uppercase tracking-wide text-typography-700">
-              {c.found}
-            </div>
+            <div className="text-xs font-semibold text-typography-700">{c.found}</div>
             {found.length > 0 && (
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                 {found.map((r, i) => (
@@ -121,7 +119,7 @@ export const FirstReply: React.FC<{
             compact
             passLabel={people[0]?.name ? c.passToName(people[0].name) : undefined}
             eyebrow={
-              <div className="text-xs font-semibold uppercase tracking-wide text-primary-500">
+              <div className="text-xs font-semibold text-[#0043ce]">
                 {c.oneThing(answered + 1, answered + checksLeft(data))}
               </div>
             }

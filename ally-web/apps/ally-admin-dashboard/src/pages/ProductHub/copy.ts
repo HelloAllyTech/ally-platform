@@ -566,9 +566,13 @@ export const homeCopy = {
 export const sinceCopy = {
   label: "Since you were last here",
   title: (day: string) => `Since ${day}, without you`,
+  titleQuiet: "Without you",
+  quiet: "Nothing has moved on your ideas since you last looked.",
   see: "See",
   needsYou: (n: number) =>
     n === 1 ? "1 thing only you can answer" : `${n} things only you can answer`,
+  needsYouNone: "Nothing only you can answer",
+  needsYouNoneHint: "Questions passed to you land in Needs you.",
   open: "Open",
 };
 
