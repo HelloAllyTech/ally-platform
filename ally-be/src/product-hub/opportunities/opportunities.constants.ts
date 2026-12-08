@@ -30,8 +30,11 @@ export const CASE_PIECE_KEY = 'opportunity_case';
 export const OPPORTUNITY_CODE_SQL = `SELECT 'OPP-' || lpad(nextval('roadmap_opportunity_code_seq')::text, 4, '0') AS "code"`;
 
 export const OPPORTUNITY_LIMITS = {
-  /** Opportunities on one page of the feed. */
-  FEED_MAX: 200,
+  /**
+   * Opportunities the feed returns. The Roadmap counts, filters and searches them in the browser,
+   * so this must cover the whole Roadmap: the old Roadmap copy alone brought 482 (chunk 10a).
+   */
+  FEED_MAX: 2000,
   /** Characters of the case paragraph before it is cut at a sentence. */
   CASE_MAX: 900,
   /** Latest decisions shown in the preview, and on the page. */
