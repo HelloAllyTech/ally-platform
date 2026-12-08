@@ -76,4 +76,6 @@ export const GATEWAY_REFUSALS = {
   UNKNOWN_TOOL: 'unknown_tool',
   NOT_IN_TOKEN: 'not_in_token',
   RUN_NOT_RUNNING: 'run_not_running',
+  /** The same call id is being written right now (a duplicate in flight). */
+  CALL_IN_PROGRESS: 'call_in_progress',
 } as const;

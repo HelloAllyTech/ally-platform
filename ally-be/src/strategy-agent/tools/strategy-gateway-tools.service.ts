@@ -29,6 +29,11 @@ import {
 import { StrategyAgentSettingsService } from '../service/strategy-agent-settings.service';
 import { StrategyDocumentService } from '../service/strategy-document.service';
 import { StrategyEvidenceService } from '../service/strategy-evidence.service';
+import {
+  applyAnswerChanges,
+  benchDrafts,
+  supersedeStale,
+} from '../service/strategy-fast-pass-writes';
 import { StrategyFeedService } from '../service/strategy-feed.service';
 import { StrategyIssueService } from '../service/strategy-issue.service';
 import { StrategyModelService } from '../service/strategy-model.service';
@@ -77,7 +82,23 @@ export const STRATEGY_GATEWAY_WRITE_TOOLS = [
   'propose_questions',
   'publish_version',
   'report_progress',
+  'apply_answer_changes',
+  'supersede_questions',
+  'add_followups',
 ] as const;
+
+/** The fast pass's writes (chunk 15): only a `fast` run, only on its own batch. */
+export const STRATEGY_FAST_WRITE_TOOLS = [
+  'apply_answer_changes',
+  'supersede_questions',
+  'add_followups',
+] as const;
+
+/** What ally-be stores on an `ai` fast run's checkpoint when it starts it. */
+export interface StrategyAiFastBatch {
+  answerIds: string[];
+  questionIds: string[];
+}
 
 /** Issue criterion for an agent's proposal to reopen a decided element (rule 3). */
 export const STRATEGY_REOPEN_CRITERION = 'reopen';
@@ -177,6 +198,9 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       write('propose_questions', (i, c) => this.proposeQuestions(i, c)),
       write('publish_version', (i, c) => this.publishVersion(i, c)),
       write('report_progress', (i, c) => this.reportProgress(i, c)),
+      write('apply_answer_changes', (i, c) => this.applyAnswerChanges(i, c)),
+      write('supersede_questions', (i, c) => this.supersedeQuestions(i, c)),
+      write('add_followups', (i, c) => this.addFollowups(i, c)),
     ];
   }
 
@@ -581,6 +605,84 @@ export class StrategyGatewayToolsService implements OnModuleInit {
       runId: ctx.runId,
     });
     return { ok: true, versionId: saved.id, version: saved.version };
+  }
+
+  // ------------------------------------------------------------- fast-pass writes (chunk 15)
+
+  /**
+   * The batch an `ai` fast run was started on (`checkpoint.aiFast`, written by ally-be before it
+   * called ally-ai). Every fast-pass write is limited to it: the owner's authority comes only from
+   * these answers, and only these cards can be retired.
+   */
+  private async fastBatch(runId: string): Promise<StrategyAiFastBatch> {
+    const run = await this.runs.findOne({
+      where: { id: runId },
+      select: ['id', 'kind', 'checkpoint'],
+    });
+    if (run?.kind !== StrategyRunKind.FAST) {
+      throw new AgentGatewayRefusal('fast_only: only a fast pass may do this');
+    }
+    const batch = ((run.checkpoint ?? {}) as Record<string, any>).aiFast;
+    return {
+      answerIds: strings(batch?.answerIds, 40).filter(isUuid),
+      questionIds: strings(batch?.questionIds, 200).filter(isUuid),
+    };
+  }
+
+  /** The interpreter's changes, through the in-process fast pass's own code. */
+  private async applyAnswerChanges(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    if (!Array.isArray(input.changes)) return fail('changes must be a list.');
+    const batch = await this.fastBatch(ctx.runId);
+    if (!batch.answerIds.length) {
+      throw new AgentGatewayRefusal(
+        'no_answers: this run has no owner answers to apply',
+      );
+    }
+    const settings = await this.settings.get();
+    const applied = await applyAnswerChanges(
+      this.model,
+      input.changes,
+      batch.answerIds,
+      settings.recheckDays,
+    );
+    return {
+      ok: true,
+      applied: applied.applied,
+      blocked: applied.blocked.length,
+      elementKeys: applied.touchedElementIds,
+    };
+  }
+
+  private async supersedeQuestions(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    if (!Array.isArray(input.items)) return fail('items must be a list.');
+    const batch = await this.fastBatch(ctx.runId);
+    const superseded = await supersedeStale(
+      this.feed,
+      input.items,
+      new Set(batch.questionIds),
+    );
+    return { ok: true, superseded };
+  }
+
+  private async addFollowups(
+    input: Record<string, unknown>,
+    ctx: AgentGatewayCallContext,
+  ): Promise<Record<string, unknown>> {
+    if (!Array.isArray(input.drafts)) return fail('drafts must be a list.');
+    await this.fastBatch(ctx.runId);
+    const added = await benchDrafts(
+      { model: this.model, evidence: this.evidence, feed: this.feed },
+      input.drafts,
+      StrategyQuestionOrigin.NOT_SURE_FOLLOWUP,
+      ctx.runId,
+    );
+    return { ok: true, added };
   }
 
   /** A step the tab shows, and the run's heartbeat (so the reaper sees it alive). */

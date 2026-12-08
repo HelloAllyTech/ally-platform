@@ -27,6 +27,7 @@ import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-togg
 import { DICTATION_MAX_BYTES } from 'src/product-roadmap/draft/roadmap-dictation.service';
 import { CaptureDictationService } from '../capture/capture-dictation.service';
 import { CaptureService } from '../capture/capture.service';
+import { PieceStateService } from '../pieces/piece-state.service';
 import {
   ProductHubCaptureDto,
   ProductHubDictationDto,
@@ -50,6 +51,7 @@ export class ProductHubIdeasController {
   constructor(
     private readonly captures: CaptureService,
     private readonly dictation: CaptureDictationService,
+    private readonly pieces: PieceStateService,
   ) {}
 
   @Post()
@@ -106,13 +108,20 @@ export class ProductHubIdeasController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Change the title, type or area' })
-  edit(
+  @ApiOperation({
+    summary:
+      "Change the title, type or area. The type can't change once pieces are set up (chunk 05).",
+  })
+  async edit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ProductHubIdeaEditDto,
     @Req() req: AuthedRequest,
   ) {
-    return this.captures.edit(req.user.id, id, dto);
+    await this.pieces.assertTypeChange(req.user.id, id, dto.typeId);
+    const idea = await this.captures.edit(req.user.id, id, dto);
+    // A type picked on an idea whose interview has started sets up its pieces (chunk 05).
+    if (dto.typeId) await this.pieces.pinIfReady(req.user.id, id);
+    return idea;
   }
 
   @Post(':id/keep-as-note')
@@ -136,13 +145,16 @@ export class ProductHubIdeasController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Mark it ready for interview (interviews come in a later chunk; no agent runs)',
+      'Mark it ready for interview and set up its pieces at the current criteria (no agent runs)',
   })
-  startInterview(
+  async startInterview(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
   ) {
-    return this.captures.startInterview(req.user.id, id);
+    const idea = await this.captures.startInterview(req.user.id, id);
+    // Pins the pieces its type uses (chunk 05, HP5). An idea with no type yet pins later.
+    await this.pieces.pinIfReady(req.user.id, id);
+    return idea;
   }
 
   @Post(':id/links')

@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.strategy_eval.contract import eval_root  # noqa: E402
 from app.core.strategy_eval.fixtures import fixture_ids, load_fixture  # noqa: E402
+from app.core.strategy_eval.graph_agent import GraphAgent  # noqa: E402
 from app.core.strategy_eval.judges import Judges  # noqa: E402
 from app.core.strategy_eval.models import CostMeter  # noqa: E402
 from app.core.strategy_eval.owner import ModelOwner, ScriptedOwner  # noqa: E402
@@ -40,7 +41,7 @@ from app.core.strategy_eval.report import (  # noqa: E402
 from app.core.strategy_eval.runner import RunConfig, run_all  # noqa: E402
 from app.core.strategy_eval.stub_agent import StubAgent  # noqa: E402
 
-AGENTS = {"stub": StubAgent}
+AGENTS = {"stub": StubAgent, "graph": GraphAgent}
 
 
 def parse_args(argv=None) -> argparse.Namespace:

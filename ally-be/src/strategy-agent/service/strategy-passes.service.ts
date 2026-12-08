@@ -54,6 +54,11 @@ import {
 } from './strategy-llm.service';
 import { StrategyModelService } from './strategy-model.service';
 import { StrategyResearchService } from './strategy-research.service';
+import {
+  applyAnswerChanges,
+  benchDrafts,
+  supersedeStale,
+} from './strategy-fast-pass-writes';
 import { StrategyBudgetStop, StrategyRunContext } from './strategy-run.service';
 
 /** The broad first look of discovery: what a strategist must learn before asking anything. */
@@ -145,33 +150,18 @@ export class StrategyPassesService {
       if (result.status === 'budget') throw new StrategyBudgetStop();
       if (result.status === 'failed') throw new Error(result.error);
       const value = result.value as Record<string, any>;
-      const batchIds = decisive.map((a) => a.id);
-      const changes = cleanChanges(value.changes).map((c) => ({
-        ...c,
-        addSources: {
-          ...c.addSources,
-          answerIds: c.addSources?.answerIds?.length
-            ? c.addSources.answerIds.filter((id) => batchIds.includes(id))
-            : batchIds,
-        },
-      }));
-      const applied = await this.model.applyChanges(changes, 'owner', {
-        recheckDays: settings.recheckDays,
-      });
+      const applied = await applyAnswerChanges(
+        this.model,
+        value.changes,
+        decisive.map((a) => a.id),
+        settings.recheckDays,
+      );
       // Only cards the model was shown: a mistyped or cut-off id is dropped, not queried.
-      const shownIds = new Set([...live, ...bench].map((q) => q.id));
-      const stale = (Array.isArray(value.supersede) ? value.supersede : [])
-        .map((s: any) => ({
-          id: String(s?.questionId ?? ''),
-          reason: String(s?.reason ?? ''),
-        }))
-        .filter((s: { id: string }) => shownIds.has(s.id));
-      for (const s of stale.slice(0, 10)) {
-        await this.feed.supersede(
-          [s.id],
-          s.reason || 'An answer changed its premise.',
-        );
-      }
+      await supersedeStale(
+        this.feed,
+        value.supersede,
+        new Set([...live, ...bench].map((q) => q.id)),
+      );
       await this.benchDrafts(
         value.followUps,
         StrategyQuestionOrigin.NOT_SURE_FOLLOWUP,
@@ -831,29 +821,18 @@ export class StrategyPassesService {
     };
   }
 
+  /** Follow-up drafts to the bench (shared with the gateway's `add_followups`). */
   private async benchDrafts(
     raw: unknown,
     fallbackOrigin: StrategyQuestionOrigin,
     runId: string,
-  ) {
-    if (!Array.isArray(raw) || !raw.length) return;
-    const snapshot = await this.model.snapshot();
-    const known = await this.knownIds(snapshot);
-    const drafts = raw
-      .slice(0, 2)
-      .map((d) => cleanQuestionDraft(d, known))
-      .filter(Boolean)
-      .map((d) => ({
-        ...d!,
-        origin:
-          d!.origin.kind === StrategyQuestionOrigin.UNKNOWN
-            ? { kind: fallbackOrigin }
-            : d!.origin,
-      })) as StrategyQuestionDraft[];
-    const ranked = rankCandidates(drafts, {
-      existingTexts: await this.feed.knownTexts(),
-    });
-    await this.feed.addToBench(ranked, runId);
+  ): Promise<void> {
+    await benchDrafts(
+      { model: this.model, evidence: this.evidence, feed: this.feed },
+      raw,
+      fallbackOrigin,
+      runId,
+    );
   }
 
   /** Topic → days since the owner last skipped a card on it (the ranker's cool-down). */

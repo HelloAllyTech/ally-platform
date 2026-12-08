@@ -31,7 +31,8 @@ export class AgentGatewayController {
     @Param('name') name: string,
     @Headers('authorization') authorization: string | undefined,
     @Body() body: unknown,
+    @Headers('x-agent-call-id') callId?: string,
   ): Promise<Record<string, unknown>> {
-    return this.gateway.call(name, authorization, body);
+    return this.gateway.call(name, authorization, body, callId || undefined);
   }
 }

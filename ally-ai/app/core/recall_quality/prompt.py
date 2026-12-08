@@ -68,13 +68,30 @@ def _format_facts(facts: Sequence[dict], label: str) -> str:
         return f"{label}: none."
     lines = [f"{label}:"]
     for fact in facts:
-        text = (fact.get("text") or "").strip()
+        text_val = fact.get("text")
+        text = text_val.strip() if isinstance(text_val, str) else ""
         if not text:
             continue
+        # Tolerate unexpected types in numeric fields.
+        score_raw = fact.get("score")
+        try:
+            score = float(score_raw) if score_raw is not None else 0.0
+        except (TypeError, ValueError):
+            score = 0.0
+        cue_hits_raw = fact.get("cue_hits")
+        try:
+            cue_hits = int(cue_hits_raw) if cue_hits_raw is not None else 0
+        except (TypeError, ValueError):
+            cue_hits = 0
+        sim_raw = fact.get("similarity")
+        try:
+            similarity = float(sim_raw) if sim_raw is not None else 0.0
+        except (TypeError, ValueError):
+            similarity = 0.0
         lines.append(
-            f"- \"{text}\" (score {float(fact.get('score') or 0.0):.3f}, "
-            f"cue hits {int(fact.get('cue_hits') or 0)}, "
-            f"similarity {float(fact.get('similarity') or 0.0):.3f})"
+            f'- "{text}" (score {score:.3f}, '
+            f"cue hits {cue_hits}, "
+            f"similarity {similarity:.3f})"
         )
     return "\n".join(lines)
 

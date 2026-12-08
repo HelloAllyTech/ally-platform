@@ -5,8 +5,9 @@ import { toast } from "sonner";
 import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import { type HubIdea, useGetHubIdeasQuery, useHubIdeaActionMutation } from "@api/productHubIdeas";
+import { type HubPieceSummary, useGetHubPieceSummariesQuery } from "@api/productHubPieces";
 
-import { homeCopy as c } from "../copy";
+import { homeCopy as c, piecesCopy } from "../copy";
 import { IdeaLink, IdeaStatusChip } from "./IdeaParts";
 
 const tag = "whitespace-nowrap bg-[#f4f4f4] px-2 py-0.5 text-xs text-typography-700";
@@ -43,7 +44,8 @@ const ListState: React.FC<{
   );
 };
 
-const IdeaRow: React.FC<{ idea: HubIdea }> = ({ idea }) => (
+/** Once its pieces are set up, an idea shows "n of m locked" in place of its status (chunk 05). */
+const IdeaRow: React.FC<{ idea: HubIdea; pieces?: HubPieceSummary }> = ({ idea, pieces }) => (
   <li className="border-t border-border-light">
     <IdeaLink
       idea={idea}
@@ -51,7 +53,16 @@ const IdeaRow: React.FC<{ idea: HubIdea }> = ({ idea }) => (
     >
       <div className="truncate text-sm font-medium">{idea.title}</div>
       <div className="mt-2 flex gap-1.5 overflow-hidden">
-        <IdeaStatusChip idea={idea} />
+        {pieces?.pinned ? (
+          <span
+            data-testid="idea-pieces-chip"
+            className="whitespace-nowrap bg-[#defbe6] px-2 py-0.5 text-xs text-[#0e6027]"
+          >
+            {piecesCopy.piecesChip(pieces.locked, pieces.needed)}
+          </span>
+        ) : (
+          <IdeaStatusChip idea={idea} />
+        )}
         {idea.type && <span className={tag}>{idea.type.name}</span>}
         {idea.area && <span className={`${tag} truncate`}>{idea.area}</span>}
       </div>
@@ -93,6 +104,8 @@ const NoteRow: React.FC<{ note: HubIdea }> = ({ note }) => {
 export const MyLists: React.FC = () => {
   const ideas = useGetHubIdeasQuery("idea");
   const notes = useGetHubIdeasQuery("note");
+  const summaries = useGetHubPieceSummariesQuery();
+  const piecesOf = new Map((summaries.data ?? []).map(s => [s.ideaId, s]));
   return (
     <aside className="flex w-full min-w-0 flex-col gap-6 pb-8 md:w-[340px] md:shrink-0 lg:w-[380px]">
       <section className="border border-border-light bg-white" data-testid="my-ideas">
@@ -102,7 +115,7 @@ export const MyLists: React.FC = () => {
         {ideas.data?.length ? (
           <ul className="m-0 list-none p-0">
             {ideas.data.map(idea => (
-              <IdeaRow key={idea.id} idea={idea} />
+              <IdeaRow key={idea.id} idea={idea} pieces={piecesOf.get(idea.id)} />
             ))}
           </ul>
         ) : (

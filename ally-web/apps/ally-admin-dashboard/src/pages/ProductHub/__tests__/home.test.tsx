@@ -13,6 +13,7 @@ const api = vi.hoisted(() => {
   return {
     lists: { idea: [] as unknown[], note: [] as unknown[] },
     listFailed: { current: false },
+    summaries: [] as unknown[],
     capture: mutation(),
     edit: mutation(),
     action: mutation(),
@@ -49,6 +50,10 @@ vi.mock("@api/productHubIdeas", () => ({
   useLinkHubIdeaMutation: api.link.hook,
   useUnlinkHubIdeaMutation: api.unlink.hook,
   useHubDictateMutation: api.dictate.hook,
+}));
+// Chunk 05: My ideas reads "n of m locked" per idea with pieces.
+vi.mock("@api/productHubPieces", () => ({
+  useGetHubPieceSummariesQuery: () => ({ data: api.summaries }),
 }));
 // The shared mic: a button that "hears" fixed words, and records the transport it was given.
 const mic = vi.hoisted(() => ({ transport: null as unknown }));
@@ -113,6 +118,7 @@ beforeEach(() => {
   api.lists.idea = [];
   api.lists.note = [];
   api.listFailed.current = false;
+  api.summaries = [];
 });
 
 describe("Hub Home", () => {
@@ -344,5 +350,18 @@ describe("Hub Home", () => {
     expect(
       within(screen.getByTestId("my-ideas")).getByText("Couldn't load this list."),
     ).toBeTruthy();
+  });
+
+  it("shows 'n of m locked' in place of the status once an idea's pieces are set up (chunk 05)", () => {
+    api.lists.idea = [
+      idea({ id: "i-1", title: "With pieces", status: "ready_for_interview" }),
+      idea({ id: "i-2", title: "Without pieces" }),
+    ];
+    api.summaries = [{ ideaId: "i-1", locked: 1, needed: 3, pinned: 5 }];
+    renderHome();
+    const list = screen.getByTestId("my-ideas");
+    expect(within(list).getByTestId("idea-pieces-chip").textContent).toBe("1 of 3 locked");
+    expect(within(list).getAllByTestId("idea-pieces-chip")).toHaveLength(1);
+    expect(within(list).getByText("New")).toBeTruthy();
   });
 });

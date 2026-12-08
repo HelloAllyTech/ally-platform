@@ -1,0 +1,261 @@
+import type {
+  ProductHubAnswerer,
+  ProductHubDecisionRole,
+  ProductHubEvidenceRule,
+  ProductHubHolderKind,
+  ProductHubRequirement,
+} from '../constants/product-hub.constants';
+import {
+  ruleMet,
+  verifyQuote,
+  type VerifiedEvidence,
+} from '../old-roadmap/old-roadmap.rules';
+import type {
+  CriterionVerdict,
+  EvidenceGrade,
+  EvidenceKind,
+  EvidenceRecorder,
+  PinnedRequirement,
+} from './pieces.constants';
+
+/**
+ * Piece state and locking as pure rules (chunk 05, plan.md HP3): code decides each criterion's
+ * verdict and whether a piece locks. A model (the grading judge, port chunk 16) only records
+ * evidence through the same path a person or a code check does.
+ */
+
+// ── Pinning (HP5) ──────────────────────────────────────────────────────────────
+
+export interface MatrixCell {
+  pieceId: string;
+  requirement: Exclude<ProductHubRequirement, 'not_used'>;
+}
+
+export interface PinRow {
+  pieceId: string;
+  criteriaSetId: string;
+  requirement: PinnedRequirement;
+  needed: boolean | null;
+}
+
+/**
+ * Whether a pinned piece is needed for the idea: required pieces are, optional ones aren't,
+ * and a `required_if_ui` piece is unknown until a person says whether the idea has screens.
+ */
+export function neededFor(requirement: PinnedRequirement): boolean | null {
+  if (requirement === 'required') return true;
+  if (requirement === 'optional') return false;
+  return null;
+}
+
+/** The pieces an idea pins: every piece its type uses in the matrix, at its current criteria. */
+export function planPins(
+  cells: MatrixCell[],
+  currentSets: { pieceId: string; criteriaSetId: string }[],
+  alreadyPinned: Set<string>,
+): PinRow[] {
+  const sets = new Map(currentSets.map((s) => [s.pieceId, s.criteriaSetId]));
+  return cells.flatMap((cell) => {
+    const criteriaSetId = sets.get(cell.pieceId);
+    if (!criteriaSetId || alreadyPinned.has(cell.pieceId)) return [];
+    return [
+      {
+        pieceId: cell.pieceId,
+        criteriaSetId,
+        requirement: cell.requirement,
+        needed: neededFor(cell.requirement),
+      },
+    ];
+  });
+}
+
+// ── Who may answer, who may reopen ─────────────────────────────────────────────
+
+export interface CriterionRule {
+  key: string;
+  label: string;
+  required: boolean;
+  evidenceRule: ProductHubEvidenceRule;
+  answeredBy: ProductHubAnswerer;
+  expertiseTagId: string | null;
+}
+
+/**
+ * Whether a person's answer counts for a criterion: the idea owner for `idea_owner`; a holder
+ * of the criterion's tag for `expertise`; a holder of one of the piece's default tags for
+ * `piece_expertise`. Anyone may still record an answer; it just doesn't meet an `answer` rule.
+ */
+export function answererAllowed(
+  criterion: Pick<CriterionRule, 'answeredBy' | 'expertiseTagId'>,
+  who: {
+    userId: number;
+    ideaOwnerId: number;
+    userTagIds: ReadonlySet<string>;
+    pieceTagIds: readonly string[];
+  },
+): boolean {
+  switch (criterion.answeredBy) {
+    case 'idea_owner':
+      return who.userId === who.ideaOwnerId;
+    case 'expertise':
+      return (
+        !!criterion.expertiseTagId &&
+        who.userTagIds.has(criterion.expertiseTagId)
+      );
+    case 'piece_expertise':
+      return who.pieceTagIds.some((t) => who.userTagIds.has(t));
+    default:
+      return false;
+  }
+}
+
+export interface ReopenHolder {
+  holderKind: ProductHubHolderKind;
+  holderRole: ProductHubDecisionRole | null;
+  holderUserId: number | null;
+}
+
+/**
+ * Whether this person holds the `reopen_piece` decision for this piece (Settings, PRD §7.3).
+ * No row reads as the seeded default: the idea owner or the piece's expertise.
+ */
+export function holdsReopen(
+  holder: ReopenHolder | null,
+  who: {
+    userId: number;
+    ideaOwnerId: number;
+    productOwnerUserId: number | null;
+    userTagIds: ReadonlySet<string>;
+    pieceTagIds: readonly string[];
+  },
+): boolean {
+  const h: ReopenHolder = holder ?? {
+    holderKind: 'role',
+    holderRole: 'idea_owner_or_piece_expertise',
+    holderUserId: null,
+  };
+  if (h.holderKind === 'person') return h.holderUserId === who.userId;
+  switch (h.holderRole) {
+    case 'product_owner':
+      return who.productOwnerUserId === who.userId;
+    case 'idea_owner':
+      return who.ideaOwnerId === who.userId;
+    case 'idea_owner_or_piece_expertise':
+      return (
+        who.ideaOwnerId === who.userId ||
+        who.pieceTagIds.some((t) => who.userTagIds.has(t))
+      );
+    default:
+      return false;
+  }
+}
+
+// ── Verdicts and the lock rule (HP3) ───────────────────────────────────────────
+
+export interface EvidenceFact {
+  id: string;
+  criterionKey: string;
+  kind: EvidenceKind;
+  grade: EvidenceGrade;
+  recordedBy: EvidenceRecorder;
+  /** False for a person's answer when they weren't allowed to answer that criterion. */
+  counts: boolean;
+  sourceRef: string | null;
+  linkedIdeaId: string | null;
+  quote: string | null;
+  withdrawnAt: Date | null;
+}
+
+export interface CriterionOutcome {
+  key: string;
+  verdict: CriterionVerdict;
+  /** What is still needed, in plain words, when it isn't met. */
+  shortfall: string | null;
+}
+
+const SHORTFALL: Record<ProductHubEvidenceRule, string> = {
+  answer: 'Needs an answer from the people who own it.',
+  source: 'Needs a source that can be checked.',
+  answer_and_source: 'Needs both an answer and a source that can be checked.',
+  two_sources: 'Needs two independent sources that can be checked.',
+};
+
+const normaliseRef = (ref: string) => ref.trim().toLowerCase();
+
+/** Two quotes from one source are one source: a source is its linked note or its reference. */
+export function sourceIdOf(e: EvidenceFact): string {
+  if (e.kind === 'answer') return `answer:${e.id}`;
+  if (e.linkedIdeaId) return `note:${e.linkedIdeaId}`;
+  if (e.sourceRef) return `ref:${normaliseRef(e.sourceRef)}`;
+  return `evidence:${e.id}`;
+}
+
+/**
+ * A criterion's verdict from its active evidence:
+ * - met: the evidence graded met, counting only answers from people allowed to answer it,
+ *   satisfies the criterion's evidence rule;
+ * - partly met: some evidence graded met or partly met, but short of the rule;
+ * - missing: none. "Missing" means not shown yet, never shown false [FP-0485].
+ */
+export function criterionVerdict(
+  criterion: CriterionRule,
+  evidence: EvidenceFact[],
+): CriterionOutcome {
+  const active = evidence.filter(
+    (e) =>
+      e.criterionKey === criterion.key &&
+      !e.withdrawnAt &&
+      e.grade !== 'missing',
+  );
+  if (!active.length) {
+    return { key: criterion.key, verdict: 'missing', shortfall: null };
+  }
+  const counting: VerifiedEvidence[] = active
+    .filter((e) => e.grade === 'met' && e.counts)
+    .map((e) => ({
+      sourceId: sourceIdOf(e),
+      kind: e.kind,
+      label: '',
+      quote: e.quote ?? '',
+    }));
+  if (ruleMet(criterion.evidenceRule, counting)) {
+    return { key: criterion.key, verdict: 'met', shortfall: null };
+  }
+  const notCounted = active.some((e) => e.kind === 'answer' && !e.counts);
+  return {
+    key: criterion.key,
+    verdict: 'partly_met',
+    shortfall:
+      notCounted && criterion.evidenceRule !== 'source'
+        ? `${SHORTFALL[criterion.evidenceRule]} An answer recorded here came from someone who doesn't answer this check, so it doesn't count yet.`
+        : SHORTFALL[criterion.evidenceRule],
+  };
+}
+
+export function pieceOutcomes(
+  criteria: CriterionRule[],
+  evidence: EvidenceFact[],
+): CriterionOutcome[] {
+  return criteria.map((c) => criterionVerdict(c, evidence));
+}
+
+/** The lock rule: every required criterion is met. A criteria set always has one required. */
+export function meetsLock(
+  criteria: CriterionRule[],
+  outcomes: CriterionOutcome[],
+): boolean {
+  const byKey = new Map(outcomes.map((o) => [o.key, o.verdict]));
+  const required = criteria.filter((c) => c.required);
+  return (
+    required.length > 0 && required.every((c) => byKey.get(c.key) === 'met')
+  );
+}
+
+// ── Quotes from linked notes and judge sources ─────────────────────────────────
+
+/** Whether a quote is word for word in a text (chunk 03's normalisation and minimum length). */
+export function quoteIsIn(quote: string, text: string): boolean {
+  return !!verifyQuote(quote, 'x', [
+    { id: 'x', kind: 'source', label: '', text, pieces: [] },
+  ]);
+}
