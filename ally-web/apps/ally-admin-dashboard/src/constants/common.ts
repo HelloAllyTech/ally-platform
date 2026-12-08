@@ -1629,6 +1629,11 @@ export const ApiEndpoints = {
     IDEA_LINKS: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/links`,
     IDEA_LINK: (id: string, linkedId: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/links/${encodeURIComponent(linkedId)}`,
+    // Piece state and locking (chunk 05).
+    PIECES_SUMMARY: "/v1/product-hub/pieces/summary",
+    IDEA_PIECES: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/pieces`,
+    IDEA_PIECE: (id: string, pieceId: string) =>
+      `/v1/product-hub/ideas/${encodeURIComponent(id)}/pieces/${encodeURIComponent(pieceId)}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
