@@ -181,7 +181,9 @@ export function checkAgentBuilderField(
 
 /**
  * The note added to the writer's brief: its limit, up front, so it writes to fit rather than
- * being cut. Only for the fields with a length limit.
+ * being cut. Only for the fields with a length limit. The field's prompt may name a longer
+ * length (the role instruction's says 1400, before the plan's moments are added), so the note
+ * says it wins.
  */
 export function agentBuilderLimitNote(
   field: AgentBuilderField,
@@ -191,6 +193,7 @@ export function agentBuilderLimitNote(
   if (limit === undefined || field === AgentBuilderField.TITLE) return '';
   return (
     `Length: at most ${limit} characters in all (about ${Math.floor(limit / 6)} words). ` +
+    'This limit replaces any other length in your instructions. ' +
     'Plan the text to fit and finish on a complete sentence; anything over the limit is rejected.' +
     (field === AgentBuilderField.CHALLENGE_DESCRIPTION
       ? ' HTML tags count toward the limit, so keep the visible text to about ' +
@@ -199,16 +202,27 @@ export function agentBuilderLimitNote(
   );
 }
 
-/** The note for the one repair call: what the first answer got wrong. */
+/**
+ * The note for the one repair call: what the first answer got wrong and, when it was too long,
+ * by how much, so the writer cuts rather than trims.
+ */
 export function agentBuilderRepairNote(
   field: AgentBuilderField,
   problems: string[],
   ctx: AgentBuilderFieldCheckContext = {},
+  previous?: unknown,
 ): string {
   const limit = agentBuilderFieldLimit(field, ctx);
+  const length = typeof previous === 'string' ? previous.trim().length : 0;
+  const overBy =
+    limit !== undefined && length > limit
+      ? ` It was ${length} characters, ${length - limit} too many: write about ` +
+        `${Math.floor((limit / length) * 100)}% of that length, keeping what matters most.`
+      : '';
   return (
-    `Your previous answer for this field was rejected: ${problems.join('; ')}. ` +
-    'Write the whole field again, complete' +
+    `Your previous answer for this field was rejected: ${problems.join('; ')}.` +
+    overBy +
+    ' Write the whole field again, complete' +
     (limit !== undefined ? `, within ${limit} characters` : '') +
     '. Do not leave anything out and do not stop mid-sentence.'
   );

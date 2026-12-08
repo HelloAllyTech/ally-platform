@@ -4223,7 +4223,10 @@ export class ScenarioService {
     const second = await this.generateAgentBuilderFieldOnce(
       dto,
       options,
-      [limitNote, agentBuilderRepairNote(field, firstProblems, ctx)]
+      [
+        limitNote,
+        agentBuilderRepairNote(field, firstProblems, ctx, first.value),
+      ]
         .filter(Boolean)
         .join('\n'),
     ).catch((error) => {

@@ -108,6 +108,22 @@ describe('notes and choosing an answer', () => {
         },
       ),
     ).toMatch(/rejected: ends mid-sentence.*within 900 characters/);
+    expect(agentBuilderLimitNote(AgentBuilderField.ROLE_INSTRUCTION)).toMatch(
+      /replaces any other length/,
+    );
+  });
+
+  it('says by how much a too-long answer was over', () => {
+    expect(
+      agentBuilderRepairNote(
+        AgentBuilderField.ROLE_INSTRUCTION,
+        ['1166 characters, over the 683-character limit'],
+        { maxChars: 683 },
+        'x'.repeat(1166),
+      ),
+    ).toMatch(
+      /It was 1166 characters, 483 too many: write about 58% of that length/,
+    );
   });
 
   it('keeps the answer with fewer problems, the first on a tie', () => {
@@ -136,7 +152,7 @@ describe('roleInstructionBodyBudget', () => {
     ];
     const temptations = ['Jump to advice about sleep hygiene'];
     const budget = roleInstructionBodyBudget(moments, temptations);
-    expect(budget).toBeGreaterThan(675);
+    expect(budget).toBeGreaterThan(900);
     expect(budget).toBeLessThan(1500);
     const body = sentence(budget - 10);
     const out = withPlanMoments(body, moments, temptations);

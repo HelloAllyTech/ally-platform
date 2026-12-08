@@ -17,9 +17,10 @@ const clean = (items?: string[]): string[] =>
 
 /**
  * The share of the limit the generated role instruction always keeps: who the character is and
- * how they talk matters as much as the moments.
+ * how they talk is what the actor plays from, so it keeps the larger part; a long plan gives up
+ * its trainer notes, then shortens each moment, before the body is squeezed.
  */
-const MIN_BODY_SHARE = 0.45;
+const MIN_BODY_SHARE = 0.6;
 
 /**
  * The role instruction with the plan's moments and temptations listed at its end. Already
