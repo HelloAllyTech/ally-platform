@@ -1,5 +1,6 @@
 import {
   StrategyElementStatus,
+  StrategyInsightKind,
   StrategyQuestionFormat,
   StrategyQuestionOrigin,
   StrategyTargetOrgType,
@@ -54,6 +55,22 @@ export interface StrategyAnswerChoice {
   allocation?: Record<string, number>;
 }
 
+/**
+ * What the owner can learn from a card (chunk 19): every question also carries a short insight about AI,
+ * technology, product, UX, strategy, a principle, Ally, Ally's users or its market. It teaches; it
+ * never argues for an option. Insights about Ally, its users or its market cite evidence.
+ */
+export interface StrategyInsight {
+  kind: StrategyInsightKind;
+  /** One sentence the owner can take away. */
+  takeaway: string;
+  /** Two to four sentences: the idea, an example, and how it bears on this question. */
+  detail: string;
+  /** A well-known name for the idea, if it has one ("Jobs to be done"). */
+  concept?: string;
+  evidenceIds: string[];
+}
+
 /** How a question was scored (spec §7.4). */
 export interface StrategyScoreBreakdown {
   impact: number;
@@ -83,6 +100,8 @@ export interface StrategyQuestionDraft {
   effort: number;
   /** Could research answer this? Filled by the pre-check. */
   researchQuery?: string;
+  /** What the owner can learn from the card; absent when the draft's insight was unusable. */
+  insight?: StrategyInsight;
 }
 
 /** One element as prompts and the document see it. */

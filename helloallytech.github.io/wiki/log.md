@@ -8,6 +8,7 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-08] update | `contributing/dead-code.md`: new "How the Python scan is tuned" section (`usage_paths`: `scripts/` counts as callers, tests do not); "When a finding is wrong" now prefers making a use visible (an explicit handler table, a usage path) over an `ignore` entry.
 
 ## [2026-12-04] update | `platform/concepts.md` (Roadmap card): people choose between pairs on Prioritize and no longer vote on a card, so the card says so; votes an idea already has still count in its rank. The card's stage strip is tappable on a phone too (44 px segments, same call as the laptop strip).
 
@@ -545,3 +546,6 @@ The old corpus's Weaviate collection is dropped only by ally-be's confirmed reti
 
 ## [2026-12-07] update | Strategy Agent: the eval harness (port chunk 13).
 - `platform/concepts.md`: the Strategy Agent card names its offline eval harness in ally-ai and its fixtures and reports.
+
+## [2026-12-07] update | Strategy Agent: every question also teaches the owner (chunk 19).
+- `platform/concepts.md`: the Strategy Agent card says each question card carries an *insight* for the owner, and tells it apart from the agent's own *lessons* about how the owner likes to be asked.

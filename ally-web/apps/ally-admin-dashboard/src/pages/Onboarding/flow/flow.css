@@ -173,8 +173,34 @@
 .ally-v2 .ally-flow__card .ally-flow__card-title {
   color: var(--ally-ink);
 }
-.ally-v2 .ally-flow__card .ally-flow__card-q {
+.ally-flow__start {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ally-flow__search {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  font: inherit;
+}
+.ally-flow__search:focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 1px;
+}
+.ally-v2 .ally-flow__card .ally-flow__card-line {
+  font-size: 14px;
   color: var(--ally-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ally-flow__more {
+  align-self: center;
 }
 .ally-v2 .ally-flow__card[aria-pressed="true"] {
   border-color: var(--ally-accent);
@@ -194,19 +220,6 @@
 }
 .ally-flow__card-title {
   font-weight: 600;
-}
-.ally-flow__card-q {
-  font-size: 14px;
-  font-style: italic;
-  color: var(--ally-muted);
-}
-.ally-flow__closest {
-  margin-top: 8px;
-}
-.ally-flow__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* Screen 2. */

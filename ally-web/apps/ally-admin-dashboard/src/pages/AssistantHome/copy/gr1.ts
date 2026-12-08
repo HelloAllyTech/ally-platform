@@ -7,11 +7,11 @@ export const GR1 = {
   crumb: "Settings",
   subnav: ["Safety rules", "Safety replies", "Privacy", "Hand over", "Memory", "Team"],
   title: "Safety rules",
-  sub: "{Pack name} is on. These are the rules your assistant always follows. You can add your own, and make any rule stricter.",
+  sub: "{Pack name} is on. These are the rules your good bot always follows. You can add your own, and make any rule stricter.",
   pendingBar: "{n} changes not published yet. People still get the rules as they were.",
   publish: "Publish changes",
   publishing: "Checking your changes are safe…",
-  published: "Published. Your assistant follows the new rules from now on.",
+  published: "Published. Your good bot follows the new rules from now on.",
   conflict:
     "Not published: “{rule}” would work against a safety rule. Change it and publish again.",
   unavailable:
@@ -19,7 +19,7 @@ export const GR1 = {
   groups: {
     crisis: {
       name: "Crisis and emergencies",
-      hint: "These keep people safe in a crisis. They're always on, for every assistant, and no one can switch them off.",
+      hint: "These keep people safe in a crisis. They're always on, for every good bot, and no one can switch them off.",
     },
     domain: {
       name: "What it won't advise on",
@@ -51,7 +51,7 @@ export const GR1 = {
     },
     own: {
       name: "Rules you added",
-      hint: "Your own rules, for this assistant only.",
+      hint: "Your own rules, for this good bot only.",
     },
   },
   showLocked: "Show the {n} rules",
@@ -65,7 +65,7 @@ export const GR1 = {
     pending: "Not published",
   },
   legend:
-    "Every rule except the crisis ones can be made stricter. Rules that protect people from medical, legal or money harm can't be switched off. You can change how your assistant words a refusal, or switch that wording off, but it still refuses.",
+    "Every rule except the crisis ones can be made stricter. Rules that protect people from medical, legal or money harm can't be switched off. You can change how your good bot words a refusal, or switch that wording off, but it still refuses.",
   canSwitchOff: "You can switch this off",
   cantSwitchOff: "Can't switch off",
   addRule: "Add a rule",
@@ -73,7 +73,7 @@ export const GR1 = {
   sheet: {
     close: "Close",
     lockedWhy: "Why you can't change this",
-    lineTitle: "What your assistant is told",
+    lineTitle: "What your good bot is told",
     tightenTitle: "Make it stricter",
     tightenPick: "Choose a stricter version, or write your own.",
     tightenOwn: "Write my own stricter version",
@@ -93,11 +93,11 @@ export const GR1 = {
     examplesOne: "Tested on 1 example",
     rewriteTitle: "Change the wording",
     rewriteHint:
-      "Your assistant still refuses. This only changes how it says so. We check your wording when you publish.",
+      "Your good bot still refuses. This only changes how it says so. We check your wording when you publish.",
     rewriteLabel: "Your wording",
     rewriteSave: "Save wording",
     rewriteUrgentHint:
-      "Your assistant always gives this urgent-care line. This only changes how it's worded. We check your wording when you publish.",
+      "Your good bot always gives this urgent-care line. This only changes how it's worded. We check your wording when you publish.",
     undoRewrite: "Go back to the standard wording",
     edit: "Edit",
     remove: "Remove rule",
@@ -109,7 +109,7 @@ export const GR1 = {
     starters: {
       never: {
         label: "Never talk about…",
-        hint: "A topic your assistant should always stay away from.",
+        hint: "A topic your good bot should always stay away from.",
       },
       always: {
         label: "Always say… when…",
@@ -129,15 +129,15 @@ export const GR1 = {
     handoverLabel: "Hand over to a person when",
     handoverPh: "for example: someone asks about a bill they've already paid",
     handoverOff:
-      "Hand over is off for this assistant, so it will offer your contact details instead. Turn on hand over in Settings → Hand over.",
+      "Hand over is off for this good bot, so it will offer your contact details instead. Turn on hand over in Settings → Hand over.",
     tryTitle: "Try it",
     tryHint:
-      "Write a message someone might send. We'll run it through your assistant with this rule.",
+      "Write a message someone might send. We'll run it through your good bot with this rule.",
     tryPh: "for example: How much does the clinic down the road charge?",
     tryBtn: "Try it",
-    trying: "Asking your assistant…",
-    tryPass: "Your assistant followed the rule.",
-    tryFail: "Your assistant didn't follow the rule. Try saying it more plainly, then try again.",
+    trying: "Asking your good bot…",
+    tryPass: "Your good bot followed the rule.",
+    tryFail: "Your good bot didn't follow the rule. Try saying it more plainly, then try again.",
     trySaved: "We'll keep this message as a test for the rule.",
     save: "Add rule",
     needTry: "Try it once before adding the rule.",

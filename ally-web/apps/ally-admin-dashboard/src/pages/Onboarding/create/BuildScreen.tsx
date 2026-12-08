@@ -367,7 +367,7 @@ export const BuildScreen: React.FC<{
 
   if (!wc) {
     return (
-      <div className="ally-v2 ally-build ally-build--loading" data-testid="build-screen">
+      <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="build-screen">
         {copy.failed ? (
           <p className="ally-error" role="alert">
             {B.loadFailed}{" "}
@@ -591,7 +591,7 @@ export const BuildScreen: React.FC<{
     (copilotThread.isLoading || (copilotOn && !interviewQuery.data && !interviewQuery.isError))
   ) {
     return (
-      <div className="ally-v2 ally-build ally-build--loading" data-testid="build-screen">
+      <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="build-screen">
         <Orb size={48} working />
       </div>
     );
@@ -599,7 +599,7 @@ export const BuildScreen: React.FC<{
 
   if (copilotOn && start && wc.chatbotId && interviewQuery.data?.enabled) {
     return (
-      <div className="ally-v2 ally-build ally-build--book" data-testid="build-screen">
+      <div className="ally-v2 ally-gb ally-build ally-build--book" data-testid="build-screen">
         {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
         {surface === "create" && !crumbSlot && breadcrumb}
         <BookStart
@@ -637,7 +637,7 @@ export const BuildScreen: React.FC<{
     (inInterview || !interview.unlocked)
   ) {
     return (
-      <div className="ally-v2 ally-build ally-build--interview" data-testid="build-screen">
+      <div className="ally-v2 ally-gb ally-build ally-build--interview" data-testid="build-screen">
         {surface === "create" && crumbSlot && createPortal(breadcrumb, crumbSlot)}
         {surface === "create" && !crumbSlot && breadcrumb}
         <InterviewScreen
@@ -665,7 +665,7 @@ export const BuildScreen: React.FC<{
     const showGoLive = surface === "create" || !copy.live || wentLive;
     return (
       <div
-        className="ally-v2 ally-build ally-build--workspace"
+        className="ally-v2 ally-gb ally-build ally-build--workspace"
         data-testid="build-screen"
         data-live={copy.live ? "1" : "0"}
       >
@@ -724,7 +724,7 @@ export const BuildScreen: React.FC<{
 
   return (
     <div
-      className="ally-v2 ally-build"
+      className="ally-v2 ally-gb ally-build"
       data-testid="build-screen"
       data-live={copy.live ? "1" : "0"}
     >

@@ -60,6 +60,17 @@ export const STRATEGY_FEED = {
   SKIP_COOLDOWN_DAYS: 14,
 } as const;
 
+/** Every card's insight (chunk 19): lengths, and how many recent insights the drafter sees. */
+export const STRATEGY_INSIGHT = {
+  MAX_TAKEAWAY: 200,
+  MAX_DETAIL: 700,
+  MAX_CONCEPT: 80,
+  MIN_TAKEAWAY: 12,
+  MAX_EVIDENCE: 4,
+  /** Recent insights shown to the drafter, so it teaches something new each time. */
+  RECENT_IN_CONTEXT: 40,
+} as const;
+
 /** Runtime limits for durable runs (spec §10). */
 export const STRATEGY_RUNTIME = {
   /** A running run whose heartbeat is older than this is resumed by the reaper. */
@@ -71,6 +82,8 @@ export const STRATEGY_RUNTIME = {
   RESEARCHER_MAX_ITERATIONS: 8,
   RESEARCHER_MAX_TOKENS: 6000,
   STRUCTURED_MAX_TOKENS: 12000,
+  /** The question designer drafts 30 cards, each with an insight (chunk 19), so it gets more room. */
+  QUESTIONS_MAX_TOKENS: 16000,
   CALL_TIMEOUT_MS: 180_000,
   TOOL_RESULT_MAX_CHARS: 12_000,
   /** Answers kept verbatim in prompts; older ones are summarised. */

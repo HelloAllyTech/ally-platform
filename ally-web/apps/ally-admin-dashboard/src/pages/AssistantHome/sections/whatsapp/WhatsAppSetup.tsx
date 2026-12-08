@@ -931,7 +931,11 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   };
 
   return (
-    <div className="wa-setup ally-v2" data-testid="wa-setup" data-screen={screen ?? "loading"}>
+    <div
+      className="wa-setup ally-v2 ally-gb"
+      data-testid="wa-setup"
+      data-screen={screen ?? "loading"}
+    >
       <header className="wa-setup__top">
         {screen && screen !== "start" && <span className="wa-setup__saved">{T.common.saved}</span>}
         <Button

@@ -17,7 +17,7 @@ import {
   BuilderToolExecutionOutcome,
 } from '../type/builder-sse.type';
 import { BuilderPrdService } from './builder-prd.service';
-import { BuilderGithubReadService } from './builder-github-read.service';
+import { CodeToolsService } from './code-tools.service';
 import {
   ContextToolsService,
   contextToolDefinitions,
@@ -184,7 +184,7 @@ export class BuilderInterviewToolsService {
 
   constructor(
     private readonly prdService: BuilderPrdService,
-    private readonly githubRead: BuilderGithubReadService,
+    private readonly githubRead: CodeToolsService,
     private readonly principles: ContextToolsService,
     private readonly evidence: BuilderEvidenceService,
     private readonly catalog: BuilderCatalogService,

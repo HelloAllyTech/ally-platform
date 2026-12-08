@@ -26,7 +26,7 @@
         "ci"
       ],
       "last_reconciled": "2026-11-21",
-      "words": 700,
+      "words": 843,
       "url": "https://tech.helloally.ai/#/wiki/contributing/dead-code.md",
       "skip_reason": ""
     },
@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 14658,
+      "words": 14748,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -343,7 +343,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-04",
-      "words": 14816,
+      "words": 14882,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },

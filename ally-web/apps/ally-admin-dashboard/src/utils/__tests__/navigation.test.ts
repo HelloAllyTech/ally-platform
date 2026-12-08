@@ -278,7 +278,7 @@ describe("deriveNavigationItems", () => {
 
   // The cost screens (Models, Costs, Plans, Credits) are sections of Assistants admin now: the
   // costs toggle alone opens the tab, and without any grant the tab is gone.
-  it("shows one Assistants admin item, not the old Models, Costs, Plans and Credits items", () => {
+  it("shows one Good Bots admin item, not the old Models, Costs, Plans and Credits items", () => {
     // Permission-gated items need a loaded permission list, so give the staff member one.
     const withCosts = deriveNavigationItems({
       permissions: [Permissions.VIEW_USERS],
@@ -358,7 +358,7 @@ describe("deriveNavigationItems", () => {
       expect(sidebarItemsToShow(all)).toEqual(all);
     });
 
-    it("never draws Assistants, though the item is still derived for routing", () => {
+    it("never draws Good Bots, though the item is still derived for routing", () => {
       const all = items([FeatureToggleKey.WHATSAPP_BOT, FeatureToggleKey.SETTINGS]);
       expect(all.map(i => i.id)).toContain(SIDEBAR_ITEMS.WHATSAPP_BOT);
       expect(sidebarItemsToShow(all).map(i => i.id)).not.toContain(SIDEBAR_ITEMS.WHATSAPP_BOT);
@@ -544,7 +544,7 @@ describe("deriveNavigationItems", () => {
     expect(none.map(i => i.id)).not.toContain(SIDEBAR_ITEMS.HANDBOOK);
   });
 
-  it("shows a Chatbots-only login (a custom login) just the Assistants item", () => {
+  it("shows a Chatbots-only login (a custom login) just the Good Bots item", () => {
     // It holds the platform-admin role's permissions, which would otherwise surface every
     // permission-gated tab.
     const result = deriveNavigationItems({
@@ -553,11 +553,11 @@ describe("deriveNavigationItems", () => {
       savedOrder: undefined,
     });
     expect(result.map(i => [i.id, i.path, i.label])).toEqual([
-      [SIDEBAR_ITEMS.WHATSAPP_BOT, ROUTES.WHATSAPP_BOT, "Assistants"],
+      [SIDEBAR_ITEMS.WHATSAPP_BOT, ROUTES.WHATSAPP_BOT, "Good Bots"],
     ]);
   });
 
-  it("adds Assistants to everything else for a holder of Chatbots and other features", () => {
+  it("adds Good Bots to everything else for a holder of Chatbots and other features", () => {
     const ids = deriveNavigationItems({
       permissions: Object.values(Permissions),
       features: [FeatureToggleKey.WHATSAPP_BOT, FeatureToggleKey.ANALYTICS],
@@ -567,10 +567,10 @@ describe("deriveNavigationItems", () => {
     expect(ids).toContain(SIDEBAR_ITEMS.ANALYTICS);
   });
 
-  // Assistants admin is Ally staff's one home for the Assistants product. Any one of its sections'
+  // Assistants admin is Ally staff's one home for the Good Bots product. Any one of its sections'
   // grants opens the tab (costs toggle, safety-pack curator grant, system access); each section
   // re-checks its own grant inside the page. A tenant's own admin never sees it.
-  describe("Assistants admin (staff only)", () => {
+  describe("Good Bots admin (staff only)", () => {
     const ids = (permissions: Permissions[], features: string[]) =>
       deriveNavigationItems({ permissions, features, savedOrder: undefined }).map(i => i.id);
 

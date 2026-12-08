@@ -37,9 +37,13 @@ python3 scripts/dead_code.py --publish                 # what the weekly job run
 
 False-positive patterns seen while tuning: code loaded by glob or by name (migrations, entities, `ts-node` scripts, CLIs documented as `npx ts-node ...`), a Vite app with a second HTML entry, path aliases that only the app's own tsconfig defines, vitest setup files, and generated contracts. A symbol that only appears as a key in a `vi.mock(...)` factory is *not* a use; knip is right to flag it.
 
+## How the Python scan is tuned
+
+`vulture` matches names: a definition is used if its name appears anywhere in the files it reads. It audits each Python repo's `paths` (`app/`) and also reads its `usage_paths` (`scripts/`: eval harnesses, `migrate.py`, sample generators) as callers. That is the Python counterpart of knip's `entry`. Findings inside `usage_paths` are not reported. Tests are not a usage path, so code that only a test calls is still reported. Framework hooks (FastAPI routes, Pydantic validators) are covered by `ignore_decorators` and `ignore_names`.
+
 ## When a finding is wrong
 
-A finding is a candidate, not a verdict. Dynamic dispatch (`getattr`, decorators, string-based DI) hides real use. Don't delete on the tool's word: check for callers, then either delete it or add an `ignore` entry in `scripts/dead-code.config.json`. Every ignore needs a `why`.
+A finding is a candidate, not a verdict. Dynamic dispatch (`getattr`, decorators, string-based DI) hides real use. Don't delete on the tool's word: check for callers. If the code is used, make the use visible where you can: replace a `getattr(self, f"_x_{name}")` lookup with an explicit table of handlers (the Strategy Agent eval's `FakeGateway` does this, and checks the table against its tool contract), or add the script that calls it to `usage_paths`. Only when neither fits, add an `ignore` entry in `scripts/dead-code.config.json`. Every ignore needs a `why`, and should name a file or symbol, not a whole module.
 
 ## Coverage today
 

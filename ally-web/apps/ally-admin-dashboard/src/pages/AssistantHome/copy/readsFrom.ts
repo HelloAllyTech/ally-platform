@@ -27,7 +27,7 @@ export const READS_FROM_COPY = {
   failedWhy: "{reason}",
   failedNext: "Try a Word file, or paste the important parts into your notes.",
   partlyNext: "Its facts were taken, but it can't be searched. Try adding it again.",
-  heldNext: "Check it below before your assistant uses it.",
+  heldNext: "Check it below before your good bot uses it.",
   show: "Show the {n} facts from it",
   showOne: "Show the fact from it",
   hide: "Hide",

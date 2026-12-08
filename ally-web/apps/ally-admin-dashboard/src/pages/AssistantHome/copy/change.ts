@@ -21,7 +21,7 @@ export const CHANGE_CONTROLS = {
     change: "Change",
     history: "History",
   },
-  afterApply: "You changed your assistant. Run a checkup to see the effect.",
+  afterApply: "You changed your good bot. Run a checkup to see the effect.",
   runCheckup: "Run checkup",
   historyEmpty: "Nothing has changed yet. Tell me below what you'd like to change.",
   fromPanel: "From the Change panel",
@@ -36,7 +36,7 @@ export const CHANGE_CONTROLS = {
   who: "{who} · {when}",
   fields: {
     name: "Business name",
-    assistantName: "Your assistant's name",
+    assistantName: "Your good bot's name",
     introduction: "The introduction",
     tone: "The tone",
     instructions: "Your instructions",
@@ -65,7 +65,7 @@ export const CHANGE_CONTROLS = {
 } as const;
 
 /**
- * UX2 (§9): the suggestions under "Change your assistant", fitting what the assistant is for.
+ * UX2 (§9): the suggestions under "Change your good bot", fitting what the assistant is for.
  * A helpline was offered "Don't discuss prices" and "Add our new branch". Assistants made from an
  * organisation's template get these; businesses keep the deck's (`COPY.change.examples`).
  */

@@ -124,7 +124,7 @@ describe("SourcesList", () => {
     fireEvent.click(screen.getAllByText(HOME.sources.remove)[0]);
     expect(
       await screen.findByText(
-        "Remove Fees? Your assistant will forget 2 details that came only from this page.",
+        "Remove Fees? Your good bot will forget 2 details that came only from this page.",
       ),
     ).toBeTruthy();
     expect(h.remove).not.toHaveBeenCalled();

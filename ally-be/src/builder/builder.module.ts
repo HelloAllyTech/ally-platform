@@ -56,6 +56,7 @@ import { BuilderMetricsService } from './service/builder-metrics.service';
 import { BuilderEpicService } from './service/builder-epic.service';
 import { BuilderResearchService } from './service/builder-research.service';
 import { BuilderCatalogService } from './service/builder-catalog.service';
+import { CodeToolsService } from './service/code-tools.service';
 import { BuilderEvidenceLogService } from './service/builder-evidence-log.service';
 import { BuilderPrdReviewService } from './service/builder-prd-review.service';
 import { BuilderPrinciplesService } from './service/builder-principles.service';
@@ -232,6 +233,7 @@ import { BuilderPlanConversationService } from './service/builder-plan-conversat
     BuilderEpicService,
     BuilderResearchService,
     BuilderCatalogService,
+    CodeToolsService,
     BuilderEvidenceLogService,
     BuilderPrdReviewService,
     BuilderReadinessService,
@@ -292,6 +294,9 @@ import { BuilderPlanConversationService } from './service/builder-plan-conversat
     // reusable-systems and docs sections. See BuilderProductMapService.
     BuilderProductMapService,
     BuilderCatalogService,
+    // The one set of code tools (search, read, tree, and the quick catalogue + knowledge-pack
+    // lookup): Builder's interview, the copilot, the Product Manual agent and the Strategy Agent.
+    CodeToolsService,
   ],
 })
 export class BuilderModule {}

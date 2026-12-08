@@ -12,7 +12,7 @@ export const SAFETY_PRIVACY_COPY = {
     hint: "Read and accept the safety terms. It can't be turned on until you do.",
     agreed: "You've agreed to the safety terms.",
   },
-  hint: "Who uses this assistant, how long chats are kept, and how your team hears about someone who may be at risk.",
+  hint: "Who uses this good bot, how long chats are kept, and how your team hears about someone who may be at risk.",
   saved: "Saved.",
   saveFailed: "That didn't save. Try again.",
   ownerOnly: "Only an author can make this setting less strict.",
@@ -58,7 +58,7 @@ export const SAFETY_PRIVACY_COPY = {
   resume: {
     label: "After a chat is flagged",
     never: "Only a person hands it back",
-    after_idle: "It can go back to the assistant after a quiet spell",
+    after_idle: "It can go back to the good bot after a quiet spell",
   } as Record<string, string>,
   timeZone: {
     label: "Time zone",
@@ -86,7 +86,7 @@ export const SAFETY_PRIVACY_COPY = {
     // UX2 (P15): show what was found, in its words, and two plain choices.
     reviewTitle: "Check before use",
     reviewHint:
-      "These may have private details in them, so your assistant doesn't use them until you check.",
+      "These may have private details in them, so your good bot doesn't use them until you check.",
     reviewEmpty: "Nothing to check.",
     found: "Found",
     foundOne: "We found {what}:",
@@ -110,14 +110,13 @@ export const SAFETY_PRIVACY_COPY = {
     readChanged: "It changed, so it is being learned again.",
     readSame: "Nothing changed.",
     readFailed: "It didn't read. Try again.",
-    copyTitle: "Copy from another assistant",
-    copyHint:
-      "Makes private copies of its documents here. Only assistants you can edit are listed.",
-    copyPick: "Choose an assistant",
+    copyTitle: "Copy from another good bot",
+    copyHint: "Makes private copies of its documents here. Only good bots you can edit are listed.",
+    copyPick: "Choose a good bot",
     copyAction: "Copy documents",
     copied: "Copied {n} documents. {skipped} skipped.",
     poolTitle: "Add from Ally's library",
-    poolHint: "Documents Ally has prepared. Each one is copied to this assistant.",
+    poolHint: "Documents Ally has prepared. Each one is copied to this good bot.",
     poolEmpty: "Nothing in the library yet.",
     poolAdd: "Add",
     poolAdded: "Added.",

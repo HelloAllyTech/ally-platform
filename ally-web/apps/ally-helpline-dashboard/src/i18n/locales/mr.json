@@ -4827,7 +4827,9 @@
         "modules": "मॉड्यूल",
         "nowOn": "सध्या यावर",
         "modulesDone": "पूर्ण मॉड्यूल",
-        "modulesTotal": "कोर्समधील मॉड्यूल"
+        "modulesTotal": "कोर्समधील मॉड्यूल",
+        "times": "प्रत्येक मॉड्यूलचा वेळ",
+        "moduleMinutes": "{{module}} (मिनिटे)"
       },
       "items": "{{total}} पैकी {{done}} आयटम · {{percent}}%",
       "searchPlaceholder": "नावाने शोधा",
@@ -4836,7 +4838,17 @@
       "showFewer": "कमी दाखवा",
       "download": "CSV डाउनलोड करा",
       "truncated": "पहिले {{count}} शिकणारे दाखवत आहोत.",
-      "modules": "{{total}} पैकी {{done}}"
+      "modules": "{{total}} पैकी {{done}}",
+      "showTimes": "दाखवा",
+      "hideTimes": "लपवा",
+      "showTimesFor": "{{name}} यांचा प्रत्येक मॉड्यूलचा वेळ दाखवा",
+      "timeNote": "मॉड्यूलचा वेळ त्याचा पहिला आयटम सुरू केल्यापासून शेवटचा आयटम पूर्ण होईपर्यंत मोजला जातो.",
+      "duration": {
+        "minutes": "{{count}} मिनिटे",
+        "hours": "{{value}} तास",
+        "days_one": "{{count}} दिवस",
+        "days_other": "{{count}} दिवस"
+      }
     }
   }
 }

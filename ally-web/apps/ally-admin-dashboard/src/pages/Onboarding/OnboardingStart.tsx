@@ -47,7 +47,7 @@ export const OnboardingStart: React.FC<{
   }, [go]);
 
   return (
-    <div className="ally-v2 ally-build ally-build--loading" data-testid="create-start">
+    <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="create-start">
       {problem ? (
         <div role="alert">
           <p className="ally-error">{problem}</p>

@@ -49,7 +49,10 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
     skip: query === null,
   });
   return (
-    <div className={embedded ? "ally-v2" : "ally-v2 ally-list-page"} data-testid="chatbot-support">
+    <div
+      className={embedded ? "ally-v2 ally-gb" : "ally-v2 ally-gb ally-list-page"}
+      data-testid="chatbot-support"
+    >
       {!embedded && (
         <header className="ally-list-page__head">
           <div className="ally-list-page__title">

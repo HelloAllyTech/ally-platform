@@ -42,6 +42,22 @@ export enum StrategyQuestionOrigin {
   ROADMAP_GOALS = 'roadmap_goals',
 }
 
+/**
+ * What a card's insight teaches (chunk 19). The last three are claims about Ally or the world, so an
+ * insight of those kinds must cite evidence; the rest teach general ideas.
+ */
+export enum StrategyInsightKind {
+  AI = 'ai',
+  TECHNOLOGY = 'technology',
+  PRODUCT = 'product',
+  UX = 'ux',
+  STRATEGY = 'strategy',
+  PRINCIPLE = 'principle',
+  ALLY = 'ally',
+  USERS = 'users',
+  MARKET = 'market',
+}
+
 export enum StrategyAnswerKind {
   ANSWER = 'answer',
   NOT_SURE = 'not_sure',

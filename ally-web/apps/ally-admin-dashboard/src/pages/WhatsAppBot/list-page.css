@@ -259,3 +259,52 @@
 .ally-list-page__problem {
   color: var(--ally-warn);
 }
+
+/* Ally Good Bots: the editorial headline and softer cards (docs/good-bots-design/). */
+.ally-gb .ally-gb-hero {
+  padding: 8px 0 28px;
+}
+.ally-gb .ally-gb-hero__headline {
+  margin: 0;
+  max-width: 14ch;
+  font-family: var(--ally-font-display);
+  font-weight: 500;
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--ally-ink);
+}
+.ally-gb .ally-gb-hero__headline em {
+  color: var(--ally-accent);
+}
+.ally-gb .ally-gb-hero__sub {
+  margin: 16px 0 0;
+  max-width: 44ch;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--ally-ink-2);
+}
+.ally-gb .ally-list-page__card {
+  background: var(--ally-surface-2);
+  border: 1px solid var(--ally-line);
+  border-radius: var(--ally-radius-lg);
+  box-shadow: none;
+}
+.ally-gb .ally-list-page__card:hover {
+  border-color: var(--ally-line-strong);
+}
+.ally-gb .ally-list-page__bot {
+  font-family: var(--ally-font-display);
+  font-weight: 500;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.ally-gb .ally-list-page__status--live {
+  color: var(--ally-good);
+  background: var(--ally-good-bg);
+}
+.ally-gb .ally-list-page__status--draft {
+  color: var(--ally-warn);
+  background: var(--ally-warn-bg);
+}

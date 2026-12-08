@@ -17,7 +17,7 @@ from app.core.strategy_eval.fixtures import (
     load_fixture,
 )
 from app.core.strategy_eval.formats import normalise_draft, validate_choice
-from app.core.strategy_eval.gateway import FakeGateway
+from app.core.strategy_eval.gateway import ContractDrift, FakeGateway
 from app.core.strategy_eval.judges import (
     AgreementVerdict,
     Judges,
@@ -42,6 +42,7 @@ SAMPLE_INPUTS = {
     "code_search": {"query": "offline"},
     "code_read": {"repo": "{repo}", "path": "README.md"},
     "code_tree": {"repo": "{repo}"},
+    "code_knowledge": {"query": "offline"},
     "wiki_search": {"query": "overview"},
     "wiki_read": {"path": "wiki/overview.md"},
     "analytics_ask": {"question": "How many paying customers do we have?"},
@@ -86,7 +87,10 @@ def test_contract_covers_every_in_process_read_tool():
     source = TOOLS_TS.read_text()
     names = set(re.findall(r"name: '([a-z_]+)'", source))
     names |= {"principles_search", "principles_get"}  # STRATEGY_PRINCIPLE_TOOLS
-    assert names == set(contract.tool_names("read"))
+    tools = contract.load_contract()["tools"]
+    gateway_only = {n for n, t in tools.items() if t.get("gatewayOnly")}
+    assert gateway_only == {"code_knowledge"}
+    assert names == set(contract.tool_names("read")) - gateway_only
 
 
 def test_contract_validator_catches_shape_errors():
@@ -105,6 +109,18 @@ def test_sample_inputs_cover_every_read_tool_and_fit_the_contract(fixture):
     assert set(SAMPLE_INPUTS) == set(contract.tool_names("read"))
     for name, sample in SAMPLE_INPUTS.items():
         assert contract.validate_input(name, fill(sample, fixture)) == [], name
+
+
+def test_gateway_has_one_handler_per_contract_tool(fixture):
+    gateway = FakeGateway(fixture)
+    assert set(gateway._handlers) == set(contract.tool_names())
+
+
+def test_gateway_refuses_to_start_when_the_contract_has_a_tool_it_cannot_serve(fixture):
+    names = contract.tool_names() + ["brand_new_tool"]
+    with patch.object(contract, "tool_names", return_value=names):
+        with pytest.raises(ContractDrift, match="brand_new_tool"):
+            FakeGateway(fixture)
 
 
 @pytest.mark.asyncio
@@ -499,3 +515,33 @@ def test_owner_reply_without_reason_parses():
     reply = OwnerReply.model_validate_json('{"kind": "not_sure", "settled_by": []}')
     assert reply.kind == "not_sure"
     assert reply.reason == ""
+
+
+def test_question_drafts_may_carry_an_insight_for_the_owner():
+    """Chunk 19: every card can teach the owner something; the port keeps it."""
+    draft = {
+        "question": "Which buyer should we win first?",
+        "why": "It sets where to play.",
+        "affects": ["where_to_play"],
+        "format": "pick_one",
+        "options": [{"label": "Helplines"}, {"label": "Universities"}],
+    }
+    insight = {
+        "kind": "product",
+        "takeaway": "A wedge is the narrow first use that earns the wider product.",
+        "detail": "Serving one job well first beats serving everyone a little.",
+        "concept": "Wedge strategy",
+        "evidenceIds": [],
+    }
+    assert contract.validate_input("propose_questions", {"questions": [draft]}) == []
+    assert (
+        contract.validate_input(
+            "propose_questions", {"questions": [draft | {"insight": insight}]}
+        )
+        == []
+    )
+    problems = contract.validate_input(
+        "propose_questions",
+        {"questions": [draft | {"insight": insight | {"kind": "gossip"}}]},
+    )
+    assert problems and "kind" in problems[0]

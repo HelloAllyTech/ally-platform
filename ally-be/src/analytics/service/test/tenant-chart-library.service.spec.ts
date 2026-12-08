@@ -1259,7 +1259,11 @@ describe('TenantChartLibraryService', () => {
         learners: [],
         truncated: false,
       });
-      depth.getCourseLearners.mockResolvedValue({ rows: [], truncated: false });
+      depth.getCourseLearners.mockResolvedValue({
+        rows: [],
+        modules: [],
+        truncated: false,
+      });
       depth.getModuleDifficulty.mockResolvedValue({ modules: [], levels: [] });
       depth.getRoleplayTable.mockResolvedValue({ rows: [] });
       depth.getScoreSpread.mockResolvedValue({ rows: [] });

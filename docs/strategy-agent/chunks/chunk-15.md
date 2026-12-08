@@ -6,6 +6,29 @@ and `langchain-fundamentals` skills (load them before writing graph code); `docs
 (`runner.py`, `budget.py`, `circuit.py`, `gateway.py`); `ally-be/src/strategy-agent/service/strategy-run.service.ts`
 and the fast pass in `strategy-passes.service.ts`.
 
+## What chunk 14 settled (read `notes/CHUNK-14-NOTES.md`)
+
+- **Gateway:** `POST {gatewayUrl}/tools/:name`, where `gatewayUrl` = `AgentGatewayTokenService.gatewayUrl()`
+  (`…/api/v1/internal/agent-gateway`). Bearer token only, from
+  `AgentGatewayTokenService.sign({ agent: 'strategy_agent', runId, tools })`, at most 15 minutes, so a
+  run longer than that needs a fresh token from ally-be. List only the tools the run kind needs
+  (the fast pass: the reads it uses plus `propose_element_change`, `raise_issue`, `publish_version`,
+  `report_progress`). Tool lists: `STRATEGY_GATEWAY_READ_TOOLS` and `STRATEGY_GATEWAY_WRITE_TOOLS` in
+  `ally-be/src/strategy-agent/tools/strategy-gateway-tools.service.ts`; contract:
+  `evals/strategy-agent/contract/gateway-tools.json`.
+- **Answers:** `{ refused, ... }` for a rule or gateway refusal, `{ ok: false, error }` for a failure; only
+  a bad token (401) or unknown agent (403) is an HTTP error. Each call writes a `tool:<name>` step row.
+- **Rule 3 and rule 10 are enforced by the gateway:** an owner-authority change must cite a new
+  `strategy_answers` id; `publish_version` without `criticScore` is allowed only for a `fast` run.
+- **Open items this chunk owns:**
+  1. Retries can double a write. Send a call id and have the gateway replay a finished call, guaranteed
+     by a DB constraint (small table + migration) [BL-0006].
+  2. ally-ai must bound tool results itself (in-process they are cut at
+     `STRATEGY_RUNTIME.TOOL_RESULT_MAX_CHARS`).
+  3. Never give a `be` run a gateway token: the be heartbeat overwrites `externalSpentUsd`.
+  4. The `ai_task_registry` rows deferred from chunk 13, and the eval spend label.
+  5. `report_progress` updates `heartbeatAt`: call it often enough that the reaper doesn't take an `ai` run.
+
 ## Goal
 
 The first run kind, the **fast pass** (read an answer, update the model, retire questions it made

@@ -5,8 +5,8 @@ import { ButtonVariant } from "@components/types";
 
 import { LANDING } from "./heroCopy";
 import { FLOW_COPY } from "../Onboarding/flow/copy";
-import { GROUPS } from "../Onboarding/flow/groups";
-import { StartCards } from "../Onboarding/flow/StartCards";
+import { StartGrid } from "../Onboarding/flow/StartGrid";
+import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
 
 import "../../components/v2/core/tokens.css";
 import "../Onboarding/flow/flow.css";
@@ -22,7 +22,7 @@ export const LandingStart: React.FC<{
 }> = ({ onChoose, onLogIn }) => {
   const C = FLOW_COPY.helpWith;
   return (
-    <div className="ally-v2 ally-flow" data-testid="assistants-landing">
+    <div className="ally-v2 ally-gb ally-flow" data-testid="assistants-landing">
       <header className="ally-flow__top">
         <span className="ally-flow__brand" data-testid="assistants-login-wordmark">
           {FLOW_COPY.brand} <span className="ally-flow__step">assistants</span>
@@ -51,8 +51,7 @@ export const LandingStart: React.FC<{
               <p className="ally-flow__eyebrow">{FLOW_COPY.step.replace("{n}", "1")}</p>
               <h1 className="ally-flow__title">{C.title}</h1>
               <p className="ally-flow__lede">{C.lede}</p>
-              <p className="ally-small">{C.templates}</p>
-              <StartCards groups={GROUPS} onChoose={onChoose} />
+              <StartGrid tiles={STATIC_TILES} onChoose={onChoose} />
             </section>
           </div>
         </div>

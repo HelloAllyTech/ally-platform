@@ -107,7 +107,7 @@ describe("WA-C: the Campaigns part", () => {
     });
   });
 
-  it("says to connect a number first when the assistant has none", () => {
+  it("says to connect a number first when the good bot has none", () => {
     api.campaigns = { data: [], isLoading: false, isError: false };
     api.target = {
       data: { last4: null, countryCode: null, hasNumber: false, timeZone: "Asia/Kolkata" },
@@ -198,7 +198,7 @@ describe("WA-C: the preview, the one step before Send", () => {
     expect(api.send).toHaveBeenCalledWith({ id: "b1", campaignId: "c1" });
   });
 
-  it("schedules a wall time on the assistant's clock", async () => {
+  it("schedules a wall time on the good bot's clock", async () => {
     api.preview.mockReturnValue(ok(PREVIEW));
     api.send.mockReturnValue(ok(campaign({ status: "scheduled" })));
     render(
@@ -211,7 +211,7 @@ describe("WA-C: the preview, the one step before Send", () => {
     );
     await screen.findByTestId("wa-campaign-will-send");
     fireEvent.click(screen.getByText(WA_C.preview.later));
-    expect(screen.getByText("In the assistant's time zone (Asia/Kolkata).")).toBeTruthy();
+    expect(screen.getByText("In the good bot's time zone (Asia/Kolkata).")).toBeTruthy();
     fireEvent.change(screen.getByTestId("wa-campaign-at"), {
       target: { value: "2026-12-05T09:00" },
     });

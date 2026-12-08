@@ -4827,7 +4827,9 @@
         "modules": "मॉड्यूल",
         "nowOn": "अभी इस पर",
         "modulesDone": "पूरे किए गए मॉड्यूल",
-        "modulesTotal": "कोर्स में मॉड्यूल"
+        "modulesTotal": "कोर्स में मॉड्यूल",
+        "times": "हर मॉड्यूल पर समय",
+        "moduleMinutes": "{{module}} (मिनट)"
       },
       "items": "{{total}} में से {{done}} आइटम · {{percent}}%",
       "searchPlaceholder": "नाम से खोजें",
@@ -4836,7 +4838,17 @@
       "showFewer": "कम दिखाएँ",
       "download": "CSV डाउनलोड करें",
       "truncated": "पहले {{count}} शिक्षार्थी दिखाए जा रहे हैं।",
-      "modules": "{{total}} में से {{done}}"
+      "modules": "{{total}} में से {{done}}",
+      "showTimes": "दिखाएँ",
+      "hideTimes": "छिपाएँ",
+      "showTimesFor": "{{name}} का हर मॉड्यूल पर लगा समय दिखाएँ",
+      "timeNote": "मॉड्यूल का समय उसका पहला आइटम शुरू करने से आखिरी आइटम पूरा करने तक गिना जाता है।",
+      "duration": {
+        "minutes": "{{count}} मिनट",
+        "hours": "{{value}} घंटे",
+        "days_one": "{{count}} दिन",
+        "days_other": "{{count}} दिन"
+      }
     }
   }
 }

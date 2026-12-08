@@ -859,26 +859,34 @@ describe("Login", () => {
     describe("the landing page", () => {
       beforeEach(() => sessionStorage.clear());
 
-      it("looks like step 1 inside the app: four nonprofit cards and Start from scratch", () => {
+      it("looks like step 1 inside the app: Start from scratch, then nonprofit templates, with search", () => {
         renderAt("/assistants", false);
         expect(screen.getByTestId("landing-start")).toBeInTheDocument();
-        for (const id of ["support", "services", "supporters", "team", "scratch"]) {
-          expect(screen.getByTestId(`flow-group-${id}`)).toBeInTheDocument();
-        }
-        expect(screen.queryByTestId("flow-group-customers")).toBeNull();
+        expect(screen.getByTestId("flow-search")).toBeInTheDocument();
+        expect(screen.getByTestId("flow-scratch")).toBeInTheDocument();
+        expect(screen.getByTestId("flow-template-helpline")).toBeInTheDocument();
+        expect(screen.queryByTestId("flow-template-clinic")).toBeNull();
+        expect(screen.getByTestId("flow-more")).toBeInTheDocument();
         expect(screen.queryByTestId("signin-dialog")).toBeNull();
+      });
+
+      it("search finds a template that is past the first page", () => {
+        renderAt("/assistants", false);
+        expect(screen.queryByTestId("flow-template-partners")).toBeNull();
+        fireEvent.change(screen.getByTestId("flow-search"), { target: { value: "funders" } });
+        expect(screen.getByTestId("flow-template-partners")).toBeInTheDocument();
       });
 
       it("a card opens sign-in and remembers the pick", () => {
         renderAt("/assistants", false);
-        fireEvent.click(screen.getByTestId("flow-group-services"));
+        fireEvent.click(screen.getByTestId("flow-template-helpline"));
         expect(screen.getByRole("dialog", { name: "Sign in to start" })).toBeInTheDocument();
-        expect(sessionStorage.getItem("ally.assistants.pendingStart")).toBe("services");
+        expect(sessionStorage.getItem("ally.assistants.pendingStart")).toBe("helpline");
       });
 
       it("Log in opens sign-in and forgets an earlier pick", () => {
         renderAt("/assistants", false);
-        fireEvent.click(screen.getByTestId("flow-group-services"));
+        fireEvent.click(screen.getByTestId("flow-template-helpline"));
         fireEvent.keyDown(document, { key: "Escape" });
         fireEvent.click(screen.getByTestId("landing-login"));
         expect(screen.getByRole("dialog", { name: "Log in" })).toBeInTheDocument();
@@ -886,7 +894,7 @@ describe("Login", () => {
       });
 
       it("once signed in, goes on to the card picked", () => {
-        sessionStorage.setItem("ally.assistants.pendingStart", "services");
+        sessionStorage.setItem("ally.assistants.pendingStart", "workshops");
         mockUseUser.mockReturnValue({ isAuthenticated: true, checkAuth: mockCheckAuth });
         const loggedIn = configureStore({ reducer: { user: () => ({ user: { id: 1 } }) } });
         render(
@@ -896,7 +904,7 @@ describe("Login", () => {
             </MemoryRouter>
           </Provider>,
         );
-        expect(mockNavigate).toHaveBeenCalledWith("/assistants/new?group=services&go=1", {
+        expect(mockNavigate).toHaveBeenCalledWith("/assistants/new?start=workshops&go=1", {
           replace: true,
         });
         expect(sessionStorage.getItem("ally.assistants.pendingStart")).toBeNull();

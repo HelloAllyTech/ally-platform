@@ -21,7 +21,9 @@ on:
   pull_request:
     paths:
       - "ally-ai/app/**"
+      - "ally-ai/scripts/**"
       - "ally-ai-learn/app/**"
+      - "ally-ai-learn/scripts/**"
       - "ally-be/src/**"
       - "ally-be/scripts/**"
       - "ally-be/knip.json"

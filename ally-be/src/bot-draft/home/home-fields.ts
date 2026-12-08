@@ -193,7 +193,7 @@ export const HOME_FIELDS = {
 
   assistantName: persona(
     'displayName',
-    text(60, { required: true, label: "Your assistant's name" }),
+    text(60, { required: true, label: "Your good bot's name" }),
     (value, s) => ({ branding: { ...s.page.branding, assistantName: value } }),
   ),
 

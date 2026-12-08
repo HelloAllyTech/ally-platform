@@ -24,10 +24,11 @@ export const FLOW_COPY = {
   helpWith: {
     title: "How do you want to start?",
     lede: "Pick a template, or start from scratch. You can change anything later.",
-    templates: "Start from a template",
+    search: "Search templates",
     scratchTitle: "Start from scratch",
-    scratchQuestion: "A blank assistant. You decide everything.",
-    closest: "Closest to",
+    scratchQuestion: "A blank good bot. You decide everything.",
+    more: "Show more ({n} left)",
+    none: "No template matches that. Try another word, or start from scratch.",
     starting: "Starting…",
   },
 
@@ -127,7 +128,7 @@ export const FLOW_COPY = {
     copied: "Copied",
     whatsapp: "Share on WhatsApp",
     qr: "Download the QR code",
-    whatsappMessage: "Have a question for {name}? Ask our assistant: {link}",
+    whatsappMessage: "Have a question for {name}? Ask our good bot: {link}",
     easy: "How easy was that?",
     easyHint: "1 is hard, 5 is very easy.",
     thanks: "Thank you.",

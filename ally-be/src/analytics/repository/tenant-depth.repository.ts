@@ -75,10 +75,24 @@ export interface CourseLearnersData {
      * when they have finished every module or have not begun the course.
      */
     currentModule: string | null;
+    /**
+     * One entry per module in `modules`, same order: where the learner is in
+     * it and, for a finished one, minutes from first start to last finish
+     * (the rule Learners across modules uses).
+     */
+    moduleTimes: Array<{
+      status: 'completed' | 'inProgress' | 'notStarted';
+      minutes: number | null;
+    }>;
   }>;
+  /** The course's modules that hold items, in reading order. */
+  modules: Array<{ sectionId: string; title: string }>;
   /** True when the course has more learners than were listed. */
   truncated: boolean;
 }
+
+type ModuleCell = CourseLearnersData['rows'][number]['moduleTimes'][number];
+const NOT_STARTED_CELL: ModuleCell = { status: 'notStarted', minutes: null };
 
 export interface ModuleDifficultyData {
   /** Easiest first; a module with no tagged roleplay has no difficulty and comes last. */
@@ -366,8 +380,13 @@ export class TenantDepthRepository {
             : r.started_at || completedItems > 0
               ? 'inProgress'
               : 'notStarted';
-        const done = modules.doneByLearner.get(Number(r.uid)) ?? new Set();
-        const next = modules.order.find((m) => !done.has(m.sectionId));
+        const cells = modules.cellsByLearner.get(Number(r.uid));
+        const moduleTimes = modules.order.map(
+          (m) => cells?.get(m.sectionId) ?? NOT_STARTED_CELL,
+        );
+        const next = modules.order.find(
+          (_, i) => moduleTimes[i].status !== 'completed',
+        );
         return {
           learnerId: Number(r.uid),
           name: r.name ?? '',
@@ -376,20 +395,23 @@ export class TenantDepthRepository {
           totalItems: num(r.total_items),
           completedAt: iso(r.completed_at),
           lastActivityAt: iso(r.last_at),
-          modulesDone: modules.order.filter((m) => done.has(m.sectionId))
+          modulesDone: moduleTimes.filter((c) => c.status === 'completed')
             .length,
           modulesTotal: modules.order.length,
           currentModule: status === 'inProgress' && next ? next.title : null,
+          moduleTimes,
         };
       }),
+      modules: modules.order,
       truncated: rows.length > COURSE_LEARNER_ROWS,
     };
   }
 
   /**
-   * A course's modules in reading order, and which of them each listed learner
-   * has finished. A module counts as finished when every item in it is
-   * (the rule Learners across modules uses).
+   * A course's modules in reading order, and for each listed learner where they
+   * are in each module and how long a finished one took. A module counts as
+   * finished when every item in it is; its time runs from the first item's
+   * start to the last item's finish (both rules as Learners across modules).
    */
   private async getCourseModuleProgress(
     tenantId: string,
@@ -398,7 +420,7 @@ export class TenantDepthRepository {
     learnerIds: number[],
   ): Promise<{
     order: Array<{ sectionId: string; title: string }>;
-    doneByLearner: Map<number, Set<string>>;
+    cellsByLearner: Map<number, Map<string, ModuleCell>>;
   }> {
     const sections: Array<{ section_id: string; title: string }> =
       await this.dataSource.query(
@@ -413,34 +435,56 @@ export class TenantDepthRepository {
     const order = inModuleOrder(
       sections.map((s) => ({ sectionId: s.section_id, title: s.title })),
     );
-    const doneByLearner = new Map<number, Set<string>>();
+    const cellsByLearner = new Map<number, Map<string, ModuleCell>>();
     if (learnerIds.length === 0 || order.length === 0) {
-      return { order, doneByLearner };
+      return { order, cellsByLearner };
     }
-    const finished: Array<{ uid: number; section_id: string }> =
-      await this.dataSource.query(
-        `SELECT e."userId" AS uid, s.id::text AS section_id
-           FROM track_enrollments e
-           JOIN track_sections s ON s."trackId" = e."trackId" AND s."deletedAt" IS NULL
-           JOIN track_items i ON i."trackSectionId" = s.id AND i."deletedAt" IS NULL
-           LEFT JOIN track_item_progress p ON p."trackItemId" = i.id
-                                          AND p."trackEnrollmentId" = e.id
-                                          AND p."deletedAt" IS NULL
-                                          AND p.status = 'COMPLETED'
-          WHERE e."trackId" = $3::uuid AND e."deletedAt" IS NULL
-            AND e."tenantId"::text IN ($1, $2)
-            AND e."userId" = ANY($4::int[])
-          GROUP BY e."userId", s.id
-         HAVING COUNT(DISTINCT p."trackItemId") >= COUNT(DISTINCT i.id)`,
-        [tenantId, tenantCode, courseId, learnerIds],
-      );
-    finished.forEach((r) => {
+    const rows: Array<{
+      uid: number;
+      section_id: string;
+      total: string;
+      done: string;
+      started: string;
+      minutes: string | null;
+    }> = await this.dataSource.query(
+      `SELECT e."userId" AS uid, s.id::text AS section_id,
+              COUNT(DISTINCT i.id) AS total,
+              COUNT(DISTINCT p."trackItemId") FILTER (WHERE p.status = 'COMPLETED') AS done,
+              COUNT(DISTINCT p."trackItemId") FILTER (WHERE p.status IN ('IN_PROGRESS', 'COMPLETED')) AS started,
+              EXTRACT(EPOCH FROM (MAX(p."completedAt") - MIN(p."startedAt"))) / 60.0 AS minutes
+         FROM track_enrollments e
+         JOIN track_sections s ON s."trackId" = e."trackId" AND s."deletedAt" IS NULL
+         JOIN track_items i ON i."trackSectionId" = s.id AND i."deletedAt" IS NULL
+         LEFT JOIN track_item_progress p ON p."trackItemId" = i.id
+                                        AND p."trackEnrollmentId" = e.id
+                                        AND p."deletedAt" IS NULL
+        WHERE e."trackId" = $3::uuid AND e."deletedAt" IS NULL
+          AND e."tenantId"::text IN ($1, $2)
+          AND e."userId" = ANY($4::int[])
+        GROUP BY e."userId", s.id`,
+      [tenantId, tenantCode, courseId, learnerIds],
+    );
+    rows.forEach((r) => {
       const uid = Number(r.uid);
-      const set = doneByLearner.get(uid) ?? new Set<string>();
-      set.add(r.section_id);
-      doneByLearner.set(uid, set);
+      const total = num(r.total);
+      const done = num(r.done);
+      const status: ModuleCell['status'] =
+        total > 0 && done >= total
+          ? 'completed'
+          : num(r.started) > 0
+            ? 'inProgress'
+            : 'notStarted';
+      const cells = cellsByLearner.get(uid) ?? new Map<string, ModuleCell>();
+      cells.set(r.section_id, {
+        status,
+        minutes:
+          status === 'completed' && r.minutes !== null && Number(r.minutes) >= 0
+            ? Math.round(Number(r.minutes))
+            : null,
+      });
+      cellsByLearner.set(uid, cells);
     });
-    return { order, doneByLearner };
+    return { order, cellsByLearner };
   }
 
   /**

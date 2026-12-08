@@ -1,7 +1,7 @@
 /** The inbox's words (copy §23, chunk 11a). `inbox.test.ts` holds them to the deck. */
 export const INBOX = {
   nav: "Inbox",
-  allAssistants: "All assistants",
+  allAssistants: "All good bots",
   back: "Back to chats",
   filters: {
     needs_person: "Waiting for you",
@@ -18,17 +18,17 @@ export const INBOX = {
   channelsLabel: "Where they chat",
   takeOver: "Reply yourself",
   handBack: "Hand back",
-  takenOver: "You're replying. Your assistant is paused in this chat.",
+  takenOver: "You're replying. Your good bot is paused in this chat.",
   someoneElse: "{name} is replying in this chat.",
   safety: "Safety",
   needsPerson: "Waiting for you",
-  assistant: "Your assistant",
+  assistant: "Your good bot",
   replying: "{name} is replying",
   reasons: {
     asked: "Asked for a person",
     declined_twice: "Couldn't help twice",
     // The assistant passed the chat on with its hand_over tool (chunk 3b).
-    assistant: "Your assistant passed it on",
+    assistant: "Your good bot passed it on",
   },
   replyPlaceholder: "Write a reply",
   send: "Send",
@@ -57,8 +57,8 @@ export const INBOX = {
   notifySafety: "{business}: a safety message",
   /** What the assistant remembers about the person in a chat (chunk 8a, deck §28). */
   memory: {
-    title: "What your assistant remembers about {name}",
-    titleNoName: "What your assistant remembers about this person",
+    title: "What your good bot remembers about {name}",
+    titleNoName: "What your good bot remembers about this person",
     sections: {
       open_items: "Still open",
       preferences: "Preferences",
@@ -74,17 +74,17 @@ export const INBOX = {
     cancel: "Cancel",
     forgotten: "Forgotten.",
     invalid: "Write it in 1 to 200 characters.",
-    neverStore: "That's on the list of things your assistant never remembers.",
+    neverStore: "That's on the list of things your good bot never remembers.",
     editFailed: "Couldn't change this. Try again.",
     forgetPerson: "Forget this person",
     confirmTitle: "Forget everything about {name}?",
     confirmTitleNoName: "Forget everything about this person?",
     confirmBody:
-      "Your assistant forgets every note about them and the summaries of their chats. Their messages stay.",
+      "Your good bot forgets every note about them and the summaries of their chats. Their messages stay.",
     confirm: "Forget everything",
     keep: "Keep",
-    forgotPerson: "Your assistant has forgotten them.",
-    loadFailed: "We couldn't load what your assistant remembers.",
+    forgotPerson: "Your good bot has forgotten them.",
+    loadFailed: "We couldn't load what your good bot remembers.",
     retry: "Try again",
     intro:
       "It uses these in later chats, so {name} doesn't have to repeat themselves. You can change or forget any of it.",
@@ -94,7 +94,7 @@ export const INBOX = {
     name: "Name",
     noName: "Not given yet",
     beforeChat: "What they told the page before the chat",
-    beforeChatHint: "Your assistant reads this in every chat.",
+    beforeChatHint: "Your good bot reads this in every chat.",
     notes: "Notes it keeps",
     sectionHints: {
       open_items: "Things they're waiting on. Marked done when sorted, or dropped after 30 days.",
@@ -107,11 +107,11 @@ export const INBOX = {
     keptForever: "Kept until forgotten",
     summary: "This chat so far",
     summaryHint:
-      "Your assistant's own summary of the earlier messages, which it no longer reads word for word.",
+      "Your good bot's own summary of the earlier messages, which it no longer reads word for word.",
     neverKeeps: "It never keeps:",
     // COPY: needs approval (TF1 round 2). Memory's switch is in Settings, where these links go.
     changeNever: "Change this in Settings",
-    off: "Your assistant doesn't remember people between chats.",
+    off: "Your good bot doesn't remember people between chats.",
     // COPY: needs approval (TF1 round 2)
     turnOn: "Turn it on in Settings",
   },

@@ -3,9 +3,9 @@
  * New strings only, never inside `COPY`. Every line below is new wording. // COPY: needs approval
  */
 export const ASSISTANTS_ADMIN_COPY = {
-  title: "Assistants admin",
+  title: "Good Bots admin",
   subtitle:
-    "Everything Ally staff run for the Assistants product, in one place: what builders have, what it costs, what keeps people safe, and how to launch and support it.",
+    "Everything Ally staff run for the Good Bots product, in one place: what builders have, what it costs, what keeps people safe, and how to launch and support it.",
   navLabel: "Sections",
   viewsLabel: "Views in this section",
   loadingAccess: "Checking your access…",

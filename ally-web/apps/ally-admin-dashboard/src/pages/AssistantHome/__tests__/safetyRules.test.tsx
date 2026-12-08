@@ -29,7 +29,7 @@ const rule = (over: Partial<SafetyRuleView>): SafetyRuleView => ({
   harm: "medical",
   consequence: null,
   tighten: [],
-  line: "Line for the assistant.",
+  line: "Line for the good bot.",
   examples: 2,
   status: "on",
   text: null,
@@ -86,7 +86,7 @@ describe("Settings → Safety rules (GR1)", () => {
     render(<SafetyRules botId="bot-1" canEdit canManage />);
     expect(
       screen.getByText(
-        "Medical safety is on. These are the rules your assistant always follows. You can add your own, and make any rule stricter.",
+        "Medical safety is on. These are the rules your good bot always follows. You can add your own, and make any rule stricter.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText("Crisis contacts for anyone at risk")).toBeNull();
@@ -207,7 +207,7 @@ describe("Settings → Safety rules (GR1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add a rule" }));
     fireEvent.click(screen.getByTestId("add-rule-handover"));
     const sheet = screen.getByTestId("add-rule-sheet");
-    expect(within(sheet).getByText(/Hand over is off for this assistant/)).toBeTruthy();
+    expect(within(sheet).getByText(/Hand over is off for this good bot/)).toBeTruthy();
     fireEvent.change(within(sheet).getByLabelText("Hand over to a person when"), {
       target: { value: "someone asks about a bill they've already paid" },
     });
@@ -222,7 +222,7 @@ describe("Settings → Safety rules (GR1)", () => {
     });
     expect(
       within(sheet).getByText(
-        "Your assistant followed the rule. We'll keep this message as a test for the rule.",
+        "Your good bot followed the rule. We'll keep this message as a test for the rule.",
       ),
     ).toBeTruthy();
     expect(add.disabled).toBe(false);
@@ -266,7 +266,7 @@ describe("Settings → Safety rules (GR1)", () => {
     });
     expect(
       within(sheet).getByText(
-        "Your assistant didn't follow the rule. Try saying it more plainly, then try again.",
+        "Your good bot didn't follow the rule. Try saying it more plainly, then try again.",
       ),
     ).toBeTruthy();
     expect(

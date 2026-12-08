@@ -11,7 +11,7 @@ const n = (count: number, one: string, many: string) => (count === 1 ? one : man
 
 export const WS = {
   // COPY: needs approval
-  region: "Assistant workspace",
+  region: "Good bot workspace",
   panes: {
     // stories F1: "the form, the copilot and the test"
     form: "Form",
@@ -38,7 +38,7 @@ export const WS = {
     openForm: "Open form",
     // COPY: needs approval
     essentialsHint:
-      "Essentials are what the assistant needs before it can answer well: what it is for, who it serves, its name, its language and something it knows. The list may change after the design sessions.",
+      "Essentials are what the good bot needs before it can answer well: what it is for, who it serves, its name, its language and something it knows. The list may change after the design sessions.",
     // COPY: needs approval
     goLiveDone: "Ready to go live",
     // COPY: needs approval
@@ -87,7 +87,7 @@ export const WS = {
   },
   form: {
     // COPY: needs approval
-    label: "Assistant settings",
+    label: "Good bot settings",
     sections: {
       // stories F1: personality, answering, knowledge, safety, channels, settings
       personality: "Personality",
@@ -111,7 +111,7 @@ export const WS = {
     waiting: "Waiting to go live",
     // COPY: needs approval
     stagedHint:
-      "This assistant is live: a change here waits in “Waiting to go live” until you apply it.",
+      "This good bot is live: a change here waits in “Waiting to go live” until you apply it.",
     // COPY: needs approval
     asksFirst: "Asks first",
     // COPY: needs approval

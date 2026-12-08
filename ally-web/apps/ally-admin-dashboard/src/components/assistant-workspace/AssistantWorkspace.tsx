@@ -478,7 +478,7 @@ export const AssistantWorkspace: React.FC<{
   return (
     <div
       ref={root}
-      className="ally-v2 ally-ws"
+      className="ally-v2 ally-gb ally-ws"
       data-testid="assistant-workspace"
       aria-label={WS.region}
       role="region"

@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
-import { STRATEGY_FEED } from '../constants/strategy-agent.constants';
+import {
+  STRATEGY_FEED,
+  STRATEGY_INSIGHT,
+} from '../constants/strategy-agent.constants';
 import { describeChoice, validateChoice } from '../engine/strategy-formats';
 import {
   StrategyAnswerKind,
@@ -243,6 +246,7 @@ export class StrategyFeedService {
         formatConfig: draft.formatConfig ?? null,
         options: draft.options,
         evidenceIds: draft.evidenceIds.slice(0, 8),
+        insight: draft.insight ?? null,
         originKind: draft.origin.kind,
         originRef: draft.origin.refId?.slice(0, 100) ?? null,
         status: StrategyQuestionStatus.BENCH,
@@ -271,6 +275,32 @@ export class StrategyFeedService {
       'Replaced by a newer ranking.',
     );
     await this.addToBench(ranked, runId);
+  }
+
+  /**
+   * The insights of cards live, on the bench or answered recently, newest first, so the drafter
+   * teaches something new each time (chunk 19).
+   */
+  async recentInsights(
+    limit: number = STRATEGY_INSIGHT.RECENT_IN_CONTEXT,
+  ): Promise<Array<{ kind: string; takeaway: string }>> {
+    const rows = await this.questions
+      .createQueryBuilder('q')
+      .select(['q.id', 'q.insight'])
+      .where('q.status IN (:...statuses)', {
+        statuses: [
+          StrategyQuestionStatus.LIVE,
+          StrategyQuestionStatus.BENCH,
+          StrategyQuestionStatus.ANSWERED,
+        ],
+      })
+      .andWhere('q.insight IS NOT NULL')
+      .orderBy('q.updatedAt', 'DESC')
+      .limit(limit)
+      .getMany();
+    return rows
+      .filter((r) => r.insight?.takeaway)
+      .map((r) => ({ kind: r.insight!.kind, takeaway: r.insight!.takeaway }));
   }
 
   /** Texts of every question live, on the bench or answered recently: the de-duplication set. */

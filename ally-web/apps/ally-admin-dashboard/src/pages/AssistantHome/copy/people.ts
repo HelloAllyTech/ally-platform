@@ -4,7 +4,7 @@
  * onboarding deck). Every line below is new wording. // COPY: needs approval
  */
 export const PEOPLE = {
-  title: "People who help run this assistant",
+  title: "People who help run this good bot",
   hint: "Each person has one role.",
   roles: {
     owner: "Author",
@@ -14,46 +14,46 @@ export const PEOPLE = {
   },
   // UX2: from most to least access; each includes what the ones below can do.
   roleHelp: {
-    owner: "Runs everything, including the team and removing the assistant.",
+    owner: "Runs everything, including the team and removing the good bot.",
     editor: "Changes what it knows and how it answers.",
     responder: "Reads chats and replies to people.",
     viewer: "Can look and try it. Changes nothing.",
   },
   rolesLabel: "Roles for {name}",
   you: "You",
-  creator: "Made this assistant",
+  creator: "Made this good bot",
   readOnly: "Only an author can change the team.",
   oneRole: "Choose what they can do.",
   saveFailed: "Couldn't save that change. Try again.",
   loadFailed: "We couldn't load your team. Try again.",
   retry: "Try again",
   remove: "Remove {name}",
-  removeQuestion: "Take {name} off this assistant?",
+  removeQuestion: "Take {name} off this good bot?",
   removeConfirm: "Remove",
   keep: "Keep",
-  leave: "Leave this assistant",
-  leaveQuestion: "Leave this assistant? You'll lose access until someone invites you again.",
+  leave: "Leave this good bot",
+  leaveQuestion: "Leave this good bot? You'll lose access until someone invites you again.",
   leaveConfirm: "Leave",
-  left: "You left this assistant.",
+  left: "You left this good bot.",
   /** UX2: shown instead of Leave when you are its only author. */
   onlyAuthor: "You're the only author. Make someone else the author before you leave.",
   transfer: "Make someone else the author",
   transferHint: "They'll be able to change everything, including removing you.",
   transferChoose: "Who becomes the author",
   transferConfirm: "Make them the author",
-  transferQuestion: "Make {name} the author of this assistant?",
+  transferQuestion: "Make {name} the author of this good bot?",
   transferDone: "{name} is now the author.",
   transferNobody: "Add someone first, then you can make them the author.",
   errors: {
     last_owner: "This is the only author. Make someone else the author first.",
     last_owner_leave: "You're the only author. Make someone else the author before you leave.",
     creator_must_transfer:
-      "This person made the assistant. They need to make someone else the author first.",
+      "This person made the good bot. They need to make someone else the author first.",
     creator_must_transfer_leave:
-      "You made this assistant. Make someone else the author before you leave.",
-    only_creator_can_transfer: "Only the person who made this assistant can choose a new author.",
+      "You made this good bot. Make someone else the author before you leave.",
+    only_creator_can_transfer: "Only the person who made this good bot can choose a new author.",
     invalid_roles: "Choose what they can do.",
-    not_a_member: "That person isn't helping run this assistant any more.",
+    not_a_member: "That person isn't helping run this good bot any more.",
   },
   invite: {
     title: "Invite someone",
@@ -75,9 +75,8 @@ export const PEOPLE = {
     failed: "Couldn't send the invite. Try again.",
     revokeFailed: "Couldn't withdraw that invite. Try again.",
     errors: {
-      invite_platform_admin:
-        "That's an Ally staff account. Staff can't be invited to an assistant.",
-      already_member: "They already help run this assistant.",
+      invite_platform_admin: "That's an Ally staff account. Staff can't be invited to a good bot.",
+      already_member: "They already help run this good bot.",
       too_many_invites: "Too many invites are waiting. Withdraw some first.",
       invalid_roles: "Choose what they can do.",
       invite_no_account:

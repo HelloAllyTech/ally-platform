@@ -9,6 +9,8 @@ import {
 import { StrategyDocumentVersion } from '../entity/strategy-document-version.entity';
 import { StrategyQuestion } from '../entity/strategy-question.entity';
 import { StrategyRun } from '../entity/strategy-run.entity';
+import { SOURCED_INSIGHT_KINDS } from '../engine/strategy-schemas';
+import type { StrategyInsight } from '../type/strategy-agent.type';
 import { STRATEGY_ROLE_INFO } from './strategy-llm.service';
 import {
   StrategyAgentBudgetService,
@@ -27,6 +29,32 @@ const iso = (d: Date | null | undefined) =>
 /** Short label for an evidence chip (no strategy text beyond the claim's first words). */
 const chipLabel = (claim: string) =>
   claim.length > 60 ? `${claim.slice(0, 57)}…` : claim;
+
+export interface EvidenceChip {
+  id: string;
+  sourceType: string;
+  label: string;
+}
+
+/**
+ * A card's insight as the tab shows it. An insight about Ally, its users or its market whose
+ * evidence can no longer be found is hidden rather than shown without a source (rule 5).
+ */
+export function insightView(
+  insight: StrategyInsight | null | undefined,
+  chips: (ids: string[]) => EvidenceChip[],
+) {
+  if (!insight?.takeaway) return null;
+  const evidence = chips(insight.evidenceIds ?? []);
+  if (SOURCED_INSIGHT_KINDS.has(insight.kind) && !evidence.length) return null;
+  return {
+    kind: insight.kind,
+    takeaway: insight.takeaway,
+    detail: insight.detail ?? '',
+    concept: insight.concept ?? null,
+    evidence,
+  };
+}
 
 /**
  * Builds the response shapes of docs/strategy-agent/api.md. Read-only; every write goes through
@@ -71,12 +99,22 @@ export class StrategyViewService {
         rows.flatMap((q) => [
           ...(q.evidenceIds ?? []),
           ...q.options.flatMap((o) => o.evidenceIds ?? []),
+          ...(q.insight?.evidenceIds ?? []),
         ]),
       ),
     ];
     const evidence = new Map(
       (await this.evidence.byIds(evidenceIds)).map((e) => [e.id, e]),
     );
+    const chips = (ids: string[]): EvidenceChip[] =>
+      ids
+        .map((id) => evidence.get(id))
+        .filter(Boolean)
+        .map((e) => ({
+          id: e!.id,
+          sourceType: e!.sourceType,
+          label: chipLabel(e!.claim),
+        }));
     return rows.map((q) => ({
       id: q.id,
       slot: q.slot ?? 0,
@@ -90,14 +128,8 @@ export class StrategyViewService {
       format: q.format,
       formatConfig: q.formatConfig ?? null,
       options: q.options,
-      evidence: (q.evidenceIds ?? [])
-        .map((id) => evidence.get(id))
-        .filter(Boolean)
-        .map((e) => ({
-          id: e!.id,
-          sourceType: e!.sourceType,
-          label: chipLabel(e!.claim),
-        })),
+      evidence: chips(q.evidenceIds ?? []),
+      insight: insightView(q.insight, chips),
       originKind: q.originKind,
       liveAt: iso(q.liveAt),
     }));

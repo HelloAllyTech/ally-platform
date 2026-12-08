@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { LoggerService } from 'src/logger/logger.service';
 import { AgentToolDefinition } from 'src/llm-agent/type/agent-llm.type';
-import { BuilderGithubReadService } from 'src/builder/service/builder-github-read.service';
+import { CodeToolsService } from 'src/builder/service/code-tools.service';
 import {
   BUILDER_REPO_NAMES,
   isBuilderReadableRepo,
@@ -198,7 +198,7 @@ export class ManualChatToolsService {
     private readonly search: ManualSearchService,
     private readonly scrub: ManualScrubService,
     private readonly proposals: ManualProposalService,
-    private readonly githubRead: BuilderGithubReadService,
+    private readonly githubRead: CodeToolsService,
     private readonly roadmapItems: RoadmapItemReadService,
     private readonly analytics: ManualAnalyticsPort,
   ) {}

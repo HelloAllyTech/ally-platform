@@ -208,7 +208,7 @@ ally-ai-learn reads every `ally_ai_learn_*` prompt's live version from the sessi
 |---|---|
 | Contract tests (each service) | a default has no contract, a contract has no default, a default drops a required variable, or a closed contract's default uses an unknown one |
 | Render-from-store guards (ally-ai, ally-ai-learn) | a render call doesn't pass the request's `prompts` / the session's `prompt_data`, so it would ignore the Skills Store |
-| `scripts/prompts/check-prompts.mjs` | `.prompts/` is committed, a migration writes prompt text into `prompts_versions`, or an existing default changes without its contract file (or the `prompt-default-refresh` label) |
+| `scripts/prompts/check-prompts.mjs` | `.prompts/` is committed, a migration writes prompt text into `prompts_versions` (unless the owner approved it: the script's `OWNER_APPROVED` list), or an existing default changes without its contract file (or the `prompt-default-refresh` label) |
 | `scripts/prompts/check-structured-defaults.mjs` | an `output: 'json'` default no longer makes a model answer in parseable JSON (runs when the `PROMPT_CHECK_OPENAI_KEY` secret is set; locally it skips without `OPENAI_API_KEY`) |
 | AI task registry guards (ally-be jest) | a model call has no registry row |
 

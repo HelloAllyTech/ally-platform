@@ -70,7 +70,7 @@ export const StepFrame: React.FC<{
   }, [screenKey]);
 
   return (
-    <div className="ally-v2 ally-frame">
+    <div className="ally-v2 ally-gb ally-frame">
       <div className="ally-frame__top">
         <div className="ally-frame__bar">
           <div className="ally-frame__brand">

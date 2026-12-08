@@ -11,25 +11,26 @@ import { Button } from "@components/button";
 import { Input } from "@components/input";
 import { ButtonVariant } from "@components/types";
 import { ROUTES } from "@constants";
+import type { TemplateCard } from "@types";
 
 import { FLOW_COPY } from "./copy";
-import { groupsOf, SCRATCH, templateOf } from "./groups";
+import { SCRATCH } from "./groups";
 import { KeepSafeScreen } from "./KeepSafe";
 import { MissingScreen } from "./Missing";
 import { Actions, fill } from "./parts";
 import { forgetStart } from "./pendingStart";
 import { ReadingLine } from "./ReadingLine";
 import { ReadyScreen } from "./Ready";
-import { StartCards } from "./StartCards";
+import { StartGrid } from "./StartGrid";
+import { startTemplates, templateById, tileOf, groupOf } from "./startList";
 import { TryFirstScreen } from "./TryFirst";
 import { useFlow } from "./useFlow";
 import { useBrandEditor } from "../../../hooks/brand/useBrandEditor";
 import { fileProblem } from "../../AssistantHome/sections/ReadsFrom";
-import { codeOf, looksLikeAddress, messageOf } from "../create/logic";
+import { looksLikeAddress, messageOf } from "../create/logic";
 import { useSources, SOURCE_ACCEPT, SOURCE_MAX_MB } from "../create/useSources";
 import { useWorkingCopy } from "../create/useWorkingCopy";
 
-import type { GroupView } from "./groups";
 import type { Flow } from "./useFlow";
 
 import "./flow.css";
@@ -51,7 +52,7 @@ export const OnboardingFlow: React.FC = () => {
   const navigate = useNavigate();
   const flow = useFlow(draftId);
   const catalogue = useGetTemplateCatalogueQuery();
-  const groups = useMemo(() => groupsOf(catalogue.data), [catalogue.data]);
+  const templates = useMemo(() => startTemplates(catalogue.data), [catalogue.data]);
   const screen = draftId ? Math.min(7, Math.max(1, flow.state.screen || 1)) : 1;
   const [direction, setDirection] = useState<"fwd" | "back">("fwd");
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -76,8 +77,8 @@ export const OnboardingFlow: React.FC = () => {
     else navigate(ROUTES.WHATSAPP_BOT);
   };
 
-  const group = groups.find(g => g.id === flow.state.group);
-  const template = templateOf(group, flow.state.template);
+  // Looked up in the whole catalogue: a setup begun on an earlier template list still opens.
+  const template = templateById(catalogue.data, flow.state.template);
   // Scratch picks no template, so the template questions (screen 3) are skipped.
   const scratch = flow.state.group === SCRATCH;
   const rawName = String(copy.values.name ?? "").trim();
@@ -98,10 +99,9 @@ export const OnboardingFlow: React.FC = () => {
     if (screen === 1 || !draftId) {
       return (
         <HelpWithScreen
-          groups={groups}
+          templates={templates}
           draftId={draftId}
-          initialGroup={flow.state.group ?? null}
-          initialTemplate={flow.state.template ?? null}
+          initialChoice={scratch ? SCRATCH : (flow.state.template ?? null)}
           onDone={() => setDirection("fwd")}
         />
       );
@@ -109,10 +109,9 @@ export const OnboardingFlow: React.FC = () => {
     if (!template && !scratch) {
       return (
         <HelpWithScreen
-          groups={groups}
+          templates={templates}
           draftId={draftId}
-          initialGroup={null}
-          initialTemplate={null}
+          initialChoice={null}
           onDone={() => setDirection("fwd")}
         />
       );
@@ -285,73 +284,55 @@ const Preview: React.FC<{ flow: Flow; name: string; greeting: string; initial: s
 );
 
 /**
- * Screen 1: the template cards, each with an example question. A card with several examples asks "Closest
- * to" on the same screen. Continue makes the draft (only now), keeps the choice and opens screen 2.
+ * Screen 1: Start from scratch and every template, with search and "Show more". Continue makes the
+ * draft (only now), keeps the choice and opens screen 2. A choice made before signing in arrives as
+ * `?start=<template id or scratch>`, and `&go=1` carries on without another click.
  */
 const HelpWithScreen: React.FC<{
-  groups: GroupView[];
+  templates: TemplateCard[];
   draftId: string | null;
-  initialGroup: string | null;
-  initialTemplate: string | null;
+  initialChoice: string | null;
   onDone: () => void;
-}> = ({ groups, draftId, initialGroup, initialTemplate, onDone }) => {
+}> = ({ templates, draftId, initialChoice, onDone }) => {
   const C = FLOW_COPY.helpWith;
   const navigate = useNavigate();
   const [create] = useCreateBlankBotDraftMutation();
   const [save] = useSaveOnboardingMutation();
-  // From the signed-out landing page: `?group=<card>`, plus `&go=1` to carry on without a click.
   const [params] = useSearchParams();
-  const handed = draftId ? null : params.get("group");
-  const handedOk = handed === SCRATCH || groups.some(g => g.id === handed);
-  const [chosen, setChosen] = useState<string | null>(initialGroup ?? (handedOk ? handed : null));
-  const scratch = chosen === SCRATCH;
-  const only = (id: string | null) => {
-    const picked = groups.find(g => g.id === id);
-    return picked && picked.templates.length === 1 ? picked.templates[0].id : null;
-  };
-  const [closest, setClosest] = useState<string | null>(
-    initialTemplate ?? (handedOk ? only(handed) : null),
-  );
+  const handed = draftId ? null : params.get("start");
+  const handedOk = handed === SCRATCH || templates.some(t => t.id === handed);
+  const [chosen, setChosen] = useState<string | null>(initialChoice ?? (handedOk ? handed : null));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const group = groups.find(g => g.id === chosen);
-  const template = templateOf(group, closest);
-
-  const choose = (id: string) => {
-    setChosen(id);
-    setClosest(only(id));
-  };
+  const scratch = chosen === SCRATCH;
+  const template = templates.find(t => t.id === chosen) ?? null;
+  const tiles = useMemo(() => templates.map(tileOf), [templates]);
 
   const go = async () => {
-    if ((!scratch && (!group || !template)) || busy) return;
+    if ((!scratch && !template) || busy) return;
     setBusy(true);
     setProblem(null);
     try {
       // The draft is made at the first answer, not on opening the screen.
       const id = draftId ?? (await create().unwrap()).id;
       await save(
-        scratch
-          ? { id, group: SCRATCH, template: null, screen: 2 }
-          : { id, group: group?.id, template: template?.id, screen: 2 },
+        template
+          ? { id, group: groupOf(template.id), template: template.id, screen: 2 }
+          : { id, group: SCRATCH, template: null, screen: 2 },
       ).unwrap();
       onDone();
       if (!draftId) navigate(ROUTES.CHATBOT_NEW_SESSION(id), { replace: true });
     } catch (error) {
-      setProblem(
-        codeOf(error) === "too_many_blanks"
-          ? (messageOf(error) ?? FLOW_COPY.failed)
-          : (messageOf(error) ?? FLOW_COPY.failed),
-      );
+      setProblem(messageOf(error) ?? FLOW_COPY.failed);
     } finally {
       setBusy(false);
     }
   };
 
-  // Once: a card picked before signing in carries on, so they land on the next screen.
+  // Once: a tile picked before signing in carries on, so they land on the next screen.
   const handedOn = useRef(false);
   useEffect(() => {
     if (handedOn.current || draftId || !handedOk || params.get("go") !== "1") return;
-    if (!scratch && !template) return;
     handedOn.current = true;
     forgetStart();
     void go();
@@ -365,30 +346,7 @@ const HelpWithScreen: React.FC<{
         {C.title}
       </h1>
       <p className="ally-flow__lede">{C.lede}</p>
-      <p className="ally-small">{C.templates}</p>
-      <StartCards groups={groups} chosen={chosen} onChoose={choose} />
-      {group && group.templates.length > 1 && (
-        <div className="ally-flow__closest">
-          <p className="ally-small" id="flow-closest">
-            {C.closest}
-          </p>
-          <div className="ally-flow__chips" role="group" aria-labelledby="flow-closest">
-            {group.templates.map(t => (
-              <Button
-                key={t.id}
-                variant={closest === t.id ? ButtonVariant.PRIMARY : ButtonVariant.SECONDARY}
-                size="sm"
-                type="button"
-                aria-pressed={closest === t.id}
-                data-testid={`flow-template-${t.id}`}
-                onClick={() => setClosest(t.id)}
-              >
-                {t.name}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
+      <StartGrid tiles={tiles} chosen={chosen} onChoose={setChosen} />
       {problem && (
         <p className="ally-error" role="alert">
           {problem}

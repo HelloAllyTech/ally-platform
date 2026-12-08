@@ -7,19 +7,19 @@ export const CREDITS_COPY = {
   title: "Credits",
   // CR4 B2 (approved).
   intro:
-    "Your free balance pays for building and testing. Each assistant has its own budget, which pays for people's conversations with it.",
+    "Your free balance pays for building and testing. Each good bot has its own budget, which pays for people's conversations with it.",
   loading: "Loading…",
   loadFailed: "Couldn't load your credits. Refresh to try again.",
   // COPY: needs approval (FX2 D2, TEXTS-FX2 T5): someone who doesn't pay, opening this page.
-  notAPayer: "Credits are for the person who pays for these assistants.",
+  notAPayer: "Credits are for the person who pays for these good bots.",
   noAccount: "You don't have any credits yet. Contact Ally to get started.",
   totals: {
     granted: "Granted",
     used: "Used",
     free: "Free balance",
     freeHint: "Pays for building and testing. Never touches what is set aside for customers.",
-    setAside: "Set aside for assistants",
-    setAsideHint: "Kept for people's conversations, assistant by assistant.",
+    setAside: "Set aside for good bots",
+    setAsideHint: "Kept for people's conversations, good bot by good bot.",
     /** UX3 (U21): money held for work still running, so the figures add up. */
     held: "Held for work in progress",
     heldHint: "Comes back to your free balance if the work doesn't need it.",
@@ -29,17 +29,17 @@ export const CREDITS_COPY = {
   },
   low: {
     title: "Your free balance is low",
-    body: "When it reaches zero you can't build or test until you have more credits. Assistants that are live keep answering from what is set aside for them.",
+    body: "When it reaches zero you can't build or test until you have more credits. Good Bots that are live keep answering from what is set aside for them.",
     empty:
-      "Your free balance is used up. You can't build or test right now. Assistants that are live keep answering from what is set aside for them.",
+      "Your free balance is used up. You can't build or test right now. Good Bots that are live keep answering from what is set aside for them.",
   },
   more: {
     title: "Need more credits?",
-    body: "Contact Ally for more credits. Tell us how many you need and which assistant they are for.",
+    body: "Contact Ally for more credits. Tell us how many you need and which good bot they are for.",
     action: "Contact Ally for more credits",
     /** Shown when the button is pressed: we give no address, they have their own contact. */
     reply:
-      "Please reach out to your contact at Ally. Tell them how many credits you need and which assistant they are for.",
+      "Please reach out to your contact at Ally. Tell them how many credits you need and which good bot they are for.",
   },
   paused: {
     title: "Some work is waiting for credits",
@@ -63,12 +63,12 @@ export const CREDITS_COPY = {
       safety: "Safety replies",
       other: "Other",
     },
-    byChatbot: "By assistant",
+    byChatbot: "By good bot",
     byDay: "By day",
     empty: "Nothing used yet.",
     axis: "Credits used ($)",
     other: "Other",
-    deleted: "Removed assistant",
+    deleted: "Removed good bot",
     tasks: {
       customer_reply: "Replies to customers",
       crisis_check: "Safety checks",
@@ -90,9 +90,9 @@ export const CREDITS_COPY = {
     } as Record<string, string>,
   },
   budgets: {
-    title: "Set aside for each assistant",
-    columns: { chatbot: "Assistant", setAside: "Set aside", used: "Used", left: "Left" },
-    none: "Nothing is set aside yet. Open an assistant's Settings, then Budget and sharing.",
+    title: "Set aside for each good bot",
+    columns: { chatbot: "Good bot", setAside: "Set aside", used: "Used", left: "Left" },
+    none: "Nothing is set aside yet. Open a good bot's Settings, then Budget and sharing.",
     open: "Open",
     archived: "archived",
     /** CR4 B3 (approved): how each budget is split, under its amounts. */
@@ -122,7 +122,7 @@ export const BUDGET_COPY = {
   title: "Budget and sharing",
   // COPY: needs approval (FX2 D4, TEXTS-FX2 T18-T20): an owner who isn't the creator. No amounts.
   status: {
-    hint: "What is set aside pays for people's conversations with this assistant.",
+    hint: "What is set aside pays for people's conversations with this good bot.",
     enough: "Enough",
     running_low: "Running low",
     used_up: "Used up",
@@ -133,7 +133,7 @@ export const BUDGET_COPY = {
       used_up: "Nothing is left. People who message it see a fixed notice with crisis information.",
     },
   },
-  hint: "The budget pays for people's conversations with this assistant. It's shared equally among the people you invited, and the pool is kept for everyone else. Building and testing use your free balance instead.",
+  hint: "The budget pays for people's conversations with this good bot. It's shared equally among the people you invited, and the pool is kept for everyone else. Building and testing use your free balance instead.",
   loadFailed: "Couldn't load the budget. Refresh to try again.",
   current: {
     setAside: "Set aside",
@@ -146,11 +146,11 @@ export const BUDGET_COPY = {
   },
   noBudget: {
     title: "No budget yet",
-    body: "Until you set something aside, people who message this assistant see a fixed notification with crisis information instead of an answer. Set aside some credits to let it answer.",
+    body: "Until you set something aside, people who message this good bot see a fixed notification with crisis information instead of an answer. Set aside some credits to let it answer.",
   },
   out: {
     title: "Out of credits",
-    body: "This assistant has used what was set aside, so people see the fixed notification with crisis information instead of an answer. Add credits to let it answer again.",
+    body: "This good bot has used what was set aside, so people see the fixed notification with crisis information instead of an answer. Add credits to let it answer again.",
   },
   topUp: {
     label: "Add from your free balance",
@@ -178,7 +178,7 @@ export const BUDGET_COPY = {
       "Public chat page visitors, WhatsApp numbers that aren't on your list, and people who come in through an organisation draw from the pool. The people you invited never do.",
     nobodyInvited: "Nobody is invited by name, so everyone draws from the whole budget.",
     listOnly:
-      "Only the people you invited can reach this assistant, so nothing needs to be kept for anyone else.",
+      "Only the people you invited can reach this good bot, so nothing needs to be kept for anyone else.",
     share:
       "Each invited person's share: {share} ({n} people). It changes as soon as you add or remove someone.",
     cap: "Limit per visitor (optional)",
@@ -208,7 +208,7 @@ export const BUDGET_COPY = {
 export const STAFF_CREDITS_COPY = {
   title: "Credits",
   intro:
-    "Every builder's credits. Grant or adjust them, move an assistant's budget, and run the cutover.",
+    "Every builder's credits. Grant or adjust them, move a good bot's budget, and run the cutover.",
   loadFailed: "Couldn't load credits.",
   accounts: {
     title: "Builder accounts",
@@ -251,7 +251,7 @@ export const STAFF_CREDITS_COPY = {
   newPerson: {
     title: "Grant credits to someone not listed",
     intro:
-      "People appear in Builder accounts once they build an assistant or get credits. To give credits to someone before that, enter the email they sign in with.",
+      "People appear in Builder accounts once they build a good bot or get credits. To give credits to someone before that, enter the email they sign in with.",
     email: "Their sign-in email",
     amount: "Amount in dollars",
     note: "Note (required)",
@@ -262,8 +262,8 @@ export const STAFF_CREDITS_COPY = {
     failed: "Couldn't grant. Check the email and try again.",
   },
   transfer: {
-    title: "Move an assistant's budget",
-    chatbot: "Assistant",
+    title: "Move a good bot's budget",
+    chatbot: "Good bot",
     toUser: "To builder (user id)",
     action: "Move budget",
     done: "Moved.",
@@ -273,7 +273,7 @@ export const STAFF_CREDITS_COPY = {
   },
   cutover: {
     title: "Cutover grant",
-    body: "Gives every current builder the starting credits and every live assistant its starting budget. Run the dry run first; it changes nothing.",
+    body: "Gives every current builder the starting credits and every live good bot its starting budget. Run the dry run first; it changes nothing.",
     dry: "Dry run",
     run: "Run the cutover",
     confirm: "Run it for real? This grants credits to every builder and can't be undone from here.",
@@ -295,12 +295,12 @@ export const STAFF_CREDITS_COPY = {
 export const ACCESS_COPY = {
   // UX2 (§6): "Who can use it", emails only for now; phone numbers come back with WhatsApp sign-in.
   title: "Who can use it",
-  hint: "Only the people you add here can chat with this assistant. Removing someone takes effect at once.",
+  hint: "Only the people you add here can chat with this good bot. Removing someone takes effect at once.",
   /** UX2: the pointer to the other list of people (P17). */
   teamPointer:
-    "To let someone help run this assistant, go to Settings → People who help run this assistant.",
+    "To let someone help run this good bot, go to Settings → People who help run this good bot.",
   /** CR4 B19 (approved), under the invite box. Replaces the seat lines and the "no seat" badge. */
-  shareNote: "Each person you invite gets an equal share of this assistant's budget.",
+  shareNote: "Each person you invite gets an equal share of this good bot's budget.",
   mode: {
     label: "Who can chat",
     listed: "Only people I add",
@@ -327,7 +327,7 @@ export const ACCESS_COPY = {
     message: (name: string, link: string) => `Hi, you can now chat with ${name}: ${link}`,
   },
   whatsappNote:
-    "People added by phone number only can reach you on WhatsApp, and only through this assistant's own WhatsApp number.",
+    "People added by phone number only can reach you on WhatsApp, and only through this good bot's own WhatsApp number.",
   list: {
     empty: "Nobody is on the list yet. Until you add someone, nobody can chat.",
     columns: { who: "Who", kind: "How they sign in", status: "Status" },
@@ -362,14 +362,14 @@ export const CREDIT_TOOLS_COPY = {
   cancel: "Cancel",
   status: {
     title: "Account",
-    isActive: "Active: this builder can build, test, and their assistants can answer.",
+    isActive: "Active: this builder can build, test, and their good bots can answer.",
     isSuspended:
-      "Suspended: nothing is spent. Their assistants show a notice with crisis information instead of answering.",
+      "Suspended: nothing is spent. Their good bots show a notice with crisis information instead of answering.",
     suspend: "Suspend account",
     resume: "Resume account",
     confirmSuspend:
-      "Suspend this account? Building, testing and every assistant's replies stop until you resume it. Crisis replies still go out.",
-    confirmResume: "Resume this account? Its assistants answer again.",
+      "Suspend this account? Building, testing and every good bot's replies stop until you resume it. Crisis replies still go out.",
+    confirmResume: "Resume this account? Its good bots answer again.",
     suspended: "Suspended.",
     resumed: "Resumed.",
   },
@@ -379,7 +379,7 @@ export const CREDIT_TOOLS_COPY = {
     running: (amount: string, day: number, next: string) =>
       `Tops the free balance back up to ${amount} on day ${day} each month. Next: ${next}.`,
     amount: "Top the free balance up to ($)",
-    amountHint: "What is set aside for assistants is not touched.",
+    amountHint: "What is set aside for good bots is not touched.",
     day: "Day of the month",
     dayHint: "1 to 31. In shorter months it tops up on the last day.",
     needAmount: "Enter an amount above $0.",
@@ -406,11 +406,11 @@ export const CREDIT_TOOLS_COPY = {
 } as const;
 
 /**
- * FX2 (Stop 3, answer 3): the creator's banner on their assistants list when an assistant's budget
+ * FX2 (Stop 3, answer 3): the creator's banner on their good bots list when a good bot's budget
  * is running low or used up. Dollars: the creator is the only one who sees it.
  */
 export const LOW_BUDGET_COPY = {
-  unnamed: "Your assistant",
+  unnamed: "Your good bot",
   runningLow: (name: string, left: string, setAside: string) =>
     `${name} is running low: ${left} left of ${setAside}.`,
   usedUp: (name: string) =>

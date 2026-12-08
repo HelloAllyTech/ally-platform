@@ -26,8 +26,10 @@ So this script does three jobs:
                                                      # (needs ALLY_BE_API_URL + ALLY_BE_API_KEY)
 
 A finding is a candidate, not a verdict: dynamic dispatch (getattr, decorators, DI by
-string, reflection) hides real use from static tools. When a finding is wrong, don't
-delete it -- add it to `ignore` in `scripts/dead-code.config.json` with a `why`.
+string, reflection) hides real use from static tools. Prefer making the use visible (an
+explicit table instead of a getattr lookup; an entry point listed in `usage_paths`, which
+is how knip's `entry` works for the TypeScript repos). When a finding is still wrong,
+don't delete it -- add it to `ignore` in `scripts/dead-code.config.json` with a `why`.
 Finding ids carry no line numbers, so moving code around does not churn the baseline.
 
 Scanners: `vulture` (Python) and `knip` (TypeScript) run today. Flutter and Go are not
@@ -82,12 +84,28 @@ def finding(
     }
 
 
+def under(path: str, roots: list[str]) -> bool:
+    """Is `path` (as vulture prints it, relative to the repo) inside one of `roots`?"""
+    return any(path == r or path.startswith(r.rstrip("/") + "/") for r in roots)
+
+
 def scan_vulture(repo: str, cfg: dict) -> list[dict]:
+    """Report unused code under `paths`, counting uses from `paths` and `usage_paths`.
+
+    `usage_paths` are entry points that are not themselves audited, such as the repo's
+    `scripts/` (eval harnesses, migrations run by hand). vulture matches names across
+    every file it is given, so a function only an entry point calls is in use; findings
+    inside the entry points are dropped. Tests are deliberately not a usage path: code
+    that only a test calls is still dead.
+    """
     if not shutil.which("vulture"):
         sys.exit("vulture is not installed (pip install 'vulture>=2.14')")
+    paths = cfg.get("paths", ["app"])
+    usage = [p for p in cfg.get("usage_paths", []) if (ROOT / repo / p).exists()]
     cmd = [
         "vulture",
-        *cfg.get("paths", ["app"]),
+        *paths,
+        *usage,
         "--min-confidence",
         str(cfg.get("min_confidence", 60)),
         "--ignore-decorators",
@@ -102,7 +120,7 @@ def scan_vulture(repo: str, cfg: dict) -> list[dict]:
     found = []
     for raw in out.stdout.splitlines():
         m = VULTURE_RE.match(raw.strip())
-        if m and m["kind"] in PY_KINDS:
+        if m and m["kind"] in PY_KINDS and under(m["path"], paths):
             found.append(
                 finding(
                     repo, m["kind"], f"{repo}/{m['path']}", m["name"], int(m["line"]), "vulture"

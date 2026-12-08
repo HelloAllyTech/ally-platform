@@ -85,7 +85,7 @@ export default defineConfig(() => ({
     },
     fs: {
       // allow accessing the monorepo root (e.g., ../../libs) inside container
-      allow: ["..", "/app"],
+      allow: ["..", "../..", "/app"],
     },
   },
   preview: {

@@ -70,7 +70,7 @@ test.describe("Lists", () => {
     await mockLists(page, { start: "booked" });
     await open(page);
     await page.getByRole("tab", { name: /Appointments/ }).click();
-    await expect(page.getByText("By your assistant").first()).toBeVisible();
+    await expect(page.getByText("By your good bot").first()).toBeVisible();
     await expect(page).toHaveScreenshot("lists-table.png", { fullPage: true });
     await check(page);
 
@@ -121,11 +121,11 @@ test.describe("Lists", () => {
     await check(page);
   });
 
-  test("switching assistant keeps you on Lists", async ({ page }) => {
+  test("switching good bot keeps you on Lists", async ({ page }) => {
     await mockAssistantHome(page);
     await mockLists(page, { start: "booked", otherBots: true });
     await open(page);
-    await page.getByRole("button", { name: "Switch assistant" }).click();
+    await page.getByRole("button", { name: "Switch good bot" }).click();
     await expect(page.getByRole("menuitem", { name: /Glow Salon/ })).toBeVisible();
     await check(page);
     await page.getByRole("menuitem", { name: /Glow Salon/ }).click();

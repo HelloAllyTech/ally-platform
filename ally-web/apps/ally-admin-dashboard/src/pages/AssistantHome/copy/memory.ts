@@ -6,7 +6,7 @@
 export const MEMORY = {
   switchLabel: "Remember people between chats",
   switchHint:
-    'Your assistant keeps short notes about each person, like "prefers evenings", and uses them next time. You can see and forget every note in the Inbox.',
+    'Your good bot keeps short notes about each person, like "prefers evenings", and uses them next time. You can see and forget every note in the Inbox.',
   neverLabel: "It never remembers:",
   alwaysOn: "Always on this list",
   addHint: "Add something it should never remember",

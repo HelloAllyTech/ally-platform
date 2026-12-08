@@ -5,21 +5,22 @@ import { forgetStart, pendingStart, rememberStart, startPath } from "../pendingS
 describe("pendingStart", () => {
   beforeEach(() => sessionStorage.clear());
 
-  it("remembers a real card and forgets it", () => {
-    rememberStart("support");
-    expect(pendingStart()).toBe("support");
+  it("remembers a template or scratch, and forgets it", () => {
+    rememberStart("helpline");
+    expect(pendingStart()).toBe("helpline");
+    rememberStart("scratch");
+    expect(pendingStart()).toBe("scratch");
     forgetStart();
     expect(pendingStart()).toBeNull();
   });
 
-  it("ignores anything that is not a card", () => {
-    sessionStorage.setItem("ally.assistants.pendingStart", "customers");
+  it("ignores anything that is not a tile on the landing page", () => {
+    sessionStorage.setItem("ally.assistants.pendingStart", "clinic");
     expect(pendingStart()).toBeNull();
   });
 
-  it("carries on at once for one example or scratch; asks for the closest otherwise", () => {
-    expect(startPath("/assistants/new", "services")).toBe("/assistants/new?group=services&go=1");
-    expect(startPath("/assistants/new", "scratch")).toBe("/assistants/new?group=scratch&go=1");
-    expect(startPath("/assistants/new", "support")).toBe("/assistants/new?group=support");
+  it("goes to New assistant with the choice made, carrying straight on", () => {
+    expect(startPath("/assistants/new", "workshops")).toBe("/assistants/new?start=workshops&go=1");
+    expect(startPath("/assistants/new", "scratch")).toBe("/assistants/new?start=scratch&go=1");
   });
 });

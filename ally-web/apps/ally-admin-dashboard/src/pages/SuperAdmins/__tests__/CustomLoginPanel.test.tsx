@@ -85,11 +85,11 @@ describe("Create a custom login (A1)", () => {
     h.current = [];
   });
 
-  it("offers Assistants first, ticked, and every other feature unticked", () => {
+  it("offers Good Bots first, ticked, and every other feature unticked", () => {
     render(<CustomLoginPanel onClose={vi.fn()} />);
     const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes[0].getAttribute("data-testid")).toBe("custom-login-feature-whatsapp_bot");
-    expect(screen.getByText("Assistants")).toBeTruthy();
+    expect(screen.getByText("Good Bots")).toBeTruthy();
     expect(boxes.map(b => b.checked)).toEqual([true, false, false]);
   });
 
