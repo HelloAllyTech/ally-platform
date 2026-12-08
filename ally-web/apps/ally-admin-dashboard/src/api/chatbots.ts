@@ -3,6 +3,12 @@ import {
   AssistantHomeView,
   BotImageKind,
   BotImageView,
+  MediaDocumentChoice,
+  MediaItemView,
+  MediaLibraryView,
+  MediaLinks,
+  MediaPatch,
+  MediaTryResult,
   BotPageBrand,
   BotPageView,
   Chatbot,
@@ -518,6 +524,93 @@ export const chatbotsApi = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, { id }) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:images` }],
     }),
 
+    // MM1: the media library. Every change also moves the header's "not published" count.
+    getMediaLibrary: builder.query<MediaLibraryView, string>({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.MEDIA(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:media` }],
+    }),
+
+    uploadMedia: builder.mutation<MediaItemView, { id: string; file: File }>({
+      query: ({ id, file }) => {
+        const body = new FormData();
+        body.append("file", file);
+        return { url: ApiEndpoints.CHATBOTS.MEDIA(id), method: HttpMethod.POST, body };
+      },
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:media` },
+        TAG_TYPES.CHECKLIST,
+      ],
+    }),
+
+    getMediaDocuments: builder.query<MediaDocumentChoice[], string>({
+      query: id => ({ url: ApiEndpoints.CHATBOTS.MEDIA_DOCUMENTS(id), method: HttpMethod.GET }),
+      providesTags: (_r, _e, id) => [{ type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:media` }],
+    }),
+
+    addMediaFromDocument: builder.mutation<MediaItemView, { id: string; documentId: string }>({
+      query: ({ id, documentId }) => ({
+        url: ApiEndpoints.CHATBOTS.MEDIA_FROM_DOCUMENT(id),
+        method: HttpMethod.POST,
+        body: { documentId },
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:media` },
+        TAG_TYPES.CHECKLIST,
+      ],
+    }),
+
+    updateMedia: builder.mutation<
+      MediaItemView,
+      { id: string; mediaId: string; patch: MediaPatch }
+    >({
+      query: ({ id, mediaId, patch }) => ({
+        url: ApiEndpoints.CHATBOTS.MEDIA_ITEM(id, mediaId),
+        method: HttpMethod.PATCH,
+        body: patch,
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:media` },
+        TAG_TYPES.CHECKLIST,
+      ],
+    }),
+
+    removeMedia: builder.mutation<void, { id: string; mediaId: string }>({
+      query: ({ id, mediaId }) => ({
+        url: ApiEndpoints.CHATBOTS.MEDIA_ITEM(id, mediaId),
+        method: HttpMethod.DELETE,
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:media` },
+        TAG_TYPES.CHECKLIST,
+      ],
+    }),
+
+    restoreMedia: builder.mutation<MediaItemView, { id: string; mediaId: string }>({
+      query: ({ id, mediaId }) => ({
+        url: ApiEndpoints.CHATBOTS.MEDIA_RESTORE(id, mediaId),
+        method: HttpMethod.POST,
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: TAG_TYPES.CHATBOT_DETAIL, id: `${id}:media` },
+        TAG_TYPES.CHECKLIST,
+      ],
+    }),
+
+    getMediaLinks: builder.query<MediaLinks, { id: string; mediaId: string }>({
+      query: ({ id, mediaId }) => ({
+        url: ApiEndpoints.CHATBOTS.MEDIA_LINKS(id, mediaId),
+        method: HttpMethod.GET,
+      }),
+    }),
+
+    tryMedia: builder.mutation<MediaTryResult, { id: string; mediaId: string; question: string }>({
+      query: ({ id, mediaId, question }) => ({
+        url: ApiEndpoints.CHATBOTS.MEDIA_TRY(id, mediaId),
+        method: HttpMethod.POST,
+        body: { question },
+      }),
+    }),
+
     testChatbot: builder.mutation<TestChatbotResponse, TestChatbotRequest>({
       query: ({ id, ...body }) => ({
         url: ApiEndpoints.CHATBOTS.TEST(id),
@@ -581,6 +674,15 @@ export const {
   useGetBotPageQuery,
   useUpdateBotPageBrandMutation,
   useGetBotImagesQuery,
+  useGetMediaLibraryQuery,
+  useGetMediaDocumentsQuery,
+  useUploadMediaMutation,
+  useAddMediaFromDocumentMutation,
+  useUpdateMediaMutation,
+  useRemoveMediaMutation,
+  useRestoreMediaMutation,
+  useLazyGetMediaLinksQuery,
+  useTryMediaMutation,
   useGetChatbotTeamNamesQuery,
   useUploadBotImageMutation,
   useRemoveBotImageMutation,

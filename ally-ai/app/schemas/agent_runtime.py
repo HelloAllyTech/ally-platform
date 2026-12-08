@@ -108,6 +108,15 @@ class RecentCampaign(BaseModel):
     text: str = Field(..., max_length=600)
 
 
+class MediaItem(BaseModel):
+    """MM1: one library file a run may attach with `send_media`."""
+
+    ref: str = Field(..., pattern=r"^m[0-9a-f]{1,40}$")
+    kind: Literal["image", "video", "audio", "document"]
+    title: str = Field(..., max_length=80)
+    send_when: str = Field(..., max_length=160)
+
+
 class KeyFacts(BaseModel):
     """The assistant's key facts (Q4 G3), in every run's passages."""
 
@@ -254,6 +263,15 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             "fees, what the organisation does and where."
         ),
     )
+    media_items: List[MediaItem] = Field(
+        default_factory=list,
+        max_length=20,
+        description=(
+            "MM1: the library files this run may attach with `send_media` (sent "
+            "only with that tool in the gateway): a short reference, kind, title and "
+            '"Send this when…" line each. Never a file or a link.'
+        ),
+    )
 
     def to_bot(self) -> BotConfig:
         """The `bot` block of the run's state. It names the gateway's tools but
@@ -322,6 +340,13 @@ class AgentRunRequest(KnowledgeAnswerRequest):
             }
         if self.key_facts and self.key_facts.facts:
             bot["key_facts"] = self.key_facts.model_dump()
+        # MM1: only with the tool, so every other run is today's.
+        if (
+            self.media_items
+            and self.gateway
+            and "send_media" in (self.gateway.tools or [])
+        ):
+            bot["media_items"] = [m.model_dump() for m in self.media_items]
         return bot
 
     @field_validator("knowledge_topics")

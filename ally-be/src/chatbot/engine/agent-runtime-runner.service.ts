@@ -28,6 +28,10 @@ import { AgentToolRegistry } from '../agent-tools/tools';
 import { ChatbotDocument } from '../entity/chatbot-document.entity';
 import { ToolRun, ToolRunStatus } from '../entity/tool-run.entity';
 import { MemoryService } from '../memory/memory.service';
+import { MediaLibraryService } from '../media/media-library.service';
+import { atRiskWithin24h } from '../media/at-risk';
+import { guessLanguage } from '../media/media-fit';
+import { SEND_MEDIA } from '../agent-tools/send-media.tool';
 import { AgentRuntimeUsed } from '../enum/chatbot.enum';
 import {
   agentFailureReason,
@@ -35,6 +39,7 @@ import {
   MalformedAgentResponseError,
 } from './agent-runtime';
 import type { AgentRunRef, ChatTurn, LiveReply } from './chatbot-engine.types';
+import { PREVIEW_CHANNEL } from './chatbot-engine.types';
 import { endedBy, stageLine } from './agent-stage-log';
 import { AGENT_RUN_LIMITS } from '../../ai/constants/knowledge-answer.constants';
 import { ListConsentService } from '../agent-tools/list-consent.service';
@@ -177,6 +182,8 @@ export class AgentRuntimeRunner {
     @Optional() private readonly memory?: MemoryService,
     // Consent for list writes (chunk H1). Without it no turn carries a yes: every write asks.
     @Optional() private readonly consent?: ListConsentService,
+    // The media library (MM1). Without it no run is offered `send_media`.
+    @Optional() private readonly media?: MediaLibraryService,
   ) {}
 
   /**
@@ -431,6 +438,22 @@ export class AgentRuntimeRunner {
       ...this.tools.servedFor(turn.chatbot.settings),
       ...lists.definitions.map((def) => def.name),
     ];
+    // MM1: the library's items, on a channel that can send them, unless the person is at risk.
+    const media = await this.mediaFor(
+      turn,
+      request,
+      run.conversationId,
+      contactId,
+    );
+    if (media.length) {
+      tools.push(SEND_MEDIA);
+      body.media_items = media.map((m) => ({
+        ref: m.ref,
+        kind: m.kind,
+        title: m.title,
+        send_when: m.sendWhen,
+      }));
+    }
     if (!tools.length) return body;
     // The person's yes to the question the assistant asked last turn (chunk H1): the only write
     // this run may make without asking.
@@ -490,6 +513,43 @@ export class AgentRuntimeRunner {
    * isn't known (WhatsApp with the shared store off) isn't offered the tools of person lists. A
    * failure to read the lists offers none: the run goes on as before.
    */
+  /**
+   * MM1: what this run may attach. Nothing off a media channel, nothing to someone flagged at risk
+   * in the last 24 hours (the check fails closed), and only items that suit the language the person
+   * is writing in. A lookup failure offers nothing: the reply goes out in words, as before.
+   */
+  private async mediaFor(
+    turn: ChatTurn,
+    request: KnowledgeAnswerRequest,
+    conversationId: string,
+    contactId: string | null,
+  ) {
+    if (!this.media || !turn.channel.capabilities?.media) return [];
+    try {
+      if (
+        await atRiskWithin24h(this.toolRuns.manager, conversationId, contactId)
+      ) {
+        return [];
+      }
+      const said = [
+        ...(request.history ?? [])
+          .filter((h) => h.role === 'user')
+          .slice(-3)
+          .map((h) => h.content),
+        request.question,
+      ].join('\n');
+      // Try it tests the unpublished changes (TEXTS-MM1 §3), like the rest of its working copy.
+      return await this.media.offerFor(turn.chatbot.id, guessLanguage(said), {
+        draft: turn.channel.type === PREVIEW_CHANNEL.type,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Media not offered: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+      return [];
+    }
+  }
+
   private async listToolsFor(
     turn: ChatTurn,
     conversationId: string,
@@ -533,7 +593,9 @@ export class AgentRuntimeRunner {
         (row) =>
           parseListToolName(row.tool)?.kind !== 'find' &&
           // WA-A: choosing a document to send changes nothing; it isn't an action taken.
-          row.tool !== 'send_source_file',
+          row.tool !== 'send_source_file' &&
+          // MM1: nor is choosing a library item.
+          row.tool !== SEND_MEDIA,
       );
       if (!rows.length) return null;
       if (rows.some((row) => row.tool === 'hand_over')) {

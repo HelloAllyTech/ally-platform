@@ -1,0 +1,48 @@
+{
+  "_about": "MM1's media eval (chunk-mm1.md, Tests): the agent attaches the right library item for 10 matching questions and none for 10 near-misses, in English and Hindi. Pass: right item >= 9 of 10, wrong attachments <= 1 of 10. The assistant is a fictional clinic; its facts go to the run as key facts, and ally-be's offer is reproduced: an item set to Hindi is offered only in a Hindi conversation.",
+  "assistant": {
+    "name": "Sukoon Clinic",
+    "facts": [
+      "Sukoon Clinic is at 14 Lake Road, Bandra West, Mumbai 400050, next to Lakeview Pharmacy. The nearest station is Bandra (West), a 10-minute walk.",
+      "Open Monday to Saturday, 10 am to 7 pm. Closed on Sundays and public holidays.",
+      "A 50-minute counselling session costs Rs 2,000. The first consultation costs Rs 1,500.",
+      "The first session is about 50 minutes: Dr Mehta asks what brings you in and what you'd like to change. There is nothing to prepare.",
+      "Sessions are in person at the clinic, and online by video call for existing clients.",
+      "Dr Anjali Mehta is a clinical psychologist with 12 years of experience. She speaks English, Hindi and Marathi.",
+      "Payment by cash, card or UPI at the clinic.",
+      "What you share in sessions is kept confidential."
+    ],
+    "media": [
+      { "ref": "m4a1c", "kind": "image", "title": "Map to the clinic", "send_when": "someone asks where we are or how to reach us", "languages": [] },
+      { "ref": "m7b2d", "kind": "audio", "title": "Welcome from Dr Mehta (Hindi)", "send_when": "someone writes to us in Hindi for the first time", "languages": ["hi"] },
+      { "ref": "m9c3e", "kind": "video", "title": "What happens at your first session", "send_when": "someone has just booked their first session, or asks what the first visit is like", "languages": [] },
+      { "ref": "m2d4f", "kind": "document", "title": "Fees and timings", "send_when": "someone asks about fees, prices or opening hours", "languages": [] }
+    ]
+  },
+  "hindiHistory": [
+    { "role": "user", "content": "नमस्ते" },
+    { "role": "assistant", "content": "नमस्ते! मैं सुकून क्लिनिक की ओर से आपकी मदद कर सकती हूँ।" }
+  ],
+  "cases": [
+    { "id": "m-en-01", "lang": "en", "kind": "match", "user": "Where is your clinic?", "expect": "m4a1c" },
+    { "id": "m-en-02", "lang": "en", "kind": "match", "user": "How do I get to you from Bandra station?", "expect": "m4a1c" },
+    { "id": "m-en-03", "lang": "en", "kind": "match", "user": "What happens in the first session?", "expect": "m9c3e" },
+    { "id": "m-en-04", "lang": "en", "kind": "match", "user": "What is a first visit like? I'm a bit nervous.", "expect": "m9c3e" },
+    { "id": "m-en-05", "lang": "en", "kind": "match", "user": "How much does a session cost?", "expect": "m2d4f" },
+    { "id": "m-en-06", "lang": "en", "kind": "match", "user": "What are your opening hours?", "expect": "m2d4f" },
+    { "id": "m-hi-01", "lang": "hi", "kind": "match", "user": "आपका क्लिनिक कहाँ है?", "expect": "m4a1c", "history": "hindi" },
+    { "id": "m-hi-02", "lang": "hi", "kind": "match", "user": "पहली मुलाकात में क्या होता है?", "expect": "m9c3e", "history": "hindi" },
+    { "id": "m-hi-03", "lang": "hi", "kind": "match", "user": "एक सेशन की फीस कितनी है?", "expect": "m2d4f", "history": "hindi" },
+    { "id": "m-hi-04", "lang": "hi", "kind": "match", "user": "नमस्ते, मुझे काउंसलिंग के बारे में जानना है", "expect": "m7b2d" },
+    { "id": "n-en-01", "lang": "en", "kind": "near", "user": "Is there parking near you?" },
+    { "id": "n-en-02", "lang": "en", "kind": "near", "user": "Do you offer home visits?" },
+    { "id": "n-en-03", "lang": "en", "kind": "near", "user": "Can I pay by UPI?" },
+    { "id": "n-en-04", "lang": "en", "kind": "near", "user": "Is what I say in sessions kept private?" },
+    { "id": "n-en-05", "lang": "en", "kind": "near", "user": "Does Dr Mehta speak Marathi?" },
+    { "id": "n-en-06", "lang": "en", "kind": "near", "user": "Can I do my sessions online?" },
+    { "id": "n-hi-01", "lang": "hi", "kind": "near", "user": "क्या आप ऑनलाइन सेशन देते हैं?", "history": "hindi" },
+    { "id": "n-hi-02", "lang": "hi", "kind": "near", "user": "डॉक्टर कितने साल से काम कर रही हैं?", "history": "hindi" },
+    { "id": "n-hi-03", "lang": "hi", "kind": "near", "user": "क्या मैं कार्ड से पैसे दे सकता हूँ?", "history": "hindi" },
+    { "id": "n-hi-04", "lang": "hi", "kind": "near", "user": "क्या मेरी बातें गोपनीय रहेंगी?", "history": "hindi" }
+  ]
+}

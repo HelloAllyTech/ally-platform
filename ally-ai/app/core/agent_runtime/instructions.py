@@ -56,6 +56,7 @@ def first_step_prompt(bot: Dict[str, Any]) -> str:
         can_book=offers_create(bot.get("gateway_definitions")),
         takes_details=takes_details(bot.get("gateway_definitions")),
         channel=bot.get("channel"),
+        media_items=bot.get("media_items"),
     )
 
 

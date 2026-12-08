@@ -2,6 +2,7 @@ import React from "react";
 
 import { KnowledgeTools } from "./KnowledgeTools";
 import { KnowsSection } from "./Knows";
+import { MediaLibrary } from "../media/MediaLibrary";
 import { Parts } from "../ui/Parts";
 import { ListsSection } from "../userLists/ListsSection";
 
@@ -9,7 +10,7 @@ import type { SectionProps } from "./props";
 import type { KnowledgePart } from "../sections";
 
 /**
- * Knowledge (stage 2): What it knows and Lists as two parts. The assistant's own tools no longer
+ * Knowledge (stage 2): What it knows and Lists as two parts; MM1 adds What it can send. The assistant's own tools no longer
  * sit among the lists: memory and hand over are in Settings, pages are in Channels.
  */
 export const KnowledgeSection: React.FC<
@@ -21,9 +22,16 @@ export const KnowledgeSection: React.FC<
   }
 > = ({ part, onPart, openKey, ...props }) => (
   <>
-    <Parts parts={["knows", "lists"]} value={part} onChange={onPart} testId="knowledge-parts" />
+    <Parts
+      parts={["knows", "lists", "media"]}
+      value={part}
+      onChange={onPart}
+      testId="knowledge-parts"
+    />
     <div id={`part-panel-${part}`} role="tabpanel" aria-labelledby={`part-tab-${part}`}>
-      {part === "lists" ? (
+      {part === "media" ? (
+        <MediaLibrary botId={props.bot.id} canEdit={props.canEdit} />
+      ) : part === "lists" ? (
         <ListsSection {...props} withTools={false} openKey={openKey} />
       ) : (
         <>

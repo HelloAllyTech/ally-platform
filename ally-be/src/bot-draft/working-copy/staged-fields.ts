@@ -33,6 +33,12 @@ export type StagedField = (typeof STAGED_FIELDS)[number];
 export const SOURCES_FIELD = 'sources';
 
 /**
+ * MM1: the pseudo-field for the media library's changes ("What it can send"), waiting for Apply.
+ * Not safety-relevant: a file is never offered with a safety reply, and its line is data.
+ */
+export const MEDIA_FIELD = 'media';
+
+/**
  * "Apply and AI cost": only these change what the assistant may say or how, so only they run the
  * safety check on Apply, and only they are refused at $0. Name, greeting and suggested questions
  * apply with no model call.
@@ -108,7 +114,7 @@ export function settingsHash(
 
 /** One row of the pending diff. */
 export interface PendingChange {
-  field: StagedField | typeof SOURCES_FIELD;
+  field: StagedField | typeof SOURCES_FIELD | typeof MEDIA_FIELD;
   live: unknown;
   working: unknown;
   liveVersion: string;

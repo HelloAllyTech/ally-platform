@@ -643,3 +643,29 @@ _NO_INFORMATION = re.compile(
 def says_it_has_nothing(text: str) -> bool:
     first = SENTENCE_END.split((text or "").strip(), maxsplit=1)[0]
     return bool(_NO_INFORMATION.search(first))
+
+
+# MM1 (TEXTS-MM1 §6d): a sentence promising a file. It needs both a file word and a
+# sending phrase (or "below"/"attached"), so "I've sent your request to the team" stays.
+_FILE_WORD = re.compile(
+    r"\b(?:photo|picture|pic|image|video|recording|audio|voice\s*note|map|pdf|file|"
+    r"document|brochure|leaflet|attachment)s?\b"
+    r"|फ़ोटो|फोटो|तस्वीर|वीडियो|रिकॉर्डिंग|नक्शा|नक़्शा|पीडीएफ|फ़ाइल|फाइल",
+    re.IGNORECASE,
+)
+_SENDING = re.compile(
+    r"\b(?:i['’]ve|i\s+have|we['’]ve|we\s+have)\s+(?:just\s+|also\s+)?"
+    r"(?:sent|attached|shared|added)\b"
+    r"|\bhere(?:['’]s|\s+is|\s+are)\b"
+    r"|\b(?:i['’]m|i\s+am|we['’]re)?\s*(?:sending|attaching)\b"
+    r"|\b(?:below|attached|above)\b"
+    r"|\bbhej\s+(?:diya|di|raha|rahi|rahe)\b|\bneeche\s+(?:hai|di\s+hai|diya)\b"
+    r"|\battach\s+(?:kar\s+diya|kiya)\b"
+    r"|भेज\s*(?:दिया|दी|दिए|रहा|रही|रहे)|नीचे\s*(?:है|दी\s*गई|दिया)|संलग्न",
+    re.IGNORECASE,
+)
+
+
+def promises_file(sentence: str) -> bool:
+    """Whether a sentence says a file was or is being sent (MM1)."""
+    return bool(_FILE_WORD.search(sentence) and _SENDING.search(sentence))

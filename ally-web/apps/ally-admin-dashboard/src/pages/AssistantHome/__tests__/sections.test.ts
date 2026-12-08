@@ -97,7 +97,7 @@ describe("sections from the URL", () => {
 
   it("knows each part of a split section", () => {
     expect(PARTS.build).toEqual(["personality", "tune", "checkup"]);
-    expect(PARTS.knowledge).toEqual(["knows", "lists"]);
+    expect(PARTS.knowledge).toEqual(["knows", "lists", "media"]);
   });
 
   it("shows a Responder-only member Conversations and nothing else", () => {
