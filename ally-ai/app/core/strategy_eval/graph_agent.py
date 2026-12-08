@@ -104,7 +104,7 @@ def render_model(gateway: Any) -> str:
 
 class GraphAgent:
     name = "graph"
-    version = "16.1"
+    version = "16b.c2"
 
     def __init__(
         self,

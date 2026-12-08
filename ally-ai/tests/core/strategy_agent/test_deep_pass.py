@@ -406,3 +406,57 @@ def test_proposal_drops_an_unusable_insight_not_the_question():
         {"draft": {"text": "Q here?", "insight": {"kind": "market", "takeaway": "t"}}}
     )
     assert ok["insight"] == {"kind": "market", "takeaway": "t"}
+
+
+def test_candidate_research_query_kept_or_taken_from_a_lookup_able_draft():
+    """Chunk 16b fix a: the pre-check runs on what the selector says it can look up."""
+    from app.core.strategy_agent.deep_pass import _clean_candidate
+
+    given = _clean_candidate(
+        {"text": "Which buyer first?", "ownerOnly": 0.9, "researchQuery": " paying "}
+    )
+    assert given["researchQuery"] == "paying"
+    lookup_able = _clean_candidate({"text": "How many unions pay?", "ownerOnly": 0.3})
+    assert lookup_able["researchQuery"] == "How many unions pay?"
+    owner_only = _clean_candidate({"text": "Which buyer first?", "ownerOnly": 0.95})
+    assert "researchQuery" not in owner_only
+    unscored = _clean_candidate({"text": "Which buyer first?", "researchQuery": ""})
+    assert "researchQuery" not in unscored
+    assert _clean_candidate({"text": "short"}) is None
+
+
+def test_researched_block_lists_answers_with_their_evidence_ids():
+    """Chunk 16b fix b: the selector sees what research settled this pass."""
+    from app.core.strategy_agent.deep_pass import researched_block
+
+    assert researched_block([]) == ""
+    assert researched_block([{"question": "Q?", "answer": ""}]) == ""
+    block = researched_block(
+        [
+            {"question": "How many pay?", "answer": "23.", "evidenceIds": ["ev-1"]},
+            {"question": "What exists?", "answer": "Rooms.", "evidenceIds": []},
+        ]
+    )
+    assert "<researched>" in block
+    assert "- Q: How many pay?\n  A: 23. [evidence: ev-1]" in block
+    assert "- Q: What exists?\n  A: Rooms.\n" in block
+    assert "never ask the owner" in block
+
+
+def test_gaps_block_turns_high_and_medium_critic_issues_into_gaps():
+    """Chunk 16b fix c: the critic's issues reach the question engine as gaps."""
+    from app.core.strategy_agent.deep_pass import gaps_block
+
+    assert gaps_block([]) == ""
+    assert gaps_block([{"severity": "low", "summary": "polish"}]) == ""
+    block = gaps_block(
+        [
+            {"severity": "medium", "criterion": "measurable", "summary": "No targets."},
+            {"severity": "high", "criterion": "real_choices", "summary": "Too broad."},
+            {"severity": "high", "summary": ""},
+        ]
+    )
+    lines = block.split("\n")
+    assert lines[1] == "- (high, real_choices) Too broad."
+    assert lines[2] == "- (medium, measurable) No targets."
+    assert "origin issue" in block
