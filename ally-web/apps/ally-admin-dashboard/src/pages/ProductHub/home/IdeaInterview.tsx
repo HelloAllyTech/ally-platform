@@ -6,6 +6,7 @@ import { InlineLoading } from "@ally-ui-mono/ui-shared";
 import { hubErrorMessage } from "@api/productHub";
 import {
   type HubInterview,
+  type HubPassedCard,
   type HubQuestionCard,
   useAnswerHubQuestionMutation,
   useGetHubInterviewQuery,
@@ -13,8 +14,15 @@ import {
   useSkipHubQuestionMutation,
   useStartHubInterviewMutation,
 } from "@api/productHubInterview";
+import {
+  useAnswerHeldQuestionMutation,
+  useNotSureHeldQuestionMutation,
+} from "@api/productHubNeedsYou";
 
-import { interviewCopy as c } from "../copy";
+import { interviewCopy as c, needsYouCopy } from "../copy";
+import { PassPanel } from "../needs-you/PassPanels";
+
+const p = needsYouCopy.idea;
 
 const linkButton =
   "border-0 bg-transparent p-0 text-sm text-primary-500 underline-offset-2 hover:underline disabled:opacity-50";
@@ -54,6 +62,8 @@ export const IdeaInterview: React.FC<{ ideaId: string }> = ({ ideaId }) => {
         )}
       </div>
       <Body data={data} />
+      <Passed cards={data.passed ?? []} locked={data.piece?.state === "locked"} />
+      <Stuck checks={data.piece?.state === "locked" ? [] : (data.stuck ?? [])} />
       <Research data={data} />
       <Earlier cards={data.history} />
     </section>
@@ -97,8 +107,12 @@ const Body: React.FC<{ data: HubInterview }> = ({ data }) => {
   );
 };
 
-const QuestionCard: React.FC<{ ideaId: string; card: HubQuestionCard }> = ({ ideaId, card }) => {
+const QuestionCard: React.FC<{
+  ideaId: string;
+  card: HubQuestionCard & { passFirst?: boolean };
+}> = ({ ideaId, card }) => {
   const id = useId();
+  const [passing, setPassing] = useState(false);
   const [text, setText] = useState("");
   const [unsure, setUnsure] = useState(false);
   const [note, setNote] = useState("");
@@ -112,6 +126,16 @@ const QuestionCard: React.FC<{ ideaId: string; card: HubQuestionCard }> = ({ ide
   return (
     <div className="flex flex-col gap-3" data-testid="product-hub-question">
       <p className="m-0 text-[15px] font-semibold leading-snug text-typography-900">{card.text}</p>
+      {card.passFirst && (
+        <div className="flex flex-wrap items-center gap-3 border-l-4 border-[#f1c21b] bg-[#fff8e1] px-3 py-2 text-sm">
+          <span className="text-typography-900">{p.passFirst}</span>
+          {!passing && (
+            <button type="button" className={secondaryButton} onClick={() => setPassing(true)}>
+              {p.passTo}
+            </button>
+          )}
+        </div>
+      )}
       {card.researchNote && (
         <div className="border-l-4 border-primary-500 bg-gray-50 px-3 py-2 text-sm">
           <span className="font-semibold text-typography-900">{c.found}: </span>
@@ -213,8 +237,132 @@ const QuestionCard: React.FC<{ ideaId: string; card: HubQuestionCard }> = ({ ide
           >
             {c.skip}
           </button>
+          {!card.passFirst && !passing && (
+            <button type="button" className={linkButton} onClick={() => setPassing(true)}>
+              {p.passTo}
+            </button>
+          )}
         </div>
       )}
+      {passing && <PassPanel questionId={questionId} onCancel={() => setPassing(false)} />}
+    </div>
+  );
+};
+
+/** Cards out with someone, and any sent all the way back to the owner (chunk 07). */
+const Passed: React.FC<{ cards: HubPassedCard[]; locked: boolean }> = ({ cards, locked }) => {
+  if (!cards.length) return null;
+  const back = cards.filter(k => k.sentBack);
+  const out = cards.filter(k => !k.sentBack);
+  return (
+    <div className="flex flex-col gap-3">
+      {!locked && back.map(k => <SentBack key={k.id} card={k} />)}
+      {out.length > 0 && (
+        <div className="flex flex-col gap-1" data-testid="product-hub-passed">
+          <h3 className="m-0 text-xs font-semibold text-typography-700">{p.out}</h3>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+            {out.map(k => (
+              <li key={k.id} className="flex flex-col">
+                <span className="text-typography-900">{k.text}</span>
+                <span className="text-typography-700">
+                  {p.withWhom(k.holder.name ?? "someone", needsYouCopy.ago(k.heldSince))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** A card that came back: the owner answers it here, or passes it to someone else. */
+const SentBack: React.FC<{ card: HubPassedCard }> = ({ card }) => {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [passing, setPassing] = useState(false);
+  const [answer, answering] = useAnswerHeldQuestionMutation();
+  const [notSure, sendingNotSure] = useNotSureHeldQuestionMutation();
+  const busy = answering.isLoading || sendingNotSure.isLoading;
+  const fail = (e: unknown) => toast.error(hubErrorMessage(e, c.failed));
+  return (
+    <div
+      data-testid="product-hub-sent-back"
+      className="flex flex-col gap-2 border border-[#f1c21b] bg-[#fff8e1] p-3"
+    >
+      <span className="text-xs font-semibold text-typography-700">{p.sentBack}</span>
+      <p className="m-0 text-sm font-semibold text-typography-900">{card.text}</p>
+      <label htmlFor={`${id}-a`} className="sr-only">
+        {p.answerHere}
+      </label>
+      <textarea
+        id={`${id}-a`}
+        value={text}
+        onChange={e => setText(e.target.value)}
+        placeholder={c.answerPlaceholder}
+        rows={2}
+        maxLength={4000}
+        className="w-full border border-border-light bg-white p-2 text-sm"
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className={primaryButton}
+          disabled={busy || !text.trim()}
+          onClick={() =>
+            answer({ questionId: card.id, answer: text.trim() })
+              .unwrap()
+              .then(() => toast.success(c.sent))
+              .catch(fail)
+          }
+        >
+          {p.answerHere}
+        </button>
+        <button
+          type="button"
+          className={secondaryButton}
+          disabled={busy}
+          onClick={() => notSure({ questionId: card.id }).unwrap().catch(fail)}
+        >
+          {c.notSure}
+        </button>
+        {!passing && (
+          <button type="button" className={linkButton} onClick={() => setPassing(true)}>
+            {p.passAgain}
+          </button>
+        )}
+      </div>
+      {passing && <PassPanel questionId={card.id} onCancel={() => setPassing(false)} />}
+    </div>
+  );
+};
+
+/** Checks asked twice that still wait for someone who knows: each can be passed (chunk 07). */
+const Stuck: React.FC<{ checks: NonNullable<HubInterview["stuck"]> }> = ({ checks }) => {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!checks.length) return null;
+  return (
+    <div data-testid="product-hub-stuck" className="flex flex-col gap-2">
+      <h3 className="m-0 text-xs font-semibold text-typography-700">{p.stuck}</h3>
+      <p className="m-0 text-sm text-typography-700">{p.stuckWhat}</p>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+        {checks.map(k => (
+          <li key={k.key} className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="font-semibold text-typography-900">{k.label}</span>
+              <span className="min-w-0 flex-1 text-typography-700">{k.text}</span>
+              {open !== k.key && (
+                <button type="button" className={linkButton} onClick={() => setOpen(k.key)}>
+                  {p.passTo}
+                </button>
+              )}
+            </div>
+            {open === k.key && (
+              <PassPanel questionId={k.questionId} onCancel={() => setOpen(null)} />
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };
@@ -249,6 +397,7 @@ const Earlier: React.FC<{ cards: HubQuestionCard[] }> = ({ cards }) => {
             <span className="text-typography-700">
               {c.status[q.status] ?? q.status}
               {q.answer ? ` · ${q.answer}` : ""}
+              {q.answeredBy ? ` · ${p.answeredBy(q.answeredBy.name ?? "someone")}` : ""}
             </span>
           </li>
         ))}

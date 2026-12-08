@@ -1,0 +1,152 @@
+import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
+
+import { baseAPI } from "./baseApi";
+
+/**
+ * Passing questions and Needs you (docs/product-hub/chunks/chunk-07.md; CHUNK-07-NOTES.md). ally-be
+ * `src/product-hub/needs-you`, `/v1/product-hub/needs-you*`, behind the per-user `product_hub`
+ * toggle. A card moves only for its owner (while it waits on them) or its holder; ally-be decides
+ * who it may go to and whose answer counts.
+ *
+ * Shares the ideas' cache tag: passing or answering changes the idea page's interview too.
+ */
+
+export interface HubNeedsYouItem {
+  id: string;
+  ideaId: string;
+  ideaTitle: string;
+  owner: { userId: number; name: string | null };
+  question: {
+    text: string;
+    why: string;
+    researchNote: string | null;
+    format: string;
+    options: { label: string; consequence?: string }[];
+  };
+  checks: { key: string; label: string }[];
+  from: { userId: number | null; name: string | null; note: string | null };
+  sentBack: boolean;
+  /** Names along the chain, the idea's owner first. */
+  chain: (string | null)[];
+  passes: number;
+  canPassOn: boolean;
+  sendBackTo: { userId: number; name: string | null } | null;
+  whyYou: string;
+  /** Whether my answer counts for the card's checks (Settings' "answered by"). */
+  counts: "all" | "some" | "none";
+  /** What the idea's owner will see once I answer. */
+  credit: string;
+  heldSince: string | null;
+  piece: {
+    name: string;
+    state: "open" | "locked";
+    met: number;
+    total: number;
+    checks: {
+      key: string;
+      label: string;
+      verdict: "met" | "partly_met" | "missing";
+      yours: boolean;
+      quote: string | null;
+    }[];
+  } | null;
+  otherPieces: { name: string; state: "open" | "locked" }[];
+  related: { text: string; answer: string | null; by: string | null }[];
+}
+
+export interface HubUpdate {
+  id: string;
+  kind: "passed_to_you" | "sent_back" | "answered" | "reminder" | "withdrawn";
+  ideaId: string | null;
+  questionId: string | null;
+  actorName: string | null;
+  text: string;
+  unread: boolean;
+  createdAt: string;
+}
+
+export interface HubNeedsYou {
+  items: HubNeedsYouItem[];
+  secondsPerCard: number;
+  updates: HubUpdate[];
+  unread: number;
+}
+
+export interface HubPassPerson {
+  userId: number;
+  name: string | null;
+  tags: string[];
+  suggested: boolean;
+  counts: "all" | "some" | "none";
+}
+
+const tag = TAG_TYPES.PRODUCT_HUB_IDEAS;
+const all = [tag];
+const onSuccess = (_r: unknown, error: unknown) => (error ? [] : all);
+const q = ApiEndpoints.PRODUCT_HUB.NEEDS_YOU_QUESTION;
+
+export const productHubNeedsYouApi = baseAPI.injectEndpoints({
+  endpoints: builder => ({
+    getHubNeedsYou: builder.query<HubNeedsYou, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.NEEDS_YOU, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubNeedsYouCount: builder.query<{ count: number }, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.NEEDS_YOU_COUNT, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    getHubPassPeople: builder.query<{ people: HubPassPerson[] }, string>({
+      query: questionId => ({ url: q(questionId, "people"), method: HttpMethod.GET }),
+    }),
+    passHubQuestion: builder.mutation<
+      HubNeedsYou,
+      { questionId: string; toUserId: number; note?: string }
+    >({
+      query: ({ questionId, toUserId, note }) => ({
+        url: q(questionId, "pass"),
+        method: HttpMethod.POST,
+        body: note ? { toUserId, note } : { toUserId },
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    sendBackHubQuestion: builder.mutation<HubNeedsYou, { questionId: string; reason?: string }>({
+      query: ({ questionId, reason }) => ({
+        url: q(questionId, "send-back"),
+        method: HttpMethod.POST,
+        body: reason ? { reason } : {},
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    answerHeldQuestion: builder.mutation<HubNeedsYou, { questionId: string; answer: string }>({
+      query: ({ questionId, answer }) => ({
+        url: q(questionId, "answer"),
+        method: HttpMethod.POST,
+        body: { answer },
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    notSureHeldQuestion: builder.mutation<HubNeedsYou, { questionId: string; note?: string }>({
+      query: ({ questionId, note }) => ({
+        url: q(questionId, "not-sure"),
+        method: HttpMethod.POST,
+        body: note ? { note } : {},
+      }),
+      invalidatesTags: onSuccess,
+    }),
+    readHubUpdates: builder.mutation<{ ok: boolean }, void>({
+      query: () => ({ url: ApiEndpoints.PRODUCT_HUB.NEEDS_YOU_READ, method: HttpMethod.POST }),
+      invalidatesTags: onSuccess,
+    }),
+  }),
+});
+
+export const {
+  useGetHubNeedsYouQuery,
+  useGetHubNeedsYouCountQuery,
+  useGetHubPassPeopleQuery,
+  usePassHubQuestionMutation,
+  useSendBackHubQuestionMutation,
+  useAnswerHeldQuestionMutation,
+  useNotSureHeldQuestionMutation,
+  useReadHubUpdatesMutation,
+} = productHubNeedsYouApi;

@@ -670,3 +670,93 @@ export const interviewCopy = {
   } as Record<string, string>,
   researchTitle: "Found without asking you",
 };
+
+/** Passing questions and Needs you (chunk 07). */
+export const needsYouCopy = {
+  title: "Needs you",
+  of: (i: number, n: number) => `${i} of ${n} only you can answer`,
+  aboutSeconds: (s: number) => `About ${s} seconds`,
+  skipNext: "Skip to the next",
+  ideaLine: (owner: string, piece: string, checks: string) =>
+    `${owner}'s idea · ${piece}${checks ? `, ${checks}` : ""}`,
+  passedAgo: (ago: string) => `passed ${ago}`,
+  sentBackAgo: (ago: string) => `sent back ${ago}`,
+  whyAsking: "Why I'm asking",
+  found: "Looked it up first",
+  somethingElse: "Something else…",
+  passOn: "Pass on…",
+  sendBack: (name: string) => `Send back to ${name}`,
+  notSure: "Not sure",
+  notSureNote: "Anything you do know? (optional)",
+  ownWords: "Or answer in your own words",
+  send: "Send",
+  cancel: "Cancel",
+  willSee: (owner: string) => `${owner} will see:`,
+  next: (text: string) => `Next: ${text}`,
+  thenClear: "Then you're all clear.",
+  lastOne: "This is the last one. After it, you're all clear.",
+  allClear: "You're all clear",
+  allClearWhat: "Nothing is waiting on you. When someone passes you a question, it lands here.",
+  cardSoFar: "The card so far",
+  openIdea: "Open the idea",
+  yourQuestion: "your question",
+  notStarted: (names: string) => `Not yet: ${names}`,
+  related: "From the interview, about this",
+  updates: "Updates",
+  noUpdates: "No updates yet.",
+  markRead: "Mark all read",
+  dailyEmail: "A daily email lists what's waiting, on days something is.",
+  loadFailed: "Needs you didn't load.",
+  retry: "Try again",
+  loading: "Loading what's waiting on you…",
+  failed: "That didn't go through. Try again.",
+  thanks: "Thanks. That's on its way to the idea's owner.",
+  queue: "Waiting on you",
+  sentBackBadge: "Sent back",
+  verdict: { met: "Met", partly_met: "Partly met", missing: "Open" } as Record<string, string>,
+  ago: (iso: string | null, now = Date.now()) => {
+    if (!iso) return "";
+    const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins} min ago`;
+    const h = Math.round(mins / 60);
+    if (h < 24) return `${h} h ago`;
+    const d = Math.round(h / 24);
+    return d === 1 ? "1 day ago" : `${d} days ago`;
+  },
+  pass: {
+    title: "Pass this question",
+    titleOn: "Pass it on",
+    to: "Pass to",
+    pick: "Pick someone",
+    suggested: "Suggested",
+    everyone: "Everyone else",
+    tagged: (tags: string[]) => `Tagged ${tags.join(", ")}`,
+    countsAll: "their answer settles it",
+    countsSome: "their answer settles part of it",
+    countsNone: "you'll confirm their answer",
+    note: "Why them, or what to look at (optional)",
+    send: "Pass it",
+    sent: (name: string) => `Passed to ${name}`,
+    nobody: "Nobody else can see the Product Hub yet, so there's no one to pass it to.",
+    loading: "Loading people…",
+  },
+  sendBackDialog: {
+    title: (name: string) => `Send it back to ${name}`,
+    reason: "Why it isn't yours, or who might know (optional)",
+    send: "Send it back",
+    sent: (name: string) => `Sent back to ${name}`,
+  },
+  idea: {
+    passTo: "Pass to…",
+    passFirst: "This was asked before. Someone else may know it better.",
+    out: "With someone else",
+    withWhom: (name: string, ago: string) => `With ${name} · ${ago}`,
+    sentBack: "Sent back to you",
+    passAgain: "Pass to someone else",
+    answerHere: "Answer it",
+    stuck: "Asked twice, still open",
+    stuckWhat: "These checks wait for someone who knows. Pass each to them.",
+    answeredBy: (name: string) => `Answered by ${name}`,
+  },
+};

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => {
@@ -15,6 +15,9 @@ const api = vi.hoisted(() => {
     answer: mutation(),
     notSure: mutation(),
     skip: mutation(),
+    heldAnswer: mutation(),
+    heldNotSure: mutation(),
+    pass: mutation(),
   };
 });
 
@@ -31,6 +34,18 @@ vi.mock("@api/productHubInterview", () => ({
   useAnswerHubQuestionMutation: api.answer.hook,
   useNotSureHubQuestionMutation: api.notSure.hook,
   useSkipHubQuestionMutation: api.skip.hook,
+}));
+vi.mock("@api/productHubNeedsYou", () => ({
+  useAnswerHeldQuestionMutation: api.heldAnswer.hook,
+  useNotSureHeldQuestionMutation: api.heldNotSure.hook,
+  usePassHubQuestionMutation: api.pass.hook,
+  useSendBackHubQuestionMutation: () => [vi.fn(), { isLoading: false }],
+  useGetHubPassPeopleQuery: () => ({
+    data: {
+      people: [{ userId: 7, name: "Priya", tags: ["Clinical"], suggested: true, counts: "none" }],
+    },
+    isLoading: false,
+  }),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -69,7 +84,16 @@ const view = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  for (const m of [api.start, api.answer, api.notSure, api.skip]) m.fn.mockReturnValue(ok());
+  for (const m of [
+    api.start,
+    api.answer,
+    api.notSure,
+    api.skip,
+    api.heldAnswer,
+    api.heldNotSure,
+    api.pass,
+  ])
+    m.fn.mockReturnValue(ok());
 });
 
 describe("IdeaInterview", () => {
@@ -157,5 +181,74 @@ describe("IdeaInterview", () => {
     render(<IdeaInterview ideaId="i1" />);
     expect(screen.queryByTestId("product-hub-question")).toBeNull();
     expect(screen.getByText(/is complete/)).toBeTruthy();
+  });
+
+  describe("passing (chunk 07)", () => {
+    it("offers Pass to… on the card, up front when it was asked before", async () => {
+      api.view.current = view({ current: { ...card(), passFirst: true } });
+      render(<IdeaInterview ideaId="i1" />);
+      expect(screen.getByText(/asked before/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Pass to…" }));
+      fireEvent.click(screen.getByRole("radio", { name: /Priya/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Pass it" }));
+      await waitFor(() =>
+        expect(api.pass.fn).toHaveBeenCalledWith(
+          expect.objectContaining({ questionId: "q1", toUserId: 7 }),
+        ),
+      );
+    });
+
+    it("lists cards out with someone, and lets the owner answer one sent back", async () => {
+      api.view.current = view({
+        current: null,
+        passed: [
+          {
+            ...card({ id: "q2", text: "Out question", status: "passed" }),
+            holder: { userId: 7, name: "Priya" },
+            heldSince: new Date().toISOString(),
+            sentBack: false,
+          },
+          {
+            ...card({ id: "q3", text: "Back question", status: "passed" }),
+            holder: { userId: 1, name: "Me" },
+            heldSince: null,
+            sentBack: true,
+          },
+        ],
+      });
+      render(<IdeaInterview ideaId="i1" />);
+      expect(screen.getByTestId("product-hub-passed").textContent).toMatch(/With Priya/);
+      const back = screen.getByTestId("product-hub-sent-back");
+      expect(back.textContent).toMatch(/Back question/);
+      fireEvent.change(within(back).getByRole("textbox"), {
+        target: { value: "About 20 minutes" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Answer it" }));
+      await waitFor(() =>
+        expect(api.heldAnswer.fn).toHaveBeenCalledWith({
+          questionId: "q3",
+          answer: "About 20 minutes",
+        }),
+      );
+    });
+
+    it("shows checks asked twice with a way to pass each, and who answered earlier cards", () => {
+      api.view.current = view({
+        current: null,
+        stuck: [{ key: "cost", label: "Cost", questionId: "q9", text: "What would it cost?" }],
+        history: [
+          card({
+            id: "q4",
+            status: "answered",
+            answer: "Weekly",
+            answeredBy: { userId: 7, name: "Priya" },
+          }),
+        ],
+      });
+      render(<IdeaInterview ideaId="i1" />);
+      expect(screen.getByTestId("product-hub-stuck").textContent).toMatch(/What would it cost/);
+      expect(screen.getByRole("button", { name: "Pass to…" })).toBeTruthy();
+      expect(screen.getByText(/Answered by Priya/)).toBeTruthy();
+    });
   });
 });

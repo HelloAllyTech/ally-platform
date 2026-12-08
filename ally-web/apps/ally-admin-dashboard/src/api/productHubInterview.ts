@@ -12,7 +12,13 @@ import { baseAPI } from "./baseApi";
  * Shares the ideas' cache tag: an answer can lock the case, which changes the pieces and My ideas.
  */
 
-export type HubQuestionStatus = "asked" | "answered" | "not_sure" | "skipped" | "withdrawn";
+export type HubQuestionStatus =
+  | "asked"
+  | "passed"
+  | "answered"
+  | "not_sure"
+  | "skipped"
+  | "withdrawn";
 
 export interface HubQuestionCard {
   id: string;
@@ -28,6 +34,15 @@ export interface HubQuestionCard {
   answer: string | null;
   createdAt: string;
   answeredAt: string | null;
+  /** Chunk 07: who answered, when it wasn't the owner (a card passed to them). */
+  answeredBy?: { userId: number; name: string | null } | null;
+}
+
+/** A card out with someone (chunk 07), or sent all the way back to the owner. */
+export interface HubPassedCard extends HubQuestionCard {
+  holder: { userId: number | null; name: string | null };
+  heldSince: string | null;
+  sentBack: boolean;
 }
 
 export interface HubInterview {
@@ -43,7 +58,12 @@ export interface HubInterview {
     outcome: Record<string, unknown> | null;
     finishedAt: string | null;
   } | null;
-  current: HubQuestionCard | null;
+  /** `passFirst`: this check was asked before; offer passing it to someone who knows (07). */
+  current: (HubQuestionCard & { passFirst?: boolean }) | null;
+  /** Chunk 07 (older ally-be: absent). */
+  passed?: HubPassedCard[];
+  /** Checks asked twice that wait for someone who knows (07). */
+  stuck?: { key: string; label: string; questionId: string; text: string }[];
   history: HubQuestionCard[];
   research: {
     criterionKey: string;

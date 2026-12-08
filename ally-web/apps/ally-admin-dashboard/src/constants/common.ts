@@ -1648,6 +1648,14 @@ export const ApiEndpoints = {
       action: "answer" | "not-sure" | "skip",
     ) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/interview/questions/${encodeURIComponent(questionId)}/${action}`,
+    // Passing questions and Needs you (chunk 07).
+    NEEDS_YOU: "/v1/product-hub/needs-you",
+    NEEDS_YOU_COUNT: "/v1/product-hub/needs-you/count",
+    NEEDS_YOU_READ: "/v1/product-hub/needs-you/updates/read",
+    NEEDS_YOU_QUESTION: (
+      questionId: string,
+      action: "people" | "pass" | "send-back" | "answer" | "not-sure" | "skip",
+    ) => `/v1/product-hub/needs-you/questions/${encodeURIComponent(questionId)}/${action}`,
   },
   HANDBOOK: {
     OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
