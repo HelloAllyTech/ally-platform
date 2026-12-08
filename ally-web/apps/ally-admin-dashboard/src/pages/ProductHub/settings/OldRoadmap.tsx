@@ -36,12 +36,14 @@ const PAGE_SIZE = 100;
 const landingTone: Record<OldRoadmapLanding, string> = {
   idea: "bg-[#edf5ff] text-[#0043ce]",
   opportunity: "bg-[#e8daff] text-[#6929c4]",
-  note: "border border-[#c6c6c6] bg-[#f4f4f4] text-[#525252]",
+  not_started: "border border-[#c6c6c6] bg-white text-[#525252]",
+  closed: "border border-[#c6c6c6] bg-[#f4f4f4] text-[#525252]",
 };
 const landingBar: Record<OldRoadmapLanding, string> = {
   idea: "border-t-[#0f62fe]",
   opportunity: "border-t-[#8a3ffc]",
-  note: "border-t-[#8d8d8d]",
+  not_started: "border-t-[#c6c6c6]",
+  closed: "border-t-[#8d8d8d]",
 };
 
 const Tag: React.FC<{ className: string; children: React.ReactNode }> = ({
@@ -73,7 +75,7 @@ export const wasLine = (item: {
 export const listDetail = (item: OldRoadmapListItem): string => {
   let found: string;
   if (!item.graded) found = c.notChecked[item.skipReason ?? "not_reached"];
-  // Only an idea asks questions; one moved to an Opportunity or a note asks none.
+  // Only an idea asks questions; one moved to an Opportunity, Not started or Closed asks none.
   else if (item.effectiveLanding === "idea" && item.questions > 0)
     found = c.questionsToAsk(item.questions);
   else found = c.metOf(item.met, item.criteria);
@@ -85,7 +87,7 @@ export const pieceStatus = (piece: OldRoadmapPiece): { text: string; tone: strin
   const total = piece.criteria.length;
   const met = piece.criteria.filter(x => x.verdict === "met").length;
   const touched = piece.criteria.some(x => x.verdict === "met" || x.verdict === "partly_met");
-  if (!touched) return { text: c.piece.notStarted, tone: landingTone.note };
+  if (!touched) return { text: c.piece.notStarted, tone: landingTone.closed };
   if (met === total) return { text: c.piece.allMet, tone: "bg-[#defbe6] text-[#0e6027]" };
   return { text: c.piece.metOf(met, total), tone: landingTone.idea };
 };
@@ -447,7 +449,8 @@ const RunView: React.FC<{ runId: string }> = ({ runId }) => {
     { key: null, label: c.filters.all(run.itemCount) },
     { key: "idea", label: c.filters.idea(count("idea")) },
     { key: "opportunity", label: c.filters.opportunity(count("opportunity")) },
-    { key: "note", label: c.filters.note(count("note")) },
+    { key: "not_started", label: c.filters.not_started(count("not_started")) },
+    { key: "closed", label: c.filters.closed(count("closed")) },
   ];
 
   return (
@@ -521,7 +524,7 @@ const RunView: React.FC<{ runId: string }> = ({ runId }) => {
                       >
                         {item.title}
                       </span>
-                      {item.leftOut && <Tag className={landingTone.note}>{c.leftOutTag}</Tag>}
+                      {item.leftOut && <Tag className={landingTone.closed}>{c.leftOutTag}</Tag>}
                       <LandingTag landing={item.effectiveLanding} />
                     </span>
                     <span className="truncate text-xs text-typography-700">{listDetail(item)}</span>

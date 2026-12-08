@@ -20,12 +20,12 @@ import {
   type ProposalStatus,
 } from './pieces.constants';
 import type { MatrixCell, PinRow } from './pieces.rules';
+import type { IdeaState } from '../capture/capture.constants';
 
 export interface IdeaFacts {
   id: string;
   ownerUserId: number;
-  kind: 'idea' | 'note';
-  status: string | null;
+  state: IdeaState;
   typeId: string | null;
 }
 
@@ -148,7 +148,7 @@ export interface PieceTx {
   /** Each pinned piece's default expertise tags. */
   pieceTags(pieceIds: string[]): Promise<Map<string, string[]>>;
   /** The Hub notes and ideas this idea is linked to as evidence (chunk 04). */
-  linkedNotes(): Promise<{ id: string; title: string; words: string }[]>;
+  linkedIdeas(): Promise<{ id: string; title: string; words: string }[]>;
 
   insertPieces(matrixVersionId: string, rows: PinRow[]): Promise<void>;
   updatePiece(
@@ -208,7 +208,7 @@ class SqlPieceTx implements PieceTx {
 
   async idea(): Promise<IdeaFacts | null> {
     const [row] = await this.m.query(
-      `SELECT "id", "ownerUserId", "kind", "status", "typeId" FROM "product_hub_ideas"
+      `SELECT "id", "ownerUserId", "state", "typeId" FROM "product_hub_ideas"
         WHERE "id" = $1 AND "archivedAt" IS NULL`,
       [this.ideaId],
     );
@@ -318,7 +318,7 @@ class SqlPieceTx implements PieceTx {
     return out;
   }
 
-  async linkedNotes() {
+  async linkedIdeas() {
     return this.m.query(
       `SELECT i."id", i."title", i."words" FROM "product_hub_idea_links" l
          JOIN "product_hub_ideas" i ON i."id" = l."linkedId" AND i."archivedAt" IS NULL

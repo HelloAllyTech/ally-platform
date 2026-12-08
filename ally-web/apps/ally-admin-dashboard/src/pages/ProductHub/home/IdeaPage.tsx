@@ -7,13 +7,13 @@ import { useGetHubIdeaQuery } from "@api/productHubIdeas";
 
 import { homeCopy, ideaCopy as c, shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
-import { IdeaActions, IdeaFacts, IdeaLink, IdeaStatusChip, SimilarNotes } from "./IdeaParts";
+import { IdeaActions, IdeaFacts, IdeaLink, IdeaStatusChip, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
 
 /**
- * One captured idea or note (`/product-hub/ideas/:id`): the person's own words, what was understood
- * (editable), its pieces and their evidence (chunk 05), what's linked as evidence, notes that look
- * similar, and the same actions as Home.
+ * One captured idea (`/product-hub/ideas/:id`): its state, the person's own words, what was
+ * understood (editable), its pieces and their evidence (chunk 05), what's linked as evidence, ideas
+ * that look similar, and the same action as Home.
  * Only its owner can open it; anyone else gets "We couldn't find that idea."
  */
 export const IdeaPage: React.FC = () => {
@@ -58,17 +58,15 @@ export const IdeaPage: React.FC = () => {
   return frame(
     <>
       <div className="flex flex-wrap items-center gap-2 text-sm text-typography-700">
-        <span className="font-semibold uppercase tracking-wide">
-          {idea.kind === "idea" ? c.kindIdea : c.kindNote}
-        </span>
-        {idea.kind === "idea" && <IdeaStatusChip idea={idea} />}
+        <span className="font-semibold uppercase tracking-wide">{c.kindIdea}</span>
+        <IdeaStatusChip idea={idea} />
         <span>{c.captured(shortDate(idea.createdAt) ?? "")}</span>
       </div>
       <section className="flex flex-col gap-4 border border-border-light bg-white p-4 md:p-6">
         <IdeaFacts idea={idea} />
         <IdeaActions idea={idea} />
       </section>
-      {idea.kind === "idea" && <IdeaPieces ideaId={idea.id} />}
+      <IdeaPieces ideaId={idea.id} />
       <section className="flex flex-col gap-2">
         <h2 className="m-0 text-base font-semibold text-typography-900">{c.theirWords}</h2>
         <blockquote className="m-0 whitespace-pre-wrap border-l-4 border-primary-500 bg-white px-4 py-3 text-[15px] leading-relaxed text-typography-900">
@@ -101,7 +99,7 @@ export const IdeaPage: React.FC = () => {
       <section className="flex flex-col gap-2">
         <h2 className="m-0 text-base font-semibold text-typography-900">{c.similar}</h2>
         {similar.length ? (
-          <SimilarNotes ideaId={idea.id} similar={similar} />
+          <SimilarIdeas ideaId={idea.id} similar={similar} />
         ) : (
           <p className="m-0 text-sm text-typography-700">{c.noSimilar}</p>
         )}

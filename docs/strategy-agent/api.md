@@ -159,13 +159,16 @@ The request body is `{ version: number }`. Records the version the owner has now
   answersPerDeepPass: number; nightlyHourIst: number; driftWeekday: number;
   digestWeekday: number; digestHourIst: number; recheckDays: number; paused: boolean;
   targetResearchShare: number; // 0–0.5: the share of the monthly limit target research may use
+  engines: Partial<Record<'fast'|'deep'|'discovery'|string, 'ai'>>; // LangGraph port; missing = 'be'
   roles: Array<{ role: string; label: string; defaultTier: 'fast' | 'reasoning' }>;
 }
 ```
 
 ### `PATCH /v1/strategy-agent/settings`
 
-Takes any subset of the editable fields above. Returns the same shape as `GET`.
+Takes any subset of the editable fields above. Returns the same shape as `GET`. `engines` takes
+`{ <kind>: 'be' | 'ai' }`; `ai` is refused (400) for a kind ally-ai can't run yet (only `fast` from
+chunk 15), and `be` removes the entry.
 
 ### `GET /v1/strategy-agent/budget`
 
@@ -267,6 +270,61 @@ Removes the whole list, its imports and the focus. Returns `{ removed: number }`
 
 Target runs change `strategy_runs`, so they arrive as `state.updated`. The tab refetches the summary on that
 event, and polls it every 30 s while a target run is active.
+
+## ally-ai strategy runs (service to service, port chunk 15)
+
+A run kind on the `ai` engine runs in ally-ai. ally-be claims the run as always, then makes one
+synchronous call; ally-ai acts only through the agent gateway (`src/agent-gateway/`) with the run's
+token, and every model call it makes is an `llm_usage` row labelled `strategy_agent`, with
+`metadata = { feature: 'strategy_agent', aiTaskId, promptCode, runId, role, engine: 'ai' }`.
+
+### `POST {AI_API_URL}/api/v1/strategy-agent/runs`
+
+Auth: `X-API-Key` (the service key). Request:
+
+```ts
+{
+  run_id: string;            // strategy_runs.id, also the LangGraph thread id
+  kind: 'fast';
+  gateway_url: string;       // AgentGatewayTokenService.gatewayUrl()
+  token: string;             // run token; the fast pass lists apply_answer_changes,
+                             // supersede_questions, add_followups, publish_version, report_progress
+  cap_usd: number;           // what is left of the run's cap; no call starts past it
+  prices: Record<string, { input_per_m: number; output_per_m: number; cache_read_per_m?: number }>;
+  roles: Record<'interpreter', {
+    task_id: string; prompt_code: string; system: string;   // prompt text from the Skills Store
+    schema_name: string; answer_schema: object;              // the submit tool's schema
+    model: string; backup_model: string | null; max_tokens: number;
+  }>;
+  settings: { recheck_days: number };
+  fast: { user: string; answer_ids: string[]; question_ids: string[] }; // rendered by ally-be
+}
+```
+
+Response, always 200 once the run starts (503 only when ally-ai's checkpoints are unavailable):
+
+```ts
+{
+  status: 'finished' | 'budget_spent' | 'failed';
+  steps: Array<{ name: string; status: string; ms: number; cost_usd: number; model?: string; error?: string }>;
+  estimated_cost_usd: number;  // every attempt of this run, including a resumed one's earlier spend
+  refusals: Array<{ tool: string; refused: string }>;
+  error: string | null;
+  resumed: boolean;            // the thread had already started
+}
+```
+
+- **Writes are made once.** Each gateway write carries `x-agent-call-id` (`{run_id}:apply`,
+  `:supersede`, `:followups`, `:publish`). ally-be stores the answer in `agent_gateway_calls` under a
+  unique (agent, runId, callId) and replays it for a repeat, so a retry or a resumed run never writes
+  twice. A repeat while the first is still running is refused `call_in_progress`.
+- **Resuming.** If ally-be can't reach ally-ai (network error, timeout, 5xx), the run stays `running`
+  and the reaper resumes it on the same run id: ally-ai continues the thread from its last
+  checkpoint, without paying again for finished steps. Calling a finished run id again returns its
+  stored result.
+- **ally-be keeps** batch selection, rendering the interpreter input and finishing the answers
+  (resolving issues, postponing rechecks, marking processed, the bench refill, rule 7), with the same
+  code as the in-process engine. It books `estimated_cost_usd` to the run.
 
 ## Socket
 

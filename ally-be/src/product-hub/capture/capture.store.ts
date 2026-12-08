@@ -1,17 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { CAPTURE_LIMITS } from './capture.constants';
-import type {
-  CaptureKind,
-  CaptureSource,
-  IdeaStatus,
-} from './capture.constants';
+import type { CaptureSource, IdeaState } from './capture.constants';
 import type { TypeOption } from './capture.rules';
 
 export interface IdeaRow {
   id: string;
-  kind: CaptureKind;
-  status: IdeaStatus | null;
+  state: IdeaState;
   words: string;
   source: CaptureSource;
   title: string;
@@ -26,7 +21,7 @@ export interface IdeaRow {
 
 export interface SimilarRow {
   id: string;
-  kind: CaptureKind;
+  state: IdeaState;
   title: string;
   words: string;
   ownerUserId: number;
@@ -38,16 +33,13 @@ export interface LinkRow {
   linkedId: string;
   kind: string;
   title: string;
-  linkedKind: CaptureKind;
+  linkedState: IdeaState;
   ownerName: string | null;
   createdAt: Date;
 }
 
 export type IdeaPatch = Partial<
-  Pick<
-    IdeaRow,
-    'kind' | 'status' | 'title' | 'typeId' | 'area' | 'readyForInterviewAt'
-  >
+  Pick<IdeaRow, 'state' | 'title' | 'typeId' | 'area' | 'readyForInterviewAt'>
 >;
 
 /** Every read and write capture makes. Writes go only to `product_hub_ideas` and `_idea_links`. */
@@ -66,7 +58,8 @@ export interface CaptureStorePort {
     patch: IdeaPatch & { understanding?: unknown },
   ): Promise<void>;
   find(id: string): Promise<IdeaRow | null>;
-  listOwn(userId: number, kind: CaptureKind): Promise<IdeaRow[]>;
+  /** The caller's ideas, newest first; one state, or every state when null. */
+  listOwn(userId: number, state: IdeaState | null): Promise<IdeaRow[]>;
   similarCandidates(excludeId: string): Promise<SimilarRow[]>;
   links(ideaId: string): Promise<LinkRow[]>;
   addLink(link: {
@@ -80,7 +73,7 @@ export interface CaptureStorePort {
 
 export const CAPTURE_STORE = Symbol('CAPTURE_STORE');
 
-const IDEA_COLUMNS = `"id", "kind", "status", "words", "source", "title", "typeId", "area",
+const IDEA_COLUMNS = `"id", "state", "words", "source", "title", "typeId", "area",
   "understanding", "ownerUserId", "readyForInterviewAt", "createdAt", "updatedAt"`;
 
 @Injectable()
@@ -129,8 +122,10 @@ export class CaptureStore implements CaptureStorePort {
     ownerUserId: number;
   }): Promise<IdeaRow> {
     const [created] = await this.dataSource.query(
-      `INSERT INTO "product_hub_ideas" ("kind", "status", "words", "source", "title", "ownerUserId")
-       VALUES ('idea', 'new', $1, $2, $3, $4) RETURNING ${IDEA_COLUMNS}`,
+      // `kind` and `status` are pre-HP10 columns, still NOT NULL-checked: filled, never read.
+      `INSERT INTO "product_hub_ideas"
+         ("kind", "status", "state", "words", "source", "title", "ownerUserId")
+       VALUES ('idea', 'new', 'not_started', $1, $2, $3, $4) RETURNING ${IDEA_COLUMNS}`,
       [row.words, row.source, row.title, row.ownerUserId],
     );
     return created as IdeaRow;
@@ -165,18 +160,19 @@ export class CaptureStore implements CaptureStorePort {
     return (row as IdeaRow) ?? null;
   }
 
-  async listOwn(userId: number, kind: CaptureKind): Promise<IdeaRow[]> {
+  async listOwn(userId: number, state: IdeaState | null): Promise<IdeaRow[]> {
     return this.dataSource.query(
       `SELECT ${IDEA_COLUMNS} FROM "product_hub_ideas"
-        WHERE "ownerUserId" = $1 AND "kind" = $2 AND "archivedAt" IS NULL
+        WHERE "ownerUserId" = $1 AND ($2::text IS NULL OR "state" = $2)
+          AND "archivedAt" IS NULL
         ORDER BY "createdAt" DESC LIMIT $3`,
-      [userId, kind, CAPTURE_LIMITS.LIST_MAX],
+      [userId, state, CAPTURE_LIMITS.LIST_MAX],
     );
   }
 
   async similarCandidates(excludeId: string): Promise<SimilarRow[]> {
     return this.dataSource.query(
-      `SELECT i."id", i."kind", i."title", i."words", i."ownerUserId",
+      `SELECT i."id", i."state", i."title", i."words", i."ownerUserId",
               u."name" AS "ownerName", i."createdAt"
          FROM "product_hub_ideas" i
          LEFT JOIN "users" u ON u."id" = i."ownerUserId"
@@ -188,7 +184,7 @@ export class CaptureStore implements CaptureStorePort {
 
   async links(ideaId: string): Promise<LinkRow[]> {
     return this.dataSource.query(
-      `SELECT l."linkedId", l."kind", i."title", i."kind" AS "linkedKind",
+      `SELECT l."linkedId", l."kind", i."title", i."state" AS "linkedState",
               u."name" AS "ownerName", l."createdAt"
          FROM "product_hub_idea_links" l
          JOIN "product_hub_ideas" i ON i."id" = l."linkedId" AND i."archivedAt" IS NULL

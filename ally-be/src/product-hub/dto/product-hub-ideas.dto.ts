@@ -50,7 +50,7 @@ export class ProductHubIdeaEditDto {
 }
 
 export class ProductHubLinkDto {
-  @ApiProperty({ description: 'The earlier note or idea this one points at' })
+  @ApiProperty({ description: 'The earlier idea this one points at' })
   @IsUUID()
   linkedId!: string;
 }

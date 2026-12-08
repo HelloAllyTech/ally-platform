@@ -24,6 +24,60 @@ pieces" — owner-only, so nobody else sees it either way).
 Manual: none — the Hub is Dark and owner-only (`PRODUCT_HUB`, no default, no role grant); nobody
 without the toggle sees anything new. Propose a Manual page for the Hub at cut-over (chunk 10).
 
+## Ideas only (HP10, 2026-12-08)
+
+The owner dropped notes: "Yes, drop notes and keep ideas only." There is one kind of thing, an idea,
+with a **state**: Not started (captured, quiet, asks nothing: what notes were), In interview,
+Opportunity, Closed (declined or archived, kept for reference). After HP9 a note was just an idea
+nobody had started. Decision `plan.md` HP10. Landed after chunk 05, before chunk 06:
+
+- `ea5e96170`: ally-be. **Has a migration**: `1994612000000-AddProductHubIdeaStates`.
+- `4f5f7197f`: the admin dashboard (no migration) and the concept card.
+- The docs commit after them: HP10, plan rows, briefs 01/03–06, CONTEXT, these notes and CHUNK-04-NOTES.
+
+Release ally-be first, then the admin. The ally-be release keeps the pre-HP10 wire shapes for the
+admin already live: `kind`/`status` on an idea (always `idea`, `status` read from `state`), `?kind=`
+on My ideas (`note` lists Not started ideas), `keep-as-note` (In interview back to Not started) and
+`make-idea` (no change), and `linkedNotes` beside `linkedIdeas` on the pieces view. Drop them once
+the new admin is out.
+
+**There is no notes table to keep.** Notes were never their own table: they were rows of
+`product_hub_ideas` with `kind = 'note'`. So "copy notes into ideas, keep the notes table, stop
+writing to it" is done like this: the migration adds `state` and fills it (a note or a `new` idea →
+`not_started`; `ready_for_interview` → `in_interview`; an archived row → `closed`). `kind` and
+`status` stay exactly as they were, so every former note is still marked `kind = 'note'`; code no
+longer reads either column and writes them only on insert (`idea`, `new`, because of their NOT NULL
+and CHECK). **Dropping `kind`, `status` and their CHECKs is a later cleanup**, once nothing reads the
+old shapes. Down puts what `state` learned back into `kind`/`status` and drops `state`. Up, down and
+up ran on local Postgres; the local note became a Not started idea.
+
+**Old Roadmap.** New runs land archived or declined items as `closed` and thin-and-stale items as
+`not_started` (skip reasons the same); the landing and skip CHECKs were widened, not narrowed, so
+stored runs keep their `note` rows. Reads name a stored `note` by its landing reason
+(`publicLanding`, `publicSkipReason`, `publicLandingSql` in `old-roadmap.rules.ts`): archived or
+declined → Closed idea; thin and stale, or an owner's override to `note` → Not started idea. The
+counts, the filter and the item pages use those names, so today's stored run shows under them
+without re-running. A review still accepts `landsAs: note` from an older admin and stores it under
+the new name. An archived item that is also stale is still no "also matched" conflict.
+
+**Pieces.** Pinning needs In interview (was `ready_for_interview`). A Closed idea's pieces can be
+read but not changed (`waitingFor: closed` when none were pinned). Evidence from a linked idea
+quotes that idea's words (was "linked note").
+
+**Admin.** My notes merged into My ideas, with a state filter (All, Not started, In interview,
+Opportunity, Closed; one row of buttons that scrolls sideways on a phone and never wraps) and a state
+chip per idea. The capture card offers "Start the interview now" or "Save it for later" (which calls
+nothing: the words were saved when sent). Similar notes are similar ideas. Old Roadmap counts,
+filters, landings and "not checked" lines say Not started and Closed ideas.
+
+**Not built (open):** nothing moves an idea to **Opportunity** (chunk 08, when the Opportunity case
+locks) or to **Closed** (no close action yet; only an archived row backfills to it). Ask the owner
+whether chunk 07 or 08 should add "Close this idea".
+
+Tests: Hub specs 167 pass; `chatbot/handover`, `bot-draft` and the migration specs pass; the admin
+ProductHub vitest 69 pass; the full ally-web suite ran in pre-commit. The full ally-be suite was not
+run here (it runs out of heap at 8 GB on this Mac); CI runs it on release.
+
 ## With the toggle off, nothing changes (the owner's rule)
 
 - **Every new route is behind `PRODUCT_HUB`** (class level on `ProductHubPiecesController`).

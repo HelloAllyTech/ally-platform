@@ -56,6 +56,7 @@ function fakeDb() {
     advance: (ms: number) => {
       now += ms;
     },
+    now: () => now,
   };
 }
 
@@ -161,7 +162,7 @@ describe('agent gateway call ids', () => {
     db.rows.set('test_agent|run-1|c', {
       status: 'running',
       answer: null,
-      createdAt: Date.now(),
+      createdAt: db.now(),
     });
     expect(await gateway.call('add', bearer, { v: 1 }, 'c')).toEqual({
       refused: 'call_in_progress',

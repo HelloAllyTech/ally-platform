@@ -133,15 +133,10 @@ export class StrategyPassesService {
           promptCode: 'strategy_agent_interpreter',
           tool: INTERPRET_TOOL,
           maxTokens: 6000,
-          user: [
-            `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
-            `<answers>\n${decisive.map((a) => this.answerLine(a)).join('\n')}\n</answers>`,
-            `<questions>\n${[...live, ...bench]
-              .map((q) => `- [${q.id}] (${q.status}) ${q.text}`)
-              .join('\n')}\n</questions>`,
-            await this.taughtBlock(),
-            this.cardRules(),
-          ].join('\n\n'),
+          user: await this.interpreterInput(snapshot, decisive, [
+            ...live,
+            ...bench,
+          ]),
           choices: settings.models,
         });
         log({ status: res.status, costUsd: res.costUsd });
@@ -179,6 +174,37 @@ export class StrategyPassesService {
       }
     }
 
+    await this.finishAnswers(answers, settings.recheckDays);
+  }
+
+  /**
+   * The interpreter's user message, as both engines send it (the `ai` engine renders it here and
+   * sends the text to ally-ai, so both see the same input).
+   */
+  async interpreterInput(
+    snapshot: StrategyModelSnapshot,
+    decisive: StrategyAnswer[],
+    shown: StrategyQuestion[],
+  ): Promise<string> {
+    return [
+      `<model>\n${renderModelForPrompt(snapshot)}\n</model>`,
+      `<answers>\n${decisive.map((a) => this.answerLine(a)).join('\n')}\n</answers>`,
+      `<questions>\n${shown
+        .map((q) => `- [${q.id}] (${q.status}) ${q.text}`)
+        .join('\n')}\n</questions>`,
+      await this.taughtBlock(),
+      this.cardRules(),
+    ].join('\n\n');
+  }
+
+  /**
+   * After a fast pass, either engine: resolve the issues and rechecks the answers settled, mark
+   * them processed and top the feed up from the bench.
+   */
+  async finishAnswers(
+    answers: StrategyAnswer[],
+    recheckDays: number,
+  ): Promise<void> {
     for (const answer of answers) {
       const origin = answer.snapshot as {
         originKind?: string;
@@ -197,10 +223,7 @@ export class StrategyPassesService {
         origin.originKind === StrategyQuestionOrigin.RECHECK &&
         origin.originRef
       ) {
-        await this.model.postponeRecheck(
-          origin.originRef,
-          settings.recheckDays,
-        );
+        await this.model.postponeRecheck(origin.originRef, recheckDays);
       }
       await this.feed.markProcessed(answer.id);
     }

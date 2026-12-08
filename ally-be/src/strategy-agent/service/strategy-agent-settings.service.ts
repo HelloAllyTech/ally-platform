@@ -7,7 +7,11 @@ import {
 } from '../constants/strategy-agent.constants';
 import { StrategyModelRole } from '../enum/strategy-agent.enum';
 import { StrategyAgentSettings } from '../entity/strategy-agent-settings.entity';
-import type { StrategyModelChoices } from '../type/strategy-agent.type';
+import type {
+  StrategyEngine,
+  StrategyEngines,
+  StrategyModelChoices,
+} from '../type/strategy-agent.type';
 
 export interface StrategySettingsPatch {
   monthlyBudgetUsd?: number;
@@ -20,7 +24,12 @@ export interface StrategySettingsPatch {
   recheckDays?: number;
   paused?: boolean;
   targetResearchShare?: number;
+  /** Port chunk 15: run kind → engine. Only kinds with an `ai` handler may move to `ai`. */
+  engines?: Record<string, string>;
 }
+
+/** The run kinds the LangGraph engine can run so far (port chunk 15: the fast pass). */
+export const STRATEGY_AI_ENGINE_KINDS: readonly string[] = ['fast'];
 
 const ROLES = new Set<string>(Object.values(StrategyModelRole));
 
@@ -39,6 +48,12 @@ export class StrategyAgentSettingsService {
       .insert({ id: 1 } as StrategyAgentSettings)
       .catch(() => undefined);
     return this.repo.findOneOrFail({ where: { id: 1 } });
+  }
+
+  /** The engine a run kind runs on: `ai` only where set, `be` otherwise. */
+  async engineFor(kind: string): Promise<StrategyEngine> {
+    const row = await this.get();
+    return row.engines?.[kind] === 'ai' ? 'ai' : 'be';
   }
 
   async update(
@@ -93,6 +108,24 @@ export class StrategyAgentSettingsService {
         );
       }
       (row as any)[key] = n;
+    }
+    if (patch.engines !== undefined) {
+      const next: StrategyEngines = { ...(row.engines ?? {}) };
+      for (const [kind, engine] of Object.entries(patch.engines ?? {})) {
+        if (engine !== 'be' && engine !== 'ai') {
+          throw new BadRequestException(
+            `An engine is be or ai, not ${engine}.`,
+          );
+        }
+        if (engine === 'ai' && !STRATEGY_AI_ENGINE_KINDS.includes(kind)) {
+          throw new BadRequestException(
+            `${kind} runs can't use the ai engine yet.`,
+          );
+        }
+        if (engine === 'be') delete next[kind];
+        else next[kind] = 'ai';
+      }
+      row.engines = next;
     }
     if (patch.paused !== undefined) row.paused = Boolean(patch.paused);
     if (patch.targetResearchShare !== undefined) {

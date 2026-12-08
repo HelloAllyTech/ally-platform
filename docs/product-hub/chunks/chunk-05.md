@@ -55,8 +55,8 @@ judge. Evidence comes only from people's answers and code checks. **No new model
    write to one idea takes a per-idea advisory lock (HP4: one writer per idea).
 4. **Recording evidence.**
    - A **person** records an answer or a source against one criterion, with their own grade
-     (default met). A source quoting one of the idea's linked Hub notes must be word for word in
-     that note (code check, chunk 03's normalisation).
+     (default met). A source quoting one of the idea's linked Hub ideas must be word for word in
+     that idea's words (code check, chunk 03's normalisation; "notes" before plan.md HP10).
    - **Code checks** record through an internal method, not a route, with the check's name. No
      check is wired to a route in this chunk; later chunks (the dry run's import, gateway tools)
      call it.

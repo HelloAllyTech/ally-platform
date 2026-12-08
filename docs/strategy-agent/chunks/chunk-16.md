@@ -8,6 +8,25 @@ and `engine/strategy-schemas.ts`.
 
 **Start only after the owner has agreed the eval bars (chunk 13).**
 
+## What chunk 15 settled (read `notes/CHUNK-15-NOTES.md`)
+
+- **Engine switch:** `strategy_agent_settings.engines`; add a kind to `STRATEGY_AI_ENGINE_KINDS`
+  (`strategy-agent-settings.service.ts`) and `registerAi` its handler in the scheduler. The engine is
+  fixed per run in `checkpoint.engine`.
+- **Run contract:** `POST /api/v1/strategy-agent/runs` (`docs/strategy-agent/api.md`). Extend `kind`, `roles`
+  and add a per-kind input block. ally-be renders inputs with the in-process code so both engines
+  read the same text.
+- **Runtime to reuse:** `ally-ai/app/core/strategy_agent/guard.py` (reserve-before-spend, backup model,
+  circuit breaker, `llm_usage`), `gateway.py` (call ids, result bound), `runner.py` (resume, read back).
+- **Writes:** pass `x-agent-call-id` on every gateway write; ally-be replays repeats.
+- **Interrupts:** an ally-ai transport failure leaves the run `running`, and the reaper resumes the
+  same thread.
+- **Still open:**
+  - The token lasts 15 minutes. A deep pass outlives it, so plan a refresh or per-phase calls.
+  - `report_progress` must keep `heartbeatAt` fresh once ally-be no longer waits on one call.
+  - Read tools that charge `externalSpentUsd` must not race the be heartbeat (open item 3 of chunk 15).
+  - Confirm `AGENT_RUNTIME__CHECKPOINT_DB_URL` in prod.
+
 ## Goal
 
 The deep pass and discovery run on LangGraph, built from **shared parts** the Product Hub will

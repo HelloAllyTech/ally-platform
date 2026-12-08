@@ -8,8 +8,9 @@ import { LoggerService } from 'src/logger/logger.service';
 import {
   CAPTURE_LIMITS,
   CAPTURE_SOURCES,
-  type CaptureKind,
+  IDEA_STATES,
   type CaptureSource,
+  type IdeaState,
   type IdeaStatus,
   type UnderstandSkip,
 } from './capture.constants';
@@ -35,8 +36,13 @@ import {
 
 export interface IdeaView {
   id: string;
-  kind: CaptureKind;
-  status: IdeaStatus | null;
+  state: IdeaState;
+  /**
+   * Before HP10, for an admin build released before this one: always `idea`, and `status` read
+   * from `state`. Drop both once the admin reads `state` everywhere.
+   */
+  kind: 'idea';
+  status: IdeaStatus;
   title: string;
   words: string;
   source: CaptureSource;
@@ -49,7 +55,7 @@ export interface IdeaView {
 
 export interface SimilarView {
   id: string;
-  kind: CaptureKind;
+  state: IdeaState;
   title: string;
   ownerName: string | null;
   mine: boolean;
@@ -75,12 +81,15 @@ export interface CaptureResult {
 }
 
 const NOT_FOUND = "We couldn't find that idea.";
+const CLOSED =
+  'This idea is closed. It stays here for reference and asks nothing.';
 
 /**
- * Hub Home capture (chunk 04). Saves the words first (as an idea, as the canvas says), then asks
- * the model once what it understood, and lets the owner keep it as a note or mark it ready for
- * interview. Every read and write is scoped to the caller's own captures, except the similar-notes
- * lookup, which reads Hub rows only. Writes go only to `product_hub_ideas` and `_idea_links`.
+ * Hub Home capture (chunk 04). Saves the words first as a Not started idea, then asks the model
+ * once what it understood; the owner leaves it saved or starts the interview now (plan.md HP10:
+ * ideas only, no notes). Every read and write is scoped to the caller's own ideas, except the
+ * similar-ideas lookup, which reads Hub rows only. Writes go only to `product_hub_ideas` and
+ * `_idea_links`.
  */
 @Injectable()
 export class CaptureService {
@@ -185,12 +194,27 @@ export class CaptureService {
     };
   }
 
-  async list(userId: number, kind: unknown): Promise<IdeaView[]> {
-    if (kind !== 'idea' && kind !== 'note') {
-      throw new BadRequestException('Ask for ideas or notes.');
+  /**
+   * My ideas: every state, or one. `kind` is the pre-HP10 query an older admin build sends:
+   * `idea` lists every idea, `note` the Not started ones (what notes were).
+   */
+  async list(
+    userId: number,
+    query: { state?: unknown; kind?: unknown },
+  ): Promise<IdeaView[]> {
+    let state: IdeaState | null = null;
+    if (query.state !== undefined && query.state !== '') {
+      if (!IDEA_STATES.includes(query.state as IdeaState)) {
+        throw new BadRequestException(
+          'Ask for Not started, In interview, Opportunity or Closed ideas.',
+        );
+      }
+      state = query.state as IdeaState;
+    } else if (query.kind === 'note') {
+      state = 'not_started';
     }
     const [rows, types] = await Promise.all([
-      this.store.listOwn(userId, kind),
+      this.store.listOwn(userId, state),
       this.store.currentTypes(),
     ]);
     return rows.map((row) => this.view(row, types));
@@ -207,7 +231,7 @@ export class CaptureService {
       idea: this.view(idea, types),
       links: links.map((l) => ({
         id: l.linkedId,
-        kind: l.linkedKind,
+        state: l.linkedState,
         title: l.title,
         ownerName: l.ownerName,
         linkedAt: l.createdAt,
@@ -252,28 +276,30 @@ export class CaptureService {
     return this.view(await this.mustOwn(userId, id), types);
   }
 
-  /** "Keep as a note": an idea becomes a note, kept as insight. */
+  /**
+   * Pre-HP10 "Keep as a note", for an older admin build: an idea in interview goes back to Not
+   * started (as keeping it as a note did). Not started, Opportunity and Closed ideas are left.
+   */
   async keepAsNote(userId: number, id: string): Promise<IdeaView> {
-    await this.mustOwn(userId, id);
-    await this.store.update(id, {
-      kind: 'note',
-      status: null,
-      readyForInterviewAt: null,
-    });
+    const row = await this.mustOwn(userId, id);
+    if (row.state === 'in_interview') {
+      await this.store.update(id, {
+        state: 'not_started',
+        readyForInterviewAt: null,
+      });
+    }
     return this.reread(userId, id);
   }
 
-  /** A note back to an idea, not yet ready for interview. */
+  /** Pre-HP10 "Make it an idea", for an older admin build: every capture is an idea now. */
   async makeIdea(userId: number, id: string): Promise<IdeaView> {
-    const row = await this.mustOwn(userId, id);
-    if (row.kind === 'idea') return this.reread(userId, id);
-    await this.store.update(id, { kind: 'idea', status: 'new' });
+    await this.mustOwn(userId, id);
     return this.reread(userId, id);
   }
 
   /**
-   * "Start the interview". Interviews come with chunks 05–06 (Strategy port 15–16); until then
-   * the idea is only marked ready. No agent runs and nobody is told.
+   * "Start the interview": Not started → In interview. Interviews come with chunk 06 (Strategy
+   * port 15–16); until then no agent runs and nobody is told. A closed idea stays closed.
    */
   async startInterview(
     userId: number,
@@ -281,25 +307,23 @@ export class CaptureService {
     now: Date = new Date(),
   ): Promise<IdeaView> {
     const row = await this.mustOwn(userId, id);
-    if (row.kind === 'idea' && row.status === 'ready_for_interview') {
-      return this.reread(userId, id);
-    }
+    if (row.state === 'closed') throw new BadRequestException(CLOSED);
+    if (row.state !== 'not_started') return this.reread(userId, id);
     await this.store.update(id, {
-      kind: 'idea',
-      status: 'ready_for_interview',
+      state: 'in_interview',
       readyForInterviewAt: now,
     });
     return this.reread(userId, id);
   }
 
-  /** "Link it as evidence": point this capture at an earlier Hub note or idea. */
+  /** "Link it as evidence": point this idea at an earlier Hub idea. */
   async link(userId: number, id: string, linkedId: string): Promise<void> {
     await this.mustOwn(userId, id);
     if (linkedId === id) {
       throw new BadRequestException("An idea can't be evidence for itself.");
     }
     const linked = await this.store.find(linkedId);
-    if (!linked) throw new NotFoundException("We couldn't find that note.");
+    if (!linked) throw new NotFoundException(NOT_FOUND);
     await this.store.addLink({
       ideaId: id,
       linkedId,
@@ -330,7 +354,7 @@ export class CaptureService {
       return [
         {
           id: row.id,
-          kind: row.kind,
+          state: row.state,
           title: row.title,
           ownerName: row.ownerName,
           mine: row.ownerUserId === userId,
@@ -364,8 +388,12 @@ export class CaptureService {
       : null;
     return {
       id: row.id,
-      kind: row.kind,
-      status: row.status,
+      state: row.state,
+      kind: 'idea',
+      status:
+        row.state === 'in_interview' || row.state === 'opportunity'
+          ? 'ready_for_interview'
+          : 'new',
       title: row.title,
       words: row.words,
       source: row.source,

@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { CAPTURE_LIMITS } from '../capture/capture.constants';
+import { CAPTURE_LIMITS, type IdeaState } from '../capture/capture.constants';
 import { CaptureService } from '../capture/capture.service';
 import type {
   CaptureStorePort,
@@ -54,8 +54,7 @@ class MemoryStore implements CaptureStorePort {
     this.n += 1;
     const created: IdeaRow = {
       id: `00000000-0000-4000-8000-${String(this.n).padStart(12, '0')}`,
-      kind: 'idea',
-      status: 'new',
+      state: 'not_started',
       typeId: null,
       area: null,
       understanding: null,
@@ -77,9 +76,14 @@ class MemoryStore implements CaptureStorePort {
     const row = this.rows.find((r) => r.id === id && !r.archivedAt);
     return row ? { ...row } : null;
   }
-  async listOwn(userId: number, kind: 'idea' | 'note') {
+  async listOwn(userId: number, state: IdeaState | null) {
     return this.rows
-      .filter((r) => r.ownerUserId === userId && r.kind === kind)
+      .filter(
+        (r) =>
+          r.ownerUserId === userId &&
+          !r.archivedAt &&
+          (state === null || r.state === state),
+      )
       .reverse();
   }
   async similarCandidates(excludeId: string): Promise<SimilarRow[]> {
@@ -87,7 +91,7 @@ class MemoryStore implements CaptureStorePort {
       .filter((r) => r.id !== excludeId)
       .map((r) => ({
         id: r.id,
-        kind: r.kind,
+        state: r.state,
         title: r.title,
         words: r.words,
         ownerUserId: r.ownerUserId,
@@ -104,7 +108,7 @@ class MemoryStore implements CaptureStorePort {
           linkedId: l.linkedId,
           kind: l.kind,
           title: row.title,
-          linkedKind: row.kind,
+          linkedState: row.state,
           ownerName: 'Priya',
           createdAt: new Date(),
         };
@@ -247,7 +251,7 @@ describe('CaptureService', () => {
     expect(store.rows).toHaveLength(CAPTURE_LIMITS.DAILY_UNDERSTAND_CAP + 2);
   });
 
-  it('shows similar earlier notes, including other people’s, and links one as evidence', async () => {
+  it('shows similar earlier ideas, including other people’s, and links one as evidence', async () => {
     const { service, store } = setup();
     const note = await store.insert({
       words: 'Quarterly funder report is built by hand from quiz scores',
@@ -255,7 +259,6 @@ describe('CaptureService', () => {
       title: 'Funder report built by hand',
       ownerUserId: SOMEONE_ELSE,
     });
-    await store.update(note.id, { kind: 'note', status: null });
     await store.insert({
       words: 'Login OTP takes too long on Jio',
       source: 'typed',
@@ -266,7 +269,7 @@ describe('CaptureService', () => {
     expect(result.similar).toEqual([
       expect.objectContaining({
         id: note.id,
-        kind: 'note',
+        state: 'not_started',
         mine: false,
         ownerName: 'Priya',
         linked: false,
@@ -276,7 +279,7 @@ describe('CaptureService', () => {
     await service.link(ME, result.idea.id, note.id);
     const detail = await service.detail(ME, result.idea.id);
     expect(detail.links).toEqual([
-      expect.objectContaining({ id: note.id, kind: 'note' }),
+      expect.objectContaining({ id: note.id, state: 'not_started' }),
     ]);
     expect(detail.similar[0].linked).toBe(true);
 
@@ -287,31 +290,62 @@ describe('CaptureService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('keeps as a note, marks ready for interview, and turns a note back into an idea', async () => {
+  it('saves a capture as a Not started idea; starting the interview moves it to In interview (HP10)', async () => {
     const { service } = setup();
     const { idea } = await service.capture(ME, { words: WORDS });
+    expect(idea).toMatchObject({ state: 'not_started', kind: 'idea' });
+    expect(await service.list(ME, {})).toHaveLength(1);
+    expect(await service.list(ME, { state: 'not_started' })).toHaveLength(1);
+    expect(await service.list(ME, { state: 'in_interview' })).toHaveLength(0);
 
-    const note = await service.keepAsNote(ME, idea.id);
-    expect(note).toMatchObject({ kind: 'note', status: null });
-    expect(await service.list(ME, 'note')).toHaveLength(1);
-    expect(await service.list(ME, 'idea')).toHaveLength(0);
-
-    const ready = await service.startInterview(
+    const started = await service.startInterview(
       ME,
       idea.id,
       new Date('2026-12-07T10:00:00Z'),
     );
-    expect(ready).toMatchObject({
-      kind: 'idea',
+    expect(started).toMatchObject({
+      state: 'in_interview',
       status: 'ready_for_interview',
     });
-    expect(ready.readyForInterviewAt).toEqual(new Date('2026-12-07T10:00:00Z'));
+    expect(started.readyForInterviewAt).toEqual(
+      new Date('2026-12-07T10:00:00Z'),
+    );
+    expect(await service.list(ME, { state: 'in_interview' })).toHaveLength(1);
+    // Starting twice changes nothing.
+    expect(
+      (await service.startInterview(ME, idea.id)).readyForInterviewAt,
+    ).toEqual(new Date('2026-12-07T10:00:00Z'));
+  });
 
-    await service.keepAsNote(ME, idea.id);
-    expect(await service.makeIdea(ME, idea.id)).toMatchObject({
-      kind: 'idea',
-      status: 'new',
+  it('answers the pre-HP10 queries and actions an older admin build sends', async () => {
+    const { service } = setup();
+    const { idea } = await service.capture(ME, { words: WORDS });
+    // kind=note lists the Not started ideas (what notes were); kind=idea lists every idea.
+    expect(await service.list(ME, { kind: 'note' })).toHaveLength(1);
+    expect(await service.list(ME, { kind: 'idea' })).toHaveLength(1);
+    await service.startInterview(ME, idea.id);
+    expect(await service.list(ME, { kind: 'note' })).toHaveLength(0);
+    // "Keep as a note" puts an idea in interview back to Not started; "Make it an idea" changes nothing.
+    expect(await service.keepAsNote(ME, idea.id)).toMatchObject({
+      state: 'not_started',
+      readyForInterviewAt: null,
     });
+    expect(await service.makeIdea(ME, idea.id)).toMatchObject({
+      state: 'not_started',
+    });
+  });
+
+  it('never starts an interview on a closed idea', async () => {
+    const { service, store } = setup();
+    const { idea } = await service.capture(ME, { words: WORDS });
+    await store.update(idea.id, { state: 'closed' });
+    await expect(service.startInterview(ME, idea.id)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(await service.keepAsNote(ME, idea.id)).toMatchObject({
+      state: 'closed',
+    });
+    expect(await service.list(ME, { state: 'closed' })).toHaveLength(1);
   });
 
   it('edits the title, type and area, and refuses a type not in Settings', async () => {
@@ -355,9 +389,9 @@ describe('CaptureService', () => {
       await expect(call()).rejects.toBeInstanceOf(NotFoundException);
     }
     expect(JSON.stringify(store.rows)).toBe(before);
-    expect(await service.list(ME, 'idea')).toEqual([]);
-    await expect(service.list(ME, 'everything')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    expect(await service.list(ME, {})).toEqual([]);
+    await expect(
+      service.list(ME, { state: 'everything' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

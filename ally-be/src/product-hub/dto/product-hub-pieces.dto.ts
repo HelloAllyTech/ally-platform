@@ -54,7 +54,7 @@ export class ProductHubEvidenceDto {
   sourceLabel?: string;
 
   @ApiPropertyOptional({
-    description: 'A Hub note linked to this idea as evidence',
+    description: 'An earlier Hub idea linked to this idea as evidence',
   })
   @IsOptional()
   @IsUUID()

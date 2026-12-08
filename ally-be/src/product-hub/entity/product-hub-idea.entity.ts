@@ -3,12 +3,14 @@ import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.e
 import type {
   CaptureKind,
   CaptureSource,
+  IdeaState,
   IdeaStatus,
 } from '../capture/capture.constants';
 
 /**
- * Something a person captured on Hub Home (chunk 04): an idea, or a note kept as insight.
- * Hub content: it lives only in this table, never in the repo, the wiki or a PR.
+ * An idea a person captured on Hub Home (chunk 04). Ideas only since plan.md HP10: what was a note
+ * is a Not started idea. Hub content: it lives only in this table, never in the repo, the wiki or
+ * a PR.
  */
 @Entity('product_hub_ideas')
 @Index('idx_product_hub_ideas_owner', ['ownerUserId', 'kind', 'createdAt'])
@@ -16,12 +18,17 @@ export class ProductHubIdea extends BaseWithoutTenantEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
+  /** Before HP10: `idea` or `note`. Kept, not read; inserts write `idea`. A later cleanup drops it. */
   @Column({ type: 'varchar', length: 10 })
   kind!: CaptureKind;
 
-  /** Ideas only: `new` or `ready_for_interview`. Null for a note. */
+  /** Before HP10: `new` or `ready_for_interview` (null for a note). Kept, not read. */
   @Column({ type: 'varchar', length: 30, nullable: true })
   status?: IdeaStatus | null;
+
+  /** Not started, In interview, Opportunity or Closed (HP10). */
+  @Column({ type: 'varchar', length: 20, default: 'not_started' })
+  state!: IdeaState;
 
   /** The person's own words, as typed or transcribed. */
   @Column({ type: 'text' })
