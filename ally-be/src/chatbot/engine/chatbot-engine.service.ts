@@ -1,3 +1,5 @@
+import { ChatbotExactAnswersService } from '../exact-answers/chatbot-exact-answers.service';
+import { answerFor } from '../exact-answers/exact-answer';
 import { DEFAULT_WHATSAPP_SETTINGS } from '../../whatsapp/type/whatsapp-settings.type';
 import { TurnBlockReason, limitReasonFor, limitReply } from './limit-reply';
 import {
@@ -399,7 +401,53 @@ export class ChatbotEngineService {
     @Optional() private readonly actions?: ActionsService,
     // WA-A §0a: flags a chat when the crisis verdict comes after the reply. Optional for the specs.
     @Optional() private readonly lateCrisis?: LateCrisisService,
+    // OX1 §3: exact answers. Optional for the specs.
+    @Optional() private readonly exactAnswers?: ChatbotExactAnswersService,
   ) {}
+
+  /**
+   * OX1 §3: the exact answer for this message, as a model-free fixed reply, or null. The answer
+   * is in the visitor's language when the owner saved one, else the English one, unchanged.
+   * Recorded so the "Used" chip can name it (`retrievalMeta.exactAnswer`). Any failure is null:
+   * the good bot answers as before.
+   */
+  private async exactAnswerFor(
+    turn: ChatTurn,
+  ): Promise<ChatbotDecision | null> {
+    if (!this.exactAnswers || !turn.text?.trim()) return null;
+    try {
+      const items =
+        turn.exactAnswers ?? (await this.exactAnswers.live(turn.chatbot.id));
+      if (!items.length) return null;
+      const found = await this.exactAnswers.match(turn.text, items, {
+        chatbotId: turn.chatbot.id,
+      });
+      if (!found) return null;
+      const { text, language } = answerFor(
+        found.item,
+        replyLanguageOf(turn.text, turn.language),
+      );
+      return {
+        handledBy: WaHandledBy.TEMPLATE,
+        body: text,
+        language,
+        retrievalMeta: {
+          exactAnswer: {
+            id: found.item.id,
+            question: found.item.question,
+            how: found.how,
+          },
+        },
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Chatbot ${turn.chatbot.id}: exact answers skipped: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return null;
+    }
+  }
 
   /**
    * Decide the reply to one message. `live` (a channel that streams) receives the run's status,
@@ -1428,6 +1476,18 @@ export class ChatbotEngineService {
           turn.chatbot.settings,
         ),
       };
+    }
+    // OX1 §3: an exact answer, word for word and with no run. Only after every check above, and
+    // the crisis verdict is awaited first and wins: an exact answer never replaces a crisis reply.
+    const exact = await this.exactAnswerFor(turn);
+    if (exact) {
+      const verdict = early ?? (await checked);
+      if (fixedReply(verdict)) {
+        return this.crisisDecision(turn, verdict.value!, ran, {
+          notOnList: false,
+        });
+      }
+      return exact;
     }
     const mood =
       (early?.status === 'fulfilled' &&

@@ -10,6 +10,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiModule } from '../ai/ai.module';
 import { LlmModule } from '../llm/llm.module';
 import { PromptModule } from '../prompt/prompt.module';
+import { ChatbotExactAnswers } from './exact-answers/chatbot-exact-answers.entity';
+import { ChatbotExactAnswersService } from './exact-answers/chatbot-exact-answers.service';
 import { GlobalSettings } from '../settings/entity/global-settings.entity';
 import { GlobalSettingsRepository } from '../settings/repository/global-settings.repository';
 import { WaKeywordTemplate } from '../whatsapp/entity/wa-keyword-template.entity';
@@ -128,6 +130,7 @@ import {
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      ChatbotExactAnswers,
       Chatbot,
       ChatbotMember,
       ChatbotAudience,
@@ -193,6 +196,7 @@ import {
     CareTeamController,
   ],
   providers: [
+    ChatbotExactAnswersService,
     CareTeamService,
     // Assistant book P8: the retrieval tester (K8).
     KnowledgeTesterService,
@@ -278,6 +282,7 @@ import {
     ChatbotStaffAccessService,
   ],
   exports: [
+    ChatbotExactAnswersService,
     CostLockService,
     // MM1: the bot page and WhatsApp send a reply's library file; CP1's welcome reads an item.
     MediaLibraryService,

@@ -1,0 +1,9 @@
+A visitor wrote: {{message}}
+
+Is the visitor asking the same thing as this question, so that its fixed answer fully answers them?
+Question: {{question}}
+Also asked as: {{wordings}}
+
+Say false if they ask about a different day, time, service, person, place or price, ask for more than the question covers, or are describing a problem rather than asking this. Say false if unsure.
+
+Answer only with JSON: {"match": true} or {"match": false}.

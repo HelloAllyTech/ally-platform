@@ -110,3 +110,4 @@
 - **An owner's answer only works after indexing.** The hours typed in Create step 3 went into a document waiting for indexing, so Try it said "I don't have that information" (`OX1-STEP0.md` A20). Exact answers fix this for exact questions; retrieval timing is Q5's.
 - **The 20a-2 change prompt (`ally_ai_builder_change`) drops facts.** "Open 9 am to 6 pm on Saturdays" became "state the hours as provided" (A7). That path is retired by the new tools, but keep the case as an eval.
 - **First-question search latency** on a new assistant.
+- **Short Hinglish questions are read as English.** `replyLanguageOf` needs two words from its Hinglish list, so "Saturday ko kitne baje tak khule ho?" is `en` ("ko", "kitne", "baje" and "khule" aren't on it). An exact answer then goes out in English even when the owner saved a Hinglish one. The detector is shared by every reply, so it isn't tuned here.

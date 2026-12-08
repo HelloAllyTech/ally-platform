@@ -130,6 +130,7 @@ export const makeEngine = ({
   limits,
   blockedCrisis,
   lateCrisis,
+  exactAnswers,
   canChat = true,
 }: {
   aiService: EngineAiService;
@@ -151,6 +152,8 @@ export const makeEngine = ({
   blockedCrisis?: { markBlockedCrisis: jest.Mock };
   /** WA-A §0a: flags a chat when the crisis verdict comes after the reply. */
   lateCrisis?: { flag: jest.Mock };
+  /** OX1 §3: exact answers; without them none match. */
+  exactAnswers?: unknown;
   /** Whether the sender is on the bot's list (the access gate). */
   canChat?: boolean;
 }): ChatbotEngineService =>
@@ -186,4 +189,5 @@ export const makeEngine = ({
     undefined,
     undefined,
     lateCrisis as never,
+    exactAnswers as never,
   );
