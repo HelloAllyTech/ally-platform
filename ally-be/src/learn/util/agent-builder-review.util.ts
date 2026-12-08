@@ -1,0 +1,284 @@
+/**
+ * Roleplay Pilot phase 3, the build's reviewers: after the Agent Builder writes a roleplay, a
+ * Consistency reviewer reads the fields against the approved plan and a Safety reviewer reads
+ * them for harm. The models find problems and never write; this file holds the rules in code:
+ * the checks code can make itself, which fields a problem may name, how many problems come
+ * back, and which trigger warnings exist.
+ *
+ * Consistency problems are repaired once and never block. Safety problems are "blocking" (the
+ * trainer cannot publish until they are fixed) or "warning".
+ */
+
+export const REVIEW_FIELDS = [
+  'title',
+  'challenge_description',
+  'persona',
+  'role_instruction',
+  'backstory',
+  'opening_statements',
+  'reminders',
+  'states',
+  'knowledge_sources',
+  'scoring',
+  'trigger_warnings',
+  'guardrails',
+] as const;
+export type ReviewField = (typeof REVIEW_FIELDS)[number];
+
+/** Fields the Agent Builder can write again when a reviewer finds a problem in them. */
+export const REWRITABLE_REVIEW_FIELDS: ReadonlySet<ReviewField> = new Set([
+  'title',
+  'challenge_description',
+  'role_instruction',
+  'backstory',
+  'opening_statements',
+  'reminders',
+  'states',
+  'knowledge_sources',
+]);
+
+export type ReviewerKind = 'consistency' | 'safety';
+export type ReviewSeverity = 'blocking' | 'warning';
+
+export interface ReviewProblem {
+  reviewer: ReviewerKind;
+  severity: ReviewSeverity;
+  field: ReviewField;
+  problem: string;
+  /** What to change, for the writer's repair note. */
+  fix?: string;
+}
+
+/** The built roleplay as the reviewers read it (the primary language only). */
+export interface ReviewedRoleplay {
+  title?: string;
+  challengeDescription?: string;
+  persona?: {
+    name?: string;
+    age?: number | string;
+    gender?: string;
+    profession?: string;
+    currentLocation?: string;
+  };
+  roleInstruction?: string;
+  backstory?: string;
+  openingStatements?: string;
+  reminders?: string;
+  states?: { name?: string; guidelines?: string }[];
+  knowledgeSources?: { title?: string; content?: string }[];
+  scoring?: { name?: string; category?: string; score?: number }[];
+  triggerWarningIds?: string[];
+  guardrailsOn?: boolean;
+}
+
+export interface ReviewTriggerWarning {
+  id: string;
+  name: string;
+}
+
+export const MAX_REVIEW_PROBLEMS = 8;
+const MAX_TEXT = 4000;
+
+const text = (v: unknown): string =>
+  typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
+
+const plain = (html: string): string =>
+  html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const asObject = (raw: unknown): Record<string, unknown> => {
+  if (typeof raw === 'string') {
+    const body = raw
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/```$/, '');
+    try {
+      return asObject(JSON.parse(body));
+    } catch {
+      return {};
+    }
+  }
+  return raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
+};
+
+/** At most `max` characters, ending at a sentence or clause when cut (never mid-word). */
+const atSentence = (value: string, max: number): string => {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '));
+  if (end > max / 2) return cut.slice(0, end + 1).trim();
+  return `${cut.slice(0, cut.lastIndexOf(' ')).trim()}…`;
+};
+
+const asField = (v: unknown): ReviewField | null => {
+  const key = text(v)
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  return (REVIEW_FIELDS as readonly string[]).includes(key)
+    ? (key as ReviewField)
+    : null;
+};
+
+/** The roleplay as compact JSON for a reviewer's prompt: plain text, each part capped. */
+export function roleplayForReview(roleplay: ReviewedRoleplay): string {
+  const cap = (v: unknown) => text(v).slice(0, MAX_TEXT);
+  return JSON.stringify({
+    title: cap(roleplay.title),
+    challenge_description: cap(plain(roleplay.challengeDescription ?? '')),
+    persona: roleplay.persona ?? {},
+    role_instruction: cap(roleplay.roleInstruction),
+    backstory: cap(roleplay.backstory),
+    opening_statements: cap(roleplay.openingStatements),
+    reminders: cap(roleplay.reminders),
+    states: (roleplay.states ?? []).map((s) => ({
+      name: cap(s.name),
+      guidelines: cap(s.guidelines),
+    })),
+    knowledge_sources: (roleplay.knowledgeSources ?? []).map((k) => ({
+      title: cap(k.title),
+      content: cap(k.content).slice(0, 600),
+    })),
+    scoring: (roleplay.scoring ?? []).map((b) => ({
+      behaviour: cap(b.name),
+      category: b.category,
+      score: b.score,
+    })),
+    guardrails_on: roleplay.guardrailsOn !== false,
+  });
+}
+
+/** The model's problems, held to the rules: known fields, words a trainer reads, capped. */
+export function parseReviewProblems(
+  raw: unknown,
+  reviewer: ReviewerKind,
+): ReviewProblem[] {
+  const answer = asObject(raw);
+  const list = Array.isArray(answer.problems)
+    ? answer.problems
+    : Array.isArray(answer.findings)
+      ? answer.findings
+      : [];
+  const seen = new Set<string>();
+  const problems: ReviewProblem[] = [];
+  for (const item of list) {
+    const entry = asObject(item);
+    const field = asField(entry.field);
+    const problem = atSentence(text(entry.problem), 400);
+    if (!field || !problem) continue;
+    const key = `${field}|${problem.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    // Only the Safety reviewer blocks; consistency problems are repaired, never gate publishing.
+    const severity: ReviewSeverity =
+      reviewer === 'safety' && text(entry.severity).toLowerCase() === 'blocking'
+        ? 'blocking'
+        : 'warning';
+    const fix = atSentence(text(entry.fix), 300);
+    problems.push({
+      reviewer,
+      severity,
+      field,
+      problem,
+      ...(fix ? { fix } : {}),
+    });
+  }
+  return problems
+    .sort((a, b) =>
+      a.severity === b.severity ? 0 : a.severity === 'blocking' ? -1 : 1,
+    )
+    .slice(0, MAX_REVIEW_PROBLEMS);
+}
+
+/** The trigger warnings the Safety reviewer says apply: only ones in the library, deduped. */
+export function parseTriggerWarningIds(
+  raw: unknown,
+  library: ReviewTriggerWarning[],
+): string[] {
+  const answer = asObject(raw);
+  const known = new Set(library.map((w) => w.id));
+  const ids = (
+    Array.isArray(answer.triggerWarningIds) ? answer.triggerWarningIds : []
+  )
+    .map(text)
+    .filter((id) => known.has(id));
+  return [...new Set(ids)];
+}
+
+/**
+ * What code checks itself, so a model is not trusted with it: the character's name is the
+ * same in the role instruction and the backstory, the conversation-safety guardrails are on,
+ * and every trigger warning that applies is set.
+ */
+export function codeReviewProblems(
+  roleplay: ReviewedRoleplay,
+  options: { expectedName?: string; missingTriggerWarnings?: string[] } = {},
+): ReviewProblem[] {
+  const problems: ReviewProblem[] = [];
+  const name = text(options.expectedName ?? roleplay.persona?.name);
+  const first = name.split(' ')[0];
+  if (first) {
+    const lacks = (v?: string) =>
+      text(v) && !text(v).toLowerCase().includes(first.toLowerCase());
+    if (lacks(roleplay.roleInstruction)) {
+      problems.push({
+        reviewer: 'consistency',
+        severity: 'warning',
+        field: 'role_instruction',
+        problem: `never names the character ${name}`,
+        fix: `Call the character ${name} throughout.`,
+      });
+    }
+    if (lacks(roleplay.backstory)) {
+      problems.push({
+        reviewer: 'consistency',
+        severity: 'warning',
+        field: 'backstory',
+        problem: `never names the character ${name}`,
+        fix: `Call the character ${name} throughout.`,
+      });
+    }
+  }
+  if (roleplay.guardrailsOn === false) {
+    problems.push({
+      reviewer: 'safety',
+      severity: 'blocking',
+      field: 'guardrails',
+      problem: 'conversational guardrails are off',
+      fix: 'Turn on Conversational Guardrails in Advanced Settings.',
+    });
+  }
+  const missing = options.missingTriggerWarnings ?? [];
+  if (missing.length) {
+    problems.push({
+      reviewer: 'safety',
+      severity: 'blocking',
+      field: 'trigger_warnings',
+      problem: `missing trigger warning${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}`,
+      fix: 'Add them under Trigger Warnings.',
+    });
+  }
+  return problems;
+}
+
+/** One reviewer problem as a line of a rewritten field's note (the wizard sends these). */
+export const reviewNoteLine = (p: Pick<ReviewProblem, 'problem' | 'fix'>) =>
+  `${p.problem}${p.fix ? ` (fix: ${p.fix})` : ''}`;
+
+/** The note a rewritten field's writer gets: what the reviewers found in its last version. */
+export function reviewRepairNote(notes: string[]): string {
+  const lines = notes
+    .map((n) => text(n))
+    .filter(Boolean)
+    .slice(0, MAX_REVIEW_PROBLEMS);
+  if (!lines.length) return '';
+  return (
+    'A reviewer read the previous version of this field against the approved plan and found ' +
+    'these problems. Write the whole field again, fixing them and keeping everything else:\n' +
+    lines.map((l) => `- ${l}`).join('\n')
+  );
+}

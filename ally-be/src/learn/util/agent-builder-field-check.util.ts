@@ -245,11 +245,22 @@ export const isOverLimitProblem = (problem: string): boolean =>
   /over the \d+-character limit/.test(problem);
 
 /**
- * The length a condense call aims at: under the limit with room to spare, because the writer
- * overshoots a length it is given (by 10 to 60% in local runs).
+ * What a condense call asks for, in words rather than characters (the writer cannot count
+ * characters): aim at 85% of the limit, because it overshoots a length it is given.
  */
-export const condenseTarget = (limit: number): number =>
-  Math.round(limit * 0.85);
+export function condenseRequest(
+  text: string,
+  limit: number,
+): { words: number; targetWords: number; cutPercent: number } {
+  const length = Math.max(1, text.length);
+  const share = Math.min(1, (limit * 0.85) / length);
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return {
+    words,
+    targetWords: Math.max(1, Math.floor(words * share)),
+    cutPercent: Math.max(10, Math.round((1 - share) * 100)),
+  };
+}
 
 /** A condensed answer as plain text: without markdown fences or wrapping quotes. */
 export function cleanCondensedText(raw: unknown): string {

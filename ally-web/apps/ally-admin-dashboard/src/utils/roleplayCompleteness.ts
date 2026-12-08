@@ -51,6 +51,17 @@ const lineCount = (value: unknown): number => {
 
 const endsOnSentence = (text: string): boolean => /[.!?…]["'”’)\]]*$/.test(text.trim());
 
+/**
+ * A list's last item needs no full stop: the role instruction ends with the approved plan's
+ * moments as a list ("- stay with him"), and a trainer's text may end with one too.
+ */
+const endsOnListItem = (raw: unknown): boolean => {
+  if (typeof raw !== "string") return false;
+  if (/<\/li>\s*<\/[ou]l>\s*$/i.test(raw.trim())) return true;
+  const lines = raw.split("\n").filter(l => l.trim());
+  return /^\s*([-•*]|\d+[.)])\s+\S/.test(lines[lines.length - 1] ?? "");
+};
+
 const perLanguage = (value: unknown, languageId: string): unknown =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)[languageId]
@@ -70,7 +81,8 @@ export const roleplayCompletenessProblems = ({
   const text = (key: string, label: string, sentence: boolean) => {
     const value = plain(values[key]);
     if (!value) problems.push(`${label}: empty`);
-    else if (sentence && !endsOnSentence(value)) problems.push(`${label}: ends mid-sentence`);
+    else if (sentence && !endsOnSentence(value) && !endsOnListItem(values[key]))
+      problems.push(`${label}: ends mid-sentence`);
   };
 
   text(FORM_FIELD_IDS.TITLE, "Title", false);

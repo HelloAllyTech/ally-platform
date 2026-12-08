@@ -7802,9 +7802,8 @@ describe('ScenarioService', () => {
       expect(promptCode).toBe('agent_builder_condense');
       expect(variables).toMatchObject({
         text: long,
-        length: String(long.length),
-        limit: '2500',
-        target: '2125',
+        words: '640',
+        targetWords: String(Math.floor(640 * ((2500 * 0.85) / long.length))),
       });
       expect(result.value).toBe(short);
       expect(result.check).toEqual({

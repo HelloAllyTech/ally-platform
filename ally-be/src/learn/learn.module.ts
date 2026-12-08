@@ -141,6 +141,7 @@ import { BehaviorTranslationService } from './service/behavior-translation.servi
 import { ScenarioBehaviorInstructionTranslationService } from './service/scenario-behavior-instruction-translation.service';
 import { BehaviorInstructionTranslationService } from './service/behavior-instruction-translation.service';
 import { AutofillService } from './service/autofill.service';
+import { AgentBuilderReviewService } from './service/agent-builder-review.service';
 import { AgentBuilderChainService } from './service/agent-builder-chain.service';
 import { ScenarioTranslationGateway } from './gateway/scenario-translation.gateway';
 import { ScenarioDescriptionAudioService } from './service/scenario-description-audio.service';
@@ -316,6 +317,7 @@ import { SettingsModule } from 'src/settings/settings.module';
     BehaviorTranslationService,
     ScenarioBehaviorInstructionTranslationService,
     AutofillService,
+    AgentBuilderReviewService,
     AgentBuilderChainService,
     ScenarioSessionRecordingRepository,
     ScenarioSessionRecordingService,

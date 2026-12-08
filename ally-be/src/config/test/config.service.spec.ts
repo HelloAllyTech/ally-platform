@@ -56,6 +56,15 @@ describe('AppConfigService', () => {
     });
   });
 
+  describe('courseCopilot.roleplayCritic', () => {
+    it("is on when unset, and off only for 'false'", () => {
+      expect(make({}).courseCopilot.roleplayCritic).toBe(true);
+      expect(
+        make({ ROLEPLAY_PILOT_CRITIC: 'false' }).courseCopilot.roleplayCritic,
+      ).toBe(false);
+    });
+  });
+
   describe('courseCopilot.answerCheck', () => {
     it('is on when unset, and for any value but false', () => {
       expect(make({}).courseCopilot.answerCheck).toBe(true);

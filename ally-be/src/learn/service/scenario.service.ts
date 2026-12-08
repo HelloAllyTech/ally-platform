@@ -81,10 +81,11 @@ import {
   betterAgentBuilderAnswer,
   checkAgentBuilderField,
   cleanCondensedText,
-  condenseTarget,
+  condenseRequest,
   isOverLimitProblem,
 } from '../util/agent-builder-field-check.util';
 import { acquireGlobalScenarioTenantLock } from '../util/global-scenario-tenant-lock.util';
+import { reviewRepairNote } from '../util/agent-builder-review.util';
 
 import { LlmModelService } from 'src/llm/service/llm-model.service';
 import { ScenariosRepository } from '../repository/scenario.repository';
@@ -4226,10 +4227,12 @@ export class ScenarioService {
       dto.approvedPlan?.openingLine?.trim()
     );
     const limitNote = agentBuilderLimitNote(field, ctx);
+    // Roleplay Pilot phase 3: a field the build reviewers named is written again with their notes.
+    const reviewNote = reviewRepairNote(dto.reviewNotes ?? []);
     const first = await this.generateAgentBuilderFieldOnce(
       dto,
       options,
-      limitNote,
+      [limitNote, reviewNote].filter(Boolean).join('\n'),
     );
     if (!checked) return first;
     const firstProblems = checkAgentBuilderField(field, first.value, ctx);
@@ -4273,7 +4276,12 @@ export class ScenarioService {
           }
         : undefined,
     );
-    if (best.problems.some(isOverLimitProblem)) {
+    // At most two condense calls, each on the shortest answer so far.
+    for (
+      let attempt = 0;
+      attempt < 2 && best.problems.some(isOverLimitProblem);
+      attempt++
+    ) {
       const condensed = await this.condenseAgentBuilderText(
         field,
         best.value,
@@ -4281,11 +4289,16 @@ export class ScenarioService {
         dto,
         options,
       );
-      if (condensed !== undefined) {
-        best = betterAgentBuilderAnswer(best, {
-          value: condensed,
-          problems: checkAgentBuilderField(field, condensed, ctx),
-        });
+      if (condensed === undefined) break;
+      const problems = checkAgentBuilderField(field, condensed, ctx);
+      const shorter =
+        typeof best.value === 'string' && condensed.length < best.value.length;
+      // Fewer problems wins; with the same problems, the shorter text (closer to fitting).
+      if (
+        problems.length < best.problems.length ||
+        (problems.length === best.problems.length && shorter)
+      ) {
+        best = { value: condensed, problems };
       }
     }
     const fitted = this.fitAgentBuilderText(field, best, ctx);
@@ -4336,12 +4349,14 @@ export class ScenarioService {
   ): Promise<string | undefined> {
     const limit = agentBuilderFieldLimit(field, ctx);
     if (limit === undefined || typeof value !== 'string') return undefined;
+    const text = value.trim();
+    const ask = condenseRequest(text, limit);
     const variables = {
       fieldName: AGENT_BUILDER_FIELD_NAMES[field] ?? field,
-      text: value.trim(),
-      length: String(value.trim().length),
-      limit: String(limit),
-      target: String(condenseTarget(limit)),
+      text,
+      words: String(ask.words),
+      targetWords: String(ask.targetWords),
+      cutPercent: String(ask.cutPercent),
     };
     const promptCode = toPromptCode('agent_builder', 'condense');
     try {
@@ -4350,10 +4365,10 @@ export class ScenarioService {
             promptCode,
             variables,
             false,
-            dto.model,
-            dto.temperature,
-            dto.provider,
-            LlmTask.AUTOFILL_AGENT_FIELD,
+            undefined,
+            undefined,
+            undefined,
+            LlmTask.AGENT_BUILDER_CONDENSE,
             {
               usageMetadata: {
                 ...options.usageMetadata,
@@ -4366,12 +4381,13 @@ export class ScenarioService {
             promptCode,
             variables,
             false,
-            dto.model,
-            dto.temperature,
-            dto.provider,
+            undefined,
+            undefined,
+            undefined,
+            LlmTask.AGENT_BUILDER_CONDENSE,
           );
-      const text = cleanCondensedText(raw);
-      return text || undefined;
+      const condensed = cleanCondensedText(raw);
+      return condensed || undefined;
     } catch (error) {
       this.logger.warn(
         `[AGENT_BUILDER_CHECK] ${field} condense call failed: ${(error as Error)?.message}`,

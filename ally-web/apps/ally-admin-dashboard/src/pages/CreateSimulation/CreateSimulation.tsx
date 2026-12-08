@@ -545,14 +545,19 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
   }, [formValues]);
   const areAllMandatoryFieldsFilled = missingMandatoryFieldIds.length === 0;
 
+  // Roleplay Pilot phase 3: the Agent Builder's safety review left problems that block publishing.
+  const [safetyBlocking, setSafetyBlocking] = useState<string[]>([]);
+
   // "What is blocking publish": the same check as the disabled Publish button, in words.
   const publishBlockers = useMemo(
-    () =>
-      missingMandatoryFieldIds.map(id => ({
+    () => [
+      ...missingMandatoryFieldIds.map(id => ({
         id,
         message: `Fill in "${MANDATORY_FIELD_LABELS.get(id) ?? humanizeFieldId(id)}"`,
       })),
-    [missingMandatoryFieldIds],
+      ...safetyBlocking.map((line, i) => ({ id: `safety-review-${i}`, message: line })),
+    ],
+    [missingMandatoryFieldIds, safetyBlocking],
   );
 
   const overviewMissingMandatoryLabels = useMemo(
@@ -709,10 +714,11 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
           .filter((line: string) => line.length > 0)
       : null;
 
+    // The picker keeps {id, name}; a bare id (the Agent Builder's hand-off) counts too.
     const triggerWarning = isNonEmptyArray(triggerWarningIds)
-      ? (triggerWarningIds as triggerWarning[])
-          .filter(trigger => !isEmpty(trigger))
-          .map(trigger => trigger.id)
+      ? (triggerWarningIds as (triggerWarning | string)[])
+          .map(trigger => (typeof trigger === "string" ? trigger : trigger?.id))
+          .filter((id): id is string => typeof id === "string" && id.length > 0)
       : [];
 
     // filter out empty values from languageVoiceMapping
@@ -1198,6 +1204,10 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
 
   const handlePublish = () => {
     if (isMappingMemories) return;
+    if (safetyBlocking.length > 0) {
+      toast.error(en.agentBuilderReview.publishBlocked);
+      return;
+    }
     if (emptyOptionalFields.length > 0) {
       pendingActionRef.current = doPublish;
       setShowOptionalFieldsWarning(true);
@@ -1405,6 +1415,8 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
                     onShowForm={() => setShowCopilotForm(true)}
                     onGenerationStart={handleAgentBuilderBuildStart}
                     onAssessmentEvents={handleAssessmentEvents}
+                    onSafetyBlocking={setSafetyBlocking}
+                    safetyBlocking={safetyBlocking}
                     scenarioId={simulationId ? Number(simulationId) : null}
                   />
                 </div>
@@ -1696,11 +1708,18 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
                 onClick={handlePublish}
                 disabled={
                   !areAllMandatoryFieldsFilled ||
+                  safetyBlocking.length > 0 ||
                   isCreatingSimulation ||
                   isPublishingVersion ||
                   isMappingMemories
                 }
-                title={isMappingMemories ? en.memories.pausedWhileMapping : undefined}
+                title={
+                  isMappingMemories
+                    ? en.memories.pausedWhileMapping
+                    : safetyBlocking.length > 0
+                      ? en.agentBuilderReview.publishBlocked
+                      : undefined
+                }
                 className="transition-colors h-[40px] pr-[20px]"
               >
                 {isCreatingSimulation || isPublishingVersion

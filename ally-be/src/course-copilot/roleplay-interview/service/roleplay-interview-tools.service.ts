@@ -20,6 +20,10 @@ import { COURSE_COPILOT_GUIDANCE_TOOLS } from '../../constants/course-copilot-gu
 import { CourseCopilotLibraryService } from '../../service/course-copilot-library.service';
 import { CourseCopilotLearnerProfileService } from '../../service/course-copilot-learner-profile.service';
 import { RoleplayFitCheckSpecialist } from '../../service/specialists/roleplay-fit-check.specialist';
+import {
+  RoleplayPlanCriticSpecialist,
+  RoleplayPlanFinding,
+} from '../../service/specialists/roleplay-plan-critic.specialist';
 import { StructuredRoleplayBrief } from '../../type/roleplay-brief.type';
 import { RoleplayInterviewSession } from '../../entity/roleplay-interview-session.entity';
 import { RoleplayInterviewSessionRepository } from '../repository/roleplay-interview.repository';
@@ -34,6 +38,7 @@ import {
 } from '../util/roleplay-plan-states.util';
 import {
   RoleplayInterviewBrief,
+  RoleplayInterviewPlan,
   RoleplayInterviewStatus,
   RoleplayInterviewToolOutcome,
 } from '../type/roleplay-interview.type';
@@ -72,6 +77,11 @@ export interface RoleplayInterviewToolContext {
    * counted from the transcript and kept up to date as this turn asks more.
    */
   pilot?: { asked: Partial<Record<RoleplayPilotStageId, number>> };
+  /**
+   * The plan critic has read a plan this turn (Roleplay Pilot phase 3): the agent revises once
+   * from its blocking findings, and the next proposal in the turn goes to the trainer as it is.
+   */
+  critiqued?: boolean;
 }
 
 /** Where a staged interview is now; null when stages are off. */
@@ -448,6 +458,7 @@ export class RoleplayInterviewToolsService {
     private readonly learnerProfiles: CourseCopilotLearnerProfileService,
     private readonly fitCheck: RoleplayFitCheckSpecialist,
     @Optional() private readonly guidance?: ContextToolsService,
+    @Optional() private readonly planCritic?: RoleplayPlanCriticSpecialist,
   ) {}
 
   /**
@@ -968,6 +979,8 @@ export class RoleplayInterviewToolsService {
         summary: `Plan rejected: ${result.errors.length} problem(s)`,
       };
     }
+    const critique = await this.critiquePlan(result.plan, context);
+    if (critique) return critique;
     // A library character's sheet shows its library age and gender (Ankita's plan, step 3).
     if (brief.client?.characterId) {
       const [profile] = await this.library
@@ -996,6 +1009,46 @@ export class RoleplayInterviewToolsService {
         { event: 'plan', data: { plan: result.plan, planVersion: version } },
       ],
       endTurn: true,
+    };
+  }
+
+  /**
+   * Roleplay Pilot phase 3: the critic reads the first plan proposed in a turn before the
+   * trainer sees it. Blocking findings go back to the agent as a refusal it revises from; the
+   * trainer is never shown the critique (the "silent revise" the trainer chose). One critique per
+   * turn, so a revision is never sent back twice, and a failed critic never blocks the plan.
+   */
+  private async critiquePlan(
+    plan: RoleplayInterviewPlan,
+    context: RoleplayInterviewToolContext,
+  ): Promise<RoleplayInterviewToolOutcome | null> {
+    if (!this.planCritic || context.critiqued) return null;
+    context.critiqued = true;
+    const findings = await this.planCritic
+      .critique({
+        brief: context.session.brief ?? {},
+        plan,
+        usageMetadata: { roleplayInterviewSessionId: context.session.id },
+      })
+      .catch((error) => {
+        this.logger.warn(
+          `[ROLEPLAY_PLAN_CRITIC] critique failed, plan kept: ${(error as Error)?.message}`,
+        );
+        return [] as RoleplayPlanFinding[];
+      });
+    const blocking = findings.filter((f) => f.severity === 'blocking');
+    if (!blocking.length) return null;
+    return {
+      modelResult: {
+        ok: false,
+        error: 'plan_critique',
+        message:
+          'A reviewer read the plan before the trainer sees it and found problems. The ' +
+          'trainer has not seen this plan. Revise it to fix each one (keep everything else), ' +
+          'then call propose_plan again. Do not mention the review to the trainer.',
+        findings: blocking.map((f) => ({ problem: f.problem, fix: f.fix })),
+      },
+      summary: `Plan revised after review: ${blocking.length} problem(s)`,
     };
   }
 

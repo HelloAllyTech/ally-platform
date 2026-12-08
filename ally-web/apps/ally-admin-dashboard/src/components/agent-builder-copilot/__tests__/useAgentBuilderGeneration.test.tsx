@@ -134,7 +134,16 @@ const mocks = vi.hoisted(() => {
     })),
     accept: vi.fn(() => ({ unwrap: () => Promise.resolve({}) })),
   };
-  return { state, requests, aborts, trigger, cover, translate, studio };
+  // The build reviewers (Roleplay Pilot phase 3): clean unless a test queues answers.
+  const reviewAnswers: Array<Record<string, unknown>> = [];
+  const review = vi.fn((_body: Record<string, unknown>) => ({
+    abort: vi.fn(),
+    unwrap: () =>
+      Promise.resolve(
+        reviewAnswers.shift() ?? { problems: [], triggerWarnings: [], incomplete: false },
+      ),
+  }));
+  return { state, requests, aborts, trigger, cover, translate, studio, review, reviewAnswers };
 });
 
 const { state, requests, aborts, trigger } = mocks;
@@ -144,6 +153,7 @@ vi.mock("@api", () => ({
   useStartCoverImageJobMutation: () => [mocks.cover.start],
   useLazyGetCoverImageJobQuery: () => [mocks.cover.poll],
   useTranslateForAgentBuilderMutation: () => [mocks.translate],
+  useReviewAgentBuilderBuildMutation: () => [mocks.review],
   useGetAvailableLanguageVoicesQuery: () => ({ data: CATALOG_FOR_MOCK, isLoading: false }),
   useGetImageStudioConfigQuery: () => ({ data: { enabled: mocks.studio.enabled } }),
   useGetImageSlotsQuery: () => ({
@@ -199,6 +209,8 @@ const INPUTS = {
 const fieldsRequested = () => requests.map(r => String(r.field));
 
 beforeEach(() => {
+  mocks.review.mockClear();
+  mocks.reviewAnswers.length = 0;
   requests.length = 0;
   aborts.mockClear();
   trigger.mockClear();
@@ -794,5 +806,100 @@ describe("useAgentBuilderGeneration — roleplay mode", () => {
         c => c[0].targets.map((t: any) => t.languageId).join() === "2",
       ),
     ).toBe(true);
+  });
+});
+
+describe("useAgentBuilderGeneration — build review (Roleplay Pilot phase 3)", () => {
+  const problem = (over: Record<string, unknown>) => ({
+    reviewer: "consistency",
+    severity: "warning",
+    field: "role_instruction",
+    problem: "calls the character Sita",
+    fix: "Call her Suchi",
+    ...over,
+  });
+
+  it("rewrites a field the reviewers name once, with their notes, then reviews again", async () => {
+    mocks.reviewAnswers.push(
+      { problems: [problem({})], triggerWarnings: [], incomplete: false },
+      {
+        problems: [problem({ field: "states", problem: "no state unlocks the debt" })],
+        triggerWarnings: [],
+        incomplete: false,
+      },
+    );
+    const { form } = makeForm();
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+
+    act(() => result.current.start({ ...INPUTS, reviewPlan: { title: "Plan" } }));
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+
+    expect(mocks.review).toHaveBeenCalledTimes(2);
+    expect(mocks.review.mock.calls[0][0]).toMatchObject({
+      plan: { title: "Plan" },
+      consistency: true,
+    });
+    const rewrites = requests.filter(r => r.reviewNotes);
+    expect(rewrites).toEqual([
+      expect.objectContaining({
+        field: "role_instruction",
+        reviewNotes: ["calls the character Sita (fix: Call her Suchi)"],
+      }),
+    ]);
+    const row = result.current.tasks.find(t => t.key === "build_review");
+    expect(row?.label).toBe("Consistency and safety review: 1 field rewritten, 1 problem left");
+    // A warning is not blocking: it joins the amber box.
+    expect(result.current.blocking).toEqual([]);
+    expect(result.current.missing).toContain("Consistency — States: no state unlocks the debt");
+  });
+
+  it("sets trigger warnings in code and keeps a blocking safety problem for Publish", async () => {
+    const blocking = problem({
+      reviewer: "safety",
+      severity: "blocking",
+      field: "scoring",
+      problem: "rewards promising secrecy",
+    });
+    mocks.reviewAnswers.push({
+      problems: [
+        blocking,
+        problem({ reviewer: "safety", severity: "blocking", field: "trigger_warnings" }),
+      ],
+      triggerWarnings: [{ id: "tw-1", name: "Suicidal ideation" }],
+      incomplete: false,
+    });
+    const { form, store } = makeForm({ triggerWarningIds: [] });
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+
+    act(() => result.current.start(INPUTS));
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+
+    expect(store.triggerWarningIds).toEqual([{ id: "tw-1", name: "Suicidal ideation" }]);
+    // Scoring is not a field the wizard rewrites; nothing to review again.
+    expect(mocks.review).toHaveBeenCalledTimes(1);
+    expect(mocks.review.mock.calls[0][0]).toMatchObject({ consistency: false });
+    expect(result.current.blocking).toEqual([blocking]);
+  });
+
+  it("checks again on request and releases Publish once nothing blocks", async () => {
+    mocks.reviewAnswers.push(
+      {
+        problems: [problem({ reviewer: "safety", severity: "blocking", field: "scoring" })],
+        triggerWarnings: [],
+        incomplete: false,
+      },
+      { problems: [], triggerWarnings: [], incomplete: false },
+    );
+    const { form } = makeForm();
+    const { result } = renderHook(() => useAgentBuilderGeneration(form));
+
+    act(() => result.current.start(INPUTS));
+    await waitFor(() => expect(result.current.blocking).toHaveLength(1));
+    await act(() => result.current.recheck());
+
+    expect(result.current.blocking).toEqual([]);
+    expect(result.current.tasks.find(t => t.key === "build_review")?.label).toBe(
+      "Consistency and safety review, checked again: no problems left",
+    );
   });
 });

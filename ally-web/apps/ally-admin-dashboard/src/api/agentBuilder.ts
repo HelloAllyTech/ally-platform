@@ -141,6 +141,8 @@ export interface GenerateAgentBuilderFieldRequest {
   approvedPlan?: AgentBuilderApprovedPlan;
   /** `assessment` only: the roleplay's competency, whose behaviour library it reads. */
   competencyId?: string;
+  /** Roleplay Pilot phase 3: what the build reviewers found in this field; it is written again. */
+  reviewNotes?: string[];
   /**
    * `states` only: the roleplay mode picked in the wizard. The server lays the states out for it
    * (a rupture state below 0, then bands sized for the mode).
@@ -214,6 +216,58 @@ export interface AgentBuilderState {
  *  - spoken_languages → AgentBuilderSpokenLanguage[]
  *  - language_voices → AgentBuilderVoicePick[]
  */
+/** Roleplay Pilot phase 3: the built roleplay, as its Consistency and Safety reviewers read it. */
+export interface AgentBuilderReviewedRoleplay {
+  title?: string;
+  challengeDescription?: string;
+  persona?: {
+    name?: string;
+    age?: number | string;
+    gender?: string;
+    profession?: string;
+    currentLocation?: string;
+  };
+  roleInstruction?: string;
+  backstory?: string;
+  openingStatements?: string;
+  reminders?: string;
+  states?: { name?: string; guidelines?: string }[];
+  knowledgeSources?: { title?: string; content?: string }[];
+  scoring?: { name?: string; category?: string; score?: number }[];
+  triggerWarningIds?: string[];
+  guardrailsOn?: boolean;
+}
+
+export type AgentBuilderReviewField =
+  | "title"
+  | "challenge_description"
+  | "persona"
+  | "role_instruction"
+  | "backstory"
+  | "opening_statements"
+  | "reminders"
+  | "states"
+  | "knowledge_sources"
+  | "scoring"
+  | "trigger_warnings"
+  | "guardrails";
+
+export interface AgentBuilderReviewProblem {
+  reviewer: "consistency" | "safety";
+  severity: "blocking" | "warning";
+  field: AgentBuilderReviewField;
+  problem: string;
+  fix?: string;
+}
+
+export interface AgentBuilderReview {
+  problems: AgentBuilderReviewProblem[];
+  /** Every library trigger warning the roleplay needs, the ones already set included. */
+  triggerWarnings: { id: string; name: string }[];
+  /** A reviewer call failed: the review is incomplete, not clean. */
+  incomplete: boolean;
+}
+
 export interface GenerateAgentBuilderFieldResponse {
   field: AgentBuilderField;
   value: unknown;
@@ -268,6 +322,18 @@ const agentBuilderAPI = baseAPI.injectEndpoints({
       }),
     }),
 
+    /** Roleplay Pilot phase 3: the Consistency and Safety reviewers of a built roleplay. */
+    reviewAgentBuilderBuild: builder.mutation<
+      AgentBuilderReview,
+      { plan?: object; roleplay: AgentBuilderReviewedRoleplay; consistency?: boolean }
+    >({
+      query: body => ({
+        url: ApiEndpoints.SIMULATION_STUDIO.AGENT_BUILDER_REVIEW,
+        method: HttpMethod.POST,
+        body,
+      }),
+    }),
+
     /** Which fields a trainer's change request touches, and what to change in each. */
     revisePlan: builder.mutation<
       { fields: { id: string; change: string }[]; reply: string },
@@ -296,5 +362,6 @@ export const {
   useLazyGetRoleplayDesignQuery,
   useSuggestAgentBuilderCharactersMutation,
   useRevisePlanMutation,
+  useReviewAgentBuilderBuildMutation,
   useTranslateForAgentBuilderMutation,
 } = agentBuilderAPI;

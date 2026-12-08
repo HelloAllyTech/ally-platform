@@ -1,5 +1,10 @@
 import { AgentBuilderTranslateDto } from '../dto/agent-builder-translate.dto';
 import {
+  AgentBuilderReviewResponseDto,
+  ReviewAgentBuilderBuildDto,
+} from '../dto/review-agent-builder-build.dto';
+import { AgentBuilderReviewService } from '../service/agent-builder-review.service';
+import {
   ROLEPLAY_DESIGN_MODES,
   RoleplayDesignMode,
 } from '../util/roleplay-design.util';
@@ -141,6 +146,7 @@ export class LearnController {
     private readonly videoActorCatalogService: VideoActorCatalogService,
     private readonly scenarioService: ScenarioService,
     private readonly featureToggleService: FeatureToggleService,
+    private readonly agentBuilderReviewService: AgentBuilderReviewService,
     private readonly scenarioSessionService: ScenarioSessionService,
     private readonly scenarioTenantService: ScenarioTenantService,
     private readonly triggerWarningService: TriggerWarningsService,
@@ -535,6 +541,24 @@ export class LearnController {
       });
     }
     return this.scenarioService.generateAgentBuilderField(dto);
+  }
+
+  @ApiOperation({
+    summary:
+      'Agent Builder Copilot: the Consistency and Safety reviewers of a built roleplay ' +
+      '(Roleplay Pilot phase 3)',
+  })
+  @ApiResponse({ status: 200, type: AgentBuilderReviewResponseDto })
+  @AuthPermissions([PERMISSIONS.EDIT_SCENARIO])
+  @Post('agent-builder/review')
+  async reviewAgentBuilderBuild(
+    @Body() dto: ReviewAgentBuilderBuildDto,
+  ): Promise<AgentBuilderReviewResponseDto> {
+    return this.agentBuilderReviewService.review({
+      plan: dto.plan,
+      roleplay: dto.roleplay,
+      consistency: dto.consistency,
+    });
   }
 
   @ApiOperation({ summary: 'Create multiple scenarios' })

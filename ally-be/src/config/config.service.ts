@@ -1230,6 +1230,13 @@ export class AppConfigService {
         String(
           this.configService.get<string>('ROLEPLAY_PILOT_STAGES', 'true'),
         ).toLowerCase() !== 'false',
+      // Roleplay Pilot phase 3: the plan critic reads the Roleplay Agent's first plan in a turn
+      // before the trainer sees it; the agent revises once from blocking findings. On by
+      // default; ROLEPLAY_PILOT_CRITIC=false turns it off (the plan goes to the trainer as written).
+      roleplayCritic:
+        String(
+          this.configService.get<string>('ROLEPLAY_PILOT_CRITIC', 'true'),
+        ).toLowerCase() !== 'false',
       // Course Pilot answer-key check: a second model answers each quiz without the key; a
       // disputed question goes back to the quiz writer once. On by default (eval: 68/68
       // planted key errors caught, no false alarms); COURSE_PILOT_ANSWER_CHECK=false turns it off.

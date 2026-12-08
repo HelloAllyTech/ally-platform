@@ -62,6 +62,18 @@ describe("roleplayCompletenessProblems", () => {
     ]);
   });
 
+  it("takes a role instruction ending on a list item as complete", () => {
+    const listed =
+      "You are Arjun.\n\nMoments you must create in this conversation:\n- Admit the pesticide is in the shed\n- Agree to call your brother";
+    expect(check({ ...complete(), prompt: listed })).toEqual([]);
+    expect(
+      check({ ...complete(), prompt: "<p>You are Arjun.</p><ul><li>Admit it</li></ul>" }),
+    ).toEqual([]);
+    expect(check({ ...complete(), prompt: "You are Arjun.\n\nYou look at the" })).toEqual([
+      "Role instruction: ends mid-sentence",
+    ]);
+  });
+
   it("checks every language: voice, opening lines, samples and fillers", () => {
     const values = {
       ...complete(),

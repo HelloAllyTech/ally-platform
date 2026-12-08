@@ -7,9 +7,11 @@ import {
   AgentBuilderAssessment,
   AgentBuilderEstablishedContext,
   AgentBuilderField,
+  AgentBuilderReview,
   AgentBuilderSpokenLanguage,
   RoleplayMode,
   useGenerateAgentBuilderFieldMutation,
+  useReviewAgentBuilderBuildMutation,
   useLazyGetCoverImageJobQuery,
   useStartCoverImageJobMutation,
   useTranslateForAgentBuilderMutation,
@@ -30,6 +32,15 @@ import { useIsPlaceholderUsed, useResolvedPrimaryLanguageId } from "@hooks";
 // against a mocked `@api` and deadlocks).
 import { applyAgentBuilderField, readEstablishedContext } from "@utils/agentBuilderApply";
 import { assessmentSummary } from "@utils/agentBuilderAssessment";
+import {
+  blockingProblems,
+  reviewCodeFixes,
+  reviewProblemLine,
+  reviewRewrites,
+  reviewSummary,
+  reviewedRoleplay,
+  withoutCodeFixed,
+} from "@utils/agentBuilderReview";
 import {
   describeVoicePicks,
   pickVoicesForLanguages,
@@ -156,9 +167,17 @@ export interface GenerationInputs {
   onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
   /** The timer was set from the plan's length: the completeness check expects it. */
   timerFromPlan?: boolean;
+  /**
+   * The whole approved plan (Roleplay Pilot phase 3): the Consistency reviewer reads the build
+   * against it. Without one only the Safety reviewer runs.
+   */
+  reviewPlan?: object;
 }
 
 const ASSESSMENT_TASK = { key: "assessment", label: "Scoring: behaviours and events" };
+
+/** Roleplay Pilot phase 3: the Consistency and Safety reviewers, then one rewrite round. */
+const REVIEW_TASK = { key: "build_review", label: "Consistency and safety review" };
 
 /** The challenge description's other language tabs, translated once the batch is in. */
 const TRANSLATE_TASK = {
@@ -312,6 +331,11 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     ? imageSlots?.find(slot => slot.kind === "roleplay_cover")?.defaultStyleId
     : undefined;
   const [translateField] = useTranslateForAgentBuilderMutation();
+  const [reviewBuild] = useReviewAgentBuilderBuildMutation();
+  // The reviewers' last answer (Roleplay Pilot phase 3); its blocking problems disable Publish.
+  const [review, setReview] = useState<AgentBuilderReview | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const reviewPlanRef = useRef<object | undefined>(undefined);
   const [phase, setPhase] = useState<GenerationPhase>("idle");
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   // What the post-batch check changed, in words, for the feed.
@@ -441,6 +465,8 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         field: AgentBuilderField;
         languageId?: string;
         establishedContext?: AgentBuilderEstablishedContext;
+        /** What the build reviewers found in this field: it is written again fixing them. */
+        reviewNotes?: string[];
       }): Promise<void> => {
         const handle = trigger({
           field: task.field,
@@ -450,6 +476,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
           ...(task.languageId ? { languageId: task.languageId } : {}),
           ...(task.establishedContext ? { establishedContext: task.establishedContext } : {}),
           ...(inputs.approvedPlan ? { approvedPlan: inputs.approvedPlan } : {}),
+          ...(task.reviewNotes?.length ? { reviewNotes: task.reviewNotes } : {}),
           ...(task.field === "knowledge_sources"
             ? { numKnowledgeSources: DEFAULT_KNOWLEDGE_SOURCES }
             : {}),
@@ -928,7 +955,83 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
         );
       };
 
+      /**
+       * Roleplay Pilot phase 3: the Consistency and Safety reviewers read the built roleplay.
+       * Trigger warnings and guardrails are fixed in code; each text field they name is written
+       * again once with their notes, then the build is reviewed again. What is left stays on
+       * the review: warnings join the amber box, blocking safety problems disable Publish.
+       * Runs before the translations, so a rewritten title or description is what is translated.
+       */
+      const reviewTheBuild = async () => {
+        if (abortedRef.current) return;
+        reviewPlanRef.current = inputs.reviewPlan;
+        setTasks(prev => [...prev, { ...REVIEW_TASK, status: "active" }]);
+        setReviewing(true);
+        const runReview = async () => {
+          const handle = reviewBuild({
+            ...(inputs.reviewPlan ? { plan: inputs.reviewPlan } : {}),
+            roleplay: reviewedRoleplay(formMethods.getValues()),
+            consistency: Boolean(inputs.reviewPlan),
+          });
+          handles.push(handle);
+          return handle.unwrap();
+        };
+        const fixInCode = (result: AgentBuilderReview): string[] =>
+          reviewCodeFixes(result, formMethods.getValues()).map(fix => {
+            formMethods.setValue(fix.key, fix.value, { shouldDirty: true, shouldValidate: false });
+            return fix.label;
+          });
+        try {
+          let result = await runReview();
+          const inCode = fixInCode(result);
+          const written = new Set<AgentBuilderField>(plan.map(t => t.field));
+          const rewrites = reviewRewrites(withoutCodeFixed(result).problems, written);
+          if (rewrites.size && !abortedRef.current) {
+            const establishedContext = await foundation;
+            await Promise.allSettled(
+              [...rewrites].map(([field, reviewNotes]) =>
+                runTask({
+                  // Not a feed row: the review row reports the rewrites.
+                  key: `${REVIEW_TASK.key}:${field}`,
+                  field,
+                  reviewNotes,
+                  ...(establishedContext ? { establishedContext } : {}),
+                  ...(field === "opening_statements" && primaryLanguageIdRef.current != null
+                    ? { languageId: String(primaryLanguageIdRef.current) }
+                    : {}),
+                }),
+              ),
+            );
+            if (!abortedRef.current) {
+              result = await runReview();
+              inCode.push(...fixInCode(result));
+            }
+          }
+          if (abortedRef.current) {
+            patchTask(REVIEW_TASK.key, { status: "aborted" });
+            return;
+          }
+          const left = withoutCodeFixed(result);
+          setReview(left);
+          patchTask(REVIEW_TASK.key, {
+            status: "done",
+            // The problems themselves are listed once, in the boxes under the feed.
+            label: reviewSummary(left, { rewritten: rewrites.size, inCode }),
+          });
+        } catch (err) {
+          patchTask(
+            REVIEW_TASK.key,
+            abortedRef.current
+              ? { status: "aborted" }
+              : { status: "error", error: errorMessage(err) },
+          );
+        } finally {
+          setReviewing(false);
+        }
+      };
+
       void Promise.allSettled(runs).then(async () => {
+        await reviewTheBuild();
         await translateDescription();
         runningRef.current = false;
         if (abortedRef.current) {
@@ -960,6 +1063,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     },
     [
       trigger,
+      reviewBuild,
       startCoverJob,
       pollCoverJob,
       translateField,
@@ -993,6 +1097,40 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     setPhase("aborted");
   }, []);
 
+  /**
+   * Check again (Roleplay Pilot phase 3): the reviewers read the roleplay as it is now, after the
+   * trainer's own edits, with no rewrites. Trigger warnings and guardrails are still fixed in
+   * code. The answer replaces the last review, so fixed blocking problems release Publish.
+   */
+  const recheck = useCallback(async () => {
+    setReviewing(true);
+    try {
+      const plan = reviewPlanRef.current;
+      const result = await reviewBuild({
+        ...(plan ? { plan } : {}),
+        roleplay: reviewedRoleplay(formMethods.getValues()),
+        consistency: Boolean(plan),
+      }).unwrap();
+      const fixes = reviewCodeFixes(result, formMethods.getValues());
+      fixes.forEach(fix =>
+        formMethods.setValue(fix.key, fix.value, { shouldDirty: true, shouldValidate: false }),
+      );
+      const left = withoutCodeFixed(result);
+      setReview(left);
+      // The feed's review row tells the latest answer, not the build's.
+      patchTask(REVIEW_TASK.key, {
+        status: "done",
+        label: reviewSummary(
+          left,
+          { rewritten: 0, inCode: fixes.map(f => f.label) },
+          { again: true },
+        ),
+      });
+    } finally {
+      setReviewing(false);
+    }
+  }, [reviewBuild, formMethods, patchTask]);
+
   const reset = useCallback(() => {
     abortedRef.current = false;
     runningRef.current = false;
@@ -1000,6 +1138,7 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
     setTasks([]);
     setChecks([]);
     setMissing([]);
+    setReview(null);
     setPhase("idle");
   }, []);
 
@@ -1021,5 +1160,30 @@ export const useAgentBuilderGeneration = (formMethods: UseFormReturn<any>) => {
   const doneCount = tasks.filter(t => t.status !== "active" && t.status !== "waiting").length;
   const appliedCount = tasks.filter(t => t.status === "done").length;
 
-  return { phase, tasks, start, abort, reset, doneCount, appliedCount, checks, missing };
+  // The review's warnings join the amber box; its blocking problems are shown on their own.
+  const blocking = useMemo(() => blockingProblems(review), [review]);
+  const missingWithReview = useMemo(
+    () => [
+      ...missing,
+      ...(review?.problems ?? []).filter(p => p.severity !== "blocking").map(reviewProblemLine),
+      ...(review?.incomplete ? ["Review: a reviewer could not run; use Check again"] : []),
+    ],
+    [missing, review],
+  );
+
+  return {
+    phase,
+    tasks,
+    start,
+    abort,
+    reset,
+    doneCount,
+    appliedCount,
+    checks,
+    missing: missingWithReview,
+    review,
+    blocking,
+    reviewing,
+    recheck,
+  };
 };

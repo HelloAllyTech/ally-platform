@@ -23,6 +23,7 @@ import {
 import { en, FORM_FIELD_IDS, NEW_SIMULATION_MAIN_AGENT_PROMPT_CODE } from "@constants";
 import { RoleplayInterviewGeneration } from "@types";
 import { timerForDuration } from "@utils/agentBuilderAssessment";
+import { blockingProblems, reviewProblemLine } from "@utils/agentBuilderReview";
 import {
   ModeRecommendation,
   recommendMode,
@@ -115,6 +116,7 @@ const modeStrings = en.agentBuilderMode;
 const suggestionStrings = en.agentBuilderSuggestions;
 const restoredStrings = en.agentBuilderRestored;
 const characterStrings = en.agentBuilderCharacter;
+const reviewStrings = en.agentBuilderReview;
 const chatStrings = en.agentBuilderChatBox;
 const wizardStrings = en.agentBuilderWizard;
 const interviewStrings = en.roleplayInterview;
@@ -192,6 +194,17 @@ interface AgentBuilderCopilotWizardProps {
    * not form fields (the editor keeps them on the event map), so the editor puts them there.
    */
   onAssessmentEvents?: (events: AgentBuilderAssessment["events"]) => void;
+  /**
+   * The Safety reviewer's blocking problems left after the build's repair (Roleplay Pilot
+   * phase 3), one line each; empty once fixed and checked again. The editor disables Publish
+   * while there are any.
+   */
+  onSafetyBlocking?: (problems: string[]) => void;
+  /**
+   * The blocking problems the editor holds (they outlive this tab: the wizard unmounts on a tab
+   * switch). Shown with Check again until a review here replaces them.
+   */
+  safetyBlocking?: string[];
   /** The roleplay being edited, once saved: the interview is kept with it. */
   scenarioId?: number | null;
   /** Where the tab starts: the interview (default) or the six quick steps. */
@@ -318,6 +331,8 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   onShowForm,
   onGenerationStart,
   onAssessmentEvents,
+  onSafetyBlocking,
+  safetyBlocking = [],
   scenarioId,
   defaultFlow = "interview",
 }) => {
@@ -354,7 +369,7 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
   const [notes, setNotes] = useState<string[]>([]);
   const [noteDraft, setNoteDraft] = useState("");
   const [goalTitlesUsed, setGoalTitlesUsed] = useState<string[]>([]);
-  const [notesSinceGeneration, setNotesSinceGeneration] = useState(false);
+  const [, setNotesSinceGeneration] = useState(false);
   // Languages and voices: decided from the description, or chosen here (language → voice id,
   // "" = the agent picks one to match the client).
   const [chooseLanguages, setChooseLanguages] = useState(false);
@@ -400,7 +415,17 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
     appliedCount,
     checks,
     missing = [],
+    review,
+    blocking = [],
+    reviewing = false,
+    recheck,
   } = useAgentBuilderGeneration(formMethods);
+  // A review here wins; before one (a fresh mount), the editor's held problems show.
+  const blockingLines = review ? blocking.map(reviewProblemLine) : safetyBlocking;
+  // The editor gates Publish on these: report what each review leaves (none = released).
+  useEffect(() => {
+    if (review) onSafetyBlocking?.(blockingProblems(review).map(reviewProblemLine));
+  }, [review, onSafetyBlocking]);
   const {
     revisions,
     revise,
@@ -887,6 +912,23 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
       },
       ...(generation.competencyId ? { competencyId: generation.competencyId } : {}),
       ...(onAssessmentEvents ? { onAssessmentEvents } : {}),
+      // What the Consistency reviewer reads the build against: the approved plan's parts.
+      reviewPlan: {
+        title: generation.title,
+        characterSheet: {
+          name: libraryCharacter?.name ?? generation.persona?.name,
+          ...(generation.persona && !libraryCharacter ? generation.persona : {}),
+        },
+        brief: generation.actorDescription,
+        mode: generation.mode,
+        difficulty: generation.difficulty,
+        lengthMinutes: generation.lengthMinutes,
+        learningMoments: generation.learningMoments ?? generation.moments,
+        temptations: generation.temptations,
+        states: generation.states,
+        passCriteria: generation.passCriteria,
+        openingLine: generation.openingLine,
+      },
       ...(timer ? { timerFromPlan: true } : {}),
     });
   };
@@ -1098,6 +1140,32 @@ export const AgentBuilderCopilotWizard: React.FC<AgentBuilderCopilotWizardProps>
             </div>
 
             {/* Terminal banner. */}
+            {blockingLines.length > 0 && (
+              <div
+                className="rounded-md border border-error-200 bg-error-50 p-3 text-sm text-typography-900"
+                data-testid="safety-blocking"
+              >
+                <p className="font-medium">{reviewStrings.blockingTitle}</p>
+                <ul className="mt-1 list-disc pl-5 text-typography-800">
+                  {blockingLines.map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-typography-700">{reviewStrings.blockingHelp}</p>
+                <div className="mt-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      void recheck?.().catch(() => toast.error(reviewStrings.recheckFailed));
+                    }}
+                    disabled={reviewing}
+                  >
+                    {reviewing ? reviewStrings.checking : reviewStrings.checkAgain}
+                  </Button>
+                </div>
+              </div>
+            )}
             {phase === "done" && missing.length === 0 && (
               <div className="rounded-md border border-success-200 bg-success-50 p-3 text-sm text-typography-900">
                 Filled {appliedCount} of {tasks.length} fields, and every field the agent writes is

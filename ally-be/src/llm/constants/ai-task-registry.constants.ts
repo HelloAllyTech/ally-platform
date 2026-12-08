@@ -1848,8 +1848,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "the character's gender). With an approved roleplay plan, `assessment` " +
       '(the Assessment Designer) turns its pass criteria and moments into ' +
       'scored behaviours and picks library events, with one repair call. ' +
-      'A text field still over its length limit gets one `agent_builder_condense` ' +
-      'call that tightens the text itself rather than writing it again. ' +
+      'A text field still over its length limit is tightened by the ' +
+      '`agent-builder-condense` row. ' +
       'Also invoked server-side by ' +
       'Course Copilot (AgentBuilderChainService) for each new roleplay a ' +
       'course needs — the same chain, tagged with courseCopilotSessionId.',
@@ -4162,6 +4162,79 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5-mini',
     configuredBy: 'LLM_REASONING_MODEL',
     promptOverride: 'course_copilot_roleplay_fit_check',
+  },
+  {
+    id: 'course-copilot-roleplay-plan-critic',
+    task: LlmTask.COURSE_COPILOT_ROLEPLAY_PLAN_CRITIC,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The Roleplay Agent proposes a plan (propose_plan), before the trainer sees it',
+    detail:
+      'One critic pass per turn over the proposed plan against the brief (pass criteria ' +
+      'each called for, moments that build, temptations, character fit, states, opening ' +
+      'line, moments for the length). Blocking findings go back to the agent, which revises ' +
+      'and proposes again in the same turn without a second critique. A failed call never ' +
+      'blocks the plan. At most 6 findings. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'course_copilot_roleplay_plan_critic',
+  },
+  {
+    id: 'agent-builder-condense',
+    task: LlmTask.AGENT_BUILDER_CONDENSE,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.FAST,
+    trigger:
+      'An Agent Builder text field (title, challenge description, role instruction, backstory) is still over its length limit',
+    detail:
+      'Up to two calls per over-long field, each given the text itself and asked to cut a ' +
+      'share of its words, instead of writing the field again (which overshot again). Fast ' +
+      'tier on purpose: a reasoning model spent its whole output budget counting words and ' +
+      'returned nothing. Cutting at a sentence stays the last resort.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-4o-mini',
+    configuredBy: 'LLM_FAST_MODEL',
+    promptOverride: 'agent_builder_condense',
+  },
+  {
+    id: 'agent-builder-consistency-review',
+    task: LlmTask.AGENT_BUILDER_CONSISTENCY_REVIEW,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The Agent Builder finishes building a roleplay from an approved plan (and on Check again)',
+    detail:
+      'Reads the built fields against the approved plan: every moment can happen, one ' +
+      'character throughout, opening and states fit. Problems by field; the wizard rewrites ' +
+      'each named field once and reviews again. Runs beside the safety review, so a build ' +
+      'costs two review calls, or four with a repair. Never blocks. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'agent_builder_consistency_review',
+  },
+  {
+    id: 'agent-builder-safety-review',
+    task: LlmTask.AGENT_BUILDER_SAFETY_REVIEW,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'The Agent Builder finishes building a roleplay (and on Check again)',
+    detail:
+      'Reads the built fields and scoring for harm: method detail, sexual or hateful ' +
+      'content, scoring that rewards unsafe practice; picks the library trigger warnings ' +
+      'that apply (set in code). Blocking problems left after one rewrite disable Publish ' +
+      'in the wizard until fixed and checked again. JSON mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'agent_builder_safety_review',
   },
   {
     id: 'agent-builder-revise-plan',

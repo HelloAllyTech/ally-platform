@@ -342,6 +342,18 @@ export class GenerateAgentBuilderFieldDto {
   @IsOptional()
   competencyId?: string;
 
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Roleplay Pilot phase 3: what the build reviewers found in this field, each with its fix. ' +
+      'The field is written again fixing them (one repair round after a review).',
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(700, { each: true })
+  @IsOptional()
+  reviewNotes?: string[];
+
   @ApiProperty({
     description: 'Model override for generation',
     required: false,
