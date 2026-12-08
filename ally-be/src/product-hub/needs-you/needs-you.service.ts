@@ -47,6 +47,18 @@ const words = (v: unknown, max: number): string =>
 
 const SETTLED = ['answered', 'not_sure', 'skipped'];
 
+/**
+ * The Opportunity code in an update written before updates carried `opportunityId`. ally-be
+ * writes it at the start for `choose_leader` and `leading` (`OPP-0142 "…" needs a leader…`,
+ * `You lead OPP-0142 "…"`) and after the title for `opportunity` (`… is an Opportunity: OPP-0142.`),
+ * so the code is the first one outside the quoted title. Other kinds name no Opportunity.
+ */
+export const codeFromText = (kind: string, text: string): string | null => {
+  if (!['opportunity', 'choose_leader', 'leading'].includes(kind)) return null;
+  const outside = text.replace(/"[^"]*"/g, '""');
+  return /\bOPP-\d+\b/.exec(outside)?.[0] ?? null;
+};
+
 /** The pieces view as far as passing reads it (chunk 05's view, plus `expertiseTagId`). */
 interface PieceView {
   pieces: {
@@ -119,6 +131,9 @@ export class NeedsYouService {
         ideaId: u.ideaId,
         questionId: u.questionId,
         actorName: u.actorName,
+        // The Opportunity it names. Rows from before the column read the code off the text.
+        opportunityId: u.opportunityId ?? null,
+        opportunityCode: u.opportunityCode ?? codeFromText(u.kind, u.text),
         text: u.text,
         unread: !u.readAt,
         createdAt: u.createdAt,

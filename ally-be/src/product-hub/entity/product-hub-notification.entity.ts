@@ -34,6 +34,13 @@ export class ProductHubNotification {
   @Column({ type: 'int', nullable: true })
   actorUserId?: number | null;
 
+  /**
+   * The Opportunity an Opportunity update (`opportunity`, `leading`, `choose_leader`) is about, so
+   * Needs you links to that exact one. Null on other updates and on rows written before it.
+   */
+  @Column({ type: 'uuid', nullable: true })
+  opportunityId?: string | null;
+
   @Column({ type: 'varchar', length: 300 })
   text!: string;
 

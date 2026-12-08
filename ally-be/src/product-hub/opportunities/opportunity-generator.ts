@@ -179,6 +179,7 @@ export class OpportunityGenerator implements OpportunityHook {
       ideaId: idea.id,
       questionId: null,
       actorUserId: null,
+      opportunityId,
       text:
         move === 'return'
           ? `Your idea "${title}" is an Opportunity again (${code}).`
@@ -198,6 +199,7 @@ export class OpportunityGenerator implements OpportunityHook {
         ideaId: idea.id,
         questionId: null,
         actorUserId: null,
+        opportunityId,
         text: `${code} "${title}" needs a leader. You choose it.`,
       });
     }

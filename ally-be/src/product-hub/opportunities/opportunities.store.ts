@@ -253,14 +253,15 @@ const insertNotification = async (
 ): Promise<void> => {
   await m.query(
     `INSERT INTO "product_hub_notifications"
-       ("userId", "kind", "ideaId", "questionId", "actorUserId", "text")
-     VALUES ($1, $2, $3, $4, $5, $6)`,
+       ("userId", "kind", "ideaId", "questionId", "actorUserId", "opportunityId", "text")
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
     [
       row.userId,
       row.kind,
       row.ideaId,
       row.questionId,
       row.actorUserId,
+      row.opportunityId ?? null,
       row.text.slice(0, OPPORTUNITY_LIMITS.TEXT_MAX),
     ],
   );

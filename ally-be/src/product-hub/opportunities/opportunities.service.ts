@@ -425,6 +425,7 @@ export class OpportunitiesService {
         ideaId: facts.ideaId,
         questionId: null,
         actorUserId: userId,
+        opportunityId: facts.id,
         text: `You lead ${facts.code} "${facts.title}". You choose how it's built and own the result.`,
       });
     }

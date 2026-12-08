@@ -398,6 +398,72 @@ describe('Passing questions and Needs you (chunk 07)', () => {
       );
     });
 
+    describe('an update names its Opportunity', () => {
+      const chooseLeader = (opportunityId: string | null, text: string) =>
+        store.notify({
+          userId: OTHER,
+          kind: 'choose_leader',
+          ideaId: IDEA,
+          questionId: null,
+          actorUserId: null,
+          opportunityId,
+          text,
+        });
+
+      it('by its own column, so two Opportunities from one idea give two codes', async () => {
+        // One idea becoming two Opportunities is not possible today (the idea's unique key);
+        // the fake sets that aside to prove Needs you never looks an Opportunity up by its idea.
+        store.oppCodes.set('opp-a', 'OPP-0142');
+        store.oppCodes.set('opp-b', 'OPP-0150');
+        await chooseLeader(
+          'opp-a',
+          'OPP-0142 "Quiz scores" needs a leader. You choose it.',
+        );
+        await chooseLeader(
+          'opp-b',
+          'OPP-0150 "Quiz scores" needs a leader. You choose it.',
+        );
+        const { updates } = await service.list(OTHER);
+        expect(
+          updates.map((u) => [u.ideaId, u.opportunityId, u.opportunityCode]),
+        ).toEqual([
+          [IDEA, 'opp-b', 'OPP-0150'],
+          [IDEA, 'opp-a', 'OPP-0142'],
+        ]);
+      });
+
+      it('reads the code from the text for an update written before the column', async () => {
+        await chooseLeader(
+          null,
+          'OPP-0099 "About OPP-0001" needs a leader. You choose it.',
+        );
+        await store.notify({
+          userId: OTHER,
+          kind: 'opportunity',
+          ideaId: IDEA,
+          questionId: null,
+          actorUserId: null,
+          text: 'Your idea "Fix OPP-0007" is an Opportunity: OPP-0101.',
+        });
+        await store.notify({
+          userId: OTHER,
+          kind: 'reminder',
+          ideaId: IDEA,
+          questionId: null,
+          actorUserId: null,
+          text: 'OPP-0005 is not an Opportunity update.',
+        });
+        const { updates } = await service.list(OTHER);
+        expect(
+          updates.map((u) => [u.kind, u.opportunityId, u.opportunityCode]),
+        ).toEqual([
+          ['reminder', null, null],
+          ['opportunity', null, 'OPP-0101'],
+          ['choose_leader', null, 'OPP-0099'],
+        ]);
+      });
+    });
+
     it('refuses everyone without the toggle, even on a direct call', async () => {
       toggleOn.delete(OTHER);
       await expect(service.list(OTHER)).rejects.toBeInstanceOf(
@@ -841,12 +907,25 @@ class MemoryNeedsYouStore implements NeedsYouStorePort {
       createdAt: new Date(),
     });
   }
+  /** Opportunity id → code, as the join on `product_hub_opportunities` reads it. */
+  oppCodes = new Map<string, string>();
+  private row(x: (typeof this.notes)[number]): NotificationRow {
+    const opportunityId = x.opportunityId ?? null;
+    return {
+      ...x,
+      actorName: null,
+      opportunityId,
+      opportunityCode: opportunityId
+        ? (this.oppCodes.get(opportunityId) ?? null)
+        : null,
+    };
+  }
   async updates(userId: number, limit: number): Promise<NotificationRow[]> {
     return this.notes
       .filter((x) => x.userId === userId)
       .reverse()
       .slice(0, limit)
-      .map((x) => ({ ...x, actorName: null }));
+      .map((x) => this.row(x));
   }
   async markRead(userId: number) {
     for (const x of this.notes) if (x.userId === userId) x.readAt = new Date();
@@ -909,7 +988,7 @@ class MemoryNeedsYouStore implements NeedsYouStorePort {
           !x.readAt &&
           !this.emailed.has(x.id),
       )
-      .map((x) => ({ ...x, actorName: null }));
+      .map((x) => this.row(x));
   }
   emailed = new Set<string>();
   async markEmailed(ids: string[]) {

@@ -560,6 +560,11 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         [PO, 'choose_leader'],
       ]);
       expect(w.notifications[0].text).not.toContain('Choose its leader');
+      // Both updates carry the Opportunity they name, so Needs you links by id, not by idea.
+      expect(w.notifications.map((n) => n.opportunityId)).toEqual([
+        w.opps[0].id,
+        w.opps[0].id,
+      ]);
     });
 
     it('moves back when a person reopens a piece, and keeps its code when it locks again', async () => {
@@ -729,6 +734,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
             userId: OTHER,
             kind: 'leading',
             actorUserId: ME,
+            opportunityId: w.opps[0].id,
           }),
         );
         await service.chooseLeader(ME, 'OPP-0142', PO);
