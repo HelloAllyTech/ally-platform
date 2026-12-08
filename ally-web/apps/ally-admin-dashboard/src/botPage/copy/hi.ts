@@ -180,6 +180,15 @@ export const hi: BotPageCopy = {
   embed: {
     close: "बंद करें",
   },
+  // CP1 (TEXTS-CP1 §4, approved 7 Dec).
+  look: {
+    playWelcome: "स्वागत संदेश चलाएँ",
+    pauseWelcome: "रोकें",
+    enlarge: "तस्वीर बड़ी करें",
+    closeImage: "बंद करें",
+    suggested: "सुझाए गए सवाल",
+    audioFailed: "इसे चलाया नहीं जा सका। फिर से कोशिश करें।",
+  },
   errors: {
     BOT_PAGE_NOT_FOUND: "यह चैट लिंक उपलब्ध नहीं है। हो सकता है इसे बंद कर दिया गया हो।",
     BOT_PAGE_BOT_CHECK_FAILED: "हम पुष्टि नहीं कर सके कि आप इंसान हैं। कृपया फिर से कोशिश करें।",

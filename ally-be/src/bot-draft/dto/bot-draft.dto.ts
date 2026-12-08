@@ -130,6 +130,11 @@ export class BotDraftDto {
   @IsObject()
   packRules?: Record<string, unknown>;
 
+  /** CP1: the chat page's look; checked field by field in `validateDraft` (`parsePageLook`). */
+  @IsOptional()
+  @IsObject()
+  pageLook?: Record<string, unknown>;
+
   @ValidateNested()
   @Type(() => BotPageBrandingDto)
   branding!: BotPageBrandingDto;

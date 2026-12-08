@@ -1,4 +1,8 @@
 import {
+  PageLookInvalid,
+  parsePageLook,
+} from '../../chatbot/bot-page/page-look-value';
+import {
   BadRequestException,
   ConflictException,
   Inject,
@@ -206,6 +210,8 @@ export class WorkingCopyService {
       extraNever: [...(chatbot.rules?.never ?? [])],
       packRules: packRulesOf(chatbot.rules?.packRules),
       ownerNotes: (await this.liveNotes(draft)).trim(),
+      // CP1: the published look (the page view computes it; null for a view without one).
+      pageLook: view.look ?? null,
     };
   }
 
@@ -671,6 +677,21 @@ export class WorkingCopyService {
 
     // 1. Parse everything first.
     for (const change of changes) {
+      if (change.field === 'pageLook') {
+        try {
+          parsePageLook(change.working);
+        } catch (error) {
+          if (error instanceof PageLookInvalid) {
+            throw new BadRequestException({
+              errorCode: 'invalid_value',
+              message: error.message,
+              details: { field: change.field },
+            });
+          }
+          throw error;
+        }
+        continue;
+      }
       const name = HOME_WRITES[change.field as StagedField];
       if (!name) continue;
       try {
@@ -843,6 +864,11 @@ export class WorkingCopyService {
           { record: false, checked: true },
         );
       }
+      return;
+    }
+    if (field === 'pageLook') {
+      // CP1: the same checks as saving the look directly (readable colour, images, media).
+      await this.pages.saveLook(chatbot, parsePageLook(change.working));
       return;
     }
     if (field === 'extraNever') {

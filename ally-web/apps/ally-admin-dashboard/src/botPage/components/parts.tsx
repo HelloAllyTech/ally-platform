@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
 import { Orb } from "../../components/v2/core/Orb";
+import { AssistantAvatar } from "../look/parts";
 import { initials } from "../theme";
 
 import type { BotPageCopy } from "../copy";
@@ -63,8 +64,9 @@ export function LogoMark({ branding }: { branding: BotPageBranding }) {
   );
 }
 
-/** The chat's avatar: the orb in the brand colour (stage 7: no owner picture). */
-export function Avatar({ size = 40 }: { branding?: BotPageBranding; size?: number }) {
+/** The chat's avatar: the assistant's picture (CP1), or the orb in the brand colour. */
+export function Avatar({ branding, size = 40 }: { branding?: BotPageBranding; size?: number }) {
+  if (branding?.look?.avatar) return <AssistantAvatar branding={branding} size={size} />;
   return <Orb size={size} />;
 }
 
@@ -81,8 +83,14 @@ export function PageHeader({
   subtitle?: string;
   children?: React.ReactNode;
 }) {
+  // CP1: the cover as a slim band behind the top bar, under a fixed dark layer (white text on it
+  // reads at least 5.3:1 over any picture).
+  const cover = branding.look?.cover;
   return (
-    <header className="bp-header">
+    <header
+      className={cover ? "bp-header bp-header--cover" : "bp-header"}
+      style={cover ? { backgroundImage: `url("${cover.src}")` } : undefined}
+    >
       <Avatar branding={branding} />
       <div className="bp-header__text">
         <p className="bp-header__name">{branding.assistantName || branding.title}</p>

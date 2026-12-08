@@ -1,3 +1,5 @@
+import type { FontId, PresetId } from "./look/presets";
+
 /** What ally-be's public bot page API returns (ally-be `bot-page-public.service.ts`). */
 
 export type BotPageAccess = "public" | "organisation" | "invite";
@@ -16,20 +18,42 @@ export interface PublicImage {
 export type HeadingStyle = "classic" | "modern" | "friendly";
 export type BrandTheme = "light" | "dark" | "auto";
 
+/** CP1: the welcome's picture or sound, from "What it can send" (a link signed for an hour). */
+export interface WelcomeMedia {
+  kind: "image" | "audio";
+  title: string;
+  url: string;
+  alt: string | null;
+  caption: string | null;
+  durationSec: number | null;
+  width: number | null;
+  height: number | null;
+}
+
 /**
- * How the page looks: ally-be sends it inside `branding` as `look`. Since stage 7 only the accent
- * and the logo; the page is always light with classic headings.
+ * How the page looks: ally-be sends it inside `branding` as `look`. CP1: a preset plus the
+ * owner's controls. A server from before CP1 sends only `accent` and `logo` (light, Minimal).
  */
 export interface BrandLook {
-  /** The owner's colour, corrected so white text on it reads at 4.5:1. */
+  /** The colour fills are painted with (buttons, the person's messages). Never text. */
   accent: string;
+  /** CP1: the text colour on `accent`, white or near-black. Absent from older servers. */
+  onAccent?: string;
   logo: PublicImage | null;
-  /** Retired in stage 7: no longer sent or used. */
-  headingStyle?: HeadingStyle;
-  /** Retired in stage 7: no longer sent or used. */
+  /** CP1. */
+  preset?: PresetId;
+  /** CP1: the owner's font or the preset's. */
+  font?: FontId;
+  /** CP1 brought it back: light, dark or follow the device. */
   theme?: BrandTheme;
-  /** Retired in stage 7: no longer sent or used. */
+  /** CP1 brought it back. */
   cover?: PublicImage | null;
+  /** CP1: the assistant's picture beside its replies. */
+  avatar?: PublicImage | null;
+  /** CP1. */
+  welcomeMedia?: WelcomeMedia | null;
+  /** Retired in stage 7 (CP1 replaced it with `font`): no longer sent or used. */
+  headingStyle?: HeadingStyle;
 }
 
 /** Stage 7: the look is the name, the logo, one accent colour and a short welcome line. */
@@ -144,6 +168,8 @@ export interface PublicMessage {
   createdAt: string;
   /** "Was this helpful?" shows under it (chunk Q2a); never on a crisis reply. */
   rateable?: boolean;
+  /** CP1: a crisis reply, drawn in the fixed crisis style. */
+  crisis?: boolean;
   /** TF1 round 2 (Sahyog N-11): the card and parts the reply showed, drawn again after a reload. */
   confirmation?: PublicConfirmation;
   parts?: ReplyParts;
@@ -155,6 +181,8 @@ export interface PublicFinal {
   messageId: string;
   conversationId: string;
   rateable?: boolean;
+  /** CP1: a crisis reply, drawn in the fixed crisis style. */
+  crisis?: boolean;
   /** A team member has this chat (chunk 11a): no reply now; theirs arrives on the visitor stream. */
   held?: boolean;
   /**

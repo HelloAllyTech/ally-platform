@@ -75,12 +75,12 @@ test.describe("bot page", () => {
   });
 });
 
-// Stage 7: one look for every page. A server still sending the retired theme and heading style
-// changes nothing.
-test("the page is light with classic headings, whatever look it is sent", async ({ page }) => {
+// Stage 7, then CP1: a page saved before CP1 (no preset) is Minimal and light, whatever retired
+// theme or heading style it still sends. Only a CP1 look (with a preset) can be dark.
+test("an older page is Minimal and light, whatever retired look it is sent", async ({ page }) => {
   await mockBotPage(page, { theme: "dark", headingStyle: "friendly" });
   await page.goto("/b/sunrise-mind");
   const surface = page.locator(".brand-surface");
   await expect(surface).toHaveAttribute("data-theme", "light");
-  await expect(surface).toHaveAttribute("data-heading", "classic");
+  await expect(surface).toHaveAttribute("data-preset", "minimal");
 });

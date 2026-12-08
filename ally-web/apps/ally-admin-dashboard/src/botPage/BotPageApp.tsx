@@ -6,6 +6,9 @@ import { Turnstile } from "./components/Turnstile";
 import { fill, pickCopy, type BotPageCopy } from "./copy";
 import { bridge, type EmbedContext, type ToLoader } from "./embed";
 import { useLiveSteps } from "./liveSteps";
+import { loadFont, loadScriptsFor } from "./look/fonts";
+import { resolveLook } from "./look/style";
+import { useDeviceDark } from "./look/useDeviceDark";
 import { AccessCode, AccessEmail, AccessWhatsApp } from "./screens/Access";
 import { Chat, type ChatItem, type PendingReply } from "./screens/Chat";
 import { Cover } from "./screens/Cover";
@@ -59,6 +62,7 @@ const toItem = (m: PublicMessage): ChatItem => ({
   text: m.text,
   citations: m.citations,
   rateable: m.rateable,
+  ...(m.crisis ? { crisis: true } : {}),
   ...(m.sender ? { sender: m.sender } : {}),
   // TF1 round 2 (Sahyog N-11): the card the reply showed, drawn again after a reload.
   ...(m.confirmation ? { confirmation: m.confirmation } : {}),
@@ -124,6 +128,24 @@ export function BotPageApp({
   const abortRef = useRef<AbortController | null>(null);
 
   const copy = useMemo(() => pickCopy(page?.language ?? "auto"), [page?.language]);
+  // CP1: "Follow the device" follows it live; only the chosen font loads, and another Indian
+  // script's face only when the page's words contain it.
+  const deviceDark = useDeviceDark();
+  const font = page ? resolveLook(page.branding).font : null;
+  useEffect(() => {
+    if (font) loadFont(font);
+  }, [font]);
+  useEffect(() => {
+    if (!page) return;
+    loadScriptsFor(
+      [
+        page.branding.title,
+        page.branding.welcome ?? "",
+        ...page.suggestedQuestions,
+        ...messages.map(m => m.text),
+      ].join(" "),
+    );
+  }, [page, messages]);
 
   useEffect(() => {
     document.documentElement.lang = copy.lang;
@@ -634,6 +656,7 @@ export function BotPageApp({
             text: final.reply,
             citations: final.citations,
             rateable: final.rateable,
+            ...(final.crisis ? { crisis: true } : {}),
             steps: final.steps,
             confirmation: final.confirmation,
             parts: final.parts,
@@ -853,7 +876,7 @@ export function BotPageApp({
 
   return (
     <div
-      {...surfaceProps(page.branding)}
+      {...surfaceProps(page.branding, deviceDark)}
       className={`brand-surface bp-root${embed ? " bp-root--embed" : ""}`}
     >
       {/* In the widget, every screen but the chat (whose header has it) gets a way to close. */}

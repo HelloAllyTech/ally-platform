@@ -3,11 +3,9 @@ import React from "react";
 import { useGetBotPageQuery } from "@api";
 
 import { HOME } from "../copy";
-import { CustomDomain } from "./CustomDomain";
-import { LinkQr } from "./LinkQr";
-import { PageSection } from "./Page";
 import { ShareGroups } from "./Share";
 import { isCareTeam } from "../careTeam";
+import { ChatPageTabs } from "../look/ChatPageTabs";
 import { CampaignsPart } from "./whatsapp/CampaignsPart";
 import { ContactsPart } from "./whatsapp/ContactsPart";
 import { WhoMayChat } from "./WhoMayChat";
@@ -78,7 +76,6 @@ const Reach: React.FC<SectionProps> = props => {
           subtitle={STRUCTURE.subtitles.channels}
           help={HOME.help.share}
         />
-        <LinkQr page={page} botId={props.bot.id} canEdit={props.canEdit} />
       </div>
       {/* MD1: a care-team assistant has no web address, bubble or WhatsApp: it says so instead. */}
       {careTeam && (
@@ -86,9 +83,9 @@ const Reach: React.FC<SectionProps> = props => {
           <p className="ally-body">{MD1.internalOnly.body}</p>
         </Group>
       )}
-      {/* Stage 7: the page's own web address, and where the website widget has loaded. */}
-      {!careTeam && <CustomDomain botId={props.bot.id} canEdit={props.canEdit} />}
-      <PageSection {...props} />
+      {/* CP1: the page in four tabs (Link and QR with the custom domain, Look, Before the chat,
+          Limits). Where the website widget has loaded stays below. */}
+      <ChatPageTabs {...props} page={page} careTeam={careTeam} />
       {!careTeam && <ShareGroups {...props} />}
       {!careTeam && (
         <WidgetSites

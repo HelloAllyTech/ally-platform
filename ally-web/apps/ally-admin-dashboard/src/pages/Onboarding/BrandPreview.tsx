@@ -54,11 +54,16 @@ export const BrandPreview: React.FC<{
         disclaimer,
         footerLink: null,
         look: {
-          headingStyle: brand.headingStyle,
-          theme: brand.theme,
+          // CP1: a page's stored theme and cover count only once it has a CP1 look (a preset);
+          // values stored before stage 7 stay inert, as ally-be treats them.
+          theme: brand.preset ? brand.theme : "light",
+          ...(brand.preset ? { preset: brand.preset } : {}),
           accent,
           logo: logoSrc ? { src: logoSrc, srcset: "", width: 256, height: 256, alt: "" } : null,
-          cover: coverSrc ? { src: coverSrc, srcset: "", width: 768, height: 432, alt: "" } : null,
+          cover:
+            coverSrc && brand.preset
+              ? { src: coverSrc, srcset: "", width: 768, height: 432, alt: "" }
+              : null,
         },
       },
       suggestedQuestions,

@@ -42,10 +42,18 @@ const json = (route: Route, body: unknown) =>
  * Mocks the page's public API. `state` picks where the visitor starts: the cover (asks for an
  * email), or signed in with the pre-chat done and a reply ready to stream.
  */
-export async function mockBotPage(page: Page, look: Look = {}, state: "new" | "ready" = "new") {
+export async function mockBotPage(
+  page: Page,
+  look: Look | Record<string, unknown> = {},
+  state: "new" | "ready" = "new",
+  // CP1: other page fields (a Hindi welcome, the crisis block, suggested questions).
+  overrides: { branding?: Record<string, unknown>; [key: string]: unknown } = {},
+) {
+  const { branding: brandingOver = {}, ...rest } = overrides;
   const body = {
     ...PAGE,
-    branding: { ...PAGE.branding, look: { ...PAGE.branding.look, ...look } },
+    ...rest,
+    branding: { ...PAGE.branding, ...brandingOver, look: { ...PAGE.branding.look, ...look } },
   };
   await page.route("**/api/v1/public/bots/sunrise-mind**", async route => {
     const url = new URL(route.request().url());
