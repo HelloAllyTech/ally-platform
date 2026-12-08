@@ -464,16 +464,28 @@ export const homeCopy = {
   unlink: "Unlink",
   notRelated: "Not related",
   linkFailed: "Couldn't link it. Try again.",
-  interviewLead:
-    "An interview helps turn this into an Opportunity. I'll ask one question at a time and look things up myself first. You can stop and come back any time.",
-  startInterview: "Start the interview",
-  startInterviewNow: "Start the interview now",
-  saveForLater: "Save it for later",
-  savedForLater:
-    "Saved. It's in My ideas as Not started, and nothing is asked until you start its interview.",
   actionFailed: "Couldn't do that. Try again.",
-  interviewsSoon:
-    "Interviews come soon. This idea is now In interview, and it'll be first in line when they arrive.",
+  /** The first reply after a capture (canvas: Ideas · capture). */
+  reply: "The Hub's reply",
+  savedAsYourIdea: "saved as your idea",
+  change: "Change",
+  done: "Done",
+  looking: "Looking into it: usage, tickets and earlier ideas. This can take a minute.",
+  found: "What I found",
+  similarSame: (who: string, when: string) => `${who} raised something like this on ${when}:`,
+  linkedUndo: "Linked as evidence.",
+  undo: "Undo",
+  knows: "People who know this:",
+  oneThing: (i: number, n: number) =>
+    n > i ? `One thing I can't look up · ${i} of about ${n}` : "One thing I can't look up",
+  passToName: (name: string) => `Pass to ${name}`,
+  notNow: "Not now? It waits in My ideas and asks nothing.",
+  needsType: "Pick a type, and I'll look into it.",
+  stopped: "I couldn't finish looking into it just now.",
+  carryOn: "Carry on in the idea",
+  answeredSoFar: (n: number) => (n === 1 ? "1 question answered" : `${n} questions answered`),
+  earlierToday: "Earlier today",
+  open: "Open",
   /** An idea's state (plan HP10). */
   state: {
     not_started: "Not started",
@@ -504,6 +516,26 @@ export const homeCopy = {
   noMatch: (q: string) => `No ideas match "${q}".`,
 };
 
+/** Home's side column: what moved while you were away, and what waits on you. */
+export const sinceCopy = {
+  label: "Since you were last here",
+  title: (day: string) => `Since ${day}, without you`,
+  see: "See",
+  needsYou: (n: number) =>
+    n === 1 ? "1 thing only you can answer" : `${n} things only you can answer`,
+  open: "Open",
+};
+
+/** "Tuesday" within the last week, otherwise "2 Dec". */
+export const dayName = (iso: string, now = new Date()): string => {
+  const d = new Date(iso);
+  const days = (now.getTime() - d.getTime()) / 86400000;
+  if (d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (days < 6.5) return d.toLocaleDateString("en-GB", { weekday: "long" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
 /** An idea's own page (chunk 04). */
 export const ideaCopy = {
   back: "All ideas",
@@ -517,6 +549,13 @@ export const ideaCopy = {
   noSimilar: "No earlier ideas look similar.",
   notFound: "We couldn't find that idea.",
   loadFailed: "Couldn't load this idea.",
+  /** The idea page as one conversation (canvas: Ideas · interview open). */
+  cardSoFar: "The card so far",
+  details: (evidence: number, similar: number) =>
+    `Your words · evidence (${evidence}) · similar (${similar})`,
+  hideDetails: "Hide the details",
+  detailsTitle: "The idea's details",
+  pieces: "Pieces and evidence",
 };
 
 /**
@@ -637,30 +676,44 @@ export const piecesCopy = {
 /** The Idea agent's interview on the Opportunity case (chunk 06). */
 export const interviewCopy = {
   title: "Interview",
-  intro: "One question at a time, until the Opportunity case is clear.",
+  conversation: "Interview with the Idea agent",
   working:
     "Looking into what's already known, then picking the next question. This can take a minute.",
-  why: "Why we're asking",
-  found: "What research found",
-  confirm: "Does this hold for your idea?",
-  answerLabel: "Your answer",
-  answerPlaceholder: "In your own words",
-  quickPicks: "Or start from one of these",
+  whyAsking: "Why I'm asking:",
+  toSettle: "to settle",
+  found: "Looked it up first",
+  somethingElse: "Something else…",
+  answerLabel: "Answer in your own words",
+  answerPlaceholder: "Or answer in your own words",
   answer: "Answer",
   notSure: "Not sure",
   notSureNote: "Anything you do know? (optional)",
   notSureSend: "Send",
   cancel: "Cancel",
   skip: "Skip",
+  skipHint: "Skip, and I'll ask the next one",
   sent: "Answer saved",
   failed: "That didn't go through. Try again.",
   locked: (name: string) => `${name} is complete: every required check has evidence.`,
-  progress: (met: number, checks: number) => `${met} of ${checks} checks met`,
+  /** The quiet progress line [FP-2438]. */
+  progress: (met: number, checks: number) => `The case: ${met} of ${checks} settled`,
+  more: (n: number) => (n === 1 ? "about 1 more question" : `about ${n} more questions`),
   nothingYet: "No question right now. Start again to look for what's still missing.",
   stoppedFailed: "The last pass stopped before it could ask anything.",
   stoppedBudget: "The last pass hit its spending limit before it could ask anything.",
   startAgain: "Start again",
-  earlier: (n: number) => `Earlier questions (${n})`,
+  sentIdea: (iso: string, now = new Date()) => {
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const day =
+      d.toDateString() === now.toDateString()
+        ? "Today"
+        : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return `${day}, ${time} · you sent this idea`;
+  },
+  lookedUp: "Looked it up:",
+  you: "You",
+  answeredBy: (name: string) => `${name} answered`,
   status: {
     answered: "Answered",
     not_sure: "Not sure",
@@ -668,7 +721,20 @@ export const interviewCopy = {
     withdrawn: "No longer needed",
     asked: "Waiting",
   } as Record<string, string>,
-  researchTitle: "Found without asking you",
+  passedTo: (name: string, ago: string) => `Passed to ${name} · waiting ${ago}`,
+  notStarted: "Not started: nothing is being asked about this idea.",
+  lookIntoIt: "Look into it now",
+  lookIntoItHint: "I'll research it first and ask only what I can't look up.",
+  needsType: "Pick a type for this idea, and I'll start looking into it.",
+  /** The side panel: what the product owner will read. */
+  caseTitle: "The case so far",
+  caseIntro: (n: number) =>
+    `What the product owner will read. It locks by itself when all ${n} are settled.`,
+  caseLocked: "Locked. This is what the product owner reads.",
+  caseMark: { met: "Met", partly_met: "Partly met", asking: "Asking now", open: "Open" },
+  asking: "Asking now",
+  withSomeone: (name: string) => `With ${name}`,
+  byYou: "you",
 };
 
 /** Passing questions and Needs you (chunk 07). */
