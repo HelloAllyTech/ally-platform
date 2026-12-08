@@ -1,0 +1,1069 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { LoggerService } from 'src/logger/logger.service';
+import { verifyQuote } from '../old-roadmap/old-roadmap.rules';
+import {
+  EVIDENCE_GRADES,
+  EVIDENCE_KINDS,
+  PIECE_LIMITS,
+  type EvidenceGrade,
+  type EvidenceKind,
+  type PieceEventActor,
+} from './pieces.constants';
+import {
+  answererAllowed,
+  holdsReopen,
+  meetsLock,
+  pieceOutcomes,
+  planPins,
+  quoteIsIn,
+  type CriterionOutcome,
+  type CriterionRule,
+} from './pieces.rules';
+import {
+  PIECE_STORE,
+  type CriterionRow,
+  type EventRow,
+  type EvidenceRow,
+  type IdeaFacts,
+  type IdeaPieceRow,
+  type PieceStorePort,
+  type PieceTx,
+} from './pieces.store';
+import {
+  PIECE_GRADING_JUDGE,
+  type JudgeSource,
+  type PieceGradingJudge,
+  type PieceGradingResult,
+} from './piece-grading.judge';
+
+const NOT_FOUND = "We couldn't find that idea.";
+const PIECE_NOT_FOUND = "We couldn't find that piece on this idea.";
+
+export interface EvidenceInput {
+  criterionKey?: unknown;
+  kind?: unknown;
+  grade?: unknown;
+  quote?: unknown;
+  sourceRef?: unknown;
+  sourceLabel?: unknown;
+  linkedIdeaId?: unknown;
+}
+
+/** What a code check records (no route; later chunks call it). */
+export interface CheckEvidence {
+  check: string;
+  criterionKey: string;
+  kind: EvidenceKind;
+  grade: EvidenceGrade;
+  quote?: string | null;
+  sourceRef?: string | null;
+  sourceLabel?: string | null;
+  linkedIdeaId?: string | null;
+}
+
+export type MachineOutcome = 'recorded' | 'proposed' | 'ignored';
+
+/** A piece, its criteria and their evidence, as loaded for one decision. */
+interface Loaded {
+  idea: IdeaFacts;
+  pieces: IdeaPieceRow[];
+  criteriaBySet: Map<string, CriterionRow[]>;
+  evidence: EvidenceRow[];
+  events: EventRow[];
+}
+
+const text = (value: unknown, max: number): string | null => {
+  if (typeof value !== 'string') return null;
+  const t = value.trim();
+  return t ? t.slice(0, max) : null;
+};
+
+const toRule = (c: CriterionRow): CriterionRule => ({
+  key: c.key,
+  label: c.label,
+  required: c.required,
+  evidenceRule: c.evidenceRule,
+  answeredBy: c.answeredBy,
+  expertiseTagId: c.expertiseTagId,
+});
+
+/**
+ * Per-idea piece state (chunk 05, plan.md HP3–HP5). Pins each piece's criteria version when the
+ * interview starts, records evidence, decides each criterion's verdict and locks a piece in code,
+ * and reopens only on a person's word (rule 6). Every write to one idea runs under its advisory
+ * lock. Routes are scoped to the caller's own ideas. Writes go only to `product_hub_idea_pieces`,
+ * `product_hub_criterion_evidence` and `product_hub_piece_events`. No model call is made here: the
+ * grading judge (port chunk 16) plugs in through `applyJudgeGrades`, which no route calls yet.
+ */
+@Injectable()
+export class PieceStateService {
+  private readonly logger = LoggerService.getInstance(PieceStateService.name);
+
+  constructor(
+    @Inject(PIECE_STORE) private readonly store: PieceStorePort,
+    @Inject(PIECE_GRADING_JUDGE) private readonly judge: PieceGradingJudge,
+  ) {}
+
+  // ── Reads ────────────────────────────────────────────────────────────────────
+
+  async view(userId: number, ideaId: string) {
+    return this.store.read(ideaId, async (tx) => {
+      const loaded = await this.load(tx, userId);
+      return this.render(tx, userId, loaded);
+    });
+  }
+
+  /** "n of m pieces locked" for My ideas. Only the caller's own ideas with pinned pieces. */
+  async summaries(userId: number) {
+    return this.store.summaries(userId);
+  }
+
+  /** Refuses a type change once pieces are pinned to the type (HP5: nothing changes silently). */
+  async assertTypeChange(
+    userId: number,
+    ideaId: string,
+    typeId: string | null | undefined,
+  ): Promise<void> {
+    if (typeId === undefined) return;
+    await this.store.read(ideaId, async (tx) => {
+      const idea = await this.idea(tx, userId);
+      if ((idea.typeId ?? null) === (typeId ?? null)) return;
+      if ((await tx.pieces()).length) {
+        throw new ConflictException(
+          "This idea's pieces were set up for its type, so the type can't change now.",
+        );
+      }
+    });
+  }
+
+  // ── Pinning (HP5) ────────────────────────────────────────────────────────────
+
+  /** "Set up pieces": pins every piece the idea's type uses, at its current criteria version. */
+  async pin(userId: number, ideaId: string) {
+    return this.store.write(ideaId, async (tx) => {
+      const idea = await this.ownIdea(tx, userId);
+      await this.pinIn(tx, idea, true);
+      return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  /**
+   * After "Start the interview" or a type picked on a ready idea: pins quietly when it can.
+   * An idea with no type yet keeps none; its pieces say "Pick a type".
+   */
+  async pinIfReady(userId: number, ideaId: string): Promise<void> {
+    await this.store.write(ideaId, async (tx) => {
+      const idea = await this.idea(tx, userId);
+      if (
+        idea.kind !== 'idea' ||
+        idea.status !== 'ready_for_interview' ||
+        !idea.typeId
+      ) {
+        return;
+      }
+      await this.pinIn(tx, idea, false);
+    });
+  }
+
+  private async pinIn(tx: PieceTx, idea: IdeaFacts, strict: boolean) {
+    if ((await tx.pieces()).length) return;
+    const refuse = (message: string) => {
+      if (strict) throw new BadRequestException(message);
+    };
+    if (idea.status !== 'ready_for_interview') {
+      return refuse(
+        'Start the interview first. Pieces are set up when it starts.',
+      );
+    }
+    if (!idea.typeId) {
+      return refuse(
+        'Pick a type first: the type decides which pieces this idea needs.',
+      );
+    }
+    const matrix = await tx.currentMatrixForType(idea.typeId);
+    if (!matrix || !matrix.cells.length) {
+      return refuse(
+        "This idea's type needs no pieces in Settings. Pick another type or ask a Settings editor.",
+      );
+    }
+    const sets = await tx.currentSets(matrix.cells.map((c) => c.pieceId));
+    const rows = planPins(matrix.cells, sets, new Set());
+    await tx.insertPieces(matrix.matrixVersionId, rows);
+  }
+
+  // ── Evidence ─────────────────────────────────────────────────────────────────
+
+  /**
+   * A person records an answer or a source against one criterion. A locked piece still takes
+   * it (it can't unlock the piece). An answer from someone who doesn't answer that check is kept
+   * but doesn't meet an answer rule. A quote from a linked note must be in it word for word.
+   */
+  async recordEvidence(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    input: EvidenceInput,
+  ) {
+    return this.store.write(ideaId, async (tx) => {
+      const loaded = await this.load(tx, userId);
+      this.assertIdea(loaded.idea);
+      const piece = this.piece(loaded, ideaPieceId);
+      const criterion = this.criterion(loaded, piece, input.criterionKey);
+      const kind = EVIDENCE_KINDS.includes(input.kind as EvidenceKind)
+        ? (input.kind as EvidenceKind)
+        : null;
+      if (!kind)
+        throw new BadRequestException(
+          'Say whether this is an answer or a source.',
+        );
+      const grade: EvidenceGrade =
+        input.grade === undefined
+          ? 'met'
+          : EVIDENCE_GRADES.includes(input.grade as EvidenceGrade)
+            ? (input.grade as EvidenceGrade)
+            : (() => {
+                throw new BadRequestException(
+                  'Say whether it meets the check, partly meets it, or not.',
+                );
+              })();
+      const quote = text(input.quote, PIECE_LIMITS.QUOTE_MAX);
+      let sourceRef: string | null = null;
+      let sourceLabel: string | null = null;
+      let linkedIdeaId: string | null = null;
+      let counts = true;
+
+      if (kind === 'answer') {
+        if (!quote) throw new BadRequestException('Write the answer first.');
+        // Sequential: inside a transaction every query shares one client.
+        const userTags = await tx.tagsOf(userId);
+        const pieceTags = await tx.pieceTags([piece.pieceId]);
+        counts = answererAllowed(criterion, {
+          userId,
+          ideaOwnerId: loaded.idea.ownerUserId,
+          userTagIds: userTags,
+          pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
+        });
+      } else {
+        sourceLabel = text(input.sourceLabel, PIECE_LIMITS.SOURCE_LABEL_MAX);
+        if (typeof input.linkedIdeaId === 'string' && input.linkedIdeaId) {
+          const note = (await tx.linkedNotes()).find(
+            (n) => n.id === input.linkedIdeaId,
+          );
+          if (!note) {
+            throw new BadRequestException(
+              'Link that note to this idea as evidence first.',
+            );
+          }
+          if (!quote || !quoteIsIn(quote, note.words)) {
+            throw new BadRequestException(
+              "That quote isn't in the note word for word. Copy it from the note.",
+            );
+          }
+          linkedIdeaId = note.id;
+          sourceLabel = sourceLabel ?? note.title;
+        } else {
+          sourceRef = text(input.sourceRef, PIECE_LIMITS.SOURCE_REF_MAX);
+          if (!sourceRef) {
+            throw new BadRequestException(
+              'Say where the source is: a link, a file or a document.',
+            );
+          }
+        }
+      }
+
+      await tx.insertEvidence({
+        ideaPieceId: piece.id,
+        criterionKey: criterion.key,
+        criteriaSetId: piece.criteriaSetId,
+        kind,
+        grade,
+        quote,
+        sourceRef,
+        sourceLabel,
+        linkedIdeaId,
+        recordedBy: 'person',
+        recordedByUserId: userId,
+        recordedByCheck: null,
+        counts,
+      });
+      await this.settle(tx, piece, { actor: 'person', userId });
+      return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  /** Withdraws evidence from an open piece. On a locked piece, that is a reopen. */
+  async withdrawEvidence(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    evidenceId: string,
+    reason: unknown,
+  ) {
+    return this.store.write(ideaId, async (tx) => {
+      const loaded = await this.load(tx, userId);
+      this.assertIdea(loaded.idea);
+      const piece = this.piece(loaded, ideaPieceId);
+      if (piece.state === 'locked') {
+        throw new ConflictException(
+          `${piece.pieceName} is locked. Reopen it to change its evidence.`,
+        );
+      }
+      const row = loaded.evidence.find(
+        (e) => e.id === evidenceId && e.ideaPieceId === piece.id,
+      );
+      if (!row || row.withdrawnAt) {
+        throw new NotFoundException("We couldn't find that evidence.");
+      }
+      await tx.withdrawEvidence(
+        [row.id],
+        userId,
+        text(reason, PIECE_LIMITS.REASON_MAX) ?? 'Withdrawn',
+      );
+      return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  /** Whether a "required if it has screens" piece is needed for this idea. */
+  async setNeeded(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    needed: unknown,
+  ) {
+    if (typeof needed !== 'boolean') {
+      throw new BadRequestException('Say yes or no.');
+    }
+    return this.store.write(ideaId, async (tx) => {
+      const loaded = await this.load(tx, userId);
+      this.assertIdea(loaded.idea);
+      const piece = this.piece(loaded, ideaPieceId);
+      if (piece.requirement !== 'required_if_ui') {
+        throw new BadRequestException(
+          `Whether ${piece.pieceName} is needed comes from the idea's type.`,
+        );
+      }
+      await tx.updatePiece(piece.id, { needed });
+      return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  // ── Reopen (rule 6) ──────────────────────────────────────────────────────────
+
+  /**
+   * A person who holds the `reopen_piece` decision reopens a locked piece, naming the checks that
+   * no longer hold. Their evidence is withdrawn with the reason, and the piece relocks only when
+   * new evidence meets them. Open proposals on the piece are settled as accepted.
+   */
+  async reopen(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    input: { criterionKeys?: unknown; reason?: unknown },
+  ) {
+    return this.store.write(ideaId, async (tx) => {
+      const loaded = await this.load(tx, userId);
+      this.assertIdea(loaded.idea);
+      const piece = this.piece(loaded, ideaPieceId);
+      await this.assertReopenHolder(tx, loaded.idea, piece, userId);
+      const reason = text(input.reason, PIECE_LIMITS.REASON_MAX);
+      if (!reason) throw new BadRequestException('Say why it no longer holds.');
+      const keys = this.keysOf(loaded, piece, input.criterionKeys);
+      await this.reopenIn(tx, loaded, piece, keys, reason, userId);
+      return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  /** A person answers a reopening proposal: accept (a reopen of its checks) or decline. */
+  async decideProposal(
+    userId: number,
+    ideaId: string,
+    ideaPieceId: string,
+    proposalId: string,
+    accept: boolean,
+  ) {
+    return this.store.write(ideaId, async (tx) => {
+      const loaded = await this.load(tx, userId);
+      this.assertIdea(loaded.idea);
+      const piece = this.piece(loaded, ideaPieceId);
+      const proposal = loaded.events.find(
+        (e) =>
+          e.id === proposalId &&
+          e.ideaPieceId === piece.id &&
+          e.kind === 'reopen_proposed',
+      );
+      if (!proposal || proposal.status !== 'open') {
+        throw new NotFoundException('That question has already been answered.');
+      }
+      await this.assertReopenHolder(tx, loaded.idea, piece, userId);
+      if (!accept) {
+        await tx.decideProposal(proposal.id, 'declined', userId);
+      } else {
+        const keys = this.keysOf(
+          loaded,
+          piece,
+          (proposal.detail.criterionKeys as string[]) ?? [],
+        );
+        const question = (proposal.detail.question as string) ?? '';
+        if (piece.state === 'locked') {
+          await this.reopenIn(
+            tx,
+            loaded,
+            piece,
+            keys,
+            `Accepted: ${question}`.slice(0, PIECE_LIMITS.REASON_MAX),
+            userId,
+          );
+        } else {
+          await tx.decideProposal(proposal.id, 'accepted', userId);
+        }
+      }
+      return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  private async reopenIn(
+    tx: PieceTx,
+    loaded: Loaded,
+    piece: IdeaPieceRow,
+    keys: string[],
+    reason: string,
+    userId: number,
+  ) {
+    if (piece.state !== 'locked') {
+      throw new ConflictException(`${piece.pieceName} is already open.`);
+    }
+    const withdraw = loaded.evidence
+      .filter(
+        (e) =>
+          e.ideaPieceId === piece.id &&
+          !e.withdrawnAt &&
+          keys.includes(e.criterionKey),
+      )
+      .map((e) => e.id);
+    await tx.withdrawEvidence(withdraw, userId, `Reopened: ${reason}`);
+    await tx.updatePiece(piece.id, { state: 'open', lockedAt: null });
+    await tx.insertEvent({
+      ideaPieceId: piece.id,
+      kind: 'reopened',
+      actor: 'person',
+      actorUserId: userId,
+      actorCheck: null,
+      detail: { criterionKeys: keys, reason, withdrawn: withdraw.length },
+      status: null,
+    });
+    for (const p of loaded.events.filter(
+      (e) =>
+        e.ideaPieceId === piece.id &&
+        e.kind === 'reopen_proposed' &&
+        e.status === 'open',
+    )) {
+      await tx.decideProposal(p.id, 'accepted', userId);
+    }
+  }
+
+  // ── Moving to a newer criteria version (HP5) ─────────────────────────────────
+
+  /**
+   * Moves a piece to its piece's current criteria version. Evidence follows by criterion key.
+   * The piece is checked again against the new version: it can lock, or a locked piece can open.
+   */
+  async moveToCurrent(userId: number, ideaId: string, ideaPieceId: string) {
+    return this.store.write(ideaId, async (tx) => {
+      const loaded = await this.load(tx, userId);
+      this.assertIdea(loaded.idea);
+      const piece = this.piece(loaded, ideaPieceId);
+      if (!piece.currentCriteriaSetId) {
+        throw new ConflictException(
+          `${piece.pieceName} is already on the newest criteria.`,
+        );
+      }
+      const from = piece.criteriaVersion;
+      const to = piece.currentCriteriaVersion;
+      await tx.updatePiece(piece.id, {
+        criteriaSetId: piece.currentCriteriaSetId,
+      });
+      const criteria = (await tx.criteria([piece.currentCriteriaSetId])).map(
+        toRule,
+      );
+      const evidence = loaded.evidence.filter(
+        (e) => e.ideaPieceId === piece.id,
+      );
+      const met = meetsLock(criteria, pieceOutcomes(criteria, evidence));
+      let state = piece.state;
+      if (piece.state === 'locked' && !met) {
+        await tx.updatePiece(piece.id, { state: 'open', lockedAt: null });
+        state = 'open';
+      }
+      await tx.insertEvent({
+        ideaPieceId: piece.id,
+        kind: 'version_moved',
+        actor: 'person',
+        actorUserId: userId,
+        actorCheck: null,
+        detail: { from, to, wasLocked: piece.state === 'locked', state },
+        status: null,
+      });
+      if (state === 'open') {
+        await this.settle(
+          tx,
+          {
+            ...piece,
+            state: 'open',
+            criteriaSetId: piece.currentCriteriaSetId,
+          },
+          { actor: 'person', userId },
+        );
+      }
+      return this.render(tx, userId, await this.load(tx, userId));
+    });
+  }
+
+  // ── Code checks, agents and the judge: record or propose, never reopen ───────
+
+  /**
+   * A code check records evidence. An open piece takes it and may lock; a locked piece takes
+   * nothing, and a check that finds a criterion no longer met proposes reopening instead.
+   */
+  async recordFromCheck(
+    ideaId: string,
+    ideaPieceId: string,
+    input: CheckEvidence,
+  ): Promise<MachineOutcome> {
+    return this.store.write(ideaId, async (tx) => {
+      const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
+      if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
+      const criteria = await tx.criteria([piece.criteriaSetId]);
+      const criterion = criteria.find((c) => c.key === input.criterionKey);
+      if (!criterion) return 'ignored';
+      const check = input.check.slice(0, PIECE_LIMITS.CHECK_NAME_MAX);
+      if (piece.state === 'locked') {
+        if (input.grade === 'met') return 'ignored';
+        await this.proposeIn(tx, piece, {
+          actor: 'code_check',
+          actorCheck: check,
+          criterionKeys: [criterion.key],
+          question: `A check (${check}) finds "${criterion.label}" no longer met. Reopen ${piece.pieceName}?`,
+        });
+        return 'proposed';
+      }
+      if (input.grade === 'missing') return 'ignored';
+      await tx.insertEvidence({
+        ideaPieceId: piece.id,
+        criterionKey: criterion.key,
+        criteriaSetId: piece.criteriaSetId,
+        kind: input.kind,
+        grade: input.grade,
+        quote: input.quote?.slice(0, PIECE_LIMITS.QUOTE_MAX) ?? null,
+        sourceRef:
+          input.sourceRef?.slice(0, PIECE_LIMITS.SOURCE_REF_MAX) ?? null,
+        sourceLabel:
+          input.sourceLabel?.slice(0, PIECE_LIMITS.SOURCE_LABEL_MAX) ?? null,
+        linkedIdeaId: input.linkedIdeaId ?? null,
+        recordedBy: 'code_check',
+        recordedByUserId: null,
+        recordedByCheck: check,
+        counts: true,
+      });
+      await this.settle(tx, piece, { actor: 'code_check', check: 'lock_rule' });
+      return 'recorded';
+    });
+  }
+
+  /**
+   * An agent or a code check asks a person to reopen a locked piece. It never reopens one: the
+   * proposal waits on the piece until a person accepts or declines it. The same open question
+   * isn't asked twice.
+   */
+  async proposeReopen(
+    ideaId: string,
+    ideaPieceId: string,
+    input: {
+      actor: Exclude<PieceEventActor, 'person'>;
+      actorCheck?: string | null;
+      criterionKeys: string[];
+      question: string;
+    },
+  ): Promise<string | null> {
+    return this.store.write(ideaId, async (tx) => {
+      const piece = (await tx.pieces()).find((p) => p.id === ideaPieceId);
+      if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
+      if (piece.state !== 'locked') return null;
+      return this.proposeIn(tx, piece, {
+        ...input,
+        actorCheck: input.actorCheck ?? null,
+      });
+    });
+  }
+
+  private async proposeIn(
+    tx: PieceTx,
+    piece: IdeaPieceRow,
+    input: {
+      actor: Exclude<PieceEventActor, 'person'>;
+      actorCheck: string | null;
+      criterionKeys: string[];
+      question: string;
+    },
+  ): Promise<string> {
+    const keys = [...new Set(input.criterionKeys)].sort();
+    const existing = (await tx.events()).find(
+      (e) =>
+        e.ideaPieceId === piece.id &&
+        e.kind === 'reopen_proposed' &&
+        e.status === 'open' &&
+        JSON.stringify(
+          [...((e.detail.criterionKeys as string[]) ?? [])].sort(),
+        ) === JSON.stringify(keys),
+    );
+    if (existing) return existing.id;
+    return tx.insertEvent({
+      ideaPieceId: piece.id,
+      kind: 'reopen_proposed',
+      actor: input.actor,
+      actorUserId: null,
+      actorCheck:
+        input.actorCheck?.slice(0, PIECE_LIMITS.CHECK_NAME_MAX) ?? null,
+      detail: {
+        criterionKeys: keys,
+        question: input.question.slice(0, PIECE_LIMITS.REASON_MAX),
+      },
+      status: 'open',
+    });
+  }
+
+  /**
+   * The seat for port chunk 16's grading judge. The judge is called outside the idea's lock;
+   * then, under it, code keeps only quotes found word for word in the source they name, records
+   * them as `judge` evidence on an open piece (which may lock it), and on a locked piece turns a
+   * criterion the judge finds not met into a reopening proposal. Nothing calls this yet.
+   */
+  async applyJudgeGrades(
+    ideaId: string,
+    ideaPieceId: string,
+    sources: JudgeSource[],
+  ): Promise<{ recorded: number; proposed: number; ignored: number }> {
+    const { piece, criteria } = await this.store.read(ideaId, async (tx) => {
+      const p = (await tx.pieces()).find((x) => x.id === ideaPieceId);
+      if (!p) throw new NotFoundException(PIECE_NOT_FOUND);
+      return { piece: p, criteria: await tx.criteria([p.criteriaSetId]) };
+    });
+    const result = await this.judge.grade({
+      ideaId,
+      piece: { key: piece.pieceKey, name: piece.pieceName },
+      criteria: criteria.map((c) => ({
+        key: c.key,
+        label: c.label,
+        check: c.check,
+        evidenceRule: c.evidenceRule,
+      })),
+      sources,
+    });
+    return this.recordJudgeResult(
+      ideaId,
+      ideaPieceId,
+      piece.criteriaSetId,
+      sources,
+      result,
+    );
+  }
+
+  /**
+   * Applies a grading the judge already made, against the criteria version it was given
+   * (`gradedCriteriaSetId`). `applyJudgeGrades` calls it after calling the judge from ally-be; if
+   * port 16's critic runs inside an ally-ai interview graph instead, the Hub's gateway tool (chunk
+   * 06) calls this with the critic's answer. Either way the same code checks every quote and
+   * decides. Nothing calls this from a route yet.
+   */
+  async recordJudgeResult(
+    ideaId: string,
+    ideaPieceId: string,
+    gradedCriteriaSetId: string,
+    sources: JudgeSource[],
+    result: PieceGradingResult,
+  ): Promise<{ recorded: number; proposed: number; ignored: number }> {
+    const asItems = sources.map((s) => ({ ...s, pieces: [] as string[] }));
+    const tally = { recorded: 0, proposed: 0, ignored: 0 };
+
+    return this.store.write(ideaId, async (tx) => {
+      const now = (await tx.pieces()).find((x) => x.id === ideaPieceId);
+      if (!now) throw new NotFoundException(PIECE_NOT_FOUND);
+      const criteria = await tx.criteria([gradedCriteriaSetId]);
+      if (now.criteriaSetId !== gradedCriteriaSetId) {
+        // Moved to another version while the judge ran: its grades were against the old rubric.
+        tally.ignored = result.verdicts.length;
+        return tally;
+      }
+      for (const v of result.verdicts) {
+        const criterion = criteria.find((c) => c.key === v.criterion);
+        if (!criterion) {
+          tally.ignored += 1;
+          continue;
+        }
+        if (now.state === 'locked') {
+          if (v.verdict === 'met') {
+            tally.ignored += 1;
+            continue;
+          }
+          await this.proposeIn(tx, now, {
+            actor: 'judge',
+            actorCheck: result.model,
+            criterionKeys: [criterion.key],
+            question:
+              `The judge finds "${criterion.label}" not fully met: ${v.reason}`.trim(),
+          });
+          tally.proposed += 1;
+          continue;
+        }
+        if (v.verdict === 'missing') {
+          tally.ignored += 1;
+          continue;
+        }
+        const verified = v.evidence.flatMap((e) => {
+          const found = verifyQuote(e.quote, e.source, asItems);
+          const source = found && sources.find((s) => s.id === found.id);
+          return source ? [{ quote: e.quote, source }] : [];
+        });
+        if (!verified.length) {
+          // The model's word alone never meets a criterion (rule 3).
+          tally.ignored += 1;
+          continue;
+        }
+        for (const { quote, source } of verified) {
+          await tx.insertEvidence({
+            ideaPieceId: now.id,
+            criterionKey: criterion.key,
+            criteriaSetId: now.criteriaSetId,
+            kind: source.kind,
+            grade: v.verdict,
+            quote: quote.slice(0, PIECE_LIMITS.QUOTE_MAX),
+            sourceRef: source.sourceRef ?? null,
+            sourceLabel: source.label.slice(0, PIECE_LIMITS.SOURCE_LABEL_MAX),
+            linkedIdeaId: source.linkedIdeaId ?? null,
+            recordedBy: 'judge',
+            recordedByUserId: null,
+            recordedByCheck: result.model.slice(0, PIECE_LIMITS.CHECK_NAME_MAX),
+            counts: true,
+          });
+        }
+        tally.recorded += 1;
+      }
+      if (now.state === 'open') {
+        await this.settle(tx, now, { actor: 'code_check', check: 'lock_rule' });
+      }
+      this.logger.info(
+        `[PRODUCT_HUB_PIECES] judge grades idea=${ideaId} piece=${now.pieceKey} recorded=${tally.recorded} proposed=${tally.proposed} ignored=${tally.ignored}`,
+      );
+      return tally;
+    });
+  }
+
+  // ── The lock rule (HP3) ──────────────────────────────────────────────────────
+
+  /** Locks an open piece when every required criterion is met. Never unlocks. */
+  private async settle(
+    tx: PieceTx,
+    piece: IdeaPieceRow,
+    by:
+      | { actor: 'person'; userId: number }
+      | { actor: 'code_check'; check: string },
+  ): Promise<boolean> {
+    if (piece.state !== 'open') return false;
+    const criteria = (await tx.criteria([piece.criteriaSetId])).map(toRule);
+    const evidence = (await tx.evidence()).filter(
+      (e) => e.ideaPieceId === piece.id,
+    );
+    if (!meetsLock(criteria, pieceOutcomes(criteria, evidence))) return false;
+    await tx.updatePiece(piece.id, { state: 'locked', lockedAt: new Date() });
+    await tx.insertEvent({
+      ideaPieceId: piece.id,
+      kind: 'locked',
+      // The lock is always code's decision; who triggered it is kept for the history.
+      actor: 'code_check',
+      actorUserId: by.actor === 'person' ? by.userId : null,
+      actorCheck: 'lock_rule',
+      detail: { criteriaSetId: piece.criteriaSetId },
+      status: null,
+    });
+    return true;
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────────────────────
+
+  private async load(tx: PieceTx, userId: number): Promise<Loaded> {
+    const idea = await this.idea(tx, userId);
+    const pieces = await tx.pieces();
+    const setIds = [...new Set(pieces.map((p) => p.criteriaSetId))];
+    const criteria = await tx.criteria(setIds);
+    const criteriaBySet = new Map<string, CriterionRow[]>();
+    for (const c of criteria) {
+      criteriaBySet.set(c.criteriaSetId, [
+        ...(criteriaBySet.get(c.criteriaSetId) ?? []),
+        c,
+      ]);
+    }
+    const evidence = await tx.evidence();
+    const events = await tx.events();
+    return { idea, pieces, criteriaBySet, evidence, events };
+  }
+
+  /** The caller's own idea, or 404: someone else's is never shown or changed. */
+  private async idea(tx: PieceTx, userId: number): Promise<IdeaFacts> {
+    const idea = await tx.idea();
+    if (!idea || idea.ownerUserId !== userId) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+    return idea;
+  }
+
+  private async ownIdea(tx: PieceTx, userId: number): Promise<IdeaFacts> {
+    const idea = await this.idea(tx, userId);
+    this.assertIdea(idea);
+    return idea;
+  }
+
+  private assertIdea(idea: IdeaFacts) {
+    if (idea.kind !== 'idea') {
+      throw new BadRequestException(
+        'This is a note. Make it an idea again to work on its pieces.',
+      );
+    }
+  }
+
+  private piece(loaded: Loaded, ideaPieceId: string): IdeaPieceRow {
+    const piece = loaded.pieces.find((p) => p.id === ideaPieceId);
+    if (!piece) throw new NotFoundException(PIECE_NOT_FOUND);
+    return piece;
+  }
+
+  private criterion(
+    loaded: Loaded,
+    piece: IdeaPieceRow,
+    key: unknown,
+  ): CriterionRow {
+    const criterion = (
+      loaded.criteriaBySet.get(piece.criteriaSetId) ?? []
+    ).find((c) => c.key === key);
+    if (!criterion) {
+      throw new BadRequestException(
+        `That check isn't part of ${piece.pieceName}'s criteria for this idea.`,
+      );
+    }
+    return criterion;
+  }
+
+  private keysOf(loaded: Loaded, piece: IdeaPieceRow, raw: unknown): string[] {
+    const known = new Set(
+      (loaded.criteriaBySet.get(piece.criteriaSetId) ?? []).map((c) => c.key),
+    );
+    const keys = Array.isArray(raw)
+      ? [...new Set(raw.filter((k): k is string => typeof k === 'string'))]
+      : [];
+    if (!keys.length) {
+      throw new BadRequestException('Pick the checks that no longer hold.');
+    }
+    if (keys.some((k) => !known.has(k))) {
+      throw new BadRequestException(
+        `That check isn't part of ${piece.pieceName}'s criteria for this idea.`,
+      );
+    }
+    return keys;
+  }
+
+  private async assertReopenHolder(
+    tx: PieceTx,
+    idea: IdeaFacts,
+    piece: IdeaPieceRow,
+    userId: number,
+  ) {
+    if (!(await this.canReopen(tx, idea, piece, userId))) {
+      throw new ForbiddenException(
+        'Reopening a locked piece is decided by the person Settings names for it.',
+      );
+    }
+  }
+
+  private async canReopen(
+    tx: PieceTx,
+    idea: IdeaFacts,
+    piece: IdeaPieceRow,
+    userId: number,
+    cache?: {
+      holder: unknown;
+      po: number | null;
+      tags: Set<string>;
+      pieceTags: Map<string, string[]>;
+    },
+  ): Promise<boolean> {
+    const holder = cache
+      ? (cache.holder as Awaited<ReturnType<PieceTx['reopenHolder']>>)
+      : await tx.reopenHolder();
+    const po = cache ? cache.po : await tx.productOwnerUserId();
+    const tags = cache ? cache.tags : await tx.tagsOf(userId);
+    const pieceTags = cache
+      ? cache.pieceTags
+      : await tx.pieceTags([piece.pieceId]);
+    return holdsReopen(holder, {
+      userId,
+      ideaOwnerId: idea.ownerUserId,
+      productOwnerUserId: po,
+      userTagIds: tags,
+      pieceTagIds: pieceTags.get(piece.pieceId) ?? [],
+    });
+  }
+
+  private async render(tx: PieceTx, userId: number, loaded: Loaded) {
+    const { idea, pieces } = loaded;
+    const pieceIds = pieces.map((p) => p.pieceId);
+    // Sequential: inside a transaction every query shares one client.
+    const holder = await tx.reopenHolder();
+    const po = await tx.productOwnerUserId();
+    const tags = await tx.tagsOf(userId);
+    const pieceTags = await tx.pieceTags(pieceIds);
+    const linked = await tx.linkedNotes();
+    const cache = { holder, po, tags, pieceTags };
+    const noteTitles = new Map(linked.map((n) => [n.id, n.title]));
+
+    const views = [];
+    for (const piece of pieces) {
+      const rows = loaded.criteriaBySet.get(piece.criteriaSetId) ?? [];
+      const rules = rows.map(toRule);
+      const evidence = loaded.evidence.filter(
+        (e) => e.ideaPieceId === piece.id,
+      );
+      const outcomes = pieceOutcomes(rules, evidence);
+      const byKey = new Map<string, CriterionOutcome>(
+        outcomes.map((o) => [o.key, o]),
+      );
+      const keys = new Set(rows.map((r) => r.key));
+      const evidenceView = (e: EvidenceRow) => ({
+        id: e.id,
+        kind: e.kind,
+        grade: e.grade,
+        quote: e.quote,
+        sourceRef: e.sourceRef,
+        sourceLabel: e.sourceLabel,
+        linkedNote: e.linkedIdeaId
+          ? {
+              id: e.linkedIdeaId,
+              title: noteTitles.get(e.linkedIdeaId) ?? null,
+            }
+          : null,
+        recordedBy: e.recordedBy,
+        recordedByName: e.recordedByName,
+        recordedByCheck: e.recordedByCheck,
+        counts: e.counts,
+        createdAt: e.createdAt,
+        withdrawn: e.withdrawnAt
+          ? {
+              at: e.withdrawnAt,
+              byName: e.withdrawnByName,
+              reason: e.withdrawnReason,
+            }
+          : null,
+      });
+      const userTagsHit = (pieceTags.get(piece.pieceId) ?? []).filter((t) =>
+        tags.has(t),
+      );
+      const criteria = rows.map((c) => {
+        const outcome = byKey.get(c.key);
+        return {
+          key: c.key,
+          label: c.label,
+          check: c.check,
+          required: c.required,
+          evidenceRule: c.evidenceRule,
+          answeredBy: c.answeredBy,
+          verdict: outcome?.verdict ?? 'missing',
+          shortfall: outcome?.shortfall ?? null,
+          youAnswer: answererAllowed(c, {
+            userId,
+            ideaOwnerId: idea.ownerUserId,
+            userTagIds: tags,
+            pieceTagIds: userTagsHit,
+          }),
+          evidence: evidence
+            .filter((e) => e.criterionKey === c.key)
+            .map(evidenceView),
+        };
+      });
+      const required = criteria.filter((c) => c.required);
+      const events = loaded.events.filter((e) => e.ideaPieceId === piece.id);
+      const eventView = (e: EventRow) => ({
+        id: e.id,
+        kind: e.kind,
+        actor: e.actor,
+        actorName: e.actorName,
+        actorCheck: e.actorCheck,
+        detail: e.detail,
+        status: e.status,
+        decidedByName: e.decidedByName,
+        decidedAt: e.decidedAt,
+        at: e.createdAt,
+      });
+      views.push({
+        id: piece.id,
+        piece: {
+          id: piece.pieceId,
+          key: piece.pieceKey,
+          name: piece.pieceName,
+          agent: piece.pieceAgent,
+        },
+        requirement: piece.requirement,
+        needed: piece.needed,
+        state: piece.state,
+        lockedAt: piece.lockedAt,
+        criteriaVersion: piece.criteriaVersion,
+        newerVersion: piece.currentCriteriaVersion,
+        canReopen: await this.canReopen(tx, idea, piece, userId, cache),
+        counts: {
+          total: criteria.length,
+          met: criteria.filter((c) => c.verdict === 'met').length,
+          partlyMet: criteria.filter((c) => c.verdict === 'partly_met').length,
+          missing: criteria.filter((c) => c.verdict === 'missing').length,
+          required: required.length,
+          requiredMet: required.filter((c) => c.verdict === 'met').length,
+        },
+        criteria,
+        /** Evidence for checks that aren't in the pinned version (kept, not counted). */
+        otherEvidence: evidence
+          .filter((e) => !keys.has(e.criterionKey) && !e.withdrawnAt)
+          .map((e) => ({ ...evidenceView(e), criterionKey: e.criterionKey })),
+        proposals: events
+          .filter((e) => e.kind === 'reopen_proposed' && e.status === 'open')
+          .map(eventView),
+        history: events
+          .filter((e) => !(e.kind === 'reopen_proposed' && e.status === 'open'))
+          .map(eventView),
+      });
+    }
+    const needed = views.filter((v) => v.needed !== false);
+    return {
+      ideaId: idea.id,
+      pinned: pieces.length > 0,
+      /** Why there are no pieces yet, when there aren't. */
+      waitingFor: pieces.length
+        ? null
+        : idea.kind !== 'idea'
+          ? 'note'
+          : idea.status !== 'ready_for_interview'
+            ? 'start'
+            : !idea.typeId
+              ? 'type'
+              : 'setup',
+      summary: {
+        pinned: views.length,
+        needed: needed.length,
+        locked: needed.filter((v) => v.state === 'locked').length,
+      },
+      linkedNotes: linked.map((n) => ({ id: n.id, title: n.title })),
+      pieces: views,
+    };
+  }
+}
