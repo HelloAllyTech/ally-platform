@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-12-08T14:39:23.013Z",
+  "borderline": {
+    "Are you guys open on Saturday?": {
+      "item": "sat",
+      "modelSaid": false
+    },
+    "can I pay with upi": {
+      "item": "upi",
+      "modelSaid": true
+    }
+  }
+}

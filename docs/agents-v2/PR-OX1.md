@@ -31,9 +31,11 @@ Run these in order.
 
 3. **Prompts.** On boot, sync creates the four new prompts: `assistant_copilot_change_check`, `assistant_copilot_compare`, `assistant_copilot_exact_answer_draft` and `exact_answers_match`. `assistant_copilot_system` (P1) already exists, so its rewritten text must be pushed as a new version **after** this deploy, because it adds the `assistant_name` variable (code first):
 
+   From the repo root:
+
    ```bash
    node scripts/prompts/prompts.mjs pull assistant_copilot_system --remote prod
-   # replace .prompts/ally-be/assistant_copilot_system.txt with src/prompts/assistant_copilot/system.txt
+   # replace .prompts/ally-be/assistant_copilot_system.txt with ally-be/src/prompts/assistant_copilot/system.txt
    node scripts/prompts/prompts.mjs push assistant_copilot_system --remote prod --note "OX1 P1 (approved at Stop 3)"
    ```
 

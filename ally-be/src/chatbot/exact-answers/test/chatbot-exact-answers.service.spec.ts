@@ -112,5 +112,8 @@ describe('ChatbotExactAnswersService (OX1 §3)', () => {
     expect(parseMatch('{"match": "yes"}')).toBe(false);
     expect(parseMatch('yes')).toBe(false);
     expect(parseMatch(null)).toBe(false);
+    // A detail the visitor added means no match, whatever "match" says.
+    expect(parseMatch('{"extra": "", "match": true}')).toBe(true);
+    expect(parseMatch('{"extra": "yoga classes", "match": true}')).toBe(false);
   });
 });

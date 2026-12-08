@@ -6,6 +6,7 @@ import {
   factsDiffer,
   factsOf,
   matchStep,
+  newWords,
   normalise,
   parseExactAnswers,
 } from '../exact-answer';
@@ -139,8 +140,20 @@ describe('exact answers (OX1 §3)', () => {
     it('sends a close message with agreeing facts to the model check', () => {
       expect(kind('Are you guys open on Saturday?')).toBe('borderline');
       expect(id('Are you guys open on Saturday?')).toBe('sat');
-      // A service swap the words can't tell apart: the model check decides (P5 evals).
-      expect(kind('Do you offer group sessions?')).toBe('borderline');
+    });
+
+    it('never sends a message with a detail the question lacks (P5 swap evals)', () => {
+      expect(kind('Do you offer group sessions?')).toBe('none');
+      expect(kind('Are you open on Saturday evening?')).toBe('none');
+      expect(kind('Do you offer online yoga classes?')).toBe('none');
+      expect(newWords('Do you offer online yoga classes?', items[2])).toEqual([
+        'yoga',
+        'classes',
+      ]);
+      // Everyday words and plurals are not details.
+      expect(
+        newWords('Are you guys open on Saturdays please?', items[0]),
+      ).toEqual([]);
     });
 
     it('never matches a long message describing a situation', () => {

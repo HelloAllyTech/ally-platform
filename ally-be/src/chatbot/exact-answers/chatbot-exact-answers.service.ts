@@ -130,7 +130,7 @@ export class ChatbotExactAnswersService {
           wordings: item.wordings.join(' · ') || '(none)',
         }),
         prompt: 'Answer now.',
-        maxTokens: 20,
+        maxTokens: 80,
         jsonMode: true,
         usageMetadata: { chatbotId: meta.chatbotId },
       });
@@ -153,13 +153,18 @@ export class ChatbotExactAnswersService {
   }
 }
 
-/** `{"match": true}` only; anything else is no match. */
+/**
+ * `{"match": true}` with no extra detail only; anything else is no match. A detail the visitor
+ * added (a group session, an evening, students) means the fixed answer was not written for them.
+ */
 export function parseMatch(text: string | null | undefined): boolean {
   try {
     const raw = String(text ?? '')
       .replace(/^```(?:json)?|```$/g, '')
       .trim();
-    return (JSON.parse(raw) as { match?: unknown })?.match === true;
+    const parsed = JSON.parse(raw) as { match?: unknown; extra?: unknown };
+    const extra = typeof parsed?.extra === 'string' ? parsed.extra.trim() : '';
+    return parsed?.match === true && !extra;
   } catch {
     return false;
   }

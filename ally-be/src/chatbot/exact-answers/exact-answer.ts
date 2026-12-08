@@ -407,6 +407,34 @@ function overlap(a: string[], b: string[]): number {
  * approved wording, and facts that agree; `borderline` is the closest item by shared words, facts
  * agreeing, for the model check; anything else is `none`.
  */
+/** Everyday words that never change what is asked (English and Hinglish). */
+const FILLER = new Set(
+  (
+    'about also aren been could does doing from have hello here into just kindly know like ' +
+    'need please still tell than thank thanks that their them there these they this those ' +
+    'want what when where which will with would your yours guys bhai ' +
+    'aapka aapke aapki batao bataiye bataye chahiye hain hamein hota hoga hoon karo karna ' +
+    'kitna kitne kitni milega milta mujhe sakta sakte'
+  ).split(' '),
+);
+
+/**
+ * Content words in the message that no form of the question has ("group", "evening",
+ * "students", "yoga"). A message with one asks something narrower or different, so the fixed
+ * answer was not written for it: never a match, before any model check.
+ */
+export function newWords(message: string, item: ExactAnswer): string[] {
+  const known = new Set(
+    [item.question, ...item.wordings].flatMap((form) => words(form)),
+  );
+  const has = (w: string) =>
+    known.has(w) || known.has(w.replace(/e?s$/, '')) || known.has(`${w}s`);
+  return words(message).filter(
+    (w) =>
+      w.length >= 4 && !/^\d/.test(w) && !FILLER.has(w) && !dayOf(w) && !has(w),
+  );
+}
+
 export function matchStep(message: string, items: ExactAnswer[]): MatchStep {
   const on = items.filter((item) => item.on);
   if (!on.length) return { kind: 'none' };
@@ -423,7 +451,7 @@ export function matchStep(message: string, items: ExactAnswer[]): MatchStep {
   }
   let best: { item: ExactAnswer; overlap: number } | null = null;
   for (const item of on) {
-    if (factsDiffer(message, item)) continue;
+    if (factsDiffer(message, item) || newWords(message, item).length) continue;
     const score = Math.max(
       ...[item.question, ...item.wordings].map((form) =>
         overlap(ws, words(form)),
