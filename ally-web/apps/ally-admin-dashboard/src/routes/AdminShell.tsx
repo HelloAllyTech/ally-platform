@@ -69,7 +69,7 @@ const SignedInShell: React.FC = () => {
   const meta = resolveRouteMeta(pathname, search);
   // Usage tracking: one `admin_page_viewed` per route change (route pattern only, never ids).
   useAdminPageView(pathname);
-  const { assistantOnly, adminHome } = useAssistantOnly();
+  const { assistantOnly } = useAssistantOnly();
   // The assistants area (the list and every page under it: New assistant, one assistant's home,
   // onboarding) shows no side navigation, for anyone. `/assistants-x` is not under it.
   const inDirectory = pathname === ROUTES.DIRECTORY || pathname.startsWith(`${ROUTES.DIRECTORY}/`);
@@ -177,9 +177,8 @@ const SignedInShell: React.FC = () => {
                 </div>
               )}
               {/* The assistants area has no Sidebar, so no account menu: the slim header carries
-                  Credits, Log out and the way back to the rest of Ally admin. */}
-              {hideSidebar &&
-                (inDirectory ? <DirectoryHeader /> : <AssistantOnlyHeader adminHome={adminHome} />)}
+                  Credits and Log out, and no link out to the rest of Ally admin. */}
+              {hideSidebar && (inDirectory ? <DirectoryHeader /> : <AssistantOnlyHeader />)}
               {/* Full-bleed pages draw their own frame to the edges, so no trail above them. */}
               {meta.known && !meta.fullBleed && <PageBreadcrumbs crumbs={meta.crumbs} />}
               <div

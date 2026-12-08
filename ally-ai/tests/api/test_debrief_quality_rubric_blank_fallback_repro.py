@@ -24,7 +24,11 @@ def _stub_llm(monkeypatch):
     from app.core.llm import dispatch
 
     async def _fake(**kwargs):
-        return None, {"provider": "gemini", "model": "gemini-2.5-pro", "fell_back_from": None}
+        return None, {
+            "provider": "gemini",
+            "model": "gemini-2.5-pro",
+            "fell_back_from": None,
+        }
 
     monkeypatch.setattr(dispatch, "generate_structured", _fake)
 
